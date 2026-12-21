@@ -10,7 +10,9 @@ namespace Foundry.Api.Catalogue;
 /// (<c>NotAnAdministrator</c>, 403, the use cases checking it too), every repository given
 /// (<c>GET /api/admin/sdk-repositories</c>) and the gift of one, for an API and a language
 /// (<c>PUT /api/admin/sdk-repositories/{api}/{language}</c>, answered with every repository given); on the « SDK » tab of
-/// the page of an API, its repositories and their state (<c>GET /api/portal/apis/{name}/sdk-repositories</c>). Translates
+/// the page of an API, its repositories and their state (<c>GET /api/portal/apis/{name}/sdk-repositories</c>), and the
+/// initialisation of one by its owner team (<c>POST /api/portal/apis/{name}/sdk-repositories/{language}/initialisation</c>,
+/// a pull request of its first code, answered with the repositories and their state). Translates
 /// the request into the domain's values; the rules live in the use cases.
 /// </summary>
 internal static class SdkRepositoryEndpoints
@@ -31,6 +33,14 @@ internal static class SdkRepositoryEndpoints
         });
         api.MapGet("/portal/apis/{name}/sdk-repositories", async (string name, ReadApiSdkRepositoriesUseCase read, CancellationToken cancellationToken) =>
             new SdkRepositoriesView(await read.HandleAsync(new ReadApiSdkRepositoriesQuery(new ApiName(name)), cancellationToken)));
+        // The answer is a read after the write: the link to the pull request, opened now or already open.
+        api.MapPost("/portal/apis/{name}/sdk-repositories/{language}/initialisation", async (HttpContext context, string name, string language,
+            InitialiseSdkRepositoryUseCase initialise, ReadApiSdkRepositoriesUseCase read, IHostApplicationLifetime lifetime) =>
+        {
+            var target = new SdkTarget(new ApiName(name), ClientLanguage.Of(language));
+            await initialise.HandleAsync(new InitialiseSdkRepositoryCommand(new SdkInitialisationId(Guid.NewGuid()), target), lifetime.ApplicationStopping);
+            return new SdkRepositoriesView(await read.HandleAsync(new ReadApiSdkRepositoriesQuery(target.Api), context.RequestAborted));
+        });
         return api;
     }
 }

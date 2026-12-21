@@ -55,7 +55,18 @@
 # with contents, pull requests and workflows writable, on acme-payments-sdk-java (1006) without workflows; a token only
 # for acme-payments-sdk-dotnet, acme-payments-sdk-filled or acme-payments-sdk-empty with contents:read; the root of their
 # default branch (HEAD) holds .gitignore, LICENSE and README.md, then Program.cs, README.md and the folder src, then
-# nothing (409, an empty repository). Anything else on these operations is refused. The
+# nothing (409, an empty repository). Their initialisation (EP-007): a token only for these three with contents:read and
+# pull_requests:read, or with contents, pull_requests and workflows in writing; no folder .foundry on acme-payments-sdk-dotnet
+# and acme-payments-sdk-empty, the manifest .foundry/manifest.json of acme-payments-sdk-filled on contract 2.3.0 (its blob
+# 9c1e3a5, its folder listed first: Microcks reaches a path holding slashes only by the exact path of an example, which a
+# JS dispatcher does not keep); no pull request open from foundry/init-sdk-dotnet on acme-payments-sdk-dotnet, #1 on
+# acme-payments-sdk-empty. acme-payments-sdk-dotnet has main for default branch, at head c0d1e2f (tree d1e2f3a): the tree
+# is taken only on that tree with .foundry/manifest.json, .github/workflows/ci.yml and the kiota-lock.json of the client
+# among its blobs, the commit only of that tree on that head titled "Initialiser le SDK .NET d'acme-payments 2.3.0", the
+# branch only foundry/init-sdk-dotnet on that commit, and the pull request onto main from it with that title: it opens as
+# #1. acme-payments-sdk-empty has no commit (409): its README of one line is taken on main with that title (head a4b5c6d,
+# tree b5c6d7e), then the same writes on that head, its branch foundry/init-sdk-dotnet left already (422, moved by PATCH)
+# and its pull request already open (422). Anything else on these operations is refused. The
 # other operations of the official description answer with GitHub's own examples, which no test relies on.
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIExamples
@@ -322,6 +333,48 @@ operations:
             contents: read
             pull_requests: read
           repository_selection: selected
+    sdk-read-pull-requests:
+      request:
+        parameters:
+          installation_id: 1008
+        body:
+          repositories:
+          - acme-payments-sdk-empty
+          permissions:
+            contents: read
+            pull_requests: read
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          token: installation-token-sdk-read-pull-requests
+          expires_at: '2030-01-01T00:00:00Z'
+          permissions:
+            contents: read
+            pull_requests: read
+          repository_selection: selected
+    sdk-write:
+      request:
+        parameters:
+          installation_id: 1005
+        body:
+          repositories:
+          - acme-payments-sdk-dotnet
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          token: installation-token-sdk-write
+          expires_at: '2030-01-01T00:00:00Z'
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
+          repository_selection: selected
   GET /repos/{owner}/{repo}/contents/{path}:
     order-api-contract:
       request:
@@ -546,6 +599,31 @@ operations:
             ICAgICAgICAgICAgICAgIHR5cGU6IHN0cmluZwogICAgICAgICAgICAgICAg
             ICAgIGVudW06IFtQRU5ESU5HLCBSRUZVTkRFRCwgUEFSVElBTExZX1JFRlVO
             REVELCBGQUlMRURdCg==
+    sdk-manifest-absent:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-dotnet
+          path: .foundry
+      response:
+        status: '404'
+        mediaType: application/json
+        body:
+          message: Not Found
+    sdk-manifest-merged:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-filled
+          path: .foundry
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+        - type: file
+          name: manifest.json
+          path: .foundry/manifest.json
+          sha: 9c1e3a5b7d9f1b3d5f7a9c1e3b5d7f9a1c3e5b70
   PUT /repos/{owner}/{repo}/contents/{path}:
     reviewed-contract:
       request:
@@ -609,6 +687,27 @@ operations:
         mediaType: application/json
         body:
           message: Unexpected push
+    sdk-empty-seed:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-empty
+          path: README.md
+        body:
+          message: Initialiser le SDK .NET d'acme-payments 2.3.0
+          branch: main
+          content: IyBhY21lLXBheW1lbnRzLXNkay1lbXB0eQo=
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          content:
+            path: README.md
+            sha: 0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a90
+          commit:
+            sha: a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b4
+            tree:
+              sha: b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c5
   GET /repos/{owner}/{repo}/git/ref/{ref}:
     acme-payments-replay-branch:
       request:
@@ -1140,6 +1239,30 @@ operations:
         mediaType: application/json
         body:
           message: Unexpected tree
+    sdk-dotnet-init-tree:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-dotnet
+        body:
+          base_tree: d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e1
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          sha: e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f2
+    sdk-empty-init-tree:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-empty
+        body:
+          base_tree: b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c5
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          sha: c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d6
   POST /repos/{owner}/{repo}/git/commits:
     acme-payments-replay-commit:
       request:
@@ -1261,6 +1384,40 @@ operations:
         mediaType: application/json
         body:
           message: Unexpected commit message
+    sdk-dotnet-init-commit:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-dotnet
+        body:
+          message: Initialiser le SDK .NET d'acme-payments 2.3.0
+          tree: e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f2
+          parents:
+          - c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d0
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          sha: f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a3
+          tree:
+            sha: e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f2
+    sdk-empty-init-commit:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-empty
+        body:
+          message: Initialiser le SDK .NET d'acme-payments 2.3.0
+          tree: c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d6
+          parents:
+          - a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b4
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          sha: d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e7
+          tree:
+            sha: c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d6
   POST /repos/{owner}/{repo}/git/refs:
     order-api-branch:
       request:
@@ -1402,6 +1559,35 @@ operations:
         mediaType: application/json
         body:
           message: Unexpected reference
+    sdk-dotnet-init-branch:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-dotnet
+        body:
+          ref: refs/heads/foundry/init-sdk-dotnet
+          sha: f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a3
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          ref: refs/heads/foundry/init-sdk-dotnet
+          object:
+            type: commit
+            sha: f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a3
+    sdk-empty-init-branch-left:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-empty
+        body:
+          ref: refs/heads/foundry/init-sdk-dotnet
+          sha: d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e7
+      response:
+        status: '422'
+        mediaType: application/json
+        body:
+          message: Reference already exists
   POST /repos/{owner}/{repo}/pulls:
     order-api-pull-request:
       request:
@@ -1566,6 +1752,44 @@ operations:
         mediaType: application/json
         body:
           message: Validation Failed
+    sdk-dotnet-init-pull-request:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-dotnet
+        body:
+          title: Initialiser le SDK .NET d'acme-payments 2.3.0
+          head: foundry/init-sdk-dotnet
+          base: main
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          number: 1
+          state: open
+          html_url: https://github.com/payments-team/acme-payments-sdk-dotnet/pull/1
+          head:
+            ref: foundry/init-sdk-dotnet
+          base:
+            ref: main
+    sdk-empty-init-pull-request-open:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-empty
+        body:
+          title: Initialiser le SDK .NET d'acme-payments 2.3.0
+          head: foundry/init-sdk-dotnet
+          base: main
+      response:
+        status: '422'
+        mediaType: application/json
+        body:
+          message: Validation Failed
+          errors:
+          - resource: PullRequest
+            code: custom
+            message: A pull request already exists for payments-team:foundry/init-sdk-dotnet.
   DELETE /repos/{owner}/{repo}/git/refs/{ref}:
     unopened-branch:
       request:
@@ -1986,6 +2210,36 @@ operations:
         mediaType: application/json
         body:
           message: Not Found
+    sdk-init-open:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-empty
+          head: payments-team:foundry/init-sdk-dotnet
+          state: open
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+        - number: 1
+          state: open
+          draft: false
+          html_url: https://github.com/payments-team/acme-payments-sdk-empty/pull/1
+          head:
+            ref: foundry/init-sdk-dotnet
+          base:
+            ref: main
+    sdk-init-none:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-dotnet
+          head: payments-team:foundry/init-sdk-dotnet
+          state: open
+      response:
+        status: '200'
+        mediaType: application/json
+        body: []
   GET /repos/{owner}/{repo}/pulls/{pull_number}/files:
     payments-contracts-pull-42-files:
       request:
@@ -2033,6 +2287,23 @@ operations:
           object:
             type: commit
             sha: b8d0f2a47f9c1e3a5b7d9f1b3e5a7c9d1f3b5d08
+    sdk-empty-init-branch-moved:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-empty
+          ref: heads/foundry/init-sdk-dotnet
+        body:
+          sha: d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e7
+          force: true
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          ref: refs/heads/foundry/init-sdk-dotnet
+          object:
+            type: commit
+            sha: d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e7
   PATCH /repos/{owner}/{repo}/pulls/{pull_number}:
     acme-payments-replay-pull-request-483:
       request:
@@ -2061,3 +2332,90 @@ operations:
         mediaType: application/json
         body:
           message: Validation Failed
+  GET /repos/{owner}/{repo}:
+    sdk-dotnet-repository:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-dotnet
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          name: acme-payments-sdk-dotnet
+          full_name: payments-team/acme-payments-sdk-dotnet
+          default_branch: main
+    sdk-empty-repository:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-empty
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          name: acme-payments-sdk-empty
+          full_name: payments-team/acme-payments-sdk-empty
+          default_branch: main
+    unexpected-repository:
+      request:
+        parameters:
+          owner: acme
+          repo: unknown
+      response:
+        status: '404'
+        mediaType: application/json
+        body:
+          message: Not Found
+  GET /repos/{owner}/{repo}/commits/{ref}:
+    sdk-dotnet-head:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-dotnet
+          ref: main
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          sha: c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d0
+          commit:
+            message: Initial commit
+            tree:
+              sha: d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e1
+    sdk-empty-head:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-empty
+          ref: main
+      response:
+        status: '409'
+        mediaType: application/json
+        body:
+          message: Git Repository is empty.
+    unexpected-head:
+      request:
+        parameters:
+          owner: acme
+          repo: unknown
+          ref: main
+      response:
+        status: '404'
+        mediaType: application/json
+        body:
+          message: Not Found
+  GET /repos/{owner}/{repo}/git/blobs/{file_sha}:
+    sdk-manifest-blob:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-filled
+          file_sha: 9c1e3a5b7d9f1b3d5f7a9c1e3b5d7f9a1c3e5b70
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          sha: 9c1e3a5b7d9f1b3d5f7a9c1e3b5d7f9a1c3e5b70
+          encoding: base64
+          content: ewogICJhcGkiOiAiYWNtZS1wYXltZW50cyIsCiAgImxhbmd1YWdlIjogImNzaGFycCIsCiAgImNvbnRyYWN0IjogIjIuMy4wIiwKICAiZ2VuZXJhdG9yIjogewogICAgIm5hbWUiOiAiS2lvdGEiLAogICAgInZlcnNpb24iOiAiMS40MC4wIgogIH0sCiAgImZpbGVzIjogWwogICAgewogICAgICAicGF0aCI6ICJzcmMvQWNtZVBheW1lbnRzLkNsaWVudC9HZW5lcmF0ZWQvIiwKICAgICAgIm93bmVyIjogImdlbmVyYXRlZCIKICAgIH0KICBdCn0K

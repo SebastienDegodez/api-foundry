@@ -286,6 +286,8 @@ jobs:
     # published in Native AOT and called with each of its verified examples against Microcks; a failure blocks the pull
     # request, so a new version of Kiota is not adopted. On main it runs at each push and keeps the record of the proof
     # (version, date, contract, examples) on the memory branch, which the image of a release embeds for the « SDK » tab.
+    # EP-007: the same job proves the SDK repository Foundry initialises: its client published in Native AOT and its tests
+    # passed against a Microcks Testcontainers starts with the contract of the repository, as its own CI runs them.
     if: needs.changes.outputs.kiota == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 30

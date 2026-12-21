@@ -41,6 +41,8 @@ expect "deploy dotnet kiota" .config/dotnet-tools.json
 expect "deploy dotnet kiota" src/Foundry.Infrastructure/ClientGeneration/KiotaOnPath.cs
 expect "dotnet kiota" tests/Resources/reference/order-api-1.3/order-api-1.3.yaml tests/Resources/reference/kiota-proof/order-api-1.3.examples.yaml
 expect "dotnet kiota" tests/Foundry.IntegrationTest/ClientGeneration/KiotaProofTests.cs
+expect "deploy dotnet kiota" src/Foundry.Infrastructure/Resources/sdk/dotnet/ci.yml
+expect "dotnet kiota" tests/Resources/reference/kiota-client/acme-payments-2.3.0.yaml
 expect "dotnet" tests/Resources/reference/order-api-1.3-microcks/order-api-1.3.yaml
 expect "" README.md docs/architecture/solution.md docs/architecture/pitfalls.md
 expect "actions deploy dotnet kiota mcp webui" .github/workflows/ci.yml

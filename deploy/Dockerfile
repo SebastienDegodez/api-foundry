@@ -30,6 +30,21 @@ RUN --mount=type=cache,target=/root/.nuget/packages \
 RUN rm -f /out/api/*.dbg /out/cli/*.dbg \
  && mkdir -p /out/data/decisions
 
+# The Kiota Foundry pins (.config/dotnet-tools.json), as its official self-contained binary for the target: the host runs it
+# to write the first code of an SDK repository (EP-007), without a .NET runtime in the image. Checked by asking its version.
+FROM mcr.microsoft.com/dotnet/sdk:10.0-noble AS kiota
+ARG TARGETARCH
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends unzip jq \
+ && rm -rf /var/lib/apt/lists/*
+COPY .config/dotnet-tools.json /pins/
+RUN version=$(jq -r '.tools["microsoft.openapi.kiota"].version' /pins/dotnet-tools.json) \
+ && case "$TARGETARCH" in amd64) rid=linux-x64 ;; arm64) rid=linux-arm64 ;; *) echo "unsupported $TARGETARCH" >&2; exit 1 ;; esac \
+ && curl -fsSL -o /pins/kiota.zip "https://github.com/microsoft/kiota/releases/download/v${version}/${rid}.zip" \
+ && unzip -q /pins/kiota.zip -d /kiota \
+ && chmod 0755 /kiota/kiota \
+ && /kiota/kiota --version | grep -q "^${version}"
+
 # The web page (webui/), built by Vite. The api image carries it in /app/webui; Foundry serves it when
 # FOUNDRY_WEBUI_DIRECTORY names that directory (the Helm chart sets it with oidc.browserSession). Plain files: built on
 # the build platform whatever the target.
@@ -57,6 +72,10 @@ FROM runtime AS api
 COPY --from=build --chown=1654:1654 /out/data/ /data/
 COPY --from=build /out/api/ ./
 COPY --from=page /webui/dist/ ./webui/
+# The Kiota of the initialisation of SDK repositories, in the PATH where the host looks for it; without ICU in the base,
+# it runs in the invariant culture, as the host does.
+COPY --from=kiota /kiota/kiota /usr/local/bin/kiota
+ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
 # The host's own default (a relative `decisions`) would land in the read-only /app.
 ENV FOUNDRY_DECISIONS_DIRECTORY=/data/decisions
 EXPOSE 8080 4317 4318

@@ -182,6 +182,12 @@ internal static class Refusals
         SdkRepositoryNotReachableException refusal => (422, SdkRepositoryNotReachableException.Reason, [refusal.Repository.Value]),
         SdkRepositoryForgeNotServedException refusal => (422, SdkRepositoryForgeNotServedException.Reason, [refusal.Forge.DisplayName]),
         SdkRepositoryForgeUnavailableException refusal => (503, SdkRepositoryForgeUnavailableException.Reason, [refusal.Forge.DisplayName]),
+        SdkInitialisationReservedToOwnerTeamException refusal => (403, SdkInitialisationReservedToOwnerTeamException.Reason, [refusal.Api.Value]),
+        SdkRepositoryNotGivenException refusal => (404, SdkRepositoryNotGivenException.Reason,
+            [refusal.Target.Api.Value, LanguageName(refusal.Target.Language)]),
+        SdkRepositoryAlreadyInitialisedException refusal => (409, SdkRepositoryAlreadyInitialisedException.Reason,
+            [refusal.Repository.Value, refusal.Contract.Value]),
+        ClientGeneratorMissingException refusal => (503, ClientGeneratorMissingException.Reason, [refusal.Expected.Value]),
 
         // The openings to partner companies (FR-601) and the « Portail partenaires »: an API not open answers as one that
         // exists nowhere, with nothing of the address asked (NFR-07, Q5).

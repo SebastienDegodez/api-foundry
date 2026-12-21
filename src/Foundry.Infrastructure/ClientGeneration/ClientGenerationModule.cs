@@ -2,7 +2,9 @@ using Foundry.Application.Catalogue.Published;
 using Foundry.Application.ClientGeneration;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Forges;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Infrastructure.FoundryInstances;
+using Foundry.Infrastructure.GitHub;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
 using Microsoft.Extensions.Configuration;
@@ -41,6 +43,17 @@ public static class ClientGenerationModule
         services.TryAddSingleton<ISdkRepositoriesGateway>(provider => provider.GetRequiredService<ISdkRepositoryWriterGateway>());
         // A5.2: the SDK repositories of an API private to other teams are not read; the catalogue says who sees it.
         services.TryAddSingleton<ISdkApiSightingsGateway>(provider => new CatalogueSdkApiSightings(provider.GetRequiredService<ISeenApis>()));
+        // EP-007: the initialisation of an SDK repository by its owner team: the Kiota the instance runs, found in its PATH (the
+        // image embeds the binary of the version pinned), the model of the project, and the pull request on the forge.
+        var kiota = new KiotaOnPath(Environment.GetEnvironmentVariable("PATH"));
+        services.TryAddSingleton<ISdkInitialisationSources>(provider => new CatalogueSdkSources(
+            provider.GetRequiredService<IOwnedContracts>(), provider.GetRequiredService<IPinnedClientGenerator>(), kiota));
+        services.TryAddSingleton<ISdkApiOwners>(provider => provider.GetRequiredService<ISdkInitialisationSources>());
+        services.TryAddSingleton<ISdkProjectsGateway>(provider => new KiotaSdkProjects(kiota.GenerateAsync, provider.GetRequiredService<IPinnedClientGenerator>()));
+        services.TryAddSingleton<ISdkInitialisationsGateway>(provider => new ForgeSdkInitialisations(
+            ForgesModule.SdkForgesOf(provider.GetRequiredService<GitHubAccess>()), provider.GetRequiredService<ITeamSpaceSettings>()));
+        services.TryAddSingleton<ISdkRepositoryStatesGateway>(provider => provider.GetRequiredService<ISdkInitialisationsGateway>());
+        services.TryAddSingleton<InitialiseSdkRepositoryUseCase>();
         services.TryAddSingleton<GiveSdkRepositoryUseCase>();
         services.TryAddSingleton<ListSdkRepositoriesUseCase>();
         services.TryAddSingleton<ReadApiSdkRepositoriesUseCase>();

@@ -1289,7 +1289,7 @@ paths:
   /api/portal/apis/{name}/sdk-repositories:
     get:
       operationId: "SdkRepositoryResource_ofApi"
-      description: "EP-007: the SDK repositories of an API, one per language, each with its state (toInitialize), for its tab « SDK »; none before an administrator gives one."
+      description: "EP-007: the SDK repositories of an API, one per language, each with its state for its tab « SDK »: toInitialize (initializable when the caller belongs to the owner team), initializing with the link to the pull request of its first code, or autonomous with the contract it was initialised on; none before an administrator gives one."
       parameters:
         - name: "name"
           in: "path"
@@ -1321,6 +1321,46 @@ paths:
                           type: "string"
                         state:
                           type: "string"
+                        pullRequest:
+                          type: "string"
+                          nullable: true
+                        contract:
+                          type: "string"
+                          nullable: true
+                        initializable:
+                          type: "boolean"
+  /api/portal/apis/{name}/sdk-repositories/{language}/initialisation:
+    post:
+      operationId: "SdkRepositoryResource_initialise"
+      description: "EP-007: a member of the owner team initialises the SDK repository of the API in the language: Foundry runs Kiota at the version it pins, writes the project, its tests, its CI and its manifest, and opens one pull request from foundry/init-sdk-<stack>; answered with the SDK repositories of the API, the link to the pull request included. A second click while it is open opens none. 403 SdkInitialisationReservedToOwnerTeam, NotAnInternalUser; 404 SdkRepositoryNotGiven; 409 SdkRepositoryAlreadyInitialised; 400 ClientLanguageNotAvailable; 422 SdkRepositoryRightMissing, SdkRepositoryNotReachable, SdkRepositoryForgeNotServed; 503 ClientGeneratorMissing, SdkRepositoryForgeUnavailable, CatalogueContractUnavailable."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "language"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["repositories"]
+                properties:
+                  repositories:
+                    type: "array"
+        "403":
+          description: "The caller is not a member of the owner team"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /api/portal/client-generator:
     get:
       operationId: "CatalogueResource_clientGenerator"

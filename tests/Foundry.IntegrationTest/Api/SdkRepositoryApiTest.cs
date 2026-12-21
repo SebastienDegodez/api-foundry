@@ -1,5 +1,8 @@
 using System.Net;
 using System.Text.Json;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
 using Foundry.IntegrationTest.Containers;
 using Foundry.IntegrationTest.Forges;
 
@@ -10,12 +13,14 @@ namespace Foundry.IntegrationTest.Api;
 /// real Microcks (<see cref="GitHubSimulation"/>): an administrator gives a repository they created, which the « SDK » tab
 /// of the API then shows to initialise; a repository without <c>workflows</c> in writing is refused naming it, as
 /// ProblemDetails in the language of the request; a person who does not administer the instance neither reads nor gives one
-/// (403). Foundry never asks GitHub to create a repository.
+/// (403). Foundry never asks GitHub to create a repository. The owner team of the API is offered its initialisation, which
+/// opens one pull request and links it while it is open; another team calling the route directly is refused (403).
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
 {
     private const string Administrator = "foundry-admins";
+    private const string Initialisation = "/api/portal/apis/acme-payments/sdk-repositories/csharp/initialisation";
 
     [Fact]
     public async Task An_administrator_gives_the_repository_they_created_and_the_SDK_tab_shows_it_to_initialise()
@@ -28,7 +33,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
         var (read, tab) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Get, "/api/portal/apis/acme-payments/sdk-repositories"));
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (status, read));
-        const string Expected = """{"repositories":[{"api":"acme-payments","language":"csharp","forge":"github","repository":"payments-team/acme-payments-sdk-dotnet","state":"toInitialize"}]}""";
+        const string Expected = """{"repositories":[{"api":"acme-payments","language":"csharp","forge":"github","repository":"payments-team/acme-payments-sdk-dotnet","state":"toInitialize","pullRequest":null,"contract":null,"initializable":false}]}""";
         Assert.Equal(Expected, given.GetRawText());
         Assert.Equal(Expected, tab.GetRawText());
     }
@@ -111,17 +116,91 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "SdkRepositoryForgeNotServed"), (status, Proposals.Refusal(refusal)));
     }
 
+    // AC-05: only the owner team is offered the initialisation; another team calling the route directly is refused (403).
+    [Fact]
+    public async Task Only_the_owner_team_is_offered_the_initialisation_and_another_team_is_refused_without_a_pull_request()
+    {
+        using var host = new SdkHost(infrastructure);
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+        await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Put, "/api/admin/sdk-repositories/acme-payments/csharp", Administrator,
+            new { repository = "payments-team/acme-payments-sdk-dotnet" }));
+
+        var (_, owner) = await Get(client, "/api/portal/apis/acme-payments/sdk-repositories", Proposals.TeamSpace);
+        var (_, other) = await Get(client, "/api/portal/apis/acme-payments/sdk-repositories", "checkout-team");
+        var (status, refusal) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Post, Initialisation, "checkout-team"));
+
+        Assert.True(owner.GetProperty("repositories")[0].GetProperty("initializable").GetBoolean());
+        Assert.False(other.GetProperty("repositories")[0].GetProperty("initializable").GetBoolean());
+        Assert.Equal((HttpStatusCode.Forbidden, "SdkInitialisationReservedToOwnerTeam"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal(["acme-payments"], refusal.GetProperty("parameters").EnumerateArray().Select(parameter => parameter.GetString()));
+        Assert.Equal("toInitialize", (await Get(client, "/api/portal/apis/acme-payments/sdk-repositories", Proposals.TeamSpace)).Body
+            .GetProperty("repositories")[0].GetProperty("state").GetString());
+    }
+
+    // AC-01, AC-03: the tab links the pull request open from foundry/init-sdk-dotnet; a second click opens none.
+    [Fact]
+    public async Task While_the_pull_request_of_the_initialisation_is_open_the_tab_links_it_and_a_second_click_opens_none()
+    {
+        using var host = new SdkHost(infrastructure);
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+        await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Put, "/api/admin/sdk-repositories/acme-payments/csharp", Administrator,
+            new { repository = "payments-team/acme-payments-sdk-empty" }));
+
+        var (status, initialised) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Post, Initialisation));
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal("""{"repositories":[{"api":"acme-payments","language":"csharp","forge":"github","repository":"payments-team/acme-payments-sdk-empty","state":"initializing","pullRequest":"https://github.com/payments-team/acme-payments-sdk-empty/pull/1","contract":null,"initializable":false}]}""",
+            initialised.GetRawText());
+    }
+
+    [Fact]
+    public async Task An_API_without_an_SDK_repository_in_the_language_is_refused_naming_it()
+    {
+        using var host = new SdkHost(infrastructure);
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+
+        var (status, refusal) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Post, Initialisation));
+
+        Assert.Equal((HttpStatusCode.NotFound, "SdkRepositoryNotGiven"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal(["acme-payments", ".NET"], refusal.GetProperty("parameters").EnumerateArray().Select(parameter => parameter.GetString()));
+    }
+
     private static Task<(HttpStatusCode Status, JsonElement Body)> Get(HttpClient client, string route, string groups) =>
         Proposals.SendAsync(client, Proposals.Request(HttpMethod.Get, route, groups));
 
-    /// <summary>The host on the simulated GitHub, as the GitHub App the simulation knows, with a decisions folder of its own.</summary>
+    /// <summary>
+    /// The host on the simulated GitHub, as the GitHub App the simulation knows, with a decisions folder of its own, which may
+    /// hold the catalogue of a last pass: acme-payments 2.3.0, owned by payments-team.
+    /// </summary>
     private sealed class SdkHost(SharedInfrastructure infrastructure) : FoundryHost
     {
+        private readonly DirectoryInfo decisions = Directory.CreateTempSubdirectory("foundry-sdk-repositories-");
+
+        public Task SeedAsync(CancellationToken cancellationToken) =>
+            new FileCatalogueStore(decisions.FullName).WriteAsync(InternalCatalogue.Of(
+            [
+                new CatalogueEntry(new ServedApi(ApiIdentity.Of("acme-payments", "2.3.0"), ApiProtocol.Rest),
+                    new ApiImport(ApiOwner.Of([new TeamSpaceId(Proposals.TeamSpace)]), new ImportDate(null))),
+            ], new DateTimeOffset(2026, 12, 10, 9, 0, 0, TimeSpan.Zero)), cancellationToken);
+
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
         {
             ["foundry.github-app.id"] = GitHubSimulation.AppId,
             ["foundry.github-app.private-key-path"] = GitHubAppKeys.Pkcs1File(),
             ["foundry.github.url"] = GitHubSimulation.Simulation.Url(infrastructure).ToString(),
+            ["foundry.decisions.directory"] = decisions.FullName,
         };
+
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing);
+            if (disposing && Directory.Exists(decisions.FullName))
+            {
+                decisions.Delete(recursive: true);
+            }
+        }
     }
 }

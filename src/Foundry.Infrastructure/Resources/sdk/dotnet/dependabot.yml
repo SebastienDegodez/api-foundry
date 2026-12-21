@@ -1,0 +1,11 @@
+# Created once by API Foundry: the next versions of .NET packages and actions, proposed to the team.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

@@ -14,9 +14,10 @@ namespace Foundry.Infrastructure.GitHub;
 /// </summary>
 internal sealed class GitHubAccess
 {
-    private GitHubAccess(IRepositoryContractsGateway contracts, IRepositoryContractFilesGateway files, IForgePullRequests pullRequests, IPullRequestMergesGateway merges, IRepositoryPullRequestsGateway pullRequestReads, ISdkRepositoryForgesGateway? sdkRepositories)
+    private GitHubAccess(IRepositoryContractsGateway contracts, IRepositoryContractFilesGateway files, IForgePullRequests pullRequests, IPullRequestMergesGateway merges, IRepositoryPullRequestsGateway pullRequestReads, (ISdkRepositoryForgesGateway Reader, ISdkRepositoryForge Initialisations)? sdk)
     {
-        SdkRepositories = sdkRepositories;
+        SdkRepositories = sdk?.Reader;
+        SdkInitialisations = sdk?.Initialisations;
         Contracts = contracts;
         Files = files;
         PullRequests = pullRequests;
@@ -44,6 +45,9 @@ internal sealed class GitHubAccess
     /// <summary>The reader of SDK repositories, as the App (EP-007); none without a GitHub App.</summary>
     public ISdkRepositoryForgesGateway? SdkRepositories { get; }
 
+    /// <summary>The initialisation of SDK repositories, as the App (EP-007); none without a GitHub App.</summary>
+    public ISdkRepositoryForge? SdkInitialisations { get; }
+
     /// <summary>No GitHub App: every read and every pull request is unavailable.</summary>
     public static GitHubAccess None()
     {
@@ -59,6 +63,6 @@ internal sealed class GitHubAccess
     {
         var app = new GitHubApp(new GitHubApi(api, timeout), key, TimeProvider.System);
         var contracts = new GitHubContracts(app);
-        return new GitHubAccess(contracts, contracts, new GitHubPullRequests(app), new GitHubPullRequestMerges(app, log), new GitHubOpenPullRequests(app), new GitHubSdkRepositories(app));
+        return new GitHubAccess(contracts, contracts, new GitHubPullRequests(app), new GitHubPullRequestMerges(app, log), new GitHubOpenPullRequests(app), (new GitHubSdkRepositories(app), new GitHubSdkInitialisations(app)));
     }
 }

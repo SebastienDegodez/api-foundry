@@ -1,4 +1,5 @@
 using Foundry.Application.Shared;
+using Foundry.Domain.ClientGeneration;
 
 namespace Foundry.Application.ClientGeneration;
 
@@ -18,6 +19,23 @@ public sealed class ReadApiSdkRepositoriesUseCase(
     ISdkRepositoryStatesGateway states,
     ISdkApiOwners owners)
 {
-    public Task<IReadOnlyList<SdkRepositoryViewModel>> HandleAsync(ReadApiSdkRepositoriesQuery query, CancellationToken cancellationToken) =>
-        throw new NotImplementedException((repositories, apis, authorization, states, owners).ToString());
+    public async Task<IReadOnlyList<SdkRepositoryViewModel>> HandleAsync(ReadApiSdkRepositoriesQuery query, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        authorization.RequireInternalUser();
+        var teams = authorization.TeamSpaces();
+        if (!await apis.SeesAsync(query.Api, teams, cancellationToken))
+        {
+            return [];
+        }
+
+        var owned = await owners.OwnerTeamOfAsync(query.Api, teams, cancellationToken) is not null;
+        var views = new List<SdkRepositoryViewModel>();
+        foreach (var repository in (await repositories.ReadAsync(cancellationToken)).Of(query.Api))
+        {
+            views.Add(SdkRepositoryViews.Of(repository, await states.StateOfAsync(repository, cancellationToken), owned));
+        }
+
+        return views;
+    }
 }
