@@ -20,19 +20,19 @@ internal sealed class DatabasePartnerCatalogueStore(IStateDatabase database, Act
 
     private readonly Action<string> skipped = skipped ?? StoreFiles.Warn;
 
-    public async Task WriteAsync(PartnerCatalogue catalogue, CancellationToken cancellationToken)
+    public async Task WriteAsync(PartnerView view, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(catalogue);
+        ArgumentNullException.ThrowIfNull(view);
         await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await StateCommands.ExecuteAsync(connection, null, Upsert, cancellationToken,
-            ("@company", catalogue.Company.Value), ("@document", Encoding.UTF8.GetString(PartnerCatalogueDocuments.DocumentOf(catalogue)))).ConfigureAwait(false);
+            ("@company", view.Catalogue.Company.Value), ("@document", Encoding.UTF8.GetString(PartnerCatalogueDocuments.DocumentOf(view)))).ConfigureAwait(false);
     }
 
-    public async Task<PartnerCatalogue?> ReadAsync(PartnerCompanyId company, CancellationToken cancellationToken)
+    public async Task<PartnerView?> ReadAsync(PartnerCompanyId company, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(company);
         await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         var documents = await StateCommands.TextsAsync(connection, null, Select, cancellationToken, ("@company", company.Value)).ConfigureAwait(false);
-        return documents.Count == 0 ? null : PartnerCatalogueDocuments.CatalogueOf(Encoding.UTF8.GetBytes(documents[0]), company, skipped);
+        return documents.Count == 0 ? null : PartnerCatalogueDocuments.ViewOf(Encoding.UTF8.GetBytes(documents[0]), company, skipped);
     }
 }

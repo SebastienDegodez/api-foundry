@@ -78,6 +78,15 @@ public sealed class PartnerDecisionsTest
         Assert.Empty(PartnerCatalogue.Project(Lumen, null, decisions).Apis);
     }
 
+    [Fact]
+    public void A_view_lists_its_APIs_by_name_regardless_of_case_two_names_that_differ_by_case_the_upper_case_first()
+    {
+        var view = PartnerCatalogue.Of(Lumen, [new PartnerApi(ApiIdentity.Of("orders", "1.0.0"), Pass), new PartnerApi(ApiIdentity.Of("Orders", "1.0.0"), Pass),
+            new PartnerApi(ApiIdentity.Of("Billing", "1.0.0"), Pass)]);
+
+        Assert.Equal(["Billing", "Orders", "orders"], view.Apis.Select(api => api.Name.Value));
+    }
+
     [Theory]
     [InlineData("pay", new[] { "acme-payments" })]
     [InlineData("acme", new[] { "Acme-Billing", "acme-payments" })]

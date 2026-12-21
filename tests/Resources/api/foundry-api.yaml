@@ -2615,7 +2615,7 @@ paths:
   /api/partner/apis/{name}:
     get:
       operationId: "PartnerResource_api"
-      description: "FR-601 (principle 7, Q5): one API open to the company of the caller: its name, its version and the date it was verified. 404 PageNotFound, without parameter, for an API not open to it exactly as for one that exists nowhere. 403 NotAPartner for anyone else."
+      description: "FR-601 (principle 7, Q5): one API open to the company of the caller: its name, its version, the date it was verified, what its contract says of it and its operations (FR-607), each with its name, its key and its group. 404 PageNotFound, without parameter, for an API not open to it exactly as for one that exists nowhere. 403 NotAPartner for anyone else."
       parameters:
         - name: "name"
           in: "path"
@@ -2628,7 +2628,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/PartnerApi"
+                $ref: "#/components/schemas/PartnerApiPage"
         "403":
           description: "NotAPartner"
           content:
@@ -2651,6 +2651,128 @@ paths:
                     properties:
                       reason:
                         enum: ["PageNotFound"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "partner"
+  /api/partner/apis/{name}/operations/{operation}:
+    get:
+      operationId: "PartnerResource_operation"
+      description: "FR-607, FR-104 (NFR-02, Q2): the page of an operation of an API open to the company of the caller, read in the document of the company alone: the API (name, version, date it was verified), the operation (its operationId else its verb and path, its key, its group, its description), the fields of its request with their type and rules, and its verified examples (reviewed and replayed with success in Microcks), each with its technique, the status of its response and the instant the owner team last reviewed it, never who. Nothing of a team: no owner, repository, traffic, divergence, audit or provenance. 404 PageNotFound, without parameter, for an API not open, one that exists nowhere or an operation its contract does not describe. 403 NotAPartner for anyone else."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "operation"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerOperation"
+        "403":
+          description: "NotAPartner"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAPartner"]
+        "404":
+          description: "PageNotFound"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PageNotFound"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "partner"
+  /api/partner/apis/{name}/operations/{operation}.md:
+    get:
+      operationId: "PartnerResource_operationContext"
+      description: "FR-607, FR-201 (Q1): the page of the operation written in Markdown for an agent, in the language of the request, saying what the page says and nothing else; each text of the contract in a block announced « Texte du contrat ». 404 PageNotFound and 403 NotAPartner as the page."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "operation"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            text/markdown:
+              schema:
+                type: "string"
+        "403":
+          description: "NotAPartner"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAPartner"]
+        "404":
+          description: "PageNotFound"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PageNotFound"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "partner"
+  /api/partner/llms.txt:
+    get:
+      operationId: "PartnerResource_index"
+      description: "FR-607, FR-202 (Q1): the index of the « Portail partenaires » of the company of the caller for an agent, in the format of llmstxt.org, in the language of the request: its title, a summary, then one section per API open to the company with its version, the day it was verified, and « - [operation](/api/partner/apis/{name}/operations/{operation}.md): key » per operation. An API not open is never cited, nor anything of a team. 403 NotAPartner for anyone else."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            text/plain:
+              schema:
+                type: "string"
+        "403":
+          description: "NotAPartner"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAPartner"]
         default:
           description: "Error answered by the host"
       tags:
@@ -5190,6 +5312,161 @@ components:
         verifiedAt:
           type: "string"
           format: "date-time"
+    PartnerApiPage:
+      type: "object"
+      description: "FR-601, FR-607: the page of an API at the « Portail partenaires »: its name, its version, the date it was verified, what its contract says of it, and the operations of its open part; nothing of a team."
+      required: ["name", "version", "verifiedAt", "operations", "description"]
+      additionalProperties: false
+      properties:
+        name:
+          type: "string"
+        version:
+          type: "string"
+        verifiedAt:
+          type: "string"
+          format: "date-time"
+        description:
+          type: "string"
+          nullable: true
+        operations:
+          type: "array"
+          items:
+            type: "object"
+            required: ["operation", "key", "group"]
+            additionalProperties: false
+            properties:
+              operation:
+                type: "string"
+              key:
+                type: "string"
+              group:
+                type: "string"
+                nullable: true
+    PartnerOperation:
+      type: "object"
+      description: "FR-607, FR-104: the page of an operation at the « Portail partenaires »: the API, the operation, the fields of its request with their type and rules, and its verified examples; nothing of a team."
+      required: ["api", "version", "verifiedAt", "operation", "key", "group", "fields", "examples", "description"]
+      additionalProperties: false
+      properties:
+        api:
+          type: "string"
+        version:
+          type: "string"
+        verifiedAt:
+          type: "string"
+          format: "date-time"
+        operation:
+          type: "string"
+        key:
+          type: "string"
+        group:
+          type: "string"
+          nullable: true
+        description:
+          type: "string"
+          nullable: true
+        fields:
+          type: "array"
+          description: "The fields of the request: the name, where it is sent, the type and the rules the contract gives it; never what the traffic says of it."
+          items:
+            type: "object"
+            required: ["name", "place", "type", "required", "rules"]
+            additionalProperties: false
+            properties:
+              name:
+                type: "string"
+              place:
+                type: "string"
+                enum: ["path", "query", "header", "cookie", "body"]
+              type:
+                type: "object"
+                required: ["kind", "items", "format", "unit"]
+                additionalProperties: false
+                properties:
+                  kind:
+                    type: "string"
+                    nullable: true
+                  items:
+                    type: "string"
+                    nullable: true
+                  format:
+                    type: "string"
+                    nullable: true
+                  unit:
+                    type: "string"
+                    nullable: true
+              required:
+                type: "boolean"
+              rules:
+                type: "object"
+                required: ["values", "minimum", "maximum", "minLength", "maxLength", "pattern", "minItems", "maxItems"]
+                additionalProperties: false
+                properties:
+                  values:
+                    type: "array"
+                    items:
+                      type: "string"
+                  minimum:
+                    type: "object"
+                    nullable: true
+                    required: ["value", "exclusive"]
+                    additionalProperties: false
+                    properties:
+                      value:
+                        type: "string"
+                      exclusive:
+                        type: "boolean"
+                  maximum:
+                    type: "object"
+                    nullable: true
+                    required: ["value", "exclusive"]
+                    additionalProperties: false
+                    properties:
+                      value:
+                        type: "string"
+                      exclusive:
+                        type: "boolean"
+                  minLength:
+                    type: "integer"
+                    format: "int32"
+                    nullable: true
+                  maxLength:
+                    type: "integer"
+                    format: "int32"
+                    nullable: true
+                  pattern:
+                    type: "string"
+                    nullable: true
+                  minItems:
+                    type: "integer"
+                    format: "int32"
+                    nullable: true
+                  maxItems:
+                    type: "integer"
+                    format: "int32"
+                    nullable: true
+        examples:
+          type: "array"
+          description: "The verified examples, reviewed by the owner team and replayed with success in Microcks, never one the observed traffic gave."
+          items:
+            type: "object"
+            required: ["example", "kind", "status", "technique", "reviewedAt"]
+            additionalProperties: false
+            properties:
+              example:
+                type: "string"
+              kind:
+                type: "string"
+                enum: ["nominal", "error"]
+              status:
+                type: "string"
+                nullable: true
+              technique:
+                type: "string"
+              reviewedAt:
+                type: "string"
+                format: "date-time"
+                nullable: true
     PartnerCatalogue:
       type: "object"
       description: "FR-601: the company of the caller, its slug and its name, and the APIs open to it, by name."

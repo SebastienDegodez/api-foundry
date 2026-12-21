@@ -34,9 +34,10 @@ import {
   type MicrocksTestProposal,
   type MigrationGuidesReview,
   type ApiCalendar,
-  type PartnerApi,
+  type PartnerApiPage,
   type PartnerCatalogue,
   type PartnerOpenings,
+  type PartnerOperation,
   type TeamMigrations,
   type ClientGenerator,
   type SdkRepositories,
@@ -287,7 +288,9 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     openToPartner: (name, company) => ask<PartnerOpenings>(`${partnersPath(name)}/${encodeURIComponent(company)}`, { json: {}, method: 'PUT' }),
     closeToPartner: (name, company) => ask<PartnerOpenings>(`${partnersPath(name)}/${encodeURIComponent(company)}`, 'delete'),
     partnerCatalogue: () => ask<PartnerCatalogue>('/api/partner/catalogue'),
-    partnerApi: name => ask<PartnerApi>(`/api/partner/apis/${encodeURIComponent(name)}`),
+    partnerApi: name => ask<PartnerApiPage>(`/api/partner/apis/${encodeURIComponent(name)}`),
+    partnerOperation: (name, operation) => ask<PartnerOperation>(partnerOperationPath(name, operation)),
+    partnerOperationContext: (name, operation) => askText(`${partnerOperationPath(name, operation)}.md`),
     clientGenerator: () => ask<ClientGenerator>('/api/portal/client-generator'),
     apiSdkRepositories: name => ask<SdkRepositories>(`/api/portal/apis/${encodeURIComponent(name)}/sdk-repositories`),
     apiPage: name => ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations`),
@@ -446,6 +449,7 @@ const migrationGuidesPath = (name: string) => `/api/portal/apis/${encodeURICompo
 const subscriptionsPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/subscriptions`;
 const calendarPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/calendar`;
 const partnersPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/partners`;
+const partnerOperationPath = (name: string, operation: string) => `/api/partner/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}`;
 
 // The chosen contract in a form: the API Microcks imported (name, version), else the file.
 export function withContract(form: FormData, contract: ContractSource): FormData {

@@ -1,11 +1,12 @@
-// The ViewModel of the page of one API of the « Portail partenaires » (FR-601, principle 7): its name, its version and the
-// day it was verified, once Foundry answers; « Page introuvable » for an API not open to the company exactly as for one that
+// The ViewModel of the page of one API of the « Portail partenaires » (FR-601, FR-607, principle 7): its name, its version
+// and the day it was verified, what its contract says of it and its operations, each a link to its page, once Foundry
+// answers; « Page introuvable » for an API not open to the company exactly as for one that
 // exists nowhere (Q5). Any other refusal goes to the shell. An answer that arrives once another API is asked is dropped.
 import { useCallback, useEffect, useEffectEvent, useState } from 'react';
-import type { PartnerApi } from '../../../shared/kernel/foundry';
+import type { PartnerApiPage } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { PartnerPortalGateway } from '../../application/PartnersGateway';
-import { pageNotFound, partnerApiLine, readPartnerApi, type PartnerApiLine } from '../../application/partners';
+import { pageNotFound, partnerApiLine, partnerOperationLinks, readPartnerApi, type PartnerApiLine, type PartnerOperationLink } from '../../application/partners';
 
 export type PartnerApiViewModelInput = {
   api: PartnerPortalGateway;
@@ -17,12 +18,16 @@ export type PartnerApiViewModelInput = {
 export type PartnerApiViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
   line: PartnerApiLine | null;
+  // What the contract says of the API, as written; none when it says nothing.
+  description: string | null;
+  // Its operations, in the order Foundry gives them; none before Foundry answers.
+  operations: PartnerOperationLink[];
   notFound: boolean;
   // The address of the portal, to go back to it.
   back: string;
 };
 
-type Read = { name: string; found: PartnerApi | null };
+type Read = { name: string; found: PartnerApiPage | null };
 
 export function usePartnerApiViewModel({ api, name, labels, onRefusal }: PartnerApiViewModelInput): PartnerApiViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
@@ -52,5 +57,13 @@ export function usePartnerApiViewModel({ api, name, labels, onRefusal }: Partner
   }, [api, name]);
 
   const shown = read?.name === name ? read : null;
-  return { label, line: shown?.found ? partnerApiLine(labels, shown.found) : null, notFound: shown !== null && shown.found === null, back: '#partners' };
+  const found = shown?.found ?? null;
+  return {
+    label,
+    line: found ? partnerApiLine(labels, found) : null,
+    description: found?.description ?? null,
+    operations: found ? partnerOperationLinks(found) : [],
+    notFound: shown !== null && found === null,
+    back: '#partners'
+  };
 }

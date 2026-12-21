@@ -48,15 +48,14 @@ internal static class CatalogueEndpoints
         // EP-001-S04: the page of an API and of one of its operations, as the last pass kept them (FR-103, FR-105, NFR-03).
         api.MapGet("/portal/apis/{name}/operations", async (string name, ReadApiOperationUseCase read, CancellationToken cancellationToken) =>
             ApiOperationView.Of(await read.HandleAsync(new ReadApiOperationQuery(new ApiName(name), null), cancellationToken)));
-        // An operation without operationId is named by its verb and path (« GET /health »): the server leaves the « %2F » of
-        // its path escaped in the segment, and it is read back here.
+        // An operation without operationId is named by its verb and path (« GET /health »), read back by OperationSegment.
         api.MapGet("/portal/apis/{name}/operations/{operation}", async (string name, string operation, ReadApiOperationUseCase read, CancellationToken cancellationToken) =>
-            ApiOperationView.Of(await read.HandleAsync(new ReadApiOperationQuery(new ApiName(name), OperationOf(operation)), cancellationToken)));
+            ApiOperationView.Of(await read.HandleAsync(new ReadApiOperationQuery(new ApiName(name), OperationSegment.Of(operation)), cancellationToken)));
         // EP-002-S01: the context of an operation for an agent, the page of the operation as the last pass kept it, written
         // in Markdown in the language of the request (FR-201, NFR-05): the same document as the page, read once.
         api.MapGet("/portal/apis/{name}/operations/{operation}/context.md", async (string name, string operation, HttpRequest request, ReadApiOperationUseCase read, WriteOperationContextUseCase write, CancellationToken cancellationToken) =>
             Results.Text(
-                write.Handle(new WriteOperationContextQuery(await read.HandleAsync(new ReadApiOperationQuery(new ApiName(name), OperationOf(operation)), cancellationToken), RequestLanguage.Of(request))),
+                write.Handle(new WriteOperationContextQuery(await read.HandleAsync(new ReadApiOperationQuery(new ApiName(name), OperationSegment.Of(operation)), cancellationToken), RequestLanguage.Of(request))),
                 "text/markdown; charset=utf-8"));
         // EP-001-S08: the trial of a reviewed example of an operation on the mock of its API, relayed by the server to the
         // mock and nowhere else (FR-104, FR-105): the answer of the mock as it is, whatever its status, in its envelope; a
@@ -65,7 +64,7 @@ internal static class CatalogueEndpoints
         {
             try
             {
-                return TypedResults.Ok(await trying.HandleAsync(new TryExampleOnMockQuery(new ApiName(name), OperationOf(operation), example), cancellationToken));
+                return TypedResults.Ok(await trying.HandleAsync(new TryExampleOnMockQuery(new ApiName(name), OperationSegment.Of(operation), example), cancellationToken));
             }
             catch (MockUnreachableException)
             {
@@ -122,9 +121,6 @@ internal static class CatalogueEndpoints
     /// <summary>The term searched: none is the empty one, which finds nothing.</summary>
     // Stryker disable once String : a missing term searches the empty one, which finds nothing, as any term no name starts with does
     private static string Term(string? q) => q ?? string.Empty;
-
-    /// <summary>The operation the address names, the « %2F » of the path of one without operationId read back.</summary>
-    private static string OperationOf(string operation) => operation.Replace("%2F", "/", StringComparison.OrdinalIgnoreCase);
 
     private static ApiProtocol? ProtocolOf(string? protocol) => string.IsNullOrWhiteSpace(protocol) ? null : new ApiProtocol(protocol);
 }

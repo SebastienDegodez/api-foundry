@@ -15,6 +15,6 @@ public sealed class SearchPartnerCatalogueUseCase(IKeptPartnerCataloguesGateway 
     {
         var company = authorization.PartnerCompany() ?? throw new NotAPartnerException();
         var view = await catalogues.ReadAsync(company, cancellationToken);
-        return new([.. (view?.Found(SearchWords.Of(query.Text)) ?? []).Select(PartnerApiViewModel.Of)]);
+        return new([.. (view?.Catalogue.Found(SearchWords.Of(query.Text)) ?? []).Select(PartnerApiViewModel.Of)]);
     }
 }

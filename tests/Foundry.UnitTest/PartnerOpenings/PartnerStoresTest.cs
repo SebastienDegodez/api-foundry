@@ -50,12 +50,12 @@ public sealed class PartnerStoresTest : IDisposable
         var next = PartnerCatalogue.Of(Lumen, []);
         Assert.Null(await store.ReadAsync(Lumen, Token));
 
-        await store.WriteAsync(first, Token);
-        Assert.Equal(first.Apis, (await store.ReadAsync(Lumen, Token))!.Apis);
+        await store.WriteAsync(new PartnerView(first), Token);
+        Assert.Equal(first.Apis, (await store.ReadAsync(Lumen, Token))!.Catalogue.Apis);
         Assert.Null(await store.ReadAsync(new PartnerCompanyId("orion-credit"), Token));
 
-        await store.WriteAsync(next, Token);
-        Assert.Empty((await store.ReadAsync(Lumen, Token))!.Apis);
+        await store.WriteAsync(new PartnerView(next), Token);
+        Assert.Empty((await store.ReadAsync(Lumen, Token))!.Catalogue.Apis);
     }
 
     [Fact]

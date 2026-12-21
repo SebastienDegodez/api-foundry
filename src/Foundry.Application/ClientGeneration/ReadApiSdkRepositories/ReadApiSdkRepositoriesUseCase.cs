@@ -13,7 +13,6 @@ public sealed class ReadApiSdkRepositoriesUseCase(ISdkRepositoriesGateway reposi
 {
     public async Task<IReadOnlyList<SdkRepositoryViewModel>> HandleAsync(ReadApiSdkRepositoriesQuery query, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(query);
         authorization.RequireInternalUser();
         return await apis.SeesAsync(query.Api, authorization.TeamSpaces(), cancellationToken)
             ? SdkRepositoryViews.Of((await repositories.ReadAsync(cancellationToken)).Of(query.Api))

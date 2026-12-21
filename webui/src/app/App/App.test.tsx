@@ -53,7 +53,12 @@ let partner: () => { status: number; body: unknown } = () => ({ status: 403, bod
 
 function answer(url: string, method: string): { status: number; body: unknown } {
   if (url.endsWith('/api/partner/catalogue')) return partner();
-  if (url.endsWith('/api/partner/apis/acme-payments')) return { status: 200, body: { name: 'acme-payments', version: '2.3.0', verifiedAt: '2026-12-10T09:00:00Z' } };
+  if (url.endsWith('/api/partner/apis/acme-payments')) {
+    return { status: 200, body: { name: 'acme-payments', version: '2.3.0', verifiedAt: '2026-12-10T09:00:00Z', description: null, operations: [{ operation: 'refunds.create', key: 'POST /refunds', group: null }] } };
+  }
+  if (url.endsWith('/api/partner/apis/acme-payments/operations/refunds.create')) {
+    return { status: 200, body: { api: 'acme-payments', version: '2.3.0', verifiedAt: '2026-12-10T09:00:00Z', operation: 'refunds.create', key: 'POST /refunds', group: null, description: null, fields: [], examples: [] } };
+  }
   if (url.includes('/api/partner/apis/')) return { status: 404, body: { title: 'Refused', status: 404, detail: 'Page introuvable', reason: 'PageNotFound', parameters: [] } };
   if (url.endsWith('/api/messages')) return { status: 200, body: { language: 'en', messages: labels } };
   if (url.endsWith('/api/team-space')) return teamSpace();
@@ -962,7 +967,7 @@ describe('App', () => {
     const catalogue = { company: 'lumen-bank', name: 'Lumen Bank', apis: [{ name: 'acme-payments', version: '2.3.0', verifiedAt: '2026-12-10T09:00:00Z' }] };
     Object.assign(labels, {
       'ui.partnerPortal.title': 'Partner portal', 'ui.partnerPortal.badge': 'Partner · {0}', 'ui.partnerPortal.apis': 'APIs open to {0}',
-      'ui.partnerPortal.notFound': 'Page not found', 'ui.partnerPortal.back': 'Back to the partner portal'
+      'ui.partnerPortal.notFound': 'Page not found', 'ui.partnerPortal.back': 'Back to the partner portal', 'ui.partnerPortal.backToApi': 'Back to {0}'
     });
 
     it('sees the portal of their company in the top bar and the APIs open to it, nothing of the workspace', async () => {
@@ -977,7 +982,7 @@ describe('App', () => {
       expect(asked.map(call => new URL(call.url).pathname).sort()).toEqual(['/api/messages', '/api/partner/catalogue']);
     });
 
-    it('opens the page of an API from its link, says « Page not found » for one not open, and comes back with the logo', async () => {
+    it('opens the page of an API and of one of its operations from their links, says « Page not found » for one not open, and comes back with the logo', async () => {
       partner = () => ({ status: 200, body: catalogue });
       window.history.replaceState(null, '', '/#partners/acme-orders');
       await mount();
@@ -987,6 +992,12 @@ describe('App', () => {
         window.dispatchEvent(new HashChangeEvent('hashchange'));
       });
       expect(await screen.findByRole('heading', { name: 'acme-payments' })).not.toBeNull();
+      await act(async () => {
+        window.location.hash = screen.getByRole('link', { name: 'refunds.create' }).getAttribute('href') ?? '';
+        window.dispatchEvent(new HashChangeEvent('hashchange'));
+      });
+      expect(await screen.findByRole('heading', { name: 'refunds.create' })).not.toBeNull();
+      expect(screen.getByRole('link', { name: 'Back to acme-payments' }).getAttribute('href')).toBe('#partners/acme-payments');
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'API Foundry' }));
         window.dispatchEvent(new HashChangeEvent('hashchange'));

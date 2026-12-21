@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { PartnerCatalogue } from '../../shared/kernel/foundry';
 import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import { labelOf, refusalText, type Refusal } from '../../shared/kernel/labels';
-import { openedApi } from '../../partners/application/partners';
+import { openedPage } from '../../partners/application/partners';
 import { PartnerPortalScreen } from '../../partners/ui/PartnerPortalScreen/PartnerPortalScreen';
 import { TopBar } from '../TopBar/TopBar';
 import { useMessages } from '../useMessages';
@@ -15,7 +15,7 @@ export type PartnerShellProps = {
 };
 
 // The page of a person of a partner company (FR-601, principle 7): the top bar names the « Portail partenaires » and their
-// company, and the page shows the APIs open to it, or one of them at « #partners/<name> ». No navigation, no search, no
+// company, and the page shows the APIs open to it, or one of them at « #partners/<name> » and one of its operations at « #partners/<name>/<operation> ». No navigation, no search, no
 // team space: nothing of the workspace nor of the internal portal.
 export const PartnerShell = ({ api, language, catalogue }: PartnerShellProps) => {
   const speech = useMessages(api, language);
@@ -37,7 +37,7 @@ export const PartnerShell = ({ api, language, catalogue }: PartnerShellProps) =>
           </span>
         )} />
       <main>
-        <PartnerPortalScreen api={api} catalogue={catalogue} labels={speech.labels} opened={openedApi(hash)} onRefusal={setRefusal} />
+        <PartnerPortalScreen api={api} catalogue={catalogue} labels={speech.labels} opened={openedPage(hash)} onRefusal={setRefusal} />
         <p id="refusal" className="refusal" role="alert">{refusalText(speech.labels, refusal ?? speech.refusal)}</p>
       </main>
     </div>
