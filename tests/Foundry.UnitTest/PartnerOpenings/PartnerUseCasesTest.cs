@@ -1,7 +1,9 @@
 using Foundry.Application.Catalogue;
+using Foundry.Application.ClientGeneration;
 using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.ClientGeneration;
 using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.PartnerOpenings;
@@ -123,6 +125,24 @@ public sealed class PartnerUseCasesTest
         Assert.True(ines.Changeable);
         Assert.Equal([new PartnerCompanyOpeningViewModel("lumen-bank", "Lumen Bank", true)], ines.Companies);
         Assert.Single(ines.Decisions);
+    }
+
+    [Fact]
+    public async Task The_SDK_repositories_of_an_API_are_read_by_an_internal_person_alone()
+    {
+        var folder = Directory.CreateTempSubdirectory("foundry-partner-sdk-").FullName;
+        try
+        {
+            var read = (IUserAuthorization user) => new ReadApiSdkRepositoriesUseCase(new FileSdkRepositories(folder), new CatalogueSdkApiSightings(new SeenApis(kept)), user)
+                .HandleAsync(new ReadApiSdkRepositoriesQuery(Payments), Token);
+
+            await Assert.ThrowsAsync<NotAnInternalUserException>(() => read(PartnerUser.Of("lumen-bank")));
+            Assert.Empty(await read(SignedInUser.MemberOf("payments-team")));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     [Fact]
