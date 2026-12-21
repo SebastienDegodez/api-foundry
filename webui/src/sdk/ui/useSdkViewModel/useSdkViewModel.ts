@@ -3,7 +3,8 @@
 // to the .NET project, the call of the client aimed at the mock, where the client comes from and what is checked before
 // release, with the date of the last proof of Kiota, the dated audit and divergences of the API and how many of its verified
 // examples were replayed against the mock (EP-004-S03). The SDK repositories of the API with their state, and the
-// initialisation of one by its owner team (EP-007), whose answer links the pull request. The generator, the page of the API and its entry in the
+// initialisation of one by its owner team (EP-007), whose answer links the pull request; a refusal of it is shown and the
+// repositories are read again, so that the tab says where they stand now (already initialised, forge silent). The generator, the page of the API and its entry in the
 // catalogue are read each on its own: the generator failing is a refusal
 // the shell shows, the page or the catalogue failing only leaves their facts out. An answer is dropped when it is no longer
 // the one asked for (another API, a new gateway, or the end of the screen).
@@ -110,6 +111,7 @@ export function useSdkViewModel({ api, name, labels, onRefusal, copyText = clipb
         if (thisReading === reading.current) {
           setInitialising(false);
           onRefusal(refusalOf(error));
+          readSdkRepositories(api, name).then(read => thisReading === reading.current && setRepositories(read), () => undefined);
         }
       });
     },

@@ -102,7 +102,7 @@ describe('the SDK panel of an API', () => {
     await expect(readSdkRepositories({ apiSdkRepositories: async name => ({ repositories: name === 'acme-payments' ? [given] : [] }) }, 'acme-payments')).resolves.toEqual([given]);
     expect(sdkRepositoryLines(label, [given])).toEqual([{ key: 'github payments-team/acme-payments-sdk-dotnet',
       text: 'ui.sdk.repository.line|ui.sdk.language.csharp|ui.sdk.state.toInitialize', repository: 'payments-team/acme-payments-sdk-dotnet',
-      pullRequest: null, initialise: null }]);
+      address: null, pullRequest: null, initialise: null }]);
   });
 
   it('offers the initialisation of a repository to initialise only when the person may initialise it (EP-007 AC-05)', () => {
@@ -119,6 +119,13 @@ describe('the SDK panel of an API', () => {
       text: 'ui.sdk.repository.line|ui.sdk.language.csharp|ui.sdk.state.initializing', pullRequest, initialise: null })]);
     expect(sdkRepositoryLines(label, [{ ...repository, state: 'autonomous', pullRequest, contract: '2.3.0' }])).toEqual([expect.objectContaining({
       text: 'ui.sdk.repository.line|ui.sdk.language.csharp|ui.sdk.state.autonomous|2.3.0', pullRequest: null })]);
+  });
+
+  it('keeps the address of the repository on its forge whatever its state, unknown included (EP-007 AC-05)', () => {
+    const address = 'https://github.com/payments-team/acme-payments-sdk-dotnet';
+    expect(sdkRepositoryLines(label, [{ api: 'acme-payments', language: 'csharp', forge: 'github', repository: 'payments-team/acme-payments-sdk-dotnet',
+      state: 'unknown', address, initializable: true }])).toEqual([expect.objectContaining({
+      text: 'ui.sdk.repository.line|ui.sdk.language.csharp|ui.sdk.state.unknown', address, pullRequest: null, initialise: null })]);
   });
 
   it('initialises the repository of the API in the language, answered with its repositories (EP-007 AC-01)', async () => {
