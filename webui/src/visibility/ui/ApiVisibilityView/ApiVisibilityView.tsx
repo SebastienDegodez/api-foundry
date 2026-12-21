@@ -1,7 +1,7 @@
 // The visibility of an API beside its name (A5.2, principle 7): « Visibilité : Interne » and the ⓘ icon, a disclosure button
 // that opens who may read the API at each level, the level in force marked, and why only an administrator makes it public;
 // the journal of the decisions; for its owner team only, the new level and « Changer la visibilité ». Every expression is a
-// field of the ViewModel.
+// field of the ViewModel. The help lies over the page under the ⓘ, rather than pushing the page down.
 import type { ApiVisibilityViewModel } from '../useApiVisibilityViewModel/useApiVisibilityViewModel';
 
 export type ApiVisibilityViewProps = { viewModel: ApiVisibilityViewModel };
@@ -31,7 +31,7 @@ export const ApiVisibilityView = ({ viewModel: vm }: ApiVisibilityViewProps) => 
           {form ? (
             <form className="choose" onSubmit={event => { event.preventDefault(); vm.save(); }}>
               <label htmlFor="api-visibility-choice">{label('ui.visibility.choose')}</label>
-              <select id="api-visibility-choice" value={form.chosen} disabled={form.busy}
+              <select id="api-visibility-choice" className="foundry-select" value={form.chosen} disabled={form.busy}
                 onChange={event => vm.choose(event.target.value as typeof form.chosen)}>
                 {form.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
               </select>

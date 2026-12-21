@@ -43,6 +43,8 @@ describe('useApiVisibilityViewModel', () => {
     expect(hook.result.current.helpOpen).toBe(true);
     expect(hook.result.current.help.filter(line => line.current).map(line => line.text)).toEqual(['Interne : toute personne connectée']);
     expect([hook.result.current.form, hook.result.current.journal]).toEqual([null, []]);
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
+    expect(hook.result.current.helpOpen).toBe(false);
     hook.unmount();
   });
 

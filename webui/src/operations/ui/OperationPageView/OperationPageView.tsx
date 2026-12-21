@@ -69,8 +69,8 @@ export const OperationPageView = ({
               <span className="chip version">{vm.header.version}</span>
             </>
           ) : null}
+          {visibilityPanel}
         </div>
-        {visibilityPanel}
       </header>
       <div className="tabs" role="tablist" aria-label={label('ui.api.tabs', vm.name)}>
         {vm.tabs.map(tab => (
