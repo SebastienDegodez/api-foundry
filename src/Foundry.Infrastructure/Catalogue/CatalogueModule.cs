@@ -182,6 +182,7 @@ public static class CatalogueModule
         services.TryAddSingleton<IKeptPartnerCataloguesGateway>(provider => provider.GetRequiredService<IPartnerCatalogueStoreGateway>());
         services.TryAddSingleton<DecidePartnerOpeningUseCase>();
         services.TryAddSingleton<ReadPartnerOpeningsUseCase>();
+        services.TryAddSingleton<ListTeamPartnerDecisionsUseCase>();
         services.TryAddSingleton<ProjectPartnerCataloguesUseCase>();
         services.TryAddSingleton<ReadPartnerCatalogueUseCase>();
         services.TryAddSingleton<ReadPartnerApiUseCase>();
