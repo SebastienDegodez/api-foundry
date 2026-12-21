@@ -128,7 +128,7 @@ test.describe('the openings of an API to partner companies', () => {
       await expect(examples).toHaveCount(2);
       await expect(examples.first()).toContainText('remboursement-partiel-25-eur');
       await expect(examples.first()).toContainText('technique: boundary values');
-      await expect(examples.first()).toContainText('reviewed by the owner team on 2027-01-05');
+      await expect(examples.first()).toContainText('reviewed by the owner team on 2026-12-09');
       await expect(examples.nth(1)).toContainText('error 422');
       await expect(page.getByText(/payments-team|payments-contracts|Inès/)).toHaveCount(0);
       await expect(page.getByRole('link', { name: 'Markdown for an agent' }))
