@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json.Nodes;
 using Foundry.Infrastructure.Yaml;
 using YamlDotNet.Core;
@@ -78,12 +79,12 @@ internal sealed record NominalCall(string Operation, string Example, string Buil
     private static string? BuilderOf(YamlMappingNode root, string path, YamlMappingNode item, YamlMappingNode operation, string example)
     {
         var parameters = Parameters(root, item).Concat(Parameters(root, operation)).ToList();
-        var builder = string.Empty;
+        var builder = new StringBuilder();
         foreach (var segment in path.Split('/', StringSplitOptions.RemoveEmptyEntries))
         {
             if (!segment.StartsWith('{'))
             {
-                builder += "." + Symbol(segment);
+                builder.Append('.').Append(Symbol(segment));
                 continue;
             }
 
@@ -94,10 +95,10 @@ internal sealed record NominalCall(string Operation, string Example, string Buil
                 return null;
             }
 
-            builder += "[" + index + "]";
+            builder.Append('[').Append(index).Append(']');
         }
 
-        return builder;
+        return builder.ToString();
     }
 
     /// <summary>

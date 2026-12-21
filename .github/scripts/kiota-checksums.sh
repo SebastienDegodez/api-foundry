@@ -23,7 +23,7 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 for rid in linux-x64 linux-arm64; do
-  curl -fsSL -o "$work/kiota-${version}-${rid}.zip" "https://github.com/microsoft/kiota/releases/download/v${version}/${rid}.zip"
+  curl --proto =https --tlsv1.2 -fsSL -o "$work/kiota-${version}-${rid}.zip" "https://github.com/microsoft/kiota/releases/download/v${version}/${rid}.zip"
 done
 grep -E "  kiota-${version//./\\.}-linux-(x64|arm64)\.zip$" "$sums" > "$work/expected"
 (cd "$work" && sha256sum -c expected)

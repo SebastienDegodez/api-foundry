@@ -186,9 +186,12 @@ internal sealed partial record TemplateValues(IReadOnlyDictionary<string, string
             return escape.Length > 0 ? Escaped.As(escape, declared) : throw new InvalidOperationException(template + " writes " + name + " unescaped");
         }
 
-        return Trusted.TryGetValue(name, out var trusted)
-            ? escape.Length > 0 ? Escaped.As(escape, trusted) : trusted
-            : throw new InvalidOperationException(template + " names no value " + name);
+        if (!Trusted.TryGetValue(name, out var trusted))
+        {
+            throw new InvalidOperationException(template + " names no value " + name);
+        }
+
+        return escape.Length > 0 ? Escaped.As(escape, trusted) : trusted;
     });
 
     [GeneratedRegex(@"\{\{(?<name>\w+)(?:\|(?<escape>\w+))?\}\}", RegexOptions.CultureInvariant)]

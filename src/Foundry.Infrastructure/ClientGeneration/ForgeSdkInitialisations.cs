@@ -68,7 +68,7 @@ internal sealed class ForgeSdkInitialisations(IReadOnlyDictionary<Forge, ISdkRep
         }
 
         var segments = repository.Value.Split('/');
-        return new Uri(AzureDevOps, segments[0] + "/" + segments[1] + "/_git/" + segments[2]);
+        return new Uri(AzureDevOps, string.Join('/', segments[0], segments[1], "_git", segments[2]));
     }
 
     public async Task OpenAsync(SdkInitialisationId id, SdkInitialisation initialisation, TeamSpaceId owner, CancellationToken cancellationToken)

@@ -27,6 +27,8 @@ namespace Foundry.Infrastructure.GitHub;
 /// </summary>
 internal sealed class GitHubSdkInitialisations(GitHubApp app) : ISdkRepositoryForge
 {
+    private const string Message = "message";
+
     /// <summary>What opening the pull request of an initialisation needs: its files, its CI and its pull request.</summary>
     public static readonly IReadOnlyList<KeyValuePair<string, string>> WriteInitialisation =
         [new("contents", "write"), new("pull_requests", "write"), new("workflows", "write")];
@@ -63,7 +65,7 @@ internal sealed class GitHubSdkInitialisations(GitHubApp app) : ISdkRepositoryFo
     private static async Task<string?> FileOnDefaultBranchAsync(GitHubApi api, string token, RepositoryName repository, string path, CancellationToken cancellationToken)
     {
         var slash = path.LastIndexOf('/');
-        var listed = await api.GetAsync(Repository(repository) + "/contents/" + Escaped(slash < 0 ? string.Empty : path[..slash]), token, cancellationToken)
+        var listed = await api.GetAsync(RepositoryPath(repository) + "/contents/" + Escaped(slash < 0 ? string.Empty : path[..slash]), token, cancellationToken)
             .ConfigureAwait(false);
         if (listed.Is(404))
         {
@@ -78,7 +80,7 @@ internal sealed class GitHubSdkInitialisations(GitHubApp app) : ISdkRepositoryFo
             return null;
         }
 
-        var content = GitHubApp.Succeeded(await api.GetAsync(Repository(repository) + "/git/blobs/" + Uri.EscapeDataString(blob.Path(Sha).AsText()), token, cancellationToken)
+        var content = GitHubApp.Succeeded(await api.GetAsync(RepositoryPath(repository) + "/git/blobs/" + Uri.EscapeDataString(blob.Path(Sha).AsText()), token, cancellationToken)
             .ConfigureAwait(false));
         return Encoding.UTF8.GetString(Convert.FromBase64String(content.Path("content").AsText()));
     }
@@ -87,7 +89,7 @@ internal sealed class GitHubSdkInitialisations(GitHubApp app) : ISdkRepositoryFo
     private static async Task<Uri?> OpenFromAsync(GitHubApi api, string token, RepositoryName repository, BranchName branch, CancellationToken cancellationToken)
     {
         var owner = repository.Value[..repository.Value.IndexOf('/', StringComparison.Ordinal)];
-        var listed = await api.GetAsync(Repository(repository) + "/pulls?head=" + Uri.EscapeDataString(owner + ":" + branch.Value) + "&state=open", token, cancellationToken)
+        var listed = await api.GetAsync(RepositoryPath(repository) + "/pulls?head=" + Uri.EscapeDataString(owner + ":" + branch.Value) + "&state=open", token, cancellationToken)
             .ConfigureAwait(false);
         return GitHubApp.Succeeded(listed).Elements()
             .Select(pullRequest => pullRequest.Path("html_url").AsText(string.Empty))
@@ -118,14 +120,14 @@ internal sealed class GitHubSdkInitialisations(GitHubApp app) : ISdkRepositoryFo
         }
     }
 
-    private static string Repository(RepositoryName repository) => "/repos/" + repository.Value;
+    private static string RepositoryPath(RepositoryName repository) => "/repos/" + repository.Value;
 
     private static string Escaped(string folder) => string.Join('/', folder.Split('/').Select(Uri.EscapeDataString));
 
     /// <summary>The writes of one initialisation, in order, on one repository.</summary>
     private sealed record Writing(GitHubApi Api, string Token, RepositoryName Repository, SdkPullRequest PullRequest)
     {
-        private string Path => GitHubSdkInitialisations.Repository(Repository);
+        private string Path => RepositoryPath(Repository);
 
         public async Task OpenAsync(CancellationToken cancellation)
         {
@@ -134,7 +136,7 @@ internal sealed class GitHubSdkInitialisations(GitHubApp app) : ISdkRepositoryFo
             var written = await WriteAsync(Api.PostAsync(Path + "/git/trees", Token, TreeBody(tree), cancellation)).ConfigureAwait(false);
             var commit = (await WriteAsync(Api.PostAsync(Path + "/git/commits", Token, new JsonObject
             {
-                ["message"] = PullRequest.Title,
+                [Message] = PullRequest.Title,
                 ["tree"] = written.Path(Sha).AsText(),
                 ["parents"] = new JsonArray(head),
             }, cancellation)).ConfigureAwait(false)).Path(Sha).AsText();
@@ -168,7 +170,7 @@ internal sealed class GitHubSdkInitialisations(GitHubApp app) : ISdkRepositoryFo
 
             var first = (await WriteAsync(Api.PutAsync(Path + "/contents/README.md", Token, new JsonObject
             {
-                ["message"] = PullRequest.Title,
+                [Message] = PullRequest.Title,
                 ["content"] = Convert.ToBase64String(Encoding.UTF8.GetBytes("# " + Repository.Value[(Repository.Value.IndexOf('/', StringComparison.Ordinal) + 1)..] + "\n")),
                 ["branch"] = main,
             }, cancellation)).ConfigureAwait(false)).Path("commit");
@@ -213,7 +215,7 @@ internal sealed class GitHubSdkInitialisations(GitHubApp app) : ISdkRepositoryFo
 
         /// <summary>GitHub's refusal of a branch or a pull request that already exists (422, « already exists »).</summary>
         private static bool AlreadyExists(GitHubAnswer answer) =>
-            answer.Is(Unprocessable) && (answer.Body.Path("message").AsText(string.Empty) + " " + answer.Body.Path("errors").Elements().Select(error => error.Path("message").AsText(string.Empty)).FirstOrDefault())
+            answer.Is(Unprocessable) && (answer.Body.Path(Message).AsText(string.Empty) + " " + answer.Body.Path("errors").Elements().Select(error => error.Path(Message).AsText(string.Empty)).FirstOrDefault())
                 .Contains("already exists", StringComparison.OrdinalIgnoreCase);
 
         private static async Task<JsonTree> WriteAsync(Task<GitHubAnswer> write) => Refused(await write.ConfigureAwait(false));

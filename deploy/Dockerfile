@@ -45,7 +45,7 @@ RUN version=$(jq -r '.tools["microsoft.openapi.kiota"].version' dotnet-tools.jso
  && case "$TARGETARCH" in amd64) rid=linux-x64 ;; arm64) rid=linux-arm64 ;; *) echo "unsupported $TARGETARCH" >&2; exit 1 ;; esac \
  && archive="kiota-${version}-${rid}.zip" \
  && grep -F "  ${archive}" kiota-binaries.sha256 > expected.sha256 \
- && curl -fsSL -o "$archive" "https://github.com/microsoft/kiota/releases/download/v${version}/${rid}.zip" \
+ && curl --proto =https --tlsv1.2 -fsSL -o "$archive" "https://github.com/microsoft/kiota/releases/download/v${version}/${rid}.zip" \
  && sha256sum -c expected.sha256 \
  && unzip -q "$archive" -d /kiota \
  && chmod 0755 /kiota/kiota \
