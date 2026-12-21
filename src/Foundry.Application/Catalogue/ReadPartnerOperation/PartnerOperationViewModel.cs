@@ -1,3 +1,6 @@
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
@@ -18,6 +21,14 @@ public sealed record PartnerOperationViewModel(
 {
     /// <summary>What the contract says of the operation, as written; none when it says nothing.</summary>
     public string? Description { get; init; }
+
+    /// <summary>The page of this operation of this API open to the company, with its verified examples among those of the API.</summary>
+    public static PartnerOperationViewModel Of(PartnerApi api, CatalogueOperation operation, PartnerExamples examples) => new(
+        api.Api.Name.Value, api.Api.Version.Value, api.VerifiedAt, operation.Name, operation.Key, operation.Group, operation.Fields,
+        [.. examples.Of(new OperationKey(operation.Key)).Select(PartnerExampleViewModel.Of)])
+    {
+        Description = operation.Description,
+    };
 }
 
 /// <summary>
@@ -25,4 +36,12 @@ public sealed record PartnerOperationViewModel(
 /// <c>error</c>) and the status of its response when known, its technique, and the day the owner team last reviewed it,
 /// never who.
 /// </summary>
-public sealed record PartnerExampleViewModel(string Example, string Kind, string? Status, string Technique, DateTimeOffset? ReviewedAt);
+public sealed record PartnerExampleViewModel(string Example, string Kind, string? Status, string Technique, DateTimeOffset? ReviewedAt)
+{
+    /// <summary>This example as the page shows it.</summary>
+    public static PartnerExampleViewModel Of(PartnerExample example)
+    {
+        var answer = example.Trace.Answer;
+        return new(example.Example.Name, answer.Kind().ToString().ToLowerInvariant(), answer.Status, answer.Technique, example.Trace.ReviewedAt);
+    }
+}

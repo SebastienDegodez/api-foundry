@@ -13,7 +13,7 @@ public sealed class ReadPartnerCatalogueUseCase(IKeptPartnerCataloguesGateway ca
     {
         var company = authorization.PartnerCompany() ?? throw new NotAPartnerException();
         var view = await catalogues.ReadAsync(company, cancellationToken);
-        var name = companies.Companies().FirstOrDefault(declared => declared.Id == company)?.Name ?? company.Value;
-        return new(company.Value, name, [.. (view?.Apis ?? []).Select(PartnerApiViewModel.Of)]);
+        var name = PartnerCompanyNames.Of(companies, company);
+        return new(company.Value, name, [.. (view?.Catalogue.Apis ?? []).Select(PartnerApiViewModel.Of)]);
     }
 }

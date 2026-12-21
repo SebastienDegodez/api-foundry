@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
 using System.Text.Json;
+using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
@@ -158,6 +159,66 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
         Assert.False((await ContractApiTest.Body(await karim.GetAsync(Openings, Token))).GetProperty("changeable").GetBoolean());
     }
 
+    // EP-006-S02 (FR-607, FR-104, FR-201, FR-202, Q1, Q2): once open, Léa reads the page of refunds.create, its Markdown and
+    // the index of her portal, each read from the document of Lumen Bank alone: the fields and the verified examples, the
+    // review attributed to the owner team; neither the owner, nor the repository, nor the reviewer, nor the traffic, nor an
+    // example not verified. An operation of an API not open answers as one that exists nowhere.
+    [Fact]
+    public async Task Lea_reads_the_page_the_Markdown_and_the_index_of_refunds_create_and_nothing_of_a_team()
+    {
+        using var host = await StartedHost();
+        using var lucas = await SignedIn(host, "foundry", "lucas");
+        using var lea = await SignedIn(host, "lumen-bank", "lea");
+        lea.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr");
+        (await lucas.PutAsync(LumenBank, null, Token)).Dispose();
+        await Eventually(() => ApisOf(lea), ["acme-payments"]);
+
+        using var api = await lea.GetAsync("/api/partner/apis/acme-payments", Token);
+        Assert.Equal(
+            """{"name":"acme-payments","version":"2.3.0","verifiedAt":"2026-12-10T09:00:00+00:00","operations":[{"operation":"refunds.create","key":"POST /refunds","group":"remboursements"}],"description":null}""",
+            await api.Content.ReadAsStringAsync(Token));
+        using var page = await lea.GetAsync("/api/partner/apis/acme-payments/operations/refunds.create", Token);
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        var shown = await page.Content.ReadAsStringAsync(Token);
+        Assert.Contains("\"examples\":[{\"example\":\"remboursement-partiel-25-eur\",\"kind\":\"nominal\",\"status\":\"201\",\"technique\":\"boundary-values\",\"reviewedAt\":\"2027-01-05T09:00:00+00:00\"}]", shown, StringComparison.Ordinal);
+        using var markdown = await lea.GetAsync("/api/partner/apis/acme-payments/operations/refunds.create.md", Token);
+        Assert.Equal(("text/markdown", "utf-8"), (markdown.Content.Headers.ContentType?.MediaType, markdown.Content.Headers.ContentType?.CharSet));
+        var written = await markdown.Content.ReadAsStringAsync(Token);
+        Assert.Contains("technique : valeurs limites", written, StringComparison.Ordinal);
+        Assert.Contains("relu par l'équipe propriétaire le 2027-01-05", written, StringComparison.Ordinal);
+        using var index = await lea.GetAsync("/api/partner/llms.txt", Token);
+        Assert.Equal("text/plain", index.Content.Headers.ContentType?.MediaType);
+        var indexed = await index.Content.ReadAsStringAsync(Token);
+        Assert.Contains("- [refunds.create](/api/partner/apis/acme-payments/operations/refunds.create.md): POST /refunds", indexed, StringComparison.Ordinal);
+        Assert.All([shown, written, indexed], text => Assert.All(["payments-team", "payments-contracts", "Inès", "1240", "acme-orders", "remboursement-automatique"],
+            landmark => Assert.DoesNotContain(landmark, text, StringComparison.Ordinal)));
+
+        using var notOpen = await lea.GetAsync("/api/partner/apis/acme-orders/operations/orders.create.md", Token);
+        using var nowhere = await lea.GetAsync("/api/partner/apis/acme-payments/operations/refunds.cancel", Token);
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (notOpen.StatusCode, nowhere.StatusCode));
+        Assert.Equal(await notOpen.Content.ReadAsStringAsync(Token), await nowhere.Content.ReadAsStringAsync(Token));
+    }
+
+    // Q1: the page, the Markdown and the index of the partner portal need a person of the company: anyone else is refused,
+    // and no one reads them without signing in.
+    [Theory]
+    [InlineData("/api/partner/apis/acme-payments/operations/refunds.create")]
+    [InlineData("/api/partner/apis/acme-payments/operations/refunds.create.md")]
+    [InlineData("/api/partner/llms.txt")]
+    public async Task The_partner_pages_are_refused_to_an_internal_person_and_to_anyone_not_signed_in(string path)
+    {
+        using var host = await StartedHost();
+        using var lucas = await SignedIn(host, "foundry", "lucas");
+        using var anonymous = host.CreateClient();
+
+        using var internalPerson = await lucas.GetAsync(path, Token);
+        using var nobody = await anonymous.GetAsync(path, Token);
+
+        Assert.Equal(HttpStatusCode.Forbidden, internalPerson.StatusCode);
+        Assert.Equal("NotAPartner", (await ContractApiTest.Body(internalPerson)).GetProperty("reason").GetString());
+        Assert.Equal(HttpStatusCode.Unauthorized, nobody.StatusCode);
+    }
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private async Task<PartnerHost> StartedHost()
@@ -221,12 +282,39 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
     {
         private readonly DirectoryInfo decisions = Directory.CreateTempSubdirectory("foundry-partner-portal-");
 
-        public async Task SeedAsync(CancellationToken cancellationToken) =>
+        /// <summary>
+        /// The last pass of the catalogue: acme-payments of payments-team, from its repository payments-contracts, with a
+        /// verified example and one the team's rule accepted, the operations kept of it with the traffic counted; and acme-orders.
+        /// </summary>
+        public async Task SeedAsync(CancellationToken cancellationToken)
+        {
+            var payments = ApiIdentity.Of("acme-payments", "2.3.0");
             await new FileCatalogueStore(decisions.FullName).WriteAsync(InternalCatalogue.Of(
             [
-                Entry("acme-payments", "2.3.0", "payments-team"),
+                new CatalogueEntry(new ServedApi(payments, ApiProtocol.Rest),
+                    new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportOrigin(new ImportDate(null), new RepositoryName(Forge.GitHub, "acme/payments-contracts"))))
+                    .ExaminedAs(ApiExamples.Of(
+                    [
+                        Example("remboursement-partiel-25-eur", "boundary-values", new ExampleReviewer("Inès", new DateTimeOffset(2027, 1, 5, 9, 0, 0, TimeSpan.Zero))),
+                        Example("remboursement-automatique", "nominal", null),
+                    ])),
                 Entry("acme-orders", "1.2.0", "orders-team"),
             ], LastPass), cancellationToken);
+            await new FileApiOperationsStore(decisions.FullName).WriteAsync(payments, new CatalogueOperationDescription(
+                [
+                    new CatalogueOperation("POST /refunds", "refunds.create", "remboursements",
+                    [
+                        new CatalogueField("amount", "body", new CatalogueFieldType("integer", null, null, "centimes"), true,
+                            new CatalogueFieldRules([], new CatalogueBound("1", false), new CatalogueBound("99999999", false), null, null, null, null, null)),
+                    ]),
+                ]),
+                new OperationsTraffic(LastPass, [new OperationTraffic("POST /refunds", 1240, [new FieldTraffic("amount", 1240)])]), [], cancellationToken);
+        }
+
+        private static DeliveredApiExample Example(string name, string technique, ExampleReviewer? reviewer) =>
+            new(new ExampleOfOperation(new OperationKey("POST /refunds"), name),
+                new ExampleTrace(new ExampleMaking(new ExampleAnswer(technique, "201"), new ValueList<string>(["dictionary"])),
+                    new ExampleProof(new ExampleEndorsement(reviewer, LastPass), new ExampleReplay(ReplayOutcome.Passed, LastPass))));
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {

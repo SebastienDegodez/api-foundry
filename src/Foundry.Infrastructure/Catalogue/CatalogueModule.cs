@@ -186,6 +186,9 @@ public static class CatalogueModule
         services.TryAddSingleton<ReadPartnerCatalogueUseCase>();
         services.TryAddSingleton<ReadPartnerApiUseCase>();
         services.TryAddSingleton<SearchPartnerCatalogueUseCase>();
+        services.TryAddSingleton<ReadPartnerOperationUseCase>();
+        services.TryAddSingleton<WritePartnerOperationContextUseCase>();
+        services.TryAddSingleton<WritePartnerIndexUseCase>();
         // EP-003-S11: the calls of each version by calling service, counted at each pass, and the teams migrated.
         services.TryAddSingleton<ProjectVersionCallsUseCase>();
         services.TryAddSingleton<ReadTeamMigrationsUseCase>();

@@ -112,7 +112,8 @@ public sealed class PartnerOpeningsSteps : IDisposable
         var shown = Assert.Single(portal.Apis);
         Assert.Equal((api, version), (shown.Name, shown.Version));
         Assert.Equal("vérifiée le " + day, French.Text("ui.partnerPortal.verified", shown.VerifiedAt.ToString(Day, CultureInfo.InvariantCulture)));
-        Assert.Equal(shown, await ReadPageAsync(api));
+        var page = await ReadPageAsync(api);
+        Assert.Equal((shown.Name, shown.Version, shown.VerifiedAt), (page.Name, page.Version, page.VerifiedAt));
     }
 
     [Then(@"^Inès voit dans le journal de décisions d'(\S+) la ligne « (.+) »$")]
@@ -215,7 +216,7 @@ public sealed class PartnerOpeningsSteps : IDisposable
         }
     }
 
-    private async Task<PartnerApiViewModel> ReadPageAsync(string api) =>
+    private async Task<PartnerApiPageViewModel> ReadPageAsync(string api) =>
         await new ReadPartnerApiUseCase(views, Rights(lea)).HandleAsync(new ReadPartnerApiQuery(api), Token);
 
     private async Task<List<string>> LinesAsync(string api, ClaimsPrincipal person)

@@ -55,11 +55,12 @@ public sealed class PartnerUseCasesTest
     [InlineData(" ")]
     public async Task A_blank_address_answers_the_same_page_not_found(string name)
     {
-        kept.Views[Lumen.Id] = PartnerCatalogue.Of(Lumen.Id, [new PartnerApi(ApiIdentity.Of("acme-payments", "2.3.0"), Pass)]);
+        kept.Views[Lumen.Id] = new PartnerView(PartnerCatalogue.Of(Lumen.Id, [new PartnerApi(ApiIdentity.Of("acme-payments", "2.3.0"), Pass)]));
 
         await Assert.ThrowsAsync<PartnerPageNotFoundException>(() => new ReadPartnerApiUseCase(kept, PartnerUser.Of("lumen-bank")).HandleAsync(new ReadPartnerApiQuery(name), Token));
-        Assert.Equal(new PartnerApiViewModel("acme-payments", "2.3.0", Pass),
-            await new ReadPartnerApiUseCase(kept, PartnerUser.Of("lumen-bank")).HandleAsync(new ReadPartnerApiQuery("acme-payments"), Token));
+        var page = await new ReadPartnerApiUseCase(kept, PartnerUser.Of("lumen-bank")).HandleAsync(new ReadPartnerApiQuery("acme-payments"), Token);
+        Assert.Equal(("acme-payments", "2.3.0", Pass), (page.Name, page.Version, page.VerifiedAt));
+        Assert.Empty(page.Operations);
     }
 
     [Fact]
@@ -71,7 +72,7 @@ public sealed class PartnerUseCasesTest
         await new ProjectPartnerCataloguesUseCase(kept, new NoKeptOperations(), kept, Companies(Lumen, new PartnerCompany(new PartnerCompanyId("orion-credit"), "Orion Credit")), kept)
             .HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
         Assert.Equal(["lumen-bank", "orion-credit"], kept.Views.Keys.Select(company => company.Value).Order());
-        Assert.All(kept.Views.Values, view => Assert.Empty(view.Apis));
+        Assert.All(kept.Views.Values, view => Assert.Empty(view.Catalogue.Apis));
     }
 
     [Fact]
@@ -104,7 +105,7 @@ public sealed class PartnerUseCasesTest
 
         await new ProjectPartnerCataloguesUseCase(kept, new NoKeptOperations(), kept, Companies(Lumen), kept).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
 
-        Assert.Equal(["acme-payments"], kept.Views[Lumen.Id].Apis.Select(api => api.Name.Value));
+        Assert.Equal(["acme-payments"], kept.Views[Lumen.Id].Catalogue.Apis.Select(api => api.Name.Value));
     }
 
     [Fact]
@@ -185,7 +186,7 @@ public sealed class PartnerUseCasesTest
 
         public PartnerDecisions Decisions { get; set; } = PartnerDecisions.None;
 
-        public Dictionary<PartnerCompanyId, PartnerCatalogue> Views { get; } = [];
+        public Dictionary<PartnerCompanyId, PartnerView> Views { get; } = [];
 
         public PrivateApis Privates { get; set; } = PrivateApis.None;
 
@@ -201,11 +202,11 @@ public sealed class PartnerUseCasesTest
             return Task.CompletedTask;
         }
 
-        public Task<PartnerCatalogue?> ReadAsync(PartnerCompanyId company, CancellationToken cancellationToken) => Task.FromResult(Views.GetValueOrDefault(company));
+        public Task<PartnerView?> ReadAsync(PartnerCompanyId company, CancellationToken cancellationToken) => Task.FromResult(Views.GetValueOrDefault(company));
 
-        public Task WriteAsync(PartnerCatalogue catalogue, CancellationToken cancellationToken)
+        public Task WriteAsync(PartnerView view, CancellationToken cancellationToken)
         {
-            Views[catalogue.Company] = catalogue;
+            Views[view.Catalogue.Company] = view;
             return Task.CompletedTask;
         }
     }

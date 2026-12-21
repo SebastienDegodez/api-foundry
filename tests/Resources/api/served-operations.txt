@@ -57,6 +57,10 @@ DELETE /api/portal/apis/{name}/partners/{company}
 GET /api/partner/catalogue
 GET /api/partner/apis/{name}
 GET /api/partner/search
+# EP-006-S02 (FR-607): the page of an operation open to a partner company, its Markdown and the index of the partner portal.
+GET /api/partner/apis/{name}/operations/{operation}
+GET /api/partner/apis/{name}/operations/{operation}.md
+GET /api/partner/llms.txt
 # EP-001-S04 (FR-103, FR-105): the page of an API the parity host's catalogue holds (the HTTP API contract itself), and of
 # one of its operations.
 GET /api/portal/apis/{name}/operations
