@@ -1,4 +1,3 @@
-using Foundry.Domain.Catalogue;
 using Foundry.Application.Shared;
 
 namespace Foundry.Application.Catalogue;
@@ -20,15 +19,6 @@ public sealed class ReadClientContractUseCase(
     Uri? mocks,
     IUserAuthorization authorization)
 {
-    public async Task<ClientContractViewModel> HandleAsync(ReadClientContractQuery query, CancellationToken cancellationToken)
-    {
-        var entry = (await SeenCatalogue.ReadAsync(catalogue, authorization, cancellationToken))?.Entries.Named(query.Api) ?? throw new ApiNotInCatalogueException(query.Api);
-        if (entry.Proposal is not null)
-        {
-            throw new ContractOnlyProposedException(query.Api);
-        }
-        var microcks = mocks ?? throw new MockAddressUnknownException();
-        var text = await texts.TextOfAsync(entry.Api.Identity, cancellationToken) ?? throw new CatalogueContractUnavailableException();
-        return new ClientContractViewModel(entry.Api.Identity, served.PointedAt(text.Content, MockAddress.Of(microcks, entry.Api.Identity)));
-    }
+    public async Task<ClientContractViewModel> HandleAsync(ReadClientContractQuery query, CancellationToken cancellationToken) =>
+        await ClientContracts.InForceAsync(await SeenCatalogue.ReadAsync(catalogue, authorization, cancellationToken), query.Api, texts, served, mocks, cancellationToken);
 }

@@ -107,7 +107,8 @@ public sealed class SdkRepositorySteps : IDisposable
             TestContext.Current.CancellationToken);
 
     private Task<IReadOnlyList<SdkRepositoryViewModel>> ReadAsync(string api) =>
-        new ReadApiSdkRepositoriesUseCase(Store, new CatalogueSdkApiSightings(new SeenApis(new KeptCatalogue())), SignedInUser.MemberOf("payments-team")).HandleAsync(new ReadApiSdkRepositoriesQuery(new ApiName(api)), TestContext.Current.CancellationToken);
+        new ReadApiSdkRepositoriesUseCase(Store, new CatalogueSdkApiSightings(new SeenApis(new KeptCatalogue())), SignedInUser.MemberOf("payments-team"),
+            NeverInitialised.Repositories, NeverInitialised.Repositories).HandleAsync(new ReadApiSdkRepositoriesQuery(new ApiName(api)), TestContext.Current.CancellationToken);
 
     private static RepositoryName Named(string repository) => new(Forge.GitHub, repository);
 

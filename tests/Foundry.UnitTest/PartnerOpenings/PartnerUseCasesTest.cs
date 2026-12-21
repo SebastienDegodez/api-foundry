@@ -5,6 +5,7 @@ using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ClientGeneration;
 using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.ClientGeneration;
 
 namespace Foundry.UnitTest.PartnerOpenings;
 
@@ -133,7 +134,7 @@ public sealed class PartnerUseCasesTest
         var folder = Directory.CreateTempSubdirectory("foundry-partner-sdk-").FullName;
         try
         {
-            var read = (IUserAuthorization user) => new ReadApiSdkRepositoriesUseCase(new FileSdkRepositories(folder), new CatalogueSdkApiSightings(new SeenApis(kept)), user)
+            var read = (IUserAuthorization user) => new ReadApiSdkRepositoriesUseCase(new FileSdkRepositories(folder), new CatalogueSdkApiSightings(new SeenApis(kept)), user, NeverInitialised.Repositories, NeverInitialised.Repositories)
                 .HandleAsync(new ReadApiSdkRepositoriesQuery(Payments), Token);
 
             await Assert.ThrowsAsync<NotAnInternalUserException>(() => read(PartnerUser.Of("lumen-bank")));
