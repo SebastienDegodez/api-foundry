@@ -1,0 +1,216 @@
+// Bindings of locked-client-generation.feature: the plan of the typed client of the operations a person calls, fixed by the
+// lock Kiota writes (EP-004-S04, FR-401, FR-405), at the use-case level. PlanApiClientUseCase reads the pinned Kiota (the real
+// PinnedKiota), the Kiota installed (a double), the lock of the repository through the real adapter over a temporary
+// checkout-service folder, and the contract the instance serves: the double of the instance answers through
+// ReadClientContractUseCase over the catalogue the last pass kept, the texts Microcks holds (acme-payments 2.3.0 and 2.4.0,
+// tests/Resources/reference/kiota-client) and the real adapters that aim the contract at the mock and read its operations.
+// Kiota itself, the command line and the byte-for-byte reproduction are proven by Foundry.IntegrationTest
+// (Cli/LockedClientGenerateTests).
+using System.Diagnostics.CodeAnalysis;
+using Foundry.Application.Catalogue;
+using Foundry.Application.ClientGeneration;
+using Foundry.Application.ContractAudits;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.ClientGeneration;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.ClientGeneration;
+using Foundry.Infrastructure.ContractCompatibility;
+using Foundry.UnitTest.Authorization;
+using Reqnroll;
+
+namespace Foundry.UnitTest.ClientGeneration;
+
+[Binding]
+[Scope(Tag = "locked-client-generation")]
+[SuppressMessage("Performance", "CA1822", Justification = "Reqnroll binds instance methods")]
+public sealed class LockedClientGenerationSteps : IDisposable
+{
+    private static readonly string Contracts = Path.Combine(AppContext.BaseDirectory, "ClientGeneration", "reference");
+
+    private static readonly DateTimeOffset PassedAt = new(2026, 12, 21, 9, 0, 0, TimeSpan.Zero);
+
+    private static readonly Uri Mocks = new("https://microcks.acme.test");
+
+    private readonly DirectoryInfo repository = Directory.CreateTempSubdirectory("checkout-service-");
+    private readonly InstalledKiota installed = new();
+    private readonly CatalogueInstance instance;
+    private string inForce = "2.3.0";
+    private ApiClientPlanViewModel? plan;
+    private Exception? refusal;
+
+    public LockedClientGenerationSteps()
+    {
+        instance = new CatalogueInstance(() => new ReadClientContractUseCase(
+            new KeptCatalogue(InternalCatalogue.Of([Entry(inForce)], PassedAt)), new MicrocksTexts(), new YamlMockServedContracts(), Mocks, SignedInUser.MemberOf()));
+    }
+
+    public void Dispose() => repository.Delete(recursive: true);
+
+    [Given(@"^le catalogue tient acme-payments en vigueur en version 2\.3\.0 avec 14 opérations$")]
+    public void TheCatalogueHoldsAcmePayments() => inForce = "2.3.0";
+
+    [Given(@"^Kiota est installé à la version épinglée par Foundry$")]
+    public void KiotaIsInstalledAtThePinnedVersion() => installed.Version = new PinnedKiota().Generator().Version;
+
+    [Given(@"^le dépôt checkout n'a pas de verrou pour acme-payments$")]
+    public void NoLock() => Assert.False(File.Exists(LockPath()));
+
+    [Given(@"^le verrou du dépôt checkout désigne « ([^»]+) » avec le filtre « ([^»]+) »$")]
+    public void TheLockNames(string location, string filter)
+    {
+        // The lock as Kiota writes it: Foundry reads its contract location and its filters, nothing else.
+        Directory.CreateDirectory(Path.GetDirectoryName(LockPath())!);
+        File.WriteAllText(LockPath(), $$"""
+            {
+              "descriptionHash": "86E53860316EB628E2DFD1582A386604533B7A9D41F60B9D58DD61C6E44A29620BB9552B1A7A94DFDEF50606DC5DFD7BA307A08ECE5F97DDCA322D8C504FDAF7",
+              "descriptionLocation": "{{location}}",
+              "lockFileVersion": "1.0.0",
+              "kiotaVersion": "{{new PinnedKiota().Generator().Version.Value}}",
+              "clientClassName": "AcmePaymentsClient",
+              "clientNamespaceName": "AcmePayments",
+              "language": "CSharp",
+              "includePatterns": [
+                "{{filter}}"
+              ],
+              "excludePatterns": []
+            }
+            """);
+    }
+
+    [Given(@"^le contrat en vigueur d'acme-payments est passé en version 2\.4\.0, qui ajoute refundReference à refunds\.create$")]
+    public void TheContractInForceIs240() => inForce = "2.4.0";
+
+    [When(@"^(?:Karim|Sofia) prépare le client « ([^»]+) » en « ([^»]+) »$")]
+    public Task Plans(string api, string language) => PlanAsync(new PlanApiClientQuery(new ApiName(api), language));
+
+    [When(@"^Karim prépare le client « ([^»]+) » en « ([^»]+) » avec les opérations « ([^»]+) »$")]
+    public Task PlansOperations(string api, string language, string operations) =>
+        PlanAsync(new PlanApiClientQuery(new ApiName(api), language) { Operations = [operations] });
+
+    [When(@"^Karim met à jour le client « ([^»]+) » en « ([^»]+) »$")]
+    public Task Updates(string api, string language) =>
+        PlanAsync(new PlanApiClientQuery(new ApiName(api), language) { Update = true });
+
+    [When(@"^Karim met à jour le client « ([^»]+) » en « ([^»]+) » avec les opérations « ([^»]+) »$")]
+    public Task UpdatesOperations(string api, string language, string operations) =>
+        PlanAsync(new PlanApiClientQuery(new ApiName(api), language) { Operations = [operations], Update = true });
+
+    [Then(@"^Kiota reçoit le contrat ([0-9.]+) d'acme-payments$")]
+    public void KiotaReceivesTheContract(string version)
+    {
+        Assert.Equal(ApiIdentity.Of("acme-payments", version), Plan().Api);
+        Assert.Contains("version: \"" + version + "\"", Plan().Contract, StringComparison.Ordinal);
+    }
+
+    [Then(@"^Kiota reçoit le contrat ([0-9.]+) d'acme-payments, (sans|avec) refundReference$")]
+    public void KiotaReceivesTheContractWith(string version, string with)
+    {
+        KiotaReceivesTheContract(version);
+        Assert.Equal(with == "avec", Plan().Contract.Contains("refundReference", StringComparison.Ordinal));
+    }
+
+    [Then(@"^Kiota ne génère que « ([^»]+) »$")]
+    public void KiotaGeneratesOnly(string filter)
+    {
+        Assert.Equal([filter], Plan().IncludePaths);
+        Assert.Empty(Plan().ExcludePaths);
+    }
+
+    [Then(@"^Kiota ne génère que « ([^»]+) » et « ([^»]+) »$")]
+    public void KiotaGeneratesOnlyThese(string first, string second) => Assert.Equal([first, second], Plan().IncludePaths);
+
+    [Then(@"^Kiota génère toutes les opérations$")]
+    public void KiotaGeneratesEverything()
+    {
+        Assert.Empty(Plan().IncludePaths);
+        Assert.Empty(Plan().ExcludePaths);
+    }
+
+    [Then(@"^Kiota lit le contrat dans « ([^»]+) »$")]
+    public void KiotaReadsTheContractAt(string file) => Assert.Equal(file, Plan().ContractFile);
+
+    [Then(@"^la préparation est refusée en nommant les opérations inconnues « ([^»]+) »$")]
+    public void RefusedNamingTheOperations(string unknown) =>
+        Assert.Equal(unknown.Split(','), Assert.IsType<OperationsNotInContractException>(refusal).Operations);
+
+    [Then(@"^rien n'est confié à Kiota$")]
+    public void NothingIsHandedToKiota() => Assert.Null(plan);
+
+    [Then(@"^la préparation est refusée : acme-payments ([0-9.]+) n'est plus servie$")]
+    public void RefusedVersionNotServed(string version) =>
+        Assert.Equal(ApiIdentity.Of("acme-payments", version), Assert.IsType<LockedVersionNotServedException>(refusal).Api);
+
+    [Then(@"^la préparation est refusée : le verrou « ([^»]+) » ne désigne pas un contrat servi par Foundry$")]
+    public void RefusedLockNotFromFoundry(string lockFile) =>
+        Assert.Equal(lockFile, Assert.IsType<ClientLockNotFromFoundryException>(refusal).Lock);
+
+    private async Task PlanAsync(PlanApiClientQuery query)
+    {
+        try
+        {
+            plan = await new PlanApiClientUseCase(new PinnedKiota(), installed, instance, new KiotaLockFiles(repository.FullName))
+                .HandleAsync(query, TestContext.Current.CancellationToken);
+        }
+        catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)
+        {
+            refusal = refused;
+        }
+    }
+
+    private string LockPath() => Path.Combine(repository.FullName, "src", "Generated", "AcmePayments", "kiota-lock.json");
+
+    private ApiClientPlanViewModel Plan() => plan ?? throw new InvalidOperationException("no plan: " + refusal);
+
+    private static CatalogueEntry Entry(string version) =>
+        new(new ServedApi(ApiIdentity.Of("acme-payments", version), ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(PassedAt)));
+
+    /// <summary>Kiota as the PATH of the machine holds it.</summary>
+    private sealed class InstalledKiota : IInstalledClientGeneratorGateway
+    {
+        public GeneratorVersion? Version { get; set; }
+
+        public Task<GeneratorVersion?> VersionAsync(CancellationToken cancellationToken) => Task.FromResult(Version);
+    }
+
+    /// <summary>
+    /// The Foundry instance, answering the contract of an API at a version as its endpoint does, through the use case behind
+    /// it; its refusal of a version it no longer serves reaches the command line as the adapter translates it.
+    /// </summary>
+    private sealed class CatalogueInstance(Func<ReadClientContractUseCase> read) : IClientContractsGateway
+    {
+        public async Task<ServedClientContract> ServedAsync(ApiName api, ApiVersion? version, CancellationToken cancellationToken)
+        {
+            try
+            {
+                var served = await read().HandleAsync(new ReadClientContractQuery(api) { Version = version }, cancellationToken);
+                return new ServedClientContract(served.Api, served.Content, PortalClientContracts.OperationsOf(new ContractOperationsDescriptions(new YamlContractDescriptions()), served.Content));
+            }
+            catch (ContractVersionNotServedException notServed)
+            {
+                throw new LockedVersionNotServedException(new ApiIdentity(notServed.Api, notServed.Version));
+            }
+        }
+    }
+
+    private sealed class KeptCatalogue(InternalCatalogue catalogue) : IKeptCatalogueGateway
+    {
+        public Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult<InternalCatalogue?>(catalogue);
+    }
+
+    /// <summary>Microcks, holding the texts of acme-payments 2.3.0 and 2.4.0 only.</summary>
+    private sealed class MicrocksTexts : IApiContractTextsGateway
+    {
+        public ValueTask<ImportedContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken)
+        {
+            var file = Path.Combine(Contracts, $"{api.Name.Value}-{api.Version.Value}.yaml");
+            return ValueTask.FromResult(File.Exists(file) ? new ImportedContractText(Path.GetFileName(file), File.ReadAllText(file)) : null);
+        }
+
+        public ValueTask<CatalogueOperationDescription?> OperationsAsync(string content, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<CatalogueOperationDescription?>(null);
+
+        public ValueTask<CatalogueOperationDescription?> EventOperationsAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<CatalogueOperationDescription?>(null);
+    }
+}

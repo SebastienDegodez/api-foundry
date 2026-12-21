@@ -1,0 +1,108 @@
+@locked-client-generation
+Feature: Générer seulement les opérations utilisées, fixées par le verrou kiota-lock.json
+
+  Karim, développeur du service checkout, génère dans son dépôt le code des seules opérations d'acme-payments qu'il
+  appelle (FR-401, FR-405). Chaque nom d'opération est l'operationId du contrat, que Foundry traduit en filtre de Kiota
+  (chemin#MÉTHODE). Kiota écrit à côté du code son verrou kiota-lock.json : l'emplacement du contrat, nommé avec sa
+  version, et les filtres. Dès que ce verrou existe, la commande sans --update redemande au catalogue le contrat à la
+  version du verrou et repasse les mêmes filtres ; seule --update passe au contrat en vigueur. Foundry relit le verrou,
+  ne l'écrit jamais.
+
+  Background:
+    Given le catalogue tient acme-payments en vigueur en version 2.3.0 avec 14 opérations
+    And Kiota est installé à la version épinglée par Foundry
+
+  @AC-01 @walking-skeleton @happy-path
+  Scenario: S1_Sans verrou, seule l'opération demandée est confiée à Kiota, avec le contrat 2.3.0 nommé par sa version
+    Given le dépôt checkout n'a pas de verrou pour acme-payments
+    When Karim prépare le client « acme-payments » en « csharp » avec les opérations « refunds.create »
+    Then Kiota reçoit le contrat 2.3.0 d'acme-payments
+    And Kiota ne génère que « /payments/{paymentId}/refunds#POST »
+    And Kiota lit le contrat dans « src/Generated/AcmePayments-2.3.0.openapi.yaml »
+
+  @AC-01 @happy-path
+  Scenario: S2_Plusieurs opérations donnent chacune son filtre, dans l'ordre demandé
+    Given le dépôt checkout n'a pas de verrou pour acme-payments
+    When Karim prépare le client « acme-payments » en « csharp » avec les opérations « refunds.create,refunds.get »
+    Then Kiota ne génère que « /payments/{paymentId}/refunds#POST » et « /refunds/{refundId}#GET »
+
+  @AC-01 @happy-path
+  Scenario: S3_Sans verrou ni opération demandée, tout le client est confié à Kiota
+    Given le dépôt checkout n'a pas de verrou pour acme-payments
+    When Karim prépare le client « acme-payments » en « csharp »
+    Then Kiota reçoit le contrat 2.3.0 d'acme-payments
+    And Kiota génère toutes les opérations
+
+  @AC-02 @happy-path
+  Scenario: S4_Avec un verrou, la commande sans --update reprend la version et les filtres du verrou
+    Given le verrou du dépôt checkout désigne « ../AcmePayments-2.3.0.openapi.yaml » avec le filtre « /payments/{paymentId}/refunds#POST »
+    And le contrat en vigueur d'acme-payments est passé en version 2.4.0, qui ajoute refundReference à refunds.create
+    When Sofia prépare le client « acme-payments » en « csharp »
+    Then Kiota reçoit le contrat 2.3.0 d'acme-payments, sans refundReference
+    And Kiota ne génère que « /payments/{paymentId}/refunds#POST »
+    And Kiota lit le contrat dans « src/Generated/AcmePayments-2.3.0.openapi.yaml »
+
+  @AC-03 @happy-path
+  Scenario: S5_Avec --update, les opérations du verrou passent au contrat en vigueur
+    Given le verrou du dépôt checkout désigne « ../AcmePayments-2.3.0.openapi.yaml » avec le filtre « /payments/{paymentId}/refunds#POST »
+    And le contrat en vigueur d'acme-payments est passé en version 2.4.0, qui ajoute refundReference à refunds.create
+    When Karim met à jour le client « acme-payments » en « csharp »
+    Then Kiota reçoit le contrat 2.4.0 d'acme-payments, avec refundReference
+    And Kiota ne génère que « /payments/{paymentId}/refunds#POST »
+    And Kiota lit le contrat dans « src/Generated/AcmePayments-2.4.0.openapi.yaml »
+
+  @AC-04 @error-path
+  Scenario Outline: S6_Une opération que le contrat ne nomme pas est refusée avant Kiota, nommée
+    Given le dépôt checkout n'a pas de verrou pour acme-payments
+    When Karim prépare le client « acme-payments » en « csharp » avec les opérations « <demandées> »
+    Then la préparation est refusée en nommant les opérations inconnues « <inconnues> »
+    And rien n'est confié à Kiota
+
+    Examples:
+      | demandées                                        | inconnues                       |
+      | refunds.archive                                  | refunds.archive                 |
+      | refunds.create,refunds.archive                   | refunds.archive                 |
+      | refunds.archive,payments.archive                 | refunds.archive,payments.archive |
+
+  @Q3 @error-path
+  Scenario: S7_Une opération se nomme par son operationId, jamais par son chemin et sa méthode
+    Given le dépôt checkout n'a pas de verrou pour acme-payments
+    When Karim prépare le client « acme-payments » en « csharp » avec les opérations « POST /payments/{paymentId}/refunds »
+    Then la préparation est refusée en nommant les opérations inconnues « POST /payments/{paymentId}/refunds »
+
+  @Q1 @error-path
+  Scenario: S8_Une version du verrou que le catalogue ne sert plus est refusée en la nommant
+    Given le verrou du dépôt checkout désigne « ../AcmePayments-2.2.0.openapi.yaml » avec le filtre « /payments/{paymentId}/refunds#POST »
+    When Sofia prépare le client « acme-payments » en « csharp »
+    Then la préparation est refusée : acme-payments 2.2.0 n'est plus servie
+    And rien n'est confié à Kiota
+
+  @Q2 @happy-path
+  Scenario: S9_Avec un verrou, --ops remplace les opérations et garde la version du verrou
+    Given le verrou du dépôt checkout désigne « ../AcmePayments-2.3.0.openapi.yaml » avec le filtre « /payments/{paymentId}/refunds#POST »
+    And le contrat en vigueur d'acme-payments est passé en version 2.4.0, qui ajoute refundReference à refunds.create
+    When Karim prépare le client « acme-payments » en « csharp » avec les opérations « refunds.get »
+    Then Kiota reçoit le contrat 2.3.0 d'acme-payments, sans refundReference
+    And Kiota ne génère que « /refunds/{refundId}#GET »
+
+  @Q2 @happy-path
+  Scenario: S10_Avec --update et --ops, les opérations demandées passent au contrat en vigueur
+    Given le verrou du dépôt checkout désigne « ../AcmePayments-2.3.0.openapi.yaml » avec le filtre « /payments/{paymentId}/refunds#POST »
+    And le contrat en vigueur d'acme-payments est passé en version 2.4.0, qui ajoute refundReference à refunds.create
+    When Karim met à jour le client « acme-payments » en « csharp » avec les opérations « refunds.get »
+    Then Kiota reçoit le contrat 2.4.0 d'acme-payments, avec refundReference
+    And Kiota ne génère que « /refunds/{refundId}#GET »
+
+  @Q4 @error-path
+  Scenario: S11_Un verrou qui ne désigne pas un contrat servi par Foundry est refusé sans --update
+    Given le verrou du dépôt checkout désigne « ../../../../tmp/foundry-client-x1/openapi.yaml » avec le filtre « /payments/{paymentId}/refunds#POST »
+    When Sofia prépare le client « acme-payments » en « csharp »
+    Then la préparation est refusée : le verrou « src/Generated/AcmePayments/kiota-lock.json » ne désigne pas un contrat servi par Foundry
+    And rien n'est confié à Kiota
+
+  @Q4 @happy-path
+  Scenario: S12_Avec --update, un tel verrou passe au contrat en vigueur avec ses filtres
+    Given le verrou du dépôt checkout désigne « ../../../../tmp/foundry-client-x1/openapi.yaml » avec le filtre « /payments/{paymentId}/refunds#POST »
+    When Karim met à jour le client « acme-payments » en « csharp »
+    Then Kiota reçoit le contrat 2.3.0 d'acme-payments
+    And Kiota ne génère que « /payments/{paymentId}/refunds#POST »
