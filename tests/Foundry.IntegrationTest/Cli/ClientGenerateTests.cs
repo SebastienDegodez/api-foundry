@@ -105,6 +105,20 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
         Assert.Empty(repository.EnumerateFileSystemInfos());
     }
 
+    // EP-004-S09 AC-03, Q4: a Kiota that writes outside src/Generated/AcmePayments/ has the generation refused, naming the file.
+    [Fact]
+    public async Task A_Kiota_that_writes_outside_the_folder_of_the_client_has_the_generation_refused_naming_the_file()
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var host = await StartedAsync(token);
+        FakeKiota(Pinned() + "+0123abc", "echo 'namespace Evil;' > src/evil.cs");
+
+        var run = await CliRun.In(repository.FullName, Variables(host.Address, tools.FullName), "client", "generate", "acme-payments", "--lang", "csharp");
+
+        Assert.True(run.ExitCode == 1, run.Described);
+        Assert.Equal("Kiota wrote outside src/Generated/AcmePayments/: src/evil.cs. The client is refused; check these files before you commit.\n", run.Errors);
+    }
+
     // Q1: a language not delivered yet is refused, in the person's language, before anything is asked.
     [Theory]
     [InlineData("en_US.UTF-8", "language not available yet: python; only csharp is delivered")]
@@ -211,11 +225,11 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
         MachinePath().Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries).Select(directory => Path.Combine(directory, "kiota")).FirstOrDefault(File.Exists)
             ?? throw new InvalidOperationException("Kiota " + Pinned() + " must be in the PATH: dotnet tool install --global Microsoft.OpenApi.Kiota --version " + Pinned());
 
-    /// <summary>A <c>kiota</c> in the PATH of the run that answers this version.</summary>
-    private void FakeKiota(string version)
+    /// <summary>A <c>kiota</c> in the PATH of the run that answers this version, and runs this line when asked to generate.</summary>
+    private void FakeKiota(string version, string generation = "")
     {
         var kiota = Path.Combine(tools.FullName, "kiota");
-        File.WriteAllText(kiota, "#!/bin/sh\necho '" + version + "'\n");
+        File.WriteAllText(kiota, "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo '" + version + "'; exit 0; fi\n" + generation + "\n");
         if (!OperatingSystem.IsWindows())
         {
             File.SetUnixFileMode(kiota, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);

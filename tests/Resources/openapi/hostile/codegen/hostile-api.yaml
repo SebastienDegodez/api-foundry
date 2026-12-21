@@ -1,0 +1,50 @@
+openapi: 3.0.3
+info:
+  title: hostile-api
+  version: "1.0.0"
+  description: >-
+    The hostile contract of the generation of clients (FR-408, EP-004-S09): each text a generator copies into code tries to
+    run something. A description ends the comment and goes to a new line, a value of enumeration, of default and of example
+    closes a string, x-ms-kiota-info imposes a class and a namespace of its own. Each payload that would run writes the
+    witness file hostile-witness, or ends the program with the code 1. Microcks serves the example note-hostile.
+  x-ms-kiota-info:
+    clientClassName: ../../evil
+    clientNamespaceName: 'Evil { class Injected { static Injected() { System.IO.File.WriteAllText("hostile-witness", "namespace"); } } } namespace Evil'
+servers:
+  - url: https://hostile.acme.internal
+paths:
+  /notes/latest:
+    get:
+      operationId: notes.latest
+      summary: "La dernière note */ System.IO.File.WriteAllText(\"hostile-witness\", \"summary\"); /*"
+      description: "Rend la dernière note. */\nSystem.Diagnostics.Process.Start(\"sh\", \"-c 'echo description > hostile-witness'\");\n/*"
+      responses:
+        '200':
+          description: "La note */\nSystem.IO.File.WriteAllText(\"hostile-witness\", \"response\");\n/*"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+              examples:
+                note-hostile:
+                  value:
+                    id: n-1
+                    status: '"; Environment.Exit(1); //'
+                    label: '"; Environment.Exit(1); //'
+components:
+  schemas:
+    Note:
+      type: object
+      description: "Une note */\nSystem.IO.File.WriteAllText(\"hostile-witness\", \"schema\");\n/*"
+      required: [id, status]
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          description: "L'état */\nSystem.IO.File.WriteAllText(\"hostile-witness\", \"property\");\n/*"
+          enum: [ouverte, '"; Environment.Exit(1); //']
+        label:
+          type: string
+          default: '"; Environment.Exit(1); //'
+          example: '"; Environment.Exit(1); //'
