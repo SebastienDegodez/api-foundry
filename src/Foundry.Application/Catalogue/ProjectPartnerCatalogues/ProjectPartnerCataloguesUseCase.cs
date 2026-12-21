@@ -11,10 +11,11 @@ namespace Foundry.Application.Catalogue;
 /// that a decision reaches the « Portail partenaires » within five minutes (Q4).
 /// </summary>
 public sealed class ProjectPartnerCataloguesUseCase(
-    IKeptCatalogueGateway catalogue, IKeptPartnerDecisionsGateway journal, IPartnerCompanySettings companies, IPartnerCatalogueStoreGateway store)
+    IKeptCatalogueGateway catalogue, IKeptApiOperationsGateway operations, IKeptPartnerDecisionsGateway journal, IPartnerCompanySettings companies, IPartnerCatalogueStoreGateway store)
 {
     public async Task HandleAsync(ProjectPartnerCataloguesCommand command, CancellationToken cancellationToken)
     {
+        _ = operations;
         var declared = companies.Companies();
         if (declared.Count == 0)
         {

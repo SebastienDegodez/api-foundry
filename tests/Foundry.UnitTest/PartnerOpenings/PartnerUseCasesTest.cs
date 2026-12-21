@@ -5,6 +5,7 @@ using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ClientGeneration;
 using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.Catalogue;
 
 namespace Foundry.UnitTest.PartnerOpenings;
 
@@ -64,10 +65,10 @@ public sealed class PartnerUseCasesTest
     [Fact]
     public async Task A_pass_writes_one_view_per_company_declared_and_nothing_without_one()
     {
-        await new ProjectPartnerCataloguesUseCase(kept, kept, Companies(), kept).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
+        await new ProjectPartnerCataloguesUseCase(kept, new NoKeptOperations(), kept, Companies(), kept).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
         Assert.Empty(kept.Views);
 
-        await new ProjectPartnerCataloguesUseCase(kept, kept, Companies(Lumen, new PartnerCompany(new PartnerCompanyId("orion-credit"), "Orion Credit")), kept)
+        await new ProjectPartnerCataloguesUseCase(kept, new NoKeptOperations(), kept, Companies(Lumen, new PartnerCompany(new PartnerCompanyId("orion-credit"), "Orion Credit")), kept)
             .HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
         Assert.Equal(["lumen-bank", "orion-credit"], kept.Views.Keys.Select(company => company.Value).Order());
         Assert.All(kept.Views.Values, view => Assert.Empty(view.Apis));
@@ -101,7 +102,7 @@ public sealed class PartnerUseCasesTest
         kept.Decisions = PartnerDecisions.Of([Opened("acme-payments"), Opened("acme-ledger")]);
         kept.Privates = Private("acme-ledger");
 
-        await new ProjectPartnerCataloguesUseCase(kept, kept, Companies(Lumen), kept).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
+        await new ProjectPartnerCataloguesUseCase(kept, new NoKeptOperations(), kept, Companies(Lumen), kept).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
 
         Assert.Equal(["acme-payments"], kept.Views[Lumen.Id].Apis.Select(api => api.Name.Value));
     }
