@@ -389,6 +389,12 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(await asked(api => api.teamMigrations('acme payments/v2'))).toMatchObject({ url: `${base}/migrations`, method: undefined, body: undefined });
   });
 
+  it('reads who may read an API with a GET, and sends the choice of its owner team with a PUT of the visibility', async () => {
+    const base = 'http://foundry/api/portal/apis/acme%20payments%2Fv2/visibility';
+    expect(await asked(api => api.apiVisibility('acme payments/v2'))).toMatchObject({ url: base, method: undefined, body: undefined });
+    expect(await asked(api => api.chooseVisibility('acme payments/v2', 'private'))).toMatchObject({ url: base, method: 'PUT', json: { visibility: 'private' } });
+  });
+
   it('reads the client generator the « SDK » panel names, with a GET sending nothing but the session', async () => {
     expect(await asked(api => api.clientGenerator())).toMatchObject({ url: 'http://foundry/api/portal/client-generator', method: undefined, body: undefined });
   });

@@ -9,6 +9,7 @@ import {
   type ApiChanges,
   type ApiSubscriptions,
   type ApiPage,
+  type ApiVisibility,
   type ProposedApiContract,
   type AuditOverview,
   type AuditRules,
@@ -276,6 +277,9 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     apiCalendar: name => ask<ApiCalendar>(calendarPath(name)),
     announceServiceEnd: (name, version, servedUntil) => ask<ApiCalendar>(`${calendarPath(name)}/service-end`, { json: { version, servedUntil } }),
     teamMigrations: name => ask<TeamMigrations>(`${calendarPath(name)}/migrations`),
+    apiVisibility: name => ask<ApiVisibility>(`/api/portal/apis/${encodeURIComponent(name)}/visibility`),
+    chooseVisibility: (name, visibility) =>
+      ask<ApiVisibility>(`/api/portal/apis/${encodeURIComponent(name)}/visibility`, { json: { visibility }, method: 'PUT' }),
     partnerOpenings: name => ask<PartnerOpenings>(partnersPath(name)),
     openToPartner: (name, company) => ask<PartnerOpenings>(`${partnersPath(name)}/${encodeURIComponent(company)}`, { json: {}, method: 'PUT' }),
     closeToPartner: (name, company) => ask<PartnerOpenings>(`${partnersPath(name)}/${encodeURIComponent(company)}`, 'delete'),

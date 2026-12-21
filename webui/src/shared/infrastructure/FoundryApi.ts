@@ -7,8 +7,10 @@ import type {
   ApiChanges,
   ApiSubscriptions,
   ApiPage,
+  ApiVisibility,
   ProposedApiContract,
   ArazzoCompletion,
+  Visibility,
   AuditOverview,
   AuditRules,
   AutomaticMerge,
@@ -193,6 +195,10 @@ export interface FoundryApi {
   announceServiceEnd(name: string, version: string, servedUntil: string): Promise<ApiCalendar>;
   // The teams migrated to the new version (EP-003-S11): the count for everyone, the teams remaining for the owner team only.
   teamMigrations(name: string): Promise<TeamMigrations>;
+  // Who may read an API (A5.2): its visibility and the journal of its decisions; the choice of its owner team, answering
+  // the visibility as it now is.
+  apiVisibility(name: string): Promise<ApiVisibility>;
+  chooseVisibility(name: string, visibility: Visibility): Promise<ApiVisibility>;
   // The « Partenaires » tab of the page of an API (FR-601): who it is open to outside, its owner team opening or closing it to
   // a named partner company, each answering the tab as it now is.
   partnerOpenings(name: string): Promise<PartnerOpenings>;

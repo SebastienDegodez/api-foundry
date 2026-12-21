@@ -396,6 +396,12 @@ describe('OperationPageView', () => {
     expect(screen.getByRole('tabpanel', { name: 'Partenaires' }).textContent).toBe('partners of acme-payments');
   });
 
+  it('shows the visibility app/ builds beside the name of the API, whatever the tab (A5.2)', () => {
+    const { container } = render(<OperationPageView viewModel={viewModel({ tab: 'sdk', tabs: [{ key: 'sdk', label: 'SDK' }] })} visibilityPanel={<p>Visibilité : Interne</p>} />);
+    expect(container.querySelector('header.api-header')?.textContent).toContain('Visibilité : Interne');
+    expect(screen.getByRole('tabpanel', { name: 'SDK' }).textContent).not.toContain('Visibilité');
+  });
+
   // EP-001-S24 (AC-04, Q4): an operation Événements is listed by its direction and its channel, without link.
   it('lists an operation Événements by its direction and its channel, without link', () => {
     render(<OperationPageView viewModel={viewModel({ groups: [{ name: 'Événements', operations: [
