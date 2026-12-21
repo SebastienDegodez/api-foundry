@@ -12,7 +12,7 @@ export const CatalogueFilters = ({ viewModel: vm }: CatalogueFiltersProps) => {
   // The scope radios of this catalogue form one group of their own, whatever else the page holds.
   const scopeGroup = useId();
   return (
-    <div className="filters" role="group" aria-label={vm.label('ui.catalogue.filters')}>
+    <div id="catalogue-filters" className="filters" role="group" aria-label={vm.label('ui.catalogue.filters')}>
       <fieldset className="scope">
         <legend>{vm.label('ui.catalogue.scope')}</legend>
         {vm.scopes.map(scope => (

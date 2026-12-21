@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ApiCalendarScreen } from '../../calendar/ui/ApiCalendarScreen/ApiCalendarScreen';
 import type { ApiCalendarViewModelInput } from '../../calendar/ui/useApiCalendarViewModel/useApiCalendarViewModel';
 import { ApiChangesScreen } from '../../changes/ui/ApiChangesScreen/ApiChangesScreen';
@@ -29,6 +29,9 @@ export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onChanges
   // The page of the portal the screen opens on, and comes back to from the page of an API (EP-001-S17): the catalogue, or
   // « Changements », the recent changes alone.
   home?: 'catalogue' | 'changes';
+  // Told whether the page of an API is open in place of the catalogue (the tutorial tours that page), and no longer once
+  // the screen is gone.
+  onApiPage?: (open: boolean) => void;
 };
 
 // The page of one API opened from the catalogue, by tabs (EP-001-S24): on its « Changements » (FR-301) with the
@@ -39,8 +42,13 @@ type Opened = { page: 'changes' | 'operations' | 'proposed'; name: string; opera
 
 // The catalogue of the portal, or its recent changes, and the page of an API that replaces it while it is open, a new
 // screen for each API.
-export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, home = 'catalogue' }: CatalogueWithChangesProps) => {
+export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, home = 'catalogue', onApiPage }: CatalogueWithChangesProps) => {
   const [opened, setOpened] = useState<Opened | null>(() => opening && { ...opening, page: opening.page ?? 'operations' });
+  const apiPage = opened !== null && opened.page !== 'proposed';
+  useEffect(() => {
+    onApiPage?.(apiPage);
+    return () => onApiPage?.(false);
+  }, [apiPage, onApiPage]);
   const back = () => setOpened(null);
   if (opened === null && home === 'changes') {
     return <RecentChangesPageScreen api={api} labels={labels} onRefusal={onRefusal} onChanges={name => setOpened({ page: 'changes', name })} />;

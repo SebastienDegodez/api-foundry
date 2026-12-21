@@ -1181,6 +1181,9 @@ export type PartnerCompanyOpening = { company: string; name: string; open: boole
 export type PartnerDecisionKind = 'opening' | 'closing';
 export type PartnerDecision = { by: string; at: string; company: string; companyName: string; kind: PartnerDecisionKind };
 export type PartnerOpenings = { api: string; changeable: boolean; companies: PartnerCompanyOpening[]; decisions: PartnerDecision[] };
+// GET /api/partner-decisions (FR-601): the openings and the closings of the APIs of the team space, the most recent first.
+export type TeamPartnerDecision = PartnerDecision & { api: string };
+export type TeamPartnerDecisions = { decisions: TeamPartnerDecision[] };
 
 // The « Portail partenaires » (FR-601, principle 7), GET /api/partner/catalogue, for a person of a partner company alone: their
 // company and the APIs open to it, by name, each with its version and the date the projection verified it; nothing else.

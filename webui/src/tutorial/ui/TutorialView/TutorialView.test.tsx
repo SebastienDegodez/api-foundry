@@ -5,7 +5,7 @@ import type { TutorialViewModel } from '../useTutorialViewModel/useTutorialViewM
 
 const viewModel = (over: Partial<TutorialViewModel> = {}): TutorialViewModel => ({
   label: (key, ...parameters) => `[${key}${parameters.length ? ` ${parameters.join(' ')}` : ''}]`, tourTitle: 'Deliver examples',
-  title: 'Pick the contract', position: 'Step 1 of 8', target: null, action: null, yourTurn: null, hint: null,
+  title: 'Pick the contract', position: 'Step 1 of 8', target: null, reveal: null, action: null, yourTurn: null, hint: null,
   text: 'Every example follows the contract.\n\nPick Order API 1.3 in the list.', marks: [], onJump: vi.fn(),
   elsewhere: false, first: false, last: false, primary: '[ui.tutorial.next]', onPrimary: vi.fn(), onPrevious: vi.fn(), onNext: vi.fn(), onShow: vi.fn(), onClose: vi.fn(), ...over
 });

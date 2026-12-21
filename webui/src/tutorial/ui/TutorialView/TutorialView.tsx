@@ -74,7 +74,7 @@ export const TutorialView = ({ viewModel: vm }: TutorialViewProps) => {
   const targets = [...new Set([...(vm.target ? [vm.target] : []), ...vm.marks.map(mark => mark.target)])];
   const anchors = useAnchors(panel, targets);
   const anchor = vm.target ? anchors[vm.target] : undefined;
-  useStepTarget(panel, vm.target, vm.action, vm.onNext);
+  useStepTarget(panel, vm.target, vm.action, vm.onNext, vm.reveal);
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
   }, [vm.title]);
