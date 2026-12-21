@@ -3,6 +3,7 @@
 !Directory.Build.props
 !Directory.Packages.props
 !.config/dotnet-tools.json
+!.config/kiota-binaries.sha256
 !.editorconfig
 !src/**
 !schemas/**

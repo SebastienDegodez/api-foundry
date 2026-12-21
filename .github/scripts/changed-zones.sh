@@ -11,7 +11,8 @@
 #   mcp     - the API Foundry MCP image (deploy/mcp) and what it copies: the logo and the license
 #   kiota   - the proof of Kiota (EP-004-S03): the version pinned, the generation of clients, the reference contract
 #             order-api-1.3 and its verified examples, the proof itself; the .NET model of the SDK repositories (EP-007)
-#             and the contract acme-payments 2.3.0 its proof initialises
+#             and the contracts its proof initialises, the .NET and package versions the model pins (global.json,
+#             Directory.Packages.props), the SHA-256 of the Kiota binaries the image carries
 #   actions - the workflows and their scripts
 # A change of the CI itself (workflows, scripts) turns every zone on. Any doubt (no base, unknown event) => every zone on.
 # Usage: changed-zones.sh            (EVENT_NAME, BASE_SHA, BEFORE_SHA from the workflow)
@@ -21,9 +22,9 @@ set -euo pipefail
 declare -A patterns=(
   [dotnet]='^(src/|tests/|schemas/|deploy/helm/foundry/schema/|Foundry[^/]*\.slnx$|Directory\.(Build|Packages)\.props$|global\.json$|\.editorconfig$|\.config/|stryker-config(\.[a-z]+)?\.json$|scripts/[^/]*\.sh$|scripts/mutation/|deploy/mcp/|docs/brand/lockup-light\.svg$|LICENSE$|samples/docker-compose/mcp/nginx\.conf$)'
   [webui]='^(webui/|scripts/[^/]*\.mjs$|src/.*/(Resources/[^/]*\.resx|i18n/[^/]+\.(properties|json))$|tests/Resources/reference/operation-context/)'
-  [deploy]='^(src/|deploy/(Dockerfile|helm/)|schemas/|\.config/dotnet-tools\.json$|Directory\.(Build|Packages)\.props$|\.editorconfig$|global\.json$|samples/kind/|samples/docker-compose/(smoke\.sh$|keycloak/|contracts/|microcks/|team-spaces/|traffic/))'
+  [deploy]='^(src/|deploy/(Dockerfile|helm/)|schemas/|\.config/(dotnet-tools\.json|kiota-binaries\.sha256)$|Directory\.(Build|Packages)\.props$|\.editorconfig$|global\.json$|samples/kind/|samples/docker-compose/(smoke\.sh$|keycloak/|contracts/|microcks/|team-spaces/|traffic/))'
   [mcp]='^(deploy/mcp/|docs/brand/lockup-light\.svg$|LICENSE$)'
-  [kiota]='^(\.config/dotnet-tools\.json$|src/Foundry\.(Domain|Application|Infrastructure)/ClientGeneration/|src/Foundry\.Infrastructure/Resources/(kiota|sdk)/|src/Foundry\.Cli/ClientGenerateCommand\.cs$|tests/Resources/reference/(order-api-1\.3|kiota-proof|kiota-client)/|tests/Foundry\.IntegrationTest/ClientGeneration/)'
+  [kiota]='^(\.config/(dotnet-tools\.json|kiota-binaries\.sha256)$|Directory\.Packages\.props$|global\.json$|src/Foundry\.(Domain|Application|Infrastructure)/ClientGeneration/|src/Foundry\.Infrastructure/Resources/(kiota|sdk)/|src/Foundry\.Cli/ClientGenerateCommand\.cs$|tests/Resources/reference/(order-api-1\.3|kiota-proof|kiota-client)/|tests/Foundry\.IntegrationTest/ClientGeneration/)'
   [actions]='^\.github/'
 )
 zones=(dotnet webui deploy mcp kiota actions)
