@@ -9,6 +9,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Foundry.Api.Security;
 
@@ -24,7 +26,7 @@ namespace Foundry.Api.Security;
 /// The probes stay open. Cross origin calls are allowed from <c>FOUNDRY_HOST_ORIGINS</c> only (the page that embeds the
 /// element), without credentials, <c>Content-Disposition</c> exposed.
 /// </summary>
-internal static class FoundrySecurity
+internal static partial class FoundrySecurity
 {
     /// <summary>The claim of the caller's groups: their team spaces, and the administrators' group.</summary>
     public const string RoleClaim = "groups";
@@ -56,7 +58,7 @@ internal static class FoundrySecurity
         {
             options.Authority = issuer;
             options.RequireHttpsMetadata = issuer?.StartsWith("https:", StringComparison.OrdinalIgnoreCase) ?? true;
-            rules.Apply(options);
+            rules.Apply(options, partner: null);
         });
         // FR-603: a bearer token of a partner's issuer goes to the scheme of that issuer (PartnerProviders), any other request
         // to the internal scheme, which checks it as before.
@@ -65,7 +67,9 @@ internal static class FoundrySecurity
                 ? partner
                 : internalScheme);
         services.AddSingleton(rules);
+        services.AddSingleton<PartnerSchemes>();
         services.AddSingleton<PartnerProviders>();
+        services.AddPortalAddressLimit();
         services.AddSingleton<IConfigureOptions<JwtBearerOptions>, PartnerBearerOptions>();
         if (session is not null)
         {
@@ -114,7 +118,13 @@ internal static class FoundrySecurity
 
     public static WebApplication UseFoundrySecurity(this WebApplication app)
     {
+        if (UserAuthorizationModule.AllowsTestNetwork(app.Configuration))
+        {
+            LogTestNetwork(app.Logger);
+        }
+
         app.UseCors(HostOrigins);
+        app.UseRateLimiter();
         app.Use(LookForPartnersAsync);
         app.UseAuthentication();
         app.Use(KnowPartnersAsync);
@@ -170,9 +180,20 @@ internal static class FoundrySecurity
         }
 
         var token = authorization["Bearer ".Length..].Trim();
-        var handler = new Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler();
-        return handler.CanReadToken(token) ? PartnerIssuer.Read(handler.ReadJsonWebToken(token).Issuer) : null;
+        var handler = new JsonWebTokenHandler();
+        try
+        {
+            return handler.CanReadToken(token) ? PartnerIssuer.Read(handler.ReadJsonWebToken(token).Issuer) : null;
+        }
+        catch (Exception unreadable) when (unreadable is ArgumentException or SecurityTokenException)
+        {
+            // The shape of a token and nothing in it: the internal scheme refuses it (401).
+            return null;
+        }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "foundry.partner-issuers.test-network is true: the provider of a partner company may be reached by http and on a private network, never do so in production")]
+    private static partial void LogTestNetwork(ILogger logger);
 
     /// <summary>A setting given empty is a missing one, as SmallRye Config reads <c>${FOUNDRY_OIDC_AUTH_SERVER_URL:}</c>.</summary>
     private static string? Setting(IConfiguration configuration, string name) =>

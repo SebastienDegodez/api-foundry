@@ -1,6 +1,7 @@
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
@@ -43,12 +44,21 @@ internal static partial class PartnerSession
 
     /// <summary>The scheme whose provider this session was signed in at, which renews and ends it.</summary>
     public static string SignInSchemeOf(AuthenticationProperties session) =>
-        CompanyOf(session) is { } company ? PartnerProviders.SignInSchemeOf(company) : BrowserSession.SignInScheme;
+        CompanyOf(session) is { } company ? PartnerSchemes.SignInOf(company) : BrowserSession.SignInScheme;
 
-    /// <summary>Whether the session is an internal one, or of a company the platform still federates by the issuer it was signed in at.</summary>
+    /// <summary>
+    /// Whether the session is an internal one, or of a company the platform still federates by the issuer it was signed in at. A
+    /// platform that cannot tell, its storage failing, fails the request and ends no session.
+    /// </summary>
     public static async Task<bool> HoldsAsync(CookieValidatePrincipalContext context)
     {
-        if (CompanyOf(context.Properties) is not { } company)
+        var signedInAs = CompanyOf(context.Properties);
+        if (signedInAs != UserAuthorizationModule.MarkedPartner(context.Principal))
+        {
+            return false;
+        }
+
+        if (signedInAs is not { } company)
         {
             return true;
         }
@@ -64,7 +74,8 @@ internal static partial class PartnerSession
     /// </summary>
     public static async Task<IResult> SignInAsync(string company, string? returnUrl, PartnerProviders partners, ILoggerFactory logs, CancellationToken cancellationToken)
     {
-        var provider = await partners.FindAsync(company, cancellationToken) ?? throw new PartnerPageNotFoundException();
+        // Already looked for on the way in, as the address names it (FoundrySecurity).
+        var provider = (PartnerCompanyId.IsPartnerCompany(company) ? partners.Of(new PartnerCompanyId(company)) : null) ?? throw new PartnerPageNotFoundException();
         var known = provider.Company.Id;
         var back = BrowserSessionEndpoints.LocalPathOf(returnUrl, PortalOf(known));
         try
@@ -77,7 +88,7 @@ internal static partial class PartnerSession
             return Results.Redirect(RefusedAt(known));
         }
 
-        return Results.Challenge(new AuthenticationProperties { RedirectUri = back }, [PartnerProviders.SignInSchemeOf(known)]);
+        return Results.Challenge(new AuthenticationProperties { RedirectUri = back }, [PartnerSchemes.SignInOf(known)]);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The identity provider of the partner company {Company} cannot be used")]

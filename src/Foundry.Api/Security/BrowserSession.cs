@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Foundry.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -37,7 +38,7 @@ internal static class BrowserSession
     private const string CookieName = "__Host-foundry";
     private const string ClientAssertionType = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer";
 
-    /// <summary>The longest a session lives without a request.</summary>
+    /// <summary>The longest a session lives without a request; since the sign-in, for one its provider cannot renew.</summary>
     internal static readonly TimeSpan IdleSession = TimeSpan.FromHours(8);
 
     /// <summary>The settings of the browser session, none when <c>FOUNDRY_BFF_CLIENT_ID</c> is not set.</summary>
@@ -101,7 +102,10 @@ internal static class BrowserSession
             SignAs(settings, context.TokenEndpointRequest!, await AnnouncedIssuerAsync(context.Options, context.HttpContext.RequestAborted));
         options.Events.OnTicketReceived = context =>
         {
-            context.Properties!.Items[SessionItem] = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+            UserAuthorizationModule.MarkPartner(context.Principal!, PartnerSession.CompanyOf(context.Properties!));
+            // Without a refresh token the provider is never asked again: the session ends at a fixed hour, however used.
+            context.Properties!.AllowRefresh = context.Properties.GetTokenValue("refresh_token") is null ? false : null;
+            context.Properties.Items[SessionItem] = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
             return Task.CompletedTask;
         };
     }

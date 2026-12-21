@@ -10,22 +10,26 @@ namespace Foundry.Infrastructure.Catalogue;
 /// <c>&lt;foundry.decisions.directory&gt;/.catalogue/partner-companies.jsonl</c>, one line per declaration
 /// (<see cref="PartnerCompanyLines"/>), appended under the exclusive lock of the file after the declarations it holds admitted
 /// it under the same lock, so that two administrators never both declare one company or one issuer; never rewritten, never
-/// through a link.
+/// through a link. No file is no company until this replica has read or written it once; gone after that, its volume is gone
+/// with it, and reading it fails rather than telling that no company is declared.
 /// </summary>
 internal sealed class FilePartnerCompanyJournal(string directory, Action<string>? skipped = null) : IPartnerCompanyJournalGateway
 {
     private readonly string file = Path.Combine(Path.GetFullPath(directory), FileCatalogueStore.Folder, "partner-companies.jsonl");
     private readonly Action<string> skipped = skipped ?? StoreFiles.Warn;
+    private volatile bool held;
 
     public async Task<PartnerCompanies> ReadAsync(CancellationToken cancellationToken)
     {
         if (!File.Exists(file))
         {
-            return PartnerCompanies.None;
+            // Stryker disable once String : exception message, read by no behaviour
+            return held ? throw new FileNotFoundException("The declarations of the partner companies are gone", file) : PartnerCompanies.None;
         }
 
         StoreFiles.RefuseLinks(file);
         await using var stream = await StoreFiles.OpenAsync(file, FileMode.Open, FileAccess.Read, FileShare.Read, cancellationToken);
+        held = true;
         return PartnerCompanyLines.CompaniesOf(await LinesAsync(stream, cancellationToken), skipped);
     }
 
@@ -39,7 +43,8 @@ internal sealed class FilePartnerCompanyJournal(string directory, Action<string>
         try
         {
             StoreFiles.RefuseLinks(file);
-            await using var stream = await StoreFiles.OpenAsync(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, cancellationToken);
+            await using var stream = await StoreFiles.OpenAsync(file, held ? FileMode.Open : FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, cancellationToken);
+            held = true;
             if (!PartnerCompanyLines.Admits(await LinesAsync(stream, cancellationToken), id, declaration, skipped))
             {
                 return;

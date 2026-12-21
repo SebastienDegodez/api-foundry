@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -12,27 +14,30 @@ internal sealed record BearerRules(string Audience, IReadOnlyCollection<string> 
     /// The checks of a bearer token, whatever its issuer. With the browser session on, the page signs in with its session: a
     /// bearer token a browser sends is refused, unless the page that embeds the element (Microcks) sends it from its own origin.
     /// </summary>
-    public void Apply(JwtBearerOptions options)
+    /// <remarks>The identity is marked as one of <paramref name="partner"/>, the company whose scheme checked it; as an internal one without.</remarks>
+    public void Apply(JwtBearerOptions options, PartnerCompanyId? partner)
     {
         options.MapInboundClaims = false;
         options.TokenValidationParameters.ValidAudience = Audience;
         options.TokenValidationParameters.RoleClaimType = FoundrySecurity.RoleClaim;
         options.TokenValidationParameters.NameClaimType = CallerName.Claim;
-        if (SessionOn)
+        options.Events = new JwtBearerEvents
         {
-            options.Events = new JwtBearerEvents
+            OnMessageReceived = context =>
             {
-                OnMessageReceived = context =>
+                if (SessionOn && BrowserSession.IsBearerOfABrowser(context.Request, HostOrigins))
                 {
-                    if (BrowserSession.IsBearerOfABrowser(context.Request, HostOrigins))
-                    {
-                        context.Fail("A browser signs in with its session, not with a bearer token");
-                    }
+                    context.Fail("A browser signs in with its session, not with a bearer token");
+                }
 
-                    return Task.CompletedTask;
-                },
-            };
-        }
+                return Task.CompletedTask;
+            },
+            OnTokenValidated = context =>
+            {
+                UserAuthorizationModule.MarkPartner(context.Principal!, partner);
+                return Task.CompletedTask;
+            },
+        };
     }
 }
 
@@ -44,15 +49,64 @@ internal sealed class PartnerBearerOptions(PartnerProviders partners, BearerRule
 {
     public void Configure(string? name, JwtBearerOptions options)
     {
-        if (partners.OfBearerScheme(name) is { } provider)
+        if (partners.Behind(PartnerSchemes.OfBearer(name)) is { } provider)
         {
-            rules.Apply(options);
+            rules.Apply(options, provider.Company.Id);
             options.ConfigurationManager = provider.Configuration;
             options.Backchannel = provider.Channel;
         }
     }
 
     public void Configure(JwtBearerOptions options) => Configure(Options.DefaultName, options);
+}
+
+/// <summary>
+/// The schemes of the partner companies, added while the instance runs (FR-603, Q5): one that checks the bearer tokens of a
+/// company, <c>Partner:&lt;slug&gt;</c>, and, when the browser session is on, one that signs its people in,
+/// <c>PartnerSignIn:&lt;slug&gt;</c>. The options of a company welcomed or gone are read anew, never those of its former issuer.
+/// </summary>
+internal sealed class PartnerSchemes(
+    IAuthenticationSchemeProvider schemes, IOptionsMonitorCache<JwtBearerOptions> bearers, IOptionsMonitorCache<OpenIdConnectOptions> signIns,
+    BrowserSessionSettings? session = null)
+{
+    private const string BearerPrefix = "Partner:";
+    private const string SignInPrefix = "PartnerSignIn:";
+
+    public static string BearerOf(PartnerCompanyId company) => BearerPrefix + company.Value;
+
+    public static string SignInOf(PartnerCompanyId company) => SignInPrefix + company.Value;
+
+    /// <summary>The company whose bearer tokens this scheme checks; none for another scheme.</summary>
+    public static PartnerCompanyId? OfBearer(string? scheme) => Of(scheme, BearerPrefix);
+
+    /// <summary>The company whose people this scheme signs in; none for another scheme.</summary>
+    public static PartnerCompanyId? OfSignIn(string? scheme) => Of(scheme, SignInPrefix);
+
+    public void Add(PartnerCompanyId company)
+    {
+        Forget(company);
+        schemes.TryAddScheme(new AuthenticationScheme(BearerOf(company), null, typeof(JwtBearerHandler)));
+        if (session is not null)
+        {
+            schemes.TryAddScheme(new AuthenticationScheme(SignInOf(company), null, typeof(OpenIdConnectHandler)));
+        }
+    }
+
+    public void Remove(PartnerCompanyId company)
+    {
+        schemes.RemoveScheme(BearerOf(company));
+        schemes.RemoveScheme(SignInOf(company));
+        Forget(company);
+    }
+
+    private void Forget(PartnerCompanyId company)
+    {
+        bearers.TryRemove(BearerOf(company));
+        signIns.TryRemove(SignInOf(company));
+    }
+
+    private static PartnerCompanyId? Of(string? scheme, string prefix) =>
+        scheme?.StartsWith(prefix, StringComparison.Ordinal) == true ? new PartnerCompanyId(scheme[prefix.Length..]) : null;
 }
 
 /// <summary>
@@ -64,7 +118,7 @@ internal sealed class PartnerSignInOptions(PartnerProviders partners, BrowserSes
 {
     public void Configure(string? name, OpenIdConnectOptions options)
     {
-        if (partners.OfSignInScheme(name) is not { } provider)
+        if (partners.Behind(PartnerSchemes.OfSignIn(name)) is not { } provider)
         {
             return;
         }

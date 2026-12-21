@@ -85,6 +85,7 @@ Context: Shared (security), entry point. Trigger: a person opens the address of 
 | Reads | Gateway | `IPartnerCompaniesGateway.Read` | the companies |
 | Outcome | Read Model | `PartnerPortalViewModel` (new) | `Company`, `Name`; the entry point adds the address of the sign-in |
 | Refusal | Exception | `PageNotFound` (404) | no parameter: no company has its portal at this address, or no sign-in is held by the server |
+| Refusal | Entry point | `TooManyRequests` (429, new) | no parameter: the same client asked these addresses too often, `Retry-After` says when to ask again |
 
 Rules:
 
@@ -102,6 +103,12 @@ Rules:
   the administrator of the company; not when the provider says the address is not verified (`email_verified`).
 - **The session is of one company.** It is renewed and ended at the provider of the company, and over as soon as the platform
   no longer knows the company or its issuer.
+- **A partner is never internal, even gone.** Foundry marks the identity of a partner when it validates it, a mark no token can
+  carry: once the company is no longer known, the person is nobody's, never a member of an internal team.
+- **Not knowing is not « none ».** A list of the companies that cannot be read ends no session and forgets no company.
+- **A session its provider cannot renew** ends eight hours after the sign-in, however used.
+- **No guessing at will (NFR-07).** The open addresses that name a company answer one client 120 times a minute, then
+  `TooManyRequests` (429).
 - **A sign-in not completed** brings the person back to the address of the portal, which says so.
 
 ## Open the portal at its address

@@ -13,7 +13,8 @@ namespace Foundry.Api.Catalogue;
 /// <c>PartnerCompanyNameUnreadable</c> (422), <c>PartnerIssuerTaken</c> or <c>PartnerCompanyAlreadyDeclared</c> (409). At the
 /// address of a portal, for anyone: <c>GET /api/partner/portals/{company}</c>, signed out, names the company and the address of
 /// its sign-in; signed in, the portal of one's own company. Any other address answers <c>PageNotFound</c> (404), the same
-/// whether the company exists or not, and whether its browser sign-in is on or not.
+/// whether the company exists or not, and whether its browser sign-in is on or not; a client that asks too often is told to wait
+/// (<c>TooManyRequests</c>, 429, <see cref="PortalAddressLimit"/>).
 /// </summary>
 internal static class PartnerCompanyEndpoints
 {

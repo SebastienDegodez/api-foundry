@@ -4,9 +4,6 @@ using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Security;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 
 namespace Foundry.Api.Security;
 
@@ -14,15 +11,13 @@ namespace Foundry.Api.Security;
 /// The identity providers of the partner companies this replica knows (FR-603, Q5): seeded by the settings or declared by an
 /// administrator, on this replica or on another one, never needing a restart. Each company has a scheme that checks the
 /// bearer tokens of its issuer and, when the browser session is on, one that signs its people in; both are added the first
-/// time the company is read. An issuer or a company this replica does not know is looked for again in what the platform
-/// keeps, an unknown issuer once a second at most, so that a flood of tokens never becomes a flood of reads.
+/// time the company is read, and gone with it: a company that left the list, or is declared by another issuer, is never
+/// reached at its former provider. An issuer or a company this replica does not know is looked for again in what the platform
+/// keeps, once a second at most, so that a flood of tokens or of names never becomes a flood of reads.
 /// </summary>
 internal sealed partial class PartnerProviders(
-    IPartnerCompaniesGateway companies, IAuthenticationSchemeProvider schemes, IConfiguration configuration, ILogger<PartnerProviders> log,
-    BrowserSessionSettings? session = null) : IDisposable
+    IPartnerCompaniesGateway companies, PartnerSchemes schemes, IConfiguration configuration, ILogger<PartnerProviders> log) : IDisposable
 {
-    private const string BearerPrefix = "Partner:";
-    private const string SignInPrefix = "PartnerSignIn:";
     private static readonly TimeSpan BetweenReads = TimeSpan.FromSeconds(1);
 
     /// <summary>The issuer of the instance, which is never a partner's: its tokens look for nothing.</summary>
@@ -31,8 +26,13 @@ internal sealed partial class PartnerProviders(
     private readonly ConcurrentDictionary<PartnerCompanyId, PartnerProvider> providers = new();
     private readonly SemaphoreSlim reading = new(1, 1);
     private volatile PartnerCompanies? known;
-    private Exception? unread;
+    private volatile Exception? unread;
+
+    /// <summary>When the last reading began, for the pace of the next one.</summary>
     private long lastRead;
+
+    /// <summary>When the last reading that ended, read or failed, began: one its caller abandoned told nothing.</summary>
+    private long lastAnswer;
 
     /// <summary>
     /// The partner companies known here, for the rights of an identity: never guessed. While they could not be read once, an
@@ -41,16 +41,17 @@ internal sealed partial class PartnerProviders(
     public PartnerCompanies Known => known ?? throw (unread ?? new InvalidOperationException("The partner companies are not read yet"));
 
     /// <summary>The scheme that checks the bearer tokens of this issuer; none for an issuer of no partner known here.</summary>
-    public string? BearerSchemeOf(PartnerIssuer issuer) => known?.FederatedBy(issuer) is { } partner ? BearerPrefix + partner.Declared.Id.Value : null;
+    public string? BearerSchemeOf(PartnerIssuer issuer) => known?.FederatedBy(issuer) is { } partner ? PartnerSchemes.BearerOf(partner.Declared.Id) : null;
 
-    /// <summary>The scheme that signs the people of this company in.</summary>
-    public static string SignInSchemeOf(PartnerCompanyId company) => SignInPrefix + company.Value;
+    /// <summary>The provider of this company; none for a company that is not known here, or no more, or by another issuer.</summary>
+    public PartnerProvider? Of(PartnerCompanyId? company) =>
+        company is not null && providers.GetValueOrDefault(company) is { } provider && known?.Find(company)?.Declared.Issuer == provider.Company.Issuer ? provider : null;
 
-    /// <summary>The provider whose bearer tokens this scheme checks; none for another scheme.</summary>
-    public PartnerProvider? OfBearerScheme(string? scheme) => OfScheme(scheme, BearerPrefix);
-
-    /// <summary>The provider this scheme signs in at; none for another scheme.</summary>
-    public PartnerProvider? OfSignInScheme(string? scheme) => OfScheme(scheme, SignInPrefix);
+    /// <summary>
+    /// The provider the schemes of this company are set by, for their options alone: there from before its schemes are added
+    /// until after they are removed, whatever the list says meanwhile.
+    /// </summary>
+    public PartnerProvider? Behind(PartnerCompanyId? schemesOf) => schemesOf is null ? null : providers.GetValueOrDefault(schemesOf);
 
     /// <summary>Reads the partner companies when they were never read.</summary>
     public async Task EnsureReadAsync(CancellationToken cancellationToken)
@@ -70,7 +71,11 @@ internal sealed partial class PartnerProviders(
         }
     }
 
-    /// <summary>The provider of the company this address names, looked for again when it is not known here; none for a company that does not exist.</summary>
+    /// <summary>
+    /// The provider of the company of this slug, none for a company that does not exist. One that is not known here is looked for
+    /// in a list read after it was asked: the names asked within a second of the last reading wait for the next one, which
+    /// answers them all. A list that cannot be read tells nothing: the request fails as the reading did.
+    /// </summary>
     public async Task<PartnerProvider?> FindAsync(string? company, CancellationToken cancellationToken)
     {
         if (!PartnerCompanyId.IsPartnerCompany(company))
@@ -79,12 +84,14 @@ internal sealed partial class PartnerProviders(
         }
 
         var named = new PartnerCompanyId(company!);
-        if (known?.Find(named) is null)
+        if (Of(named) is { } provider)
         {
-            await ReadUnlessAsync(() => known?.Find(named) is not null, cancellationToken);
+            return provider;
         }
 
-        return providers.GetValueOrDefault(named);
+        var asked = Stopwatch.GetTimestamp();
+        await ReadUnlessAsync(() => Of(named) is not null || lastAnswer >= asked, cancellationToken, paced: true);
+        return Of(named) ?? (unread is { } failure ? throw new InvalidOperationException("The partner companies could not be read", failure) : null);
     }
 
     /// <summary>Reads the partner companies again, a new one having been declared here.</summary>
@@ -99,11 +106,11 @@ internal sealed partial class PartnerProviders(
         }
     }
 
-    private PartnerProvider? OfScheme(string? scheme, string prefix) =>
-        scheme?.StartsWith(prefix, StringComparison.Ordinal) == true ? providers.GetValueOrDefault(new PartnerCompanyId(scheme[prefix.Length..])) : null;
-
-    /// <summary>One read at a time, not made when the one before it <paramref name="answered"/>; a read that fails keeps what is known.</summary>
-    private async Task ReadUnlessAsync(Func<bool> answered, CancellationToken cancellationToken)
+    /// <summary>
+    /// One read at a time, not made when the one before it <paramref name="answered"/>, a <paramref name="paced"/> one a second
+    /// after it at the earliest; a read that fails keeps what is known.
+    /// </summary>
+    private async Task ReadUnlessAsync(Func<bool> answered, CancellationToken cancellationToken, bool paced = false)
     {
         await reading.WaitAsync(cancellationToken);
         try
@@ -111,6 +118,11 @@ internal sealed partial class PartnerProviders(
             if (answered())
             {
                 return;
+            }
+
+            if (paced && lastRead != 0 && BetweenReads - Stopwatch.GetElapsedTime(lastRead) is var early && early > TimeSpan.Zero)
+            {
+                await Task.Delay(early, cancellationToken);
             }
 
             lastRead = Stopwatch.GetTimestamp();
@@ -121,10 +133,17 @@ internal sealed partial class PartnerProviders(
             }
 
             known = read;
+            unread = null;
+            lastAnswer = lastRead;
+            foreach (var company in providers.Keys.Where(company => read.Find(company) is null))
+            {
+                LeaveOut(company);
+            }
         }
         catch (Exception failure) when (failure is not OperationCanceledException)
         {
             unread = failure;
+            lastAnswer = lastRead;
             LogUnread(log, failure);
         }
         finally
@@ -133,21 +152,32 @@ internal sealed partial class PartnerProviders(
         }
     }
 
-    /// <summary>The provider of a company, then its schemes, which need it: a scheme is added once.</summary>
+    /// <summary>The provider of a company, then its schemes, which need it: added once for one issuer, anew for another.</summary>
     private void Welcome(PartnerDeclaration partner)
     {
         var company = partner.Declared.Id;
-        if (providers.ContainsKey(company))
+        if (providers.GetValueOrDefault(company) is { } provider)
         {
-            return;
+            if (provider.Company.Issuer == partner.Declared.Issuer)
+            {
+                return;
+            }
+
+            LeaveOut(company);
         }
 
         providers[company] = new PartnerProvider(
             partner.Declared, UserAuthorizationModule.PartnerChannelOf(configuration, partner), UserAuthorizationModule.IsOnTestNetwork(configuration, partner));
-        schemes.TryAddScheme(new AuthenticationScheme(BearerPrefix + company.Value, null, typeof(JwtBearerHandler)));
-        if (session is not null)
+        schemes.Add(company);
+    }
+
+    /// <summary>Forgets a company, its schemes first, then its provider and the channel to it.</summary>
+    private void LeaveOut(PartnerCompanyId company)
+    {
+        schemes.Remove(company);
+        if (providers.TryRemove(company, out var provider))
         {
-            schemes.TryAddScheme(new AuthenticationScheme(SignInSchemeOf(company), null, typeof(OpenIdConnectHandler)));
+            provider.Dispose();
         }
     }
 

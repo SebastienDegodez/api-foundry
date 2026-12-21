@@ -77,6 +77,52 @@ public sealed class PartnerCompanyStoresTest : IDisposable
         Assert.Equal(10, skipped.Count);
     }
 
+    // The database keeps one row per company: a row that cannot be read still holds its slug, and nothing is kept beside it.
+    [Fact]
+    public async Task A_declaration_the_database_does_not_keep_is_an_error_never_a_success()
+    {
+        var database = SqliteSchema.AppliedIn(folder);
+        SqliteSchema.Execute(database, "INSERT INTO partner_companies (id, company, issuer, line) VALUES ('1', 'lumen-bank', 'https://a.example', '{ torn')");
+        var journal = new DatabasePartnerCompanyJournal(new SqliteStateDatabase(database), skipped.Add);
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            journal.RecordAsync(new PartnerDeclarationId(Guid.NewGuid()), Declaration("Lumen Bank", "https://login.lumenbank.example"), Token));
+
+        Assert.Contains("lumen-bank", refused.Message, StringComparison.Ordinal);
+        Assert.Empty(await journal.ReadAsync(Token));
+    }
+
+    // A file read once is only ever appended to: gone, its volume is, and the companies it held are not « none ».
+    [Fact]
+    public async Task A_file_gone_after_it_was_read_is_an_error_never_an_empty_list_and_an_emptied_one_is_empty()
+    {
+        var file = Path.Combine(folder, ".catalogue", "partner-companies.jsonl");
+        var lumen = Declaration("Lumen Bank", "https://login.lumenbank.example");
+        await JournalOf("file").RecordAsync(new PartnerDeclarationId(Guid.NewGuid()), lumen, Token);
+        var journal = JournalOf("file");
+        Assert.Equal([lumen], await journal.ReadAsync(Token));
+
+        File.Move(file, file + ".away");
+        await Assert.ThrowsAsync<FileNotFoundException>(() => journal.ReadAsync(Token));
+        File.Move(file + ".away", file);
+        Assert.Equal([lumen], await journal.ReadAsync(Token));
+        await File.WriteAllTextAsync(file, string.Empty, Token);
+
+        Assert.Empty(await journal.ReadAsync(Token));
+    }
+
+    // A replica that declared the first company never read the file: gone, it is gone all the same.
+    [Fact]
+    public async Task A_file_gone_after_it_was_written_is_an_error_too()
+    {
+        var journal = JournalOf("file");
+        await journal.RecordAsync(new PartnerDeclarationId(Guid.NewGuid()), Declaration("Lumen Bank", "https://login.lumenbank.example"), Token);
+
+        File.Delete(Path.Combine(folder, ".catalogue", "partner-companies.jsonl"));
+
+        await Assert.ThrowsAsync<FileNotFoundException>(() => journal.ReadAsync(Token));
+    }
+
     [Theory]
     [InlineData("Lumen Bank", "https://sso.lumenbank.example")]
     [InlineData("Orion Credit", "https://login.lumenbank.example")]

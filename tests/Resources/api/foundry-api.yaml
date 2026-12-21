@@ -2731,6 +2731,22 @@ paths:
                     properties:
                       reason:
                         enum: ["PageNotFound"]
+        "429":
+          description: "TooManyRequests: this client asked the open addresses of the portals too often; Retry-After says when to ask again"
+          headers:
+            Retry-After:
+              description: "The seconds to wait"
+              schema:
+                type: "integer"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TooManyRequests"]
         default:
           description: "Error answered by the host"
       tags:

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,11 +27,44 @@ public static class UserAuthorizationModule
         this IServiceCollection services, IConfiguration configuration, Func<IServiceProvider, ClaimsPrincipal> currentUser,
         Func<IServiceProvider, PartnerCompanies> partners)
     {
+        // A value that is no boolean stops the start, rather than the first declaration.
+        _ = AllowsTestNetwork(configuration);
         var group = FoundrySettings.Text(configuration, AdministratorsGroupSetting) is { Length: > 0 } named ? named : DefaultAdministratorsGroup;
         services.TryAddSingleton<IUserAuthorization>(provider => new ClaimsUserAuthorization(() => currentUser(provider), group, () => partners(provider)));
         services.TryAddSingleton<IPartnerIssuerSettings>(provider => new InstancePartnerIssuers(configuration, () => currentUser(provider)));
         return services;
     }
+
+    /// <summary>
+    /// Marks the identity the entry point has just validated as one of this partner company (<c>partner:&lt;slug&gt;</c>), or as
+    /// an internal one when <paramref name="company"/> is none. The mark is Foundry's alone: one the token carried, whatever
+    /// its case, is dropped. An identity marked is never read as an internal one, even once its company is known no more.
+    /// </summary>
+    public static void MarkPartner(ClaimsPrincipal user, PartnerCompanyId? company)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        foreach (var identity in user.Identities)
+        {
+            foreach (var claimed in identity.Claims.Where(ClaimsUserAuthorization.IsPartnerMark).ToList())
+            {
+                identity.RemoveClaim(claimed);
+            }
+        }
+
+        if (company is not null)
+        {
+            user.Identities.First().AddClaim(new Claim(ClaimsUserAuthorization.PartnerClaim, company.Group));
+        }
+    }
+
+    /// <summary>The partner company <see cref="MarkPartner"/> marked this identity of; none for an internal one.</summary>
+    public static PartnerCompanyId? MarkedPartner(ClaimsPrincipal? user) => ClaimsUserAuthorization.MarkedPartner(user);
+
+    /// <summary>
+    /// Whether the instance is a test one, whose partner issuers may be on a private network
+    /// (<c>foundry.partner-issuers.test-network</c>).
+    /// </summary>
+    public static bool AllowsTestNetwork(IConfiguration configuration) => InstancePartnerIssuers.AllowsTestNetwork(configuration);
 
     /// <summary>
     /// The channel by which the entry point reaches the provider of a partner company (FR-603): its discovery, its keys, its
@@ -48,6 +82,6 @@ public static class UserAuthorizationModule
     public static bool IsOnTestNetwork(IConfiguration configuration, PartnerDeclaration partner)
     {
         ArgumentNullException.ThrowIfNull(partner);
-        return partner.IsSeeded || InstancePartnerIssuers.AllowsTestNetwork(configuration);
+        return partner.IsSeeded || AllowsTestNetwork(configuration);
     }
 }
