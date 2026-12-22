@@ -3175,6 +3175,12 @@ paths:
                     type: "object"
                     required: ["operation", "key", "group", "fields", "examples", "traffic"]
                     properties:
+                      responses:
+                        description: "FR-503: the statuses of the responses the contract declares for the operation, as written (a code, a range as 4XX, or default), in the order of the contract; null before a pass kept them."
+                        type: "array"
+                        nullable: true
+                        items:
+                          type: "string"
                       description:
                         description: "EP-001-S18 (FR-103): what the contract says of the operation (its description, else its summary), as written and never interpreted; absent when the contract says nothing."
                         type: "string"

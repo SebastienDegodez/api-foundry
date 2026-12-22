@@ -62,6 +62,9 @@ internal sealed record OperationPageView(
     /// <summary>What the contract says of the operation, as written; <c>null</c> when it says nothing (EP-001-S18).</summary>
     public string? Description { get; init; }
 
+    /// <summary>The statuses of the responses the contract declares, as written (<c>422</c>, <c>4XX</c>, <c>default</c>) (FR-503); <c>null</c> while the last pass kept none of them.</summary>
+    public IReadOnlyList<string>? Responses { get; init; }
+
     /// <summary>The trial of the operation on its mock (EP-001-S08); <c>null</c> when Foundry knows no Microcks.</summary>
     public OperationTrialViewModel? Trial { get; init; }
 
@@ -74,7 +77,7 @@ internal sealed record OperationPageView(
     public static OperationPageView Of(OperationPageViewModel operation) =>
         new(operation.Operation, operation.Key, operation.Group, operation.Fields, operation.Examples,
             operation.Traffic is { } traffic ? OperationTrafficView.Of(traffic) : null)
-        { Description = operation.Description, Trial = operation.Trial, Added = operation.Added };
+        { Description = operation.Description, Responses = operation.Responses, Trial = operation.Trial, Added = operation.Added };
 }
 
 /// <summary>The operations of the API observed, out of those of the version in force, dated, their age in whole minutes, as JSON.</summary>

@@ -27,6 +27,7 @@
     "key": "POST /refunds",
     "group": "remboursements",
     "description": null,
+    "responses": ["201", "422"],
     "fields": [
       {
         "name": "paymentId",

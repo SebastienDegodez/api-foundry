@@ -23,7 +23,7 @@ public sealed record DescribedOperation(string Key, string? Id, string? Group, I
     public string? Description { get; init; }
 
     /// <summary>The statuses of the responses it declares, as written, in the order of the contract (FR-503).</summary>
-    public IReadOnlyList<string> Responses { get; init; } = [];
+    public required IReadOnlyList<string> Responses { get; init; }
 }
 
 /// <summary>

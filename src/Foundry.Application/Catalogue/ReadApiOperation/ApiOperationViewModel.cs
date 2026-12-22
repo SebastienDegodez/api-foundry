@@ -52,6 +52,9 @@ public sealed record OperationPageViewModel(string Operation, string Key, string
     /// <summary>What the contract says of the operation, as written, never interpreted; none when it says nothing (EP-001-S18, FR-103).</summary>
     public string? Description { get; init; }
 
+    /// <summary>The statuses of the responses the contract declares for it, as written (FR-503); none while the last pass kept none of them.</summary>
+    public IReadOnlyList<string>? Responses { get; init; }
+
     /// <summary>Its examples delivered by a merged pull request: reviewed, then apart those the team's rule accepted (FR-104).</summary>
     public OperationExamplesViewModel Examples { get; init; } = OperationExamplesViewModel.None;
 

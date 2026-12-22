@@ -225,6 +225,9 @@ public sealed class ApiOperationPageSteps
     [Then(@"^l'adresse du mock à copier est « (\S+) »$")]
     public void TheMockAddressIs(string address) => Assert.Equal(address, Page().MockAddress);
 
+    [Then(@"^les statuts des réponses que le contrat déclare sont « (.+) »$")]
+    public void TheDeclaredResponsesAre(string statuses) => Assert.Equal(statuses.Split(", "), Page().Operation?.Responses);
+
     [Then("^la page affiche « vérifié le " + Day + " " + Time + " »$")]
     public void ThePageShowsItsVerification(string day, string time) => Assert.Equal(At(day, time), Page().VerifiedAt);
 

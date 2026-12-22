@@ -9,7 +9,8 @@ namespace Foundry.Infrastructure.Catalogue;
 /// <summary>
 /// Adapter of <see cref="ICallableOperationsGateway"/> (FR-501, FR-502): asks the Foundry instance, with the person's
 /// identity, for the page of the operation (<c>GET /api/portal/apis/{name}/operations/{operation}</c>), and reads the owner of
-/// the API, the address of its mock, and the fields of the request with their types and rules. An operation the version in
+/// the API, the address of its mock, and the fields of the request with their types and rules, and the statuses
+/// the contract declares (<see cref="DeclaredResponsesUnknownException"/> when the page does not say them). An operation the version in
 /// force does not name, or names only by its verb and path, as it has no <c>operationId</c>, is
 /// <see cref="OperationNotFoundException"/>, as <c>foundry client generate --ops</c> does not take it either; any other
 /// refusal passes as it is (<see cref="FoundryRefusedException"/>), in the person's language.
@@ -25,7 +26,10 @@ internal sealed class PortalCallableOperations(FoundryInstance foundry) : ICalla
         try
         {
             var page = await foundry.ApiOperationAsync(api.Value, operation.Text, cancellationToken);
-            return new ServedOperation(ApiOf(page), OperationOf(page.Path("operation"), operation) ?? throw new OperationNotFoundException(api, operation.Text));
+            var served = page.Path("operation");
+            return new ServedOperation(ApiOf(page), NameOf(served, operation) is { } name
+                ? new CallableOperation(name, new CallableContract(new CallableFields(served.Path("fields").Elements().SelectMany(Field)), ResponsesOf(served, api)))
+                : throw new OperationNotFoundException(api, operation.Text));
         }
         catch (FoundryRefusedException refused) when (refused.Reason == OperationNotFoundException.Reason)
         {
@@ -40,13 +44,19 @@ internal sealed class PortalCallableOperations(FoundryInstance foundry) : ICalla
         return new CallableApi(owner.Path("kind").AsText() == Team ? ApiOwner.Of(teams) : ApiOwner.Unknown(), MockAddress.Served(page.Path("mockUrl").AsText()));
     }
 
-    private static CallableOperation? OperationOf(JsonTree page, OperationId asked)
+    /// <summary>The name of the operation served, none when it is not the one asked or has no <c>operationId</c>.</summary>
+    private static OperationName? NameOf(JsonTree page, OperationId asked)
     {
         var key = page.Path("key").AsText();
         return page.Path("operation").AsText() == asked.Text && asked.Text != key && key.Contains(" /", StringComparison.Ordinal)
-            ? new CallableOperation(new OperationName(new OperationKey(key), asked), new CallableContract(new CallableFields(page.Path("fields").Elements().SelectMany(Field)), new DeclaredStatuses([])))
+            ? new OperationName(new OperationKey(key), asked)
             : null;
     }
+
+    private static DeclaredStatuses ResponsesOf(JsonTree page, ApiName api) =>
+        page.Path("responses") is { IsArray: true } responses
+            ? new DeclaredStatuses([.. responses.Elements().Select(status => status.AsText())])
+            : throw new DeclaredResponsesUnknownException(api);
 
     /// <summary>The field, when its place is one a request has.</summary>
     private static CallableField[] Field(JsonTree field)

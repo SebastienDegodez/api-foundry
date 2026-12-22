@@ -47,6 +47,7 @@ public sealed class OperationContextParityTest
             new("reason", "body", new("string", null, null, null), false, NoRule with { MaxLength = 140 }),
         ])
         {
+            Responses = ["201", "422"],
             Examples = new OperationExamplesViewModel(
                 [
                     new("remboursement-total", "nominal", "201", "nominal", ["dictionary"], "Inès Garnier",

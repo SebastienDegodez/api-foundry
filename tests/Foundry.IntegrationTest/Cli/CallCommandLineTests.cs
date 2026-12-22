@@ -140,11 +140,11 @@ public sealed class CallCommandLineTests
         using var foundry = new LocalAnswers(200, Page(mock.Address, Field("query", "json", "string", required: false)));
 
         var sent = await JsonAsync(foundry, 0, "call", "acme-payments", "payments.archive", "--json", "--", "pay_31Fz9c", "--json", "x");
-        var twice = await CallAsync(foundry, [.. Archive, "--json", "x"]);
+        var refused = await JsonAsync(foundry, 1, [.. Archive, "--json", "x"]);
 
         Assert.Equal("success", sent.GetProperty("outcome").GetString());
         Assert.Equal("POST /rest/acme-payments/2.3.0/payments/pay_31Fz9c/archive?json=x", Assert.Single(mock.Requests).Line);
-        Assert.Equal((1, "one value too many: x\n"), (twice.ExitCode, twice.Errors));
+        Assert.Equal("one value too many: x", refused.GetProperty("refusal").GetProperty("message").GetString());
     }
 
     [Fact]
