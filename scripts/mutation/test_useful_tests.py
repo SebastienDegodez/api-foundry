@@ -129,8 +129,11 @@ class VerdictTest(unittest.TestCase):
     def test_keeps_the_timeout_of_main_which_names_no_killer(self):
         self.assertEqual("Timeout", self.settle(mutant("Timeout"), mutant("Survived"), {"a"}))
 
-    def test_takes_the_new_verdict_when_a_killer_ran(self):
-        self.assertEqual("Survived", self.settle(mutant(killed=["c"]), mutant("Survived"), {"c"}))
+    def test_keeps_the_verdict_of_main_when_one_of_its_killers_did_not_run(self):
+        self.assertEqual("Killed", self.settle(mutant(killed=["b", "c"]), mutant("Survived"), {"a", "b"}))
+
+    def test_takes_the_new_verdict_when_every_killer_ran(self):
+        self.assertEqual("Survived", self.settle(mutant(killed=["b", "c"]), mutant("Survived"), {"a", "b", "c"}))
 
     def test_takes_the_new_verdict_in_a_changed_file(self):
         self.assertEqual("Survived", self.settle(mutant(killed=["c"]), mutant("Survived"), {"a"}, [PRICE]))

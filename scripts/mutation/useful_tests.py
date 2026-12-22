@@ -10,7 +10,7 @@ tests cover which file, so:
         the report of main is not about the tests of this build, or when no known test covers the change; exit 4 (nothing
         to run) when neither the project nor a test changed.
     python3 scripts/mutation/useful_tests.py settle --main <report> --changed <file> --selected <file> <report> ...
-        in a file left unchanged, a mutant that main detected and that now survives without any of its killers having run
+        in a file left unchanged, a mutant that main detected and that now survives without all its killers having run
         keeps the verdict of main.
 
 Useful for a project: the tests that cover one of its changed source files, those that name the types of a new one, and
@@ -143,7 +143,9 @@ def settle(report, main, changed, selected):
         mutants = []
         for mutant in content.get("mutants", []):
             before = known.get((path, *identity(mutant)))
-            unproven = before and mutant.get("status") in ("Survived", "NoCoverage") and not tests_of(before)[1] & selected
+            # One killer left out is enough to doubt: main also counts as killers tests that failed beside the real one.
+            killers = tests_of(before)[1] if before else set()
+            unproven = before and mutant.get("status") in ("Survived", "NoCoverage") and not (killers and killers <= selected)
             mutants.append(before if unproven else mutant)
         files[path] = dict(content, mutants=mutants)
     return dict(report, files=files)
