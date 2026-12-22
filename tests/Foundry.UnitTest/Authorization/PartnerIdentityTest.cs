@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Foundry.Application.Shared;
+using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Security;
 using Microsoft.Extensions.Configuration;
@@ -62,23 +63,65 @@ public sealed class PartnerIdentityTest
         lucas.RequireInternalUser();
     }
 
-    [Fact]
-    public void The_entry_point_accepts_the_federated_issuer_of_each_company_seeded_and_none_without_seeding()
+    // Fail closed: the mark Foundry puts on the identity of a partner outlives the list of the companies and names one alone.
+    [Theory]
+    [InlineData("https://sso.orion-credit.example", "orion-credit")]
+    [InlineData("https://sso.acme.example/realms/foundry", "lumen-bank")]
+    [InlineData(null, "lumen-bank")]
+    [InlineData(LumenIssuer, "orion-credit")]
+    public void An_identity_marked_a_partners_is_never_internal_and_belongs_to_none_when_its_mark_and_its_issuer_disagree(string? issuer, string marked)
     {
-        Assert.Equal([LumenIssuer], UserAuthorizationModule.PartnerIssuersOf(Configuration(Seeded)));
-        Assert.Empty(UserAuthorizationModule.PartnerIssuersOf(Configuration([])));
+        var user = Identity(issuer, "partner:orion-credit", "partner:lumen-bank", "payments-team", "foundry-admins");
+        UserAuthorizationModule.MarkPartner(user, new PartnerCompanyId(marked));
+        var gone = Of(user);
+
+        Assert.Null(gone.PartnerCompany());
+        Assert.False(gone.AdministersPartnerCompany());
+        Assert.Empty(gone.TeamSpaces());
+        Assert.Null(gone.ConsentedTeamSpace());
+        Assert.Throws<NotAnAdministratorException>(gone.RequireAdministrator);
+        Assert.Throws<NotAnInternalUserException>(gone.RequireInternalUser);
+    }
+
+    [Fact]
+    public void The_mark_is_the_one_foundry_puts_whatever_the_token_carried()
+    {
+        var user = Identity(LumenIssuer, "partner:lumen-bank");
+        ((ClaimsIdentity)user.Identity!).AddClaims([new Claim("foundry_partner", "partner:orion-credit"), new Claim("FOUNDRY_PARTNER", "partner:orion-credit")]);
+        user.AddIdentity(new ClaimsIdentity([new Claim("foundry_partner", "partner:orion-credit")]));
+
+        UserAuthorizationModule.MarkPartner(user, new PartnerCompanyId("lumen-bank"));
+        var marked = UserAuthorizationModule.MarkedPartner(user);
+        var own = Of(user).PartnerCompany();
+        UserAuthorizationModule.MarkPartner(user, null);
+
+        Assert.Equal((new PartnerCompanyId("lumen-bank"), new PartnerCompanyId("lumen-bank")), (marked, own));
+        Assert.Null(UserAuthorizationModule.MarkedPartner(user));
+        Assert.DoesNotContain(user.Claims, claim => claim.Type.Equals("foundry_partner", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void The_settings_seed_each_company_with_its_issuer_and_no_administrator_and_none_without_seeding()
+    {
+        var seeded = Assert.Single(SeededPartners.Of(Configuration(Seeded)));
+
+        Assert.Equal(("lumen-bank", "Lumen Bank", LumenIssuer), (seeded.Declared.Id.Value, seeded.Declared.Company.Name, seeded.Declared.Issuer.Value));
+        Assert.True(seeded.IsSeeded);
+        Assert.False(seeded.Declared.IsAdministeredBy(null));
+        Assert.Empty(SeededPartners.Of(Configuration([])));
     }
 
     [Theory]
     [InlineData("foundry:partners", "Lumen Bank", "is no partner company slug")]
     [InlineData("foundry:partner:lumen-bank:name", "", "foundry.partner.lumen-bank.name is missing")]
     [InlineData("FOUNDRY_PARTNER_LUMEN_BANK_ISSUER", " ", "foundry.partner.lumen-bank.issuer is missing")]
+    [InlineData("FOUNDRY_PARTNER_LUMEN_BANK_ISSUER", "sso.lumen-bank.example", "foundry.partner.lumen-bank.issuer is no address of an issuer")]
     [InlineData("FOUNDRY_OIDC_AUTH_SERVER_URL", LumenIssuer, "is named twice")]
     public void A_seeding_that_cannot_be_read_stops_the_start_naming_the_setting(string setting, string value, string named)
     {
         var settings = new Dictionary<string, string?>(Seeded) { [setting] = value };
 
-        var refused = Assert.Throws<ArgumentException>(() => UserAuthorizationModule.PartnerIssuersOf(Configuration(settings)));
+        var refused = Assert.Throws<ArgumentException>(() => SeededPartners.Of(Configuration(settings)));
 
         Assert.Contains(named, refused.Message, StringComparison.Ordinal);
     }
@@ -93,16 +136,20 @@ public sealed class PartnerIdentityTest
             ["foundry:partner:orion-credit:issuer"] = LumenIssuer,
         };
 
-        Assert.Contains("is named twice", Assert.Throws<ArgumentException>(() => UserAuthorizationModule.PartnerIssuersOf(Configuration(settings))).Message, StringComparison.Ordinal);
+        Assert.Contains("is named twice", Assert.Throws<ArgumentException>(() => SeededPartners.Of(Configuration(settings))).Message, StringComparison.Ordinal);
     }
 
     private static IConfiguration Configuration(Dictionary<string, string?> settings) => new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
 
-    private static IUserAuthorization Of(string? issuer, params string[] groups)
+    private static IUserAuthorization Of(string? issuer, params string[] groups) => Of(Identity(issuer, groups));
+
+    private static ClaimsPrincipal Identity(string? issuer, params string[] groups)
     {
         var claims = groups.Select(group => new Claim(ClaimsUserAuthorization.GroupsClaim, group))
             .Concat(issuer is null ? [] : [new Claim(ClaimsUserAuthorization.IssuerClaim, issuer)]);
-        var user = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
-        return new ServiceCollection().AddUserAuthorizationModule(Configuration(Seeded), _ => user).BuildServiceProvider().GetRequiredService<IUserAuthorization>();
+        return new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
     }
+
+    private static IUserAuthorization Of(ClaimsPrincipal user) =>
+        new ServiceCollection().AddUserAuthorizationModule(Configuration(Seeded), _ => user, _ => PartnerCompanies.Of(SeededPartners.Of(Configuration(Seeded)))).BuildServiceProvider().GetRequiredService<IUserAuthorization>();
 }

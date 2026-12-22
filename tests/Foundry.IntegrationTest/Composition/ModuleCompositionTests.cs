@@ -84,7 +84,7 @@ public sealed class ModuleCompositionTests : IDisposable
         services.TryAddSingleton<IContractAuditLog, SilentLogs>();
         services.TryAddSingleton<IContractChangeLog, SilentLogs>();
         // The user's rights, read from the identity of the request the host (Foundry.Api) supplies.
-        services.AddUserAuthorizationModule(configuration, _ => new System.Security.Claims.ClaimsPrincipal());
+        services.AddUserAuthorizationModule(configuration, _ => new System.Security.Claims.ClaimsPrincipal(), _ => Domain.Catalogue.PartnerCompanies.None);
         services.AddTrafficModule(configuration);
         services.AddDesignModule(configuration);
         services.AddDomainEventsModule();

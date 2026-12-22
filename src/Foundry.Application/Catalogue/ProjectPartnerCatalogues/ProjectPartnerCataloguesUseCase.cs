@@ -16,16 +16,16 @@ public sealed class ProjectPartnerCataloguesUseCase(
     IKeptCatalogueGateway catalogue,
     IKeptApiOperationsGateway operations,
     IKeptPartnerDecisionsGateway journal,
-    IPartnerCompanySettings companies,
+    IPartnerCompaniesGateway companies,
     IPartnerCatalogueStoreGateway store)
 {
     public async Task HandleAsync(ProjectPartnerCataloguesCommand command, CancellationToken cancellationToken)
     {
-        var declared = companies.Companies();
+        var declared = await companies.ReadAsync(cancellationToken);
         // A partner belongs to no team: an API private to its owner team (A5.2) exists for no partner, opened or not.
         var kept = await SeenCatalogue.ReadAsync(catalogue, [], cancellationToken);
         var decisions = await journal.ReadAsync(cancellationToken);
-        var views = declared.Select(company => PartnerCatalogue.Project(company.Id, kept, decisions)).ToList();
+        var views = declared.Select(company => PartnerCatalogue.Project(company.Declared.Id, kept, decisions)).ToList();
         var contents = await ContentsAsync(kept, [.. views.SelectMany(view => view.Apis).Select(api => api.Name).Distinct()], cancellationToken);
         foreach (var view in views)
         {

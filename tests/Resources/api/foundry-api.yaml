@@ -48,6 +48,97 @@ paths:
           description: "Error answered by the host"
       tags:
         - "design"
+  /api/admin/partner-companies:
+    get:
+      operationId: "PartnerCompanyResource_list"
+      description: "FR-603: every partner company the platform welcomes, by name: its slug, its name, the issuer that federates its people, its administrator, and who declared it and when (none of the three for a company the settings of the platform seed). 403 NotAnAdministrator for anyone else."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerCompanies"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "partner"
+    post:
+      operationId: "PartnerCompanyResource_declare"
+      description: "FR-603 (principle 7, Q1, Q2, Q4): an administrator of the instance declares a partner company by the issuer that federates its people and the e-mail address of its administrator, by a decision traced with the name of the caller, who and when; answered with every partner company. Its people sign in from then on. 422 PartnerIssuerReserved for an internal issuer, PartnerIssuerUnreadable for an address that is not https or carries credentials, parameters or a fragment, PartnerAdministratorUnreadable, PartnerCompanyNameUnreadable; 409 PartnerIssuerTaken, PartnerCompanyAlreadyDeclared (seeded or declared); 403 NotAnAdministrator."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["name", "issuer", "administrator"]
+              properties:
+                name:
+                  type: "string"
+                  minLength: 1
+                  example: "Lumen Bank"
+                issuer:
+                  type: "string"
+                  format: "uri"
+                administrator:
+                  type: "string"
+                  format: "email"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerCompanies"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "409":
+          description: "PartnerIssuerTaken, PartnerCompanyAlreadyDeclared"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerIssuerTaken", "PartnerCompanyAlreadyDeclared"]
+        "422":
+          description: "PartnerIssuerReserved, PartnerIssuerUnreadable, PartnerAdministratorUnreadable, PartnerCompanyNameUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerIssuerReserved", "PartnerIssuerUnreadable", "PartnerAdministratorUnreadable", "PartnerCompanyNameUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "partner"
   /api/admin/sdk-repositories:
     get:
       operationId: "SdkRepositoryResource_list"
@@ -2608,6 +2699,70 @@ paths:
                     properties:
                       reason:
                         enum: ["NotAPartner"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "partner"
+  /api/partner/portals/{company}:
+    get:
+      operationId: "PartnerResource_portal"
+      description: "FR-603 (NFR-07): the portal at the address of a partner company, for anyone. Signed out: the company and the address of the sign-in at its provider (signIn). Signed in as a person of that company: its portal, without signIn. 404 PageNotFound, without parameter, for the address of another company exactly as for one that does not exist."
+      parameters:
+        - name: "company"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerPortalAddress"
+        "404":
+          description: "PageNotFound"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PageNotFound"]
+        "429":
+          description: "TooManyRequests: this client asked the open addresses of the portals too often; Retry-After says when to ask again"
+          headers:
+            Retry-After:
+              description: "The seconds to wait"
+              schema:
+                type: "integer"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TooManyRequests"]
+        "503":
+          description: "PartnerCompaniesUnavailable: the partner companies cannot be read for now, or too many requests wait for them; Retry-After says when to ask again. Any address that needs them may answer it"
+          headers:
+            Retry-After:
+              description: "The seconds to wait"
+              schema:
+                type: "integer"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerCompaniesUnavailable"]
         default:
           description: "Error answered by the host"
       tags:
@@ -5469,8 +5624,8 @@ components:
                 nullable: true
     PartnerCatalogue:
       type: "object"
-      description: "FR-601: the company of the caller, its slug and its name, and the APIs open to it, by name."
-      required: ["company", "name", "apis"]
+      description: "FR-601, FR-603: the company of the caller, its slug and its name, the APIs open to it, by name, and whether the caller is the administrator declared for it."
+      required: ["company", "name", "apis", "administrator"]
       properties:
         company:
           type: "string"
@@ -5480,6 +5635,47 @@ components:
           type: "array"
           items:
             $ref: "#/components/schemas/PartnerApi"
+        administrator:
+          type: "boolean"
+    PartnerPortalAddress:
+      type: "object"
+      description: "FR-603: the company whose portal is at this address, and the address that signs its people in; null once signed in."
+      required: ["company", "name", "signIn"]
+      properties:
+        company:
+          type: "string"
+        name:
+          type: "string"
+        signIn:
+          type: "string"
+          nullable: true
+    PartnerCompanies:
+      type: "object"
+      description: "FR-603: the partner companies of the platform, by name."
+      required: ["companies"]
+      properties:
+        companies:
+          type: "array"
+          items:
+            type: "object"
+            required: ["company", "name", "issuer", "administrator", "declaredBy", "declaredAt"]
+            properties:
+              company:
+                type: "string"
+              name:
+                type: "string"
+              issuer:
+                type: "string"
+              administrator:
+                type: "string"
+                nullable: true
+              declaredBy:
+                type: "string"
+                nullable: true
+              declaredAt:
+                type: "string"
+                format: "date-time"
+                nullable: true
     PartnerSearch:
       type: "object"
       description: "FR-601: the APIs of the view of the caller's company that the words typed find, by name."

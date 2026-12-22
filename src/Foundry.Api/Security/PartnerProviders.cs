@@ -1,0 +1,208 @@
+using System.Collections.Concurrent;
+using Foundry.Application.Catalogue;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Security;
+
+namespace Foundry.Api.Security;
+
+/// <summary>
+/// The identity providers of the partner companies this replica knows (FR-603, Q5): seeded by the settings or declared by an
+/// administrator, on this replica or on another one, never needing a restart. Each company has a scheme that checks the
+/// bearer tokens of its issuer and, when the browser session is on, one that signs its people in; both are added the first
+/// time the company is read, and gone with it: a company that left the list, or is declared by another issuer, is never
+/// reached at its former provider. An issuer or a company this replica does not know is looked for again in what the platform
+/// keeps, once a second at most (<see cref="PacedReading"/>), so that a flood of tokens or of names never becomes a flood of
+/// reads; a list a minute old is read again before it answers for a partner, so that a company taken off it is soon no one's.
+/// </summary>
+internal sealed partial class PartnerProviders : IDisposable
+{
+    private static readonly TimeSpan Fresh = TimeSpan.FromMinutes(1);
+
+    private readonly IPartnerCompaniesGateway companies;
+    private readonly PartnerSchemes schemes;
+    private readonly IConfiguration configuration;
+    private readonly TimeProvider clock;
+    private readonly ILogger<PartnerProviders> log;
+
+    /// <summary>The issuer of the instance, which is never a partner's: its tokens look for nothing.</summary>
+    private readonly PartnerIssuer? internalIssuer;
+
+    private readonly ConcurrentDictionary<PartnerCompanyId, PartnerProvider> providers = new();
+    private readonly PacedReading reading;
+    private volatile PartnerCompanies? known;
+    private volatile Exception? unread;
+
+    /// <summary>When the companies known here were read.</summary>
+    private long knownAt;
+
+    public PartnerProviders(IPartnerCompaniesGateway companies, PartnerSchemes schemes, IConfiguration configuration, TimeProvider clock, ILogger<PartnerProviders> log)
+    {
+        this.companies = companies;
+        this.schemes = schemes;
+        this.configuration = configuration;
+        this.clock = clock;
+        this.log = log;
+        internalIssuer = PartnerIssuer.Read(configuration["FOUNDRY_OIDC_AUTH_SERVER_URL"]);
+        reading = new PacedReading(ReadAsync, clock);
+    }
+
+    /// <summary>
+    /// The partner companies known here, for the rights of an identity: never guessed. While they could not be read once, an
+    /// identity is neither a partner's nor an internal one, and the request fails (503).
+    /// </summary>
+    public PartnerCompanies Known => known ?? throw new PartnerCompaniesUnavailableException(unread);
+
+    /// <summary>The scheme that checks the bearer tokens of this issuer; none for an issuer of no partner known here.</summary>
+    public string? BearerSchemeOf(PartnerIssuer issuer) => known?.FederatedBy(issuer) is { } partner ? PartnerSchemes.BearerOf(partner.Declared.Id) : null;
+
+    /// <summary>The provider of this company; none for a company that is not known here, or no more, or by another issuer.</summary>
+    public PartnerProvider? Of(PartnerCompanyId? company) =>
+        company is not null && providers.GetValueOrDefault(company) is { } provider && known?.Find(company)?.Declared.Issuer == provider.Company.Issuer ? provider : null;
+
+    /// <summary>
+    /// The provider the schemes of this company are set by, for their options alone: there from before its schemes are added
+    /// until after they are removed, whatever the list says meanwhile.
+    /// </summary>
+    public PartnerProvider? Behind(PartnerCompanyId? schemesOf) => schemesOf is null ? null : providers.GetValueOrDefault(schemesOf);
+
+    /// <summary>
+    /// Reads the partner companies when they were never read. The requests that wait for that first reading are not bounded: the
+    /// tokens of the instance are among them, and a replica that starts under load refuses none.
+    /// </summary>
+    public async Task EnsureReadAsync(CancellationToken cancellationToken)
+    {
+        if (known is null)
+        {
+            var asked = clock.GetTimestamp();
+            await reading.UntilAsync(() => known is not null || reading.AnsweredSince(asked), cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Looks for the company of this issuer when it is not known here, an issuer of no partner being asked once a second at most.
+    /// It never waits for the reading of another request, which would hold back the tokens of the instance that name it otherwise.
+    /// </summary>
+    public async Task LookForAsync(PartnerIssuer issuer, CancellationToken cancellationToken)
+    {
+        if (issuer != internalIssuer)
+        {
+            await EnsureReadAsync(cancellationToken);
+            await ReadWhenOldAsync(() => Known.FederatedBy(issuer) is null, cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// The provider of the company of this slug, none for a company that does not exist. One that is not known here is looked for
+    /// in a list read after it was asked: the names asked within a second of the last reading wait for the next one, which
+    /// answers them all, a hundred names at once at most, the first reading included. A list that cannot be read tells nothing:
+    /// the request fails (503), as it does for the names past a hundred.
+    /// </summary>
+    public async Task<PartnerProvider?> FindAsync(string? company, CancellationToken cancellationToken)
+    {
+        if (!PartnerCompanyId.IsPartnerCompany(company))
+        {
+            return null;
+        }
+
+        var asked = clock.GetTimestamp();
+        var named = new PartnerCompanyId(company!);
+        if (known is not null)
+        {
+            await ReadWhenOldAsync(() => false, cancellationToken);
+        }
+
+        if (Of(named) is { } provider)
+        {
+            return provider;
+        }
+
+        await reading.UntilUnlessCrowdedAsync(() => Of(named) is not null || reading.AnsweredSince(asked), cancellationToken);
+        // The failure first: a reading that succeeds in between forgets it once the companies are known, never before.
+        var failure = unread;
+        return Of(named) ?? (failure is null ? null : throw new PartnerCompaniesUnavailableException(failure));
+    }
+
+    /// <summary>Reads the partner companies again, a new one having been declared here.</summary>
+    public Task RefreshAsync(CancellationToken cancellationToken) => reading.NowAsync(cancellationToken);
+
+    public void Dispose()
+    {
+        reading.Dispose();
+        foreach (var provider in providers.Values)
+        {
+            provider.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Has the partner companies, read once already, read again when they were read a minute ago or more, or when they
+    /// <paramref name="miss"/> something, unless they were just read; the others who ask meanwhile go on with what is known.
+    /// </summary>
+    private async Task ReadWhenOldAsync(Func<bool> miss, CancellationToken cancellationToken)
+    {
+        if (miss() || clock.GetElapsedTime(Volatile.Read(ref knownAt)) >= Fresh)
+        {
+            await reading.UnlessRecentAsync(cancellationToken);
+        }
+    }
+
+    /// <summary>Reads the partner companies and adds or removes their schemes; a read that fails keeps what is known, one its caller left tells nothing.</summary>
+    private async Task ReadAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var began = clock.GetTimestamp();
+            var read = await companies.ReadAsync(cancellationToken);
+            foreach (var partner in read)
+            {
+                Welcome(partner);
+            }
+
+            Volatile.Write(ref knownAt, began);
+            known = read;
+            unread = null;
+            foreach (var company in providers.Keys.Where(company => read.Find(company) is null))
+            {
+                LeaveOut(company);
+            }
+        }
+        catch (Exception failure) when (!cancellationToken.IsCancellationRequested)
+        {
+            unread = failure;
+            LogUnread(log, failure);
+        }
+    }
+
+    /// <summary>The provider of a company, then its schemes, which need it: added once for one issuer, anew for another.</summary>
+    private void Welcome(PartnerDeclaration partner)
+    {
+        var company = partner.Declared.Id;
+        if (providers.GetValueOrDefault(company) is { } provider)
+        {
+            if (provider.Company.Issuer == partner.Declared.Issuer)
+            {
+                return;
+            }
+
+            LeaveOut(company);
+        }
+
+        providers[company] = new PartnerProvider(
+            partner.Declared, UserAuthorizationModule.PartnerChannelOf(configuration, partner), UserAuthorizationModule.IsOnTestNetwork(configuration, partner));
+        schemes.Add(company);
+    }
+
+    /// <summary>Forgets a company, its schemes first, then its provider and the channel to it.</summary>
+    private void LeaveOut(PartnerCompanyId company)
+    {
+        schemes.Remove(company);
+        if (providers.TryRemove(company, out var provider))
+        {
+            provider.Dispose();
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The partner companies could not be read: a company declared since is not known yet")]
+    private static partial void LogUnread(ILogger logger, Exception failure);
+}

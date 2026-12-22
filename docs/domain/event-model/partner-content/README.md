@@ -77,7 +77,7 @@ of it is anonymous.
 | Trigger | Query | `WritePartnerOperationContext` (new), after `ReadPartnerOperation` | `Page: PartnerOperationViewModel`, `Language: text` |
 | Trigger | Query | `WritePartnerIndex` (new) | `Language: text` |
 | Reads | Port | `IOperationContextWording` | the words of the page in the language asked |
-| Reads | Port, Gateway, Setting | `IUserAuthorization.PartnerCompany`, `IKeptPartnerCataloguesGateway.Read`, `IPartnerCompanySettings` | the index: the company of the caller, its view and its name |
+| Reads | Port, Gateway | `IUserAuthorization.PartnerCompany`, `IKeptPartnerCataloguesGateway.Read`, `IPartnerCompaniesGateway.Read` | the index: the company of the caller, its view and its name |
 | Outcome | Text | Markdown, Index | the page in Markdown: the API, the operation, its fields, its verified examples, each text of the contract in a fenced block announced « Texte du contrat »; the index: each API open to the company with the link to the Markdown of each operation |
 
 Rules:

@@ -71,6 +71,9 @@
     <!-- FR-601 (#593): the realm of the partner company Lumen Bank, its issuer federated for that company (PartnerPortalEntryTest). -->
     <None Include="../Resources/keycloak/lumen-bank-realm.json"
           Link="Simulations/keycloak/lumen-bank-realm.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- FR-603 (#604): the realm of a second partner company, Norda Bank, an administrator declares (PartnerFederationTest). -->
+    <None Include="../Resources/keycloak/norda-bank-realm.json"
+          Link="Simulations/keycloak/norda-bank-realm.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/openai/openai-ai-engine.yaml"
           Link="Simulations/openai/openai-ai-engine.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/github/api.github.com.2022-11-28.yaml"

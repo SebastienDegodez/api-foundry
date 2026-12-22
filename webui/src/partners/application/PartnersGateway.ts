@@ -1,4 +1,4 @@
-import type { PartnerApiPage, PartnerOpenings, PartnerOperation } from '../../shared/kernel/foundry';
+import type { PartnerApiPage, PartnerOpenings, PartnerOperation, PartnerPortalAddress } from '../../shared/kernel/foundry';
 
 // What the « Partenaires » tab of an API and the « Portail partenaires » ask of Foundry, and nothing more: app/ hands them
 // the HTTP adapter.
@@ -8,6 +8,12 @@ export interface PartnerOpeningsGateway {
   // Opens or closes the API to the company, by a decision Foundry traces: answers the tab as it now is.
   openToPartner(name: string, company: string): Promise<PartnerOpenings>;
   closeToPartner(name: string, company: string): Promise<PartnerOpenings>;
+}
+
+export interface PartnerPortalAddressGateway {
+  // The portal at the address of a company: its sign-in while no one is signed in; PageNotFound for any address but that of
+  // one's own company, whether the company exists or not.
+  partnerPortal(company: string): Promise<PartnerPortalAddress>;
 }
 
 export interface PartnerPortalGateway {

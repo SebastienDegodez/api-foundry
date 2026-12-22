@@ -23,5 +23,7 @@ internal sealed class PartnerUser(PartnerCompanyId? company) : IUserAuthorizatio
 
     public PartnerCompanyId? PartnerCompany() => company;
 
+    public bool AdministersPartnerCompany() => false;
+
     public void RequireInternalUser() => throw new NotAnInternalUserException();
 }

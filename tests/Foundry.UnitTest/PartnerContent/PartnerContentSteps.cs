@@ -12,6 +12,7 @@ using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Security;
 using Foundry.Infrastructure.TeamContext;
 using Foundry.UnitTest.ApiChanges;
+using Foundry.UnitTest.Authorization;
 using Reqnroll;
 
 // Bindings of partner-content.feature: the open part of an API at the « Portail partenaires », in a page, in Markdown and
@@ -69,7 +70,7 @@ public sealed class PartnerContentSteps : IDisposable
     private readonly List<string> traffic = [];
     private readonly List<string> audit = [];
     private readonly List<Exception> refusals = [];
-    private IPartnerCompanySettings companies = new ConfiguredPartnerCompanies([]);
+    private PartnersOf companies = new();
     private DateTimeOffset passAt;
     private PartnerOperationViewModel? page;
     private PartnerOperationViewModel? before;
@@ -95,7 +96,7 @@ public sealed class PartnerContentSteps : IDisposable
     }
 
     [Given(@"^Lumen Bank et sa connexion « Se connecter avec Lumen Bank » sont amorcées comme données de test par la plateforme$")]
-    public void LumenBankIsSeeded() => companies = new ConfiguredPartnerCompanies([LumenBank]);
+    public void LumenBankIsSeeded() => companies = new PartnersOf(LumenBank);
 
     [Given(@"^une passe du catalogue faite le (\S+) à (\S+) garde (\S+) v(\S+) de (\S+), dont le contrat vient du dépôt (\S+), et (\S+) v(\S+) de (\S+)$")]
     public async Task APassOfTheCatalogueKeeps(
@@ -513,7 +514,7 @@ public sealed class PartnerContentSteps : IDisposable
     private static string Normalized(string text) => text.Replace('\u202F', ' ').Replace('\u00A0', ' ');
 
     private static ClaimsUserAuthorization Rights(ClaimsPrincipal person) =>
-        new(() => person, "foundry-admins", new Dictionary<string, PartnerCompanyId> { [LumenIssuer] = LumenBank.Id });
+        new(() => person, "foundry-admins", () => PartnersOf.Federated(LumenBank, LumenIssuer));
 
     private static ClaimsPrincipal Internal(string name, string team) =>
         new(new ClaimsIdentity([new Claim("preferred_username", name), new Claim("groups", team)], "Bearer", "preferred_username", "groups"));
