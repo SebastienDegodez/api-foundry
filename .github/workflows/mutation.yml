@@ -173,7 +173,7 @@ jobs:
           fi
           echo "base=$base" >> "$GITHUB_OUTPUT"
           echo "merge=$merge" >> "$GITHUB_OUTPUT"
-          git diff --name-only --no-renames "$base" HEAD > StrykerOutput/changed.txt # a rename = deleted + added
+          git -c core.quotePath=false diff --name-only --no-renames "$base" HEAD > StrykerOutput/changed.txt # a rename = deleted + added; an accented path unquoted
           if grep -qE '^(src/Foundry\.(Domain|Application)/.*\.cs|tests/Foundry\.UnitTest/.*\.(cs|feature))$' StrykerOutput/changed.txt; then
             mutate=true
           else

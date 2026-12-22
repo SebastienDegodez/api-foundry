@@ -7,6 +7,8 @@ too. Each undetected mutant is listed first (file, line, column, status, mutator
 enough to work on the survivors without its report artifact. Exit code 1 when the combined score is under the threshold, when no mutant was tested, or when a report lists no
 test and covers no mutant: Stryker then mapped no test to the mutants (wrong Stryker version, see scripts/mutation/mutation.sh), so neither the
 score nor the Gherkin share can be trusted.
+With --changed (the paths changed, one per line), a run without mutant passes when they hold no file of Domain or
+Application: a change of the unit tests alone may leave nothing to mutate.
 With --rescued (the list scripts/mutation/rescue.py writes), an undetected mutant that the API tests killed counts as
 detected, and the score line says how many.
 """
@@ -16,10 +18,11 @@ import sys
 from pathlib import Path
 
 from merge import identity, relative
-from paths import REPOSITORY, repository_path
+from paths import REPOSITORY, inside, repository_path
 
 DETECTED = {"Killed", "Timeout"}
 UNDETECTED = {"Survived", "NoCoverage"}
+MUTATED = ("src/Foundry.Domain/", "src/Foundry.Application/")
 
 
 def source_tests(report):
@@ -79,11 +82,19 @@ def undetected_mutants(reports, rescued=frozenset()):
             in sorted(lines, key=lambda row: row[:3])]
 
 
+def leaves_the_mutated_projects_alone(changed):
+    """Whether the paths listed in this file, at least one, are all outside the projects Stryker mutates."""
+    with open(inside(changed), encoding="utf-8") as source:
+        paths = [line.strip() for line in source if line.strip()]
+    return bool(paths) and not any(path.startswith(MUTATED) for path in paths)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--threshold", type=float, default=90.0)
     parser.add_argument("--label", default="Domain + Application", help="what the reports mutate, printed with the score")
     parser.add_argument("--allow-empty", action="store_true", help="a run without mutant passes (nightly --since run)")
+    parser.add_argument("--changed", type=repository_path, help="paths changed, one per line: a run without mutant passes when none is mutated")
     parser.add_argument("--rescued", type=repository_path, help="JSON list of the undetected mutants the API tests killed (rescue.py)")
     parser.add_argument("reports", nargs="*")
     arguments = parser.parse_args(argv)
@@ -98,7 +109,8 @@ def main(argv=None):
     if arguments.rescued:
         with open(arguments.rescued, encoding="utf-8") as source:
             rescued = frozenset(tuple(item) for item in json.load(source))
-    if arguments.allow_empty and not any(summarise(reports, rescued)[:2]):
+    may_be_empty = arguments.allow_empty or (arguments.changed and leaves_the_mutated_projects_alone(arguments.changed))
+    if may_be_empty and not any(summarise(reports, rescued)[:2]):
         print("No mutant tested.")
         return 0
     unmapped = [path for path, report in zip(arguments.reports, reports) if any(summarise([report])[:2]) and not is_mapped(report)]
