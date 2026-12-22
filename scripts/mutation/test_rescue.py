@@ -51,6 +51,35 @@ class RescueTest(unittest.TestCase):
         self.assertEqual([["src/Foundry.Domain/B.cs", "Equality mutation", "<", 2, 28, 2, 33]],
                          rescue.rescued(report, set(), [api]))
 
+    def test_keeps_the_rescued_of_the_last_run_that_this_one_did_not_test_again(self):
+        report = unit_report({"src/Foundry.Domain/B.cs": [mutant("Survived"), mutant("Survived", ">")]})
+        rescued_before = [["src/Foundry.Domain/B.cs", "Equality mutation", replacement, 2, 28, 2, 33]
+                          for replacement in ("<", ">", "gone")]
+        api = unit_report({"src/Foundry.Domain/B.cs": [mutant("Ignored"), mutant("Survived", ">")]})
+
+        self.assertEqual([rescued_before[0]], rescue.rescued(report, set(), [api], rescued_before))
+
+    def test_keeps_the_rescued_of_a_file_changed_since_the_unit_report_until_the_next_one(self):
+        report = unit_report({"src/Foundry.Domain/B.cs": [mutant("Survived")]})
+        before = [["src/Foundry.Domain/B.cs", "Equality mutation", "<", 2, 28, 2, 33]]
+
+        self.assertEqual(before, rescue.rescued(report, {"src/Foundry.Domain/B.cs"}, [], before))
+
+    def test_forgets_the_rescued_of_a_file_changed_since_the_last_run(self):
+        before = [["src/Foundry.Domain/B.cs", "Equality mutation", "<", 2, 28, 2, 33]]
+
+        self.assertEqual([], rescue.unchanged(before, {"src/Foundry.Domain/B.cs"}))
+
+    def test_without_a_unit_report_the_command_keeps_the_last_list_but_the_changed_files(self):
+        kept, dropped = (["src/Foundry.Domain/" + name, "Equality mutation", "<", 2, 28, 2, 33] for name in ("A.cs", "B.cs"))
+        with tempfile.TemporaryDirectory(dir=REPOSITORY) as folder:
+            before, since, output = (Path(folder) / name for name in ("before.json", "since.txt", "out.json"))
+            before.write_text(json.dumps([kept, dropped]))
+            since.write_text("src/Foundry.Domain/B.cs\n")
+            self.assertEqual(0, rescue.main(["rescued", "--before", str(before), "--changed-since-before", str(since),
+                                             "--output", str(output)]))
+            self.assertEqual([kept], json.loads(output.read_text()))
+
     def test_the_command_writes_the_rescued_list(self):
         report = unit_report({"src/Foundry.Domain/B.cs": [mutant("Survived")]})
         api = unit_report({"src/Foundry.Domain/B.cs": [mutant("Timeout")]})

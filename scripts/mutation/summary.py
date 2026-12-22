@@ -5,7 +5,7 @@ as Stryker does. A test counts as Gherkin when Reqnroll generated it: Stryker li
 files, so a killer id missing from `testFiles` is a generated scenario test; a listed name containing "Feature." counts
 too. Each undetected mutant is listed first (file, line, column, status, mutator, replacement), so the run's log is
 enough to work on the survivors without its report artifact. Exit code 1 when the combined score is under the threshold, when no mutant was tested, or when a report lists no
-test at all: Stryker then mapped no test to the mutants (wrong Stryker version, see scripts/mutation/mutation.sh), so neither the
+test and covers no mutant: Stryker then mapped no test to the mutants (wrong Stryker version, see scripts/mutation/mutation.sh), so neither the
 score nor the Gherkin share can be trusted.
 With --rescued (the list scripts/mutation/rescue.py writes), an undetected mutant that the API tests killed counts as
 detected, and the score line says how many.
@@ -29,6 +29,12 @@ def source_tests(report):
         for test in test_file.get("tests", []):
             names[test["id"]] = test.get("name", "")
     return names
+
+
+def is_mapped(report):
+    """Whether Stryker mapped tests to the mutants. A run on generated scenarios alone lists none, but they cover mutants."""
+    return bool(source_tests(report)) or any(mutant.get("coveredBy") for source in report.get("files", {}).values()
+                                             for mutant in source.get("mutants", []))
 
 
 def is_gherkin(test_id, listed):
@@ -77,6 +83,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--threshold", type=float, default=90.0)
     parser.add_argument("--label", default="Domain + Application", help="what the reports mutate, printed with the score")
+    parser.add_argument("--allow-empty", action="store_true", help="a run without mutant passes (nightly --since run)")
     parser.add_argument("--rescued", type=repository_path, help="JSON list of the undetected mutants the API tests killed (rescue.py)")
     parser.add_argument("reports", nargs="*")
     arguments = parser.parse_args(argv)
@@ -91,7 +98,10 @@ def main(argv=None):
     if arguments.rescued:
         with open(arguments.rescued, encoding="utf-8") as source:
             rescued = frozenset(tuple(item) for item in json.load(source))
-    unmapped = [path for path, report in zip(arguments.reports, reports) if not source_tests(report)]
+    if arguments.allow_empty and not any(summarise(reports, rescued)[:2]):
+        print("No mutant tested.")
+        return 0
+    unmapped = [path for path, report in zip(arguments.reports, reports) if any(summarise([report])[:2]) and not is_mapped(report)]
     if unmapped:
         print("Stryker listed no test in " + ", ".join(unmapped) + ": tests were not mapped to mutants, the run is not trustworthy.")
         return 1

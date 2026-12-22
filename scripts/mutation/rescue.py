@@ -7,8 +7,11 @@ kills is "rescued", and `summary.py --rescued` counts it as detected in the scor
     python3 scripts/mutation/rescue.py mutate --report <unit report> --changed <file> [--project <name>] [--root <repository>]
         the --mutate options of the survivors, one per line: each a span of characters around one mutant
         (`**/src/.../File.cs{start..end}`), so Stryker builds only those mutants (and any other inside the same span).
-    python3 scripts/mutation/rescue.py rescued --report <unit report> --changed <file> --output <json> <API report> ...
-        the survivors of the unit report that the API reports detected, as a JSON list of identities.
+    python3 scripts/mutation/rescue.py rescued --report <unit report> --changed <file> --output <json> [--before <json>] <API report> ...
+        the survivors of the unit report that the API reports detected, as a JSON list of identities. --before, the list of
+        the last run, keeps those that this run, limited to what changed, did not test again; --changed-since-before
+        lists the paths changed since that run, whose entries no longer match the source. Without --report (no usable unit
+        report), only that list is kept.
 
 A survivor is kept only when its file is unchanged since the unit report (`--changed` lists the paths changed since
 then, one per line): elsewhere its location no longer matches the source.
@@ -19,7 +22,7 @@ import os
 import sys
 
 from merge import files_of, identity
-from paths import repository_path, under
+from paths import inside, repository_path, under
 
 DETECTED = {"Killed", "Timeout"}
 UNDETECTED = {"Survived", "NoCoverage"}
@@ -81,16 +84,36 @@ def key(path, mutant):
     return [path, *identity(mutant)]
 
 
-def rescued(report, changed, api_reports):
+def rescued(report, changed, api_reports, before=()):
     wanted = {tuple(key(path, mutant)) for path, mutants in survivors(report, changed).items() for mutant in mutants}
-    found = set()
+    # A file changed since the unit report is not judged here: its entries wait for the next one.
+    found = {entry for entry in map(tuple, before) if entry in wanted or entry[0] in changed}
     for api in api_reports:
         for path, content in files_of(api).items():
             for mutant in content.get("mutants", []):
                 candidate = tuple(key(path, mutant))
                 if mutant.get("status") in DETECTED and candidate in wanted:
                     found.add(candidate)
+                elif mutant.get("status") in UNDETECTED:
+                    found.discard(candidate)
     return [list(item) for item in sorted(found, key=lambda item: tuple("" if part is None else str(part) for part in item))]
+
+
+def unchanged(before, changed_since_before):
+    """The entries of the last list whose file did not change since: elsewhere their location no longer matches."""
+    return [list(entry) for entry in before if entry[0] not in changed_since_before]
+
+
+def read(path):
+    with open(inside(path), encoding="utf-8") as source:
+        return json.load(source)
+
+
+def lines_of(path):
+    if not path:
+        return set()
+    with open(inside(path), encoding="utf-8") as source:
+        return {line.strip() for line in source if line.strip()}
 
 
 def main(argv=None):
@@ -98,26 +121,23 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("mutate", "rescued"):
         command = commands.add_parser(name)
-        command.add_argument("--report", required=True, type=repository_path, help="JSON report of the unit run (memory branch, mutation/)")
-        command.add_argument("--changed", required=True, type=repository_path, help="paths changed since that report, one per line")
+        command.add_argument("--report", required=name == "mutate", type=repository_path, help="JSON report of the unit run (memory branch, mutation/)")
+        command.add_argument("--changed", required=name == "mutate", type=repository_path, help="paths changed since that report, one per line")
     commands.choices["mutate"].add_argument("--root", default=".", type=repository_path, help="the repository, to read the sources")
     commands.choices["mutate"].add_argument("--project", help="only the survivors of this project (Foundry.Domain…)")
     commands.choices["rescued"].add_argument("--output", required=True, type=repository_path)
-    commands.choices["rescued"].add_argument("reports", nargs="+", type=repository_path, help="JSON reports of the API run on the survivors")
+    commands.choices["rescued"].add_argument("--before", type=repository_path, help="JSON list of the last run")
+    commands.choices["rescued"].add_argument("--changed-since-before", type=repository_path, help="paths changed since the last run, one per line")
+    commands.choices["rescued"].add_argument("reports", nargs="*", type=repository_path, help="JSON reports of the API run on the survivors")
     arguments = parser.parse_args(argv)
-    with open(arguments.report, encoding="utf-8") as source:
-        report = json.load(source)
-    with open(arguments.changed, encoding="utf-8") as source:
-        changed = {line.strip() for line in source if line.strip()}
+    report = read(arguments.report) if arguments.report else None
+    changed = lines_of(arguments.changed)
     if arguments.command == "mutate":
         print("\n".join(mutate(report, changed, arguments.root, arguments.project)))
         return 0
-    api_reports = []
-    for path in arguments.reports:
-        with open(path, encoding="utf-8") as source:
-            api_reports.append(json.load(source))
-    found = rescued(report, changed, api_reports)
-    with open(arguments.output, "w", encoding="utf-8") as target:
+    before = unchanged(read(arguments.before) if arguments.before else [], lines_of(arguments.changed_since_before))
+    found = rescued(report, changed, [read(path) for path in arguments.reports], before) if report else before
+    with open(inside(arguments.output), "w", encoding="utf-8") as target:
         json.dump(found, target)
     print(f"Survivors of the unit run detected by the API tests: {len(found)}")
     return 0

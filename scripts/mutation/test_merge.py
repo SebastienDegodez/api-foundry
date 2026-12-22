@@ -64,6 +64,17 @@ class MutationMergeTest(unittest.TestCase):
         )
         self.assertEqual("2", merged["schemaVersion"])
 
+    def test_a_run_on_some_tests_takes_none_from_the_list_of_main(self):
+        self.pull_request["testFiles"] = {PR_ROOT + "tests/Foundry.UnitTest/ATests.cs": {"tests": [{"id": "3", "name": "C"}]}}
+
+        merged = mutation_merge.merge(self.main, [self.pull_request], self.changed)
+
+        self.assertEqual(["1", "3"], [test["id"] for test in merged["testFiles"]["tests/Foundry.UnitTest/ATests.cs"]["tests"]])
+
+    def test_without_any_run_the_report_of_main_stays(self):
+        self.assertEqual(["src/Foundry.Domain/Covered.cs", "src/Foundry.Domain/Kept.cs"],
+                         list(mutation_merge.merge(self.main, [], self.changed)["files"]))
+
     def test_main_writes_the_merged_report(self):
         with tempfile.TemporaryDirectory(dir=REPOSITORY) as folder:
             folder = Path(folder)

@@ -1,0 +1,321 @@
+"""Gives Stryker.NET only the tests a --since run needs, then finds the survivors that this choice could falsify.
+
+--since leaves out the mutants of unchanged files, not the tests: Stryker still runs each test alone to capture its
+coverage, once per project it mutates, whatever the number of mutants. The complete report of main already tells which
+tests cover which file, so:
+
+    python3 scripts/mutation/useful_tests.py select --project <name> --main <report> --changed <file> --tests <list> --config <stryker config> \
+        --output <config> --selected <file>
+        writes the Stryker configuration with a filter on the useful tests, and their ids. Exit 3 (run every test) when
+        the report of main is not about the tests of this build, or when no known test covers the change; exit 4 (nothing
+        to run) when neither the project nor a test changed.
+    python3 scripts/mutation/useful_tests.py doubts --main <report> --changed <file> --tests <list> --config <stryker config> \
+        --selected <file> --output <config> --mutate <file> <report>
+        a mutant of an unchanged file that main detects may survive only because its killers were left out: writes the
+        Stryker configuration with those killers and the spans of these mutants, for a second run. Exit 4 without any.
+    python3 scripts/mutation/useful_tests.py confirm <report> <second report>
+        gives the survivors that the second run detects their new verdict. No verdict is ever taken from main.
+
+Useful for a project: the tests that cover one of its changed source files, those that name the types of a new one, and
+those of a changed test file (the scenarios that use a file of steps, the tests that name a helper). <list> is what the test assembly prints with
+`-list full/json -preEnumerateTheories`; an id depends on the path of the assembly, so the report of CI is recognised in CI.
+A useful test missing here can only leave a mutant alive by mistake, never kill one.
+"""
+import argparse
+import json
+import os
+import re
+import sys
+
+from merge import files_of, identity, united
+from paths import REPOSITORY, inside, repository_path, under
+from rescue import mutate
+from summary import is_mapped
+
+UNIT = "tests/Foundry.UnitTest/"
+GENERATED = UNIT + "obj/Release/net10.0/"  # where the build writes the C# of each .feature
+FEATURE = ".feature"
+NAMESPACE = "Foundry.UnitTest."
+DETECTED = {"Killed", "Timeout"}
+UNDETECTED = {"Survived", "NoCoverage"}
+GAP = "\0"
+GROUPS = (r"(?<!\\)\((?:\\.|[^()\\])*\)", r"(?<!\\)\[(?:\\.|[^\]\\])*\]", r"\{[^{}]*\}")  # of a step pattern
+BROAD = 0.1  # covered by more than this share of the tests (shared or static code): only its killers tell something
+RECOGNISED = 0.8  # share of the tests of the report that the build must have
+EVERY_TEST = 3
+NOTHING_TO_RUN = 4
+
+
+def mutants_of(report):
+    return [mutant for content in files_of(report).values() for mutant in content.get("mutants", [])]
+
+
+def tests_of(mutant):
+    return set(mutant.get("coveredBy") or []), set(mutant.get("killedBy") or [])
+
+
+def recognised(main, tests):
+    known = set().union(*(covered for covered, _ in map(tests_of, mutants_of(main))))
+    present = known & {test["ID"] for test in tests}
+    return bool(known) and len(present) >= RECOGNISED * len(known)
+
+
+def text_of(root, path):
+    source = under(root, path)
+    if not os.path.isfile(source):
+        return ""
+    with open(source, encoding="utf-8-sig") as text:
+        return text.read()
+
+
+def declared(text):
+    """Names of the types a C# file declares."""
+    return set(re.findall(r"\b(?:class|record|struct|interface|enum)\s+(?!class\b|struct\b)(\w+)", text))
+
+
+def literals_of(attribute):
+    return [literal.replace('""', '"') for literal in re.findall(r'"((?:\\.|""|[^"\\])*)"', attribute)]
+
+
+def without_groups(pattern):
+    """The pattern with a GAP for each group, set of characters and {parameter}, from the innermost out."""
+    before = None
+    while before != pattern:
+        before = pattern
+        for group in GROUPS:
+            pattern = re.sub(group, GAP, pattern)
+    return pattern
+
+
+def words_of(attribute):
+    """The longest text that every step this binding matches contains: the pattern without its groups and signs."""
+    flat = without_groups(GAP.join(literals_of(attribute)))  # a group may span the constants between two literals
+    if "|" in flat:
+        return ""
+    flat = re.sub(r"\\[A-Za-z]", GAP, flat)
+    flat = re.sub(r"(?:\\.|[^\\])[?*]", GAP, flat)  # a character that may be missing
+    flat = re.sub(r"[\^$+]|(?<!\\)\.", GAP, flat)
+    flat = " ".join(GAP if "/" in word else word for word in flat.split(" "))  # this/that
+    pieces = re.sub(r"\\(.)", r"\1", flat).split(GAP)
+    return max(pieces, key=len).strip()
+
+
+def binding(attribute):
+    """What a step of this binding matches: its regular expression when it is one plain literal, else its longest text."""
+    literal = re.fullmatch(r'\(\s*@"(\^(?:[^"]|"")*\$)"\s*\)', attribute.strip())
+    try:
+        return re.compile(literal[1].replace('""', '"') if literal else re.escape(words_of(attribute)))
+    except re.error:  # a sign that .NET reads and Python does not
+        return re.compile(re.escape(words_of(attribute)))
+
+
+def bindings_of(text):
+    """The step bindings of a C# file."""
+    return [binding(attribute) for attribute in
+            re.findall(r"^\s*\[(?:Given|When|Then|StepDefinition)\b(.*?)\]\s*(?://.*)?$", text, re.MULTILINE | re.DOTALL)]
+
+
+def filled(step, columns, row):
+    for column in columns:
+        step = step.replace(f"<{column}>", row[column])
+    return step
+
+
+def steps_of(feature):
+    """The lines of a feature without their first word, an outline giving one line per row of its tables."""
+    lines = [line.strip() for line in feature.splitlines()]
+    rows, header = [], None
+    for line in lines:
+        cells = [cell.strip() for cell in line.strip("|").split("|")] if line.startswith("|") else None
+        if cells and header:
+            rows.append(dict(zip(header, cells)))
+        header = (header or cells) if cells else None
+    steps = set()
+    for step in (line.partition(" ")[2] for line in lines if not line.startswith("|")):
+        columns = set(re.findall(r"<([^<>]+)>", step))
+        values = [row for row in rows if columns <= row.keys()] if columns else []
+        steps |= {filled(step, columns, row) for row in values} or {step}
+    return steps
+
+
+class UnitTests:
+    """The tests of the build, found from the files of Foundry.UnitTest."""
+
+    def __init__(self, tests, root):
+        self.root = root
+        self.classes = {}
+        for test in tests:
+            self.classes.setdefault(test["Class"], set()).add(test["ID"])
+        self.sources = {}
+        self.features = {}
+        for folder, folders, names in os.walk(under(root, UNIT)):
+            folders[:] = [name for name in folders if name not in ("bin", "obj", "StrykerOutput")]
+            for name in names:
+                path = os.path.relpath(os.path.join(folder, name), os.path.realpath(root)).replace(os.sep, "/")
+                if name.endswith(".cs"):
+                    self.sources[path] = text_of(root, path)
+                elif name.endswith(FEATURE):
+                    self.features[path] = steps_of(text_of(root, path))
+
+    def held_by(self, text):
+        namespace = re.search(r"^\s*namespace\s+([\w.]+)", text, re.MULTILINE)
+        names = {f"{namespace[1]}.{name}" for name in declared(text)} if namespace else set()
+        return set().union(*(self.classes.get(name, set()) for name in names))
+
+    def scenarios_of_steps(self, path):
+        """The scenarios beside a file of steps, and those elsewhere that use one of its steps or run its hooks."""
+        text = self.sources[path]
+        if "Scope(" not in text and re.search(r"\[(?:Before|After|StepArgumentTransformation)", text):
+            return set().union(*(ids for name, ids in self.classes.items() if name.endswith("Feature")))
+        bindings = bindings_of(text)
+        return self.scenarios_beside(path).union(*(self.of_scenarios(feature) for feature, steps in self.features.items()
+                                                   if any(each.search(step) for each in bindings for step in steps)))
+
+    def scenarios_beside(self, path):
+        folder = NAMESPACE + path[len(UNIT):].rpartition("/")[0].replace("/", ".") + "."
+        return set().union(*(ids for name, ids in self.classes.items() if name.startswith(folder) and name.endswith("Feature")))
+
+    def of_file(self, path):
+        """The tests a file holds: those of its classes, or the scenarios that use a file of steps."""
+        text = self.sources.get(path, "")
+        return self.held_by(text) | (self.scenarios_of_steps(path) if "[Binding]" in text else set())
+
+    def of_scenarios(self, path):
+        return self.held_by(text_of(self.root, GENERATED + path[len(UNIT):] + ".cs"))
+
+    def naming(self, types):
+        """The tests of the files that name one of these types."""
+        return set().union(*(self.of_file(path) for path, text in self.sources.items() if types & set(re.findall(r"\w+", text))))
+
+
+def of_changed_test(path, unit):
+    if path.endswith(FEATURE):
+        return unit.of_scenarios(path)
+    return unit.of_file(path) or unit.naming(declared(unit.sources.get(path, "")))
+
+
+def of_changed_source(path, known, unit, tests, root):
+    """The tests that cover a source file in the report of main, or those that name the types of a new one."""
+    if path not in known:
+        return unit.naming(declared(text_of(root, path)))
+    selected = set()
+    for covered, killers in map(tests_of, known[path].get("mutants", [])):
+        selected |= killers if len(covered) > BROAD * len(tests) else covered | killers
+    return selected
+
+
+def select(main, changed, tests, root, project):
+    known, unit = files_of(main), UnitTests(tests, root)
+    selected = set()
+    for path in changed:
+        if path.startswith(f"src/{project}/") and path.endswith(".cs"):
+            selected |= of_changed_source(path, known, unit, tests, root)
+        elif path.startswith(UNIT) and path.endswith((".cs", FEATURE)):
+            selected |= of_changed_test(path, unit)
+    return selected & {test["ID"] for test in tests}
+
+
+def touches(project, changed):
+    return any(path.startswith(f"src/{project}/") and path.endswith(".cs") for path in changed)
+
+
+def configuration(config, tests, selected):
+    names = sorted({f"{test['Class']}.{test['Method']}" for test in tests if test["ID"] in selected})
+    settings = dict(config["stryker-config"], **{"test-case-filter": "|".join(f"FullyQualifiedName~{name}" for name in names)})
+    return {"stryker-config": settings}
+
+
+def doubts(report, main, changed, selected, existing):
+    """Mutants of unchanged files that main detected and that survive here, with the tests of main left out of this run."""
+    known = {(path, *identity(mutant)): mutant for path, content in files_of(main).items() if path not in changed
+             for mutant in content.get("mutants", []) if mutant.get("status") in DETECTED}
+    found = {}
+    for path, content in files_of(report).items():
+        for mutant in content.get("mutants", []):
+            before = known.get((path, *identity(mutant)))
+            if not before or mutant.get("status") not in UNDETECTED:
+                continue
+            covered, killers = tests_of(before)
+            left_out = ((killers or covered) & existing) - selected  # a timeout names no killer
+            if left_out:
+                found[(path, *identity(mutant))] = left_out
+    return found
+
+
+def confirm(report, second):
+    """The report, each survivor that the second run detects taking its new verdict."""
+    if not is_mapped(report):  # left as it is: summary.py refuses it
+        return report
+    detected = {(path, *identity(mutant)): mutant for path, content in files_of(second).items()
+                for mutant in content.get("mutants", []) if mutant.get("status") in DETECTED}
+    files = {}
+    for path, content in files_of(report).items():
+        files[path] = dict(content, mutants=[
+            detected.get((path, *identity(mutant)), mutant) if mutant.get("status") in UNDETECTED else mutant
+            for mutant in content.get("mutants", [])])
+    return dict(report, files=files, testFiles=united(report, second))
+
+
+def read(path):
+    with open(inside(path), encoding="utf-8") as source:
+        return json.load(source)
+
+
+def write(path, content):
+    with open(inside(path), "w", encoding="utf-8") as target:
+        json.dump(content, target)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name in ("select", "doubts"):
+        command = commands.add_parser(name)
+        command.add_argument("--main", required=True, type=repository_path, help="last complete JSON report of main")
+        command.add_argument("--changed", required=True, type=repository_path, help="paths changed since that report, one per line")
+        command.add_argument("--selected", required=True, type=repository_path, help="ids of the useful tests (JSON)")
+        for option in ("--tests", "--config", "--output"):
+            command.add_argument(option, required=True, type=repository_path)
+    commands.choices["select"].add_argument("--project", required=True, choices=("Foundry.Domain", "Foundry.Application"))
+    commands.choices["doubts"].add_argument("--mutate", required=True, type=repository_path, help="the mutants to test again, one span per line")
+    commands.choices["doubts"].add_argument("report", type=repository_path, help="report of the run")
+    commands.add_parser("confirm").add_argument("reports", nargs=2, type=repository_path, help="report of the run, rewritten, and of the second one")
+    arguments = parser.parse_args(argv)
+    if arguments.command == "confirm":
+        first, second = arguments.reports
+        write(first, confirm(read(first), read(second)))
+        return 0
+    report, tests = read(arguments.main), read(arguments.tests)
+    with open(inside(arguments.changed), encoding="utf-8") as source:
+        changed = [line.strip() for line in source if line.strip()]
+    if arguments.command == "doubts":
+        run = read(arguments.report)
+        found = doubts(run, report, changed, set(read(arguments.selected)), {test["ID"] for test in tests})
+        if not found:
+            return NOTHING_TO_RUN
+        left_out = set().union(*found.values())
+        again = {path: dict(content, mutants=[mutant for mutant in content.get("mutants", []) if (path, *identity(mutant)) in found])
+                 for path, content in files_of(run).items()}
+        with open(inside(arguments.mutate), "w", encoding="utf-8") as target:
+            target.write("".join(f"{span}\n" for span in mutate({"files": again}, (), REPOSITORY)))
+        write(arguments.output, configuration(read(arguments.config), tests, left_out))
+        print(f"{len(found)} survivors that main detects: tested again with the {len(left_out)} tests of main left out.")
+        return 0
+    if not recognised(report, tests):
+        print(f"{arguments.project}: the report of main is not about the tests of this build, every test runs.")
+        return EVERY_TEST
+    selected = select(report, changed, tests, REPOSITORY, arguments.project)
+    if not selected and touches(arguments.project, changed):
+        print(f"{arguments.project}: no known test covers the change, every test runs.")
+        return EVERY_TEST
+    if not selected:
+        print(f"{arguments.project}: neither the project nor its tests changed, nothing to run.")
+        return NOTHING_TO_RUN
+    write(arguments.output, configuration(read(arguments.config), tests, selected))
+    write(arguments.selected, sorted(selected))
+    print(f"{arguments.project}: {len(selected)} useful tests of {len(tests)}.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

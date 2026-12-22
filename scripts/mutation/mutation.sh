@@ -7,14 +7,18 @@
 #   scripts/mutation/mutation.sh since <target> [output]  only the mutants of the files changed since <target> (a pull
 #                                                request). Stryker 5.2.0 --since misreads every file as a test file in
 #                                                solution mode, so this mode runs project by project (config in
-#                                                tests/Foundry.UnitTest) and combines the reports.
+#                                                tests/Foundry.UnitTest) and combines the reports. With MAIN_REPORT (the
+#                                                complete report of <target>) and CHANGED (the paths changed since, one
+#                                                per line), Stryker gets only the tests this change needs
+#                                                (useful_tests.py); without them it captures the coverage of every test.
 #   scripts/mutation/mutation.sh api <project> [output]   the nightly run, from tests/Foundry.IntegrationTest (Docker needed
 #                                                for the few API tests that use Microcks): one project (Stryker captures
 #                                                the coverage of every test once per project it mutates) against the API
 #                                                tests (stryker-config.api.json): Foundry.Api, or Foundry.Domain and
 #                                                Foundry.Application for the survivors of the unit run (rescue.py). CI runs
 #                                                it, gate in mutation-api.yml. MUTATE, one glob per line, replaces the files
-#                                                it mutates (a shard, or the survivors). LABEL names them.
+#                                                it mutates (a shard, or the survivors). LABEL names them. SINCE, a
+#                                                commit, keeps only the mutants changed since, maybe none.
 #
 # THRESHOLD (default 90) is the combined score under which the script fails; a run that mapped no test always fails.
 set -euo pipefail
@@ -46,9 +50,12 @@ case "$mode" in
     while IFS= read -r pattern; do
       [[ -n "$pattern" ]] && mutate+=(--mutate "$pattern")
     done <<< "${MUTATE:-}"
+    since=()
+    empty=()
+    if [[ -n "${SINCE:-}" ]]; then since=("--since:$SINCE"); empty=(--allow-empty); fi
     dotnet tool run dotnet-stryker --skip-version-check --config-file "$config" --project "$project.csproj" \
-      --output "$out" "${mutate[@]}"
-    python3 "$summary" --threshold "$threshold" --label "${LABEL:-$project, from the API tests}" \
+      --output "$out" "${mutate[@]}" "${since[@]}"
+    python3 "$summary" --threshold "$threshold" "${empty[@]}" --label "${LABEL:-$project, from the API tests}" \
       "$out/reports/mutation-report.json"
     ;;
   since)
@@ -56,12 +63,51 @@ case "$mode" in
     out="${3:-$root/StrykerOutput/since}"
     rm -rf "$out" && mkdir -p "$out" && out="$(cd "$out" && pwd)"
     cd "$root/tests/Foundry.UnitTest"
+    useful="$root/scripts/mutation/useful_tests.py"
+    known=()
+    if [[ -n "${MAIN_REPORT:-}" && -n "${CHANGED:-}" ]]; then
+      known=(--main "$MAIN_REPORT" --changed "$CHANGED")
+      dotnet build --configuration Release --verbosity quiet
+      ./bin/Release/net10.0/Foundry.UnitTest -list full/json -preEnumerateTheories > "$out/tests.json"
+    fi
     reports=()
     for project in Foundry.Domain Foundry.Application; do
-      dotnet tool run dotnet-stryker --skip-version-check --project "$project.csproj" --since:"$target" \
-        --output "$out/$project"
-      reports+=("$out/$project/reports/mutation-report.json")
+      config=stryker-config.json
+      choice=3 # every test
+      if [[ ${#known[@]} -gt 0 ]]; then
+        choice=0
+        python3 "$useful" select --project "$project" "${known[@]}" --tests "$out/tests.json" --config stryker-config.json \
+          --output "$out/$project.config.json" --selected "$out/$project.tests.json" || choice=$?
+      fi
+      case "$choice" in
+        0) config="$out/$project.config.json" ;;
+        3) ;;
+        4) continue ;;
+        *) exit "$choice" ;;
+      esac
+      dotnet tool run dotnet-stryker --skip-version-check --config-file "$config" --project "$project.csproj" \
+        --since:"$target" --output "$out/$project"
+      report="$out/$project/reports/mutation-report.json"
+      if [[ "$choice" == 0 ]]; then
+        # The survivors that a test left out may kill: a second run, with these tests only.
+        again=0
+        python3 "$useful" doubts "${known[@]}" --selected "$out/$project.tests.json" --tests "$out/tests.json" \
+          --config stryker-config.json --output "$out/$project.again.json" --mutate "$out/$project.mutate.txt" "$report" || again=$?
+        [[ "$again" == 0 || "$again" == 4 ]] || exit "$again"
+        if [[ "$again" == 0 ]]; then
+          mutate=()
+          while IFS= read -r pattern; do mutate+=(--mutate "$pattern"); done < "$out/$project.mutate.txt"
+          dotnet tool run dotnet-stryker --skip-version-check --config-file "$out/$project.again.json" --project "$project.csproj" \
+            --output "$out/again-$project" "${mutate[@]}"
+          python3 "$useful" confirm "$report" "$out/again-$project/reports/mutation-report.json"
+        fi
+      fi
+      reports+=("$report")
     done
+    if [[ ${#reports[@]} == 0 ]]; then
+      echo "Neither a source file nor a test left to run: no mutant to test."
+      exit 0
+    fi
     python3 "$summary" --threshold "$threshold" --label "Domain + Application, changed since $target" "${reports[@]}"
     ;;
   *)
