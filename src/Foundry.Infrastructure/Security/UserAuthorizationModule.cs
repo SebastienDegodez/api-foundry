@@ -1,5 +1,8 @@
 using System.Security.Claims;
+using Foundry.Application.Catalogue;
 using Foundry.Application.Shared;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,8 +13,8 @@ namespace Foundry.Infrastructure.Security;
 /// <summary>
 /// Composition of the user's rights (<see cref="IUserAuthorization"/>): the entry point gives how to find the current user
 /// (the identity of the HTTP request), the setting <c>foundry.admin.group</c> (<c>FOUNDRY_ADMIN_GROUP</c>, default
-/// <c>foundry-admins</c>) names the administrators' group, and the partner companies seeded (<c>foundry.partners</c>, FR-603)
-/// name the federated issuers whose identities are partners'.
+/// <c>foundry-admins</c>) names the administrators' group, and the partner companies the entry point knows (FR-603) name the
+/// federated issuers whose identities are partners'. Also the issuers that may federate one (<see cref="IPartnerIssuerSettings"/>).
 /// </summary>
 public static class UserAuthorizationModule
 {
@@ -21,19 +24,64 @@ public static class UserAuthorizationModule
     private const string DefaultAdministratorsGroup = "foundry-admins";
 
     public static IServiceCollection AddUserAuthorizationModule(
-        this IServiceCollection services, IConfiguration configuration, Func<IServiceProvider, ClaimsPrincipal> currentUser)
+        this IServiceCollection services, IConfiguration configuration, Func<IServiceProvider, ClaimsPrincipal> currentUser,
+        Func<IServiceProvider, PartnerCompanies> partners)
     {
+        // A value that is no boolean stops the start, rather than the first declaration.
+        _ = AllowsTestNetwork(configuration);
         var group = FoundrySettings.Text(configuration, AdministratorsGroupSetting) is { Length: > 0 } named ? named : DefaultAdministratorsGroup;
-        var issuers = SeededPartners.Of(configuration).ToDictionary(partner => partner.Issuer, partner => partner.Company.Id, StringComparer.Ordinal);
-        services.TryAddSingleton<IUserAuthorization>(provider => new ClaimsUserAuthorization(() => currentUser(provider), group, issuers));
+        services.TryAddSingleton<IUserAuthorization>(provider => new ClaimsUserAuthorization(() => currentUser(provider), group, () => partners(provider)));
+        services.TryAddSingleton<IPartnerIssuerSettings>(provider => new InstancePartnerIssuers(configuration, () => currentUser(provider)));
         return services;
     }
 
     /// <summary>
-    /// The OIDC issuers that federate the identities of the partner companies seeded (FR-603), each distinct from the
-    /// internal issuer: the entry point accepts their tokens beside those of the internal issuer. A setting that cannot be
-    /// read stops the start.
+    /// Marks the identity the entry point has just validated as one of this partner company (<c>partner:&lt;slug&gt;</c>), or as
+    /// an internal one when <paramref name="company"/> is none. The mark is Foundry's alone: one the token carried, whatever
+    /// its case, is dropped. An identity marked is never read as an internal one, even once its company is known no more.
     /// </summary>
-    public static IReadOnlyList<string> PartnerIssuersOf(IConfiguration configuration) =>
-        [.. SeededPartners.Of(configuration).Select(partner => partner.Issuer)];
+    public static void MarkPartner(ClaimsPrincipal user, PartnerCompanyId? company)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        foreach (var identity in user.Identities)
+        {
+            foreach (var claimed in identity.Claims.Where(ClaimsUserAuthorization.IsPartnerMark).ToList())
+            {
+                identity.RemoveClaim(claimed);
+            }
+        }
+
+        if (company is not null)
+        {
+            user.Identities.First().AddClaim(new Claim(ClaimsUserAuthorization.PartnerClaim, company.Group));
+        }
+    }
+
+    /// <summary>The partner company <see cref="MarkPartner"/> marked this identity of; none for an internal one.</summary>
+    public static PartnerCompanyId? MarkedPartner(ClaimsPrincipal? user) => ClaimsUserAuthorization.MarkedPartner(user);
+
+    /// <summary>
+    /// Whether the instance is a test one, whose partner issuers may be on a private network
+    /// (<c>foundry.partner-issuers.test-network</c>).
+    /// </summary>
+    public static bool AllowsTestNetwork(IConfiguration configuration) => InstancePartnerIssuers.AllowsTestNetwork(configuration);
+
+    /// <summary>
+    /// The channel by which the entry point reaches the provider of a partner company (FR-603): its discovery, its keys, its
+    /// tokens. An administrator types the address of the issuer, and the issuer itself names the others: the channel reaches
+    /// public addresses by <c>https</c> alone (<see cref="PublicNetworkChannel"/>), unless the company is seeded by the
+    /// settings of the platform or the instance is a test one (<c>foundry.partner-issuers.test-network</c>).
+    /// </summary>
+    public static HttpMessageHandler PartnerChannelOf(IConfiguration configuration, PartnerDeclaration partner)
+    {
+        ArgumentNullException.ThrowIfNull(partner);
+        return IsOnTestNetwork(configuration, partner) ? new SocketsHttpHandler { AllowAutoRedirect = false } : PublicNetworkChannel.Create();
+    }
+
+    /// <summary>Whether the provider of this company may be reached by <c>http</c>, on a private network.</summary>
+    public static bool IsOnTestNetwork(IConfiguration configuration, PartnerDeclaration partner)
+    {
+        ArgumentNullException.ThrowIfNull(partner);
+        return partner.IsSeeded || AllowsTestNetwork(configuration);
+    }
 }

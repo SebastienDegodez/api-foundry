@@ -381,6 +381,15 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(await asked(api => api.partnerDecisions())).toMatchObject({ url: 'http://foundry/api/partner-decisions', method: undefined, body: undefined });
   });
 
+  it('reads the partner companies with a GET, declares one with a POST, and asks who may enter the portal at an address (FR-603)', async () => {
+    const lumen = { name: 'Lumen Bank', issuer: 'https://login.lumenbank.example', administrator: 'marc.roy@lumenbank.example' };
+    expect(await asked(api => api.partnerCompanies())).toMatchObject({ url: 'http://foundry/api/admin/partner-companies', method: undefined });
+    const declared = await asked(api => api.declarePartnerCompany(lumen));
+    expect(declared).toMatchObject({ url: 'http://foundry/api/admin/partner-companies', method: 'POST' });
+    expect(declared.json).toEqual(lumen);
+    expect(await asked(api => api.partnerPortal('lumen/bank'))).toMatchObject({ url: 'http://foundry/api/partner/portals/lumen%2Fbank', method: undefined });
+  });
+
   it('reads the « Portail partenaires » of the company of the person, and one of its APIs, with a GET', async () => {
     expect(await asked(api => api.partnerCatalogue())).toMatchObject({ url: 'http://foundry/api/partner/catalogue', method: undefined, body: undefined });
     expect(await asked(api => api.partnerApi('acme payments'))).toMatchObject({ url: 'http://foundry/api/partner/apis/acme%20payments', method: undefined });

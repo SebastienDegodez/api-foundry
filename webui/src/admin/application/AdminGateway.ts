@@ -1,4 +1,4 @@
-import type { AiProviders, AiUsage, Catalogue, CatalogueFilter, SdkRepositories } from '../../shared/kernel/foundry';
+import type { AiProviders, AiUsage, Catalogue, CatalogueFilter, PartnerCompanies, PartnerCompanyDeclaration, SdkRepositories } from '../../shared/kernel/foundry';
 
 // What the Administration screen asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface AdminGateway {
@@ -8,6 +8,9 @@ export interface AdminGateway {
   // Every SDK repository given to Foundry, and the gift of one for an API in a language (EP-007).
   sdkRepositories(): Promise<SdkRepositories>;
   giveSdkRepository(name: string, language: string, repository: string): Promise<SdkRepositories>;
+  // Every partner company, and the declaration of one by its identity issuer and its administrator (FR-603).
+  partnerCompanies(): Promise<PartnerCompanies>;
+  declarePartnerCompany(company: PartnerCompanyDeclaration): Promise<PartnerCompanies>;
   // The catalogue, whose APIs are those an SDK repository is given for.
   catalogue(filter: CatalogueFilter): Promise<Catalogue>;
 }

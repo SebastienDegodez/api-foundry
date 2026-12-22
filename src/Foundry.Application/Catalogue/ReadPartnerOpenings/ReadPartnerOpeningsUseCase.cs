@@ -11,7 +11,7 @@ namespace Foundry.Application.Catalogue;
 /// catalogue, private to another team (A5.2) or absent from it, answers as one that does not exist: no opening, no decision.
 /// </summary>
 public sealed class ReadPartnerOpeningsUseCase(
-    IKeptCatalogueGateway catalogue, IPartnerCompanySettings companies, IKeptPartnerDecisionsGateway journal, IUserAuthorization authorization)
+    IKeptCatalogueGateway catalogue, IPartnerCompaniesGateway companies, IKeptPartnerDecisionsGateway journal, IUserAuthorization authorization)
 {
     public async Task<PartnerOpeningsViewModel> HandleAsync(ReadPartnerOpeningsQuery query, CancellationToken cancellationToken)
     {
@@ -21,13 +21,13 @@ public sealed class ReadPartnerOpeningsUseCase(
         var seen = await SeenCatalogue.ReadAsync(catalogue, teams, cancellationToken);
         // An API the caller does not see, private to another team (A5.2) or absent, has neither opening nor decision for them.
         var decisions = seen?.Entries.Holds(api) == true ? await journal.ReadAsync(cancellationToken) : PartnerDecisions.None;
-        var declared = companies.Companies();
+        var declared = await companies.ReadAsync(cancellationToken);
         return new(api, seen?.OwnerTeamOf(api, teams) is not null,
-            [.. declared.Select(company => new PartnerCompanyOpeningViewModel(company.Id.Value, company.Name, decisions.IsOpen(new PartnerOpening(api, company.Id))))])
+            [.. declared.Select(declaration => declaration.Declared.Company).Select(company => new PartnerCompanyOpeningViewModel(company.Id.Value, company.Name, decisions.IsOpen(new PartnerOpening(api, company.Id))))])
         {
             Decisions = [.. decisions.About(api).Select(decision => new PartnerDecisionViewModel(
                 decision.Trace.By.Name, decision.Trace.At, decision.Company.Value,
-                declared.FirstOrDefault(company => company.Id == decision.Company)?.Name ?? decision.Company.Value, decision.Move.Kind))],
+                declared.NameOf(decision.Company), decision.Move.Kind))],
         };
     }
 }

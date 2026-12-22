@@ -1,5 +1,6 @@
-import type { AiProvider, AiProviders, Catalogue, SdkRepository } from '../../shared/kernel/foundry';
+import type { AiProvider, AiProviders, Catalogue, PartnerCompany, SdkRepository } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
+import { dayAndTime } from '../../shared/kernel/written';
 // The Administration screen of the AI providers (PRD §19, Administration :
 // fournisseurs IA; E4.5, §11 Audit) as pure functions: what the administrator
 // reads of the providers Foundry's settings enable and of their calls. Every
@@ -65,4 +66,21 @@ export function sdkRows(label: Label, repositories: SdkRepository[]): SdkRow[] {
 // The APIs of the catalogue an administrator may give an SDK repository for, by name.
 export function sdkApis(catalogue: Catalogue): string[] {
   return [...new Set(catalogue.apis.map(api => api.name))].sort((left, right) => left.localeCompare(right));
+}
+
+export type PartnerCompanyRow = { key: string; name: string; portal: string; issuer: string; administrator: string; declaration: string };
+
+// Each partner company (FR-603): the address of its portal, which its people open, its issuer, its administrator, and
+// « déclarée par Nadia le 2027-01-06 », or that the settings of the platform seed it.
+export function partnerCompanyRows(label: Label, companies: PartnerCompany[]): PartnerCompanyRow[] {
+  return companies.map(row => ({
+    key: row.company,
+    name: row.name,
+    portal: `/#portal/${row.company}`,
+    issuer: row.issuer,
+    administrator: row.administrator ?? '—',
+    declaration: row.declaredBy
+      ? label('ui.admin.partners.declared', row.declaredBy, dayAndTime(row.declaredAt)?.[0] ?? row.declaredAt)
+      : label('ui.admin.partners.seeded')
+  }));
 }

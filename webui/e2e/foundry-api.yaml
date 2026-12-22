@@ -36,6 +36,20 @@ paths:
                       "ui.admin.calls.when": "When",
                       "ui.admin.crumbs": "Administration / Foundry",
                       "ui.admin.intro": "Configured by the instance administrator only, in the settings of Foundry. Spaces choose among the providers enabled for them, or none.",
+                      "ui.admin.partners.administrator": "Administrator",
+                      "ui.admin.partners.company": "Company",
+                      "ui.admin.partners.declaration": "Declaration",
+                      "ui.admin.partners.declare": "Declare the company",
+                      "ui.admin.partners.declared": "declared by {0} on {1}",
+                      "ui.admin.partners.field.administrator": "E-mail of the administrator",
+                      "ui.admin.partners.field.issuer": "Address of the issuer",
+                      "ui.admin.partners.field.name": "Name of the company",
+                      "ui.admin.partners.intro": "Declare a partner company by its identity issuer: its people enter their portal with the account of their company, Foundry keeps none for them.",
+                      "ui.admin.partners.issuer": "Identity issuer",
+                      "ui.admin.partners.none": "No partner company declared yet",
+                      "ui.admin.partners.portal": "Portal address",
+                      "ui.admin.partners.seeded": "seeded by the settings of the platform",
+                      "ui.admin.partners.title": "Partner companies",
                       "ui.admin.providers": "Providers",
                       "ui.admin.providers.allSpaces": "All spaces",
                       "ui.admin.providers.connection": "Connection",
@@ -1332,6 +1346,10 @@ paths:
                       "ui.partnerPortal.notFound": "Page not found",
                       "ui.partnerPortal.operations": "Operations",
                       "ui.partnerPortal.operations.none": "No operation open for this version.",
+                      "ui.partnerPortal.role.administrator": "role: administrator",
+                      "ui.partnerPortal.signIn": "Sign in with {0}",
+                      "ui.partnerPortal.signIn.intro": "Identify yourself at {0}: Foundry asks you for no account and no password.",
+                      "ui.partnerPortal.signIn.refused": "The sign-in with {0} did not complete. Try again.",
                       "ui.partnerPortal.technique.arazzo": "Arazzo workflow",
                       "ui.partnerPortal.technique.boundary-values": "boundary values",
                       "ui.partnerPortal.technique.constraint-negative": "constraint negative",
@@ -1441,7 +1459,14 @@ paths:
                       "ui.refusal.NotAPartner": "Reserved to the people of a partner company",
                       "ui.refusal.OperationNotFound": "Operation not found in the version in force",
                       "ui.refusal.PageNotFound": "Page not found",
+                      "ui.refusal.PartnerAdministratorUnreadable": "The administrator is named by their e-mail address",
+                      "ui.refusal.PartnerCompaniesUnavailable": "The partner companies cannot be read for now: try again in a moment",
+                      "ui.refusal.PartnerCompanyAlreadyDeclared": "{0} is already a partner company",
+                      "ui.refusal.PartnerCompanyNameUnreadable": "The name of the company holds at least one letter or digit",
                       "ui.refusal.PartnerCompanyUnknown": "No partner company {0} is declared",
+                      "ui.refusal.PartnerIssuerReserved": "This issuer is reserved for internal use",
+                      "ui.refusal.PartnerIssuerTaken": "This issuer is already the one of {0}",
+                      "ui.refusal.PartnerIssuerUnreadable": "The issuer is an https address, without credentials, parameters or fragment",
                       "ui.refusal.PartnerOpeningReservedToOwnerTeam": "Reserved to the owner team: only a member of the team that owns {0} opens it to a partner company or closes it",
                       "ui.refusal.RepositoryOwnedByAnotherTeam": "The repository {0} belongs to the team {1}: only its team proposes examples of its contracts and opens pull requests onto it",
                       "ui.refusal.SdkContractNotInForce": "{0} has no contract in force to initialise its SDK from: its contract is only proposed",
@@ -1459,6 +1484,7 @@ paths:
                       "ui.refusal.ServiceEndPassed": "v{0} is no longer served since {1}: its end of service is not moved any more",
                       "ui.refusal.ServiceEndReservedToOwnerTeam": "Reserved to the owner team: only the team that owns {0} fixes the date until which its old version is served",
                       "ui.refusal.ServiceEndVersionUnknown": "{0} has no version {1} that a proposed version replaces: no end of service to announce for it",
+                      "ui.refusal.TooManyRequests": "Too many requests: try again in a moment",
                       "ui.refusal.VisibilityReservedToOwnerTeam": "Reserved to the owner team: only the team that owns {0} chooses who may read it",
                       "ui.reject": "Reject",
                       "ui.reject.confirm": "Reject with this reason",
@@ -5542,6 +5568,73 @@ paths:
                       "unreadable": ["legacy-space"],
                       "listed": true
                     }
+  /api/admin/partner-companies:
+    get:
+      operationId: partnerCompanies
+      summary: 'The partner companies of the platform (FR-603, administrators only). One example: Norda Bank, seeded by the settings.'
+      responses:
+        '200':
+          description: The partner companies
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [companies]
+                properties:
+                  companies:
+                    type: array
+                    items:
+                      type: object
+                      required: [company, name, issuer, administrator, declaredBy, declaredAt]
+                      properties:
+                        company: {type: string}
+                        name: {type: string}
+                        issuer: {type: string}
+                        administrator: {type: string, nullable: true}
+                        declaredBy: {type: string, nullable: true}
+                        declaredAt: {type: string, nullable: true}
+              examples:
+                seeded:
+                  value: {"companies": [{"company": "norda-bank", "name": "Norda Bank", "issuer": "https://id.nordabank.example", "administrator": null, "declaredBy": null, "declaredAt": null}]}
+    post:
+      operationId: declarePartnerCompany
+      summary: 'Declares a partner company by its identity issuer and its administrator (FR-603), answering every partner company. One example: Lumen Bank, declared by Nadia on 2027-01-06.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: {type: string}
+                issuer: {type: string}
+                administrator: {type: string}
+            examples:
+              declared:
+                value: {"name": "Lumen Bank", "issuer": "https://login.lumenbank.example", "administrator": "marc.roy@lumenbank.example"}
+      responses:
+        '200':
+          description: The partner companies
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [companies]
+                properties:
+                  companies:
+                    type: array
+                    items:
+                      type: object
+                      required: [company, name, issuer, administrator, declaredBy, declaredAt]
+                      properties:
+                        company: {type: string}
+                        name: {type: string}
+                        issuer: {type: string}
+                        administrator: {type: string, nullable: true}
+                        declaredBy: {type: string, nullable: true}
+                        declaredAt: {type: string, nullable: true}
+              examples:
+                declared:
+                  value: {"companies": [{"company": "lumen-bank", "name": "Lumen Bank", "issuer": "https://login.lumenbank.example", "administrator": "marc.roy@lumenbank.example", "declaredBy": "Nadia", "declaredAt": "2027-01-06T10:00:00Z"}, {"company": "norda-bank", "name": "Norda Bank", "issuer": "https://id.nordabank.example", "administrator": null, "declaredBy": null, "declaredAt": null}]}
   /api/admin/sdk-repositories:
     get:
       operationId: sdkRepositories

@@ -3,7 +3,7 @@ import type { PartnerApiPage, PartnerOpenings, PartnerOperation } from '../../sh
 import { fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import {
   apiHash, decidePartnerOpening, decisionLines, openedPage, operationHash, pageNotFound, partnerApiLine, partnerApiLines, partnerContextFile,
-  partnerOperationLinks, partnerOperationPage, partnerRows, readPartnerApi, readPartnerOpenings, readPartnerOperation, readPartnerOperationContext
+  partnerOperationLinks, partnerOperationPage, partnerRows, portalCompany, readPartnerApi, readPartnerOpenings, readPartnerOperation, readPartnerOperationContext
 } from './partners';
 
 const labels = {
@@ -109,6 +109,12 @@ describe('the « Portail partenaires »', () => {
     expect(openedPage('#catalogue/partners/acme-payments')).toBeNull();
     expect(apiHash('acme payments')).toBe('#partners/acme%20payments');
     expect(operationHash('acme payments', 'refunds/create')).toBe('#partners/acme%20payments/refunds%2Fcreate');
+  });
+
+  it('names the company whose portal an address opens (FR-603)', () => {
+    expect(portalCompany('#portal/lumen-bank')).toBe('lumen-bank');
+    expect(portalCompany('#portal/Lumen%20Bank/autre')).toBe('Lumen Bank/autre');
+    expect(['#portal/', '#portal', '', '#partners/lumen-bank', '#catalogue#portal/lumen-bank'].map(portalCompany)).toEqual([null, null, null, null, null]);
   });
 });
 

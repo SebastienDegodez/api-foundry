@@ -15,6 +15,7 @@ using Foundry.Application.ContractAudits;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Traffic;
+using Foundry.Domain.Catalogue;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
@@ -79,6 +80,16 @@ internal static class Refusals
         if (exception is HarImportsBusyException)
         {
             return Answer(StatusCodes.Status429TooManyRequests, HarImportsBusyException.Reason, [], language) with { RetryAfterSeconds = 1 };
+        }
+
+        if (exception is TooManyRequestsException tooMany)
+        {
+            return Answer(StatusCodes.Status429TooManyRequests, TooManyRequestsException.Reason, [], language) with { RetryAfterSeconds = tooMany.RetryAfterSeconds };
+        }
+
+        if (exception is PartnerCompaniesUnavailableException)
+        {
+            return Answer(StatusCodes.Status503ServiceUnavailable, PartnerCompaniesUnavailableException.Reason, [], language) with { RetryAfterSeconds = 1 };
         }
 
         if (exception is SdkRepositoryRightMissingException rights)
@@ -205,6 +216,12 @@ internal static class Refusals
         // exists nowhere, with nothing of the address asked (NFR-07, Q5).
         PartnerOpeningReservedToOwnerTeamException refusal => (403, PartnerOpeningReservedToOwnerTeamException.Reason, [refusal.Api.Value]),
         PartnerCompanyUnknownException refusal => (404, PartnerCompanyUnknownException.Reason, [refusal.Company]),
+        PartnerIssuerReservedException => (422, PartnerIssuerReservedException.Reason, []),
+        PartnerIssuerUnreadableException => (422, PartnerIssuerUnreadableException.Reason, []),
+        PartnerAdministratorUnreadableException => (422, PartnerAdministratorUnreadableException.Reason, []),
+        PartnerCompanyNameUnreadableException => (422, PartnerCompanyNameUnreadableException.Reason, []),
+        PartnerIssuerTakenException refusal => (409, PartnerIssuerTakenException.Reason, [refusal.Company]),
+        PartnerCompanyAlreadyDeclaredException refusal => (409, PartnerCompanyAlreadyDeclaredException.Reason, [refusal.Company]),
         PartnerPageNotFoundException => (404, PartnerPageNotFoundException.Reason, []),
 
         // Contracts.

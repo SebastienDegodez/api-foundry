@@ -11,7 +11,7 @@ namespace Foundry.Application.Catalogue;
 /// team, private or not, never shows in it. It changes nothing.
 /// </summary>
 public sealed class ListTeamPartnerDecisionsUseCase(
-    IKeptCatalogueGateway catalogue, IPartnerCompanySettings companies, IKeptPartnerDecisionsGateway journal, IUserAuthorization authorization)
+    IKeptCatalogueGateway catalogue, IPartnerCompaniesGateway companies, IKeptPartnerDecisionsGateway journal, IUserAuthorization authorization)
 {
     public async Task<TeamPartnerDecisionsViewModel> HandleAsync(ListTeamPartnerDecisionsQuery query, CancellationToken cancellationToken)
     {
@@ -23,9 +23,9 @@ public sealed class ListTeamPartnerDecisionsUseCase(
         }
 
         var owned = kept.Entries.OwnedBy(query.TeamSpaceId);
-        var declared = companies.Companies();
+        var declared = await companies.ReadAsync(cancellationToken);
         return new([.. (await journal.ReadAsync(cancellationToken)).About(owned).Select(decision => new TeamPartnerDecisionViewModel(
             decision.Api, decision.Trace.By.Name, decision.Trace.At, decision.Company.Value,
-            declared.FirstOrDefault(company => company.Id == decision.Company)?.Name ?? decision.Company.Value, decision.Move.Kind))]);
+            declared.NameOf(decision.Company), decision.Move.Kind))]);
     }
 }

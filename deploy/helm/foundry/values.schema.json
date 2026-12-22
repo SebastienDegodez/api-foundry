@@ -15,6 +15,15 @@
     "microcks"
   ],
   "properties": {
+    "ingress": {
+      "type": "object",
+      "properties": {
+        "trustForwardedHeaders": {
+          "description": "Believe the client address the ingress writes in X-Forwarded-For, its last one alone: true only when nothing but the ingress reaches the HTTP port of the pod.",
+          "type": "boolean"
+        }
+      }
+    },
     "replicaCount": {
       "type": "integer",
       "minimum": 1

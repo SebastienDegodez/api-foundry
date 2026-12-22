@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Security.Cryptography;
+using Foundry.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -37,7 +39,7 @@ internal static class BrowserSession
     private const string CookieName = "__Host-foundry";
     private const string ClientAssertionType = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer";
 
-    /// <summary>The longest a session lives without a request.</summary>
+    /// <summary>The longest a session lives without a request; since the sign-in, for one its provider cannot renew.</summary>
     internal static readonly TimeSpan IdleSession = TimeSpan.FromHours(8);
 
     /// <summary>The settings of the browser session, none when <c>FOUNDRY_BFF_CLIENT_ID</c> is not set.</summary>
@@ -62,37 +64,57 @@ internal static class BrowserSession
     /// <summary>Adds the choice of the scheme, the session cookie and the sign-in at <paramref name="issuer"/>.</summary>
     public static AuthenticationBuilder AddBrowserSession(this AuthenticationBuilder authentication, string issuer, BrowserSessionSettings settings)
     {
-        authentication.AddSessionCookie(context => SessionRenewal.RenewWhenDueAsync(context, settings));
+        authentication.AddSessionCookie(context => SessionRenewal.KeepInStepAsync(context, settings));
         authentication.AddOpenIdConnect(SignInScheme, options =>
         {
-            options.SignInScheme = CookieScheme;
+            SignsIn(options, settings);
             options.Authority = issuer;
             options.RequireHttpsMetadata = issuer.StartsWith("https:", StringComparison.OrdinalIgnoreCase);
-            options.ClientId = settings.ClientId;
-            options.ResponseType = OpenIdConnectResponseType.Code;
-            options.UsePkce = true;
-            options.SaveTokens = true;
-            options.MapInboundClaims = false;
-            options.Scope.Add("email");
             options.CallbackPath = "/bff/callback";
             options.SignedOutCallbackPath = "/bff/signed-out";
-            options.TokenValidationParameters.NameClaimType = CallerName.Claim;
-            options.TokenValidationParameters.RoleClaimType = FoundrySecurity.RoleClaim;
-            // The client signs in with its key at both calls the flow makes to the provider: the pushed authorization
-            // request (RFC 9126, used when the provider offers it) and the exchange of the code. The audience is the
-            // issuer the provider announces, which may differ from the address Foundry reaches it at (a provider behind
-            // another host name for the browser).
-            options.Events.OnPushAuthorization = async context =>
-                SignAs(settings, context.ProtocolMessage, await AnnouncedIssuerAsync(context.Options, context.HttpContext.RequestAborted));
-            options.Events.OnAuthorizationCodeReceived = async context =>
-                SignAs(settings, context.TokenEndpointRequest!, await AnnouncedIssuerAsync(context.Options, context.HttpContext.RequestAborted));
-            options.Events.OnTicketReceived = context =>
-            {
-                context.Properties!.Items[SessionItem] = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
-                return Task.CompletedTask;
-            };
         });
         return authentication;
+    }
+
+    /// <summary>
+    /// The sign-in of the web page at an OpenID Connect provider, that of the instance or that of a partner company
+    /// (<see cref="PartnerSignInOptions"/>): the code flow with PKCE, the client signed in with its key, the session cookie.
+    /// </summary>
+    public static void SignsIn(OpenIdConnectOptions options, BrowserSessionSettings settings)
+    {
+        options.SignInScheme = CookieScheme;
+        options.ClientId = settings.ClientId;
+        options.ResponseType = OpenIdConnectResponseType.Code;
+        options.UsePkce = true;
+        options.SaveTokens = true;
+        options.MapInboundClaims = false;
+        options.Scope.Add("email");
+        // The session keeps who issued the identity, which tells a partner's from an internal one (FR-603).
+        options.ClaimActions.Remove(JwtRegisteredClaimNames.Iss);
+        options.TokenValidationParameters.NameClaimType = CallerName.Claim;
+        options.TokenValidationParameters.RoleClaimType = FoundrySecurity.RoleClaim;
+        // The client signs in with its key at both calls the flow makes to the provider: the pushed authorization
+        // request (RFC 9126, used when the provider offers it) and the exchange of the code. The audience is the
+        // issuer the provider announces, which may differ from the address Foundry reaches it at (a provider behind
+        // another host name for the browser).
+        options.Events.OnPushAuthorization = async context =>
+            SignAs(settings, context.ProtocolMessage, await AnnouncedIssuerAsync(context.Options, context.HttpContext.RequestAborted));
+        options.Events.OnAuthorizationCodeReceived = async context =>
+            SignAs(settings, context.TokenEndpointRequest!, await AnnouncedIssuerAsync(context.Options, context.HttpContext.RequestAborted));
+        // The first access token is held to live as long as the next ones (SessionRenewal).
+        options.Events.OnTokenResponseReceived = context =>
+        {
+            context.TokenEndpointResponse.ExpiresIn = SessionRenewal.LifetimeOf(context.TokenEndpointResponse.ExpiresIn).ToString(CultureInfo.InvariantCulture);
+            return Task.CompletedTask;
+        };
+        options.Events.OnTicketReceived = context =>
+        {
+            UserAuthorizationModule.MarkPartner(context.Principal!, PartnerSession.CompanyOf(context.Properties!));
+            // Without a refresh token the provider is never asked again: the session ends at a fixed hour, however used.
+            context.Properties!.AllowRefresh = context.Properties.GetTokenValue("refresh_token") is null ? false : null;
+            context.Properties.Items[SessionItem] = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+            return Task.CompletedTask;
+        };
     }
 
     /// <summary>

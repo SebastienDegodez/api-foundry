@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
+using Foundry.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -14,16 +15,39 @@ namespace Foundry.Api.Security;
 /// Keeps the web page's session in step with the provider's (PRD-access A1.6): when the access token is about to expire,
 /// the server renews it with the refresh token, the client signed in with its key, and reads the identity again from the
 /// new ID token, so a group taken away applies at the next renewal at the latest. A renewal the provider refuses (its
-/// session ended, the person disabled) ends the session in Foundry too: the request answers 401.
+/// session ended, the person disabled) ends the session in Foundry too: the request answers 401. The provider is the one the
+/// session was signed in at, that of the instance or that of a partner company.
 /// </summary>
 internal static class SessionRenewal
 {
     /// <summary>How long before the access token expires the session renews it.</summary>
     private static readonly TimeSpan Ahead = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    /// How long an access token is held to live, in seconds, whatever its provider says: long enough for a provider not to be
+    /// asked at each request, short enough for what it takes away to apply within the hour; five minutes when it does not say
+    /// (<c>expires_in</c> is only recommended, RFC 6749).
+    /// </summary>
+    private const int ShortestLifetime = 60;
+    private const int LongestLifetime = 3600;
+    private const int UnsaidLifetime = 300;
+
     private static readonly JsonWebTokenHandler IdTokens = new();
 
-    public static async Task RenewWhenDueAsync(CookieValidatePrincipalContext context, BrowserSessionSettings settings)
+    /// <summary>Ends a session of a partner company that is no longer one (<see cref="PartnerSession"/>), then renews the session when it is due.</summary>
+    public static async Task KeepInStepAsync(CookieValidatePrincipalContext context, BrowserSessionSettings settings)
+    {
+        if (await PartnerSession.HoldsAsync(context))
+        {
+            await RenewWhenDueAsync(context, settings);
+        }
+        else
+        {
+            await EndAsync(context);
+        }
+    }
+
+    private static async Task RenewWhenDueAsync(CookieValidatePrincipalContext context, BrowserSessionSettings settings)
     {
         var now = (context.HttpContext.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
         var refreshToken = context.Properties.GetTokenValue("refresh_token");
@@ -33,7 +57,7 @@ internal static class SessionRenewal
         }
 
         var cancellationToken = context.HttpContext.RequestAborted;
-        var oidc = context.HttpContext.RequestServices.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(BrowserSession.SignInScheme);
+        var oidc = context.HttpContext.RequestServices.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(PartnerSession.SignInSchemeOf(context.Properties));
         var provider = await oidc.ConfigurationManager!.GetConfigurationAsync(cancellationToken);
         var request = new OpenIdConnectMessage
         {
@@ -48,12 +72,13 @@ internal static class SessionRenewal
         var identity = renewed?.IdToken is { } idToken ? await IdentityOfAsync(idToken, provider, settings) : null;
         if (identity is null)
         {
-            context.RejectPrincipal();
-            await context.HttpContext.SignOutAsync(BrowserSession.CookieScheme);
+            await EndAsync(context);
             return;
         }
 
-        context.ReplacePrincipal(new ClaimsPrincipal(identity));
+        var person = new ClaimsPrincipal(identity);
+        UserAuthorizationModule.MarkPartner(person, PartnerSession.CompanyOf(context.Properties));
+        context.ReplacePrincipal(person);
         context.Properties.StoreTokens(
         [
             new AuthenticationToken { Name = "access_token", Value = renewed!.AccessToken },
@@ -63,11 +88,21 @@ internal static class SessionRenewal
             new AuthenticationToken
             {
                 Name = "expires_at",
-                Value = (now + TimeSpan.FromSeconds(int.Parse(renewed.ExpiresIn, CultureInfo.InvariantCulture))).ToString("o", CultureInfo.InvariantCulture),
+                Value = now.AddSeconds(LifetimeOf(renewed.ExpiresIn)).ToString("o", CultureInfo.InvariantCulture),
             },
         ]);
         context.ShouldRenew = true;
     }
+
+    private static Task EndAsync(CookieValidatePrincipalContext context)
+    {
+        context.RejectPrincipal();
+        return context.HttpContext.SignOutAsync(BrowserSession.CookieScheme);
+    }
+
+    /// <summary>The seconds an access token is held to live, given what its provider announces (<c>expires_in</c>).</summary>
+    public static int LifetimeOf(string? expiresIn) =>
+        int.TryParse(expiresIn, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) ? Math.Clamp(seconds, ShortestLifetime, LongestLifetime) : UnsaidLifetime;
 
     private static bool IsDue(string? expiresAt, DateTimeOffset now) =>
         expiresAt is null || DateTimeOffset.Parse(expiresAt, CultureInfo.InvariantCulture) - now <= Ahead;
