@@ -47,7 +47,7 @@ public sealed class CallTests(SharedInfrastructure infrastructure) : IClassFixtu
     // AC-03: an operation the contract does not name is unknown, in the language of the person.
     [Theory]
     [InlineData("en_US.UTF-8", "refunds.archive", "unknown operation refunds.archive: the contract in force of acme-payments does not name it\n")]
-    [InlineData("fr_FR.UTF-8", "refunds.archive", "opération inconnue refunds.archive : le contrat en vigueur d'acme-payments ne la nomme pas\n")]
+    [InlineData("fr_FR.UTF-8", "refunds.archive", "opération inconnue refunds.archive : le contrat en vigueur de l'API acme-payments ne la nomme pas\n")]
     public async Task An_operation_the_contract_does_not_name_is_refused_and_no_answer_is_shown(string locale, string operation, string refusal)
     {
         using var host = await StartedAsync(owned: true);

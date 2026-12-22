@@ -48,7 +48,7 @@ internal sealed class PortalCallableOperations(FoundryInstance foundry) : ICalla
             : null;
     }
 
-    /// <summary>The field, when it goes where the command line fills one: a cookie is not.</summary>
+    /// <summary>The field, when its place is one a request has.</summary>
     private static CallableField[] Field(JsonTree field)
     {
         var (type, rules) = (field.Path("type"), field.Path("rules"));

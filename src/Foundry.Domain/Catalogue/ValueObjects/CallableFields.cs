@@ -22,10 +22,14 @@ public sealed class CallableFields
         withBody = declared.Any(field => field.Spot.Place == CallPlace.Body);
     }
 
-    /// <summary>Refuses a field the contract does not declare, then the absence of one it requires.</summary>
+    /// <summary>Refuses a field no request carries, one the contract does not declare, then the absence of one it requires.</summary>
     internal void Require(CallArguments arguments)
     {
-        var settable = named.Where(IsLeaf).ToList();
+        var settable = named.Where(field => IsLeaf(field) && !field.Spot.IsNeverSent()).ToList();
+        if (named.FirstOrDefault(field => field.Spot.IsNeverSent() && (field.Rule.Required || IsGivenTo(field, settable, arguments))) is { } never)
+        {
+            throw new CallArgumentRefusedException(CallArgumentFlaw.NeverSent, "--" + never.Spot.Name);
+        }
         if (arguments.Options.FirstOrDefault(option => settable.All(field => field.Spot.Name != option.Name)) is { } unknown)
         {
             throw new CallArgumentRefusedException(CallArgumentFlaw.Unknown, "--" + unknown.Name);
@@ -46,6 +50,10 @@ public sealed class CallableFields
         withBody
             ? Filled(CallPlace.Body, arguments).Aggregate(new CallObject([]), (body, member) => body.With(member.Name.Split('.'), member.Value))
             : null;
+
+    /// <summary>Whether the person gave this field, and no other of the same name takes what they gave.</summary>
+    private static bool IsGivenTo(CallableField field, List<CallableField> settable, CallArguments arguments) =>
+        arguments.TextsOf(field.Spot.Name).Count > 0 && settable.All(other => other.Spot.Name != field.Spot.Name);
 
     private static bool IsWrittenByTheClient(CallableSpot spot) =>
         spot.Place == CallPlace.Header && WrittenByTheClient.Contains(spot.Name, StringComparer.OrdinalIgnoreCase);

@@ -31,7 +31,7 @@ Rules:
 - **The operation has the name of the contract**, its `operationId`, the one `foundry client generate --ops` takes. An operation the contract in force does not name, or that has no `operationId`, is refused by one message that names it.
 - **What the catalogue serves is what can be called.** Every API a team owns, whatever the teams of the person; an API without owner is refused until a team owns it; an API the person may not read is one that does not exist. Without the catalogue, the call is refused: nothing is kept on the machine.
 - **The rules are the contract's.** Required fields, kinds, listed values and bounds come from the contract, and a refusal names the field and what the contract expects. The other rules (length, pattern) are left to the mock.
-- **Where a field goes.** The path takes the values in order; the query, the headers and the body take named fields, a member of an object by its path (`--billing.city`), an array of plain values once per item, an array of objects as JSON. After `--`, every argument is the contract's, even one named as an option of Foundry. The body is sent as JSON; cookies and a body that is an array are not supported.
+- **Where a field goes.** The path takes the values in order; the query, the headers and the body take named fields, a member of an object by its path (`--billing.city`), an array of plain values once per item, an array of objects as JSON. After `--`, every argument is the contract's, even one named as an option of Foundry. The body is sent as JSON; a body that is an array is not supported, nor a property whose name holds a dot, read as a path. A cookie or a header of the connection (`Host`…), required or given, is refused: no request carries it. `--version` after the operation is refused rather than answered: `0` always says that the mock answered.
 - **One line, safe to show.** `201 refundId rf_7Hk2Qa · status ACCEPTED (mock)`: the members by their path, a list by its count. What would act on the terminal (escape sequence, line break, bidirectional mark) is shown by its code.
 - **Exit codes of the command.** `0` the mock answered; `1` nothing was sent; `2` the mock refused the request (4xx); `3` the mock or the instance is not available (5xx, network, delay). They are those of `foundry call` alone: the other commands keep `64` for a command line they do not accept.
 
@@ -46,7 +46,7 @@ Context: entry point. Trigger: a person opens « La CLI de vos API » from « Po
 
 Rules:
 
-- **The command comes from a reviewed example**, nominal, of the operation chosen, its fields in the order of the contract and quoted for a shell; without one, the page says so and offers nothing to copy.
+- **The command comes from a reviewed example**, nominal, of the operation chosen, its fields in the order of the contract and quoted for a shell, and only when it carries the whole request of the example (no null, no empty list, no cookie); without one, the page says so and offers nothing to copy.
 - **Only what exists is shown.** The JSON output, another target than the mock and the writes the mock-up also draws are not announced.
 
 ## Traceability

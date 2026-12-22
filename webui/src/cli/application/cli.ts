@@ -48,7 +48,7 @@ const HEADERS_OF_THE_CLIENT = ['accept', 'content-type', 'authorization'];
 type Given = { name: string; value: string };
 
 // « foundry call <api> <operation> <values of the path> --field value… », the fields in the order of the contract; null when
-// the request has a value the command line cannot write.
+// the command line cannot write the whole request: the command would then not get the answer shown beside it.
 function commandOf(api: string, operation: OperationPage, request: ExampleRequest): string | null {
   const values = pathValues(operation.key, request.path);
   const fields = givenFields(operation.fields, request);
@@ -61,9 +61,9 @@ function commandOf(api: string, operation: OperationPage, request: ExampleReques
   return words.some(word => /\p{Cc}/u.test(word)) ? null : ['foundry', 'call', ...words.map(quoted)].join(' ');
 }
 
-// A word of the command as a shell reads it: as it is, or between single quotes.
+// A word of the command as a shell reads it: as it is, or between single quotes; zsh expands a word that starts with « = ».
 function quoted(word: string): string {
-  return /^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replaceAll("'", `'\\''`)}'`;
+  return /^[\w@%+:,./-][\w@%+=:,./-]*$/.test(word) ? word : `'${word.replaceAll("'", `'\\''`)}'`;
 }
 
 // The values the path of the request gives the parameters of the operation (« POST /payments/{paymentId}/refunds »).
@@ -80,14 +80,39 @@ function pathValues(key: string, path: string): string[] | null {
   }
 }
 
+type Sent = { query: URLSearchParams; headers: Map<string, string>; body: unknown };
+
 function givenFields(fields: OperationField[], request: ExampleRequest): Given[] | null {
   const body = bodyOf(request.body);
-  if (body === undefined) {
+  if (body === undefined || (body !== null && !isObject(body)) || fields.some(field => field.place === 'cookie' && field.required)) {
     return null;
   }
-  const query = new URLSearchParams(request.query);
-  const headers = new Map(Object.entries(request.headers).map(([name, value]) => [name.toLowerCase(), value]));
-  return fields.filter(field => isTyped(field, fields)).flatMap(field => valuesOf(field, { query, headers, body }).map(value => ({ name: field.name, value })));
+  const sent: Sent = { query: new URLSearchParams(request.query), headers: new Map(Object.entries(request.headers).map(([name, value]) => [name.toLowerCase(), value])), body };
+  const filled = fields.filter(field => isTyped(field, fields)).map(field => ({ field, values: valuesOf(field, sent) }));
+  const given = filled.filter(({ values }) => values.length > 0);
+  return isWhole(given.map(({ field }) => field), sent) && !filled.some(({ field, values }) => field.required && values.length === 0 && isAwaited(field, fields, sent))
+    ? given.flatMap(({ field, values }) => values.map(value => ({ name: field.name, value })))
+    : null;
+}
+
+// Whether these fields carry the whole query and body, each under a name of its own.
+function isWhole(given: OperationField[], sent: Sent): boolean {
+  const names = given.map(field => field.name);
+  const query = given.filter(field => field.place === 'query').map(field => field.name);
+  const body = given.filter(field => field.place === 'body').map(field => field.name);
+  return new Set(names).size === names.length && [...sent.query.keys()].every(name => query.includes(name)) && isCarried(sent.body ?? {}, '', body);
+}
+
+// Whether each member of the body is one of these fields, or an object whose members are.
+function isCarried(value: unknown, path: string, names: string[]): boolean {
+  return names.includes(path) || (isObject(value) && (path === '' || Object.keys(value).length > 0)
+    && Object.entries(value).every(([name, member]) => !name.includes('.') && isCarried(member, path === '' ? name : `${path}.${name}`, names)));
+}
+
+// Whether a required field is asked: a member of an object the example leaves out is not.
+function isAwaited(field: OperationField, fields: OperationField[], sent: Sent): boolean {
+  return fields.filter(parent => parent.place === field.place && field.name.startsWith(`${parent.name}.`))
+    .every(parent => parent.required || memberOf(sent.body, parent.name) !== undefined);
 }
 
 // Whether the command line takes the field itself: neither a parameter of the path, nor an object typed member by member,
@@ -98,7 +123,9 @@ function isTyped(field: OperationField, fields: OperationField[]): boolean {
     && !fields.some(other => other.place === field.place && other.name.startsWith(`${field.name}.`));
 }
 
-function valuesOf(field: OperationField, request: { query: URLSearchParams; headers: Map<string, string>; body: unknown }): string[] {
+// The values the request gives the field, as they are typed; none for one that cannot be: null, a list with null in it, a
+// number only an exponent writes.
+function valuesOf(field: OperationField, request: Sent): string[] {
   if (field.place === 'query') {
     return request.query.getAll(field.name);
   }
@@ -106,12 +133,13 @@ function valuesOf(field: OperationField, request: { query: URLSearchParams; head
     const value = request.headers.get(field.name.toLowerCase());
     return value === undefined ? [] : [value];
   }
-  const value = field.name.split('.').reduce<unknown>((inner, name) => (isObject(inner) ? inner[name] : undefined), request.body);
-  if (value === undefined || value === null) {
-    return [];
-  }
-  return Array.isArray(value) && !['object', 'array', null].includes(field.type.items) ? value.map(asTyped) : [asTyped(value)];
+  const value = memberOf(request.body, field.name);
+  const values = Array.isArray(value) && !['object', 'array', null].includes(field.type.items) ? value : [value];
+  return values.every(isWritable) ? values.map(asTyped) : [];
 }
+
+const memberOf = (body: unknown, path: string): unknown => path.split('.').reduce<unknown>((inner, name) => (isObject(inner) ? inner[name] : undefined), body);
+const isWritable = (value: unknown): boolean => value !== undefined && value !== null && !(typeof value === 'number' && String(value).includes('e'));
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const asTyped = (value: unknown): string => (typeof value === 'string' ? value : JSON.stringify(value));

@@ -31,6 +31,9 @@ public enum CallArgumentFlaw
     /// <summary>A field the contract does not declare.</summary>
     Unknown,
 
+    /// <summary>A cookie, or a header of the connection, required or given: no request to a mock carries it.</summary>
+    NeverSent,
+
     /// <summary>A field given twice that takes one value.</summary>
     Repeated,
 

@@ -53,6 +53,33 @@ describe('the call shown on the page of the command line', () => {
     expect(callExample('acme-payments', null)).toBeNull();
   });
 
+  it.each<[string, Partial<ExampleRequest>, OperationField[]]>([
+    ['a null', { body: '{"reason":null}' }, [field('reason')]],
+    ['an empty list', { body: '{"tags":[]}' }, [field('tags', 'body', { kind: 'array', items: 'string' })]],
+    ['a list with a null', { body: '{"tags":["a",null]}' }, [field('tags', 'body', { kind: 'array', items: 'string' })]],
+    ['an empty object', { body: '{"billing":{}}' }, [field('billing', 'body', { kind: 'object' }), field('billing.city')]],
+    ['a number with an exponent', { body: '{"rate":1e-7}' }, [field('rate', 'body', { kind: 'number' })]],
+    ['a member the contract does not declare', { body: '{"other":1}' }, [field('reason')]],
+    ['a member whose name holds a dot', { body: '{"a.b":1}' }, [field('a'), field('a.b')]],
+    ['a query the contract does not declare', { query: 'page=2', body: '' }, []],
+    ['a body that is a list', { body: '[1]' }, []],
+    ['a cookie the contract requires', { body: '' }, [{ ...field('session', 'cookie'), required: true }]],
+    ['one name in two places', { query: 'id=a', body: '{"id":"b"}' }, [field('id', 'query'), field('id')]],
+    ['a required field left out', { body: '{}' }, [{ ...field('reason'), required: true }]]
+  ])('gives no command for %s: it would not send the example', (_, request, fields) => {
+    expect(command(request, fields)).toBeUndefined();
+  });
+
+  it('leaves out a member required by an object the example does not send', () => {
+    const fields = [field('billing', 'body', { kind: 'object' }), { ...field('billing.city'), required: true }, field('reason')];
+    expect(command({ body: '{"reason":"x"}' }, fields)).toBe('foundry call acme-payments refunds.create pay_31Fz9c --reason x');
+    expect(command({ body: '{"billing":{"zip":"1"}}' }, [...fields, field('billing.zip')])).toBeUndefined();
+  });
+
+  it('quotes a value zsh would read as a command', () => {
+    expect(command({ body: '{"reason":"=ls"}' })).toContain(`--reason '=ls'`);
+  });
+
   it('gives the command without an answer when Foundry did not keep the one of the example', () => {
     expect(callExample('acme-payments', { ...page(), examples: null })?.answer).toBeNull();
   });

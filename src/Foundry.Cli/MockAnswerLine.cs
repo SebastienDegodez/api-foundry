@@ -6,7 +6,8 @@ namespace Foundry.Cli;
 /// <summary>
 /// The answer of a mock on one line (FR-501, FR-502): its status, its fields and the target it came from,
 /// <c>201 refundId rf_7Hk2Qa · status ACCEPTED (mock)</c>. A member of an object is named by its path (<c>owner.name</c>), a
-/// list is told by its count (<c>items [3]</c>); a body that is not JSON is shown as it is. Everything the answer holds is
+/// list is told by its count (<c>items [3]</c>); a body that is not JSON, or names a member by
+/// half a surrogate pair, is shown as it is. Everything the answer holds is
 /// untrusted: <see cref="TerminalText"/>.
 /// </summary>
 internal static class MockAnswerLine
@@ -24,7 +25,7 @@ internal static class MockAnswerLine
             using var document = JsonDocument.Parse(body);
             return string.Join(Between, Fields(string.Empty, document.RootElement));
         }
-        catch (JsonException)
+        catch (Exception unread) when (unread is JsonException or InvalidOperationException)
         {
             return TerminalText.Of(body.Trim());
         }

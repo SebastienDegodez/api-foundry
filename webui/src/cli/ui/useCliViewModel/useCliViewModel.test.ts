@@ -10,7 +10,7 @@ const rest = (name: string) => ({ name, version: '1.0.0', protocol: 'REST', owne
 const catalogue = { apis: [rest('acme-payments'), rest('acme-loyalty')], verifiedAt: null, ageMinutes: null, stale: false, protocols: [], recentChanges: [] } as Catalogue;
 const operations = [{ operation: 'refunds.create', key: 'POST /refunds', group: null }, { operation: 'refunds.list', key: 'GET /refunds', group: null }];
 const operationPage = (name: string, operation: string): ApiPage => anApiPage({ name, operations, operation: {
-  operation, key: 'POST /refunds', group: null, fields: [{ name: 'amount', place: 'body', required: true, type: { kind: 'integer', items: null, format: null, unit: null }, rules: {} as never }],
+  operation, key: 'POST /refunds', group: null, fields: ['paymentId', 'amount', 'currency'].map(name => ({ name, place: 'body', required: true, type: { kind: name === 'amount' ? 'integer' : 'string', items: null, format: null, unit: null }, rules: {} as never })),
   trial: operation === 'refunds.create' ? anOperationTrial() : null } });
 
 function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}, copyText = vi.fn(async () => undefined)) {
@@ -23,13 +23,13 @@ describe('useCliViewModel', () => {
   it('opens on an API and an operation, and copies its command as it is', async () => {
     const { result, copyText } = setup();
     expect(result.current.call).toBe('loading');
-    await waitFor(() => expect(result.current.call).toEqual({ command: 'foundry call acme-payments refunds.create --amount 4990', answer: null }));
+    await waitFor(() => expect(result.current.call).toEqual({ command: 'foundry call acme-payments refunds.create --paymentId pay_31Fz9c --amount 4990 --currency EUR', answer: null }));
     expect(result.current.apis).toEqual(['acme-payments', 'acme-loyalty']);
     expect(result.current.operations).toEqual(['refunds.create', 'refunds.list']);
 
     act(() => result.current.copy());
     await waitFor(() => expect(result.current.copied).toBe(true));
-    expect(copyText).toHaveBeenCalledWith('foundry call acme-payments refunds.create --amount 4990');
+    expect(copyText).toHaveBeenCalledWith('foundry call acme-payments refunds.create --paymentId pay_31Fz9c --amount 4990 --currency EUR');
   });
 
   it('follows the API and the operation chosen, says when no example gives a command, and is no longer « copied »', async () => {
@@ -45,7 +45,7 @@ describe('useCliViewModel', () => {
     expect(copyText).toHaveBeenCalledOnce();
 
     act(() => result.current.chooseApi('acme-loyalty'));
-    await waitFor(() => expect(result.current.call).toHaveProperty('command', 'foundry call acme-loyalty refunds.create --amount 4990'));
+    await waitFor(() => expect(result.current.call).toHaveProperty('command', 'foundry call acme-loyalty refunds.create --paymentId pay_31Fz9c --amount 4990 --currency EUR'));
   });
 
   it('drops the page of an API left for another one', async () => {

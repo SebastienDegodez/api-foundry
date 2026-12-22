@@ -160,13 +160,35 @@ internal sealed class ArgumentScan
     {
         var equals = token.IndexOf('=', StringComparison.Ordinal);
         var written = equals < 0 ? token : token[..equals];
-        return IsFlagName(node, written) || (equals < 0 && written is ['-', 'h' or 'V', ..]);
+        return IsFlagName(node, written) || (equals < 0 && IsCluster(node, written));
+    }
+
+    /// <summary>
+    /// A cluster of short flags; before the arguments of a contract, the two flags alone: any other word that starts so
+    /// (<c>-hello</c>) is a value.
+    /// </summary>
+    private static bool IsCluster(CommandNode node, string written) =>
+        node.ContractArguments is null ? written is ['-', 'h' or 'V', ..] : written is "-hV" or "-Vh";
+
+    /// <summary>
+    /// Whether the version is asked after every parameter of a command that takes the arguments of a contract: it may be a
+    /// field of the contract, and a version answered in place of the call would end as a call that was made.
+    /// </summary>
+    private bool IsVersionOrField(string token)
+    {
+        var node = current.Node;
+        return node.ContractArguments is not null && current.Arguments.Count == node.Parameters.Count && token.Split('=')[0] is "-V" or "--version" or "-hV" or "-Vh";
     }
 
     private int Token(int index)
     {
         var node = current.Node;
         var token = tokens[index];
+        if (IsVersionOrField(token))
+        {
+            Refusal = "Option '" + token + "' is not taken here: write '--' before the arguments of the contract when it is one of them";
+            return index;
+        }
         if (IsFlagToken(node, token))
         {
             Refusal = Flags(token);

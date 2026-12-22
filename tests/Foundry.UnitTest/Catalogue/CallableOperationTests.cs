@@ -73,6 +73,27 @@ public sealed class CallableOperationTests
     }
 
     [Theory]
+    [InlineData(CallPlace.Cookie, "session")]
+    [InlineData(CallPlace.Header, "Host")]
+    [InlineData(CallPlace.Header, "COOKIE")]
+    public void A_cookie_or_a_header_of_the_connection_is_refused_when_required_or_given(CallPlace place, string name)
+    {
+        var optional = Operation("GET /refunds", Field(place, name));
+
+        AssertRefused(CallArgumentFlaw.NeverSent, "--" + name, string.Empty, () => Operation("GET /refunds", Field(place, name, required: true)).Called(Typed([])));
+        AssertRefused(CallArgumentFlaw.NeverSent, "--" + name, string.Empty, () => optional.Called(Typed([], (name, "x"))));
+        Assert.Empty(optional.Called(Typed([])).HeaderTexts());
+    }
+
+    [Fact]
+    public void A_name_a_cookie_shares_with_a_field_of_the_query_is_the_field_of_the_query()
+    {
+        var call = Operation("GET /refunds", Field(CallPlace.Cookie, "session"), Field(CallPlace.Query, "session")).Called(Typed([], ("session", "x")));
+
+        Assert.EndsWith("/refunds?session=x", call.On(Mock).Address.AbsoluteUri, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("line\nbreak")]
     [InlineData("é")]
     public void A_header_carries_printable_ASCII_only(string value)

@@ -44,14 +44,15 @@ public sealed class CallCommandLineTests
     [Theory]
     [InlineData(500, 3)]
     [InlineData(401, 1)]
-    public async Task The_refusal_of_the_instance_is_told_and_nothing_is_called(int status, int code)
+    public async Task The_refusal_of_the_instance_is_told_without_what_would_act_on_the_terminal(int status, int code)
     {
-        using var foundry = new LocalAnswers(status, """{"error":"refused\u001b[2J"}""");
+        using var foundry = new LocalAnswers(status, """{"detail":"refused\u001b[2J"}""");
 
         var run = await CallAsync(foundry, Archive);
 
         Assert.Equal((code, string.Empty), (run.ExitCode, run.Output));
-        Assert.DoesNotContain('\u001b', run.Errors);
+        Assert.Contains("""refused\u001B[2J""", run.Errors, StringComparison.Ordinal);
+        Assert.Equal("/api/portal/apis/acme-payments/operations/payments.archive", Assert.Single(foundry.Requests).Line.Split(' ')[1]);
     }
 
     // The token of the person is the instance's; the mock is a third party that receives no identity.
@@ -71,6 +72,7 @@ public sealed class CallCommandLineTests
     [Theory]
     [InlineData("""{"\u001b[2Jname":"a\u001b]0;title\u0007b\nc\u202Ed"}""", "application/json", """200 \u001B[2Jname a\u001B]0;title\u0007b\u000Ac\u202Ed (mock)""")]
     [InlineData("<p>\u001b[31mno</p>\r\n", "text/html", """200 <p>\u001B[31mno</p> (mock)""")]
+    [InlineData("""{"\ud800":1}""", "application/json", """200 {\ud800:1} (mock)""")]
     [InlineData("""{"at":"\ud800","city":"Orléans 🚲"}""", "application/json", """200 at \ud800 · city Orléans 🚲 (mock)""")]
     public async Task What_would_act_on_the_terminal_is_shown_by_its_code(string body, string mediaType, string line)
     {
@@ -170,6 +172,53 @@ public sealed class CallCommandLineTests
 
         Assert.Equal((1, string.Empty), (run.ExitCode, run.Output));
         Assert.StartsWith(refusal + "\nUsage: foundry call ", run.Errors, StringComparison.Ordinal);
+    }
+
+    // 0 says that the mock answered: a word the contract may take for its own never answers in place of the call.
+    [Theory]
+    [InlineData("--version", "3")]
+    [InlineData("-V")]
+    [InlineData("--version=true")]
+    public async Task The_version_asked_after_the_operation_is_refused_and_nothing_is_sent(params string[] words)
+    {
+        using var mock = new LocalAnswers(200, "{}");
+        using var foundry = new LocalAnswers(200, Page(mock.Address, Field("query", "version", "integer", required: false)));
+
+        var run = await CallAsync(foundry, [.. Archive, .. words]);
+
+        Assert.Equal((1, string.Empty), (run.ExitCode, run.Output));
+        Assert.StartsWith("Option '" + words[0] + "' is not taken here: write '--' before the arguments of the contract", run.Errors, StringComparison.Ordinal);
+        Assert.Empty(mock.Requests);
+    }
+
+    [Theory]
+    [InlineData("-V3k")]
+    [InlineData("-hello")]
+    public async Task A_value_that_starts_as_a_short_flag_is_a_value(string value)
+    {
+        using var mock = new LocalAnswers(200, "{}");
+        using var foundry = new LocalAnswers(200, Page(mock.Address));
+
+        var run = await CallAsync(foundry, "call", "acme-payments", "payments.archive", value);
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        Assert.Equal("POST /rest/acme-payments/2.3.0/payments/" + value + "/archive", Assert.Single(mock.Requests).Line);
+    }
+
+    // What the client of the mock never sends is refused when the contract requires it, or the person gives it.
+    [Theory]
+    [InlineData("cookie", "session", true)]
+    [InlineData("header", "Host", false, "--Host", "elsewhere.test")]
+    [InlineData("header", "Cookie", false, "--Cookie", "a=b")]
+    public async Task A_field_never_sent_to_the_mock_is_refused(string place, string name, bool required, params string[] words)
+    {
+        using var mock = new LocalAnswers(200, "{}");
+        using var foundry = new LocalAnswers(200, Page(mock.Address, Field(place, name, "string", required)));
+
+        var run = await CallAsync(foundry, [.. Archive, .. words]);
+
+        Assert.Equal((1, string.Empty, "--" + name + " is a cookie or a header foundry call never sends\n"), (run.ExitCode, run.Output, run.Errors));
+        Assert.Empty(mock.Requests);
     }
 
     [Fact]
