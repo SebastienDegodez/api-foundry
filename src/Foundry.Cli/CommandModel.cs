@@ -224,7 +224,8 @@ internal sealed class CommandModel
         ClientGenerate = Add("generate", Client, "foundry.client.generate.usage.description", [ClientLanguage, ClientOperations, ClientUpdate, FoundryUrl, TeamSpaceId])
             .WithParameter("<api>", "parameter.api");
         // FR-501, FR-502: an operation of any API of the catalogue, called on the mock of its API; its arguments are the contract's.
-        Call = Add("call", Root, "foundry.call.usage.description", [FoundryUrl, TeamSpaceId])
+        CallJson = new OptionModel(["--json"], null, "option.call-json", OptionKind.Flag, false);
+        Call = Add("call", Root, "foundry.call.usage.description", [CallJson, FoundryUrl, TeamSpaceId])
             .WithParameter("<api>", "parameter.api")
             .WithParameter("<operation>", "parameter.operation")
             .WithContractArguments("[<value>...] [--<field> <value>...]", "parameter.contract-arguments", ExitCode.CallUsage);
@@ -281,6 +282,9 @@ internal sealed class CommandModel
 
     /// <summary><c>client generate</c>: generate the operations of the lock of Kiota from the contract in force (EP-004-S04).</summary>
     public OptionModel ClientUpdate { get; }
+
+    /// <summary><c>call</c>: the answer as one JSON document instead of a line (FR-503).</summary>
+    public OptionModel CallJson { get; }
 
     public OptionModel Contract { get; }
 

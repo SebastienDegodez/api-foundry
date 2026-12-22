@@ -4,8 +4,9 @@ info:
   version: "2.3.0"
   description: >-
     acme-payments as foundry call calls it (FR-501): 14 operations in three groups, « paiements », « remboursements » and
-    « moyens de paiement ». The mock answers the nominal example of refunds.create with an accepted refund. The amount of a
-    refund is a whole number of cents, from 1 to 99999999, as this contract alone says.
+    « moyens de paiement ». The mock answers the nominal example of refunds.create with an accepted refund, and a refund of 90000 with the 422 this contract
+    declares, the one error it declares there; the 500 of a refund of 1200 is in acme-payments-2.3.0-examples.yaml, as this
+    contract does not declare it. The amount of a refund is a whole number of cents, from 1 to 99999999, as this contract alone says.
 servers:
   - url: https://payments.acme.internal/v2
 tags:
@@ -93,6 +94,8 @@ paths:
         examples:
           remboursement-nominal:
             value: pay_31Fz9c
+          montant-trop-haut:
+            value: pay_31Fz9c
     get:
       operationId: refunds.list
       tags: [remboursements]
@@ -108,6 +111,10 @@ paths:
     post:
       operationId: refunds.create
       tags: [remboursements]
+      x-microcks-operation:
+        dispatcher: JSON_BODY
+        dispatcherRules: |-
+          {"exp": "/amount", "operator": "equals", "cases": {"90000": "montant-trop-haut", "1200": "panne", "default": "remboursement-nominal"}}
       requestBody:
         required: true
         content:
@@ -118,6 +125,11 @@ paths:
               remboursement-nominal:
                 value:
                   amount: 2500
+                  currency: EUR
+                  reason: CUSTOMER_REQUEST
+              montant-trop-haut:
+                value:
+                  amount: 90000
                   currency: EUR
                   reason: CUSTOMER_REQUEST
       responses:
@@ -137,7 +149,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/RefundRefusal'
+              examples:
+                montant-trop-haut:
+                  value:
+                    code: AMOUNT_EXCEEDS_PAYMENT
+                    message: le montant dépasse le reste à rembourser
   /refunds/{refundId}:
     parameters:
       - $ref: '#/components/parameters/RefundId'
@@ -306,6 +323,15 @@ components:
         status:
           type: string
           enum: [ACCEPTED, REFUSED, CANCELLED]
+    RefundRefusal:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [AMOUNT_EXCEEDS_PAYMENT]
+        message:
+          type: string
     PaymentMethod:
       type: object
       required: [methodId, kind]

@@ -76,6 +76,15 @@ set -e
 [[ "$code" -eq 1 ]] || { echo "Unexpected exit code $code for an unreachable Foundry instance"; exit 1; }
 echo "Native Foundry instance commands: help identical, unreachable instance refused"
 
+# foundry call --json (FR-503) must write its document natively, by its generated serializer, also for a call that is not made.
+set +e
+document="$(LC_ALL= LANG=en_US.UTF-8 "$cli" call acme-payments refunds.create --json --foundry-url http://127.0.0.1:9 2>&1)"
+code=$?
+set -e
+[[ "$code" -eq 3 && "$document" == '{"schemaVersion":1,"outcome":"unavailable","api":"acme-payments","operation":"refunds.create","target":"mock","status":null,"error":null,"refusal":{"reason":"FoundryUnreachable",'* ]] \
+  || { echo "Unexpected document of foundry call --json (exit code $code): $document"; exit 1; }
+echo "Native foundry call: JSON document written"
+
 # foundry generate (EP-015) must run natively too: the pipeline on the reference Order API 1.0 prints its coverage report and
 # writes the checked examples file (exit code 0), and a secret copied from the contract fails the checks (exit code 2) and
 # writes nothing. This is the whole generation: the OpenAPI reader, the algorithms, the YAML writer and the schema checks.

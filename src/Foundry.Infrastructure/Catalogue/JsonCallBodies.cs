@@ -7,8 +7,9 @@ using Foundry.Domain.Catalogue;
 namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
-/// Adapter of <see cref="ICallBodies"/> (FR-501): the body of a call as JSON, its texts written as they are. A field typed
-/// whole, as JSON, that is no JSON is refused with <see cref="CallArgumentRefusedException"/>.
+/// Adapter of <see cref="ICallBodies"/> (FR-501, FR-503): the body of a call as JSON, its texts written as they are. A field
+/// typed whole, as JSON, that is no JSON is refused with <see cref="CallArgumentRefusedException"/>. The code and the message
+/// of an error are the members <c>code</c> and <c>message</c> of the object its body is, and no other.
 /// </summary>
 internal sealed class JsonCallBodies : ICallBodies
 {
@@ -29,6 +30,26 @@ internal sealed class JsonCallBodies : ICallBodies
         }
         return Encoding.UTF8.GetString(stream.ToArray());
     }
+
+    public CallErrorViewModel ErrorOf(string body)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            return new CallErrorViewModel(Named(document.RootElement, CallErrorViewModel.CodeMember), Named(document.RootElement, CallErrorViewModel.MessageMember));
+        }
+        catch (Exception unread) when (unread is JsonException or InvalidOperationException)
+        {
+            return new CallErrorViewModel(null, null);
+        }
+    }
+
+    /// <summary>The text or the number of this member of an object; none for any other value, or an empty text.</summary>
+    private static string? Named(JsonElement body, string member) =>
+        body.ValueKind == JsonValueKind.Object && body.TryGetProperty(member, out var value)
+            && value.ValueKind is JsonValueKind.String or JsonValueKind.Number && value.ToString() is { Length: > 0 } text
+            ? text
+            : null;
 
     private static void Write(Utf8JsonWriter writer, CallValue value, string option)
     {

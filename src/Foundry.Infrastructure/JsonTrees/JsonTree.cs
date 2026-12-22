@@ -84,6 +84,12 @@ public sealed class JsonTree
     /// <summary>Whether this is a JSON string.</summary>
     public bool IsTextual => kind == Kind.Text;
 
+    /// <summary>Whether there is no such node: neither a value nor a JSON null.</summary>
+    public bool IsMissing => kind == Kind.Missing;
+
+    /// <summary>Whether this is a JSON array.</summary>
+    public bool IsArray => kind == Kind.Array;
+
     /// <summary>Whether this holds nothing: no element, no member, and every value, null or missing node.</summary>
     public bool IsEmpty => kind switch { Kind.Array => items.Count == 0, Kind.Object => members.Count == 0, _ => true };
 

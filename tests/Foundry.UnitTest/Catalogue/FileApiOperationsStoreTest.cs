@@ -24,7 +24,8 @@ public sealed class FileApiOperationsStoreTest : IDisposable
                 new CatalogueFieldRules([], new CatalogueBound("1", false), new CatalogueBound("99999999", false), null, null, null, null, null)),
             new CatalogueField("currency", "body", new CatalogueFieldType("string", null, null, null), true,
                 new CatalogueFieldRules(["EUR", "USD", "GBP"], null, null, null, null, null, null, null)),
-        ]),
+        ])
+        { Responses = ["201", "4XX"] },
         new CatalogueOperation("GET /refunds", null, null, []),
     ]);
 

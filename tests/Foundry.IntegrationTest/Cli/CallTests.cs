@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Foundry.Application.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.IntegrationTest.Api;
@@ -9,7 +10,7 @@ namespace Foundry.IntegrationTest.Cli;
 /// <summary>
 /// <c>foundry call &lt;api&gt; &lt;operation&gt; …</c> (FR-501, FR-502): the command line asks a Foundry host started on a
 /// real port, signed in as checkout-team, for the operation its catalogue serves, and sends the request to the mock of the
-/// API in the shared Microcks. acme-payments 2.3.0 of payments-team and acme-loyalty 1.0.0 of loyalty-team
+/// API in the shared Microcks; its answer comes as a line, or as a JSON document with <c>--json</c> (FR-503). acme-payments 2.3.0 of payments-team and acme-loyalty 1.0.0 of loyalty-team
 /// (tests/Resources/reference/foundry-call) are imported there, each from the repository bound to its team.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
@@ -18,7 +19,9 @@ public sealed class CallTests(SharedInfrastructure infrastructure) : IClassFixtu
     /// <summary>The GitHub the host reads: the reserved host <c>github.invalid</c>, which never resolves.</summary>
     private const string GitHub = "http://github.invalid";
 
-    private static readonly string[] Refund = ["pay_31Fz9c", "--amount", "2500", "--currency", "EUR", "--reason", "CUSTOMER_REQUEST"];
+    private static readonly string[] Refund = RefundOf("2500");
+
+    private static string[] RefundOf(string amount) => ["pay_31Fz9c", "--amount", amount, "--currency", "EUR", "--reason", "CUSTOMER_REQUEST"];
 
     // Walking skeleton of S1_Karim crée un remboursement sur le mock d'acme-payments sans donner de cible (AC-01)
     [Fact]
@@ -29,7 +32,7 @@ public sealed class CallTests(SharedInfrastructure infrastructure) : IClassFixtu
         var run = await CliRun.In(Variables(host), ["call", "acme-payments", "refunds.create", .. Refund]);
 
         Assert.True(run.ExitCode == 0, run.Described);
-        Assert.Equal(("201 refundId rf_7Hk2Qa · status ACCEPTED (mock)\n", string.Empty), (run.Output, run.Errors));
+        Assert.Equal(("201 · refundId rf_7Hk2Qa · status ACCEPTED (mock)\n", string.Empty), (run.Output, run.Errors));
     }
 
     // AC-02: the same command line calls the API of another team, by the operation name client generate --ops takes.
@@ -41,7 +44,7 @@ public sealed class CallTests(SharedInfrastructure infrastructure) : IClassFixtu
         var run = await CliRun.In(Variables(host), "call", "acme-loyalty", "points.get", "cus_8Lq2");
 
         Assert.True(run.ExitCode == 0, run.Described);
-        Assert.Equal(("200 customerId cus_8Lq2 · points 1250 (mock)\n", string.Empty), (run.Output, run.Errors));
+        Assert.Equal(("200 · customerId cus_8Lq2 · points 1250 (mock)\n", string.Empty), (run.Output, run.Errors));
     }
 
     // AC-03: an operation the contract does not name is unknown, in the language of the person.
@@ -55,6 +58,45 @@ public sealed class CallTests(SharedInfrastructure infrastructure) : IClassFixtu
         var run = await CliRun.In(new Dictionary<string, string>(Variables(host)) { ["LANG"] = locale }, "call", "acme-payments", operation, "pay_31Fz9c");
 
         Assert.Equal((1, string.Empty, refusal), (run.ExitCode, run.Output, run.Errors));
+    }
+
+    // FR-503, AC-02: one document, the same keys at each call, the answer of the API as it is.
+    [Fact]
+    public async Task With_json_the_agent_of_Karim_reads_the_refund_in_one_stable_document()
+    {
+        using var host = await StartedAsync(owned: true);
+
+        var first = await CliRun.In(Variables(host), ["call", "acme-payments", "refunds.create", .. Refund, "--json"]);
+        var second = await CliRun.In(Variables(host), ["call", "acme-payments", "refunds.create", "--json", .. Refund]);
+
+        Assert.True(first.ExitCode == 0, first.Described);
+        Assert.Equal(string.Empty, first.Errors);
+        using var document = JsonDocument.Parse(first.Output);
+        var root = document.RootElement;
+        Assert.Equal((1, "success", 201, "mock"), (root.GetProperty("schemaVersion").GetInt32(), root.GetProperty("outcome").GetString(), root.GetProperty("status").GetInt32(), root.GetProperty("target").GetString()));
+        Assert.Equal(("rf_7Hk2Qa", "ACCEPTED"), (root.GetProperty("body").GetProperty("refundId").GetString(), root.GetProperty("body").GetProperty("status").GetString()));
+        Assert.Equal(first.Output, second.Output);
+    }
+
+    // FR-503, AC-03 and AC-04: the error the contract declares and the answer it does not, in both forms, by two exit codes.
+    [Theory]
+    [InlineData("90000", 2, "422 AMOUNT_EXCEEDS_PAYMENT · le montant dépasse le reste à rembourser (mock)\n",
+        """{"schemaVersion":1,"outcome":"declared-error","api":"acme-payments","operation":"refunds.create","target":"mock","status":422,"error":{"code":"AMOUNT_EXCEEDS_PAYMENT","message":"le montant dépasse le reste à rembourser"},"refusal":null,"mediaType":"application/json","body":{"code":"AMOUNT_EXCEEDS_PAYMENT","message":"le montant dépasse le reste à rembourser"},"text":null}""")]
+    [InlineData("1200", 3, "réponse non déclarée par le contrat · 500 · trace 7f3a (mock)\n",
+        """{"schemaVersion":1,"outcome":"undeclared-response","api":"acme-payments","operation":"refunds.create","target":"mock","status":500,"error":null,"refusal":null,"mediaType":"application/json","body":{"trace":"7f3a"},"text":null}""")]
+    public async Task An_error_the_contract_declares_and_an_answer_it_does_not_have_their_own_exit_code(string amount, int code, string line, string expected)
+    {
+        using var host = await StartedAsync(owned: true);
+        var french = new Dictionary<string, string>(Variables(host)) { ["LANG"] = "fr_FR.UTF-8" };
+
+        var shown = await CliRun.In(french, ["call", "acme-payments", "refunds.create", .. RefundOf(amount)]);
+        var json = await CliRun.In(french, ["call", "acme-payments", "refunds.create", .. RefundOf(amount), "--json"]);
+
+        Assert.Equal((code, line, string.Empty), (shown.ExitCode, shown.Output, shown.Errors));
+        Assert.Equal((code, string.Empty), (json.ExitCode, json.Errors));
+        using var document = JsonDocument.Parse(json.Output);
+        using var written = JsonDocument.Parse(expected);
+        Assert.True(JsonElement.DeepEquals(written.RootElement, document.RootElement), json.Output);
     }
 
     // Q4: an API the catalogue does not serve to Karim is one that does not exist; an API no team owns is not called.
@@ -82,6 +124,7 @@ public sealed class CallTests(SharedInfrastructure infrastructure) : IClassFixtu
             await importers.DeclareAsync(GitHub + "/repos/acme/" + repository + "-contracts/contents/" + api + ".yaml", api, version, cancellation: token);
         }
 
+        infrastructure.Microcks.ImportAsSecondaryArtifact(SharedInfrastructure.Simulation("reference/foundry-call/acme-payments-2.3.0-examples.yaml"));
         var port = ClientGenerateTests.FreePort();
         var host = new CallHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'), owned) { Address = "http://127.0.0.1:" + port + "/" };
         host.UseKestrel(port);

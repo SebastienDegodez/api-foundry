@@ -21,6 +21,9 @@ public sealed record DescribedOperation(string Key, string? Id, string? Group, I
 
     /// <summary>What the contract says of the operation (its <c>description</c>, else its <c>summary</c>), as written; none when it gives none (EP-001-S18).</summary>
     public string? Description { get; init; }
+
+    /// <summary>The statuses of the responses it declares, as written, in the order of the contract (FR-503).</summary>
+    public required IReadOnlyList<string> Responses { get; init; }
 }
 
 /// <summary>

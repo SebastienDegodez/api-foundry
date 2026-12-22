@@ -6,7 +6,7 @@ namespace Foundry.Infrastructure.ContractCompatibility;
 
 /// <summary>
 /// One reading of the operations of a contract (FR-103): each operation of its paths, in the order of the contract, with the
-/// fields of its request. The parameters come first, those of the path item then those of the operation, one of the
+/// fields of its request and the statuses of its responses (FR-503). The parameters come first, those of the path item then those of the operation, one of the
 /// operation replacing one of the path item of the same place and name; then the properties of the body of its first media
 /// type, a property of a property named <c>parent.child</c>, a property of the items of an array <c>parent[].child</c>. The
 /// walk follows the local references of <c>#/components/…</c> and the members of <c>allOf</c>; it leaves a reference to
@@ -39,7 +39,10 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
             nodes.Text(operation, "operationId"),
             ShapeNodes.Items(nodes.Child(operation, "tags")).Select(ShapeNodes.Text).FirstOrDefault(tag => tag is not null),
             [.. Parameters(item, operation), .. RequestBody(nodes.Child(operation, "requestBody"))])
-        { Description = Written(nodes.Child(operation, "description")) ?? Written(nodes.Child(operation, "summary")) };
+        {
+            Description = Written(nodes.Child(operation, "description")) ?? Written(nodes.Child(operation, "summary")),
+            Responses = [.. nodes.Entries(nodes.Child(operation, "responses")).Select(response => response.Key).Where(status => !status.StartsWith("x-", StringComparison.Ordinal))],
+        };
 
     /// <summary>The text a contract writes, trimmed, as written (never interpreted); none when it is not a text or is blank (EP-001-S18).</summary>
     private static string? Written(YamlNode? node) => ShapeNodes.Text(node)?.Trim() is { Length: > 0 } text ? text : null;

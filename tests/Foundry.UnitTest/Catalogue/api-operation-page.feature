@@ -21,6 +21,7 @@ Feature: Karim lit la page d'une opération : champs, types, règles métier et 
       | reason    | chaîne             | facultatif |
     And chaque type a son libellé en français, jamais le libellé brut du contrat
     And les règles du contrat sont montrées : amount de 1 à 99 999 999, currency parmi EUR, USD, GBP, reason de 140 caractères au plus
+    And les statuts des réponses que le contrat déclare sont « 201 »
     And aucune valeur de trafic de recette n'est montrée, ni identifiant ni montant observé
 
   @AC-02 @happy-path

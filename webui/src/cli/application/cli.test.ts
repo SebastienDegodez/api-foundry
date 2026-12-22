@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { CatalogueApi, ExampleRequest, OperationField, OperationPage } from '../../shared/kernel/foundry';
-import { answerLine, callExample, firstApi, readApi, readCallableApis } from './cli';
+import { answerLine, benefits, callExample, exitCodes, firstApi, outputs, readApi, readCallableApis } from './cli';
 
 const field = (name: string, place = 'body', type: Partial<OperationField['type']> = {}): OperationField =>
   ({ name, place, required: false, type: { kind: 'string', items: null, format: null, unit: null, ...type }, rules: {} as OperationField['rules'] });
@@ -25,7 +25,7 @@ describe('the call shown on the page of the command line', () => {
   it('writes the command from the nominal reviewed example, the fields in the order of the contract, with the answer it prints (FR-501, AC-04)', () => {
     expect(callExample('acme-payments', page())).toEqual({
       command: 'foundry call acme-payments refunds.create pay_31Fz9c --amount 2500 --currency EUR --reason CUSTOMER_REQUEST',
-      answer: '201 refundId rf_7Hk2Qa · status ACCEPTED (mock)'
+      answer: '201 · refundId rf_7Hk2Qa · status ACCEPTED (mock)'
     });
   });
 
@@ -41,6 +41,7 @@ describe('the call shown on the page of the command line', () => {
     expect(command(body({ reason: "l'erreur; $(rm)" }))).toContain(`--reason 'l'\\''erreur; $(rm)'`);
     expect(command(body({ reason: '--x' }))).toContain('--reason=--x');
     expect(command(body({ version: '3' }), [field('version')])).toBe('foundry call acme-payments refunds.create pay_31Fz9c -- --version 3');
+    expect(command(body({ json: 'x' }), [field('json')])).toBe('foundry call acme-payments refunds.create pay_31Fz9c -- --json x');
   });
 
   it('gives no command the command line could not read back, nor without a nominal example', () => {
@@ -87,12 +88,24 @@ describe('the call shown on the page of the command line', () => {
 
 describe('the answer as the command line prints it', () => {
   it.each([
-    ['200', '{"owner":{"name":"Ana"},"paid":true,"note":null,"items":[1,2]}', '200 owner.name Ana · paid true · note null · items [2] (mock)'],
+    ['200', '{"owner":{"name":"Ana"},"paid":true,"note":null,"items":[1,2]}', '200 · owner.name Ana · paid true · note null · items [2] (mock)'],
     ['204', '', '204 (mock)'],
-    ['200', 'plain', '200 plain (mock)'],
-    ['200', '{"a":"\\u001b[2J\\u202e"}', '200 a \\u001B[2J\\u202E (mock)']
+    ['200', 'plain', '200 · plain (mock)'],
+    ['200', '{"a":"\\u001b[2J\\u202e"}', '200 · a \\u001B[2J\\u202E (mock)'],
+    ['200', '{"a":"\u{E0001}"}', '200 · a \\uDB40\\uDC01 (mock)']
   ])('%s %s', (status, body, line) => {
     expect(answerLine(status, body)).toBe(line);
+  });
+});
+
+describe('how to read the answer of the command line (FR-503, AC-05)', () => {
+  const label = (key: string) => `[${key}]`;
+
+  it('gives the line by default and the document of --json, then what each exit code says', () => {
+    expect(outputs(label)).toEqual([
+      { name: '[ui.cli.output.line]', value: '[ui.cli.output.line.value]' }, { name: '[ui.cli.output.json]', value: '[ui.cli.output.json.value]' }]);
+    expect(exitCodes(label)).toEqual(['0', '1', '2', '3'].map(code => ({ name: code, value: `[ui.cli.exit.${code}]` })));
+    expect(benefits(label).map(fact => fact.name)).toEqual(['[ui.cli.brings.mock]', '[ui.cli.brings.one]', '[ui.cli.brings.names]']);
   });
 });
 

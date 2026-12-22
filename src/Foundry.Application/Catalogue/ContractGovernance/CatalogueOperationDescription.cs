@@ -26,6 +26,13 @@ public sealed record CatalogueOperation(string Key, string? Id, string? Group, I
     /// <summary>What the contract says of the operation, as written; none when it gives none, or when the document was kept before it was (EP-001-S18).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Description { get; init; }
+
+    /// <summary>
+    /// The statuses of the responses the contract declares for it, as written (FR-503); none when nothing says them: a document
+    /// kept before they were, an operation of an Events API.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? Responses { get; init; }
 }
 
 /// <summary>

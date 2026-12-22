@@ -74,6 +74,7 @@ public sealed class ReadApiOperationUseCase(
         return new OperationPageViewModel(operation.Name, operation.Key, operation.Group, operation.Fields)
         {
             Description = operation.Description,
+            Responses = operation.Responses,
             Examples = OperationExamplesViewModel.Of(entry.Examples, new OperationKey(operation.Key), requests),
             Trial = mocks is null ? null : Trial(entry, operation.Key, mocks, requests),
         };

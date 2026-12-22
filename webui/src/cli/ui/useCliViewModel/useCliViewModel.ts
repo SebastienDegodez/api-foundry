@@ -7,7 +7,7 @@ import type { ApiPage, CatalogueApi, OperationPage } from '../../../shared/kerne
 import { namedOperations } from '../../../shared/kernel/apiFacts';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { CliGateway } from '../../application/CliGateway';
-import { benefits, callExample, firstApi, origins, readApi, readCallableApis, readOperation, type CallExample, type Fact } from '../../application/cli';
+import { benefits, callExample, exitCodes, firstApi, origins, outputs, readApi, readCallableApis, readOperation, type CallExample, type Fact } from '../../application/cli';
 
 export type CliViewModelInput = {
   api: CliGateway;
@@ -36,6 +36,8 @@ export type CliViewModel = {
   copied: boolean;
   copy: () => void;
   benefits: Fact[];
+  outputs: Fact[];
+  exitCodes: Fact[];
   origins: Fact[];
   onAgents: () => void;
 };
@@ -136,6 +138,8 @@ export function useCliViewModel({ api, labels, onRefusal, onAgents, copyText = c
       }
     },
     benefits: benefits(label),
+    outputs: outputs(label),
+    exitCodes: exitCodes(label),
     origins: origins(label, apis?.length ?? 0),
     onAgents
   };

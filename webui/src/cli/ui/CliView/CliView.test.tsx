@@ -11,7 +11,8 @@ const viewModel = (overrides: Partial<CliViewModel> = {}): CliViewModel => ({
   operations: ['refunds.create', 'refunds.list'], chosenOperation: 'refunds.create', chooseOperation: vi.fn(),
   call: { command: 'foundry call acme-payments refunds.create pay_1', answer: '201 id rf_1 (mock)' },
   copied: false, copy: vi.fn(),
-  benefits: [{ name: 'Mock', value: 'the one target' }], origins: [{ name: 'Contracts', value: '2 APIs' }], onAgents: vi.fn(),
+  benefits: [{ name: 'Mock', value: 'the one target' }],
+  outputs: [{ name: '--json', value: 'one document' }], exitCodes: [{ name: '2', value: 'declared error' }], origins: [{ name: 'Contracts', value: '2 APIs' }], onAgents: vi.fn(),
   ...overrides
 });
 
@@ -26,6 +27,9 @@ describe('CliView', () => {
     expect(within(terminal()).getByText('foundry call acme-payments refunds.create pay_1')).toBeTruthy();
     expect(within(terminal()).getByText('201 id rf_1 (mock)')).toBeTruthy();
     expect(within(screen.getByRole('region', { name: '[ui.cli.brings]' })).getByRole('definition').textContent).toBe('the one target');
+    expect(within(screen.getByRole('region', { name: '[ui.cli.output]' })).getByRole('term').textContent).toBe('--json');
+    expect(within(screen.getByRole('region', { name: '[ui.cli.exit]' })).getByRole('term').textContent).toBe('2');
+    expect(within(screen.getByRole('region', { name: '[ui.cli.exit]' })).getByRole('definition').textContent).toBe('declared error');
     expect(within(screen.getByRole('region', { name: '[ui.cli.origin]' })).getByRole('term').textContent).toBe('Contracts');
     fireEvent.click(within(terminal()).getByRole('button', { name: '[ui.cli.copy]' }));
     expect(vm.copy).toHaveBeenCalledOnce();
