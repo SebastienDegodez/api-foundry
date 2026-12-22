@@ -27,8 +27,8 @@ internal sealed class CallCommand(TextWriter output, TextWriter errors, CliEnvir
             var arguments = new CallArguments([.. scan.ContractValues], [.. scan.ContractFields.Select(field => new CallOption(field.Name, field.Value))]);
             var query = new CallOperationQuery(new ApiName(scan.Arguments[0]), new OperationId(scan.Arguments[1]), arguments);
             var answer = await CatalogueModule.Calling(foundry).HandleAsync(query, cancellation);
-            await output.WriteAsync(MockAnswerLine.Of(answer) + "\n");
-            return CodeOf(answer.Status);
+            await output.WriteAsync(MockAnswerLine.Of(answer.Answer) + "\n");
+            return CodeOf(answer.Answer.Status);
         }
         catch (Exception refusal) when (RefusalOf(refusal) is not null)
         {

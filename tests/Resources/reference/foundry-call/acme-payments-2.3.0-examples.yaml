@@ -1,0 +1,23 @@
+# The 500 the mock of acme-payments answers to a refund of 1200, a status its contract does not declare (FR-503).
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIExamples
+metadata:
+  name: acme-payments
+  version: "2.3.0"
+operations:
+  'POST /payments/{paymentId}/refunds':
+    panne:
+      request:
+        parameters:
+          paymentId: pay_31Fz9c
+        headers:
+          Accept: application/json
+        body:
+          amount: 1200
+          currency: EUR
+          reason: CUSTOMER_REQUEST
+      response:
+        status: "500"
+        mediaType: application/json
+        body:
+          trace: 7f3a

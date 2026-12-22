@@ -1,4 +1,4 @@
-// Bindings of operation-call.feature: the call of an operation of the catalogue on the mock of its API (FR-501, FR-502), at
+// Bindings of operation-call.feature and of operation-answer.feature: the call of an operation of the catalogue on the mock of its API (FR-501, FR-502), at
 // the use-case level. CallOperationUseCase reads the operation through a double of the instance, which serves the contracts
 // of tests/Resources/reference/foundry-call read by the real reader of contracts, and sends it to a double of the mocks,
 // which answers what a scenario gives it and counts what it receives. The page of the instance read over HTTP, the real
@@ -24,7 +24,7 @@ public sealed class OperationCallSteps
 
     private readonly CatalogueInstance instance = new();
     private readonly Mocks mocks = new();
-    private MockAnswerViewModel? answer;
+    private CalledOperationViewModel? answer;
     private Exception? refusal;
 
     [Given(@"^(\S+) v(\S+) de (\S+) dans la vue interne du catalogue, avec son mock$")]
@@ -60,8 +60,22 @@ public sealed class OperationCallSteps
     public void HeReceives(int status, string body)
     {
         Assert.Null(refusal);
-        Assert.Equal((status, body), (answer!.Status, answer.Body));
+        Assert.Equal((status, body), (answer!.Answer.Status, answer.Answer.Body));
     }
+
+    [Then(@"^la réponse est un succès$")]
+    public void TheAnswerIsASuccess() => Assert.Equal((CallOutcome.Success, null), (answer!.Outcome, answer.Error));
+
+    [Then(@"^la réponse est une erreur déclarée par le contrat, de code « (.+) » et de message « (.+) »$")]
+    public void TheAnswerIsADeclaredError(string code, string message) =>
+        Assert.Equal((CallOutcome.DeclaredError, new CallErrorViewModel(code, message)), (answer!.Outcome, answer.Error));
+
+    [Then(@"^la réponse est une erreur déclarée par le contrat, sans code ni message$")]
+    public void TheDeclaredErrorNamesNothing() =>
+        Assert.Equal((CallOutcome.DeclaredError, new CallErrorViewModel(null, null)), (answer!.Outcome, answer.Error));
+
+    [Then(@"^la réponse n'est pas déclarée par le contrat$")]
+    public void TheAnswerIsUndeclared() => Assert.Equal((CallOutcome.Undeclared, null), (answer!.Outcome, answer.Error));
 
     [Then(@"^l'appel est refusé : l'opération « (.+) » est inconnue$")]
     public void TheOperationIsUnknown(string operation) => Assert.Equal(operation, Assert.IsType<OperationNotFoundException>(refusal).Operation);
@@ -106,7 +120,7 @@ public sealed class OperationCallSteps
                 ?? throw new OperationNotFoundException(api, operation.Text);
             return new ServedOperation(
                 new CallableApi(owner, MockAddress.Of(Microcks, identity)),
-                new CallableOperation(new OperationName(new OperationKey(described.Key), operation), new CallableFields(described.Fields.Select(Field))));
+                new CallableOperation(new OperationName(new OperationKey(described.Key), operation), new CallableContract(new CallableFields(described.Fields.Select(Field)), new DeclaredStatuses([.. described.Responses]))));
         }
 
         private static CallableField Field(DescribedField field) => new(

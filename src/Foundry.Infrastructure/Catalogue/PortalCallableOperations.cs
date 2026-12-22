@@ -44,7 +44,7 @@ internal sealed class PortalCallableOperations(FoundryInstance foundry) : ICalla
     {
         var key = page.Path("key").AsText();
         return page.Path("operation").AsText() == asked.Text && asked.Text != key && key.Contains(" /", StringComparison.Ordinal)
-            ? new CallableOperation(new OperationName(new OperationKey(key), asked), new CallableFields(page.Path("fields").Elements().SelectMany(Field)))
+            ? new CallableOperation(new OperationName(new OperationKey(key), asked), new CallableContract(new CallableFields(page.Path("fields").Elements().SelectMany(Field)), new DeclaredStatuses([])))
             : null;
     }
 

@@ -232,7 +232,7 @@ public sealed class CallableOperationTests
     public void The_mock_is_the_plain_address_the_catalogue_serves(string? served, string? mock) => Assert.Equal(mock, MockAddress.Served(served)?.Value);
 
     private static CallableOperation Operation(string key, params CallableField[] fields) =>
-        new(new OperationName(new OperationKey(key), new OperationId("operation.id")), new CallableFields(fields));
+        new(new OperationName(new OperationKey(key), new OperationId("operation.id")), new CallableContract(new CallableFields(fields), new DeclaredStatuses([])));
 
     private static CallableField Field(CallPlace place, string name, string kind = "string", bool required = false, string? items = null, CallableValues? admitted = null) =>
         new(new CallableSpot(place, name), new CallableRule(required, new CallableType(new CallableKind(kind, items), admitted ?? new CallableValues([], new CallableRange(null, null)))));

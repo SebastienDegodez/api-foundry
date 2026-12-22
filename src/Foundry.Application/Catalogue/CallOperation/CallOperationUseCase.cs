@@ -15,14 +15,14 @@ public sealed class CallOperationUseCase(ICallableOperationsGateway operations, 
 {
     private const string Json = "application/json";
 
-    public async Task<MockAnswerViewModel> HandleAsync(CallOperationQuery query, CancellationToken cancellationToken)
+    public async Task<CalledOperationViewModel> HandleAsync(CallOperationQuery query, CancellationToken cancellationToken)
     {
         var served = await operations.ServedAsync(query.Api, query.Operation, cancellationToken);
         var mock = served.Api.MockOf(query.Api) ?? throw new MockAddressUnknownException();
         var call = served.Operation.Called(query.Arguments);
         var body = bodies.Written(call.Request.Body);
         var answer = await mocks.SendAsync(call.On(mock), new MockRequest(served.Operation.Method, Headers(call, body), body), cancellationToken);
-        return new MockAnswerViewModel(answer.Status, answer.MediaType, answer.Body);
+        return new CalledOperationViewModel(CallOutcome.Success, new MockAnswerViewModel(answer.Status, answer.MediaType, answer.Body), null);
     }
 
     /// <summary>The headers of the call, and those of JSON, the one language the command line speaks.</summary>

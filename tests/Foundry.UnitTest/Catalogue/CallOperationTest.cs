@@ -54,7 +54,7 @@ public sealed class CallOperationTest
         Assert.Empty(mocks.Sent);
     }
 
-    private Task<MockAnswerViewModel> CallAsync(params (string Name, string Value)[] options) =>
+    private Task<CalledOperationViewModel> CallAsync(params (string Name, string Value)[] options) =>
         new CallOperationUseCase(new Page(Mock(), [
             Field("city", "string"), Field("lines", "array", "object"), Field("tags", "array", "string"),
             Field("billing", "object"), Field("billing.zip", "integer"), Field("billing.map", "object")]), new JsonCallBodies(), mocks)
@@ -72,7 +72,7 @@ public sealed class CallOperationTest
     {
         public Task<ServedOperation> ServedAsync(ApiName api, OperationId operation, CancellationToken cancellationToken) => Task.FromResult(new ServedOperation(
             new CallableApi(ApiOwner.Of([new TeamSpaceId("orders-team")]), mock),
-            new CallableOperation(new OperationName(new OperationKey("POST /orders"), operation), new CallableFields(fields))));
+            new CallableOperation(new OperationName(new OperationKey("POST /orders"), operation), new CallableContract(new CallableFields(fields), new DeclaredStatuses(["200"])))));
     }
 
     private sealed class RecordingMocks : IMicrocksMocksGateway

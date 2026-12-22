@@ -30,6 +30,8 @@ internal sealed class JsonCallBodies : ICallBodies
         return Encoding.UTF8.GetString(stream.ToArray());
     }
 
+    public CallErrorViewModel ErrorOf(string body) => new(null, null);
+
     private static void Write(Utf8JsonWriter writer, CallValue value, string option)
     {
         switch (value)

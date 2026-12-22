@@ -10,7 +10,10 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public interface ICallableOperationsGateway
 {
-    /// <summary>The operation of that name; <see cref="OperationNotFoundException"/> when the version in force names none so.</summary>
+    /// <summary>
+    /// The operation of that name; <see cref="OperationNotFoundException"/> when the version in force names none so,
+    /// <see cref="DeclaredResponsesUnknownException"/> when the instance does not say which responses it declares.
+    /// </summary>
     Task<ServedOperation> ServedAsync(ApiName api, OperationId operation, CancellationToken cancellationToken);
 }
 

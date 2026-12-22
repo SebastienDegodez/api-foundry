@@ -38,6 +38,20 @@ public sealed class YamlContractDescriptionsTests
     }
 
     [Fact]
+    public void The_responses_an_operation_declares_are_its_statuses_as_written_in_the_order_of_the_contract()
+    {
+        var described = descriptions.Operations(Head + """
+            paths:
+              /payments:
+                get: {responses: {'200': {description: ok}, 4XX: {$ref: '#/components/responses/Refused'}, x-note: {}, default: {description: other}}}
+                post: {}
+            """);
+
+        Assert.Equal(["200", "4XX", "default"], described.Operations[0].Responses);
+        Assert.Empty(described.Operations[1].Responses);
+    }
+
+    [Fact]
     public void The_parameters_of_the_path_item_come_first_one_of_the_operation_replacing_one_of_the_same_place_and_name()
     {
         var operation = Single(Head + """

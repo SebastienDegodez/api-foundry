@@ -44,6 +44,7 @@ public sealed class ApiOperationPageApiTest(SharedInfrastructure infrastructure)
         Assert.Equal("acme/payments-contracts", page.Body.GetProperty("repository").GetString());
         var operation = page.Body.GetProperty("operation");
         Assert.Equal(JsonValueKind.Object, operation.ValueKind);
+        Assert.Equal(["201"], operation.GetProperty("responses").EnumerateArray().Select(status => status.GetString()));
         Assert.Contains("paymentId", operation.GetProperty("fields").EnumerateArray().Select(field => field.GetProperty("name").GetString()));
     }
 
