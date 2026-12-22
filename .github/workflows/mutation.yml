@@ -30,6 +30,7 @@ on:
       - scripts/mutation/summary.py
       - scripts/mutation/merge.py
       - scripts/mutation/useful_tests.py
+      - scripts/mutation/rescue.py
       - .github/workflows/mutation.yml
   push:
     branches:
@@ -49,6 +50,7 @@ on:
       - scripts/mutation/summary.py
       - scripts/mutation/merge.py
       - scripts/mutation/useful_tests.py
+      - scripts/mutation/rescue.py
       - .github/workflows/mutation.yml
   schedule:
     - cron: '0 1 * * 0' # Sunday 01:00 UTC: complete run
@@ -196,6 +198,7 @@ jobs:
         env:
           THRESHOLD: ${{ github.event_name == 'pull_request' && '80' || '0' }}
         run: |
+          shopt -s nullglob
           python3 scripts/mutation/merge.py --main StrykerOutput/main/mutation-report.json \
             --changed StrykerOutput/changed.txt --output StrykerOutput/merged-report.json \
             StrykerOutput/since/Foundry.*/reports/mutation-report.json # a project without change has none

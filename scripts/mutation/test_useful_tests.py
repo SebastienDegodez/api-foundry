@@ -87,6 +87,13 @@ class SelectionTest(unittest.TestCase):
     def test_keeps_the_scenarios_beside_changed_steps(self):
         self.assertEqual({"s"}, self.select(report({}), UNIT + "Design/OrderSteps.cs"))
 
+    def test_keeps_the_scenarios_elsewhere_that_use_a_changed_step(self):
+        self.file(UNIT + "Design/order.feature", "  Alors la demande de Léa est refusée\n")
+        self.file(UNIT + "Shared/RefusalSteps.cs", 'namespace Foundry.UnitTest.Shared;\n[Binding]\npublic sealed class RefusalSteps\n{\n'
+                  '    [Then(@"^la demande de (\\S+) est refusée$")]\n    public void Refused() {}\n}\n')
+
+        self.assertEqual({"s"}, self.select(report({}), UNIT + "Shared/RefusalSteps.cs"))
+
     def test_keeps_the_tests_that_name_a_changed_helper(self):
         self.assertEqual({"c"}, self.select(report({}), UNIT + "Design/Prices.cs"))
 
@@ -116,30 +123,63 @@ class ConfigurationTest(unittest.TestCase):
                                              "test-case-filter": "FullyQualifiedName~Foundry.UnitTest.Design.OrderTests.a"}}, config)
 
 
-class VerdictTest(unittest.TestCase):
+class StepWordsTest(unittest.TestCase):
+    def test_reads_the_longest_text_of_a_pattern(self):
+        for attribute, words in {
+            '(@"^le dernier algorithme listé est « ([^»]+) » en version (\\d+)$")': "le dernier algorithme listé est «",
+            '("^une passe du catalogue le " + Day + " à " + Time + "$")': "une passe du catalogue le",
+            '(@"^le lot refunds\\.create porte (\\d+) appels?$")': "le lot refunds.create porte",
+            '(@"l\'espace « {word} » est opérationnel")': "» est opérationnel",
+            '(@"^(oui|non)$")': "",
+        }.items():
+            with self.subTest(attribute):
+                self.assertEqual(words, useful_tests.words_of(attribute))
+
+    def test_matches_a_plain_pattern_as_the_test_runner_does(self):
+        step = useful_tests.binding('(@"^le (contrat|lot) « ([^»]+) » est lu$")')
+
+        self.assertTrue(step.search("le lot « été » est lu"))
+        self.assertFalse(step.search("le lot « été » est lu deux fois"))
+
+    def test_reads_an_outline_with_the_values_of_its_table(self):
+        feature = "Quand Léa lit\nAlors le contrat <nom> est <issue>\nExemples:\n  | nom | issue |\n  | Orders | lu |\n  | Ledger | refusé |\n"
+
+        self.assertEqual({"Léa lit", "le contrat Orders est lu", "le contrat Ledger est refusé", ""}, useful_tests.steps_of(feature))
+
+
+class DoubtTest(unittest.TestCase):
     """A mutant of an unchanged file is tested again because a changed test covers it, perhaps without its killer."""
+    EXISTING = {"a", "b", "c"}
 
-    def settle(self, main, run, ran, changed=()):
-        settled = useful_tests.settle(report({PRICE: [run]}), report({PRICE: [main]}), list(changed), ran)
-        return next(iter(settled["files"].values()))["mutants"][0]["status"]
+    def left_out(self, main, run, ran, changed=()):
+        found = useful_tests.doubts(report({PRICE: [run]}), report({PRICE: [main]}), list(changed), ran, self.EXISTING)
+        return next(iter(found.values()), set())
 
-    def test_keeps_the_verdict_of_main_when_its_killers_did_not_run(self):
-        self.assertEqual("Killed", self.settle(mutant(killed=["c"]), mutant("Survived"), {"a"}))
+    def test_doubts_a_survivor_whose_killers_did_not_all_run(self):
+        self.assertEqual({"c"}, self.left_out(mutant(killed=["b", "c"]), mutant("Survived"), {"a", "b"}))
 
-    def test_keeps_the_timeout_of_main_which_names_no_killer(self):
-        self.assertEqual("Timeout", self.settle(mutant("Timeout"), mutant("Survived"), {"a"}))
+    def test_doubts_a_survivor_that_timed_out_with_a_test_left_out(self):
+        self.assertEqual({"b"}, self.left_out(mutant("Timeout", covered=["a", "b"]), mutant("Survived"), {"a"}))
 
-    def test_keeps_the_verdict_of_main_when_one_of_its_killers_did_not_run(self):
-        self.assertEqual("Killed", self.settle(mutant(killed=["b", "c"]), mutant("Survived"), {"a", "b"}))
+    def test_believes_a_survivor_whose_killers_all_ran(self):
+        self.assertEqual(set(), self.left_out(mutant(killed=["b", "c"]), mutant("Survived"), {"a", "b", "c"}))
 
-    def test_takes_the_new_verdict_when_every_killer_ran(self):
-        self.assertEqual("Survived", self.settle(mutant(killed=["b", "c"]), mutant("Survived"), {"a", "b", "c"}))
+    def test_believes_a_survivor_whose_killer_no_longer_exists(self):
+        self.assertEqual(set(), self.left_out(mutant(killed=["gone"]), mutant("Survived"), {"a"}))
 
-    def test_takes_the_new_verdict_in_a_changed_file(self):
-        self.assertEqual("Survived", self.settle(mutant(killed=["c"]), mutant("Survived"), {"a"}, [PRICE]))
+    def test_believes_the_verdict_of_a_changed_file(self):
+        self.assertEqual(set(), self.left_out(mutant(killed=["c"]), mutant("Survived"), {"a"}, [PRICE]))
 
-    def test_takes_a_new_kill(self):
-        self.assertEqual("Killed", self.settle(mutant("Survived"), mutant("Killed"), {"a"}))
+    def test_believes_a_kill(self):
+        self.assertEqual(set(), self.left_out(mutant(killed=["c"]), mutant("Killed"), {"a"}))
+
+    def test_the_second_run_only_adds_what_it_detects(self):
+        first = report({PRICE: [mutant("Survived"), mutant("Survived", replacement=">"), mutant("Killed", replacement="==")]})
+        second = report({PRICE: [mutant("Killed"), mutant("Survived", replacement=">"), mutant("Survived", replacement="==")]})
+
+        confirmed = next(iter(useful_tests.confirm(first, second)["files"].values()))
+
+        self.assertEqual(["Killed", "Survived", "Killed"], [each["status"] for each in confirmed["mutants"]])
 
 
 if __name__ == "__main__":

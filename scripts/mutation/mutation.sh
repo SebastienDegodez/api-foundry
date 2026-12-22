@@ -88,9 +88,26 @@ case "$mode" in
       dotnet tool run dotnet-stryker --skip-version-check --config-file "$config" --project "$project.csproj" \
         --since:"$target" --output "$out/$project"
       report="$out/$project/reports/mutation-report.json"
-      if [[ "$choice" == 0 ]]; then python3 "$useful" settle "${known[@]}" --selected "$out/$project.tests.json" "$report"; fi
+      if [[ "$choice" == 0 ]]; then
+        # The survivors that a test left out may kill: a second run, with these tests only.
+        again=0
+        python3 "$useful" doubts "${known[@]}" --selected "$out/$project.tests.json" --tests "$out/tests.json" \
+          --config stryker-config.json --output "$out/$project.again.json" --mutate "$out/$project.mutate.txt" "$report" || again=$?
+        [[ "$again" == 0 || "$again" == 4 ]] || exit "$again"
+        if [[ "$again" == 0 ]]; then
+          mutate=()
+          while IFS= read -r pattern; do mutate+=(--mutate "$pattern"); done < "$out/$project.mutate.txt"
+          dotnet tool run dotnet-stryker --skip-version-check --config-file "$out/$project.again.json" --project "$project.csproj" \
+            --output "$out/again-$project" "${mutate[@]}"
+          python3 "$useful" confirm "$report" "$out/again-$project/reports/mutation-report.json"
+        fi
+      fi
       reports+=("$report")
     done
+    if [[ ${#reports[@]} == 0 ]]; then
+      echo "Neither a source file nor a test left to run: no mutant to test."
+      exit 0
+    fi
     python3 "$summary" --threshold "$threshold" --label "Domain + Application, changed since $target" "${reports[@]}"
     ;;
   *)

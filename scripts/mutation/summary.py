@@ -5,7 +5,7 @@ as Stryker does. A test counts as Gherkin when Reqnroll generated it: Stryker li
 files, so a killer id missing from `testFiles` is a generated scenario test; a listed name containing "Feature." counts
 too. Each undetected mutant is listed first (file, line, column, status, mutator, replacement), so the run's log is
 enough to work on the survivors without its report artifact. Exit code 1 when the combined score is under the threshold, when no mutant was tested, or when a report lists no
-test at all: Stryker then mapped no test to the mutants (wrong Stryker version, see scripts/mutation/mutation.sh), so neither the
+test and covers no mutant: Stryker then mapped no test to the mutants (wrong Stryker version, see scripts/mutation/mutation.sh), so neither the
 score nor the Gherkin share can be trusted.
 With --rescued (the list scripts/mutation/rescue.py writes), an undetected mutant that the API tests killed counts as
 detected, and the score line says how many.
@@ -29,6 +29,12 @@ def source_tests(report):
         for test in test_file.get("tests", []):
             names[test["id"]] = test.get("name", "")
     return names
+
+
+def is_mapped(report):
+    """Whether Stryker mapped tests to the mutants. A run on generated scenarios alone lists none, but they cover mutants."""
+    return bool(source_tests(report)) or any(mutant.get("coveredBy") for source in report.get("files", {}).values()
+                                             for mutant in source.get("mutants", []))
 
 
 def is_gherkin(test_id, listed):
@@ -92,15 +98,18 @@ def main(argv=None):
     if arguments.rescued:
         with open(arguments.rescued, encoding="utf-8") as source:
             rescued = frozenset(tuple(item) for item in json.load(source))
-    unmapped = [path for path, report in zip(arguments.reports, reports) if not source_tests(report)]
+    if arguments.allow_empty and not any(summarise(reports, rescued)[:2]):
+        print("No mutant tested.")
+        return 0
+    unmapped = [path for path, report in zip(arguments.reports, reports) if not is_mapped(report)]
     if unmapped:
         print("Stryker listed no test in " + ", ".join(unmapped) + ": tests were not mapped to mutants, the run is not trustworthy.")
         return 1
     detected, undetected, by_gherkin, by_api = summarise(reports, rescued)
     tested = detected + undetected
     if tested == 0:
-        print("No mutant tested." if arguments.allow_empty else "No mutant tested: an empty run fails.")
-        return 0 if arguments.allow_empty else 1
+        print("No mutant tested: an empty run fails.")
+        return 1
     survivors = undetected_mutants(reports, rescued)
     if survivors:
         print("Undetected mutants:")

@@ -47,20 +47,28 @@ def with_retested(base, content):
     return dict(base, mutants=mutants + list(retested.values()))
 
 
+def united(*reports):
+    """The test files of the reports, each with the tests of all: a run on some tests lists only these."""
+    files = {}
+    for report in reports:
+        for path, content in report.get("testFiles", {}).items():
+            tests = files.setdefault(relative(path), (content, {}))[1]
+            tests.update({test["id"]: test for test in content.get("tests", [])})
+    return {path: dict(content, tests=list(tests.values())) for path, (content, tests) in sorted(files.items())}
+
+
 def merge(main, pull_requests, changed):
     changed = {relative(path) for path in changed}
     files = {path: content for path, content in files_of(main).items() if path not in changed}
-    test_files = {relative(path): content for path, content in main.get("testFiles", {}).items()}
     for report in pull_requests:
         for path, content in files_of(report).items():
             if path in changed:
                 files[path] = content
             elif path in files:
                 files[path] = with_retested(files[path], content)
-        test_files.update({relative(path): content for path, content in report.get("testFiles", {}).items()})
     merged = {key: value for key, value in main.items() if key not in ("files", "testFiles")}
     merged["files"] = dict(sorted(files.items()))
-    merged["testFiles"] = dict(sorted(test_files.items()))
+    merged["testFiles"] = united(main, *pull_requests)
     return merged
 
 
@@ -69,7 +77,7 @@ def main(argv=None):
     parser.add_argument("--main", required=True, type=repository_path, help="last complete JSON report of main")
     parser.add_argument("--changed", required=True, type=repository_path, help="file listing the paths the pull request changed, one per line")
     parser.add_argument("--output", required=True, type=repository_path)
-    parser.add_argument("reports", nargs="+", type=repository_path, help="JSON reports of the --since run")
+    parser.add_argument("reports", nargs="*", type=repository_path, help="JSON reports of the --since run")
     arguments = parser.parse_args(argv)
     with open(arguments.main, encoding="utf-8") as source:
         base = json.load(source)

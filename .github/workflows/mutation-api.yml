@@ -4,7 +4,7 @@ name: Mutation from the API
 # the unit run (mutation.yml: unit tests + Gherkin on Domain + Application). It runs only when code changed since its
 # last report on the `memory` branch (mutation-api/sha.txt), and never slows a pull request:
 # - it mutates only what changed since that report (--since), merged with it (scripts/mutation/merge.py); without a usable
-#   report, everything.
+#   report, on Sunday or by hand, everything.
 # - it mutates Foundry.Api, in two shards (scripts/mutation/shards.py). Its score does not block: under WARN (80 %) the
 #   run raises a warning. The blocking gate is Domain + Application at 90 %, in mutation.yml.
 # - it tests again the survivors of the unit run in Domain and Application (scripts/mutation/rescue.py): those the API
@@ -74,7 +74,9 @@ jobs:
             || ! git merge-base --is-ancestor "$base" HEAD 2>/dev/null; then
             base=""
             run=true
-          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] \
+            || { [ "$(date -u +%u)" = 7 ] && [ "$(cat StrykerOutput/main/complete.txt 2>/dev/null)" != "$(date -u +%F)" ]; }; then
+            base="" # by hand or on Sunday, everything: --since does not see what changed in Infrastructure or in the packages
             run=true
           elif git diff --quiet "$base" HEAD -- src tests/Foundry.IntegrationTest Directory.Packages.props; then
             run=false
@@ -226,7 +228,10 @@ jobs:
           mkdir -p StrykerOutput/rescued && echo '[]' > StrykerOutput/rescued/rescued.json
           bash scripts/mutation/memory.sh load StrykerOutput/unit mutation
           before=()
-          if [ -f StrykerOutput/main/rescued.json ]; then before=(--before StrykerOutput/main/rescued.json); fi
+          if [ -f StrykerOutput/main/rescued.json ]; then # loaded only when this run is limited to what changed
+            before=(--before StrykerOutput/main/rescued.json --changed-since-before StrykerOutput/main/changed.txt)
+            cp StrykerOutput/main/rescued.json StrykerOutput/rescued/rescued.json # kept as it is without a usable unit report
+          fi
           reports=()
           for report in StrykerOutput/shards/mutation-rescue-*/mutation-report.json; do [ ! -f "$report" ] || reports+=("$report"); done
           if [ $((${#reports[@]} + ${#before[@]})) -gt 0 ] && bash .github/scripts/mutation-unit-changes.sh StrykerOutput/unit; then
@@ -238,6 +243,8 @@ jobs:
           fi
       - name: Save to the memory branch
         if: github.ref == 'refs/heads/main'
+        env:
+          COMPLETE: ${{ needs.plan.outputs.base == '' }}
         run: |
           bash .github/scripts/mutation-api-save.sh StrykerOutput/report.json \
             StrykerOutput/rescued/rescued.json

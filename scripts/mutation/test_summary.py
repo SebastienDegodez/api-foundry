@@ -94,6 +94,18 @@ class MutationSummaryTest(unittest.TestCase):
             path.write_text(json.dumps(report([{"status": "Killed", "killedBy": ["1"]}], [])))
             self.assertEqual(1, mutation_summary.main([str(path)]))
 
+    def test_accepts_a_run_on_generated_scenarios_alone(self):
+        with tempfile.TemporaryDirectory(dir=REPOSITORY) as folder:
+            path = Path(folder) / "r.json"
+            path.write_text(json.dumps(report([{"status": "Killed", "killedBy": ["1"], "coveredBy": ["1"]}], [])))
+            self.assertEqual(0, mutation_summary.main([str(path)]))
+
+    def test_accepts_an_empty_run_that_lists_no_test_when_asked(self):
+        with tempfile.TemporaryDirectory(dir=REPOSITORY) as folder:
+            path = Path(folder) / "r.json"
+            path.write_text(json.dumps(report([{"status": "Ignored"}], [])))
+            self.assertEqual(0, mutation_summary.main(["--allow-empty", str(path)]))
+
 
 if __name__ == "__main__":
     unittest.main()
