@@ -88,6 +88,28 @@ class MutationSummaryTest(unittest.TestCase):
             self.assertEqual(1, mutation_summary.main([str(path)]))
             self.assertEqual(0, mutation_summary.main(["--allow-empty", str(path)]))
 
+    def test_accepts_a_run_without_mutant_only_when_no_mutated_project_changed(self):
+        cases = (
+            (["tests/Foundry.UnitTest/ATest.cs", "src/Foundry.Infrastructure/B.cs"], 0),
+            (["tests/Foundry.UnitTest/ATest.cs", "src/Foundry.Domain/B.cs"], 1),
+            (["src/Foundry.Application/C.cs"], 1),
+            ([], 1),
+        )
+        with tempfile.TemporaryDirectory(dir=REPOSITORY) as folder:
+            path, changed = Path(folder) / "r.json", Path(folder) / "changed.txt"
+            path.write_text(json.dumps(report([{"status": "Ignored"}], [("1", "UseCaseTest.Works")])))
+            for files, expected in cases:
+                with self.subTest(files=files):
+                    changed.write_text("".join(f"{file}\n" for file in files))
+                    self.assertEqual(expected, mutation_summary.main(["--changed", str(changed), str(path)]))
+
+    def test_a_survivor_fails_even_when_no_mutated_project_changed(self):
+        with tempfile.TemporaryDirectory(dir=REPOSITORY) as folder:
+            path, changed = Path(folder) / "r.json", Path(folder) / "changed.txt"
+            changed.write_text("tests/Foundry.UnitTest/ATest.cs\n")
+            path.write_text(json.dumps(report([{"status": "Survived"}], [("1", "UseCaseTest.Works")])))
+            self.assertEqual(1, mutation_summary.main(["--changed", str(changed), str(path)]))
+
     def test_refuses_a_run_where_stryker_mapped_no_test(self):
         with tempfile.TemporaryDirectory(dir=REPOSITORY) as folder:
             path = Path(folder) / "r.json"

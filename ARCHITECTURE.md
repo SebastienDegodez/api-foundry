@@ -122,7 +122,7 @@ Foundry only reads from Microcks and never registers anything there: Microcks st
 - **Behaviour** as executable Gherkin with Reqnroll, run against the use cases, each feature beside its bindings.
 - **Architecture** with NetArchTest, each rule backed by a counter-example.
 - **Integration** with Testcontainers: real Microcks (and Keycloak) instances validate the generated artefacts and simulate forges and LLMs; the HTTP host and the command line are tested end to end; the web component's journeys run in Playwright against a Microcks-mocked API.
-- **Mutation** with Stryker.NET on the domain and application; an empty run fails.
+- **Mutation** with Stryker.NET on the domain and application; an empty run fails, unless neither project changed.
 
 Conventions and commands are in [CONTRIBUTING.md](CONTRIBUTING.md).
 

@@ -87,7 +87,7 @@ Keep this table and the `commands` block of `skraft-config.json` identical in me
 - Host, CLI and container tests: `tests/Foundry.IntegrationTest/<Area>/`; no Gherkin there.
 - Web UI: Vitest unit tests beside each file in `webui/src/`; Playwright journeys in `webui/e2e/`.
 - Shared reference data (input contracts and expected outputs, simulations, team spaces): `tests/Resources/`; CLI inputs in `tests/Resources/cli/`.
-- Keep the Gherkin runner and the mutation configuration; an empty mutation run must fail.
+- Keep the Gherkin runner and the mutation configuration; an empty mutation run must fail, unless neither Domain nor Application changed.
 
 ## Commit rules
 
