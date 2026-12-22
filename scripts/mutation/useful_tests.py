@@ -30,6 +30,7 @@ import sys
 from merge import files_of, identity, united
 from paths import REPOSITORY, inside, repository_path, under
 from rescue import mutate
+from summary import is_mapped
 
 UNIT = "tests/Foundry.UnitTest/"
 GENERATED = UNIT + "obj/Release/net10.0/"  # where the build writes the C# of each .feature
@@ -88,16 +89,14 @@ def without_groups(pattern):
 
 def words_of(attribute):
     """The longest text that every step this binding matches contains: the pattern without its groups and signs."""
-    pieces = [""]
-    for literal in literals_of(attribute):
-        flat = without_groups(literal)
-        if "|" in flat:
-            return ""
-        flat = re.sub(r"\\[A-Za-z]", GAP, flat)
-        flat = re.sub(r"(?:\\.|[^\\])[?*]", GAP, flat)  # a character that may be missing
-        flat = re.sub(r"[\^$+]|(?<!\\)\.", GAP, flat)
-        flat = " ".join(GAP if "/" in word else word for word in flat.split(" "))  # this/that
-        pieces += re.sub(r"\\(.)", r"\1", flat).split(GAP)
+    flat = without_groups(GAP.join(literals_of(attribute)))  # a group may span the constants between two literals
+    if "|" in flat:
+        return ""
+    flat = re.sub(r"\\[A-Za-z]", GAP, flat)
+    flat = re.sub(r"(?:\\.|[^\\])[?*]", GAP, flat)  # a character that may be missing
+    flat = re.sub(r"[\^$+]|(?<!\\)\.", GAP, flat)
+    flat = " ".join(GAP if "/" in word else word for word in flat.split(" "))  # this/that
+    pieces = re.sub(r"\\(.)", r"\1", flat).split(GAP)
     return max(pieces, key=len).strip()
 
 
@@ -245,6 +244,8 @@ def doubts(report, main, changed, selected, existing):
 
 def confirm(report, second):
     """The report, each survivor that the second run detects taking its new verdict."""
+    if not is_mapped(report):  # left as it is: summary.py refuses it
+        return report
     detected = {(path, *identity(mutant)): mutant for path, content in files_of(second).items()
                 for mutant in content.get("mutants", []) if mutant.get("status") in DETECTED}
     files = {}

@@ -131,6 +131,7 @@ class StepWordsTest(unittest.TestCase):
             '(@"^le lot refunds\\.create porte (\\d+) appels?$")': "le lot refunds.create porte",
             '(@"l\'espace « {word} » est opérationnel")': "» est opérationnel",
             '(@"^(oui|non)$")': "",
+            '("^une lecture faite (à " + Time + ")$")': "une lecture faite",
         }.items():
             with self.subTest(attribute):
                 self.assertEqual(words, useful_tests.words_of(attribute))
@@ -174,12 +175,17 @@ class DoubtTest(unittest.TestCase):
         self.assertEqual(set(), self.left_out(mutant(killed=["c"]), mutant("Killed"), {"a"}))
 
     def test_the_second_run_only_adds_what_it_detects(self):
-        first = report({PRICE: [mutant("Survived"), mutant("Survived", replacement=">"), mutant("Killed", replacement="==")]})
+        first = report({PRICE: [mutant("Survived", covered=["a"]), mutant("Survived", replacement=">"), mutant("Killed", replacement="==")]})
         second = report({PRICE: [mutant("Killed"), mutant("Survived", replacement=">"), mutant("Survived", replacement="==")]})
 
         confirmed = next(iter(useful_tests.confirm(first, second)["files"].values()))
 
         self.assertEqual(["Killed", "Survived", "Killed"], [each["status"] for each in confirmed["mutants"]])
+
+    def test_a_first_run_without_any_mapped_test_stays_as_it_is(self):
+        first = report({PRICE: [mutant("Survived")]})
+
+        self.assertEqual(first, useful_tests.confirm(first, report({PRICE: [mutant("Killed", covered=["a"])]})))
 
 
 if __name__ == "__main__":

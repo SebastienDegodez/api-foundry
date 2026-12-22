@@ -66,10 +66,19 @@ class RescueTest(unittest.TestCase):
         self.assertEqual(before, rescue.rescued(report, {"src/Foundry.Domain/B.cs"}, [], before))
 
     def test_forgets_the_rescued_of_a_file_changed_since_the_last_run(self):
-        report = unit_report({"src/Foundry.Domain/B.cs": [mutant("Survived")]})
         before = [["src/Foundry.Domain/B.cs", "Equality mutation", "<", 2, 28, 2, 33]]
 
-        self.assertEqual([], rescue.rescued(report, set(), [], before, {"src/Foundry.Domain/B.cs"}))
+        self.assertEqual([], rescue.unchanged(before, {"src/Foundry.Domain/B.cs"}))
+
+    def test_without_a_unit_report_the_command_keeps_the_last_list_but_the_changed_files(self):
+        kept, dropped = (["src/Foundry.Domain/" + name, "Equality mutation", "<", 2, 28, 2, 33] for name in ("A.cs", "B.cs"))
+        with tempfile.TemporaryDirectory(dir=REPOSITORY) as folder:
+            before, since, output = (Path(folder) / name for name in ("before.json", "since.txt", "out.json"))
+            before.write_text(json.dumps([kept, dropped]))
+            since.write_text("src/Foundry.Domain/B.cs\n")
+            self.assertEqual(0, rescue.main(["rescued", "--before", str(before), "--changed-since-before", str(since),
+                                             "--output", str(output)]))
+            self.assertEqual([kept], json.loads(output.read_text()))
 
     def test_the_command_writes_the_rescued_list(self):
         report = unit_report({"src/Foundry.Domain/B.cs": [mutant("Survived")]})

@@ -101,7 +101,7 @@ def main(argv=None):
     if arguments.allow_empty and not any(summarise(reports, rescued)[:2]):
         print("No mutant tested.")
         return 0
-    unmapped = [path for path, report in zip(arguments.reports, reports) if not is_mapped(report)]
+    unmapped = [path for path, report in zip(arguments.reports, reports) if any(summarise([report])[:2]) and not is_mapped(report)]
     if unmapped:
         print("Stryker listed no test in " + ", ".join(unmapped) + ": tests were not mapped to mutants, the run is not trustworthy.")
         return 1

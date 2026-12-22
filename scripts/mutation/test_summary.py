@@ -100,6 +100,13 @@ class MutationSummaryTest(unittest.TestCase):
             path.write_text(json.dumps(report([{"status": "Killed", "killedBy": ["1"], "coveredBy": ["1"]}], [])))
             self.assertEqual(0, mutation_summary.main([str(path)]))
 
+    def test_accepts_beside_another_a_report_that_tested_nothing(self):
+        with tempfile.TemporaryDirectory(dir=REPOSITORY) as folder:
+            tested, idle = Path(folder) / "tested.json", Path(folder) / "idle.json"
+            tested.write_text(json.dumps(report([{"status": "Killed", "killedBy": ["1"]}], [{"id": "1", "name": "UseCaseTest.Works"}])))
+            idle.write_text(json.dumps(report([{"status": "Ignored"}], [])))
+            self.assertEqual(0, mutation_summary.main([str(tested), str(idle)]))
+
     def test_accepts_an_empty_run_that_lists_no_test_when_asked(self):
         with tempfile.TemporaryDirectory(dir=REPOSITORY) as folder:
             path = Path(folder) / "r.json"
