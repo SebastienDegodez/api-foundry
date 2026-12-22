@@ -11,9 +11,10 @@
 // the end of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { ApiPage, CatalogueApi, ClientGenerator, SdkRepository } from '../../../shared/kernel/foundry';
+import { exampleOperation } from '../../../shared/kernel/apiFacts';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { SdkGateway } from '../../application/SdkGateway';
-import { checkedLines, exampleOperation, initialiseSdkRepository, originRows, readApiPage, readCatalogueEntry, readClientGenerator, readSdkRepositories, sdkLines, sdkRepositoryLines, verifiedLine, type OriginRow, type SdkLines, type SdkRepositoryLine, type VerifiedLine } from '../../application/sdk';
+import { checkedLines, initialiseSdkRepository, originRows, readApiPage, readCatalogueEntry, readClientGenerator, readSdkRepositories, sdkLines, sdkRepositoryLines, verifiedLine, type OriginRow, type SdkLines, type SdkRepositoryLine, type VerifiedLine } from '../../application/sdk';
 
 export type SdkViewModelInput = {
   api: SdkGateway;

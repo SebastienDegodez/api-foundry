@@ -5,6 +5,7 @@ import type { Session } from '../../shared/infrastructure/session';
 import type { ImportedApi } from '../../shared/kernel/foundry';
 import { AdminScreen } from '../../admin/ui/AdminScreen';
 import { AgentsScreen } from '../../agents/ui/AgentsScreen/AgentsScreen';
+import { CliScreen } from '../../cli/ui/CliScreen/CliScreen';
 import { ContextScreen } from '../../context/ui/ContextScreen';
 import { GenerateScreen } from '../../generate/ui/GenerateScreen';
 import { NavigationScreen } from '../../navigation/ui/NavigationScreen';
@@ -50,7 +51,7 @@ export type WorkspaceProps = {
 };
 
 // The workspace of a person of the company: loads the labels and the team space, holds the screen shown (the catalogue,
-// the page for agents, the Overview, Generate, the Review or its Preview, the Workflows, the Contract vs traffic, the Audit,
+// the page for agents, the one of the command line, the Overview, Generate, the Review or its Preview, the Workflows, the Contract vs traffic, the Audit,
 // the Sources, the Context, the Settings, the Administration) and the proposal under review, which Generate creates.
 export const Workspace = ({ api, host, language, session, administration }: WorkspaceProps) => {
   const speech = useMessages(api, language);
@@ -329,7 +330,8 @@ export const Workspace = ({ api, host, language, session, administration }: Work
           <CatalogueWithChanges key={`${screen} ${visit} ${found?.round ?? 0}`} api={api} labels={speech.labels} onRefusal={setRefusal}
             opening={found} home={screen} onApiPage={setApiPage} />
         ) : null}
-        {screen === 'agents' ? <AgentsScreen api={api} labels={speech.labels} onRefusal={setRefusal} /> : null}
+        {screen === 'agents' ? <AgentsScreen api={api} labels={speech.labels} onRefusal={setRefusal} onCli={() => openPortalPage('cli')} /> : null}
+        {screen === 'cli' ? <CliScreen api={api} labels={speech.labels} onRefusal={setRefusal} onAgents={() => openPortalPage('agents')} /> : null}
         {screen === 'settings' ? (
           <SettingsScreen api={api} labels={speech.labels} teamSpace={settings?.teamSpace} onRefusal={setRefusal} />
         ) : null}

@@ -13,6 +13,8 @@ export type AgentsViewModelInput = {
   api: AgentsGateway;
   labels: Labels;
   onRefusal: (refusal: Refusal | null) => void;
+  // Opens the page « La CLI de vos API » (FR-501): an agent calls the APIs from the command line too.
+  onCli: () => void;
   // Writes the address where the person pastes it; the browser's clipboard by default.
   copyText?: (text: string) => Promise<void>;
 };
@@ -34,6 +36,7 @@ export type AgentsViewModel = {
   // Once the address is in the clipboard.
   copied: boolean;
   copy: () => void;
+  onCli: () => void;
 };
 
 const clipboard = (text: string) => navigator.clipboard.writeText(text);
@@ -49,7 +52,7 @@ function pageOf(labels: Labels, connection: AgentConnection, index: string): Age
   };
 }
 
-export function useAgentsViewModel({ api, labels, onRefusal, copyText = clipboard }: AgentsViewModelInput): AgentsViewModel {
+export function useAgentsViewModel({ api, labels, onRefusal, onCli, copyText = clipboard }: AgentsViewModelInput): AgentsViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const reportRefusal = useEffectEvent((refusal: Refusal | null) => onRefusal(refusal));
   const [connection, setConnection] = useState<AgentConnection | null>(null);
@@ -82,6 +85,7 @@ export function useAgentsViewModel({ api, labels, onRefusal, copyText = clipboar
       }
       const thisReading = reading.current;
       copyText(address).then(() => thisReading === reading.current && setCopied(true), error => onRefusal(refusalOf(error)));
-    }
+    },
+    onCli
   };
 }

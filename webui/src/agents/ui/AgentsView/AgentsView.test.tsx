@@ -20,6 +20,7 @@ const viewModel = (overrides: Partial<AgentsViewModel> = {}): AgentsViewModel =>
   page,
   copied: false,
   copy: vi.fn(),
+  onCli: vi.fn(),
   ...overrides
 });
 
@@ -98,5 +99,13 @@ describe('AgentsView', () => {
     const [, , last] = within(screen.getByRole('table', { name: '[ui.agents.tools]' })).getAllByRole('row');
     const use = within(last as HTMLElement).getByText('revue humaine');
     expect(use.classList.contains('review')).toBe(true);
+  });
+
+  it('leads to the page of the command line (FR-501)', () => {
+    const onCli = vi.fn();
+    render(<AgentsView viewModel={viewModel({ onCli })} />);
+
+    fireEvent.click(within(card('[ui.cli.title]')).getByRole('button', { name: '[ui.agents.cli.open]' }));
+    expect(onCli).toHaveBeenCalledOnce();
   });
 });

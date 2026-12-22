@@ -1,0 +1,55 @@
+// The page « La CLI de vos API » of the portal (FR-501, FR-502), in the order of its mock-up: the title and its sentence, the
+// terminal with a call of the operation chosen and its answer, « Copier », then « Ce que la CLI apporte » and « D'où vient
+// cette CLI ». The mock-up also draws what later stories bring (the JSON output, the recette, the writes): the page shows only
+// what the command line does today.
+import { CliFacts } from '../CliFacts/CliFacts';
+import type { CliViewModel } from '../useCliViewModel/useCliViewModel';
+
+export type CliViewProps = { viewModel: CliViewModel };
+
+export const CliView = ({ viewModel: vm }: CliViewProps) => {
+  const { label, call } = vm;
+  const shown = call && typeof call === 'object' ? call : null;
+  return (
+    <section id="cli" aria-labelledby="cli-title">
+      <p className="back"><button type="button" className="secondary small" onClick={vm.onAgents}>{label('ui.cli.back')}</button></p>
+      <h2 id="cli-title">{label('ui.cli.title')}</h2>
+      <p className="lead">{label('ui.cli.lead')}</p>
+      <div className="columns">
+        <div>
+          <div className="choices" id="cli-choices">
+            <label htmlFor="cli-api">{label('ui.cli.api')}</label>
+            <select id="cli-api" value={vm.chosenApi ?? ''} disabled={!vm.apis?.length} onChange={event => vm.chooseApi(event.target.value)}>
+              {(vm.apis ?? []).map(name => <option key={name} value={name}>{name}</option>)}
+            </select>
+            <label htmlFor="cli-operation">{label('ui.cli.operation')}</label>
+            <select id="cli-operation" value={vm.chosenOperation ?? ''} disabled={vm.operations.length === 0} onChange={event => vm.chooseOperation(event.target.value)}>
+              {vm.operations.map(name => <option key={name} value={name}>{name}</option>)}
+            </select>
+          </div>
+          <section className="terminal" aria-labelledby="cli-terminal">
+            <header>
+              <h3 id="cli-terminal">{vm.chosenOperation ?? label('ui.cli.terminal')}</h3>
+              {shown ? (
+                <button type="button" className="secondary small" onClick={vm.copy}>{label('ui.cli.copy')}</button>
+              ) : null}
+            </header>
+            {call === 'loading' ? <p>{label('ui.cli.loading')}</p> : null}
+            {call === null ? <p>{label('ui.cli.none')}</p> : null}
+            {shown ? (
+              <>
+                <p className="command"><span aria-hidden="true">$ </span><code>{shown.command}</code></p>
+                {shown.answer ? <p className="answer"><code>{shown.answer}</code></p> : null}
+              </>
+            ) : null}
+          </section>
+          <p className="copied" role="status">{vm.copied ? label('ui.cli.copied') : ''}</p>
+        </div>
+        <aside aria-label={label('ui.cli.about')}>
+          <CliFacts id="cli-brings" title={label('ui.cli.brings')} facts={vm.benefits} />
+          <CliFacts id="cli-origin" title={label('ui.cli.origin')} facts={vm.origins} />
+        </aside>
+      </div>
+    </section>
+  );
+};

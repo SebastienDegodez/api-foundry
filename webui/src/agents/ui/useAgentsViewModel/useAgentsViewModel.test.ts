@@ -33,7 +33,7 @@ function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}, copyText = 
   const onRefusal = vi.fn();
   const api = fakeFoundryApi({ agentConnection: async () => karim, ...overrides });
   const hook = renderHook((props: Partial<AgentsViewModelInput>) =>
-    useAgentsViewModel({ api, labels, onRefusal, copyText, ...props }), { initialProps: {} });
+    useAgentsViewModel({ api, labels, onRefusal, onCli: vi.fn(), copyText, ...props }), { initialProps: {} });
   return { ...hook, api, onRefusal, copyText };
 }
 
