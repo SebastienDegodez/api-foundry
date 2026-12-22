@@ -100,6 +100,15 @@ set -e
   || { echo "Unexpected document of foundry call <api> --json (exit code $code): $document"; exit 1; }
 echo "Native foundry apis and list of operations: JSON documents written"
 
+# foundry migrate --json (FR-505) has its own generated serializer; a folder without a typed client is refused with a document.
+set +e
+document="$(cd "$(mktemp -d)" && LC_ALL= LANG=en_US.UTF-8 "$cli" migrate acme-orders --to 3.0.0 --json --foundry-url http://127.0.0.1:9 2>&1)"
+code=$?
+set -e
+[[ "$code" -eq 1 && "$document" == '{"schemaVersion":1,"outcome":"unavailable","api":"acme-orders","from":null,"to":"3.0.0","touchedCalls":null,"calls":null,"toCheck":null,"unexplained":null,"alreadyFailing":null,"unreadProjects":null,"refusal":{"reason":"Client'* ]] \
+  || { echo "Unexpected document of foundry migrate --json (exit code $code): $document"; exit 1; }
+echo "Native foundry migrate: JSON document written"
+
 # foundry generate (EP-015) must run natively too: the pipeline on the reference Order API 1.0 prints its coverage report and
 # writes the checked examples file (exit code 0), and a secret copied from the contract fails the checks (exit code 2) and
 # writes nothing. This is the whole generation: the OpenAPI reader, the algorithms, the YAML writer and the schema checks.

@@ -87,6 +87,7 @@ internal static class FoundryCli
         : command == model.Apis ? new ApisCommand(output, errors, environment, files, model, scan)
         : command == model.Call && scan.Arguments.Count == 1 ? new OperationsCommand(output, errors, environment, files, model, scan)
         : command == model.Call ? new CallCommand(output, errors, environment, files, model, scan)
+        : command == model.Migrate ? new MigrateCommand(new MigrateCommand.Outputs(output, errors, files), environment, model, scan, workingDirectory)
         : new ReviewCommand(output, environment, files, model, scan);
 
     /// <summary>The usage help of a command, in the language of <c>LANG</c>, the system's.</summary>

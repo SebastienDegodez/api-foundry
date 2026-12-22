@@ -19,6 +19,13 @@ Build settings and the solution layout are in [solution.md](solution.md); depend
 - Npgsql takes no URI: the connection Secret holds a libpq URI (the form managed services give, the one Atlas reads), which `PostgresConnectionUri` turns into Npgsql settings. A refusal of that file names the setting, never its content.
 - `InvariantGlobalization` is on (`Directory.Build.props`) and the chiseled image has no ICU: there is no Unicode normalization and culture APIs behave as invariant. Always pass `CultureInfo.InvariantCulture` or an ordinal comparison.
 
+## Kiota and the C# compiler
+
+- Kiota's C# makes no field required: a contract that requires one more field gives the same code, byte for byte. `KiotaMigration` marks the property `required` in the copy `foundry migrate` compiles.
+- csc stops at the errors of declarations and reads no method body then: a type missing from one signature hides every other error. Keep the type, marked `[Obsolete]`, and check with a witness (`Witness.txt`, CS0219) that the bodies were read. `[Obsolete]` twice on one type is such an error too, and Kiota already puts it on some.
+- `ErrorLog` (SARIF) keeps what `#pragma warning disable` silences, and an incremental build writes none: change an input to have a project compiled again.
+- `File.Exists` is true for a link to nothing: ask `ResolveLinkTarget`.
+
 ## Text and regular expressions
 
 - In .NET, `\d \w \s \b` are Unicode, and `IgnoreCase` makes `k` match the Kelvin sign (U+212A) even with `CultureInvariant`. When ASCII is meant, write `[0-9]` or use `char.IsAsciiDigit`. `SecretKind.AsciiBoundary` shows the boundary case.

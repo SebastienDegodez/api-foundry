@@ -19,9 +19,23 @@ public sealed class ListTouchedCallsUseCase(
     IClientMigrationSources sources,
     IConsumerCompilationsGateway compiler)
 {
-    public Task<TouchedCallsViewModel> HandleAsync(ListTouchedCallsQuery query, CancellationToken cancellationToken)
+    public async Task<TouchedCallsViewModel> HandleAsync(ListTouchedCallsQuery query, CancellationToken cancellationToken)
     {
-        _ = (pinned, installed, locks, sources, compiler);
-        return Task.FromResult(new TouchedCallsViewModel(new ClientMigration(new(query.Api, new("0")), query.To), [], []));
+        var client = ClientName.Of(query.Api);
+        var generator = pinned.Generator();
+        generator.Require(await installed.VersionAsync(cancellationToken));
+        var locked = await locks.LockOfAsync(client, cancellationToken) ?? throw new ClientNotGeneratedException(client.LockFile);
+        locked.RequireWrittenBy(generator);
+        var migration = new ClientMigration(new(query.Api, locked.VersionOf(client)), query.To);
+        var breaking = (await sources.ComparisonsOfAsync(query.Api, cancellationToken)).Of(migration).Breaking(locked.Filters);
+        var contract = await sources.ContractOfAsync(migration.Target, cancellationToken);
+        var plan = ApiClientPlanViewModel.Of(contract, client, ClientLanguage.CSharp, locked.Filters, generator);
+        var compiled = await compiler.CompileAsync(plan, breaking, cancellationToken);
+        return new TouchedCallsViewModel(migration, compiled.TouchedCalls(), compiled.ChangesToCheck())
+        {
+            Unexplained = compiled.UnexplainedLines(),
+            UnreadProjects = compiled.UnreadProjects(),
+            AlreadyFailing = compiled.AlreadyFailing(),
+        };
     }
 }

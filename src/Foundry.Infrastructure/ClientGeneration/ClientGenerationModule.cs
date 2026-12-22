@@ -74,4 +74,13 @@ public static class ClientGenerationModule
     /// <summary>Has the Kiota of this PATH write the client of the plan in the repository at <paramref name="repository"/>.</summary>
     public static Task GenerateAsync(ApiClientPlanViewModel plan, string? path, string repository, CancellationToken cancellationToken) =>
         new KiotaOnPath(path).GenerateAsync(plan, repository, cancellationToken);
+
+    /// <summary>
+    /// The analysis of a migration for <c>foundry migrate</c> (FR-505): Kiota and dotnet looked for in this PATH, the changes and
+    /// the contract asked of this instance, the lock and the code read in the repository at <paramref name="repository"/>, which
+    /// nothing is written in.
+    /// </summary>
+    public static ListTouchedCallsUseCase Migrating(FoundryInstance foundry, string? path, string repository) =>
+        new(new PinnedKiota(), new KiotaOnPath(path), new KiotaLockFiles(repository),
+            new PortalMigrationSources(foundry, new ContractOperationsDescriptions(new YamlContractDescriptions())), new DotnetConsumerCompilations(path, repository));
 }

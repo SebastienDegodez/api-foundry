@@ -1,0 +1,11 @@
+<Project>
+
+  <!-- foundry migrate (FR-505): a project of several frameworks is compiled for each, one failing never hiding the others. -->
+  <Target Name="FoundryMigration">
+    <ItemGroup>
+      <FoundryFramework Include="$(TargetFrameworks)" />
+    </ItemGroup>
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="FoundryMigration" Properties="TargetFramework=%(FoundryFramework.Identity)" ContinueOnError="ErrorAndContinue" />
+  </Target>
+
+</Project>

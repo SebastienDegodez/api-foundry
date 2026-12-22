@@ -1,0 +1,47 @@
+using Foundry.Application.ClientGeneration;
+using Foundry.Domain.ClientGeneration;
+using Foundry.Infrastructure.Messages;
+
+namespace Foundry.Cli;
+
+/// <summary>
+/// What a refusal of <c>foundry migrate</c> is told as (FR-505): the code of its reason, the same in every language, and its
+/// message in the language of the person, kept under that code. What is not of a migration is told as a call tells it
+/// (<see cref="CallRefusals"/>).
+/// </summary>
+internal sealed class MigrationRefusals(MessageBundle messages)
+{
+    public CallRefusalReport Of(Exception refusal) => refusal switch
+    {
+        ClientGeneratorMissingException { Installed: null } missing => Told("ClientGeneratorMissing", missing.Expected.Value),
+        ClientGeneratorMissingException other => Told("ClientGeneratorOtherVersion", other.Expected.Value, other.Installed!.Value),
+        ClientGenerationFailedException failed => Told(ClientGenerationFailedException.Reason, failed.ExitCode, failed.Output.Trim()),
+        ClientNameUnderivableException underivable => Told("ClientNameUnderivable", underivable.Api.Value),
+        ClientLockNotFromFoundryException foreign => Told("ClientLockNotFromFoundry", foreign.Lock),
+        ClientFolderLinkedException linked => Told(ClientFolderLinkedException.Reason, linked.Link),
+        ClientNotGeneratedException absent => Told(ClientNotGeneratedException.Reason, absent.Lock),
+        ClientLockOfOtherGeneratorException other => Told(ClientLockOfOtherGeneratorException.Reason, other.Locked.Value, other.Pinned.Value),
+        ClientAlreadyAtVersionException same => Told(ClientAlreadyAtVersionException.Reason, same.Api.Name.Value, same.Api.Version.Value),
+        MigrationOnlyProposedException proposed => Told(MigrationOnlyProposedException.Reason, proposed.Api.Name.Value, proposed.Api.Version.Value),
+        MigrationNotComparedException other => OfMigration(MigrationNotComparedException.Reason, other.Migration),
+        MigrationUnclassifiedException unread => OfMigration(MigrationUnclassifiedException.Reason, unread.Migration),
+        MigrationNotServedException absent => Told(MigrationNotServedException.Reason, absent.Api.Name.Value, absent.Api.Version.Value),
+        MigrationSourceUnreadableException => Told(MigrationSourceUnreadableException.Reason),
+        OperationsNotInContractException unknown => Told("OperationsNotInContract", string.Join(", ", unknown.Operations)),
+        DotnetMissingException => Told(DotnetMissingException.Reason),
+        ConsumerProjectMissingException missing => Told(ConsumerProjectMissingException.Reason, missing.Folder),
+        ConsumerBuildFailedException failed => Told(ConsumerBuildFailedException.Reason, failed.Output),
+        ConsumerNotReadException unread => Told(ConsumerNotReadException.Reason, string.Join(", ", unread.Projects.Select(project => project.Value))),
+        _ => Otherwise(refusal),
+    };
+
+    private CallRefusalReport OfMigration(string reason, ClientMigration migration) => Told(reason, migration.From.Name.Value, migration.From.Version.Value, migration.To.Value);
+
+    private CallRefusalReport Told(string reason, params object[] parameters) => new(reason, messages.Text(reason, parameters));
+
+    private CallRefusalReport Otherwise(Exception refusal)
+    {
+        var (_, reason, message) = new CallRefusals(messages, "MigrationFailed").Of(refusal);
+        return new CallRefusalReport(reason, message);
+    }
+}

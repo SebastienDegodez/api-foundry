@@ -153,7 +153,7 @@ internal sealed class CommandNode
 
 /// <summary>
 /// The commands and options System.CommandLine reads: <c>foundry</c> and its commands (<c>generate</c>, <c>audit</c>, <c>review</c> and its
-/// own, <c>traffic</c>, <c>divergences</c>, <c>workflows</c>, <c>correction</c>, <c>pr</c>, <c>client</c>, <c>apis</c>, <c>call</c>). Their words are laid out by
+/// own, <c>traffic</c>, <c>divergences</c>, <c>workflows</c>, <c>correction</c>, <c>pr</c>, <c>client</c>, <c>apis</c>, <c>call</c>, <c>migrate</c>). Their words are laid out by
 /// <see cref="UsageHelp"/>, never by System.CommandLine.
 /// </summary>
 internal sealed class CommandModel
@@ -247,6 +247,11 @@ internal sealed class CommandModel
             .WithParameter("<api>", "parameter.api")
             .WithOptionalParameter("<operation>", "parameter.operation")
             .WithContractArguments("[<value>...] [--<field> <value>...]", "parameter.contract-arguments", ExitCode.CallUsage);
+        // FR-505: the calls of the repository a breaking change of a version touches.
+        MigrateTo = Text(["--to"], "<version>", "option.migrate-to", required: true);
+        MigrateJson = new OptionModel(["--json"], null, "option.migrate-json", OptionKind.Flag, false);
+        Migrate = Add("migrate", Root, "foundry.migrate.usage.description", [MigrateTo, MigrateJson, FoundryUrl, TeamSpaceId])
+            .WithParameter("<api>", "parameter.api");
     }
 
     public CommandNode Root { get; }
@@ -309,6 +314,15 @@ internal sealed class CommandModel
     /// <c>call &lt;api&gt;</c>: the operations of the API, listed.
     /// </summary>
     public CommandNode Call { get; }
+
+    /// <summary><c>migrate &lt;api&gt; --to &lt;version&gt;</c>: the lines of the repository a breaking change of that version touches (FR-505).</summary>
+    public CommandNode Migrate { get; }
+
+    /// <summary><c>migrate</c>: the version aimed at, once merged.</summary>
+    public OptionModel MigrateTo { get; }
+
+    /// <summary><c>migrate</c>: the list as one JSON document.</summary>
+    public OptionModel MigrateJson { get; }
 
     /// <summary><c>client generate</c>: the language of the client, as Kiota names it (<c>csharp</c>).</summary>
     public OptionModel ClientLanguage { get; }

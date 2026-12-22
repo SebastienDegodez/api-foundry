@@ -1,0 +1,35 @@
+<Project>
+
+  <!--
+    foundry migrate (FR-505): what Foundry adds to the compilation of the copy of the consumer's project, through
+    CustomAfterMicrosoftCommonTargets. FoundryMigration compiles the project and stops there: no target after the compiler
+    runs, so neither the publication nor a post-build event of the project. FoundryObserve keeps, for each compilation, the
+    report of the compiler (SARIF), the project and the files compiled. The witness is a method of Foundry whose one warning
+    (CS0219) tells that the compiler read the bodies of the methods: it does not when a declaration is wrong, and the other
+    lines it would refuse are then missing. The warnings are neither errors nor silenced, so that this one and those of the
+    types gone from the client are always reported; the compiler reads the last version of the language, as it needs
+    « required » (C# 11) in the client.
+  -->
+  <Target Name="FoundryMigration" DependsOnTargets="Compile" />
+
+  <Target Name="FoundryObserve" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <NoWarn></NoWarn>
+      <WarningsAsErrors></WarningsAsErrors>
+      <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+      <WarningLevel>4</WarningLevel>
+      <LangVersion>latest</LangVersion>
+      <PreferredUILang>en-US</PreferredUILang>
+      <FoundryObservation>$(FoundryObservations)/$([System.Guid]::NewGuid())</FoundryObservation>
+      <ErrorLog>$(FoundryObservation).sarif,version=2.1</ErrorLog>
+    </PropertyGroup>
+    <ItemGroup>
+      <Compile Include="$(FoundryWitness)" />
+      <EditorConfigFiles Remove="@(EditorConfigFiles)" Condition="!$([System.String]::new('%(Filename)').EndsWith('GeneratedMSBuildEditorConfig'))" />
+      <FoundryObserved Include="$(MSBuildProjectFullPath)" />
+      <FoundryObserved Include="@(Compile->'%(FullPath)')" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(FoundryObservation).txt" Lines="@(FoundryObserved)" Overwrite="true" />
+  </Target>
+
+</Project>

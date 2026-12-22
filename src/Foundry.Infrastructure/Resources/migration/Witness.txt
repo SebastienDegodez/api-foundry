@@ -1,0 +1,25 @@
+// foundry migrate (FR-505): added by Foundry to the copy it compiles, never to the repository.
+internal static class FoundryMigrationWitness
+{
+    private static void Read()
+    {
+        int witness = 0;
+    }
+}
+
+#if !NET7_0_OR_GREATER
+namespace System.Runtime.CompilerServices
+{
+    // What « required » asks of a framework older than it.
+    internal sealed class RequiredMemberAttribute : Attribute
+    {
+    }
+
+    internal sealed class CompilerFeatureRequiredAttribute : Attribute
+    {
+        public CompilerFeatureRequiredAttribute(string featureName)
+        {
+        }
+    }
+}
+#endif
