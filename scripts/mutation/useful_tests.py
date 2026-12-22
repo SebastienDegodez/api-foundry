@@ -28,7 +28,7 @@ import re
 import sys
 
 from merge import files_of, identity, united
-from paths import REPOSITORY, repository_path, under
+from paths import REPOSITORY, inside, repository_path, under
 from rescue import mutate
 
 UNIT = "tests/Foundry.UnitTest/"
@@ -256,12 +256,12 @@ def confirm(report, second):
 
 
 def read(path):
-    with open(path, encoding="utf-8") as source:
+    with open(inside(path), encoding="utf-8") as source:
         return json.load(source)
 
 
 def write(path, content):
-    with open(path, "w", encoding="utf-8") as target:
+    with open(inside(path), "w", encoding="utf-8") as target:
         json.dump(content, target)
 
 
@@ -285,7 +285,7 @@ def main(argv=None):
         write(first, confirm(read(first), read(second)))
         return 0
     report, tests = read(arguments.main), read(arguments.tests)
-    with open(arguments.changed, encoding="utf-8") as source:
+    with open(inside(arguments.changed), encoding="utf-8") as source:
         changed = [line.strip() for line in source if line.strip()]
     if arguments.command == "doubts":
         run = read(arguments.report)
@@ -295,7 +295,7 @@ def main(argv=None):
         left_out = set().union(*found.values())
         again = {path: dict(content, mutants=[mutant for mutant in content.get("mutants", []) if (path, *identity(mutant)) in found])
                  for path, content in files_of(run).items()}
-        with open(arguments.mutate, "w", encoding="utf-8") as target:
+        with open(inside(arguments.mutate), "w", encoding="utf-8") as target:
             target.write("".join(f"{span}\n" for span in mutate({"files": again}, (), REPOSITORY)))
         write(arguments.output, configuration(read(arguments.config), tests, left_out))
         print(f"{len(found)} survivors that main detects: tested again with the {len(left_out)} tests of main left out.")

@@ -21,7 +21,7 @@ import os
 import sys
 
 from merge import files_of, identity
-from paths import repository_path, under
+from paths import inside, repository_path, under
 
 DETECTED = {"Killed", "Timeout"}
 UNDETECTED = {"Survived", "NoCoverage"}
@@ -112,27 +112,27 @@ def main(argv=None):
     commands.choices["rescued"].add_argument("--changed-since-before", type=repository_path, help="paths changed since the last run, one per line")
     commands.choices["rescued"].add_argument("reports", nargs="*", type=repository_path, help="JSON reports of the API run on the survivors")
     arguments = parser.parse_args(argv)
-    with open(arguments.report, encoding="utf-8") as source:
+    with open(inside(arguments.report), encoding="utf-8") as source:
         report = json.load(source)
-    with open(arguments.changed, encoding="utf-8") as source:
+    with open(inside(arguments.changed), encoding="utf-8") as source:
         changed = {line.strip() for line in source if line.strip()}
     changed_since_before = set()
     if getattr(arguments, "changed_since_before", None):
-        with open(arguments.changed_since_before, encoding="utf-8") as source:
+        with open(inside(arguments.changed_since_before), encoding="utf-8") as source:
             changed_since_before = {line.strip() for line in source if line.strip()}
     if arguments.command == "mutate":
         print("\n".join(mutate(report, changed, arguments.root, arguments.project)))
         return 0
     api_reports = []
     for path in arguments.reports:
-        with open(path, encoding="utf-8") as source:
+        with open(inside(path), encoding="utf-8") as source:
             api_reports.append(json.load(source))
     before = []
     if arguments.before:
-        with open(arguments.before, encoding="utf-8") as source:
+        with open(inside(arguments.before), encoding="utf-8") as source:
             before = json.load(source)
     found = rescued(report, changed, api_reports, before, changed_since_before)
-    with open(arguments.output, "w", encoding="utf-8") as target:
+    with open(inside(arguments.output), "w", encoding="utf-8") as target:
         json.dump(found, target)
     print(f"Survivors of the unit run detected by the API tests: {len(found)}")
     return 0
