@@ -29,9 +29,9 @@ Rules:
 
 - **The mock is the one target.** The address is the one the catalogue serves, and no value typed leads out of it: a segment that climbs the path is refused. The token of the person goes to the Foundry instance and never to the mock.
 - **The operation has the name of the contract**, its `operationId`, the one `foundry client generate --ops` takes. An operation the contract in force does not name, or that has no `operationId`, is refused by one message that names it.
-- **What the catalogue serves is what can be called.** Every API a team owns, whatever the teams of the person; an API without owner is refused until a team owns it; an API the person may not read is one that does not exist. Without the catalogue, the call is refused: nothing is kept on the machine.
+- **What the catalogue serves is what can be called.** Every API a team owns, whatever the teams of the person; an API without owner is refused until a team owns it; an API the person may not read is one that does not exist. Without the catalogue, the call is refused: nothing is kept on the machine. Without an operation, nothing is called and [the operations of the API are listed](../api-discovery/README.md).
 - **The rules are the contract's.** Required fields, kinds, listed values and bounds come from the contract, and a refusal names the field and what the contract expects. The other rules (length, pattern) are left to the mock.
-- **Where a field goes.** The path takes the values in order; the query, the headers and the body take named fields, a member of an object by its path (`--billing.city`), an array of plain values once per item, an array of objects as JSON. After `--`, every argument is the contract's, even one named as an option of Foundry. The body is sent as JSON; a body that is an array is not supported, nor a property whose name holds a dot, read as a path. A cookie or a header of the connection (`Host`…), required or given, is refused: no request carries it. `--version` after the operation is refused rather than answered: `0` always says that the mock answered. `--json` before `--` is the option of Foundry, so a field of the contract named `json` goes after `--`.
+- **Where a field goes.** The path takes the values in order; the query, the headers and the body take named fields, a member of an object by its path (`--billing.city`), an array of plain values once per item, an array of objects as JSON. After `--`, every argument is the contract's, even one named as an option of Foundry. The body is sent as JSON; a body that is an array is not supported, nor a property whose name holds a dot, read as a path. A cookie or a header of the connection (`Host`…), required or given, is refused: no request carries it. `--version` after the operation is refused rather than answered: after an operation, `0` always says that the mock answered. `--json` before `--` is the option of Foundry, so a field of the contract named `json` goes after `--`.
 
 ## Tell what the answer is for the contract
 
@@ -48,7 +48,7 @@ Rules:
 - **The code and the message are the answer's.** They are the members `code` and `message` of the body, a text or a number. A body without them leaves them absent; no other member stands for them.
 - **The answer of the API is always there**: its status, then its fields, in both forms, whatever the outcome.
 - **One line by default, safe to show.** `201 · refundId rf_7Hk2Qa · status ACCEPTED (mock)`: the members by their path, a list by its count. A declared error names its code and its message first: `422 AMOUNT_EXCEEDS_PAYMENT · le montant dépasse le reste à rembourser (mock)`. An answer the contract does not declare says so: `response the contract does not declare · 500 (mock)`. What would act on the terminal (escape sequence, line break, bidirectional mark) is shown by its code.
-- **One document with `--json`**, alone on the output, in ASCII, nothing on the error output. A call that is not made is told there too, by `refusal`. Only a command line Foundry cannot read (no operation, an option without its value) prints its usage on the error output, with exit code `1` and no document; an interruption (Ctrl+C) writes none either.
+- **One document with `--json`**, alone on the output, in ASCII, nothing on the error output. A call that is not made is told there too, by `refusal`. Only a command line Foundry cannot read (no API, an option without its value) prints its usage on the error output, with exit code `1` and no document; an interruption (Ctrl+C) writes none either.
 - **Exit codes of the command.** They are those of `foundry call` alone: the other commands keep `64` for a command line they do not accept.
 
 | Exit code | `outcome` | When |
@@ -88,7 +88,7 @@ Context: entry point. Trigger: a person opens « La CLI de vos API » from « Po
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Reads | Query | `ReadCatalogue`, `ReadApiPage`, `ReadApiOperation` | the REST APIs a team owns, their named operations, the reviewed examples of the one chosen |
-| Outcome | Display | the terminal, « Ce que la CLI apporte », « Lire la réponse », « Codes de sortie », « D'où vient cette CLI » | the command, « Copier la commande », the answer of the example |
+| Outcome | Display | the terminal, « Ce que la CLI apporte », « Lire la réponse », « Codes de sortie », « D'où vient cette CLI » (its count: [discovery](../api-discovery/README.md)) | the command, « Copier la commande », the answer of the example |
 
 Rules:
 
