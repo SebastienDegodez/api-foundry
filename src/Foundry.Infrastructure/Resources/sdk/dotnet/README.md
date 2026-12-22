@@ -33,8 +33,8 @@ The CI (`.github/workflows/ci.yml`) runs both on every pull request. Publishing 
 
 Its check « Code généré intact » has Kiota generate the client again from `contract/{{ContractFile}}`, without API Foundry, and
 fails when `{{Generated}}/` or its `kiota-lock.json` differs, naming each file: put your own code in
-`{{Custom}}/`. The contract and the version of Kiota change with a regeneration by API Foundry: changed alone, either
-one makes the check fail and name `kiota-lock.json`.
+`{{Custom}}/`. The contract and the version of Kiota change with a regeneration by API Foundry: what Kiota
+reads of the contract, or its version, changed alone makes the check fail and name `kiota-lock.json`.
 
 .NET (`global.json`) and Kiota (`.config/dotnet-tools.json`) are pinned to the versions API Foundry used. Only a
 regeneration by API Foundry changes the version of Kiota: Dependabot never proposes it. Dependabot proposes the next versions

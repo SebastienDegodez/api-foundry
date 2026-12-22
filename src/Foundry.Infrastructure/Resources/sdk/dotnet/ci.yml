@@ -60,6 +60,10 @@ jobs:
         run: |
           set -euo pipefail
           title="Code généré intact"
+          if [ ! -f "$CONTRACT" ]; then
+            echo "::error title=$title::$CONTRACT est absent : c'est le contrat depuis lequel Kiota régénère le client. Remettez-le à sa place."
+            exit 1
+          fi
           work=$(mktemp -d)
           expected="$work/repository"
           mkdir -p "$expected/$(dirname "$CONTRACT")"
@@ -78,12 +82,19 @@ jobs:
             exit 1
           fi
 
-          # The commit, read in an index of its own, against the folder Kiota wrote: neither a .gitignore nor a link hides a
-          # file, and the line endings are the ones the repository asks for.
+          # The commit, read in an index of its own, against the folder Kiota wrote: neither a .gitignore, a link nor a
+          # submodule hides a file, and the line endings are the ones the repository asks for. git tells nothing of what a
+          # submodule stands for: its entry is taken out, so that the files of Kiota it replaced are missing from the commit.
           export GIT_DIR="$PWD/.git" GIT_WORK_TREE="$expected" GIT_INDEX_FILE="$work/index"
           git read-tree HEAD
+          git ls-files --stage -z | sed -zn 's/^160000 [0-9a-f]* 0\t//p' | git update-index -z --force-remove --stdin
+          # The log of Kiota is a file: a folder of that name is code like any other.
+          compared=("$GENERATED")
+          if [ "$(git cat-file -t "HEAD:$GENERATED/.kiota.log" 2>/dev/null || true)" != tree ]; then
+            compared+=(":(exclude)$GENERATED/.kiota.log")
+          fi
           git -C "$expected" status --porcelain=v1 -z --no-renames --untracked-files=all --ignored=matching \
-            -- "$GENERATED" ":(exclude)$GENERATED/.kiota.log" > "$work/differences"
+            -- "${compared[@]}" > "$work/differences"
 
           # The name of a file is the pull request's: escaped, it stays data on one line.
           escaped() {

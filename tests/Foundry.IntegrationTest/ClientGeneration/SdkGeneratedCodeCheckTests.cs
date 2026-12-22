@@ -112,6 +112,38 @@ public sealed class SdkGeneratedCodeCheckTests : IDisposable
         Named(check, Generated, "ajouté");
     }
 
+    // git lists nothing of a submodule: the code moved to Custom/ and changed there would otherwise pass.
+    [Fact]
+    public async Task A_generated_folder_replaced_by_a_submodule_fails_the_check_which_names_its_files()
+    {
+        var check = await CheckedAsync(() => Directory.Move(repository.Place(Generated + "/Payments"), repository.Place(Custom + "/Payments")),
+            "git update-index --add --cacheinfo 160000,1111111111111111111111111111111111111111," + Generated + "/Payments");
+
+        Assert.Equal(1, check.ExitCode);
+        Named(check, Refunds, "supprimé");
+    }
+
+    [Fact]
+    public async Task A_folder_named_as_the_log_of_Kiota_fails_the_check()
+    {
+        var check = await CheckedAsync(() =>
+        {
+            Directory.CreateDirectory(repository.Place(Generated + "/.kiota.log"));
+            File.WriteAllText(repository.Place(Generated + "/.kiota.log/Extension.cs"), "namespace AcmePayments.Client;\n");
+        });
+
+        Refused(check, Generated + "/.kiota.log/Extension.cs", "ajouté");
+    }
+
+    [Fact]
+    public async Task A_contract_removed_fails_the_check_which_names_it()
+    {
+        var check = await CheckedAsync(() => File.Delete(repository.Place(Contract)));
+
+        Assert.Equal(1, check.ExitCode);
+        Assert.Contains(Contract, Assert.Single(Annotations(check)), StringComparison.Ordinal);
+    }
+
     // A contract or a version of Kiota changed without a regeneration: the lock is no longer the one Kiota writes.
     [Fact]
     public async Task The_contract_changed_without_a_regeneration_fails_the_check_which_names_the_lock()
@@ -221,14 +253,17 @@ public sealed class SdkGeneratedCodeCheckTests : IDisposable
         return read;
     }
 
-    private Task<ProcessRun> CheckedAsync(Action change) => CheckedAsync(() =>
+    private Task<ProcessRun> CheckedAsync(Action change, string? staged = null) => CheckedAsync(() =>
     {
         change();
         return Task.CompletedTask;
-    });
+    }, staged);
 
-    /// <summary>The check on the commit of a pull request that makes this change on the repository of acme-payments 2.3.0.</summary>
-    private async Task<ProcessRun> CheckedAsync(Func<Task> change)
+    /// <summary>
+    /// The check on the commit of a pull request that makes this change on the repository of acme-payments 2.3.0, and what
+    /// only the index of git can hold (<paramref name="staged"/>).
+    /// </summary>
+    private async Task<ProcessRun> CheckedAsync(Func<Task> change, string? staged = null)
     {
         var token = TestContext.Current.CancellationToken;
         var files = await repository.InitialisedAsync("acme-payments", "2.3.0", "acme-payments-2.3.0.yaml", token);
@@ -236,7 +271,8 @@ public sealed class SdkGeneratedCodeCheckTests : IDisposable
         await SucceededAsync(new CiStep("git init --quiet && " + Commit, []), token);
         await change();
         // Checked out again, as the CI does: with the line endings the repository asks for.
-        await SucceededAsync(new CiStep(Commit + " && git rm -r --quiet --cached . && git reset --quiet --hard", []), token);
+        var commit = staged is null ? Commit : Commit.Replace(" && ", " && " + staged + " && ", StringComparison.Ordinal);
+        await SucceededAsync(new CiStep(commit + " && git rm -r --quiet --cached . && git reset --quiet --hard", []), token);
         foreach (var step in steps.Take(steps.Count - 1))
         {
             await SucceededAsync(step, token);
