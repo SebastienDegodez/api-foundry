@@ -533,6 +533,8 @@ export type Catalogue = {
   reliability?: CatalogueReliability | null;
   // The divergences no team accepted, the most recently seen first, ten at most (EP-001-S21).
   recentDivergences?: RecentDivergence[];
+  // The team spaces of the person who asks, whose APIs « Mes API » lists (FR-501); none from a Foundry that does not say it yet.
+  myTeams?: string[];
 };
 // A count among a total: « 21 / 24 ».
 export type CatalogueShare = { count: number; of: number };

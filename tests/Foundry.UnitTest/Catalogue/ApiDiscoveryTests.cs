@@ -1,6 +1,7 @@
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.Catalogue;
 
@@ -77,6 +78,17 @@ public sealed class ApiDiscoveryTests
 
         Assert.Equal((api, ApiProtocol.Events, "ProtocolNotCallable"), (events.Api, events.Protocol, events.Message));
         Assert.Equal(api, unknown.Api);
+    }
+
+    // AC-04: the page of the command line names each team space of the person, even one that owns no API.
+    [Fact]
+    public async Task The_catalogue_names_the_team_spaces_of_the_person_who_reads_it()
+    {
+        var reading = new ReadCatalogueUseCase(new KeptCatalogue(), new NoKeptOperations(), new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System, SignedInUser.MemberOf("checkout-team", "loyalty-team"));
+
+        var catalogue = await reading.HandleAsync(new ReadCatalogueQuery(CatalogueScopeChoice.All, null), TestContext.Current.CancellationToken);
+
+        Assert.Equal(["checkout-team", "loyalty-team"], catalogue.MyTeams.Select(team => team.Value));
     }
 
     private static Task<CallableOperationsViewModel> Refused(ApiOwner owner, ApiProtocol protocol, ApiName api) =>

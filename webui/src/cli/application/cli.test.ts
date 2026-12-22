@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { CatalogueApi, ExampleRequest, OperationField, OperationPage } from '../../shared/kernel/foundry';
-import { answerLine, benefits, callExample, exitCodes, firstApi, outputs, readApi, readCallableApis } from './cli';
+import { answerLine, benefits, callExample, exitCodes, firstApi, origins, outputs, readApi, readCallableApis } from './cli';
 
 const field = (name: string, place = 'body', type: Partial<OperationField['type']> = {}): OperationField =>
   ({ name, place, required: false, type: { kind: 'string', items: null, format: null, unit: null, ...type }, rules: {} as OperationField['rules'] });
@@ -105,21 +105,41 @@ describe('how to read the answer of the command line (FR-503, AC-05)', () => {
     expect(outputs(label)).toEqual([
       { name: '[ui.cli.output.line]', value: '[ui.cli.output.line.value]' }, { name: '[ui.cli.output.json]', value: '[ui.cli.output.json.value]' }]);
     expect(exitCodes(label)).toEqual(['0', '1', '2', '3'].map(code => ({ name: code, value: `[ui.cli.exit.${code}]` })));
-    expect(benefits(label).map(fact => fact.name)).toEqual(['[ui.cli.brings.mock]', '[ui.cli.brings.one]', '[ui.cli.brings.names]']);
+    expect(benefits(label).map(fact => fact.name)).toEqual(['[ui.cli.brings.mock]', '[ui.cli.brings.one]', '[ui.cli.brings.discover]', '[ui.cli.brings.names]']);
   });
 });
 
 describe('the APIs the command line calls', () => {
-  const api = (name: string, kind: 'team' | 'common' | 'unknown', protocol = 'REST', reviewed = 0) =>
-    ({ name, protocol, owner: { kind, teams: [] }, examples: { reviewed } }) as unknown as CatalogueApi;
+  const api = (name: string, kind: 'team' | 'common' | 'unknown', protocol = 'REST', reviewed = 0, owners: string[] = []) =>
+    ({ name, protocol, owner: { kind, teams: owners }, examples: { reviewed } }) as unknown as CatalogueApi;
 
   it('are the REST APIs a team owns; the page opens on the first with reviewed examples', async () => {
     const catalogue = vi.fn(async () => ({ apis: [api('common-api', 'common', 'REST', 5), api('events', 'team', 'EVENT', 5), api('a', 'team'), api('b', 'team', 'REST', 2)] }) as never);
-    const apis = await readCallableApis({ catalogue });
+    const { apis } = await readCallableApis({ catalogue });
     expect(apis.map(found => found.name)).toEqual(['a', 'b']);
     expect(firstApi(apis)).toBe('b');
     expect(firstApi(apis.slice(0, 1))).toBe('a');
     expect(firstApi([])).toBeNull();
+  });
+
+  it('count, for the person, those of their team spaces, an API of two of them once and none of another team or without owner', async () => {
+    const catalogue = async () => ({ myTeams: ['checkout-team', 'loyalty-team'], apis: [
+      api('a', 'team', 'REST', 0, ['checkout-team', 'loyalty-team']), api('b', 'team', 'REST', 0, ['orders-team', 'loyalty-team']),
+      api('c', 'team', 'REST', 0, ['orders-team']), api('d', 'team', 'EVENT', 0, ['checkout-team']), api('e', 'common')
+    ] }) as never;
+    expect((await readCallableApis({ catalogue })).mine).toEqual({ count: 2, teams: ['checkout-team', 'loyalty-team'] });
+    expect((await readCallableApis({ catalogue: async () => ({ apis: [api('a', 'team')] }) as never })).mine).toEqual({ count: 0, teams: [] });
+  });
+
+  it.each([
+    [{ count: 9, teams: ['checkout-team', 'loyalty-team'] }, 'many(9, checkout-team and loyalty-team)'],
+    [{ count: 1, teams: ['checkout-team'] }, 'one(1, checkout-team)'],
+    [{ count: 0, teams: ['a', 'b', 'c'] }, 'many(0, a, b and c)'],
+    [{ count: 0, teams: [] }, 'none()']
+  ])('are told with each team space of the person: %o', (mine, value) => {
+    const label = (key: string, ...given: unknown[]) => (key.endsWith('.and') ? 'and' : `${key.split('.').at(-1)}(${given.join(', ')})`);
+    expect(origins(label, mine)[0]?.value).toBe(value);
+    expect(origins(label, null)).toHaveLength(2);
   });
 
   it('open on the operation with the most reviewed examples', async () => {

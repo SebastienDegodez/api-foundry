@@ -1083,8 +1083,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["apis", "verifiedAt", "ageMinutes", "stale", "protocols", "recentChanges", "counts", "reliability", "recentDivergences"]
+                required: ["apis", "verifiedAt", "ageMinutes", "stale", "protocols", "recentChanges", "counts", "reliability", "recentDivergences", "myTeams"]
                 properties:
+                  myTeams:
+                    type: "array"
+                    description: "FR-501: the team spaces of the person who asks, whose APIs « Mes API » lists; empty when they have none."
+                    items:
+                      type: "string"
                   verifiedAt:
                     type: "string"
                     format: "date-time"
@@ -3074,8 +3079,22 @@ paths:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["operation", "key", "group"]
+                      required: ["operation", "key", "group", "fields"]
                       properties:
+                        fields:
+                          type: "array"
+                          description: "FR-501: the fields of its request, each by its name, its place and whether the contract requires it: the arguments of foundry call; their types and rules are on the page of the operation."
+                          items:
+                            type: "object"
+                            required: ["name", "place", "required"]
+                            properties:
+                              name:
+                                type: "string"
+                              place:
+                                type: "string"
+                                enum: ["path", "query", "header", "cookie", "body"]
+                              required:
+                                type: "boolean"
                         operation:
                           type: "string"
                         key:
@@ -3162,8 +3181,22 @@ paths:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["operation", "key", "group"]
+                      required: ["operation", "key", "group", "fields"]
                       properties:
+                        fields:
+                          type: "array"
+                          description: "FR-501: the fields of its request, each by its name, its place and whether the contract requires it: the arguments of foundry call; their types and rules are on the page of the operation."
+                          items:
+                            type: "object"
+                            required: ["name", "place", "required"]
+                            properties:
+                              name:
+                                type: "string"
+                              place:
+                                type: "string"
+                                enum: ["path", "query", "header", "cookie", "body"]
+                              required:
+                                type: "boolean"
                         operation:
                           type: "string"
                         key:

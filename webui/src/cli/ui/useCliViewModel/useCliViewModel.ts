@@ -7,7 +7,7 @@ import type { ApiPage, CatalogueApi, OperationPage } from '../../../shared/kerne
 import { namedOperations } from '../../../shared/kernel/apiFacts';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { CliGateway } from '../../application/CliGateway';
-import { benefits, callExample, exitCodes, firstApi, origins, outputs, readApi, readCallableApis, readOperation, type CallExample, type Fact } from '../../application/cli';
+import { benefits, callExample, exitCodes, firstApi, origins, outputs, readApi, readCallableApis, readOperation, type CallExample, type Fact, type MyApis } from '../../application/cli';
 
 export type CliViewModelInput = {
   api: CliGateway;
@@ -54,6 +54,7 @@ export function useCliViewModel({ api, labels, onRefusal, onAgents, copyText = c
     onRefusal(refusalOf(error));
   });
   const [apis, setApis] = useState<CatalogueApi[] | null>(null);
+  const [mine, setMine] = useState<MyApis | null>(null);
   const [chosenApi, setChosenApi] = useState<string | null>(null);
   const [page, setPage] = useState<ApiPage | null>(null);
   const [chosenOperation, setChosenOperation] = useState<string | null>(null);
@@ -67,11 +68,13 @@ export function useCliViewModel({ api, labels, onRefusal, onAgents, copyText = c
     let current = true;
     setRefused(false);
     setApis(null);
+    setMine(null);
     setChosenApi(null);
     readCallableApis(api).then(found => {
       if (current) {
-        setApis(found);
-        setChosenApi(firstApi(found));
+        setApis(found.apis);
+        setMine(found.mine);
+        setChosenApi(firstApi(found.apis));
       }
     }, error => current && reportRefusal(error));
     return () => {
@@ -140,7 +143,7 @@ export function useCliViewModel({ api, labels, onRefusal, onAgents, copyText = c
     benefits: benefits(label),
     outputs: outputs(label),
     exitCodes: exitCodes(label),
-    origins: origins(label, apis?.length ?? 0),
+    origins: origins(label, mine),
     onAgents
   };
 }

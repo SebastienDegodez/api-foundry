@@ -63,5 +63,8 @@
       "of": 1
     }
   },
-  "recentDivergences": []
+  "recentDivergences": [],
+  "myTeams": [
+    "payments-team"
+  ]
 }

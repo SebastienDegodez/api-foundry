@@ -430,6 +430,8 @@ paths:
                       "ui.cli.api": "API",
                       "ui.cli.back": "Back to For agents",
                       "ui.cli.brings": "What the CLI brings",
+                      "ui.cli.brings.discover": "Discover",
+                      "ui.cli.brings.discover.value": "foundry apis lists the APIs you may see, with --mine only those of your teams; foundry call and the name of an API list its operations and their arguments.",
                       "ui.cli.brings.mock": "Mock",
                       "ui.cli.brings.mock.value": "Every call goes to the Microcks mock: you try an API without its service, and write nothing anywhere.",
                       "ui.cli.brings.names": "Same names",
@@ -439,7 +441,7 @@ paths:
                       "ui.cli.copied": "Command copied",
                       "ui.cli.copy": "Copy the command",
                       "ui.cli.exit": "Exit codes",
-                      "ui.cli.exit.0": "Success: the mock gave an answer the contract declares.",
+                      "ui.cli.exit.0": "Success: the mock gave an answer the contract declares; without an operation, those of the API are listed.",
                       "ui.cli.exit.1": "Usage error: an argument is missing or refused, nothing was sent.",
                       "ui.cli.exit.2": "Declared error: the contract declares this 4xx.",
                       "ui.cli.exit.3": "Undeclared response, or service unavailable: a status the contract does not declare, a 5xx, or no answer.",
@@ -451,8 +453,10 @@ paths:
                       "ui.cli.origin.access": "Access",
                       "ui.cli.origin.access.value": "your rights, by FOUNDRY_URL and FOUNDRY_TOKEN; the mock never receives your token",
                       "ui.cli.origin.contracts": "Contracts",
-                      "ui.cli.origin.contracts.many": "{0} APIs of the catalogue, their contracts in force",
-                      "ui.cli.origin.contracts.one": "{0} API of the catalogue, its contract in force",
+                      "ui.cli.origin.contracts.and": "and",
+                      "ui.cli.origin.contracts.many": "{0} APIs of {1}",
+                      "ui.cli.origin.contracts.none": "You are in no team space: the CLI calls the APIs of the other teams",
+                      "ui.cli.origin.contracts.one": "{0} API of {1}",
                       "ui.cli.origin.values": "Command shown",
                       "ui.cli.origin.values.value": "written from a reviewed example of the operation",
                       "ui.cli.output": "Read the answer",
@@ -2098,13 +2102,13 @@ paths:
                       "ui.tutorial.step.changes.list.title": "Recent changes",
                       "ui.tutorial.step.cli.about.text": "You can call any API of the catalogue from your terminal without writing code, and without the service running: the mock answers with the examples of the contract.\n\nThis page gives you a command that works as it is, to paste and then change.",
                       "ui.tutorial.step.cli.about.title": "The CLI of your APIs",
-                      "ui.tutorial.step.cli.brings.text": "What you can count on when you use the CLI, in a script too: its one target, one command for every API, and the names of the contract.\n\nFor example, the operation you call here is the one you give to foundry client generate.",
+                      "ui.tutorial.step.cli.brings.text": "What you can count on when you use the CLI, in a script too: its one target, one command for every API, a list of what you may call, and the names of the contract.\n\nFor example, foundry apis --mine shows the APIs of your teams, and the operation you call here is the one you give to foundry client generate.",
                       "ui.tutorial.step.cli.brings.title": "What the CLI brings",
                       "ui.tutorial.step.cli.choices.text": "Choose the API, then the operation to call. The page starts on one that has reviewed examples, so the command is meaningful.\n\nAn operation has the name its contract gives it, such as refunds.create.",
                       "ui.tutorial.step.cli.choices.title": "API and operation",
                       "ui.tutorial.step.cli.exit.text": "The code alone tells a script what became of the call: a success, a call that was not sent, an error the contract announces, or something it does not.\n\nFor example, code 2 on a refund says that the contract provides for this refusal: read its code and message. Code 3 says to look at the service, or at the contract.",
                       "ui.tutorial.step.cli.exit.title": "Exit codes",
-                      "ui.tutorial.step.cli.origin.text": "The CLI holds no list of its own: it reads the contracts of the catalogue with your rights. An API you do not see here does not exist for it either.\n\nYour token goes to Foundry only, never to the mock.",
+                      "ui.tutorial.step.cli.origin.text": "The CLI holds no list of its own: it reads the contracts of the catalogue with your rights. The first line counts the APIs of your teams it can call; those without owner are not in it. An API you do not see here does not exist for it either.\n\nYour token goes to Foundry only, never to the mock.",
                       "ui.tutorial.step.cli.origin.title": "Where this CLI comes from",
                       "ui.tutorial.step.cli.output.text": "You read one line: the status the API answered, then its fields. Your agent adds --json and reads the same answer as one JSON document, without parsing any text.\n\nFor example, status and body.refundId give the agent the refund it created.",
                       "ui.tutorial.step.cli.output.title": "Read the answer",
@@ -5889,7 +5893,7 @@ paths:
                       ],
                       "recentDivergences": [
                         {"api": "acme-orders", "operation": "GET /orders/{id}", "rule": "value-outside-enum", "part": "200", "field": "status", "seenAt": "2026-12-10T07:00:00Z"}
-                      ], "counts": {"apis": 7, "teams": 3, "scopes": {"all": 7, "mine": 1, "common": 2}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
+                      ], "myTeams": ["payments-team"], "counts": {"apis": 7, "teams": 3, "scopes": {"all": 7, "mine": 1, "common": 2}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
                     }
                 mine:
                   value:
@@ -5900,7 +5904,7 @@ paths:
                          "audit": {"errors": 2, "warnings": 5, "auditedAt": "2026-12-09T10:20:00Z", "failedAt": null},
                          "divergences": {"breaking": 0, "nonBreaking": 0, "accepted": 0, "checkedAt": "2026-12-10T07:00:00Z", "ageMinutes": 120}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 1, "teams": 1, "scopes": {"all": 7, "mine": 1, "common": 2}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 1, "teams": 1, "scopes": {"all": 7, "mine": 1, "common": 2}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
                     }
                 common:
                   value:
@@ -5915,7 +5919,7 @@ paths:
                          "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
                          "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 2, "teams": 0, "scopes": {"all": 7, "mine": 1, "common": 2}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 2, "teams": 0, "scopes": {"all": 7, "mine": 1, "common": 2}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
                     }
                 allRest:
                   value:
@@ -5938,7 +5942,7 @@ paths:
                          "audit": {"errors": 2, "warnings": 5, "auditedAt": "2026-12-09T10:20:00Z", "failedAt": null},
                          "divergences": {"breaking": 0, "nonBreaking": 0, "accepted": 0, "checkedAt": "2026-12-10T07:00:00Z", "ageMinutes": 120}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 4, "teams": 2, "scopes": {"all": 4, "mine": 1, "common": 1}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 4, "teams": 2, "scopes": {"all": 4, "mine": 1, "common": 1}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
                     }
                 commonRest:
                   value:
@@ -5949,7 +5953,7 @@ paths:
                          "audit": {"errors": 0, "warnings": 1, "auditedAt": "2026-12-08T16:00:00Z", "failedAt": null},
                          "divergences": {"breaking": 0, "nonBreaking": 2, "accepted": 2, "checkedAt": "2026-12-10T08:00:00Z", "ageMinutes": 60}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 1, "teams": 0, "scopes": {"all": 4, "mine": 1, "common": 1}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 1, "teams": 0, "scopes": {"all": 4, "mine": 1, "common": 1}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
                     }
                 allDivergences:
                   value:
@@ -5960,11 +5964,11 @@ paths:
                          "audit": {"errors": 1, "warnings": 0, "auditedAt": "2026-12-08T17:00:00Z", "failedAt": "2026-12-10T08:50:00Z"},
                          "divergences": {"breaking": 1, "nonBreaking": 3, "accepted": 1, "checkedAt": "2026-12-10T08:00:00Z", "ageMinutes": 40}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 1, "teams": 1, "scopes": {"all": 1, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 1, "teams": 1, "scopes": {"all": 1, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
                     }
                 commonDivergences:
                   value:
-                    {"apis": [], "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 0, "teams": 0, "scopes": {"all": 1, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}}
+                    {"apis": [], "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 0, "teams": 0, "scopes": {"all": 1, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}}
                 withoutContract:
                   value:
                     {
@@ -5985,7 +5989,7 @@ paths:
                          "proposedContract": {"state": "accepted", "at": "2026-12-05T11:00:00Z"},
                          "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 3, "teams": 3, "scopes": {"all": 3, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 3, "teams": 3, "scopes": {"all": 3, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
                     }
                 proposed:
                   value:
@@ -6002,7 +6006,7 @@ paths:
                          "proposedContract": {"state": "accepted", "at": "2026-12-05T11:00:00Z"},
                          "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 2, "teams": 2, "scopes": {"all": 2, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 2, "teams": 2, "scopes": {"all": 2, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
                     }
                 allGraphQl:
                   value:
@@ -6013,7 +6017,7 @@ paths:
                          "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
                          "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "counts": {"apis": 1, "teams": 0, "scopes": {"all": 1, "mine": 0, "common": 1}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 1, "teams": 0, "scopes": {"all": 1, "mine": 0, "common": 1}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
                     }
   /api/portal/apis/{name}/changes:
     get:
@@ -9811,6 +9815,10 @@ components:
                   sign: {type: string}
                   verdict: {type: string}
               otherChanges: {type: integer}
+        myTeams:
+          type: array
+          description: The team spaces of the person who asks (FR-501).
+          items: {type: string}
         recentDivergences:
           type: array
           items:

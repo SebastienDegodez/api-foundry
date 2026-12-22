@@ -12,6 +12,12 @@ import { expect, test } from './a11ylint';
 //     And la page montre la réponse du mock et n'annonce aucune cible autre que le mock
 //     And elle décrit la ligne par défaut, --json et la valeur de chaque code de sortie
 //
+//   @AC-04 @happy-path (api-discovery)
+//   Scenario: S5_Karim lit combien d'API de ses espaces la CLI appelle
+//     Given Karim est membre de checkout-team et de loyalty-team, qui possèdent 9 API, et 3 API n'ont pas de propriétaire
+//     When il ouvre la page « La CLI de vos API »
+//     Then « D'où vient cette CLI » montre « 9 API de checkout-team et loyalty-team »
+//
 // The page of refunds.create other journeys read has no parameter in its path: this one gives it the contract of
 // acme-payments the command line is tested with (tests/Resources/reference/foundry-call), its reviewed example included.
 // English labels only. The captures go to e2e-captures/, in Paper and Deep Ink.
@@ -39,6 +45,16 @@ const givePayments = (page: Page) => page.route('**/api/portal/apis/acme-payment
   await route.fulfill({ response, json: read });
 });
 
+// The catalogue as Karim is served it: 9 APIs of his two team spaces, 3 no team owns, and acme-payments of another team.
+const giveCatalogueOfKarim = (page: Page) => page.route('**/api/portal/catalogue?*', async route => {
+  const response = await route.fetch();
+  const read = await response.json();
+  const payments = read.apis.find((api: { name: string }) => api.name === 'acme-payments');
+  const owned = (count: number, team: string | null) => Array.from({ length: count }, (_, index) =>
+    ({ ...payments, name: `${team ?? 'unowned'}-api-${index + 1}`, owner: team ? { kind: 'team', teams: [team] } : { kind: 'common', teams: [] } }));
+  await route.fulfill({ response, json: { ...read, myTeams: ['checkout-team', 'loyalty-team'], apis: [payments, ...owned(6, 'checkout-team'), ...owned(3, 'loyalty-team'), ...owned(3, null)] } });
+});
+
 test.describe('the page of the command line', () => {
   test.use({ permissions: ['clipboard-read', 'clipboard-write'], deviceScaleFactor: 2 });
 
@@ -47,6 +63,7 @@ test.describe('the page of the command line', () => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
       await givePayments(page);
+      await giveCatalogueOfKarim(page);
       await page.goto('/#agents');
       await page.getByRole('button', { name: 'Open the page of the CLI' }).click();
 
@@ -67,6 +84,10 @@ test.describe('the page of the command line', () => {
       const exit = cli.getByRole('region', { name: 'Exit codes' });
       await expect(exit.getByRole('term')).toHaveText(['0', '1', '2', '3']);
       await expect(exit.getByRole('definition')).toHaveText([/^Success/, /^Usage error/, /^Declared error/, /^Undeclared response, or service unavailable/]);
+      const origin = cli.getByRole('region', { name: 'Where this CLI comes from' });
+      await expect(origin.getByRole('definition').first()).toHaveText('9 APIs of checkout-team and loyalty-team');
+      const brings = cli.getByRole('region', { name: 'What the CLI brings' });
+      await expect(brings.getByRole('term')).toHaveText(['Mock', 'One CLI', 'Discover', 'Same names']);
       expect(await cli.innerText()).not.toMatch(/--target|--allow-write|--format/);
       expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
       await page.screenshot({ path: `e2e-captures/cli-${name}.png`, fullPage: true });

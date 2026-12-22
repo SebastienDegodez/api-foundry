@@ -16,7 +16,8 @@ namespace Foundry.Application.Catalogue;
 /// the team did not accept (EP-001-S10); and how many examples a person reviewed and a merged pull request
 /// delivered, dated by the merge of the last of them, never those the team's rule accepted (EP-001-S07). Reading never reads Microcks nor the traffic.
 /// « Mes API » are the APIs of the team spaces the user belongs to, read from their rights (<see cref="IUserAuthorization"/>).
-/// The APIs come by name, or by last verification when chosen; the answer counts the APIs listed and their teams, and how
+/// The answer names these team spaces too, which the owners of « Mes API » would not tell: one may own no API, another team may
+/// own an API with one of them (FR-501). The APIs come by name, or by last verification when chosen; the answer counts the APIs listed and their teams, and how
 /// many APIs each scope keeps under the protocol and the state chosen (EP-001-S19): the page counts nothing again. The
 /// « Fiabilité du catalogue » panel counts the whole catalogue, whatever the filters, once a pass kept it (EP-001-S20). A card
 /// says whether a version proposed of its API breaks a consumer, and the « Changements récents » panel says what each version
@@ -68,6 +69,7 @@ public sealed class ReadCatalogueUseCase
             Protocols = ApiProtocols.Known,
             RecentChanges = [.. comparisons.Select(RecentChangeViewModel.Of)],
             RecentDivergences = [.. (catalogue?.Entries ?? CatalogueEntries.None).RecentDivergences(RecentDivergenceViewModel.Most).Select(RecentDivergenceViewModel.Of)],
+            MyTeams = authorization.TeamSpaces(),
             Counts = CatalogueCountsViewModel.Of(listed, underOtherFilters, mine),
             Reliability = catalogue is null ? null : CatalogueReliabilityViewModel.Of(catalogue.Entries),
         };

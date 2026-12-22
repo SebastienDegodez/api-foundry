@@ -1,4 +1,5 @@
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Catalogue;
 
@@ -30,6 +31,9 @@ public sealed record CatalogueViewModel
 
     /// <summary>The APIs and teams listed, and how many APIs each scope would list under the other filters (EP-001-S19).</summary>
     public CatalogueCountsViewModel Counts { get; init; } = CatalogueCountsViewModel.None;
+
+    /// <summary>The team spaces of the person who reads: « Mes API » are theirs, even when one owns no API (FR-501).</summary>
+    public IReadOnlyList<TeamSpaceId> MyTeams { get; init; } = [];
 
     /// <summary>The « Fiabilité du catalogue » panel, over the whole catalogue; none before the first pass (EP-001-S20).</summary>
     public CatalogueReliabilityViewModel? Reliability { get; init; }

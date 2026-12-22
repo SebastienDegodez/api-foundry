@@ -46,6 +46,7 @@ public sealed class ApiContextParityTest
         Age = Age,
         Stale = false,
         Protocols = ApiProtocols.Known,
+        MyTeams = [new TeamSpaceId("payments-team")],
         Counts = new(1, 1, new(1, 1, 0)),
         Reliability = new(new(1, 1), 0, new(1, 1)),
     };
@@ -57,7 +58,7 @@ public sealed class ApiContextParityTest
         "https://microcks.acme.internal/rest/acme-payments/2.3.0",
         LastPass,
         false,
-        [new("payments.capture", "POST /payments/{paymentId}/capture", "paiements", []), new("refunds.create", "POST /refunds", "remboursements", [])],
+        [new("payments.capture", "POST /payments/{paymentId}/capture", "paiements", []), new("refunds.create", "POST /refunds", "remboursements", [new("amount", "body", true)])],
         null)
     {
         Traffic = new ApiTrafficViewModel(1, 2, LastPass, Age, false),
