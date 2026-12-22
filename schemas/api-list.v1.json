@@ -9,7 +9,7 @@
     "schemaVersion": { "const": 1 },
     "outcome": {
       "type": "string",
-      "description": "listed: the list, which may be empty (exit code 0). usage-error: nothing was asked for, as the command is not one it accepts (exit code 64). unavailable: the Foundry instance gave no list (exit code 1)."
+      "description": "listed: the list, which may be empty (exit code 0). usage-error: nothing was asked for, as the command is not one it accepts (exit code 64). unavailable: the Foundry instance gave no list: it did not answer, refused, or something else answered at its address (exit code 1)."
     },
     "scope": { "type": ["string", "null"], "description": "mine (--mine), unowned (--unowned) or all (--all, or none of the three); null when the command chose more than one." },
     "readAt": { "type": ["string", "null"], "format": "date-time", "description": "When Foundry last read the catalogue; null before its first reading, or without a list." },

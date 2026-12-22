@@ -10,7 +10,7 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public interface IOperationSignaturesGateway
 {
-    /// <summary>The API and its operations; <see cref="OperationFieldsNotServedException"/> when the instance is too old to serve their fields.</summary>
+    /// <summary>The API and its operations; <see cref="OperationFieldsNotServedException"/> when the instance is too old to serve their fields, <see cref="CatalogueAnswerUnreadableException"/> when the answer is no page of an API.</summary>
     Task<ServedSignatures> ServedAsync(ApiName api, CancellationToken cancellationToken);
 }
 

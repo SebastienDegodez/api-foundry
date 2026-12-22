@@ -153,16 +153,46 @@ public sealed class DiscoveryCommandLineTests
 
         Assert.Equal(("listed", "acme-payments", "2.3.0"), (Text(document, "outcome"), Text(document, "api"), Text(document, "version")));
         var groups = document.GetProperty("groups").EnumerateArray().ToList();
-        Assert.Equal("""{"group":null,"operations":[{"operation":null,"key":"GET /health","arguments":[]}]}""", groups[0].GetRawText());
+        Assert.Equal("""{"group":null,"operations":[{"operation":null,"key":"GET /health","callable":false,"arguments":[]}]}""", groups[0].GetRawText());
         Assert.Equal(
             """[{"name":"paymentId","place":"path","required":true},{"name":"amount","place":"body","required":true},{"name":"X-Trace","place":"header","required":false},{"name":"dryRun","place":"query","required":false}]""",
             groups[1].GetProperty("operations")[0].GetProperty("arguments").GetRawText());
     }
 
+    // The sign-in page of a proxy or another service answers 200: neither an empty list nor an API without owner.
+    [Theory]
+    [InlineData("<html>sign in</html>")]
+    [InlineData("""{"error":"not here"}""")]
+    [InlineData("")]
+    public async Task An_answer_that_is_no_catalogue_is_told_as_such(string answer)
+    {
+        using var other = new LocalAnswers(200, answer);
+
+        var apis = await DocumentAsync("api-list", other.Address, 1, "apis", "--json");
+        var operations = await DocumentAsync("operation-list", other.Address, 3, "call", "acme-payments", "--json");
+        var call = await CliRun.In(Variables(other.Address), "call", "acme-payments", "refunds.list");
+
+        Assert.All([apis, operations], document => Assert.Equal(("unavailable", "CatalogueAnswerUnreadable"), (Text(document, "outcome"), Text(document.GetProperty("refusal"), "reason"))));
+        Assert.Equal((3, string.Empty), (call.ExitCode, call.Output));
+        Assert.StartsWith("what answers at the address of Foundry is not its catalogue", call.Errors, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_operation_that_requires_a_cookie_is_said_not_callable()
+    {
+        using var foundry = new LocalAnswers(200, Operations.Replace("\"fields\":[]}]}", "\"fields\":[{\"name\":\"sid\",\"place\":\"cookie\",\"required\":true}]}]}", StringComparison.Ordinal));
+
+        var run = await CliRun.In(Variables(foundry.Address), "call", "acme-payments");
+        var document = await DocumentAsync("operation-list", foundry.Address, 0, "call", "acme-payments", "--json");
+
+        Assert.EndsWith("  \\u001B]0;x\\u0007 · requires a cookie or a header foundry call never sends\n", run.Output, StringComparison.Ordinal);
+        Assert.Equal([false, true, false], document.GetProperty("groups").EnumerateArray().Select(group => group.GetProperty("operations")[0].GetProperty("callable").GetBoolean()));
+    }
+
     // The exit codes of foundry call: 1 for an API it does not call, 3 when the instance does not tell.
     [Theory]
     [InlineData(1, "ProtocolNotCallable", "acme-payments is served as EVENT: foundry call only calls REST APIs", "\"protocol\":\"REST\"", "\"protocol\":\"EVENT\"")]
-    [InlineData(1, "ApiWithoutOwner", "acme-payments has no owner: it is not called until a team owns it", "\"kind\":\"team\"", "\"kind\":\"unknown\"")]
+    [InlineData(1, "ApiWithoutOwner", "acme-payments has no known owner: it is not called until a team owns it", "\"kind\":\"team\"", "\"kind\":\"unknown\"")]
     [InlineData(3, "OperationFieldsNotServed", "this Foundry instance is older than the command line and does not say which arguments the operations of acme-payments take. Update the instance.", ",\"fields\":[]", "")]
     [InlineData(3, "ListingFailed", "the list failed: ", "\"payments-team\"", "\"Not A Team\"")]
     public async Task An_API_whose_operations_no_call_takes_is_refused(int code, string reason, string message, string served, string other)

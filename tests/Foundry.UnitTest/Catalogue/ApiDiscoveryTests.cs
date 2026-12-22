@@ -32,6 +32,18 @@ public sealed class ApiDiscoveryTests
         Assert.Empty(Signature("GET /payments").Arguments());
     }
 
+    [Theory]
+    [InlineData(CallPlace.Cookie, true, false)]
+    [InlineData(CallPlace.Cookie, false, true)]
+    [InlineData(CallPlace.Query, true, true)]
+    public void An_operation_is_callable_unless_it_requires_what_no_call_sends(CallPlace place, bool required, bool callable)
+    {
+        var fields = new CallableFields([Field(place, "sid", required), Field(CallPlace.Body, "amount", true)]);
+
+        Assert.Equal(callable, new OperationSignature(new OperationName(new OperationKey("GET /carts"), new OperationId("carts.list")), fields).IsCallable());
+        Assert.False(new OperationSignature(new OperationName(new OperationKey("GET /carts"), null), fields).IsCallable());
+    }
+
     [Fact]
     public async Task An_api_shows_its_divergences_only_when_a_team_owns_it()
     {

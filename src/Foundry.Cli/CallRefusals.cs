@@ -28,6 +28,7 @@ internal sealed class CallRefusals(MessageBundle messages, string failed)
         DeclaredResponsesUnknownException unread => Told(ExitCode.CallUnexpected, DeclaredResponsesUnknownException.Reason, unread.Api.Value),
         DeclaredResponsesNotServedException old => Told(ExitCode.CallUnexpected, DeclaredResponsesNotServedException.Reason, old.Api.Value),
         OperationFieldsNotServedException old => Told(ExitCode.CallUnexpected, OperationFieldsNotServedException.Reason, old.Api.Value),
+        CatalogueAnswerUnreadableException => Told(ExitCode.CallUnexpected, CatalogueAnswerUnreadableException.Reason),
         MockAddressUnknownException => Told(ExitCode.CallUnexpected, MockAddressUnknownException.Reason),
         MockUnreachableException => Told(ExitCode.CallUnexpected, MockUnreachableException.Reason),
         FoundryUnreachableException unreachable => Told(ExitCode.CallUnexpected, "FoundryUnreachable", unreachable.Address),

@@ -1,3 +1,4 @@
+using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.JsonTrees;
@@ -12,6 +13,9 @@ internal static class PortalPages
 {
     private const string Team = "team";
     private const string Common = "common";
+
+    /// <summary>The page of an API, which always names its owner; <see cref="CatalogueAnswerUnreadableException"/> for any other answer.</summary>
+    public static JsonTree ApiPage(JsonTree answer) => answer.Path("owner").IsMissing ? throw new CatalogueAnswerUnreadableException() : answer;
 
     /// <summary>The owner a page names: its teams, no team, or one Foundry cannot tell, which an owner of any other kind is.</summary>
     public static ApiOwner OwnerOf(JsonTree page)

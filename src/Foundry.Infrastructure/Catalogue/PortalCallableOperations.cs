@@ -24,7 +24,7 @@ internal sealed class PortalCallableOperations(FoundryInstance foundry) : ICalla
         ArgumentNullException.ThrowIfNull(operation);
         try
         {
-            var page = await foundry.ApiOperationAsync(api.Value, operation.Text, cancellationToken);
+            var page = PortalPages.ApiPage(await foundry.ApiOperationAsync(api.Value, operation.Text, cancellationToken));
             var served = page.Path("operation");
             return new ServedOperation(ApiOf(page), PortalPages.NameOf(served) is { Identifier: { } named } name && named == operation
                 ? new CallableOperation(name, new CallableContract(PortalPages.FieldsOf(served.Path("fields")), ResponsesOf(served, api)))

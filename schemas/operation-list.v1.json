@@ -9,7 +9,7 @@
     "schemaVersion": { "const": 1 },
     "outcome": {
       "type": "string",
-      "description": "listed: the operations, nothing was called (exit code 0). usage-error: foundry call does not call this API: it is unknown, has no owner or is not a REST API (exit code 1). unavailable: the Foundry instance did not answer, or is too old to name the arguments (exit code 3)."
+      "description": "listed: the operations, nothing was called (exit code 0). usage-error: foundry call does not call this API, as it is unknown, has no known owner or is not a REST API; or the address or the token of the Foundry instance is refused, or the instance refuses the request, as without sign-in (exit code 1). unavailable: the Foundry instance did not answer, answered with an error of its own or with something else than its catalogue, or is too old to name the arguments (exit code 3)."
     },
     "api": { "type": "string", "description": "The API, as typed." },
     "version": { "type": ["string", "null"], "description": "The version in force; null without a list." },
@@ -25,10 +25,11 @@
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["operation", "key", "arguments"],
+              "required": ["operation", "key", "callable", "arguments"],
               "properties": {
                 "operation": { "type": ["string", "null"], "description": "The operationId, the name foundry call takes; null when the contract gives none, the operation then cannot be called." },
                 "key": { "type": "string", "description": "The verb and the path (POST /refunds)." },
+                "callable": { "type": "boolean", "description": "Whether foundry call takes it: false without an operationId, or when the contract requires a cookie or a header it never sends." },
                 "arguments": {
                   "type": "array",
                   "description": "The arguments of a call: the values of the path in the order they are typed, then the named fields in the order of the contract.",

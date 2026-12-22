@@ -8,6 +8,9 @@ namespace Foundry.Domain.Catalogue;
 /// </summary>
 public sealed record OperationSignature(OperationName Name, CallableFields Fields)
 {
+    /// <summary>Whether a call takes it: it has an <c>operationId</c> to be named by, and requires nothing a call never sends.</summary>
+    public bool IsCallable() => Name.Identifier is not null && Fields.CanBeSent();
+
     /// <summary>The arguments of a call: the parameters of the path, which a person types in order, then the fields they name.</summary>
     public ValueList<OperationArgument> Arguments() => [.. new CallablePath(Name.Key.Value).Arguments(), .. Fields.Arguments()];
 }

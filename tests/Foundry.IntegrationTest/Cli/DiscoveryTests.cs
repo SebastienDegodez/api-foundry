@@ -133,7 +133,7 @@ public sealed class DiscoveryTests
 
         var run = await CliRun.In(Variables(host), "call", "geo-referential");
 
-        Assert.Equal((1, string.Empty, "geo-referential n'a pas de propriétaire : elle n'est pas appelable tant qu'aucune équipe ne la possède\n"), (run.ExitCode, run.Output, run.Errors));
+        Assert.Equal((1, string.Empty, "geo-referential n'a pas de propriétaire connu : elle n'est pas appelable tant qu'aucune équipe ne la possède\n"), (run.ExitCode, run.Output, run.Errors));
     }
 
     private static string Message(string document)

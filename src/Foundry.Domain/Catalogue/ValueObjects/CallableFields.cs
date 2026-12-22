@@ -41,6 +41,9 @@ public sealed class CallableFields
         }
     }
 
+    /// <summary>Whether a call can carry all the contract requires: no request to a mock carries a cookie, nor some headers.</summary>
+    internal bool CanBeSent() => !named.Any(field => field.Spot.IsNeverSent() && field.Rule.Required);
+
     /// <summary>The fields a person may fill, in the order of the contract, each with whether every call gives it.</summary>
     internal ValueList<OperationArgument> Arguments()
     {

@@ -108,7 +108,7 @@ public sealed class CallTests(SharedInfrastructure infrastructure) : IClassFixtu
         var common = await CliRun.In(Variables(host), ["call", "acme-payments", "refunds.create", .. Refund]);
         var absent = await CliRun.In(Variables(host), ["call", "acme-inexistante", "refunds.create", .. Refund]);
 
-        Assert.Equal((1, string.Empty, "acme-payments has no owner: it is not called until a team owns it\n"), (common.ExitCode, common.Output, common.Errors));
+        Assert.Equal((1, string.Empty, "acme-payments has no known owner: it is not called until a team owns it\n"), (common.ExitCode, common.Output, common.Errors));
         Assert.Equal((1, string.Empty, "unknown API: foundry apis lists those you may see\n"), (absent.ExitCode, absent.Output, absent.Errors));
     }
 

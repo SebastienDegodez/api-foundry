@@ -16,7 +16,7 @@ internal sealed class PortalOperationSignatures(FoundryInstance foundry) : IOper
 {
     public async Task<ServedSignatures> ServedAsync(ApiName api, CancellationToken cancellationToken)
     {
-        var page = await foundry.ApiOperationsAsync(api.Value, cancellationToken);
+        var page = PortalPages.ApiPage(await foundry.ApiOperationsAsync(api.Value, cancellationToken));
         return new ServedSignatures(
             new ApiVersion(page.Path("version").AsText()),
             new CataloguedApi(PortalPages.OwnerOf(page), new ApiProtocol(page.Path("protocol").AsText())),

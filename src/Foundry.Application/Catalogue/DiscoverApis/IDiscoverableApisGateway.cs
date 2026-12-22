@@ -6,6 +6,6 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public interface IDiscoverableApisGateway
 {
-    /// <summary>The APIs of this scope, by name, and when the catalogue was last read.</summary>
+    /// <summary>The APIs of this scope, by name, and when the catalogue was last read; <see cref="CatalogueAnswerUnreadableException"/> when the answer is no catalogue.</summary>
     Task<DiscoveredApisViewModel> ServedAsync(CatalogueScopeChoice scope, CancellationToken cancellationToken);
 }

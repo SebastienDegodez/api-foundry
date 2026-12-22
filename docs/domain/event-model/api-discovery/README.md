@@ -55,8 +55,9 @@ Rules:
 
 - **The arguments are those `foundry call` takes**, by the same rule of the domain: the values of the path in order, then each named field; an object member by member, an array of objects whole; never a header the client writes, nor a cookie. One the contract does not require is between brackets. Types and bounds are not listed.
 - **The groups are the first tags of the contract**, in the order of the page of the API. The operations without a tag are together, without a name.
-- **An operation without `operationId` is listed and said not callable**, as no call names it.
-- **What cannot be called is refused as its call is**: an API without owner (`ApiWithoutOwner`), an API that is not REST (`ProtocolNotCallable`).
+- **An operation without `operationId` is listed and said not callable**, as no call names it; so is one that requires a cookie or a header no call sends.
+- **What cannot be called is not listed**: an API without a known owner (`ApiWithoutOwner`, as its call), an API that is not REST (`ProtocolNotCallable`; a call that names one of its operations is refused as an unknown operation).
+- **An answer that is no page of Foundry says nothing of the API** (`CatalogueAnswerUnreadable`): the sign-in page of a proxy is neither an empty list nor an API without owner.
 - **An API out of the person's view is an API that does not exist** (A5.2): « API inconnue », the same words, code and document, with or without an operation. The message names no API.
 - **An older instance is said older** (`OperationFieldsNotServed`): its operations are not listed without their arguments.
 - **The exit codes are those of `foundry call`**: `0` for the list, `1` for an API it does not call, `3` when the instance does not answer or is too old. A field given without an operation (`foundry call acme-payments --amount 5`) is a call whose operation is missing, refused with `1`.
