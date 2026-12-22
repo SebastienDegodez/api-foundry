@@ -9,6 +9,7 @@ using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ClientGeneration;
 using Foundry.Infrastructure.Messages;
 using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.ClientGeneration;
 using Foundry.UnitTest.Catalogue;
 using Reqnroll;
 
@@ -174,7 +175,7 @@ public sealed class PrivateApiSteps : IDisposable
             .HandleAsync(new ReadApiVisibilityQuery(new ApiName(name)), TestContext.Current.CancellationToken);
 
     private Task<IReadOnlyList<SdkRepositoryViewModel>> SdkRepositoriesOf(string name, string team) =>
-        new ReadApiSdkRepositoriesUseCase(SdkRepositoryStore(), new CatalogueSdkApiSightings(new SeenApis(Visible())), SignedInUser.MemberOf(team))
+        new ReadApiSdkRepositoriesUseCase(SdkRepositoryStore(), new CatalogueSdkApiSightings(new SeenApis(Visible())), SignedInUser.MemberOf(team), NeverInitialised.Repositories, NeverInitialised.Repositories)
             .HandleAsync(new ReadApiSdkRepositoriesQuery(new ApiName(name)), TestContext.Current.CancellationToken);
 
     private FileSdkRepositories SdkRepositoryStore() => new(directory);

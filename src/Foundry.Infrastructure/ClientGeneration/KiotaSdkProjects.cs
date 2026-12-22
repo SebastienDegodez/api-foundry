@@ -1,0 +1,51 @@
+using System.Text;
+using Foundry.Application.ClientGeneration;
+using Foundry.Domain.ClientGeneration;
+
+namespace Foundry.Infrastructure.ClientGeneration;
+
+/// <summary>
+/// Adapter of <see cref="ISdkProjectsGateway"/> (EP-007): the code of the SDK written by the Kiota the instance runs, through
+/// <c>KiotaOnPath</c> as for <c>foundry client generate</c>, with the options of the project (<c>-o src/AcmePayments.Client/Generated
+/// -c AcmePaymentsClient -n AcmePayments.Client</c>), in a folder of its own that is removed after. Kiota reads the contract at
+/// its place in the repository (<c>contract/acme-payments.yaml</c>), which its lock <c>kiota-lock.json</c> thus names relative to
+/// the code; every file Kiota wrote is read back as it wrote it, its log <c>.kiota.log</c> left out. The files created once
+/// come from the model of <see cref="DotnetSdkTemplate"/>.
+/// </summary>
+internal sealed class KiotaSdkProjects(Func<ApiClientPlanViewModel, string, CancellationToken, Task> generate, IPinnedClientGenerator pinned) : ISdkProjectsGateway
+{
+    private const string Log = ".kiota.log";
+
+    public async Task<SdkFiles> GeneratedAsync(SdkProject project, SdkContract contract, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        ArgumentNullException.ThrowIfNull(contract);
+        var repository = Directory.CreateTempSubdirectory("foundry-sdk-");
+        try
+        {
+            var plan = new ApiClientPlanViewModel(contract.Api, contract.Content, ClientLanguage.CSharp.Value, project.ClassName, project.Value,
+                project.Generated, pinned.Generator().Version.Value)
+            {
+                ContractFile = project.Contract,
+            };
+            await generate(plan, repository.FullName, cancellationToken).ConfigureAwait(false);
+            var files = new List<SdkFile>();
+            foreach (var file in Directory.EnumerateFiles(Path.Combine(repository.FullName, project.Generated), "*", SearchOption.AllDirectories)
+                .Where(file => Path.GetFileName(file) != Log)
+                .Order(StringComparer.Ordinal))
+            {
+                var path = Path.GetRelativePath(repository.FullName, file).Replace('\\', '/');
+                var text = await File.ReadAllTextAsync(file, Encoding.UTF8, cancellationToken).ConfigureAwait(false);
+                files.Add(new SdkFile(path, text));
+            }
+
+            return new SdkFiles(files);
+        }
+        finally
+        {
+            repository.Delete(recursive: true);
+        }
+    }
+
+    public SdkFiles CreatedOnce(SdkProject project, SdkContract contract) => DotnetSdkTemplate.CreatedOnce(project, contract, pinned);
+}

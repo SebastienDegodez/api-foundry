@@ -13,6 +13,7 @@ const labels = {
   'ui.sdk.language.csharp': '.NET',
   'ui.sdk.state.toInitialize': 'à initialiser',
   'ui.sdk.repository.line': '{0} · {1}',
+  'ui.sdk.state.initializing': 'initialisation en cours',
 };
 
 function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}) {
@@ -119,7 +120,7 @@ describe('useSdkViewModel', () => {
     const given = { api: 'acme-payments', language: 'csharp', forge: 'github', repository: 'payments-team/acme-payments-sdk-dotnet', state: 'toInitialize' };
     const hook = setup({ apiSdkRepositories: async name => ({ repositories: name === 'acme-payments' ? [given] : [] }) });
     await waitFor(() => expect(hook.result.current.repositories).toEqual([
-      { key: 'github payments-team/acme-payments-sdk-dotnet', text: '.NET · à initialiser', repository: 'payments-team/acme-payments-sdk-dotnet' }]));
+      { key: 'github payments-team/acme-payments-sdk-dotnet', text: '.NET · à initialiser', repository: 'payments-team/acme-payments-sdk-dotnet', address: null, pullRequest: null, initialise: null }]));
     hook.rerender({ name: 'acme-orders' });
     await waitFor(() => expect(hook.result.current.lines).not.toBeNull());
     expect(hook.result.current.repositories).toEqual([]);
@@ -137,5 +138,62 @@ describe('useSdkViewModel', () => {
     hook.unmount();
     await act(async () => answer({ repositories: [] }));
     expect(hook.result.current.repositories).toEqual([]);
+  });
+
+  it('initialises the repository of the owner team, then links its pull request (EP-007 AC-01)', async () => {
+    const given = { api: 'acme-payments', language: 'csharp', forge: 'github', repository: 'payments-team/acme-payments-sdk-dotnet', state: 'toInitialize', initializable: true };
+    const hook = setup({ apiSdkRepositories: async () => ({ repositories: [given] }) });
+    await waitFor(() => expect(hook.result.current.repositories[0]?.initialise).toBe('csharp'));
+    const initialise = vi.spyOn(hook.api, 'initialiseSdkRepository');
+
+    act(() => hook.result.current.initialise('csharp'));
+
+    expect(hook.result.current.initialising).toBe(true);
+    await waitFor(() => expect(hook.result.current.initialising).toBe(false));
+    expect(initialise).toHaveBeenCalledWith('acme-payments', 'csharp');
+    expect(hook.result.current.repositories).toEqual([{ key: 'github payments-team/acme-payments-sdk-dotnet', text: '.NET · initialisation en cours',
+      repository: 'payments-team/acme-payments-sdk-dotnet', address: null, pullRequest: 'https://github.com/payments-team/acme-payments-sdk-dotnet/pull/1', initialise: null }]);
+    expect(hook.onRefusal).toHaveBeenCalledWith(null);
+    hook.unmount();
+  });
+
+  it('shows the refusal of an initialisation and keeps the repository to initialise (EP-007 AC-05)', async () => {
+    const given = { api: 'acme-payments', language: 'csharp', forge: 'github', repository: 'payments-team/acme-payments-sdk-dotnet', state: 'toInitialize', initializable: true };
+    const refusal = new FoundryRefusal('reserved', 'SdkInitialisationReservedToOwnerTeam', ['acme-payments']);
+    const hook = setup({ apiSdkRepositories: async () => ({ repositories: [given] }), initialiseSdkRepository: async () => Promise.reject(refusal) });
+    await waitFor(() => expect(hook.result.current.repositories).toHaveLength(1));
+
+    act(() => hook.result.current.initialise('csharp'));
+
+    await waitFor(() => expect(hook.result.current.initialising).toBe(false));
+    expect(hook.onRefusal).toHaveBeenLastCalledWith(expect.objectContaining({ reason: 'SdkInitialisationReservedToOwnerTeam' }));
+    expect(hook.result.current.repositories[0]?.initialise).toBe('csharp');
+    hook.unmount();
+  });
+
+  it('reads the repositories again after a refusal, so that the tab says where they stand now (EP-007 AC-04)', async () => {
+    const given = { api: 'acme-payments', language: 'csharp', forge: 'github', repository: 'payments-team/acme-payments-sdk-dotnet', state: 'toInitialize', initializable: true };
+    const autonomous = { ...given, state: 'autonomous', contract: '2.3.0', initializable: false };
+    let reads = 0;
+    const refusal = new FoundryRefusal('initialised', 'SdkRepositoryAlreadyInitialised', ['payments-team/acme-payments-sdk-dotnet', '2.3.0']);
+    const hook = setup({ apiSdkRepositories: async () => ({ repositories: [reads++ === 0 ? given : autonomous] }), initialiseSdkRepository: async () => Promise.reject(refusal) });
+    await waitFor(() => expect(hook.result.current.repositories[0]?.initialise).toBe('csharp'));
+
+    act(() => hook.result.current.initialise('csharp'));
+
+    await waitFor(() => expect(hook.result.current.repositories[0]?.initialise).toBeNull());
+    expect(hook.onRefusal).toHaveBeenLastCalledWith(expect.objectContaining({ reason: 'SdkRepositoryAlreadyInitialised' }));
+    expect(reads).toBe(2);
+    hook.unmount();
+  });
+
+  it('drops the answer of an initialisation that arrives after the panel was left', async () => {
+    let answer!: (value: { repositories: never[] }) => void;
+    const hook = setup({ initialiseSdkRepository: () => new Promise(resolve => { answer = resolve; }) });
+    await waitFor(() => expect(hook.result.current.lines).not.toBeNull());
+    act(() => hook.result.current.initialise('csharp'));
+    hook.unmount();
+    await act(async () => answer({ repositories: [] }));
+    expect(hook.result.current.initialising).toBe(true);
   });
 });

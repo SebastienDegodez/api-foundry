@@ -97,7 +97,7 @@ public sealed class PartnerIsolationTest : IDisposable
         foreach (var language in new[] { Language.French, Language.English })
         {
             var markdown = new WritePartnerOperationContextUseCase(wording).Handle(new WritePartnerOperationContextQuery(page, language));
-            var index = await new WritePartnerIndexUseCase(store, new ConfiguredPartnerCompanies([Lumen]), lea, wording).HandleAsync(new WritePartnerIndexQuery(language), Token);
+            var index = await new WritePartnerIndexUseCase(store, new PartnersOf(Lumen), lea, wording).HandleAsync(new WritePartnerIndexQuery(language), Token);
             Assert.All(Landmarks, landmark => Assert.DoesNotContain(landmark, markdown + index, StringComparison.Ordinal));
         }
 
@@ -123,7 +123,7 @@ public sealed class PartnerIsolationTest : IDisposable
                 """{"amount":2500,"reason":"motif métier interne"}""")], Token);
         await journal.RecordAsync(new PartnerDecisionId(Guid.NewGuid()), new PartnerDecision(
             new PartnerMove(new PartnerOpening(Payments.Name, Lumen.Id), PartnerDecisionKind.Opening), new PartnerDecisionTrace(new PartnerDecider("Inès"), Pass.AddHours(-1))), Token);
-        await new ProjectPartnerCataloguesUseCase(new VisibleKeptCatalogue(catalogue, new FileVisibilityJournal(folder)), operations, journal, new ConfiguredPartnerCompanies([Lumen]), store)
+        await new ProjectPartnerCataloguesUseCase(new VisibleKeptCatalogue(catalogue, new FileVisibilityJournal(folder)), operations, journal, new PartnersOf(Lumen), store)
             .HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
     }
 

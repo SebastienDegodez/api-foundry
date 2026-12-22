@@ -147,11 +147,42 @@
     list-style: none;
     line-height: 1.5;
   }
+  /* The links of the panel as everywhere else: in the primary colour, the text and its underline alike. */
+  .repositories a {
+    color: var(--primary);
+  }
   .repositories code {
     display: block;
     font-family: var(--mono);
     font-size: 0.85em;
     color: var(--muted);
     overflow-wrap: anywhere;
+  }
+  .repositories .pull-request {
+    display: inline-block;
+    margin-top: 6px;
+  }
+  .repositories .initialise {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .repositories .logo {
+    flex: none;
+  }
+  .repositories .repository {
+    display: block;
+  }
+  .repositories .repository code {
+    color: inherit;
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 }

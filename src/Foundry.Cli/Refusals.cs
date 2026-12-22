@@ -72,6 +72,8 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
         ClientLockNotFromFoundryException foreign => messages.Text("ClientLockNotFromFoundry", foreign.Lock),
         ContractFileTakenException taken => messages.Text("ContractFileTaken", taken.File),
         ContractVersionUnnamableException unnamable => messages.Text("ContractVersionUnnamable", unnamable.Version.Value),
+        ClientWrittenOutsideItsFolderException outside => messages.Text("ClientWrittenOutsideItsFolder", outside.Folder.Value, string.Join(", ", outside.Files.Select(file => file.Value))),
+        ClientFolderLinkedException linked => messages.Text("ClientFolderLinked", linked.Link),
         FoundryRefusedException refused => string.IsNullOrWhiteSpace(refused.Message) ? messages.Text("FoundryRefused", refused.Status) : refused.Message,
         FoundryUnreachableException unreachable => messages.Text("FoundryUnreachable", unreachable.Address),
         MissingMessageException missing => messages.Text("GenerationImpossible", missing.Message),

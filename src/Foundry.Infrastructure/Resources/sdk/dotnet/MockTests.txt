@@ -1,0 +1,52 @@
+using System.Text.Json.Nodes;
+using Microcks.Testcontainers;
+using Microsoft.Kiota.Abstractions.Authentication;
+using Microsoft.Kiota.Abstractions.Serialization;
+using Microsoft.Kiota.Http.HttpClientLibrary;
+using Xunit;
+
+namespace {{Project}}.Tests;
+
+/// <summary>
+/// The client of {{Api|doc}} {{Version|doc}} against its mock: a Microcks started for these tests with the contract of this
+/// repository, never another one. Created once by API Foundry: add your own tests beside it.
+/// </summary>
+public sealed class MockTests : IAsyncLifetime
+{
+    private readonly MicrocksContainer microcks = new MicrocksBuilder("{{MicrocksImage}}").Build();
+
+    public async ValueTask InitializeAsync()
+    {
+        await microcks.StartAsync(TestContext.Current.CancellationToken);
+        microcks.ImportAsMainArtifact(Path.Combine(AppContext.BaseDirectory, "contract", "{{ContractFile}}"));
+    }
+
+    public async ValueTask DisposeAsync() => await microcks.DisposeAsync();
+
+{{Test}}
+    /// <summary>The address of the mock of {{Api|doc}} {{Version|doc}} in the Microcks of these tests.</summary>
+    private string MockEndpoint() => microcks.GetRestMockEndpoint("{{Api|cs}}", "{{Version|cs}}").ToString().TrimEnd('/');
+
+    /// <summary>The request adapter of the client, aimed at the mock, the status of each answer recorded.</summary>
+    private HttpClientRequestAdapter Adapter(StatusRecorder status)
+    {
+        var handlers = KiotaClientFactory.CreateDefaultHandlers();
+        handlers.Add(status);
+        return new HttpClientRequestAdapter(new AnonymousAuthenticationProvider(), httpClient: KiotaClientFactory.Create(handlers))
+        {
+            BaseUrl = MockEndpoint(),
+        };
+    }
+
+    private sealed class StatusRecorder : DelegatingHandler
+    {
+        public int Status { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var response = await base.SendAsync(request, cancellationToken);
+            Status = (int)response.StatusCode;
+            return response;
+        }
+    }
+}

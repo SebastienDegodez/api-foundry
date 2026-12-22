@@ -85,6 +85,23 @@ describe('startCookieSession', () => {
     submit.mockRestore();
   });
 
+  // FR-603: a person of a partner company signs in at their own provider, from the address of their portal.
+  it('sends no one to the sign-in of the company from the address of a partner\'s portal, until they leave it', async () => {
+    page();
+    const redirect = vi.fn();
+    const location = { pathname: '/', search: '', hash: '#portal/lumen-bank' };
+
+    await startCookieSession({ fetch: answering(401, ''), redirect, location, document, show: vi.fn() });
+    location.hash = '#portal/norda-bank';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect(redirect).not.toHaveBeenCalled();
+
+    location.hash = '#catalogue';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect(redirect.mock.calls).toEqual([[`/bff/login?returnUrl=${encodeURIComponent('/#catalogue')}`]]);
+  });
+
   it('leaves the page as it is when no one is signed in', async () => {
     const button = page();
     const show = vi.fn();

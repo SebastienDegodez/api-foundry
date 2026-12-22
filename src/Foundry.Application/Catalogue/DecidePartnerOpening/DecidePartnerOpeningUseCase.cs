@@ -12,7 +12,7 @@ namespace Foundry.Application.Catalogue;
 /// clock. The view of the company changes at the next pass of the projection of the partner views, within five minutes (Q4).
 /// </summary>
 public sealed class DecidePartnerOpeningUseCase(
-    IKeptCatalogueGateway catalogue, IPartnerCompanySettings companies, IPartnerDecisionJournalGateway journal, TimeProvider clock, IUserAuthorization authorization)
+    IKeptCatalogueGateway catalogue, IPartnerCompaniesGateway companies, IPartnerDecisionJournalGateway journal, TimeProvider clock, IUserAuthorization authorization)
 {
     public async Task HandleAsync(DecidePartnerOpeningCommand command, CancellationToken cancellationToken)
     {
@@ -20,7 +20,7 @@ public sealed class DecidePartnerOpeningUseCase(
         var api = move.Opening.Api;
         var kept = await catalogue.ReadAsync(cancellationToken);
         _ = kept?.OwnerTeamOf(api, authorization.TeamSpaces()) ?? throw new PartnerOpeningReservedToOwnerTeamException(api);
-        if (companies.Companies().All(company => company.Id != move.Opening.Company))
+        if ((await companies.ReadAsync(cancellationToken)).Find(move.Opening.Company) is null)
         {
             throw new PartnerCompanyUnknownException(move.Opening.Company.Value);
         }

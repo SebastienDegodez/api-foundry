@@ -36,6 +36,20 @@ paths:
                       "ui.admin.calls.when": "When",
                       "ui.admin.crumbs": "Administration / Foundry",
                       "ui.admin.intro": "Configured by the instance administrator only, in the settings of Foundry. Spaces choose among the providers enabled for them, or none.",
+                      "ui.admin.partners.administrator": "Administrator",
+                      "ui.admin.partners.company": "Company",
+                      "ui.admin.partners.declaration": "Declaration",
+                      "ui.admin.partners.declare": "Declare the company",
+                      "ui.admin.partners.declared": "declared by {0} on {1}",
+                      "ui.admin.partners.field.administrator": "E-mail of the administrator",
+                      "ui.admin.partners.field.issuer": "Address of the issuer",
+                      "ui.admin.partners.field.name": "Name of the company",
+                      "ui.admin.partners.intro": "Declare a partner company by its identity issuer: its people enter their portal with the account of their company, Foundry keeps none for them.",
+                      "ui.admin.partners.issuer": "Identity issuer",
+                      "ui.admin.partners.none": "No partner company declared yet",
+                      "ui.admin.partners.portal": "Portal address",
+                      "ui.admin.partners.seeded": "seeded by the settings of the platform",
+                      "ui.admin.partners.title": "Partner companies",
                       "ui.admin.providers": "Providers",
                       "ui.admin.providers.allSpaces": "All spaces",
                       "ui.admin.providers.connection": "Connection",
@@ -1332,6 +1346,10 @@ paths:
                       "ui.partnerPortal.notFound": "Page not found",
                       "ui.partnerPortal.operations": "Operations",
                       "ui.partnerPortal.operations.none": "No operation open for this version.",
+                      "ui.partnerPortal.role.administrator": "role: administrator",
+                      "ui.partnerPortal.signIn": "Sign in with {0}",
+                      "ui.partnerPortal.signIn.intro": "Identify yourself at {0}: Foundry asks you for no account and no password.",
+                      "ui.partnerPortal.signIn.refused": "The sign-in with {0} did not complete. Try again.",
                       "ui.partnerPortal.technique.arazzo": "Arazzo workflow",
                       "ui.partnerPortal.technique.boundary-values": "boundary values",
                       "ui.partnerPortal.technique.constraint-negative": "constraint negative",
@@ -1429,6 +1447,9 @@ paths:
                       "ui.proposedContract.version": "Version",
                       "ui.public.version": "version {0}",
                       "ui.refusal.ApiNotInCatalogue": "No API of this name in the catalogue",
+                      "ui.refusal.ClientFolderLinked": "{0} is a link: Kiota would write the client where it leads; nothing was written",
+                      "ui.refusal.ClientGenerationFailed": "Kiota stopped with the exit code {0}: nothing was written",
+                      "ui.refusal.ClientGeneratorMissing": "Kiota {0} is not installed beside Foundry: nothing was written",
                       "ui.refusal.ExampleNotTryable": "The operation {1} of {0} offers no trial of the example {2}",
                       "ui.refusal.MigrationGuideAlreadyReviewed": "The migration guide {1} of {0} was already reviewed",
                       "ui.refusal.MigrationGuideNotFound": "No migration guide {1} to review for {0}",
@@ -1438,18 +1459,32 @@ paths:
                       "ui.refusal.NotAPartner": "Reserved to the people of a partner company",
                       "ui.refusal.OperationNotFound": "Operation not found in the version in force",
                       "ui.refusal.PageNotFound": "Page not found",
+                      "ui.refusal.PartnerAdministratorUnreadable": "The administrator is named by their e-mail address",
+                      "ui.refusal.PartnerCompaniesUnavailable": "The partner companies cannot be read for now: try again in a moment",
+                      "ui.refusal.PartnerCompanyAlreadyDeclared": "{0} is already a partner company",
+                      "ui.refusal.PartnerCompanyNameUnreadable": "The name of the company holds at least one letter or digit",
                       "ui.refusal.PartnerCompanyUnknown": "No partner company {0} is declared",
+                      "ui.refusal.PartnerIssuerReserved": "This issuer is reserved for internal use",
+                      "ui.refusal.PartnerIssuerTaken": "This issuer is already the one of {0}",
+                      "ui.refusal.PartnerIssuerUnreadable": "The issuer is an https address, without credentials, parameters or fragment",
                       "ui.refusal.PartnerOpeningReservedToOwnerTeam": "Reserved to the owner team: only a member of the team that owns {0} opens it to a partner company or closes it",
                       "ui.refusal.RepositoryOwnedByAnotherTeam": "The repository {0} belongs to the team {1}: only its team proposes examples of its contracts and opens pull requests onto it",
+                      "ui.refusal.SdkContractNotInForce": "{0} has no contract in force to initialise its SDK from: its contract is only proposed",
+                      "ui.refusal.SdkContractUnreadable": "The contract in force of {0} cannot be read in Microcks now: nothing was written; try again later",
+                      "ui.refusal.SdkInitialisationReservedToOwnerTeam": "Reserved to the owner team: only a member of the team that owns {0} initialises its SDK repository",
                       "ui.refusal.SdkRepositoryAlreadyGiven": "The repository {0} is already the {2} SDK repository of {1}: a repository serves one API in one language",
+                      "ui.refusal.SdkRepositoryAlreadyInitialised": "The repository {0} is already initialised on the contract {1}: it is the team's",
                       "ui.refusal.SdkRepositoryForgeNotServed": "Foundry does not read SDK repositories on {0}",
                       "ui.refusal.SdkRepositoryForgeUnavailable": "{0} unavailable: the SDK repository could not be checked",
+                      "ui.refusal.SdkRepositoryNotGiven": "{0} has no {1} SDK repository: an administrator gives it to Foundry first",
                       "ui.refusal.SdkRepositoryNotReachable": "The Foundry application is not installed on {0}, or this repository does not exist: create it, then install the application on it",
+                      "ui.refusal.SdkRepositoryStateUnknown": "{0} does not answer for the repository: Foundry does not know whether its initialisation is open, and opens none; try again later",
                       "ui.refusal.SdkTargetAlreadyServed": "{0} already has a {1} SDK repository: {2}",
                       "ui.refusal.ServiceEndInThePast": "The end of service {0} is passed: choose {1} or a later day",
                       "ui.refusal.ServiceEndPassed": "v{0} is no longer served since {1}: its end of service is not moved any more",
                       "ui.refusal.ServiceEndReservedToOwnerTeam": "Reserved to the owner team: only the team that owns {0} fixes the date until which its old version is served",
                       "ui.refusal.ServiceEndVersionUnknown": "{0} has no version {1} that a proposed version replaces: no end of service to announce for it",
+                      "ui.refusal.TooManyRequests": "Too many requests: try again in a moment",
                       "ui.refusal.VisibilityReservedToOwnerTeam": "Reserved to the owner team: only the team that owns {0} chooses who may read it",
                       "ui.reject": "Reject",
                       "ui.reject.confirm": "Reject with this reason",
@@ -1558,12 +1593,18 @@ paths:
                       "ui.sdk.origin.versionValue": "follows the contract's",
                       "ui.sdk.packages": "Kiota packages to add to the .NET project",
                       "ui.sdk.ready": "ready",
+                      "ui.sdk.repository.initialise": "Initialise the repository",
                       "ui.sdk.repository.line": "{0} · {1}",
+                      "ui.sdk.repository.newWindow": "(new window)",
+                      "ui.sdk.repository.pullRequest": "See the pull request",
                       "ui.sdk.repository.title": "SDK repository",
                       "ui.sdk.snippet.generated": "Generated by Kiota in {0}/ · lock kiota-lock.json",
                       "ui.sdk.snippet.mock": "Aims at the mock of the API by default: {0}",
                       "ui.sdk.snippet.title": "Call {0} in C#",
+                      "ui.sdk.state.autonomous": "autonomous · contract {0}",
+                      "ui.sdk.state.initializing": "initialising",
                       "ui.sdk.state.toInitialize": "to initialise",
+                      "ui.sdk.state.unknown": "state unknown: the forge does not answer",
                       "ui.sdk.title": "SDK",
                       "ui.sdk.unverified": "not verified",
                       "ui.sdk.verified.many": "{0} verified examples replayed against the mock",
@@ -5527,6 +5568,73 @@ paths:
                       "unreadable": ["legacy-space"],
                       "listed": true
                     }
+  /api/admin/partner-companies:
+    get:
+      operationId: partnerCompanies
+      summary: 'The partner companies of the platform (FR-603, administrators only). One example: Norda Bank, seeded by the settings.'
+      responses:
+        '200':
+          description: The partner companies
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [companies]
+                properties:
+                  companies:
+                    type: array
+                    items:
+                      type: object
+                      required: [company, name, issuer, administrator, declaredBy, declaredAt]
+                      properties:
+                        company: {type: string}
+                        name: {type: string}
+                        issuer: {type: string}
+                        administrator: {type: string, nullable: true}
+                        declaredBy: {type: string, nullable: true}
+                        declaredAt: {type: string, nullable: true}
+              examples:
+                seeded:
+                  value: {"companies": [{"company": "norda-bank", "name": "Norda Bank", "issuer": "https://id.nordabank.example", "administrator": null, "declaredBy": null, "declaredAt": null}]}
+    post:
+      operationId: declarePartnerCompany
+      summary: 'Declares a partner company by its identity issuer and its administrator (FR-603), answering every partner company. One example: Lumen Bank, declared by Nadia on 2027-01-06.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: {type: string}
+                issuer: {type: string}
+                administrator: {type: string}
+            examples:
+              declared:
+                value: {"name": "Lumen Bank", "issuer": "https://login.lumenbank.example", "administrator": "marc.roy@lumenbank.example"}
+      responses:
+        '200':
+          description: The partner companies
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [companies]
+                properties:
+                  companies:
+                    type: array
+                    items:
+                      type: object
+                      required: [company, name, issuer, administrator, declaredBy, declaredAt]
+                      properties:
+                        company: {type: string}
+                        name: {type: string}
+                        issuer: {type: string}
+                        administrator: {type: string, nullable: true}
+                        declaredBy: {type: string, nullable: true}
+                        declaredAt: {type: string, nullable: true}
+              examples:
+                declared:
+                  value: {"companies": [{"company": "lumen-bank", "name": "Lumen Bank", "issuer": "https://login.lumenbank.example", "administrator": "marc.roy@lumenbank.example", "declaredBy": "Nadia", "declaredAt": "2027-01-06T10:00:00Z"}, {"company": "norda-bank", "name": "Norda Bank", "issuer": "https://id.nordabank.example", "administrator": null, "declaredBy": null, "declaredAt": null}]}
   /api/admin/sdk-repositories:
     get:
       operationId: sdkRepositories
@@ -6845,7 +6953,7 @@ paths:
   /api/portal/apis/{name}/sdk-repositories:
     get:
       operationId: apiSdkRepositories
-      summary: 'The SDK repositories of an API for its « SDK » tab (EP-007). One example: acme-payments, its .NET repository to initialise.'
+      summary: 'The SDK repositories of an API for its « SDK » tab (EP-007). One example: acme-payments, its .NET repository to initialise, offered to the caller of its owner team.'
       parameters:
         - name: name
           in: path
@@ -6875,7 +6983,37 @@ paths:
                         state: {type: string}
               examples:
                 payments:
-                  value: {"repositories": [{"api": "acme-payments", "language": "csharp", "forge": "github", "repository": "payments-team/acme-payments-sdk-dotnet", "state": "toInitialize"}]}
+                  value: {"repositories": [{"api": "acme-payments", "language": "csharp", "forge": "github", "repository": "payments-team/acme-payments-sdk-dotnet", "state": "toInitialize", "address": "https://github.com/payments-team/acme-payments-sdk-dotnet", "pullRequest": null, "contract": null, "initializable": true}]}
+  /api/portal/apis/{name}/sdk-repositories/{language}/initialisation:
+    post:
+      operationId: initialiseSdkRepository
+      summary: 'The initialisation of the SDK repository of an API in a language by its owner team (EP-007): one pull request of the first code, answered with the repositories of the API. One example: acme-payments in .NET, its pull request #1 open.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            payments: {value: acme-payments}
+        - name: language
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            payments: {value: csharp}
+      responses:
+        '200':
+          description: The repositories, the pull request of the initialisation open
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [repositories]
+                properties:
+                  repositories: {type: array}
+              examples:
+                payments:
+                  value: {"repositories": [{"api": "acme-payments", "language": "csharp", "forge": "github", "repository": "payments-team/acme-payments-sdk-dotnet", "state": "initializing", "address": "https://github.com/payments-team/acme-payments-sdk-dotnet", "pullRequest": "https://github.com/payments-team/acme-payments-sdk-dotnet/pull/1", "contract": null, "initializable": false}]}
   /api/portal/client-generator:
     get:
       operationId: clientGenerator

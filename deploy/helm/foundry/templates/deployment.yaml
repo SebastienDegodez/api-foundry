@@ -78,6 +78,11 @@ spec:
             - name: Kestrel__Certificates__Default__KeyPath
               value: {{ printf "%s/tls.key" (include "foundry.tlsDir" .) | quote }}
             {{- end }}
+            {{- if .Values.ingress.trustForwardedHeaders }}
+            # The client is the one the ingress names, the last address of X-Forwarded-For: only the ingress may reach the pod.
+            - name: ASPNETCORE_FORWARDEDHEADERS_ENABLED
+              value: "true"
+            {{- end }}
             # Stand-alone authentication (PRD H12): Foundry is a client of this OIDC provider.
             - name: FOUNDRY_OIDC_AUTH_SERVER_URL
               value: {{ required "oidc.authServerUrl: Foundry needs the issuer URL of its OIDC provider" .Values.oidc.authServerUrl | quote }}

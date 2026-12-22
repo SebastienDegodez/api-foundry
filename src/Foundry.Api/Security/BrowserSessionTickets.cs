@@ -33,8 +33,9 @@ internal sealed class BrowserSessionTickets(
         ArgumentNullException.ThrowIfNull(ticket);
         var until = new DistributedCacheEntryOptions { AbsoluteExpiration = ticket.Properties.ExpiresUtc ?? clock.GetUtcNow() + BrowserSession.IdleSession };
         await sessions.SetAsync(key, protector.Protect(TicketSerializer.Default.Serialize(ticket)), until);
-        // The provider names the session it ended by its own sid (back-channel logout): kept beside it, until the same end.
-        if (ticket.Principal.FindFirst(ProviderSessionClaim)?.Value is { Length: > 0 } providerSession)
+        // The provider names the session it ended by its own sid (back-channel logout): kept beside it, until the same end. Only
+        // the provider of the instance is heard there: a sid of a partner's is never kept, it could be one of the instance's.
+        if (PartnerSession.CompanyOf(ticket.Properties) is null && ticket.Principal.FindFirst(ProviderSessionClaim)?.Value is { Length: > 0 } providerSession)
         {
             await sessions.SetAsync(ProviderSessionKey(providerSession), Encoding.UTF8.GetBytes(key), until);
         }

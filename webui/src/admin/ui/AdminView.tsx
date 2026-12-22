@@ -1,7 +1,8 @@
 // The Administration screen of the AI providers (PRD §19, Administration : fournisseurs IA; E4.5, §11 Audit): its header
 // (zone 1), the providers the instance enables (zone 2), the data rules (zone 3), the calls of the last thirty days
 // (zone 4) and the latest calls; then the SDK repositories given to Foundry and the setting « Dépôt SDK .NET » of an API
-// (EP-007), offered to an administrator only. Every expression is a row of the ViewModel.
+// (EP-007), offered to an administrator only, and the zones that have a ViewModel of their own (the partner companies, FR-603). Every expression is a row of the ViewModel.
+import type { ReactNode } from 'react';
 import { AiCalls } from './AiCalls/AiCalls';
 import { AiUsage } from './AiUsage/AiUsage';
 import { Crumbs } from './Crumbs/Crumbs';
@@ -10,9 +11,9 @@ import { ProvidersTable } from './ProvidersTable/ProvidersTable';
 import { SdkRepositories } from './SdkRepositories/SdkRepositories';
 import type { AdminViewModel } from './useAdminViewModel';
 
-export type AdminViewProps = { viewModel: AdminViewModel };
+export type AdminViewProps = { viewModel: AdminViewModel; children?: ReactNode };
 
-export const AdminView = ({ viewModel: vm }: AdminViewProps) => {
+export const AdminView = ({ viewModel: vm, children }: AdminViewProps) => {
   const { label } = vm;
   return (
     <section id="administration" className="administration">
@@ -28,6 +29,7 @@ export const AdminView = ({ viewModel: vm }: AdminViewProps) => {
       </div>
       {vm.calls ? <AiCalls label={label} calls={vm.calls} /> : null}
       {vm.sdk ? <SdkRepositories label={label} sdk={vm.sdk} /> : null}
+      {children}
     </section>
   );
 };

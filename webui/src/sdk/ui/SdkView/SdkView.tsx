@@ -5,13 +5,25 @@
 // by what it is, the hint describing the second; the packages of Kiota to add, then a call of the generated client aimed at
 // the mock. On the right,
 // « D'où vient ce client » (the contract, its dated audit and divergences, Kiota and its last proof) and « Vérifié avant
-// publication » (how many verified examples were replayed against the mock, « non vérifié » when none). Read only; every
-// expression is a row of the ViewModel.
+// publication » (how many verified examples were replayed against the mock, « non vérifié » when none). Above them, the SDK
+// repositories of the API (EP-007): to its owner team, « Initialiser le dépôt » with the logo of .NET; while the pull request
+// of the initialisation is open, its link. The repository links its page on its forge, whatever its state; both links open
+// a new window, which their name says (RGAA 13.2). Every expression is a row of the ViewModel.
 import type { SdkViewModel } from '../useSdkViewModel/useSdkViewModel';
 import './SdkView.css';
 
+// The logo of .NET on the button that initialises its repository: decorative, the button says what it does.
+const dotnetLogo = (
+  <svg className="logo" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+    <rect width="24" height="24" rx="4" fill="#512BD4" />
+    <text x="12" y="15.5" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#FFFFFF" fontFamily="system-ui, sans-serif">.NET</text>
+  </svg>
+);
+
 export const SdkView = ({ viewModel: vm }: { viewModel: SdkViewModel }) => {
   const { label, lines } = vm;
+  // A link that opens a new window says so in its name (RGAA 13.2), out of sight.
+  const newWindow = <span className="visually-hidden"> {label('ui.sdk.repository.newWindow')}</span>;
   return (
     <section id="sdk" aria-labelledby="sdk-title">
       <h3 id="sdk-title">{label('ui.sdk.title')}</h3>
@@ -61,7 +73,21 @@ export const SdkView = ({ viewModel: vm }: { viewModel: SdkViewModel }) => {
               <ul>
                 {vm.repositories.map(line => (
                   <li key={line.key}>
-                    <strong>{line.text}</strong> <code>{line.repository}</code>
+                    <strong>{line.text}</strong>{' '}
+                    {line.address ? (
+                      <a className="repository" href={line.address} target="_blank" rel="noreferrer">
+                        <code>{line.repository}</code>{newWindow}
+                      </a>
+                    ) : <code>{line.repository}</code>}
+                    {line.pullRequest ? (
+                      <a className="pull-request" href={line.pullRequest} target="_blank" rel="noreferrer">{label('ui.sdk.repository.pullRequest')}{newWindow}</a>
+                    ) : null}
+                    {line.initialise ? (
+                      <button type="button" className="primary small initialise" disabled={vm.initialising}
+                        onClick={() => vm.initialise(line.initialise!)}>
+                        {dotnetLogo}{label('ui.sdk.repository.initialise')}
+                      </button>
+                    ) : null}
                   </li>
                 ))}
               </ul>

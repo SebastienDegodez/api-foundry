@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Foundry.Application.Shared;
+using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Infrastructure.Security;
@@ -9,12 +10,16 @@ namespace Foundry.Infrastructure.Security;
 /// names a team space is one of theirs, except the instance's administrators' group, which is never a team space. The one
 /// place that reads the claims, whatever brought the identity (a bearer token of the CLI, of Microcks or of an agent, the
 /// session of the web page). An identity whose issuer (<c>iss</c>) is the federated issuer of a partner company
-/// (<paramref name="partnerIssuers"/>, FR-603) is a partner's: none of its groups is ever read as a team space nor as the
+/// (<paramref name="partners"/>, FR-603) is a partner's: none of its groups is ever read as a team space nor as the
 /// administrators' group, whatever its name (« payments-team »); it belongs to that company when its groups name it
-/// (<c>partner:&lt;company&gt;</c>), to none otherwise.
+/// (<c>partner:&lt;company&gt;</c>) or when it is that of the administrator declared for it, to none otherwise. The
+/// administrator is told by their e-mail address (<c>email</c>, Q3), whatever its case, unless the issuer says that it did
+/// not verify it (<c>email_verified</c>). An identity Foundry marked a partner's when it validated it
+/// (<see cref="PartnerClaim"/>) stays one whatever the companies known are: once its company is known no more, it belongs to
+/// none and has no right, it never becomes an internal one.
 /// </summary>
 internal sealed class ClaimsUserAuthorization(
-    Func<ClaimsPrincipal> currentUser, string administratorsGroup, IReadOnlyDictionary<string, PartnerCompanyId> partnerIssuers) : IUserAuthorization
+    Func<ClaimsPrincipal> currentUser, string administratorsGroup, Func<PartnerCompanies> partners) : IUserAuthorization
 {
     /// <summary>The claim of the user's groups: their team spaces, and the administrators' group.</summary>
     public const string GroupsClaim = "groups";
@@ -25,13 +30,22 @@ internal sealed class ClaimsUserAuthorization(
     /// <summary>The claim of the issuer of the identity's token.</summary>
     public const string IssuerClaim = "iss";
 
+    /// <summary>The claim of the e-mail address, which names the administrator of a partner company.</summary>
+    public const string EmailClaim = "email";
+
+    /// <summary>The claim by which an issuer says whether it verified the e-mail address.</summary>
+    public const string EmailVerifiedClaim = "email_verified";
+
+    /// <summary>The claim by which Foundry itself marks an identity of a partner (<see cref="UserAuthorizationModule.MarkPartner"/>), never a token.</summary>
+    public const string PartnerClaim = "foundry_partner";
+
     public IReadOnlyList<TeamSpaceId> TeamSpaces() =>
-        IssuingPartner() is not null ? [] :
+        IsAPartner() ? [] :
         [.. Groups().Where(TeamSpaceId.IsTeamSpace).Where(group => group != administratorsGroup).Distinct(StringComparer.Ordinal)
             .Select(group => new TeamSpaceId(group))];
 
     public TeamSpaceId? ConsentedTeamSpace() =>
-        IssuingPartner() is null && currentUser().FindFirst(ConsentClaim)?.Value is { } space && TeamSpaceId.IsTeamSpace(space) ? new TeamSpaceId(space) : null;
+        !IsAPartner() && currentUser().FindFirst(ConsentClaim)?.Value is { } space && TeamSpaceId.IsTeamSpace(space) ? new TeamSpaceId(space) : null;
 
     public void RequireTeamMember(TeamSpaceId teamSpaceId)
     {
@@ -43,26 +57,45 @@ internal sealed class ClaimsUserAuthorization(
 
     public void RequireAdministrator()
     {
-        if (IssuingPartner() is not null || !Groups().Contains(administratorsGroup, StringComparer.Ordinal))
+        if (IsAPartner() || !Groups().Contains(administratorsGroup, StringComparer.Ordinal))
         {
             throw new NotAnAdministratorException();
         }
     }
 
     public PartnerCompanyId? PartnerCompany() =>
-        IssuingPartner() is { } company && Groups().Contains(company.Group, StringComparer.Ordinal) ? company : null;
+        IssuingPartner() is { } company && (Groups().Contains(company.Id.Group, StringComparer.Ordinal) || IsAdministeredByTheUser(company)) ? company.Id : null;
+
+    public bool AdministersPartnerCompany() => IssuingPartner() is { } company && IsAdministeredByTheUser(company);
 
     public void RequireInternalUser()
     {
-        if (IssuingPartner() is not null)
+        if (IsAPartner())
         {
             throw new NotAnInternalUserException();
         }
     }
 
-    /// <summary>The company whose federated issuer issued the identity; none for an internal identity.</summary>
-    private PartnerCompanyId? IssuingPartner() =>
-        currentUser().FindFirst(IssuerClaim)?.Value is { Length: > 0 } issuer && partnerIssuers.TryGetValue(issuer.TrimEnd('/'), out var company) ? company : null;
+    /// <summary>Whether this claim is the mark of a partner, whatever the case of its name.</summary>
+    internal static bool IsPartnerMark(Claim claim) => claim.Type.Equals(PartnerClaim, StringComparison.OrdinalIgnoreCase);
+
+    internal static PartnerCompanyId? MarkedPartner(ClaimsPrincipal? user) =>
+        user?.Claims.FirstOrDefault(IsPartnerMark)?.Value is { } group ? new PartnerCompanyId(group[PartnerCompanyId.GroupPrefix.Length..]) : null;
+
+    /// <summary>Whether the identity is a partner's, by its mark or by its issuer: never an internal one, whatever is known of its company.</summary>
+    private bool IsAPartner() => MarkedPartner(currentUser()) is not null || FederatedByIssuer() is not null;
+
+    /// <summary>The company of the identity: the one whose federated issuer issued it, unless Foundry marked it another one's; none for an internal identity.</summary>
+    private FederatedCompany? IssuingPartner() =>
+        FederatedByIssuer() is { } company && (MarkedPartner(currentUser()) ?? company.Id) == company.Id ? company : null;
+
+    private FederatedCompany? FederatedByIssuer() =>
+        PartnerIssuer.Read(currentUser().FindFirst(IssuerClaim)?.Value) is { } issuer ? partners().FederatedBy(issuer)?.Declared : null;
+
+    private bool IsAdministeredByTheUser(FederatedCompany company) =>
+        company.IsAdministeredBy(currentUser().FindFirst(EmailClaim)?.Value) && IsVerifiedOrUnsaid(currentUser().FindFirst(EmailVerifiedClaim)?.Value);
+
+    private static bool IsVerifiedOrUnsaid(string? verified) => verified is null || (bool.TryParse(verified, out var yes) && yes);
 
     private IEnumerable<string> Groups() => currentUser().FindAll(GroupsClaim).Select(claim => claim.Value);
 }

@@ -9,16 +9,20 @@ public sealed record ClientLanguage
 {
     private const string Delivered = "csharp";
 
-    private ClientLanguage(string value)
+    private ClientLanguage(string value, string stack)
     {
         Value = value;
+        Stack = stack;
     }
 
     /// <summary>The language as Kiota names it.</summary>
     public string Value { get; }
 
+    /// <summary>The stack of the SDK of that language, as its branch and its button name it: <c>dotnet</c> (EP-007).</summary>
+    public string Stack { get; }
+
     /// <summary>.NET, the one language delivered.</summary>
-    public static ClientLanguage CSharp { get; } = new(Delivered);
+    public static ClientLanguage CSharp { get; } = new(Delivered, "dotnet");
 
     /// <summary>The language this text names; refused when it is not one delivered.</summary>
     public static ClientLanguage Of(string text)

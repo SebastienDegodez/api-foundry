@@ -41,6 +41,9 @@ internal sealed class SignedInUser(IReadOnlyList<TeamSpaceId> teamSpaces, bool a
     /// <summary>An internal person belongs to no partner company.</summary>
     public PartnerCompanyId? PartnerCompany() => null;
 
+    /// <summary>An internal person administers no partner company.</summary>
+    public bool AdministersPartnerCompany() => false;
+
     /// <summary>An internal person is never refused as a partner.</summary>
     public void RequireInternalUser()
     {

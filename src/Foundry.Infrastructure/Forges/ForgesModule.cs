@@ -41,6 +41,10 @@ public static class ForgesModule
         return services;
     }
 
+    /// <summary>The forges an SDK repository is initialised on (EP-007): GitHub, when a GitHub App is configured.</summary>
+    internal static IReadOnlyDictionary<Forge, ISdkRepositoryForge> SdkForgesOf(GitHubAccess gitHub) =>
+        gitHub.SdkInitialisations is { } forge ? new Dictionary<Forge, ISdkRepositoryForge> { [Forge.GitHub] = forge } : [];
+
     private static SdkRepositoryForgeRoutes SdkRepositoriesOf(GitHubAccess gitHub) =>
         new(gitHub.SdkRepositories is { } reader ? new Dictionary<Forge, ISdkRepositoryForgesGateway> { [Forge.GitHub] = reader } : []);
 

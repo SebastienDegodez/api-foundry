@@ -15,6 +15,7 @@ using Foundry.Application.ContractAudits;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Traffic;
+using Foundry.Domain.Catalogue;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
@@ -81,6 +82,16 @@ internal static class Refusals
             return Answer(StatusCodes.Status429TooManyRequests, HarImportsBusyException.Reason, [], language) with { RetryAfterSeconds = 1 };
         }
 
+        if (exception is TooManyRequestsException tooMany)
+        {
+            return Answer(StatusCodes.Status429TooManyRequests, TooManyRequestsException.Reason, [], language) with { RetryAfterSeconds = tooMany.RetryAfterSeconds };
+        }
+
+        if (exception is PartnerCompaniesUnavailableException)
+        {
+            return Answer(StatusCodes.Status503ServiceUnavailable, PartnerCompaniesUnavailableException.Reason, [], language) with { RetryAfterSeconds = 1 };
+        }
+
         if (exception is SdkRepositoryRightMissingException rights)
         {
             return Listing(StatusCodes.Status422UnprocessableEntity, SdkRepositoryRightMissingException.Reason, [], rights.Missing, Listed, language);
@@ -89,6 +100,12 @@ internal static class Refusals
         if (exception is SdkRepositoryNotEmptyException filled)
         {
             return Listing(StatusCodes.Status422UnprocessableEntity, SdkRepositoryNotEmptyException.Reason, [], filled.Extra, Listed, language);
+        }
+
+        if (exception is ClientWrittenOutsideItsFolderException outside)
+        {
+            return Listing(StatusCodes.Status422UnprocessableEntity, ClientWrittenOutsideItsFolderException.Reason, [outside.Folder.Value],
+                [.. outside.Files.Select(file => file.Value)], Listed, language);
         }
 
         if (exception is ContractSourcesUnreachableException unreachable)
@@ -183,11 +200,28 @@ internal static class Refusals
         SdkRepositoryNotReachableException refusal => (422, SdkRepositoryNotReachableException.Reason, [refusal.Repository.Value]),
         SdkRepositoryForgeNotServedException refusal => (422, SdkRepositoryForgeNotServedException.Reason, [refusal.Forge.DisplayName]),
         SdkRepositoryForgeUnavailableException refusal => (503, SdkRepositoryForgeUnavailableException.Reason, [refusal.Forge.DisplayName]),
+        SdkInitialisationReservedToOwnerTeamException refusal => (403, SdkInitialisationReservedToOwnerTeamException.Reason, [refusal.Api.Value]),
+        SdkRepositoryNotGivenException refusal => (404, SdkRepositoryNotGivenException.Reason,
+            [refusal.Target.Api.Value, LanguageName(refusal.Target.Language)]),
+        SdkRepositoryAlreadyInitialisedException refusal => (409, SdkRepositoryAlreadyInitialisedException.Reason,
+            [refusal.Repository.Value, refusal.Contract.Value]),
+        ClientGeneratorMissingException refusal => (503, ClientGeneratorMissingException.Reason, [refusal.Expected.Value]),
+        ClientGenerationFailedException refusal => (422, ClientGenerationFailedException.Reason, [refusal.ExitCode]),
+        ClientFolderLinkedException refusal => (422, ClientFolderLinkedException.Reason, [refusal.Link]),
+        SdkRepositoryStateUnknownException refusal => (503, SdkRepositoryStateUnknownException.Reason, [refusal.Repository.Forge.DisplayName]),
+        SdkContractNotInForceException refusal => (409, SdkContractNotInForceException.Reason, [refusal.Api.Value]),
+        SdkContractUnreadableException refusal => (503, SdkContractUnreadableException.Reason, [refusal.Api.Value]),
 
         // The openings to partner companies (FR-601) and the « Portail partenaires »: an API not open answers as one that
         // exists nowhere, with nothing of the address asked (NFR-07, Q5).
         PartnerOpeningReservedToOwnerTeamException refusal => (403, PartnerOpeningReservedToOwnerTeamException.Reason, [refusal.Api.Value]),
         PartnerCompanyUnknownException refusal => (404, PartnerCompanyUnknownException.Reason, [refusal.Company]),
+        PartnerIssuerReservedException => (422, PartnerIssuerReservedException.Reason, []),
+        PartnerIssuerUnreadableException => (422, PartnerIssuerUnreadableException.Reason, []),
+        PartnerAdministratorUnreadableException => (422, PartnerAdministratorUnreadableException.Reason, []),
+        PartnerCompanyNameUnreadableException => (422, PartnerCompanyNameUnreadableException.Reason, []),
+        PartnerIssuerTakenException refusal => (409, PartnerIssuerTakenException.Reason, [refusal.Company]),
+        PartnerCompanyAlreadyDeclaredException refusal => (409, PartnerCompanyAlreadyDeclaredException.Reason, [refusal.Company]),
         PartnerPageNotFoundException => (404, PartnerPageNotFoundException.Reason, []),
 
         // Contracts.

@@ -25,8 +25,11 @@ operations:
       const onPaymentsContracts = repositories.length === 1 && repositories[0] === "payments-contracts";
       const reads = Object.keys(permissions).every((permission) => permissions[permission] === "read");
       if (onPaymentsContracts && reads && (granted === "contents,pull_requests" || granted === "contents")) { return "payments-contracts-read"; }
-      const sdk = ["acme-payments-sdk-dotnet", "acme-payments-sdk-filled", "acme-payments-sdk-empty"];
+      const sdk = ["acme-payments-sdk-dotnet", "acme-payments-sdk-filled", "acme-payments-sdk-empty", "acme-payments-sdk-left", "acme-payments-sdk-e2e"];
       if (repositories.length === 1 && sdk.indexOf(repositories[0]) >= 0 && granted === "contents" && permissions.contents === "read") { return "sdk-read"; }
+      if (repositories.length === 1 && sdk.indexOf(repositories[0]) >= 0 && granted === "contents,pull_requests" && reads) { return "sdk-read-pull-requests"; }
+      const writes = Object.keys(permissions).every((permission) => permissions[permission] === "write");
+      if (repositories.length === 1 && sdk.indexOf(repositories[0]) >= 0 && granted === "contents,pull_requests,workflows" && writes) { return "sdk-write"; }
       return "unexpected-token";
   GET /repos/{owner}/{repo}/contents/{path}:
     dispatcher: JS
@@ -41,6 +44,10 @@ operations:
       const onProposal = mockRequest.getURIParameter("owner") === "acme" && mockRequest.getURIParameter("repo") === "payments-contracts"
           && (query.ref || [])[0] === "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0";
       if (onProposal && path === "acme-payments.yaml") { return "payments-contracts-proposed"; }
+      const onSdk = mockRequest.getURIParameter("owner") === "payments-team" && path === ".foundry";
+      const manifests = {"acme-payments-sdk-dotnet": "sdk-manifest-absent", "acme-payments-sdk-empty": "sdk-manifest-absent", "acme-payments-sdk-filled": "sdk-manifest-merged",
+          "acme-payments-sdk-e2e": "sdk-manifest-absent"};
+      if (onSdk && manifests[mockRequest.getURIParameter("repo")]) { return manifests[mockRequest.getURIParameter("repo")]; }
       return "unexpected-content";
   PUT /repos/{owner}/{repo}/contents/{path}:
     dispatcher: JS
@@ -51,6 +58,10 @@ operations:
       if (onContract && request.message === "Review Order API on main") { store.put("order-api-main", "reviewed", 600); return "reviewed-contract"; }
       if (onContract && request.message === "Push to main while the pull request opens") { store.put("order-api-main", "landing", 600); return "landing-push"; }
       if (onContract && request.message === "Revert Order API on main") { store.delete("order-api-main"); return "reverted-contract"; }
+      const seed = mockRequest.getURIParameter("owner") === "payments-team" && mockRequest.getURIParameter("repo") === "acme-payments-sdk-empty"
+          && mockRequest.getURIParameter("path") === "README.md" && request.branch === "main" && request.content === "IyBhY21lLXBheW1lbnRzLXNkay1lbXB0eQo="
+          && request.message === "Initialiser le SDK .NET d'acme-payments 2.3.0";
+      if (seed) { return "sdk-empty-seed"; }
       return "unexpected-push";
   GET /repos/{owner}/{repo}/git/trees/{tree_sha}:
     dispatcher: JS
@@ -62,7 +73,8 @@ operations:
           "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b": "main-foundry", "9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b": "outdated-root",
           "2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c": "outdated-foundry", "3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d": "main-memory", "4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f": "main-dictionaries", "0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c": "bare-root",
           "main": "order-api-files"};
-      const sdkRoots = {"acme-payments-sdk-dotnet": "sdk-dotnet-root", "acme-payments-sdk-filled": "sdk-filled-root", "acme-payments-sdk-empty": "sdk-empty-root"};
+      const sdkRoots = {"acme-payments-sdk-dotnet": "sdk-dotnet-root", "acme-payments-sdk-filled": "sdk-filled-root", "acme-payments-sdk-empty": "sdk-empty-root",
+          "acme-payments-sdk-e2e": "sdk-dotnet-root"};
       const onSdk = mockRequest.getURIParameter("owner") === "payments-team" && sha === "HEAD" && sdkRoots[mockRequest.getURIParameter("repo")];
       if (onSdk) { return sdkRoots[mockRequest.getURIParameter("repo")]; }
       return onOrderApi && trees[sha] ? trees[sha] : "unexpected-tree-read";
@@ -94,6 +106,24 @@ operations:
       if (request.base_tree === "6b0d1f4a2c3e5d7f9a1b2c3d4e5f6a7b8c9d0e1f" && files.length === 1 && files.every(dictionary)) { return "dictionary-tree"; }
       const correction = (file) => file.path === "openapi.yaml" && file.mode === "100644" && file.type === "blob" && typeof file.content === "string" && file.content.length === 2966 && file.content.indexOf("openapi: 3.0.3\n") === 0 && file.content.split("        \"400\":\n          description: Bad request\n").length === 7;
       if (request.base_tree === "6b0d1f4a2c3e5d7f9a1b2c3d4e5f6a7b8c9d0e1f" && files.length === 1 && files.every(correction)) { return "correction-tree"; }
+      const blob = (file) => file.mode === "100644" && file.type === "blob" && typeof file.content === "string" && file.content.length > 0;
+      const paths = files.map((file) => file.path);
+      const sdk = files.every(blob) && [".foundry/manifest.json", ".github/workflows/ci.yml", "src/AcmePayments.Client/Generated/kiota-lock.json"]
+          .every((path) => paths.indexOf(path) >= 0);
+      const sdkTrees = {"acme-payments-sdk-dotnet": ["d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e1", "sdk-dotnet-init-tree"],
+          "acme-payments-sdk-empty": ["b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c5", "sdk-empty-init-tree"],
+          "acme-payments-sdk-left": ["d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e1", "sdk-dotnet-init-tree"]};
+      const sdkTree = mockRequest.getURIParameter("owner") === "payments-team" && sdkTrees[mockRequest.getURIParameter("repo")];
+      if (sdk && sdkTree && request.base_tree === sdkTree[0]) { return sdkTree[1]; }
+      const content = (path) => (files.filter((file) => file.path === path)[0] || {}).content || "";
+      const written = sdk && ["src/AcmePayments.Client/Generated/AcmePaymentsClient.cs", "src/AcmePayments.Client/AcmePayments.Client.csproj",
+          "tests/AcmePayments.Client.Tests/MockTests.cs", "contract/acme-payments.yaml", "global.json", ".config/dotnet-tools.json"].every((path) => paths.indexOf(path) >= 0)
+          && content("src/AcmePayments.Client/Generated/AcmePaymentsClient.cs").indexOf("public partial class AcmePaymentsClient : BaseRequestBuilder") >= 0
+          && content("src/AcmePayments.Client/Generated/kiota-lock.json").indexOf("\"descriptionLocation\": \"../../../contract/acme-payments.yaml\"") >= 0
+          && content("contract/acme-payments.yaml").indexOf("/rest/acme-payments/2.3.0") >= 0
+          && content(".foundry/manifest.json").indexOf("\"path\": \"src/AcmePayments.Client/Generated/\"") >= 0;
+      const onE2e = mockRequest.getURIParameter("owner") === "payments-team" && mockRequest.getURIParameter("repo") === "acme-payments-sdk-e2e";
+      if (onE2e && written && request.base_tree === "d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e1") { return "sdk-dotnet-init-tree"; }
       return "unexpected-tree";
   POST /repos/{owner}/{repo}/git/commits:
     dispatcher: JS
@@ -111,6 +141,13 @@ operations:
       if (request.message === "Modifier .foundry/memory/customers.yaml" && request.tree === "5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f" && parents.length === 1 && parents[0] === "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e") { return "memory-commit"; }
       if (request.message === "Modifier .foundry/dictionaries/test-logins.yaml" && request.tree === "7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b" && parents.length === 1 && parents[0] === "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e") { return "dictionary-commit"; }
       if (request.message === "foundry: fix the audit findings of openapi.yaml" && request.tree === "c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3" && parents.length === 1 && parents[0] === "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e") { return "correction-commit"; }
+      const sdkCommits = {"acme-payments-sdk-dotnet": ["e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f2", "c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d0", "sdk-dotnet-init-commit"],
+          "acme-payments-sdk-empty": ["c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d6", "a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b4", "sdk-empty-init-commit"],
+          "acme-payments-sdk-left": ["e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f2", "c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d0", "sdk-dotnet-init-commit"],
+          "acme-payments-sdk-e2e": ["e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f2", "c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d0", "sdk-dotnet-init-commit"]};
+      const sdkCommit = mockRequest.getURIParameter("owner") === "payments-team" && sdkCommits[mockRequest.getURIParameter("repo")];
+      if (sdkCommit && request.message === "Initialiser le SDK .NET d'acme-payments 2.3.0" && request.tree === sdkCommit[0] && parents.length === 1
+          && parents[0] === sdkCommit[1]) { return sdkCommit[2]; }
       return "unexpected-commit";
   POST /repos/{owner}/{repo}/git/refs:
     dispatcher: JS
@@ -122,6 +159,12 @@ operations:
       if (request.sha === "8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c" && ref.indexOf("refs/heads/foundry/test-logins-") === 0) { return "dictionary-branch"; }
       if (request.sha === "d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0" && ref.indexOf("refs/heads/foundry/openapi-") === 0) { return "correction-branch"; }
       if (request.sha === "d4f6b8c03b5e7a9c1d3f5b7c9e1a3d5f7b9c1d04" && ref.indexOf("refs/heads/foundry/acme-payments-2.3.0-") === 0) { return "acme-payments-branch"; }
+      const sdkBranches = {"acme-payments-sdk-dotnet": ["f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a3", "sdk-dotnet-init-branch"],
+          "acme-payments-sdk-empty": ["d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e7", "sdk-empty-init-branch-left"],
+          "acme-payments-sdk-left": ["f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a3", "sdk-empty-init-branch-left"],
+          "acme-payments-sdk-e2e": ["f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a3", "sdk-dotnet-init-branch"]};
+      const sdkBranch = mockRequest.getURIParameter("owner") === "payments-team" && sdkBranches[mockRequest.getURIParameter("repo")];
+      if (sdkBranch && ref === "refs/heads/foundry/init-sdk-dotnet" && request.sha === sdkBranch[0]) { return sdkBranch[1]; }
       const prefix = "refs/heads/foundry/order-api-1.3-";
       if (request.sha !== "8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b" || ref.indexOf(prefix) !== 0) { return "unexpected-branch"; }
       if (ref === prefix + "taken") { return "existing-branch"; }
@@ -143,6 +186,14 @@ operations:
       if (request.title === "Modifier .foundry/memory/customers.yaml" && request.body === "Modifié dans Foundry par claire : 1 ligne ajoutée, aucune retirée." && request.base === "main" && head.indexOf("foundry/customers-") === 0) { return "memory-pull-request"; }
       if (request.title === "Modifier .foundry/dictionaries/test-logins.yaml" && request.body === "Modifié dans Foundry par claire : 1 ligne ajoutée, aucune retirée.\n\nAttention : .foundry/dictionaries/test-logins.yaml contient une valeur qui ressemble à un identifiant (password). Foundry la laisse passer : vérifiez que c'est une valeur de test." && request.base === "main" && head.indexOf("foundry/test-logins-") === 0) { return "dictionary-pull-request"; }
       if (request.title === "foundry: fix the audit findings of openapi.yaml" && (request.body || "").indexOf("API Foundry proposes this minimal patch of `openapi.yaml`") === 0 && request.base === "main" && head.indexOf("foundry/openapi-") === 0) { return "correction-pull-request"; }
+      const sdkPulls = {"acme-payments-sdk-dotnet": "sdk-dotnet-init-pull-request", "acme-payments-sdk-left": "sdk-left-init-pull-request",
+          "acme-payments-sdk-e2e": "sdk-e2e-init-pull-request"};
+      const sdkPull = mockRequest.getURIParameter("owner") === "payments-team" && sdkPulls[mockRequest.getURIParameter("repo")];
+      if (sdkPull && request.title === "Initialiser le SDK .NET d'acme-payments 2.3.0" && typeof request.body === "string" && request.body.length > 0
+          && request.head === "foundry/init-sdk-dotnet" && request.base === "main") {
+        if (sdkPull === "sdk-e2e-init-pull-request") { store.put("sdk-e2e-open", "open", 3600); }
+        return sdkPull;
+      }
       return "unexpected-pull-request";
   GET /repos/{owner}/{repo}/pulls/{pull_number}:
     dispatcher: JS
@@ -177,6 +228,10 @@ operations:
       const head = (query.head || [""])[0];
       if (onAcmePayments && state === "open" && head === "paiements:foundry/replay/acme-payments-3.0.0") { return "acme-payments-replay-open"; }
       if (onAcmePayments && state === "open" && head === "paiements:foundry/replay/acme-payments-4.0.0") { return "acme-payments-replay-none"; }
+      const sdkOpen = {"acme-payments-sdk-dotnet": "sdk-init-none", "acme-payments-sdk-empty": "sdk-init-open", "acme-payments-sdk-left": "sdk-init-none",
+          "acme-payments-sdk-e2e": store.get("sdk-e2e-open") === "open" ? "sdk-e2e-init-open" : "sdk-init-none"};
+      const onSdk = mockRequest.getURIParameter("owner") === "payments-team" && sdkOpen[mockRequest.getURIParameter("repo")];
+      if (onSdk && state === "open" && head === "payments-team:foundry/init-sdk-dotnet") { return sdkOpen[mockRequest.getURIParameter("repo")]; }
       return onPaymentsContracts && state === "open" ? "payments-contracts-open" : "unexpected-pull-request-list";
   GET /repos/{owner}/{repo}/pulls/{pull_number}/files:
     dispatcher: JS
@@ -192,3 +247,18 @@ operations:
           && request.body === "1 exemple vérifié de acme-payments 2.4.1 rejoué pour la 3.0.0.\n\n1 exemple d'opérations retirées, non rejoué."
           && Object.keys(request).sort().join(",") === "body,title") { return "acme-payments-replay-pull-request-483"; }
       return "unexpected-pull-request-update";
+  GET /repos/{owner}/{repo}:
+    dispatcher: JS
+    dispatcherRules: |-
+      const repositories = {"acme-payments-sdk-dotnet": "sdk-dotnet-repository", "acme-payments-sdk-empty": "sdk-empty-repository",
+          "acme-payments-sdk-left": "sdk-dotnet-repository", "acme-payments-sdk-e2e": "sdk-dotnet-repository"};
+      const onSdk = mockRequest.getURIParameter("owner") === "payments-team" && repositories[mockRequest.getURIParameter("repo")];
+      return onSdk ? repositories[mockRequest.getURIParameter("repo")] : "unexpected-repository";
+  GET /repos/{owner}/{repo}/commits/{ref}:
+    dispatcher: JS
+    dispatcherRules: |-
+      const heads = {"acme-payments-sdk-dotnet": "sdk-dotnet-head", "acme-payments-sdk-empty": "sdk-empty-head", "acme-payments-sdk-left": "sdk-dotnet-head",
+          "acme-payments-sdk-e2e": "sdk-dotnet-head"};
+      const onSdk = mockRequest.getURIParameter("owner") === "payments-team" && heads[mockRequest.getURIParameter("repo")]
+          && mockRequest.getURIParameter("ref") === "main";
+      return onSdk ? heads[mockRequest.getURIParameter("repo")] : "unexpected-head";

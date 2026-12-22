@@ -54,8 +54,11 @@ import type {
   TeamMigrations,
   PartnerApiPage,
   PartnerCatalogue,
+  PartnerCompanies,
+  PartnerCompanyDeclaration,
   PartnerOpenings,
   PartnerOperation,
+  PartnerPortalAddress,
   TeamPartnerDecisions,
   PublishedMigrationGuides,
   OpenProposals,
@@ -210,6 +213,9 @@ export interface FoundryApi {
   closeToPartner(name: string, company: string): Promise<PartnerOpenings>;
   // The « Portail partenaires » (FR-601): the APIs open to the company of the person, refused to anyone else (NotAPartner).
   partnerCatalogue(): Promise<PartnerCatalogue>;
+  // The portal at the address of a partner company (FR-603): its sign-in for a person signed out, the portal of one's own
+  // company, PageNotFound for any other address.
+  partnerPortal(company: string): Promise<PartnerPortalAddress>;
   // One API open to that company; an API not open answers PageNotFound exactly as one that exists nowhere.
   partnerApi(name: string): Promise<PartnerApiPage>;
   // One operation of an API open to that company, its fields and verified examples; PageNotFound for an operation unknown or
@@ -221,6 +227,8 @@ export interface FoundryApi {
   clientGenerator(): Promise<ClientGenerator>;
   // The SDK repositories of an API (EP-007), for its tab « SDK ».
   apiSdkRepositories(name: string): Promise<SdkRepositories>;
+  // Its initialisation in a language by its owner team (EP-007): one pull request; answered with its repositories.
+  initialiseSdkRepository(name: string, language: string): Promise<SdkRepositories>;
   // The page of an API, and of one of its operations, as the last pass of the projection kept them (FR-103, FR-105, NFR-03).
   apiPage(name: string): Promise<ApiPage>;
   operationPage(name: string, operation: string): Promise<ApiPage>;
@@ -238,6 +246,9 @@ export interface FoundryApi {
   // Every SDK repository given to Foundry, and the gift of one for an API in a language (EP-007): an administrator only.
   sdkRepositories(): Promise<SdkRepositories>;
   giveSdkRepository(name: string, language: string, repository: string): Promise<SdkRepositories>;
+  // Every partner company, and the declaration of one by its identity issuer (FR-603): an administrator only.
+  partnerCompanies(): Promise<PartnerCompanies>;
+  declarePartnerCompany(company: PartnerCompanyDeclaration): Promise<PartnerCompanies>;
   aiUsage(): Promise<AiUsage>;
   teamMemory(): Promise<TeamMemory>;
   // Discards a learned value for good; answers the memory as it now reads.

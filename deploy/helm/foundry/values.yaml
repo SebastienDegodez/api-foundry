@@ -64,6 +64,15 @@ ingress:
   annotations: {}
   # TLS Secrets, existing ones: [{secretName: foundry-tls, hosts: [foundry.local]}]
   tls: []
+  # Believe the address of the client the ingress writes in X-Forwarded-For (and the
+  # scheme in X-Forwarded-Proto). The addresses open to anyone that name a partner
+  # company answer one client 120 times a minute: off, every client behind the
+  # ingress is the ingress, and they share that measure. Turn it on only when nothing
+  # but the ingress reaches the HTTP port of the pod (a NetworkPolicy, for instance):
+  # anyone else would write the address they like. Foundry reads the last address
+  # alone (a ForwardLimit of 1): with another proxy before the ingress, the ingress
+  # must write the address of the client itself, or that proxy is the client.
+  trustForwardedHeaders: false
 
 # GitHub App (E1.1, E1.5): Foundry reads contracts and opens pull requests in the
 # repositories the organisation installed it on, each team space only in those its

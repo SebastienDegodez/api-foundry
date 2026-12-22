@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ApiPage, ClientGenerator } from '../../shared/kernel/foundry';
 import type { CatalogueApi } from '../../shared/kernel/foundry';
-import { checkedLines, clientName, exampleOperation, generateCommand, operationsCommand, originRows, readApiPage, readCatalogueEntry, readClientGenerator, readSdkRepositories, sdkLines, sdkRepositoryLines, verifiedLine } from './sdk';
+import { checkedLines, clientName, exampleOperation, generateCommand, initialiseSdkRepository, operationsCommand, originRows, readApiPage, readCatalogueEntry, readClientGenerator, readSdkRepositories, sdkLines, sdkRepositoryLines, verifiedLine } from './sdk';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
 
@@ -133,6 +133,37 @@ describe('the SDK panel of an API', () => {
     const given = { api: 'acme-payments', language: 'csharp', forge: 'github', repository: 'payments-team/acme-payments-sdk-dotnet', state: 'toInitialize' };
     await expect(readSdkRepositories({ apiSdkRepositories: async name => ({ repositories: name === 'acme-payments' ? [given] : [] }) }, 'acme-payments')).resolves.toEqual([given]);
     expect(sdkRepositoryLines(label, [given])).toEqual([{ key: 'github payments-team/acme-payments-sdk-dotnet',
-      text: 'ui.sdk.repository.line|ui.sdk.language.csharp|ui.sdk.state.toInitialize', repository: 'payments-team/acme-payments-sdk-dotnet' }]);
+      text: 'ui.sdk.repository.line|ui.sdk.language.csharp|ui.sdk.state.toInitialize', repository: 'payments-team/acme-payments-sdk-dotnet',
+      address: null, pullRequest: null, initialise: null }]);
+  });
+
+  it('offers the initialisation of a repository to initialise only when the person may initialise it (EP-007 AC-05)', () => {
+    const repository = { api: 'acme-payments', language: 'csharp', forge: 'github', repository: 'payments-team/acme-payments-sdk-dotnet', state: 'toInitialize' };
+    expect(sdkRepositoryLines(label, [{ ...repository, initializable: true }]).map(line => line.initialise)).toEqual(['csharp']);
+    expect(sdkRepositoryLines(label, [{ ...repository, initializable: false }]).map(line => line.initialise)).toEqual([null]);
+    expect(sdkRepositoryLines(label, [{ ...repository, state: 'initializing', initializable: true }]).map(line => line.initialise)).toEqual([null]);
+  });
+
+  it('links the pull request while the repository is initialised, then names the contract it is autonomous on (EP-007 AC-01, AC-04)', () => {
+    const repository = { api: 'acme-payments', language: 'csharp', forge: 'github', repository: 'payments-team/acme-payments-sdk-dotnet' };
+    const pullRequest = 'https://github.com/payments-team/acme-payments-sdk-dotnet/pull/1';
+    expect(sdkRepositoryLines(label, [{ ...repository, state: 'initializing', pullRequest }])).toEqual([expect.objectContaining({
+      text: 'ui.sdk.repository.line|ui.sdk.language.csharp|ui.sdk.state.initializing', pullRequest, initialise: null })]);
+    expect(sdkRepositoryLines(label, [{ ...repository, state: 'autonomous', pullRequest, contract: '2.3.0' }])).toEqual([expect.objectContaining({
+      text: 'ui.sdk.repository.line|ui.sdk.language.csharp|ui.sdk.state.autonomous|2.3.0', pullRequest: null })]);
+  });
+
+  it('keeps the address of the repository on its forge whatever its state, unknown included (EP-007 AC-05)', () => {
+    const address = 'https://github.com/payments-team/acme-payments-sdk-dotnet';
+    expect(sdkRepositoryLines(label, [{ api: 'acme-payments', language: 'csharp', forge: 'github', repository: 'payments-team/acme-payments-sdk-dotnet',
+      state: 'unknown', address, initializable: true }])).toEqual([expect.objectContaining({
+      text: 'ui.sdk.repository.line|ui.sdk.language.csharp|ui.sdk.state.unknown', address, pullRequest: null, initialise: null })]);
+  });
+
+  it('initialises the repository of the API in the language, answered with its repositories (EP-007 AC-01)', async () => {
+    const opened = { api: 'acme-payments', language: 'csharp', forge: 'github', repository: 'payments-team/acme-payments-sdk-dotnet', state: 'initializing' };
+    const initialise = vi.fn(async () => ({ repositories: [opened] }));
+    await expect(initialiseSdkRepository({ initialiseSdkRepository: initialise }, 'acme-payments', 'csharp')).resolves.toEqual([opened]);
+    expect(initialise).toHaveBeenCalledWith('acme-payments', 'csharp');
   });
 });

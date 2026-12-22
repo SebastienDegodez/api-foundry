@@ -34,6 +34,7 @@ export const PartnerShell = ({ api, language, catalogue }: PartnerShellProps) =>
           <span className="partner-portal">
             <span className="title">{label('ui.partnerPortal.title')}</span>
             <span className="badge">{label('ui.partnerPortal.badge', catalogue.name)}</span>
+            {catalogue.administrator ? <span className="role">{label('ui.partnerPortal.role.administrator')}</span> : null}
           </span>
         )} />
       <main>

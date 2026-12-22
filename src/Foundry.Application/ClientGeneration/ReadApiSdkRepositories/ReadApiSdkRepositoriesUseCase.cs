@@ -1,21 +1,41 @@
 using Foundry.Application.Shared;
+using Foundry.Domain.ClientGeneration;
 
 namespace Foundry.Application.ClientGeneration;
 
 /// <summary>
-/// Handles <see cref="ReadApiSdkRepositoriesQuery"/> (EP-007 AC-01): the SDK repositories of the API, each with its state, «
-/// to initialise » until its owner team initialises it; none before an administrator gives one. Read by whoever reads the
-/// page of the API, as the catalogue is: an API private to teams of which the caller is none (A5.2) has none, as one that
-/// does not exist, so that its repositories never tell it exists. An identity of a partner company is refused
-/// (<see cref="IUserAuthorization.RequireInternalUser"/>, FR-603).
+/// Handles <see cref="ReadApiSdkRepositoriesQuery"/> (EP-007 AC-01, AC-03 to AC-05): the SDK repositories of the API, each with
+/// its address on its forge and its state as its forge tells it (<see cref="ISdkRepositoryStatesGateway"/>): « to
+/// initialise », « initialising » with the address of the pull request open, « autonomous » on the version of the contract
+/// its code was generated from, or « unknown » while its forge tells nothing of it, so that the tab is still read and links
+/// the repository; none before an administrator gives one. Its initialisation is offered to a member of the owner team of the API alone, while it
+/// is to initialise. Read by whoever reads the page of the API, as the catalogue is: an API private to teams of which the
+/// caller is none (A5.2) has none, as one that does not exist, so that its repositories never tell it exists. An identity of
+/// a partner company is refused (<see cref="IUserAuthorization.RequireInternalUser"/>, FR-603).
 /// </summary>
-public sealed class ReadApiSdkRepositoriesUseCase(ISdkRepositoriesGateway repositories, ISdkApiSightingsGateway apis, IUserAuthorization authorization)
+public sealed class ReadApiSdkRepositoriesUseCase(
+    ISdkRepositoriesGateway repositories,
+    ISdkApiSightingsGateway apis,
+    IUserAuthorization authorization,
+    ISdkRepositoryStatesGateway states,
+    ISdkApiOwners owners)
 {
     public async Task<IReadOnlyList<SdkRepositoryViewModel>> HandleAsync(ReadApiSdkRepositoriesQuery query, CancellationToken cancellationToken)
     {
         authorization.RequireInternalUser();
-        return await apis.SeesAsync(query.Api, authorization.TeamSpaces(), cancellationToken)
-            ? SdkRepositoryViews.Of((await repositories.ReadAsync(cancellationToken)).Of(query.Api))
-            : [];
+        var teams = authorization.TeamSpaces();
+        if (!await apis.SeesAsync(query.Api, teams, cancellationToken))
+        {
+            return [];
+        }
+
+        var owned = await owners.OwnerTeamOfAsync(query.Api, teams, cancellationToken) is not null;
+        var views = new List<SdkRepositoryViewModel>();
+        foreach (var repository in (await repositories.ReadAsync(cancellationToken)).Of(query.Api))
+        {
+            views.Add(SdkRepositoryViews.Of(repository, states.AddressOf(repository.Repository), await states.StateOfAsync(repository, cancellationToken), owned));
+        }
+
+        return views;
     }
 }

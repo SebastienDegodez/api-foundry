@@ -1,0 +1,30 @@
+# The CI of the client of {{Api|line}}, created once by API Foundry: the team's from now on. On every pull request, the client
+# is published in Native AOT with every trimming and AOT warning an error, then tested against a Microcks started by
+# Testcontainers with the contract of the pull request: never the Microcks of a Foundry instance, no token. No workflow
+# publishes the package: the team chooses its own.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Native AOT and tests against the mock
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Publish the client in Native AOT
+        run: dotnet publish tests/{{Project}}.AotCheck -c Release -r linux-x64 -o out/aot
+      - name: Test the client against its mock
+        run: dotnet test --project tests/{{Project}}.Tests -c Release

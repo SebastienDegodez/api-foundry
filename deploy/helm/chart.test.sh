@@ -178,6 +178,22 @@ else
   pass "without a browser session, the web page signs in by itself (no FOUNDRY_BFF_*)"
 fi
 
+# The client an ingress names (FR-603, NFR-07): believed only when the platform says that nothing but the ingress reaches the pod.
+output="$(render "${oidc[@]}" --set replicaCount=1)" || fail "the ingress by default: $output"
+if grep -q 'FORWARDEDHEADERS' <<<"$output"; then
+  fail "by default Foundry believes the address X-Forwarded-For gives"
+else
+  pass "by default Foundry believes no X-Forwarded-For"
+fi
+output="$(render "${oidc[@]}" --set replicaCount=1 --set ingress.trustForwardedHeaders=true)" || fail "an ingress whose headers are believed: $output"
+if grep -A1 'name: ASPNETCORE_FORWARDEDHEADERS_ENABLED' <<<"$output" | grep -q 'value: "true"'; then
+  pass "ingress.trustForwardedHeaders gives Foundry the client the ingress names"
+else
+  fail "ingress.trustForwardedHeaders does not give Foundry the client the ingress names"
+fi
+refuses "ingress.trustForwardedHeaders that is no boolean" "ingress/trustForwardedHeaders" "${oidc[@]}" --set replicaCount=1 \
+  --set-string ingress.trustForwardedHeaders=yes
+
 if (( failures > 0 )); then
   echo "$failures chart test(s) failed"; exit 1
 fi

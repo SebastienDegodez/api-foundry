@@ -57,6 +57,8 @@ DELETE /api/portal/apis/{name}/partners/{company}
 # FR-601 (#593 AC-02, AC-05): the openings of the APIs of payments-team for its decision journal, none on the parity host.
 GET /api/partner-decisions
 GET /api/partner/catalogue
+# FR-603: the portal at the address of a partner company, not found for a person who is not of it.
+GET /api/partner/portals/{company}
 GET /api/partner/apis/{name}
 GET /api/partner/search
 # EP-006-S02 (FR-607): the page of an operation open to a partner company, its Markdown and the index of the partner portal.
@@ -80,10 +82,14 @@ GET /api/portal/apis/{name}/proposed-contract
 # client's generator, and the generator Foundry pins with the packages of its client.
 GET /api/portal/apis/{name}/client-contract
 GET /api/portal/client-generator
+# FR-603: the partner companies of the platform, one declared by an administrator, one refused.
+GET /api/admin/partner-companies
+POST /api/admin/partner-companies
 # EP-007: the SDK repositories given to Foundry (none on the parity host), and a gift refused there: no GitHub App.
 GET /api/admin/sdk-repositories
 PUT /api/admin/sdk-repositories/{name}/{language}
 GET /api/portal/apis/{name}/sdk-repositories
+POST /api/portal/apis/{name}/sdk-repositories/{language}/initialisation
 # EP-001-S05 (FR-106): the search of the catalogue, among the names the parity host's catalogue holds.
 GET /api/portal/search
 # EP-002-S03 (FR-206): the page « Pour les agents »; no address of API Foundry MCP published by the parity host.

@@ -795,7 +795,11 @@ export type GeneratorProof = { provedAt: string; contract: string; examples: num
 // GET /api/admin/sdk-repositories, GET /api/portal/apis/{name}/sdk-repositories (EP-007): the repositories the
 // administrators created and gave to Foundry to hold the SDK of an API in a language (csharp), each « toInitialize » until
 // its owner team initialises it.
-export type SdkRepository = { api: string; language: string; forge: string; repository: string; state: string };
+// Its state (EP-007): toInitialize, initializing with the link to the pull request of its initialisation, autonomous with
+// the version of the contract it was initialised on, unknown while its forge does not answer; initializable when the
+// caller may initialise it now (owner team); its address, the page of the repository on its forge, on the « SDK » tab.
+export type SdkRepository = { api: string; language: string; forge: string; repository: string; state: string;
+  address?: string | null; pullRequest?: string | null; contract?: string | null; initializable?: boolean };
 export type SdkRepositories = { repositories: SdkRepository[] };
 export type ClientGenerator = { generator: string; version: string; languages: { language: string; packages: ClientPackage[] }[]; proof?: GeneratorProof | null };
 export type ApiPage = {
@@ -1188,7 +1192,27 @@ export type TeamPartnerDecisions = { decisions: TeamPartnerDecision[] };
 // The « Portail partenaires » (FR-601, principle 7), GET /api/partner/catalogue, for a person of a partner company alone: their
 // company and the APIs open to it, by name, each with its version and the date the projection verified it; nothing else.
 export type PartnerApi = { name: string; version: string; verifiedAt: string };
-export type PartnerCatalogue = { company: string; name: string; apis: PartnerApi[] };
+// Whether the person is the administrator declared for their company (FR-603); absent from an older Foundry.
+export type PartnerCatalogue = { company: string; name: string; apis: PartnerApi[]; administrator?: boolean };
+
+// The portal at the address of a partner company (FR-603), GET /api/partner/portals/{company}: the company, and the address of
+// the sign-in at its identity provider while no one is signed in; null once a person of that company is. Any other address is
+// refused with PageNotFound, whether the company exists or not.
+export type PartnerPortalAddress = { company: string; name: string; signIn: string | null };
+
+// GET and POST /api/admin/partner-companies (FR-603): the partner companies the platform welcomes, by name, each with the issuer
+// that federates its people, its administrator, and who declared it and when; none of the three for a company the settings of
+// the platform seed.
+export type PartnerCompany = {
+  company: string;
+  name: string;
+  issuer: string;
+  administrator: string | null;
+  declaredBy: string | null;
+  declaredAt: string | null;
+};
+export type PartnerCompanies = { companies: PartnerCompany[] };
+export type PartnerCompanyDeclaration = { name: string; issuer: string; administrator: string };
 
 // The page of an API of the portal (FR-607), GET /api/partner/apis/{name}: what the contract says of it and its operations,
 // each by the name the page gives it, its key and its group; nothing of a team.

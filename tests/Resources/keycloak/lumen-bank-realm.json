@@ -50,6 +50,25 @@
       "groups": [
         "/payments-team"
       ]
+    },
+    {
+      "username": "marc",
+      "enabled": true,
+      "email": "marc.roy@lumenbank.example",
+      "emailVerified": true,
+      "firstName": "Marc",
+      "lastName": "Roy",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "marc-password",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/payments-team",
+        "/foundry-admins"
+      ]
     }
   ],
   "clients": [
@@ -87,6 +106,40 @@
             "included.client.audience": "microcks-foundry",
             "access.token.claim": "true",
             "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "foundry-bff",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-jwt",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "https://localhost/bff/partners/lumen-bank/callback"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "access.token.lifespan": "20",
+        "post.logout.redirect.uris": "https://localhost/bff/partners/lumen-bank/signed-out",
+        "token.endpoint.auth.signing.alg": "RS256",
+        "use.jwks.url": "false",
+        "use.jwks.string": "true",
+        "jwks.string": "{\"keys\":[]}"
+      },
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
           }
         }
       ]

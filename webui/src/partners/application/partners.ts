@@ -205,6 +205,12 @@ export function openedPage(hash: string): PartnerPage | null {
   return { api: decoded(parts[1]), operation: parts[2] ? decoded(parts[2]) : null };
 }
 
+// The company whose portal an address names, « #portal/lumen-bank » (FR-603), as the address writes it; none for any other hash.
+export function portalCompany(hash: string): string | null {
+  const company = /^#portal\/(.+)$/.exec(hash)?.[1];
+  return company ? decoded(company) : null;
+}
+
 // The hash of the page of an API of the portal.
 export function apiHash(name: string): string {
   return `#partners/${encodeURIComponent(name)}`;

@@ -1,8 +1,9 @@
 namespace Foundry.Domain.Catalogue;
 
 /// <summary>
-/// The person of the owner team who opened or closed an API to a partner company, as the decision is traced (FR-601, Q1:
-/// any member of the owner team): the name of their identity, never empty.
+/// The person who decided about a partner company, as the decision is traced: a member of the owner team who opened or
+/// closed an API to it (FR-601, Q1), or the administrator of the instance who declared it (FR-603). The name of their
+/// identity, never empty.
 /// </summary>
 public sealed record PartnerDecider
 {
