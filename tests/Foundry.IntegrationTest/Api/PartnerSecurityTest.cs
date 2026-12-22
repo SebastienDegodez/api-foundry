@@ -162,11 +162,14 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
         var meanwhile = (await StatusAsync(marc, Catalogue), await StatusAsync(agent, Catalogue));
         using var request = Asked(LumenLogin, null);
         using var unavailable = await agent.SendAsync(request, Token);
+        using var stranger = Browser(second);
+        using var portal = await stranger.GetAsync("/api/partner/portals/lumen-bank", Token);
         File.Delete(Journal);
         File.Move(Journal + ".away", Journal);
 
         Assert.Equal((HttpStatusCode.ServiceUnavailable, HttpStatusCode.ServiceUnavailable), meanwhile);
         await AssertUnavailableAsync(unavailable);
+        await AssertUnavailableAsync(portal);
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (await StatusAsync(marc, Catalogue), await StatusAsync(agent, Catalogue)));
     }
 
@@ -468,6 +471,40 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, known);
         Assert.All(await Task.WhenAll(waiting), Assert.Null);
         Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(browser, "/bff/partners/entreprise-de-trop/login"));
+    }
+
+    // A replica that starts under load: the tokens of the instance wait for the first reading, however many, and are all answered.
+    [Fact]
+    public async Task A_hundred_and_fifty_internal_tokens_on_a_replica_that_starts_are_all_answered()
+    {
+        var companies = new CountedCompanies { Held = new TaskCompletionSource() };
+        using var host = Host(companies);
+        using var nadia = Bearer(host, acme.Bearer());
+
+        var asked = Enumerable.Range(0, 150).Select(_ => StatusAsync(nadia, "/api/traffic")).ToList();
+        await Task.WhenAny(Task.WhenAny(asked), Task.Delay(TimeSpan.FromSeconds(3), Token));
+        companies.Held.SetResult();
+
+        Assert.All(await Task.WhenAll(asked), status => Assert.Equal(HttpStatusCode.OK, status));
+    }
+
+    // The names anyone may ask are bounded from the first reading on, and take no place from the tokens of the instance.
+    [Fact]
+    public async Task A_hundred_names_on_a_replica_that_starts_keep_the_next_name_out_and_no_internal_token()
+    {
+        var companies = new CountedCompanies { Held = new TaskCompletionSource() };
+        using var host = Host(companies);
+        using var nadia = Bearer(host, acme.Bearer());
+        var partners = host.Services.GetRequiredService<PartnerProviders>();
+        var waiting = Enumerable.Range(0, 100).Select(number => partners.FindAsync("entreprise-" + number, Token)).ToList();
+
+        await Assert.ThrowsAsync<PartnerCompaniesUnavailableException>(() => partners.FindAsync("entreprise-de-trop", Token));
+        var token = StatusAsync(nadia, "/api/traffic");
+        await Task.WhenAny(token, Task.Delay(TimeSpan.FromSeconds(1), Token));
+        companies.Held.SetResult();
+
+        Assert.Equal(HttpStatusCode.OK, await token);
+        Assert.All(await Task.WhenAll(waiting), Assert.Null);
     }
 
     // A reading that gives up by itself (a database that does not answer in time) failed: its caller did not leave.

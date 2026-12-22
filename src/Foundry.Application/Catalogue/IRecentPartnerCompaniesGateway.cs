@@ -9,6 +9,9 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public interface IRecentPartnerCompaniesGateway
 {
-    /// <summary>The companies, by name, read a second ago at most.</summary>
+    /// <summary>
+    /// The companies, by name, read a second ago at most; <see cref="PartnerCompaniesUnavailableException"/> when they cannot be
+    /// read, or when too many requests wait for them.
+    /// </summary>
     Task<PartnerCompanies> ReadRecentAsync(CancellationToken cancellationToken);
 }

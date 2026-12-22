@@ -86,7 +86,7 @@ Context: Shared (security), entry point. Trigger: a person opens the address of 
 | Outcome | Read Model | `PartnerPortalViewModel` (new) | `Company`, `Name`; the entry point adds the address of the sign-in |
 | Refusal | Exception | `PageNotFound` (404) | no parameter: no company has its portal at this address, or no sign-in is held by the server |
 | Refusal | Entry point | `TooManyRequests` (429, new) | no parameter: the same client asked these addresses too often, `Retry-After` says when to ask again |
-| Refusal | Entry point | `PartnerCompaniesUnavailable` (503, new) | no parameter: the companies cannot be read for now, or too many requests wait for them, `Retry-After` says when to ask again |
+| Refusal | Exception | `PartnerCompaniesUnavailable` (503, new) | no parameter: the companies cannot be read for now, or too many requests wait for them, `Retry-After` says when to ask again |
 
 Rules:
 
@@ -112,8 +112,9 @@ Rules:
 - **A session its provider cannot renew** ends eight hours after the sign-in, however used. The others are renewed at their
   provider after a minute at the earliest and an hour at the latest, whatever lifetime it announces.
 - **No guessing at will (NFR-07).** The open addresses that name a company answer one client 120 times a minute, then
-  `TooManyRequests` (429); the way back from a provider is counted apart. The requests that wait for the companies are bounded for
-  all clients together.
+  `TooManyRequests` (429); the way back from a provider is counted apart. Among those that wait for the companies to be read, a
+  hundred at most wait at once at each of the two addresses, the portal and its sign-in, for all clients together; the next ones
+  answer `PartnerCompaniesUnavailable` (503). Checking a bearer token or a session never counts among them.
 - **A sign-in not completed** brings the person back to the address of the portal, which says so.
 
 ## Open the portal at its address
@@ -127,6 +128,7 @@ Context: Catalogue. Trigger: a person signed in opens the address of a portal (`
 | Reads | Gateway | `IRecentPartnerCompaniesGateway.ReadRecent` | the name of the company, for a person of it alone |
 | Outcome | Read Model | `PartnerPortalViewModel` | `Company`, `Name` |
 | Refusal | Exception | `PageNotFound` (404) | no parameter: any address but the one of the caller's own company |
+| Refusal | Exception | `PartnerCompaniesUnavailable` (503) | no parameter: the companies cannot be read for now, or too many requests wait for them, `Retry-After` says when to ask again |
 
 Rules:
 

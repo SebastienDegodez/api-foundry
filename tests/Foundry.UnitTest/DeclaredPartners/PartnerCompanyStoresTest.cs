@@ -178,13 +178,47 @@ public sealed class PartnerCompanyStoresTest : IDisposable
 
         foreach (var one in asked)
         {
-            await Assert.ThrowsAsync<IOException>(() => one);
+            Assert.IsType<IOException>((await Assert.ThrowsAsync<PartnerCompaniesUnavailableException>(() => one)).InnerException);
         }
 
         Assert.Equal(1, failing.Reads);
         clock.Advance(TimeSpan.FromSeconds(1));
-        await Assert.ThrowsAsync<IOException>(() => known.ReadRecentAsync(Token));
+        await Assert.ThrowsAsync<PartnerCompaniesUnavailableException>(() => known.ReadRecentAsync(Token));
         Assert.Equal(2, failing.Reads);
+    }
+
+    // A database that does not answer in time gives up by itself: the one who asked did not leave.
+    [Fact]
+    public async Task A_reading_that_times_out_is_a_failure_too()
+    {
+        var late = new SlowJournal();
+        late.Answer.SetCanceled(Token);
+        using var known = new KnownPartnerCompanies([], late, new FakeTimeProvider());
+
+        await Assert.ThrowsAsync<PartnerCompaniesUnavailableException>(() => known.ReadRecentAsync(Token));
+    }
+
+    // At most a hundred requests wait at once, whoever asks: the next one is told to come back, and those who waited leave their
+    // place, answered or not.
+    [Fact]
+    public async Task Past_a_hundred_requests_that_wait_the_next_one_is_told_to_come_back()
+    {
+        var clock = new FakeTimeProvider();
+        var slow = new SlowJournal();
+        using var known = new KnownPartnerCompanies([], slow, clock);
+        using var leaving = new CancellationTokenSource();
+        var waiting = Enumerable.Range(0, 99).Select(_ => known.ReadRecentAsync(Token)).ToList();
+        var left = known.ReadRecentAsync(leaving.Token);
+
+        var refused = await Assert.ThrowsAsync<PartnerCompaniesUnavailableException>(() => known.ReadRecentAsync(Token).WaitAsync(TimeSpan.FromSeconds(5), Token));
+        await leaving.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => left);
+        waiting.Add(known.ReadRecentAsync(Token));
+        slow.Answer.SetResult(PartnerCompanies.None);
+
+        Assert.Null(refused.InnerException);
+        Assert.All(await Task.WhenAll(waiting), Assert.Empty);
+        Assert.Equal(1, slow.Reads);
     }
 
     // A replica that declared the first company never read the file: gone, it is gone all the same.

@@ -1,9 +1,10 @@
+using Foundry.Application.Catalogue;
+
 namespace Foundry.Api.Security;
 
 /// <summary>
 /// The pace of a reading every request of this replica shares: one at a time, a second after the one before it at the earliest,
-/// however many requests ask for it. Those who wait do so without holding anything back, a hundred at most: the next ones are
-/// told to come back (<see cref="PartnerCompaniesUnavailableException"/>).
+/// however many requests ask for it. Those who wait do so without holding anything back.
 /// </summary>
 /// <param name="read">The reading: it keeps what it read, or its failure, and throws only for a caller that left.</param>
 internal sealed class PacedReading(Func<CancellationToken, Task> read, TimeProvider clock) : IDisposable
@@ -13,6 +14,8 @@ internal sealed class PacedReading(Func<CancellationToken, Task> read, TimeProvi
     private static readonly TimeSpan Between = TimeSpan.FromSeconds(1);
 
     private readonly SemaphoreSlim one = new(1, 1);
+
+    /// <summary>How many wait among those who are bounded.</summary>
     private int waiting;
 
     /// <summary>When the last reading began, for the pace of the next one; zero before the first.</summary>
@@ -43,6 +46,26 @@ internal sealed class PacedReading(Func<CancellationToken, Task> read, TimeProvi
     /// <summary>Waits until a reading answers: the one under way, or the next one, which the first to be there in time makes.</summary>
     public async Task UntilAsync(Func<bool> isAnswered, CancellationToken cancellationToken)
     {
+        while (!isAnswered())
+        {
+            // Waited for before the turn is taken, so that whoever holds it is reading.
+            await Task.Delay(UntilDue(), clock, cancellationToken);
+            await one.WaitAsync(cancellationToken);
+            await ReadThenReleaseAsync(() => !isAnswered() && IsDue(), cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Waits as <see cref="UntilAsync"/> does, for what anyone may ask: a hundred wait at most, the next ones are told to come
+    /// back (<see cref="PartnerCompaniesUnavailableException"/>).
+    /// </summary>
+    public async Task UntilUnlessCrowdedAsync(Func<bool> isAnswered, CancellationToken cancellationToken)
+    {
+        if (isAnswered())
+        {
+            return;
+        }
+
         try
         {
             if (Interlocked.Increment(ref waiting) > MostWaiting)
@@ -50,13 +73,7 @@ internal sealed class PacedReading(Func<CancellationToken, Task> read, TimeProvi
                 throw new PartnerCompaniesUnavailableException();
             }
 
-            while (!isAnswered())
-            {
-                // Waited for before the turn is taken, so that whoever holds it is reading.
-                await Task.Delay(UntilDue(), clock, cancellationToken);
-                await one.WaitAsync(cancellationToken);
-                await ReadThenReleaseAsync(() => !isAnswered() && IsDue(), cancellationToken);
-            }
+            await UntilAsync(isAnswered, cancellationToken);
         }
         finally
         {
@@ -92,13 +109,4 @@ internal sealed class PacedReading(Func<CancellationToken, Task> read, TimeProvi
             one.Release();
         }
     }
-}
-
-/// <summary>
-/// The partner companies cannot be read for now, or too many requests wait for them: 503 <c>PartnerCompaniesUnavailable</c>,
-/// retried a second later. It says nothing of any company.
-/// </summary>
-internal sealed class PartnerCompaniesUnavailableException(Exception? failure = null) : Exception(Reason, failure)
-{
-    public const string Reason = "PartnerCompaniesUnavailable";
 }

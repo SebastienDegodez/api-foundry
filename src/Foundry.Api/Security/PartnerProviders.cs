@@ -66,7 +66,10 @@ internal sealed partial class PartnerProviders : IDisposable
     /// </summary>
     public PartnerProvider? Behind(PartnerCompanyId? schemesOf) => schemesOf is null ? null : providers.GetValueOrDefault(schemesOf);
 
-    /// <summary>Reads the partner companies when they were never read.</summary>
+    /// <summary>
+    /// Reads the partner companies when they were never read. The requests that wait for that first reading are not bounded: the
+    /// tokens of the instance are among them, and a replica that starts under load refuses none.
+    /// </summary>
     public async Task EnsureReadAsync(CancellationToken cancellationToken)
     {
         if (known is null)
@@ -84,6 +87,7 @@ internal sealed partial class PartnerProviders : IDisposable
     {
         if (issuer != internalIssuer)
         {
+            await EnsureReadAsync(cancellationToken);
             await ReadWhenOldAsync(() => Known.FederatedBy(issuer) is null, cancellationToken);
         }
     }
@@ -91,7 +95,8 @@ internal sealed partial class PartnerProviders : IDisposable
     /// <summary>
     /// The provider of the company of this slug, none for a company that does not exist. One that is not known here is looked for
     /// in a list read after it was asked: the names asked within a second of the last reading wait for the next one, which
-    /// answers them all. A list that cannot be read tells nothing: the request fails (503).
+    /// answers them all, a hundred names at once at most, the first reading included. A list that cannot be read tells nothing:
+    /// the request fails (503), as it does for the names past a hundred.
     /// </summary>
     public async Task<PartnerProvider?> FindAsync(string? company, CancellationToken cancellationToken)
     {
@@ -102,14 +107,20 @@ internal sealed partial class PartnerProviders : IDisposable
 
         var asked = clock.GetTimestamp();
         var named = new PartnerCompanyId(company!);
-        await ReadWhenOldAsync(() => false, cancellationToken);
+        if (known is not null)
+        {
+            await ReadWhenOldAsync(() => false, cancellationToken);
+        }
+
         if (Of(named) is { } provider)
         {
             return provider;
         }
 
-        await reading.UntilAsync(() => Of(named) is not null || reading.AnsweredSince(asked), cancellationToken);
-        return Of(named) ?? (unread is { } failure ? throw new PartnerCompaniesUnavailableException(failure) : null);
+        await reading.UntilUnlessCrowdedAsync(() => Of(named) is not null || reading.AnsweredSince(asked), cancellationToken);
+        // The failure first: a reading that succeeds in between forgets it once the companies are known, never before.
+        var failure = unread;
+        return Of(named) ?? (failure is null ? null : throw new PartnerCompaniesUnavailableException(failure));
     }
 
     /// <summary>Reads the partner companies again, a new one having been declared here.</summary>
@@ -125,12 +136,11 @@ internal sealed partial class PartnerProviders : IDisposable
     }
 
     /// <summary>
-    /// Has the partner companies read once, then again when they were read a minute ago or more, or when they
+    /// Has the partner companies, read once already, read again when they were read a minute ago or more, or when they
     /// <paramref name="miss"/> something, unless they were just read; the others who ask meanwhile go on with what is known.
     /// </summary>
     private async Task ReadWhenOldAsync(Func<bool> miss, CancellationToken cancellationToken)
     {
-        await EnsureReadAsync(cancellationToken);
         if (miss() || clock.GetElapsedTime(Volatile.Read(ref knownAt)) >= Fresh)
         {
             await reading.UnlessRecentAsync(cancellationToken);
