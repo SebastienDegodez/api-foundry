@@ -351,8 +351,8 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
             text.Append(System.Globalization.CultureInfo.InvariantCulture, $"    M{schema}: {{type: object, properties: {{a: {{$ref: '#/components/schemas/M{(schema + 1) % 500}'}}, b: {{$ref: '#/components/schemas/M{(schema + 7) % 500}'}}, c: {{type: string}}}}}}\n");
         }
 
-        // No wall-clock bound: this contract is legitimate, only its size makes it long to read on a shared CI runner.
-        var read = await reader.ReadAsync(Contracts.Inline(text.ToString()), TestContext.Current.CancellationToken);
+        // A wide limit: this contract is legitimate, and long to read on a busy CI runner.
+        var read = await Within(TimeSpan.FromMinutes(1), async () => await reader.ReadAsync(Contracts.Inline(text.ToString()), TestContext.Current.CancellationToken));
 
         Assert.Equal(5000, read.OperationKeys().Count);
     }
@@ -424,11 +424,13 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
         return result;
     }
 
-    private static async Task<T> Quickly<T>(Func<Task<T>> read)
+    private static Task<T> Quickly<T>(Func<Task<T>> read) => Within(TimeSpan.FromSeconds(10), read);
+
+    private static async Task<T> Within<T>(TimeSpan limit, Func<Task<T>> read)
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        var result = await read().WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10), "took " + clock.Elapsed);
+        var result = await read().WaitAsync(limit, TestContext.Current.CancellationToken);
+        Assert.True(clock.Elapsed < limit, "took " + clock.Elapsed);
         return result;
     }
 
