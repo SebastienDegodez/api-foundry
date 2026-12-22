@@ -15,7 +15,7 @@ public sealed record ApiOperationViewModel(
     string? MockAddress,
     DateTimeOffset? VerifiedAt,
     bool Stale,
-    IReadOnlyList<OperationSummaryViewModel> Operations,
+    IReadOnlyList<OperationOutlineViewModel> Operations,
     OperationPageViewModel? Operation)
 {
     /// <summary>
@@ -45,6 +45,15 @@ public sealed record ApiOperationViewModel(
 
 /// <summary>An operation of the version in force: how the page names it (its <c>operationId</c>, else its key), its key and its group.</summary>
 public sealed record OperationSummaryViewModel(string Operation, string Key, string? Group);
+
+/// <summary>
+/// An operation of the page of an API: how the page names it, its key, its group, and the fields of its request, in the order
+/// of the contract, by which the command line lists the arguments it takes (FR-501).
+/// </summary>
+public sealed record OperationOutlineViewModel(string Operation, string Key, string? Group, IReadOnlyList<OperationFieldViewModel> Fields);
+
+/// <summary>A field of the request of an operation, without its type nor its rules, which the page of the operation gives: its name, its place and whether the contract requires it.</summary>
+public sealed record OperationFieldViewModel(string Name, string Place, bool Required);
 
 /// <summary>The operation asked: how the page names it, its key, its group and the fields of its request.</summary>
 public sealed record OperationPageViewModel(string Operation, string Key, string? Group, IReadOnlyList<CatalogueField> Fields)

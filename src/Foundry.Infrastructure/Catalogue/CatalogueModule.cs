@@ -94,6 +94,12 @@ public static class CatalogueModule
     public static CallOperationUseCase Calling(FoundryInstance foundry) =>
         new(new PortalCallableOperations(foundry), new JsonCallBodies(), new MicrocksMocks(MockPatience));
 
+    /// <summary>The APIs of the catalogue of this instance a person may see, listed by the command line (FR-501).</summary>
+    public static DiscoverApisUseCase Discovering(FoundryInstance foundry) => new(new PortalDiscoverableApis(foundry));
+
+    /// <summary>The operations of an API of the catalogue of this instance, listed by the command line with their arguments (FR-501).</summary>
+    public static ListCallableOperationsUseCase ListingOperations(FoundryInstance foundry) => new(new PortalOperationSignatures(foundry));
+
     public static IServiceCollection AddCatalogueModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);

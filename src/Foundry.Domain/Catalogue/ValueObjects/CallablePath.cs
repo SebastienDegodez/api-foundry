@@ -23,6 +23,10 @@ internal sealed record CallablePath(string Template)
         return parameters.Zip(values).Aggregate(Template, (path, given) => path.Replace("{" + given.First + "}", Segment(given.First, given.Second), StringComparison.Ordinal));
     }
 
+    /// <summary>The parameters of the path, in order: every call gives each of them.</summary>
+    internal ValueList<OperationArgument> Arguments() =>
+        [.. Parameters().Select(name => new OperationArgument(new CallableSpot(CallPlace.Path, name), true))];
+
     /// <summary>The value escaped: it holds no brace, so it never reads as another parameter.</summary>
     private static string Segment(string parameter, string value) =>
         value.Length == 0 ? throw new CallArgumentRefusedException(CallArgumentFlaw.Missing, "<" + parameter + ">") : Uri.EscapeDataString(value);

@@ -23,6 +23,7 @@ namespace Foundry.Api.Catalogue;
 /// the « Fiabilité du catalogue » panel over the whole catalogue (EP-001-S20). Each API says whether a version proposed of it
 /// breaks a consumer (<c>breaking</c>), each recent change what it changes (<c>headline</c>, <c>otherChanges</c>), and
 /// <c>recentDivergences</c> lists the divergences no team accepted, the most recently seen first, ten at most (EP-001-S21).
+/// <c>myTeams</c> names the team spaces of the person who asks (FR-501), empty when they have none.
 /// </summary>
 internal sealed record CatalogueView(
     IReadOnlyList<CatalogueApiView> Apis,
@@ -33,7 +34,8 @@ internal sealed record CatalogueView(
     IReadOnlyList<RecentChangeView> RecentChanges,
     CatalogueCountsView Counts,
     CatalogueReliabilityView? Reliability,
-    IReadOnlyList<RecentDivergenceView> RecentDivergences)
+    IReadOnlyList<RecentDivergenceView> RecentDivergences,
+    IReadOnlyList<string> MyTeams)
 {
     public static CatalogueView Of(CatalogueViewModel catalogue) =>
         new([.. catalogue.Apis.Select(api => new CatalogueApiView(
@@ -45,7 +47,8 @@ internal sealed record CatalogueView(
             new(catalogue.Counts.Apis, catalogue.Counts.Teams, new(catalogue.Counts.Scopes.All, catalogue.Counts.Scopes.Mine, catalogue.Counts.Scopes.Common)),
             CatalogueReliabilityView.Of(catalogue.Reliability),
             [.. catalogue.RecentDivergences.Select(divergence => new RecentDivergenceView(
-                divergence.Api.Value, divergence.Operation, divergence.Rule, divergence.Part, divergence.Field, divergence.SeenAt))]);
+                divergence.Api.Value, divergence.Operation, divergence.Rule, divergence.Part, divergence.Field, divergence.SeenAt))],
+            [.. catalogue.MyTeams.Select(team => team.Value)]);
 }
 
 /// <summary>

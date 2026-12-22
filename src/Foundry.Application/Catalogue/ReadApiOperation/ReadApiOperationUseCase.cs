@@ -46,7 +46,7 @@ public sealed class ReadApiOperationUseCase(
             mocks is null ? null : MockAddress.Of(mocks, entry.Api.Identity).Value,
             verification.At,
             verification.IsStaleUnder(threshold),
-            [.. described.Select(operation => new OperationSummaryViewModel(operation.Name, operation.Key, operation.Group))],
+            [.. described.Select(operation => new OperationOutlineViewModel(operation.Name, operation.Key, operation.Group, Signature(operation)))],
             asked is null ? null : asked with
             {
                 Traffic = TrafficOf(traffic, asked.Key, now),
@@ -61,6 +61,10 @@ public sealed class ReadApiOperationUseCase(
             Repository = entry.Import.Repository?.Value,
         };
     }
+
+    /// <summary>The fields of the request of an operation of the list: no type nor rule, which the page of the operation serves (FR-501).</summary>
+    private static List<OperationFieldViewModel> Signature(CatalogueOperation operation) =>
+        [.. operation.Fields.Select(field => new OperationFieldViewModel(field.Name, field.Place, field.Required))];
 
     /// <summary>
     /// The page of the operation of that name, its examples and its trial read with the requests the last pass kept of the

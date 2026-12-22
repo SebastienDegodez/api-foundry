@@ -64,6 +64,12 @@ paths:
     post:
       operationId: payments.capture
       tags: [paiements]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaptureRequest'
       responses:
         '200':
           description: The captured payment
@@ -299,6 +305,14 @@ components:
         status:
           type: string
           enum: [AUTHORIZED, CAPTURED, CANCELLED]
+    CaptureRequest:
+      type: object
+      required: [amount]
+      properties:
+        amount:
+          type: integer
+          format: int64
+          x-unit: centimes
     RefundRequest:
       type: object
       required: [amount, currency, reason]

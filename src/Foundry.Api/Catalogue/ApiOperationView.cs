@@ -7,7 +7,8 @@ namespace Foundry.Api.Catalogue;
 /// The page of an API and of one of its operations as JSON (FR-103, FR-105, NFR-03): the card of the API, its name, its
 /// version and its owner; <c>mockUrl</c>, the address of its mock in Microcks (<c>null</c> when Foundry knows no address of
 /// Microcks); <c>verifiedAt</c>, the date of the last pass, and <c>stale</c>; <c>operations</c>, the operations of the
-/// version in force, each with how the page names it, its key and its group; and <c>operation</c>, the operation asked
+/// version in force, each with how the page names it, its key, its group and the name, the place and the requirement of each
+/// field of its request (FR-501); and <c>operation</c>, the operation asked
 /// (<c>null</c> on the page of the API), with the fields of its request: name, place, type (kind, items, format, unit),
 /// whether it is required and the rules of the contract; <c>traffic</c>, on the card and on the operation asked, the
 /// traffic counted of them (EP-001-S11): numbers and dates only, never a value of the traffic, <c>null</c> while the last
@@ -23,7 +24,7 @@ internal sealed record ApiOperationView(
     string? MockUrl,
     DateTimeOffset? VerifiedAt,
     bool Stale,
-    IReadOnlyList<OperationSummaryViewModel> Operations,
+    IReadOnlyList<OperationOutlineViewModel> Operations,
     OperationPageView? Operation,
     ApiTrafficView? Traffic)
 {

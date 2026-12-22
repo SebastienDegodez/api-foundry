@@ -6,10 +6,17 @@ import { exampleOperation } from '../../shared/kernel/apiFacts';
 import type { Label } from '../../shared/kernel/labels';
 import type { CliGateway } from './CliGateway';
 
-// The APIs the command line calls: REST, owned by a team. An API without owner is not called (A4.2).
-export async function readCallableApis(gateway: Pick<CliGateway, 'catalogue'>): Promise<CatalogueApi[]> {
+// The APIs of the team spaces of the person, among those the command line calls: how many, and the spaces.
+export type MyApis = { count: number; teams: string[] };
+
+// The APIs the command line calls: REST, owned by a team, and those that are the person's. An API without owner is not called
+// (A4.2), so it is in neither.
+export async function readCallableApis(gateway: Pick<CliGateway, 'catalogue'>): Promise<{ apis: CatalogueApi[]; mine: MyApis }> {
   const catalogue: Catalogue = await gateway.catalogue({ scope: 'all', protocol: null });
-  return catalogue.apis.filter(api => api.protocol === 'REST' && api.owner.kind === 'team');
+  const apis = catalogue.apis.filter(api => api.protocol === 'REST' && api.owner.kind === 'team');
+  const teams = catalogue.myTeams ?? [];
+  const spaces = new Set(teams);
+  return { apis, mine: { count: apis.filter(api => api.owner.teams.some(team => spaces.has(team))).length, teams } };
 }
 
 // The API the page opens on: the first with reviewed examples, else the first.
@@ -180,7 +187,7 @@ export type Fact = { name: string; value: string };
 
 // « Ce que la CLI apporte »: what is delivered, and nothing announced.
 export function benefits(label: Label): Fact[] {
-  return ['mock', 'one', 'names'].map(key => ({ name: label(`ui.cli.brings.${key}`), value: label(`ui.cli.brings.${key}.value`) }));
+  return ['mock', 'one', 'discover', 'names'].map(key => ({ name: label(`ui.cli.brings.${key}`), value: label(`ui.cli.brings.${key}.value`) }));
 }
 
 // « Lire la réponse »: the two forms of the answer, the line by default and the document of « --json » (FR-503).
@@ -193,11 +200,21 @@ export function exitCodes(label: Label): Fact[] {
   return ['0', '1', '2', '3'].map(code => ({ name: code, value: label(`ui.cli.exit.${code}`) }));
 }
 
-// « D'où vient cette CLI »: the contracts it reads, how many APIs it calls, and whose rights it has.
-export function origins(label: Label, apis: number): Fact[] {
+// « D'où vient cette CLI »: how many APIs of the person's team spaces it calls, each space named, where the command shown
+// comes from, and whose rights it has. The APIs are left out until the catalogue is read.
+export function origins(label: Label, mine: MyApis | null): Fact[] {
   return [
-    { name: label('ui.cli.origin.contracts'), value: label(apis === 1 ? 'ui.cli.origin.contracts.one' : 'ui.cli.origin.contracts.many', apis) },
+    ...(mine ? [{ name: label('ui.cli.origin.contracts'), value: contractsOf(label, mine) }] : []),
     { name: label('ui.cli.origin.values'), value: label('ui.cli.origin.values.value') },
     { name: label('ui.cli.origin.access'), value: label('ui.cli.origin.access.value') }
   ];
+}
+
+function contractsOf(label: Label, { count, teams }: MyApis): string {
+  if (teams.length === 0) {
+    return label('ui.cli.origin.contracts.none');
+  }
+  const last = teams.at(-1);
+  const named = teams.length === 1 ? last : `${teams.slice(0, -1).join(', ')} ${label('ui.cli.origin.contracts.and')} ${last}`;
+  return label(count === 1 ? 'ui.cli.origin.contracts.one' : 'ui.cli.origin.contracts.many', count, named);
 }

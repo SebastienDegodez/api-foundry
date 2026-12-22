@@ -14,12 +14,20 @@
     {
       "operation": "payments.capture",
       "key": "POST /payments/{paymentId}/capture",
-      "group": "paiements"
+      "group": "paiements",
+      "fields": []
     },
     {
       "operation": "refunds.create",
       "key": "POST /refunds",
-      "group": "remboursements"
+      "group": "remboursements",
+      "fields": [
+        {
+          "name": "amount",
+          "place": "body",
+          "required": true
+        }
+      ]
     }
   ],
   "operation": {

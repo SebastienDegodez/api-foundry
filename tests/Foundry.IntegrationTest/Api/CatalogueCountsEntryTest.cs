@@ -31,7 +31,9 @@ public sealed class CatalogueCountsEntryTest
         using var response = await Get(client, Catalogue + "?scope=all&sort=verified");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var counts = (await ContractApiTest.Body(response)).GetProperty("counts");
+        var catalogue = await ContractApiTest.Body(response);
+        Assert.Equal(Lucas.Split(','), catalogue.GetProperty("myTeams").EnumerateArray().Select(team => team.GetString()));
+        var counts = catalogue.GetProperty("counts");
         Assert.Equal((24, 6), (counts.GetProperty("apis").GetInt32(), counts.GetProperty("teams").GetInt32()));
         var scopes = counts.GetProperty("scopes");
         Assert.Equal((24, 12, 5), (scopes.GetProperty("all").GetInt32(), scopes.GetProperty("mine").GetInt32(), scopes.GetProperty("common").GetInt32()));

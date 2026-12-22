@@ -84,6 +84,8 @@ internal static class FoundryCli
         : command == model.Correction ? new CorrectionCommand(output, environment, files, model, scan)
         : command == model.PullRequest ? new PullRequestCommand(output, environment, files, model, scan)
         : command == model.ClientGenerate ? new ClientGenerateCommand(output, environment, files, model, scan, workingDirectory)
+        : command == model.Apis ? new ApisCommand(output, errors, environment, files, model, scan)
+        : command == model.Call && scan.Arguments.Count == 1 ? new OperationsCommand(output, errors, environment, files, model, scan)
         : command == model.Call ? new CallCommand(output, errors, environment, files, model, scan)
         : new ReviewCommand(output, environment, files, model, scan);
 
@@ -99,7 +101,7 @@ internal static class FoundryCli
         IEnumerable<CommandNode> children = command == model.Review ? command.Children.OrderBy(child => child.Name, StringComparer.Ordinal) : command.Children;
         return new CommandHelp(command.Path, messages.Raw(command.DescriptionKey), options, [.. children.Select(child => (child.Name, messages.Raw(child.DescriptionKey)))])
         {
-            Parameters = [.. ((ParameterModel?[])[.. command.Parameters, command.ContractArguments]).OfType<ParameterModel>().Select(parameter => (parameter.Label, messages.Raw(parameter.DescriptionKey)))],
+            Parameters = [.. ((ParameterModel?[])[.. command.Parameters, command.ContractArguments]).OfType<ParameterModel>().Select(parameter => (parameter.Shown, messages.Raw(parameter.DescriptionKey)))],
         };
     }
 

@@ -37,7 +37,7 @@ public sealed class OperationContextParityTest
         "https://microcks.acme.internal/rest/acme-payments/2.3.0",
         new DateTimeOffset(2026, 12, 9, 10, 40, 0, TimeSpan.Zero),
         false,
-        [new("payments.capture", "POST /payments/{paymentId}/capture", "paiements"), new("refunds.create", "POST /refunds", "remboursements")],
+        [new("payments.capture", "POST /payments/{paymentId}/capture", "paiements", []), new("refunds.create", "POST /refunds", "remboursements", [new("amount", "body", true)])],
         new OperationPageViewModel("refunds.create", "POST /refunds", "remboursements",
         [
             new("paymentId", "body", new("string", null, null, null), true, NoRule),
