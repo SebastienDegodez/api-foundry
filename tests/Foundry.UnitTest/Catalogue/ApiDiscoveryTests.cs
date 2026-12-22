@@ -78,6 +78,7 @@ public sealed class ApiDiscoveryTests
 
         Assert.Equal((api, ApiProtocol.Events, "ProtocolNotCallable"), (events.Api, events.Protocol, events.Message));
         Assert.Equal(api, unknown.Api);
+        Assert.Equal((api, "OperationFieldsNotServed"), (new OperationFieldsNotServedException(api).Api, new OperationFieldsNotServedException(api).Message));
     }
 
     // AC-04: the page of the command line names each team space of the person, even one that owns no API.
