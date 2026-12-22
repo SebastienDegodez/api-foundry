@@ -11,6 +11,22 @@ namespace Foundry.Cli;
 /// </summary>
 internal static class FoundryConnection
 {
+    /// <summary>
+    /// The instance the commands that tell every refusal in their report ask, in the language of the person; whatever prevents the
+    /// connection stops them before anything is sent (a token with a control character).
+    /// </summary>
+    public static FoundryInstance Connected(CliEnvironment environment, CommandModel model, ArgumentScan scan, CommandFiles files)
+    {
+        try
+        {
+            return Of(environment, model, scan, environment.Language(null), files);
+        }
+        catch (Exception refusal) when (refusal is not UsageRefusedException)
+        {
+            throw new UsageRefusedException("call.connection", refusal.Message);
+        }
+    }
+
     public static FoundryInstance Of(CliEnvironment environment, CommandModel model, ArgumentScan scan, Language language, CommandFiles files)
     {
         var address = environment.Value(scan.Value(model.FoundryUrl), "FOUNDRY_URL") ?? throw new UsageRefusedException("usage.foundry-url");

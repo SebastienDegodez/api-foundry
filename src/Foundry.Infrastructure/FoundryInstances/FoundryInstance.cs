@@ -250,6 +250,17 @@ public sealed class FoundryInstance : IDisposable
     public async Task<JsonTree> ApiOperationAsync(string api, string operation, CancellationToken cancellation) =>
         Json(await SendAsync(Get("/api/portal/apis/" + Encoded(api) + "/operations/" + Encoded(operation)), cancellation));
 
+    /// <summary>
+    /// The internal view of the catalogue, as this instance serves it to the person (FR-101, FR-501), in this scope: the APIs of
+    /// their team spaces (<c>mine</c>), those no team owns (<c>common</c>) or every one (<c>all</c>).
+    /// </summary>
+    public async Task<JsonTree> CatalogueAsync(string scope, CancellationToken cancellation) =>
+        Json(await SendAsync(Get("/api/portal/catalogue?scope=" + Encoded(scope)), cancellation));
+
+    /// <summary>The page of an API, in the version in force: its owner and its operations, by group, with the names of their fields (FR-103, FR-501).</summary>
+    public async Task<JsonTree> ApiOperationsAsync(string api, CancellationToken cancellation) =>
+        Json(await SendAsync(Get("/api/portal/apis/" + Encoded(api) + "/operations"), cancellation));
+
     public void Dispose() => client.Dispose();
 
     /// <summary>A character refused in a header value: below 0x20 but the tab, 0x7F, or outside Latin-1 (the headers are sent as Latin-1).</summary>

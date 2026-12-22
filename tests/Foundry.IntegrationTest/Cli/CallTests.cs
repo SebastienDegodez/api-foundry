@@ -109,7 +109,7 @@ public sealed class CallTests(SharedInfrastructure infrastructure) : IClassFixtu
         var absent = await CliRun.In(Variables(host), ["call", "acme-inexistante", "refunds.create", .. Refund]);
 
         Assert.Equal((1, string.Empty, "acme-payments has no owner: it is not called until a team owns it\n"), (common.ExitCode, common.Output, common.Errors));
-        Assert.Equal((1, string.Empty, "no API of this name in the catalogue\n"), (absent.ExitCode, absent.Output, absent.Errors));
+        Assert.Equal((1, string.Empty, "unknown API: foundry apis lists those you may see\n"), (absent.ExitCode, absent.Output, absent.Errors));
     }
 
     private static Dictionary<string, string> Variables(CallHost host) => new() { ["LANG"] = "en_US.UTF-8", ["FOUNDRY_URL"] = host.Address };

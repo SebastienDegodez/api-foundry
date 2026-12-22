@@ -15,11 +15,10 @@ namespace Foundry.Cli;
 /// names it; its path takes the values in order, its query, its headers and its body the named fields, as the contract declares
 /// them. The person's token goes to the Foundry instance alone. The exit codes tell what became of the call
 /// (<see cref="ExitCode.CallUsage"/>, <see cref="ExitCode.CallDeclaredError"/>, <see cref="ExitCode.CallUnexpected"/>).
+/// Without an operation, <see cref="OperationsCommand"/> answers.
 /// </summary>
 internal sealed class CallCommand(TextWriter output, TextWriter errors, CliEnvironment environment, CommandFiles files, CommandModel model, ArgumentScan scan) : ICommandRun
 {
-    private const int FirstServerError = 500;
-
     public MessageBundle Messages { get; } = MessageBundle.ForCommandLine(environment.Language(null));
 
     public async Task<int> RunAsync(CancellationToken cancellation)
@@ -40,7 +39,7 @@ internal sealed class CallCommand(TextWriter output, TextWriter errors, CliEnvir
     {
         try
         {
-            using var foundry = Connected();
+            using var foundry = FoundryConnection.Connected(environment, model, scan, files);
             var called = await CatalogueModule.Calling(foundry).HandleAsync(query, cancellation);
             return (CodeOf(called), CallReport.Of(query, called));
         }
@@ -48,28 +47,15 @@ internal sealed class CallCommand(TextWriter output, TextWriter errors, CliEnvir
         catch (Exception refusal) when (!cancellation.IsCancellationRequested)
 #pragma warning restore CA1031
         {
-            var (code, reason, message) = RefusalOf(refusal);
+            var (code, reason, message) = new CallRefusals(Messages, "CallFailed").Of(refusal);
             return (code, Refused(query, code, reason, message));
-        }
-    }
-
-    /// <summary>The instance; whatever prevents the connection stops the call before anything is sent (a token with a control character).</summary>
-    private FoundryInstance Connected()
-    {
-        try
-        {
-            return FoundryConnection.Of(environment, model, scan, environment.Language(null), files);
-        }
-        catch (Exception refusal) when (refusal is not UsageRefusedException)
-        {
-            throw new UsageRefusedException("call.connection", refusal.Message);
         }
     }
 
     private static int CodeOf(CalledOperationViewModel called) => called.Outcome switch
     {
         CallOutcome.Success => ExitCode.Valid,
-        CallOutcome.DeclaredError when called.Answer.Status < FirstServerError => ExitCode.CallDeclaredError,
+        CallOutcome.DeclaredError when called.Answer.Status < CallRefusals.FirstServerError => ExitCode.CallDeclaredError,
         _ => ExitCode.CallUnexpected,
     };
 
@@ -78,28 +64,4 @@ internal sealed class CallCommand(TextWriter output, TextWriter errors, CliEnvir
         {
             Refusal = new CallRefusalReport(reason, message),
         };
-
-    /// <summary>What a refusal of the call is told as, the code of its reason and its exit code; a failure of no known kind is a call without answer.</summary>
-    private (int Code, string Reason, string Message) RefusalOf(Exception refusal) => refusal switch
-    {
-        UsageRefusedException usage => (ExitCode.CallUsage, usage.Message, usage.MessageIn(Messages)),
-        OperationNotFoundException unknown => (ExitCode.CallUsage, OperationNotFoundException.Reason, Messages.Text("call.operationUnknown", unknown.Operation, unknown.Api.Value)),
-        ApiWithoutOwnerException common => Told(ExitCode.CallUsage, ApiWithoutOwnerException.Reason, common.Api.Value),
-        CallArgumentRefusedException refused => Told(ExitCode.CallUsage, CallArgumentRefusedException.Reason + "." + refused.Flaw, refused.Argument, refused.Expected),
-        DeclaredResponsesUnknownException unread => Told(ExitCode.CallUnexpected, DeclaredResponsesUnknownException.Reason, unread.Api.Value),
-        DeclaredResponsesNotServedException old => Told(ExitCode.CallUnexpected, DeclaredResponsesNotServedException.Reason, old.Api.Value),
-        MockAddressUnknownException => Told(ExitCode.CallUnexpected, MockAddressUnknownException.Reason),
-        MockUnreachableException => Told(ExitCode.CallUnexpected, MockUnreachableException.Reason),
-        FoundryUnreachableException unreachable => Told(ExitCode.CallUnexpected, "FoundryUnreachable", unreachable.Address),
-        FoundryRefusedException refused => (
-            refused.Status >= FirstServerError ? ExitCode.CallUnexpected : ExitCode.CallUsage,
-            string.IsNullOrWhiteSpace(refused.Reason) ? InstanceRefused : refused.Reason,
-            string.IsNullOrWhiteSpace(refused.Message) ? Messages.Text(InstanceRefused, refused.Status) : refused.Message),
-        _ => Told(ExitCode.CallUnexpected, "CallFailed", refusal.Message),
-    };
-
-    private const string InstanceRefused = "FoundryRefused";
-
-    /// <summary>A refusal whose message is kept under the code of its reason.</summary>
-    private (int Code, string Reason, string Message) Told(int code, string reason, params object[] parameters) => (code, reason, Messages.Text(reason, parameters));
 }

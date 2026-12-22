@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SebastienDegodez/api-foundry/schemas/api-list.v1.json",
+  "title": "List of foundry apis --json",
+  "description": "The APIs of the catalogue the person may see, in the scope chosen, or why there is no list. An API hidden from the person is in no list and in no count. Every key is always there, null when it has nothing to say. A key is never removed nor renamed without a new schemaVersion; a later document of the same version may add keys, and values to outcome, scope, protocol, kind and reason: treat an unknown value as such.",
+  "type": "object",
+  "required": ["schemaVersion", "outcome", "scope", "readAt", "apis", "refusal"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "outcome": {
+      "type": "string",
+      "description": "listed: the list, which may be empty (exit code 0). usage-error: nothing was asked for, as the command is not one it accepts (exit code 64). unavailable: the Foundry instance gave no list (exit code 1)."
+    },
+    "scope": { "type": ["string", "null"], "description": "mine (--mine), unowned (--unowned) or all (--all, or none of the three); null when the command chose more than one." },
+    "readAt": { "type": ["string", "null"], "format": "date-time", "description": "When Foundry last read the catalogue; null before its first reading, or without a list." },
+    "apis": {
+      "type": ["array", "null"],
+      "description": "The APIs, sorted by name; null without a list.",
+      "items": {
+        "type": "object",
+        "required": ["name", "version", "protocol", "owner", "importedAt", "divergences"],
+        "properties": {
+          "name": { "type": "string", "description": "The name foundry call takes." },
+          "version": { "type": "string", "description": "The version in force." },
+          "protocol": { "type": "string", "description": "REST, EVENT or GRAPHQL; foundry call only calls REST APIs." },
+          "owner": {
+            "type": "object",
+            "required": ["kind", "teams"],
+            "properties": {
+              "kind": { "type": "string", "description": "team, unowned (no team owns the API) or unknown (Foundry cannot tell its owner)." },
+              "teams": { "type": "array", "items": { "type": "string" }, "description": "The teams that own the API; empty unless kind is team." }
+            }
+          },
+          "importedAt": { "type": ["string", "null"], "format": "date-time", "description": "When Microcks imported the API; null when it gives no date." },
+          "divergences": {
+            "type": ["object", "null"],
+            "description": "The divergences between the contract and the traffic observed, a dated fact and no verdict; null when no traffic was observed, and always for an API no team owns.",
+            "required": ["breaking", "nonBreaking", "accepted", "checkedAt"],
+            "properties": {
+              "breaking": { "type": "integer", "description": "The open divergences that break a consumer." },
+              "nonBreaking": { "type": "integer", "description": "The other open divergences." },
+              "accepted": { "type": "integer", "description": "The divergences the team accepted, in neither of the two." },
+              "checkedAt": { "type": "string", "format": "date-time", "description": "When they were counted." }
+            }
+          }
+        }
+      }
+    },
+    "refusal": {
+      "type": ["object", "null"],
+      "description": "For a usage-error or unavailable, why there is no list; null otherwise.",
+      "required": ["reason", "message"],
+      "properties": {
+        "reason": { "type": "string", "description": "The code of the reason, the same in every language (usage.apis-scope, FoundryUnreachable)." },
+        "message": { "type": "string", "description": "The reason in the language of the person." }
+      }
+    }
+  }
+}

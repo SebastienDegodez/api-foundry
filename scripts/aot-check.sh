@@ -85,6 +85,21 @@ set -e
   || { echo "Unexpected document of foundry call --json (exit code $code): $document"; exit 1; }
 echo "Native foundry call: JSON document written"
 
+# foundry apis --json and foundry call <api> --json (FR-501) have their own generated serializers.
+set +e
+document="$(LC_ALL= LANG=en_US.UTF-8 "$cli" apis --mine --json --foundry-url http://127.0.0.1:9 2>&1)"
+code=$?
+set -e
+[[ "$code" -eq 1 && "$document" == '{"schemaVersion":1,"outcome":"unavailable","scope":"mine","readAt":null,"apis":null,"refusal":{"reason":"FoundryUnreachable",'* ]] \
+  || { echo "Unexpected document of foundry apis --json (exit code $code): $document"; exit 1; }
+set +e
+document="$(LC_ALL= LANG=en_US.UTF-8 "$cli" call acme-payments --json --foundry-url http://127.0.0.1:9 2>&1)"
+code=$?
+set -e
+[[ "$code" -eq 3 && "$document" == '{"schemaVersion":1,"outcome":"unavailable","api":"acme-payments","version":null,"groups":null,"refusal":{"reason":"FoundryUnreachable",'* ]] \
+  || { echo "Unexpected document of foundry call <api> --json (exit code $code): $document"; exit 1; }
+echo "Native foundry apis and list of operations: JSON documents written"
+
 # foundry generate (EP-015) must run natively too: the pipeline on the reference Order API 1.0 prints its coverage report and
 # writes the checked examples file (exit code 0), and a secret copied from the contract fails the checks (exit code 2) and
 # writes nothing. This is the whole generation: the OpenAPI reader, the algorithms, the YAML writer and the schema checks.

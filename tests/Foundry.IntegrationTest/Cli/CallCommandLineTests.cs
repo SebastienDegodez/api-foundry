@@ -335,8 +335,9 @@ public sealed class CallCommandLineTests
     }
 
     [Theory]
-    [InlineData("Missing required parameters: '<api>', '<operation>'", "call")]
-    [InlineData("Missing required parameter: '<operation>'", "call", "acme-payments")]
+    [InlineData("Missing required parameter: '<api>'", "call")]
+    [InlineData("Missing required parameters: '<api>', '<operation>'", "call", "--amount", "5")]
+    [InlineData("Missing required parameter: '<operation>'", "call", "acme-payments", "--amount", "5")]
     [InlineData("Missing required parameter for option '--amount' (<value>)", "call", "acme-payments", "refunds.create", "--amount")]
     [InlineData("Missing required parameter for option '--amount' (<value>)", "call", "acme-payments", "refunds.create", "--amount", "--currency", "EUR")]
     public async Task A_command_line_foundry_call_does_not_accept_ends_with_its_own_usage_code(string refusal, params string[] arguments)
@@ -400,7 +401,7 @@ public sealed class CallCommandLineTests
         var run = await CliRun.Of("call", "--help");
 
         Assert.Equal(0, run.ExitCode);
-        Assert.Contains("<api> <operation> [<value>...] [--<field> <value>...]", string.Join(' ', run.Output.Split((char[])[' ', '\n'], StringSplitOptions.RemoveEmptyEntries)), StringComparison.Ordinal);
+        Assert.Contains("<api> [<operation>] [<value>...] [--<field> <value>...]", string.Join(' ', run.Output.Split((char[])[' ', '\n'], StringSplitOptions.RemoveEmptyEntries)), StringComparison.Ordinal);
         Assert.All(run.Output.Split('\n'), line => Assert.True(line.Length <= 80, line));
     }
 

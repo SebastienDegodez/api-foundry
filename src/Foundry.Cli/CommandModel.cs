@@ -60,8 +60,12 @@ internal sealed class OptionModel
         new([.. Names.OrderBy(name => name.Length)], Parameter, words(DescriptionKey), Required);
 }
 
-/// <summary>A parameter a command takes after its name: its label in the usage and the key of its words in the message file.</summary>
-internal sealed record ParameterModel(string Label, string DescriptionKey);
+/// <summary>A parameter a command takes after its name: its label in the usage, the key of its words in the message file, and whether the command needs it.</summary>
+internal sealed record ParameterModel(string Label, string DescriptionKey, bool Required = true)
+{
+    /// <summary>The label as the usage writes it: between brackets when the command does without it.</summary>
+    public string Shown => Required ? Label : "[" + Label + "]";
+}
 
 /// <summary>A command of the command line: its place in the tree, its options and its subcommands, which System.CommandLine routes and <see cref="UsageHelp"/> lays out.</summary>
 internal sealed class CommandNode
@@ -98,7 +102,7 @@ internal sealed class CommandNode
 
     public IReadOnlyList<CommandNode> Children => children;
 
-    /// <summary>The parameters the command takes after its name (<c>&lt;api&gt;</c>), in order, each required; none for most commands.</summary>
+    /// <summary>The parameters the command takes after its name (<c>&lt;api&gt;</c>), in order, those it needs first; none for most commands.</summary>
     public List<ParameterModel> Parameters { get; } = [];
 
     /// <summary>
@@ -115,6 +119,14 @@ internal sealed class CommandNode
     {
         Parameters.Add(new ParameterModel(label, key));
         Declared.Arguments.Add(new Argument<string>(label));
+        return this;
+    }
+
+    /// <summary>Declares one more parameter the command does without, to System.CommandLine as well.</summary>
+    public CommandNode WithOptionalParameter(string label, string key)
+    {
+        Parameters.Add(new ParameterModel(label, key, Required: false));
+        Declared.Arguments.Add(new Argument<string>(label) { Arity = ArgumentArity.ZeroOrOne });
         return this;
     }
 
@@ -141,7 +153,7 @@ internal sealed class CommandNode
 
 /// <summary>
 /// The commands and options System.CommandLine reads: <c>foundry</c> and its commands (<c>generate</c>, <c>audit</c>, <c>review</c> and its
-/// own, <c>traffic</c>, <c>divergences</c>, <c>workflows</c>, <c>correction</c>, <c>pr</c>). Their words are laid out by
+/// own, <c>traffic</c>, <c>divergences</c>, <c>workflows</c>, <c>correction</c>, <c>pr</c>, <c>client</c>, <c>apis</c>, <c>call</c>). Their words are laid out by
 /// <see cref="UsageHelp"/>, never by System.CommandLine.
 /// </summary>
 internal sealed class CommandModel
@@ -223,11 +235,17 @@ internal sealed class CommandModel
         ClientUpdate = new OptionModel(["--update"], null, "option.client-update", OptionKind.Flag, false);
         ClientGenerate = Add("generate", Client, "foundry.client.generate.usage.description", [ClientLanguage, ClientOperations, ClientUpdate, FoundryUrl, TeamSpaceId])
             .WithParameter("<api>", "parameter.api");
+        // FR-501: the APIs of the catalogue the person may see, in one scope.
+        MineApis = new OptionModel(["--mine"], null, "option.apis-mine", OptionKind.Flag, false);
+        UnownedApis = new OptionModel(["--unowned"], null, "option.apis-unowned", OptionKind.Flag, false);
+        AllApis = new OptionModel(["--all"], null, "option.apis-all", OptionKind.Flag, false);
+        ApisJson = new OptionModel(["--json"], null, "option.apis-json", OptionKind.Flag, false);
+        Apis = Add("apis", Root, "foundry.apis.usage.description", [MineApis, UnownedApis, AllApis, ApisJson, FoundryUrl, TeamSpaceId]);
         // FR-501, FR-502: an operation of any API of the catalogue, called on the mock of its API; its arguments are the contract's.
         CallJson = new OptionModel(["--json"], null, "option.call-json", OptionKind.Flag, false);
         Call = Add("call", Root, "foundry.call.usage.description", [CallJson, FoundryUrl, TeamSpaceId])
             .WithParameter("<api>", "parameter.api")
-            .WithParameter("<operation>", "parameter.operation")
+            .WithOptionalParameter("<operation>", "parameter.operation")
             .WithContractArguments("[<value>...] [--<field> <value>...]", "parameter.contract-arguments", ExitCode.CallUsage);
     }
 
@@ -271,7 +289,25 @@ internal sealed class CommandModel
     /// <summary><c>client generate &lt;api&gt; --lang csharp</c>: Kiota writes the typed client of the API in the repository (EP-004-S02).</summary>
     public CommandNode ClientGenerate { get; }
 
-    /// <summary><c>call &lt;api&gt; &lt;operation&gt; …</c>: an operation of the catalogue, called on the mock of its API (FR-501, FR-502).</summary>
+    /// <summary><c>apis --mine</c>, <c>--unowned</c> or <c>--all</c>: the APIs of the catalogue the person may see (FR-501).</summary>
+    public CommandNode Apis { get; }
+
+    /// <summary><c>apis</c>: the APIs of the team spaces of the person.</summary>
+    public OptionModel MineApis { get; }
+
+    /// <summary><c>apis</c>: the APIs no team owns.</summary>
+    public OptionModel UnownedApis { get; }
+
+    /// <summary><c>apis</c>: every API the person may see, as without any of the three.</summary>
+    public OptionModel AllApis { get; }
+
+    /// <summary><c>apis</c>: the list as one JSON document.</summary>
+    public OptionModel ApisJson { get; }
+
+    /// <summary>
+    /// <c>call &lt;api&gt; &lt;operation&gt; …</c>: an operation of the catalogue, called on the mock of its API (FR-501, FR-502);
+    /// <c>call &lt;api&gt;</c>: the operations of the API, listed.
+    /// </summary>
     public CommandNode Call { get; }
 
     /// <summary><c>client generate</c>: the language of the client, as Kiota names it (<c>csharp</c>).</summary>
@@ -283,7 +319,7 @@ internal sealed class CommandModel
     /// <summary><c>client generate</c>: generate the operations of the lock of Kiota from the contract in force (EP-004-S04).</summary>
     public OptionModel ClientUpdate { get; }
 
-    /// <summary><c>call</c>: the answer as one JSON document instead of a line (FR-503).</summary>
+    /// <summary><c>call</c>: the answer, or the list of the operations, as one JSON document (FR-503).</summary>
     public OptionModel CallJson { get; }
 
     public OptionModel Contract { get; }

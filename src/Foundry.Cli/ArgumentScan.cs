@@ -75,8 +75,8 @@ internal sealed class ArgumentScan
 
     /// <summary>
     /// The refusals that come once every token is read, unless the help or the version is asked: for each command, the deepest
-    /// first, the required options (none when a flag that answers alone is given, <see cref="OptionModel.Alone"/>), then what
-    /// nothing takes.
+    /// first, the required options (none when a flag that answers alone is given, <see cref="OptionModel.Alone"/>), the required
+    /// parameters (every one when a field of the contract is given, as it belongs to an operation), then what nothing takes.
     /// </summary>
     public string? Incomplete()
     {
@@ -93,7 +93,7 @@ internal sealed class ArgumentScan
                 Refusing = level.Node;
                 return "Missing required option" + (missing.Count > 1 ? "s" : string.Empty) + ": " + string.Join(", ", missing.Select(option => "'" + option.Name + "=" + option.Parameter + "'"));
             }
-            var absent = level.Node.Parameters.Skip(level.Arguments.Count).ToList();
+            var absent = level.Node.Parameters.Skip(level.Arguments.Count).Where(parameter => parameter.Required || level.ContractFields.Count > 0).ToList();
             if (absent.Count > 0)
             {
                 Refusing = level.Node;
@@ -171,13 +171,13 @@ internal sealed class ArgumentScan
         node.ContractArguments is null ? written is ['-', 'h' or 'V', ..] : written is "-hV" or "-Vh";
 
     /// <summary>
-    /// Whether the version is asked after every parameter of a command that takes the arguments of a contract: it may be a
+    /// Whether the version is asked after every required parameter of a command that takes the arguments of a contract: it may be a
     /// field of the contract, and a version answered in place of the call would end as a call that was made.
     /// </summary>
     private bool IsVersionOrField(string token)
     {
         var node = current.Node;
-        return node.ContractArguments is not null && current.Arguments.Count == node.Parameters.Count && token.Split('=')[0] is "-V" or "--version" or "-hV" or "-Vh";
+        return node.ContractArguments is not null && current.Arguments.Count >= node.Parameters.Count(parameter => parameter.Required) && token.Split('=')[0] is "-V" or "--version" or "-hV" or "-Vh";
     }
 
     private int Token(int index)

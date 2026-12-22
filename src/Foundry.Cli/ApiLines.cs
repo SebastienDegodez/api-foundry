@@ -1,0 +1,57 @@
+using System.Globalization;
+using Foundry.Application.Catalogue;
+using Foundry.Infrastructure.Messages;
+
+namespace Foundry.Cli;
+
+/// <summary>
+/// The list of <c>foundry apis</c> as lines (FR-501), one per API:
+/// <c>loyalty-points v2.0.1 · REST · loyalty-team · 2 écarts contrat / trafic dont 1 cassant · vu le 2026-12-09 à 10:20 UTC</c>;
+/// an API without owner with its import date, and nothing of a team nor of its divergences. The last line counts them and dates
+/// the reading of the catalogue (NFR-03). Everything the catalogue holds is untrusted: <see cref="TerminalText"/>.
+/// </summary>
+internal sealed class ApiLines(MessageBundle messages)
+{
+    private const string Between = " · ";
+
+    public IEnumerable<string> Of(ApiListReport report) =>
+        report.Refusal is { } refusal ? [TerminalText.Of(refusal.Message)] : [.. report.Apis!.Select(Line), Summary(report.Apis!.Count, report.ReadAt)];
+
+    private string Line(ListedApiReport api) => string.Join(Between,
+        [TerminalText.Of(api.Name + " v" + api.Version), TerminalText.Of(api.Protocol), .. api.Owner.Teams.Count > 0 ? Owned(api) : Unowned(api)]);
+
+    private IEnumerable<string> Owned(ListedApiReport api)
+    {
+        yield return TerminalText.Of(string.Join(", ", api.Owner.Teams));
+        if (api.Divergences is not { } seen)
+        {
+            yield return messages.Text("apis.noTraffic");
+            yield break;
+        }
+        yield return Counted(seen);
+        yield return Dated("apis.seen", seen.CheckedAt);
+    }
+
+    private IEnumerable<string> Unowned(ListedApiReport api)
+    {
+        yield return messages.Text(api.Owner.Kind == ApiOwnerReport.Unknown ? "apis.ownerUnknown" : "apis.unowned");
+        if (api.ImportedAt is { } imported)
+        {
+            yield return Dated("apis.imported", imported);
+        }
+    }
+
+    private string Counted(DiscoveredDivergencesViewModel seen) =>
+        messages.Text("apis.divergences", seen.Breaking + seen.NonBreaking)
+        + (seen.Breaking > 0 ? " " + messages.Text("apis.breaking", seen.Breaking) : string.Empty)
+        + (seen.Accepted > 0 ? messages.Text("apis.accepted", seen.Accepted) : string.Empty);
+
+    private string Summary(int count, DateTimeOffset? readAt)
+    {
+        var counted = count == 0 ? messages.Text("apis.none") : messages.Text("apis.count", count);
+        return counted + Between + (readAt is { } read ? Dated("apis.read", read) : messages.Text("apis.notRead"));
+    }
+
+    private string Dated(string key, DateTimeOffset at) =>
+        messages.Text(key, at.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), at.UtcDateTime.ToString("HH:mm", CultureInfo.InvariantCulture));
+}

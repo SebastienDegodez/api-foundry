@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SebastienDegodez/api-foundry/schemas/operation-list.v1.json",
+  "title": "List of foundry call <api> --json",
+  "description": "The operations of the version in force of an API, by group, with the arguments foundry call takes for each, or why there is no list. An API hidden from the person is refused as one that does not exist. Every key is always there, null when it has nothing to say. A key is never removed nor renamed without a new schemaVersion; a later document of the same version may add keys, and values to outcome, place and reason: treat an unknown value as such.",
+  "type": "object",
+  "required": ["schemaVersion", "outcome", "api", "version", "groups", "refusal"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "outcome": {
+      "type": "string",
+      "description": "listed: the operations, nothing was called (exit code 0). usage-error: foundry call does not call this API: it is unknown, has no owner or is not a REST API (exit code 1). unavailable: the Foundry instance did not answer, or is too old to name the arguments (exit code 3)."
+    },
+    "api": { "type": "string", "description": "The API, as typed." },
+    "version": { "type": ["string", "null"], "description": "The version in force; null without a list." },
+    "groups": {
+      "type": ["array", "null"],
+      "description": "The groups and their operations, in the order the page of the API shows them; null without a list.",
+      "items": {
+        "type": "object",
+        "required": ["group", "operations"],
+        "properties": {
+          "group": { "type": ["string", "null"], "description": "The group, the first tag of the operations; null for those that have none." },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["operation", "key", "arguments"],
+              "properties": {
+                "operation": { "type": ["string", "null"], "description": "The operationId, the name foundry call takes; null when the contract gives none, the operation then cannot be called." },
+                "key": { "type": "string", "description": "The verb and the path (POST /refunds)." },
+                "arguments": {
+                  "type": "array",
+                  "description": "The arguments of a call: the values of the path in the order they are typed, then the named fields in the order of the contract.",
+                  "items": {
+                    "type": "object",
+                    "required": ["name", "place", "required"],
+                    "properties": {
+                      "name": { "type": "string", "description": "The name of the argument: billing.city is given as --billing.city." },
+                      "place": { "type": "string", "description": "path (a value typed without its name), query, header or body (typed as --name value)." },
+                      "required": { "type": "boolean", "description": "Whether every call gives it." }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "refusal": {
+      "type": ["object", "null"],
+      "description": "For a usage-error or unavailable, why there is no list; null otherwise.",
+      "required": ["reason", "message"],
+      "properties": {
+        "reason": { "type": "string", "description": "The code of the reason, the same in every language (ApiNotInCatalogue, FoundryUnreachable)." },
+        "message": { "type": "string", "description": "The reason in the language of the person." }
+      }
+    }
+  }
+}

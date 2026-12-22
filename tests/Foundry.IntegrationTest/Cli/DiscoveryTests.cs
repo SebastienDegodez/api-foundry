@@ -75,8 +75,8 @@ public sealed class DiscoveryTests
               paymentMethods.list
               paymentMethods.create (methodId, kind, [label])
               paymentMethods.get (methodId)
-              paymentMethods.update (methodId, methodId, kind, [label])
               paymentMethods.delete (methodId)
+              paymentMethods.update (methodId, methodId, kind, [label])
 
             """.ReplaceLineEndings("\n"), run.Output);
         Assert.Equal(string.Empty, run.Errors);
