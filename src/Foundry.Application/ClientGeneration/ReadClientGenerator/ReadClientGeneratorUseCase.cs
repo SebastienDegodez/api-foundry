@@ -11,7 +11,7 @@ namespace Foundry.Application.ClientGeneration;
 /// </summary>
 public sealed class ReadClientGeneratorUseCase(IPinnedClientGenerator pinned, IGeneratorProofs proofs, TimeSpan staleAfter, TimeProvider clock)
 {
-    public const string Generator = "Kiota";
+    public const string Generator = PinnedGenerator.Name;
 
     public ClientGeneratorViewModel Handle(ReadClientGeneratorQuery query)
     {

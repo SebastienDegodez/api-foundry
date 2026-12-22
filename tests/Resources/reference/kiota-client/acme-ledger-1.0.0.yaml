@@ -1,0 +1,38 @@
+openapi: 3.0.3
+info:
+  title: acme-ledger
+  version: "1.0.0"
+  description: >-
+    acme-ledger as Foundry initialises its SDK repository (EP-007) when its contract holds no example of a 2xx answer: the
+    tests of the repository then only check that the client is aimed at the mock of the API. Its only server is an address
+    the catalogue replaces with the one of the mock of the API.
+servers:
+  - url: https://ledger.acme.internal/v1
+paths:
+  /entries/{entryId}:
+    get:
+      operationId: entries.get
+      parameters:
+        - name: entryId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The entry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Entry"
+        "404":
+          description: No such entry.
+components:
+  schemas:
+    Entry:
+      type: object
+      properties:
+        id:
+          type: integer
+        label:
+          type: string

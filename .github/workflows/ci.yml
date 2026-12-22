@@ -254,6 +254,14 @@ jobs:
           install_only: true
       - name: Build the image, install it on kind with Keycloak and Microcks, run the smoke test, switch to sqlite
         run: bash samples/kind/install.sh
+      - name: Kiota runs in the api image as the chart runs it (read-only root, only /tmp writable, UID 1654)
+        # EP-007: the Kiota binary the image carries answers the version pinned, then writes a client into /tmp.
+        run: |
+          version=$(jq -r '.tools["microsoft.openapi.kiota"].version' .config/dotnet-tools.json)
+          kiota=(docker run --rm --read-only --tmpfs /tmp --user 1654 --entrypoint /usr/local/bin/kiota)
+          "${kiota[@]}" "$FOUNDRY_IMAGE" --version | tee /dev/stderr | grep -q "^${version}"
+          "${kiota[@]}" -v "$PWD/tests/Resources/reference/kiota-client:/contracts:ro" "$FOUNDRY_IMAGE" generate \
+            -d /contracts/acme-payments-2.3.0.yaml -l csharp -c AcmePaymentsClient -n AcmePayments.Client -o /tmp/client
       - name: Show the cluster state
         if: failure()
         run: |
@@ -290,6 +298,8 @@ jobs:
     # codegen) through the adapter foundry client generate runs, with its options but not the command itself, published in
     # Native AOT with every warning an error and called against Microcks: nothing of the contract runs, no file outside
     # src/Generated/HostileApi/ changes, a failure names the case.
+    # EP-007: the same job proves the SDK repository Foundry initialises: its client published in Native AOT and its tests
+    # passed against a Microcks Testcontainers starts with the contract of the repository, as its own CI runs them.
     if: needs.changes.outputs.kiota == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -302,6 +312,10 @@ jobs:
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
+      - name: The SHA-256 of the Kiota binaries of the version pinned, checked against its release
+        # EP-007: deploy/Dockerfile checks the binary it carries against .config/kiota-binaries.sha256; a version pinned
+        # without its fingerprints, or with wrong ones, fails here.
+        run: bash .github/scripts/kiota-checksums.sh --download
       - name: Put the Kiota Foundry pins in the PATH
         run: |
           version=$(jq -r '.tools["microsoft.openapi.kiota"].version' .config/dotnet-tools.json)

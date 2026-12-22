@@ -74,7 +74,7 @@ public sealed class SdkRepositorySteps : IDisposable
 
     [Then(@"^l'onglet « SDK » d'([\w-]+) montre \.NET à initialiser dans ([\w/.-]+)$")]
     public async Task TheSdkTabShows(string api, string repository) =>
-        Assert.Equal([new SdkRepositoryViewModel(api, "csharp", "github", repository, SdkRepositoryViewModel.ToInitialize)], await ReadAsync(api));
+        Assert.Equal([new SdkRepositoryViewModel(api, "csharp", "github", repository, SdkRepositoryViewModel.ToInitialize) { Address = NeverInitialised.Address(repository) }], await ReadAsync(api));
 
     [Then(@"^aucun dépôt n'a été créé par Foundry$")]
     public void NoRepositoryWasCreated() => Assert.All(forge.Calls, call => Assert.StartsWith("read ", call, StringComparison.Ordinal));
@@ -107,7 +107,8 @@ public sealed class SdkRepositorySteps : IDisposable
             TestContext.Current.CancellationToken);
 
     private Task<IReadOnlyList<SdkRepositoryViewModel>> ReadAsync(string api) =>
-        new ReadApiSdkRepositoriesUseCase(Store, new CatalogueSdkApiSightings(new SeenApis(new KeptCatalogue())), SignedInUser.MemberOf("payments-team")).HandleAsync(new ReadApiSdkRepositoriesQuery(new ApiName(api)), TestContext.Current.CancellationToken);
+        new ReadApiSdkRepositoriesUseCase(Store, new CatalogueSdkApiSightings(new SeenApis(new KeptCatalogue())), SignedInUser.MemberOf("payments-team"),
+            NeverInitialised.Repositories, NeverInitialised.Repositories).HandleAsync(new ReadApiSdkRepositoriesQuery(new ApiName(api)), TestContext.Current.CancellationToken);
 
     private static RepositoryName Named(string repository) => new(Forge.GitHub, repository);
 

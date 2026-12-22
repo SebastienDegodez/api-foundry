@@ -16,6 +16,9 @@ timeline
     Hostile proof : the hostile contract, Native AOT, the mock : nothing of the contract runs, nothing outside the folder
   section Portal
     SDK panel : one card per language, the command, the packages, where the client comes from, the proof, the verified examples
+  section SDK repository
+    Initialise : the owner team, the pinned Kiota in the image, the .NET model, its CI, its manifest : one pull request from foundry/init-sdk-dotnet
+    Merged : the repository is the team's, autonomous on the contract it was initialised on
 ```
 
 ## Read the contract of a client
@@ -172,6 +175,32 @@ Rules:
 - **Forges.** The port is forge-neutral and routed by forge; GitHub alone answers today, another forge is refused as not served.
 - **The « SDK » tab.** The page of an API lists its SDK repositories, « .NET · to initialise » with the repository, readable by anyone who reads the page; an API private to another team (A5.2) shows none, as one that does not exist.
 
+## Initialise an SDK repository
+
+Context: ClientGeneration, Catalogue (the owner team of the API and its contract in force, through its published `IOwnedContracts`), entry points (the « SDK » tab, the HTTP API). Trigger: a member of the team that owns the API clicks « Initialiser le dépôt » on a repository « to initialise ».
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `InitialiseSdkRepository` (`POST /api/portal/apis/{name}/sdk-repositories/{language}/initialisation`) | its id, the API, the language (`csharp`) |
+| Reads | Query | the owner team of the API, the repository given for the API and the language, its state on the forge (the manifest `.foundry/manifest.json` of its default branch, the pull request open from `foundry/init-sdk-dotnet`), the Kiota installed, the contract in force | the team, the repository, its state, the version of Kiota, the contract aimed at the mock |
+| Outcome | Event | an initialisation pull request opened | the repository, the branch `foundry/init-sdk-dotnet`, the title « Initialiser le SDK .NET d'acme-payments 2.3.0 », the files: the code Kiota wrote in `src/AcmePayments.Client/Generated/` with its `kiota-lock.json`, the files created once (`Custom/`, the project, its tests, `contract/acme-payments.yaml`, `.github/workflows/ci.yml`, `global.json`, `.config/dotnet-tools.json`, README, CHANGELOG) and the manifest |
+| Reads | Query | `ReadApiSdkRepositories` (`GET /api/portal/apis/{name}/sdk-repositories`) | each repository with its state and its address on the forge: « to initialise » (initialisable by the owner team), « initialising » with the link to the pull request, « autonomous » with the contract it was initialised on, « unknown » when the forge does not answer |
+
+Rules:
+
+- **The owner team alone.** Only a member of the team that owns the API is offered the button; anyone else calling the route is refused (`SdkInitialisationReservedToOwnerTeam`, 403) and no pull request is opened. An API whose owner is unknown is initialised by nobody.
+- **Foundry runs Kiota itself.** The image carries the official self-contained binary of the Kiota Foundry pins, without a .NET runtime; Kiota absent or at another version refuses the initialisation (`ClientGeneratorMissing`, 503) and nothing is written; Kiota failing refuses it (`ClientGenerationFailed`, 422), as a file changed outside the folder of the client (`ClientWrittenOutsideItsFolder`, 422) or a link on the way to it (`ClientFolderLinked`, 422). The image checks the SHA-256 of the binary against `.config/kiota-binaries.sha256` before unpacking it, and a CI check fails when the pinned version changes without its fingerprints. In the read-only image, Kiota writes only to `/tmp` and does not look for updates (`KIOTA_OFFLINE_ENABLED`).
+- **The contract in the model.** The title, the version, the operations and the example names of the contract are escaped for each file they land in (XML, C# literal, comment); the contract file is named from the API in lowercase letters, digits and dashes.
+- **The contract in force.** A contract only proposed is refused (`SdkContractNotInForce`, 409); a catalogue that cannot be read refuses the initialisation (`SdkContractUnreadable`, 503).
+- **One pull request, never a push to the default branch.** Every file lands in one commit on `foundry/init-sdk-dotnet`, titled as the pull request; a repository without a commit first gets a README of one line. A second click while the pull request is open opens none: the tab shows its link. Two clicks at once: the second finds the branch created, reads the pull request again and writes nothing when one is open. A branch left from a pull request closed without a merge is moved onto the new commit, only when no pull request is open from it.
+- **Generated and created once.** The manifest names `src/AcmePayments.Client/Generated/` « generated »: only a regeneration by Foundry rewrites it. Every other file is « created once »: it is the team's after the merge.
+- **The CI of the repository is its own.** It publishes the client in Native AOT, then runs its tests against a Microcks that Testcontainers starts with `contract/acme-payments.yaml`, never the Microcks of the instance, with no token; it publishes no package. The model pins .NET (`global.json`) and Kiota (`.config/dotnet-tools.json`) at Foundry's versions of the day.
+- **Only a regeneration by Foundry changes Kiota.** The Dependabot of the repository never proposes a version of the Kiota tool. It proposes the packages the generated code runs on (`Microsoft.Kiota.*`), which the project created once names, in one pull request and never to a new major version.
+- **A call the mock answers.** The test gives each parameter of the path as the type Kiota generates for it (a UUID as `Guid.Parse("…")`, a date, a number…). An example that is not a value of that type, or that the client would send as another text than the example, gives no nominal call: the test then only checks that the client is aimed at the mock.
+- **Autonomous once merged.** The manifest on the default branch holds the contract; the tab shows « .NET · autonome · contrat 2.3.0 » and no longer offers the button; a new initialisation is refused (`SdkRepositoryAlreadyInitialised`, 409).
+- **The link is always there.** The tab links each repository on its forge in a new window, announced as such; a forge that does not answer, or an App not installed, shows the repository « état inconnu » with its link, the other repositories unaffected, and refuses the initialisation (`SdkRepositoryStateUnknown`, 503). After a refusal the tab reads the repositories again.
+- **A repository given first.** An API without a repository in the language is refused naming it (`SdkRepositoryNotGiven`, 404).
+
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
@@ -183,3 +212,4 @@ Rules:
 | Prove the pinned Kiota on the reference contract | #566 AC-01 (12 verified examples answered on the mock), AC-02 (a changed answer fails naming the example; no record), Q1, Q3 |
 | Show the SDK panel | #565 AC-05; #567 AC-05 (the command of the operations used); #566 AC-01, AC-02 (the proof of the version pinned only), AC-03 (audit, divergences, proof, dated), AC-04, AC-05 (verified examples, « non vérifié »), Q2 |
 | Give an SDK repository | #789 AC-01 (recorded, « .NET · à initialiser » in the « SDK » tab, no repository created), AC-02 (a missing right named, nothing recorded), AC-03 (one repository serves one API and one language), AC-04 (not offered to a person who is not an administrator), Q1 (README, LICENSE and .gitignore alone, the names in excess listed) |
+| Initialise an SDK repository | #790 AC-01 (one pull request, the code Kiota wrote, the files created once, the manifest, the link in the tab), AC-02 (the CI of the model: Native AOT, the tests on a Microcks started by Testcontainers), AC-03 (a second click opens none), AC-04 (autonomous once merged, on its contract), AC-05 (the owner team alone; 403 for anyone else), Q1 (Kiota in the image), Q2 (no Microcks of the instance, no token), Q3 (.NET and Kiota pinned at Foundry's versions), Q4 (`foundry/init-sdk-dotnet`) |

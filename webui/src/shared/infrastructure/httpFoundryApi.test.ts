@@ -330,6 +330,11 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(given.json).toEqual({ repository: 'payments-team/acme-payments-sdk-dotnet' });
   });
 
+  it('initialises the SDK repository of an API in a language with a POST without body (EP-007)', async () => {
+    const sent = await asked(api => api.initialiseSdkRepository('acme payments', 'csharp'));
+    expect(sent).toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments/sdk-repositories/csharp/initialisation', method: 'POST', body: undefined });
+  });
+
   it.each([
     [{ scope: 'all' as const, protocol: null }, 'http://foundry/api/portal/catalogue?scope=all'],
     [{ scope: 'mine' as const, protocol: null }, 'http://foundry/api/portal/catalogue?scope=mine'],

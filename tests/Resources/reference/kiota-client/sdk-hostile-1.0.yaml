@@ -1,0 +1,47 @@
+openapi: 3.0.3
+info:
+  title: "Hostile\" --> </Description><Evil/> {{Project}} \\\n# injected: true"
+  version: "1.0\"\n<v>"
+  description: >-
+    A hostile contract (EP-007): its title, its version, the name of its operation and of its example hold quotes, a
+    backslash, a line break, XML, an XML comment end and a placeholder of the model of an SDK repository; its operation is
+    named with a leading digit and its path takes an integer. Foundry writes each of them escaped for where it lands, and the
+    repository it initialises builds.
+servers:
+  - url: https://hostile.acme.internal
+paths:
+  /codes/{code}:
+    get:
+      operationId: 2fa.verify
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+          examples:
+            'nominal" </summary> <b>&':
+              value: 42
+      responses:
+        "200":
+          description: The code.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Code"
+              examples:
+                'nominal" </summary> <b>&':
+                  value:
+                    code: 42
+                    label: 'a "quoted" */ label'
+components:
+  schemas:
+    Code:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+        label:
+          type: string

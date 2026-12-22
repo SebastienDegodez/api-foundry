@@ -1,0 +1,89 @@
+openapi: 3.0.3
+info:
+  title: acme-settlements
+  version: "1.0"
+  description: >-
+    A contract (EP-007) whose only operation takes, in its path, one parameter of each type Kiota writes a typed indexer for
+    and Foundry gives a typed value to: the tests of the SDK repository Foundry initialises call it on its mock.
+servers:
+  - url: https://settlements.acme.internal
+paths:
+  /branches/{branchId}/accounts/{account}/opened/{opened}/cutoffs/{cutoff}/rates/{rate}/ratios/{ratio}/amounts/{amount}/final/{final}/ranks/{rank}/labels/{label}:
+    get:
+      operationId: settlements.get
+      parameters:
+        - $ref: "#/components/parameters/BranchId"
+        - name: account
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+          examples: { nominal: { value: 5000000000 } }
+        - name: opened
+          in: path
+          required: true
+          schema: { type: string, format: date }
+          examples: { nominal: { value: "2026-12-21" } }
+        - name: cutoff
+          in: path
+          required: true
+          schema: { type: string, format: time }
+          examples: { nominal: { value: "10:05:00" } }
+        - name: rate
+          in: path
+          required: true
+          schema: { type: number }
+          examples: { nominal: { value: 12.5 } }
+        - name: ratio
+          in: path
+          required: true
+          schema: { type: number, format: float }
+          examples: { nominal: { value: 0.1 } }
+        - name: amount
+          in: path
+          required: true
+          schema: { type: number, format: decimal }
+          examples: { nominal: { value: 450.25 } }
+        - name: final
+          in: path
+          required: true
+          schema: { type: boolean }
+          examples: { nominal: { value: true } }
+        - name: rank
+          in: path
+          required: true
+          schema: { type: integer, format: int32 }
+          examples: { nominal: { value: 3 } }
+        - name: label
+          in: path
+          required: true
+          schema: { type: string, enum: [DAILY, WEEKLY] }
+          examples: { nominal: { value: DAILY } }
+      responses:
+        "200":
+          description: The settlement.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settlement"
+              examples:
+                nominal:
+                  value:
+                    status: SETTLED
+components:
+  parameters:
+    BranchId:
+      name: branchId
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/BranchId"
+      examples: { nominal: { value: 7b0a6c1e-3f52-4d18-9c40-1f2e3d4c5b6a } }
+  schemas:
+    BranchId:
+      type: string
+      format: uuid
+    Settlement:
+      type: object
+      properties:
+        status:
+          type: string

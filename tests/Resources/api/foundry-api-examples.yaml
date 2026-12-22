@@ -1029,6 +1029,24 @@ operations:
         mediaType: application/json
         body:
           repositories: []
+  # EP-007: the initialisation of an SDK repository, reserved to the owner team of the API.
+  POST /api/portal/apis/{name}/sdk-repositories/{language}/initialisation:
+    notOwner:
+      request:
+        parameters:
+          name: Foundry HTTP API
+          language: csharp
+        headers:
+          Accept: application/json
+      response:
+        status: 403
+        mediaType: application/problem+json
+        body:
+          title: Forbidden
+          status: 403
+          detail: "reserved to the owner team: only a member of the team that owns Foundry HTTP API initialises its SDK repository"
+          reason: SdkInitialisationReservedToOwnerTeam
+          parameters: [Foundry HTTP API]
   # EP-004-S02: Kiota, the version Foundry pins, and the packages of its .NET client.
   GET /api/portal/client-generator:
     kiota:

@@ -57,6 +57,13 @@
     <!-- The last proof of Kiota the CI kept on the branch memory, put here by the build of the image; absent elsewhere (EP-004-S03). -->
     <EmbeddedResource Include="Resources/kiota/proof/proof.json" LogicalName="kiota/proof.json" Condition="Exists('Resources/kiota/proof/proof.json')" />
   </ItemGroup>
+  <!-- The model of the .NET project an SDK repository is initialised with (EP-007), pinned to the .NET SDK and the package
+       versions of Foundry itself (Q3); templates, never compiled here. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources/sdk/dotnet/*" LogicalName="sdk/dotnet/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../global.json" LogicalName="sdk/global.json" />
+    <EmbeddedResource Include="../../Directory.Packages.props" LogicalName="sdk/Directory.Packages.props" />
+  </ItemGroup>
   <!-- The message files of the host and of the command line, embedded under i18n/. -->
   <ItemGroup>
     <EmbeddedResource Include="Resources/i18n/messages.properties"

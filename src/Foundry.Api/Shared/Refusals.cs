@@ -102,6 +102,12 @@ internal static class Refusals
             return Listing(StatusCodes.Status422UnprocessableEntity, SdkRepositoryNotEmptyException.Reason, [], filled.Extra, Listed, language);
         }
 
+        if (exception is ClientWrittenOutsideItsFolderException outside)
+        {
+            return Listing(StatusCodes.Status422UnprocessableEntity, ClientWrittenOutsideItsFolderException.Reason, [outside.Folder.Value],
+                [.. outside.Files.Select(file => file.Value)], Listed, language);
+        }
+
         if (exception is ContractSourcesUnreachableException unreachable)
         {
             return Listing(StatusCodes.Status503ServiceUnavailable, "HarContractSourcesUnreachable", [], unreachable.Sources, Listed, language)
@@ -194,6 +200,17 @@ internal static class Refusals
         SdkRepositoryNotReachableException refusal => (422, SdkRepositoryNotReachableException.Reason, [refusal.Repository.Value]),
         SdkRepositoryForgeNotServedException refusal => (422, SdkRepositoryForgeNotServedException.Reason, [refusal.Forge.DisplayName]),
         SdkRepositoryForgeUnavailableException refusal => (503, SdkRepositoryForgeUnavailableException.Reason, [refusal.Forge.DisplayName]),
+        SdkInitialisationReservedToOwnerTeamException refusal => (403, SdkInitialisationReservedToOwnerTeamException.Reason, [refusal.Api.Value]),
+        SdkRepositoryNotGivenException refusal => (404, SdkRepositoryNotGivenException.Reason,
+            [refusal.Target.Api.Value, LanguageName(refusal.Target.Language)]),
+        SdkRepositoryAlreadyInitialisedException refusal => (409, SdkRepositoryAlreadyInitialisedException.Reason,
+            [refusal.Repository.Value, refusal.Contract.Value]),
+        ClientGeneratorMissingException refusal => (503, ClientGeneratorMissingException.Reason, [refusal.Expected.Value]),
+        ClientGenerationFailedException refusal => (422, ClientGenerationFailedException.Reason, [refusal.ExitCode]),
+        ClientFolderLinkedException refusal => (422, ClientFolderLinkedException.Reason, [refusal.Link]),
+        SdkRepositoryStateUnknownException refusal => (503, SdkRepositoryStateUnknownException.Reason, [refusal.Repository.Forge.DisplayName]),
+        SdkContractNotInForceException refusal => (409, SdkContractNotInForceException.Reason, [refusal.Api.Value]),
+        SdkContractUnreadableException refusal => (503, SdkContractUnreadableException.Reason, [refusal.Api.Value]),
 
         // The openings to partner companies (FR-601) and the « Portail partenaires »: an API not open answers as one that
         // exists nowhere, with nothing of the address asked (NFR-07, Q5).

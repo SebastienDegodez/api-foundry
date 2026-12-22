@@ -1,0 +1,199 @@
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Xml.Linq;
+using Foundry.Application.ClientGeneration;
+using Foundry.Domain.ClientGeneration;
+
+namespace Foundry.Infrastructure.ClientGeneration;
+
+/// <summary>
+/// The model of the .NET project an SDK repository is initialised with (EP-007), embedded under <c>sdk/dotnet/</c>: the files
+/// Foundry creates once beside the code Kiota writes, after which they are the team's. Pinned to Foundry's own versions at the
+/// time of the initialisation (Q3): the .NET SDK of its <c>global.json</c>, the Kiota of its <c>.config/dotnet-tools.json</c> and
+/// the packages Kiota lists for its client, xunit.v3 and Microcks.Testcontainers of its <c>Directory.Packages.props</c>, the
+/// Microcks image of its tests. The contract of the pull request, in <c>contract/</c> under a name of letters, digits and
+/// hyphens (<see cref="SdkProject.Contract"/>), is what the tests import into a Microcks started by Testcontainers (Q2), never
+/// the Microcks of the instance. What the contract declares (its title, its version, the name of an operation or of an
+/// example) is written escaped for where it lands (<c>{{Api|xml}}</c> in XML, <c>{{Api|xmlComment}}</c> in an XML comment,
+/// <c>{{Api|cs}}</c> in a C# string, <c>{{Api|doc}}</c> in a C# documentation comment, <c>{{Api|line}}</c> in a comment or a
+/// text of one line), never as it is; each value is put in once, so that no value fills in another.
+/// </summary>
+internal static class DotnetSdkTemplate
+{
+    /// <summary>The Microcks the tests of the SDK start, the one Foundry's own tests run.</summary>
+    public const string MicrocksImage = "microcks/microcks-uber:1.16.0";
+
+    private const string KiotaTool = "microsoft.openapi.kiota";
+
+    /// <summary>The files created once of the project of the SDK of this contract.</summary>
+    public static SdkFiles CreatedOnce(SdkProject project, SdkContract contract, IPinnedClientGenerator pinned)
+    {
+        var values = ValuesOf(project, contract, pinned);
+        var tests = project.Tests;
+        var aot = "tests/" + project.Value + ".AotCheck";
+        return new SdkFiles(
+        [
+            new SdkFile(project.Folder + "/" + project.Value + ".csproj", Render("Client.csproj.txt", values)),
+            new SdkFile(project.Custom + "/README.md", Render("Custom-README.md", values)),
+            new SdkFile(project.Contract, contract.Content),
+            new SdkFile(tests + "/" + project.Value + ".Tests.csproj", Render("Tests.csproj.txt", values)),
+            new SdkFile(tests + "/MockTests.cs", Render("MockTests.txt", values)),
+            new SdkFile(aot + "/" + project.Value + ".AotCheck.csproj", Render("AotCheck.csproj.txt", values)),
+            new SdkFile(aot + "/Program.cs", Render("AotCheck-Program.txt", values)),
+            new SdkFile(".github/workflows/ci.yml", Render("ci.yml", values)),
+            new SdkFile(".github/dependabot.yml", Render("dependabot.yml", values)),
+            new SdkFile("global.json", Resource("sdk/global.json")),
+            new SdkFile(".config/dotnet-tools.json", Tools(pinned.Generator().Version)),
+            new SdkFile("README.md", Render("README.md", values)),
+            new SdkFile("CHANGELOG.md", Render("CHANGELOG.md", values)),
+        ]);
+    }
+
+    private static TemplateValues ValuesOf(SdkProject project, SdkContract contract, IPinnedClientGenerator pinned)
+    {
+        var packages = Directory();
+        var trusted = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Project"] = project.Value,
+            ["ClassName"] = project.ClassName,
+            ["Generated"] = project.Generated,
+            ["ContractFile"] = project.ContractFile,
+            ["KiotaVersion"] = pinned.Generator().Version.Value,
+            ["KiotaPackages"] = string.Concat(pinned.PackagesOf(ClientLanguage.CSharp)
+                .Select(package => $"    <PackageReference Include=\"{Escaped.Xml(package.Name)}\" Version=\"{Escaped.Xml(package.Version)}\" />\n")),
+            ["XunitVersion"] = packages["xunit.v3"],
+            ["MicrocksTestcontainersVersion"] = packages["Microcks.Testcontainers"],
+            ["MicrocksImage"] = MicrocksImage,
+        };
+        var declared = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Api"] = contract.Api.Name.Value,
+            ["Version"] = contract.Api.Version.Value,
+        };
+        trusted["Test"] = Test(NominalCall.Of(contract.Content), project, contract.Api.Name);
+        return new TemplateValues(trusted, declared);
+    }
+
+    /// <summary>The test of the nominal call of the contract on its mock; a test of the client on the mock when the contract has none.</summary>
+    private static string Test(NominalCall? call, SdkProject project, Domain.SharedKernel.ApiName api)
+    {
+        if (call is null)
+        {
+            return $$"""
+                    /// <summary>The client is aimed at the mock: the contract has no example of a 2xx answer to call it with.</summary>
+                    [Fact]
+                    public void The_client_is_aimed_at_the_mock_of_{{NominalCall.Identifier(api.Value)}}()
+                    {
+                        var adapter = Adapter(new StatusRecorder());
+
+                        _ = new global::{{project.Value}}.{{project.ClassName}}(adapter);
+
+                        Assert.Equal(MockEndpoint(), adapter.BaseUrl);
+                    }
+
+                """;
+        }
+
+        var body = call.Body is null ? string.Empty
+            : $"        var body = await KiotaJsonSerializer.DeserializeAsync({Literal(call.Body.Json)}, global::{project.Value}.Models.{call.Body.Model}.CreateFromDiscriminatorValue, token);\n";
+        var argument = call.Body is null ? "cancellationToken: token" : "body!, cancellationToken: token";
+        return $$"""
+                /// <summary>{{Escaped.Doc(call.Operation)}} answers its example « {{Escaped.Doc(call.Example)}} » on the mock.</summary>
+                [Fact]
+                public async Task {{NominalCall.Identifier(call.Operation)}}_answers_its_example_{{NominalCall.Symbol(call.Example)}}()
+                {
+                    var token = TestContext.Current.CancellationToken;
+                    var status = new StatusRecorder();
+                    var client = new global::{{project.Value}}.{{project.ClassName}}(Adapter(status));
+            {{body}}
+                    var answer = await client{{call.Builder}}.{{call.Method}}({{argument}});
+
+                    Assert.Equal({{call.Status}}, status.Status);
+                    var expected = JsonNode.Parse({{Literal(call.Answer)}});
+                    var received = JsonNode.Parse(await KiotaJsonSerializer.SerializeAsStringAsync(answer!, serializeOnlyChangedValues: false, token));
+                    Assert.True(JsonNode.DeepEquals(expected, received), "expected " + expected!.ToJsonString() + ", received " + received!.ToJsonString());
+                }
+
+            """;
+    }
+
+    /// <summary>A C# raw string literal of this text, with more quotes than it holds in a row.</summary>
+    private static string Literal(string text)
+    {
+        var quotes = new string('"', Math.Max(3, LongestQuotes(text) + 1));
+        return quotes + text + quotes;
+    }
+
+    private static int LongestQuotes(string text)
+    {
+        var (longest, run) = (0, 0);
+        foreach (var character in text)
+        {
+            run = character == '"' ? run + 1 : 0;
+            longest = Math.Max(longest, run);
+        }
+
+        return longest;
+    }
+
+    private static string Tools(GeneratorVersion kiota) => new JsonObject
+    {
+        ["version"] = 1,
+        ["isRoot"] = true,
+        ["tools"] = new JsonObject
+        {
+            [KiotaTool] = new JsonObject
+            {
+                ["version"] = kiota.Value,
+                ["commands"] = new JsonArray("kiota"),
+                ["rollForward"] = false,
+            },
+        },
+    }.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n";
+
+    /// <summary>The versions of Foundry's central package management, by package.</summary>
+    private static Dictionary<string, string> Directory() =>
+        XDocument.Parse(Resource("sdk/Directory.Packages.props")).Descendants("PackageVersion")
+            .Where(package => package.Attribute("Include") is not null && package.Attribute("Version") is not null)
+            .ToDictionary(package => package.Attribute("Include")!.Value, package => package.Attribute("Version")!.Value, StringComparer.Ordinal);
+
+    /// <summary>The template of the model of this name, its values filled in.</summary>
+    private static string Render(string template, TemplateValues values) => values.Fill(Resource("sdk/dotnet/" + template), template);
+
+    private static string Resource(string name)
+    {
+        using var stream = typeof(DotnetSdkTemplate).Assembly.GetManifestResourceStream(name)
+            ?? throw new InvalidOperationException("Missing resource " + name);
+        using var reader = new StreamReader(stream, Encoding.UTF8);
+        return reader.ReadToEnd();
+    }
+}
+
+/// <summary>
+/// The values of the model: Foundry's own (<see cref="Trusted"/>), written as they are or escaped, and what the contract
+/// declares (<see cref="Declared"/>), always escaped: a template that writes one as it is is refused. Each placeholder is
+/// replaced once, in one pass, so that a value holding <c>{{…}}</c> is never filled in.
+/// </summary>
+internal sealed partial record TemplateValues(IReadOnlyDictionary<string, string> Trusted, IReadOnlyDictionary<string, string> Declared)
+{
+    public string Fill(string text, string template) => Placeholder().Replace(text, found =>
+    {
+        var (name, escape) = (found.Groups["name"].Value, found.Groups["escape"].Value);
+        if (Declared.TryGetValue(name, out var declared))
+        {
+            return escape.Length > 0 ? Escaped.As(escape, declared) : throw new InvalidOperationException(template + " writes " + name + " unescaped");
+        }
+
+        if (!Trusted.TryGetValue(name, out var trusted))
+        {
+            throw new InvalidOperationException(template + " names no value " + name);
+        }
+
+        return escape.Length > 0 ? Escaped.As(escape, trusted) : trusted;
+    });
+
+    [GeneratedRegex(@"\{\{(?<name>\w+)(?:\|(?<escape>\w+))?\}\}", RegexOptions.CultureInvariant)]
+    private static partial Regex Placeholder();
+}

@@ -22,6 +22,9 @@ public sealed class SdkRepositories
     /// <summary>The repositories of this API, one per language.</summary>
     public IReadOnlyList<SdkRepository> Of(ApiName api) => [.. given.Where(repository => repository.Target.Api == api)];
 
+    /// <summary>The repository of this API in this language; none before an administrator gives one.</summary>
+    public SdkRepository? Serving(SdkTarget target) => given.FirstOrDefault(repository => repository.Serves(target));
+
     /// <summary>
     /// Whether this gift is new: false when it is already kept as it is. Refused with
     /// <see cref="SdkRepositoryAlreadyGivenException"/> when the repository serves another API or language, and with

@@ -7,6 +7,9 @@ namespace Foundry.Domain.ClientGeneration;
 /// </summary>
 public sealed record PinnedGenerator(GeneratorVersion Version)
 {
+    /// <summary>The name of the generator Foundry pins, as the « SDK » tab and the manifest of an SDK repository name it.</summary>
+    public const string Name = "Kiota";
+
     /// <summary>Accepts the generator installed when it is the pinned version; refuses none or another one.</summary>
     public void Require(GeneratorVersion? installed)
     {
