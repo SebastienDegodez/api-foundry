@@ -1,0 +1,82 @@
+openapi: "3.0.3"
+info:
+  title: "acme-orders"
+  version: "2.4.1"
+  description: "FR-505: the contract the checkout client is generated from, for orders.get and orders.create."
+paths:
+  /orders:
+    post:
+      operationId: "orders.create"
+      summary: "Create an order"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderRequest"
+      responses:
+        "201":
+          description: "The order created"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderCreated"
+  /orders/{orderId}:
+    parameters:
+      - name: "orderId"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+    get:
+      operationId: "orders.get"
+      summary: "Read an order"
+      responses:
+        "200":
+          description: "The order"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+    delete:
+      operationId: "orders.cancel"
+      summary: "Cancel an order"
+      responses:
+        "200":
+          description: "The order cancelled"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cancellation"
+components:
+  schemas:
+    Order:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+        status:
+          type: "string"
+          enum: ["PENDING", "PAID", "SHIPPED"]
+        amount:
+          type: "string"
+    OrderRequest:
+      type: "object"
+      required: ["amount"]
+      properties:
+        customerId:
+          type: "string"
+        amount:
+          type: "string"
+    OrderCreated:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+    Cancellation:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+        refunded:
+          type: "boolean"

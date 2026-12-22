@@ -8,4 +8,7 @@ public sealed record GenerationFilters(OperationFilters Included, OperationFilte
 {
     /// <summary>No filter: the complete client.</summary>
     public static GenerationFilters None { get; } = new(OperationFilters.None, OperationFilters.None);
+
+    /// <summary>Whether they keep the operation at this address in the client: included, or nothing is, and not excluded.</summary>
+    public bool Keep(OperationAddress address) => (Included.AreNone() || Included.Name(address)) && !Excluded.Name(address);
 }

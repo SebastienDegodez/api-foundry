@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace Foundry.Domain.ClientGeneration;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace Foundry.Domain.ClientGeneration;
 /// (<c>/payments/{paymentId}/refunds#POST</c>), or a pattern a lock keeps (<c>/payments/**</c>). It is passed to Kiota as the
 /// value of an option, so it is never blank and never starts as an option (<c>-</c>) or a response file (<c>@</c>) would.
 /// </summary>
-public sealed record OperationFilter
+public sealed partial record OperationFilter
 {
     public OperationFilter(string pattern)
     {
@@ -20,4 +22,30 @@ public sealed record OperationFilter
 
     /// <summary>The pattern as Kiota reads it: <c>/payments/{paymentId}/refunds#POST</c>.</summary>
     public string Pattern { get; }
+
+    /// <summary>
+    /// Whether it names the operation at this address, as Kiota reads a pattern: <c>*</c> stands for a segment of the path or a
+    /// piece of one, <c>**</c> for any number of them, and what follows <c>#</c> lists the methods, every one without it.
+    /// </summary>
+    internal bool Names(OperationAddress address)
+    {
+        var parts = Pattern.Split('#', 2);
+        return Path(parts[0]).IsMatch(address.Path)
+            && (parts.Length == 1 || parts[1].Split(',', StringSplitOptions.TrimEntries).Contains(address.Method, StringComparer.OrdinalIgnoreCase));
+    }
+
+    /// <summary>The pattern of the path; never backtracking, as a lock is a file anyone may write.</summary>
+    private static Regex Path(string pattern) =>
+        new(@"\A" + Wildcard().Replace(Regex.Escape(pattern), wildcard => Meaning(wildcard.Value)) + @"\z", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+
+    private static string Meaning(string wildcard) => wildcard switch
+    {
+        @"/\*\*/" => "/(?:.*/)?",
+        @"\*\*" => ".*",
+        @"\*" => "[^/]*",
+        _ => "[^/]",
+    };
+
+    [GeneratedRegex(@"/\\\*\\\*/|\\\*\\\*|\\\*|\\\?", RegexOptions.CultureInvariant)]
+    private static partial Regex Wildcard();
 }

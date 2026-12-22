@@ -30,12 +30,8 @@ public sealed class PlanApiClientUseCase(
         var request = new GenerationRequest(OperationSelection.Of(query.Operations), query.Update);
         var locked = await locks.LockOfAsync(name, cancellationToken);
         var contract = await contracts.ServedAsync(query.Api, request.VersionFrom(locked, name), cancellationToken);
-        var filters = request.FiltersFrom(contract.Operations, locked);
-        return new ApiClientPlanViewModel(contract.Api, contract.Content, language.Value, name.ClassName, name.Value, name.Folder, generator.Version.Value)
+        return ApiClientPlanViewModel.Of(contract, name, language, request.FiltersFrom(contract.Operations, locked), generator) with
         {
-            ContractFile = new ContractFile(name, contract.Api.Version).RepositoryPath,
-            IncludePaths = filters.Included.Patterns(),
-            ExcludePaths = filters.Excluded.Patterns(),
             LockedGeneratorVersion = locked?.WrittenByOtherThan(generator)?.Value,
         };
     }
