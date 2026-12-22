@@ -50,7 +50,16 @@ internal sealed class ArgumentScan
     public bool Asked => Request is not null;
 
     /// <summary>The parameter written after the deepest command (<c>&lt;api&gt;</c>), none when it is not.</summary>
-    public string? Argument => levels[^1].Argument;
+    public string? Argument => levels[^1].Arguments.FirstOrDefault();
+
+    /// <summary>Every parameter written after the deepest command, in order.</summary>
+    public IReadOnlyList<string> Arguments => levels[^1].Arguments;
+
+    /// <summary>What was written for the contract after them (<see cref="CommandNode.ContractArguments"/>): its values, in order.</summary>
+    public IReadOnlyList<string> ContractValues => levels[^1].ContractValues;
+
+    /// <summary>And its named fields, each with its value, in order.</summary>
+    public IReadOnlyList<(string Name, string Value)> ContractFields => levels[^1].ContractFields;
 
     /// <summary>The value of this option as written, none when it is not.</summary>
     public string? Value(OptionModel option) => levels.Select(level => level.Values.GetValueOrDefault(option)).LastOrDefault(value => value is not null);
@@ -84,10 +93,11 @@ internal sealed class ArgumentScan
                 Refusing = level.Node;
                 return "Missing required option" + (missing.Count > 1 ? "s" : string.Empty) + ": " + string.Join(", ", missing.Select(option => "'" + option.Name + "=" + option.Parameter + "'"));
             }
-            if (level.Node.Parameter is { } parameter && level.Argument is null)
+            var absent = level.Node.Parameters.Skip(level.Arguments.Count).ToList();
+            if (absent.Count > 0)
             {
                 Refusing = level.Node;
-                return "Missing required parameter: '" + parameter + "'";
+                return "Missing required parameter" + (absent.Count > 1 ? "s" : string.Empty) + ": " + string.Join(", ", absent.Select(parameter => "'" + parameter.Label + "'"));
             }
             if (level.Unmatched.Count > 0)
             {
@@ -119,6 +129,10 @@ internal sealed class ArgumentScan
     private int Next(int index)
     {
         var token = tokens[index];
+        if (separated && current.Node.ContractArguments is not null)
+        {
+            return ContractArgument(index);
+        }
         if (separated)
         {
             current.Unmatched.Add((index, token));
@@ -162,9 +176,13 @@ internal sealed class ArgumentScan
         var written = equals < 0 ? token : token[..equals];
         if (node.Option(written) is not { Kind: not OptionKind.Flag } valued)
         {
-            if (node.Parameter is not null && current.Argument is null && !token.StartsWith('-'))
+            if (node.ContractArguments is not null)
             {
-                current.Argument = token;
+                return ContractArgument(index);
+            }
+            if (current.Arguments.Count < node.Parameters.Count && !token.StartsWith('-'))
+            {
+                current.Arguments.Add(token);
                 return index;
             }
             current.Unmatched.Add((index, token));
@@ -211,6 +229,33 @@ internal sealed class ArgumentScan
         current.Repeated.TryAdd(valued, []);
         current.Repeated[valued].Add(given);
         return next;
+    }
+
+    /// <summary>
+    /// A token of a command that takes the arguments of a contract: <c>--field value</c> or <c>--field=value</c>, a parameter of
+    /// the command, else a value. A value that starts with <c>--</c> is written after <c>=</c>.
+    /// </summary>
+    private int ContractArgument(int index)
+    {
+        var token = tokens[index];
+        if (!token.StartsWith("--", StringComparison.Ordinal) || token.Length == 2)
+        {
+            (current.Arguments.Count < current.Node.Parameters.Count ? current.Arguments : current.ContractValues).Add(token);
+            return index;
+        }
+        var equals = token.IndexOf('=', StringComparison.Ordinal);
+        if (equals >= 0)
+        {
+            current.ContractFields.Add((token[2..equals], token[(equals + 1)..]));
+            return index;
+        }
+        if (index + 1 >= tokens.Length || tokens[index + 1].StartsWith("--", StringComparison.Ordinal))
+        {
+            Refusal = "Missing required parameter for option '" + token + "' (<value>)";
+            return index;
+        }
+        current.ContractFields.Add((token[2..], tokens[index + 1]));
+        return index + 1;
     }
 
     /// <summary>Whether the text is an int (<see cref="ParseInt"/>).</summary>
@@ -303,7 +348,11 @@ internal sealed class ArgumentScan
 
         public List<(int Index, string Token)> Unmatched { get; } = [];
 
-        /// <summary>The parameter the command takes, as written.</summary>
-        public string? Argument { get; set; }
+        /// <summary>The parameters the command takes, as written.</summary>
+        public List<string> Arguments { get; } = [];
+
+        public List<string> ContractValues { get; } = [];
+
+        public List<(string Name, string Value)> ContractFields { get; } = [];
     }
 }

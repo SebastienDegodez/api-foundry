@@ -1,0 +1,60 @@
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Domain.Catalogue;
+
+/// <summary>
+/// The fields of a request a person fills by name (FR-501), first-class collection: its query, its headers and its body, a
+/// member of an object by its path (<c>--billing.city</c>), an array of objects whole. The path is filled in order, and a
+/// header the client writes itself is never asked.
+/// </summary>
+public sealed class CallableFields
+{
+    /// <summary>The headers OpenAPI leaves out of the parameters: the client, or a security scheme, writes them.</summary>
+    private static readonly string[] WrittenByTheClient = ["accept", "content-type", "authorization"];
+
+    private readonly IReadOnlyList<CallableField> named;
+    private readonly bool withBody;
+
+    public CallableFields(IEnumerable<CallableField> fields)
+    {
+        IReadOnlyList<CallableField> declared = [.. fields.Where(field => field.Spot.Place != CallPlace.Path && !field.Spot.IsOfItems() && !IsWrittenByTheClient(field.Spot))];
+        named = declared;
+        withBody = declared.Any(field => field.Spot.Place == CallPlace.Body);
+    }
+
+    /// <summary>Refuses a field the contract does not declare, then the absence of one it requires.</summary>
+    internal void Require(CallArguments arguments)
+    {
+        var settable = named.Where(IsLeaf).ToList();
+        if (arguments.Options.FirstOrDefault(option => settable.All(field => field.Spot.Name != option.Name)) is { } unknown)
+        {
+            throw new CallArgumentRefusedException(CallArgumentFlaw.Unknown, "--" + unknown.Name);
+        }
+        var missing = settable.Where(field => IsAwaited(field, arguments) && arguments.TextsOf(field.Spot.Name).Count == 0).Select(field => "--" + field.Spot.Name).Distinct().ToList();
+        if (missing.Count > 0)
+        {
+            throw new CallArgumentRefusedException(CallArgumentFlaw.Missing, string.Join(", ", missing));
+        }
+    }
+
+    /// <summary>The values given to the fields of this place, in the order of the contract.</summary>
+    internal ValueList<CallMember> Filled(CallPlace place, CallArguments arguments) =>
+        [.. named.Where(field => field.Spot.Place == place).SelectMany(field => field.Filled(arguments.TextsOf(field.Spot.Name)))];
+
+    /// <summary>The body the arguments give; none when the operation takes none.</summary>
+    internal CallObject? Body(CallArguments arguments) =>
+        withBody
+            ? Filled(CallPlace.Body, arguments).Aggregate(new CallObject([]), (body, member) => body.With(member.Name.Split('.'), member.Value))
+            : null;
+
+    private static bool IsWrittenByTheClient(CallableSpot spot) =>
+        spot.Place == CallPlace.Header && WrittenByTheClient.Contains(spot.Name, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Whether the field is typed itself: an object whose members are declared is typed member by member.</summary>
+    private bool IsLeaf(CallableField field) => !named.Any(other => other.Spot.IsUnder(field.Spot));
+
+    /// <summary>Whether the contract requires the field here: a member of an object left out is not asked.</summary>
+    private bool IsAwaited(CallableField field, CallArguments arguments) =>
+        field.Rule.Required
+        && named.Where(parent => field.Spot.IsUnder(parent.Spot)).All(parent => parent.Rule.Required || arguments.ReachUnder(parent.Spot.Name));
+}

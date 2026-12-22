@@ -24,6 +24,9 @@ public sealed record ImportedExampleRequest(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ImportedExampleResponse? Response { get; init; }
 
+    /// <summary>What the trial of the example sends to the mock, beside its address.</summary>
+    public MockRequest Sent() => new(Method, Headers, Body);
+
     /// <summary>Which example of which operation it is the request of.</summary>
     public ExampleOfOperation ExampleOf() => new(new OperationKey(Operation), Example);
 }

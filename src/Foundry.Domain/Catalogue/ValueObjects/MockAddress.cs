@@ -24,5 +24,14 @@ public sealed record MockAddress
         return new(microcks.AbsoluteUri.TrimEnd('/') + "/rest/" + Segment(api.Name.Value) + "/" + Segment(api.Version.Value));
     }
 
+    /// <summary>
+    /// The address of a mock as the catalogue serves it, for the command line to call (FR-502); none when it is not an
+    /// absolute http or https address of a path alone: no user, no query string, no fragment.
+    /// </summary>
+    public static MockAddress? Served(string? address) =>
+        Uri.TryCreate(address, UriKind.Absolute, out var served) && served.Scheme is "http" or "https" && served.UserInfo.Length + served.Query.Length + served.Fragment.Length == 0
+            ? new(served.AbsoluteUri.TrimEnd('/'))
+            : null;
+
     private static string Segment(string text) => Uri.EscapeDataString(text).Replace("%20", "+", StringComparison.Ordinal);
 }
