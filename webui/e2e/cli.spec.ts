@@ -10,13 +10,14 @@ import { expect, test } from './a11ylint';
 //     When il ouvre la page de la CLI et copie la commande
 //     Then le presse-papiers contient la commande complète, prête à coller
 //     And la page montre la réponse du mock et n'annonce aucune cible autre que le mock
+//     And elle décrit la ligne par défaut, --json et la valeur de chaque code de sortie
 //
 // The page of refunds.create other journeys read has no parameter in its path: this one gives it the contract of
 // acme-payments the command line is tested with (tests/Resources/reference/foundry-call), its reviewed example included.
 // English labels only. The captures go to e2e-captures/, in Paper and Deep Ink.
 
 const COMMAND = 'foundry call acme-payments refunds.create pay_31Fz9c --amount 2500 --currency EUR --reason CUSTOMER_REQUEST';
-const ANSWER = '201 refundId rf_7Hk2Qa · status ACCEPTED (mock)';
+const ANSWER = '201 · refundId rf_7Hk2Qa · status ACCEPTED (mock)';
 const KEY = 'POST /payments/{paymentId}/refunds';
 
 const field = (name: string, place: string, kind = 'string') => ({
@@ -61,6 +62,11 @@ test.describe('the page of the command line', () => {
       await terminal.getByRole('button', { name: 'Copy the command' }).click();
       await expect(cli.getByRole('status')).toHaveText('Command copied');
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(COMMAND);
+      const output = cli.getByRole('region', { name: 'Read the answer' });
+      await expect(output.getByRole('term')).toHaveText(['By default', '--json']);
+      const exit = cli.getByRole('region', { name: 'Exit codes' });
+      await expect(exit.getByRole('term')).toHaveText(['0', '1', '2', '3']);
+      await expect(exit.getByRole('definition')).toHaveText([/^Success/, /^Usage error/, /^Declared error/, /^Undeclared response, or service unavailable/]);
       expect(await cli.innerText()).not.toMatch(/--target|--allow-write|--format/);
       expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
       await page.screenshot({ path: `e2e-captures/cli-${name}.png`, fullPage: true });

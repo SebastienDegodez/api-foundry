@@ -21,7 +21,7 @@ describe('pageTour', () => {
     expect(pageTour('catalogue')?.steps.map(step => step.key)).toEqual(['about', 'search', 'sort', 'agentsIndex', 'filters', 'apis', 'changes', 'reliability']);
     expect(pageTour('changes')?.steps.map(step => step.key)).toEqual(['about', 'list']);
     expect(pageTour('agents')?.steps.map(step => step.key)).toEqual(['about', 'server', 'connect', 'access', 'also', 'tools', 'cli']);
-    expect(pageTour('cli')?.steps.map(step => step.key)).toEqual(['about', 'choices', 'terminal', 'brings', 'origin']);
+    expect(pageTour('cli')?.steps.map(step => step.key)).toEqual(['about', 'choices', 'terminal', 'brings', 'output', 'exit', 'origin']);
     expect(pageTour('api')?.steps.map(step => step.key)).toEqual(['about', 'header', 'visibility', 'tabs', 'menu', 'fields', 'consumers',
       'examples', 'card', 'mock', 'agent', 'examplesTab', 'allExamples', 'sdkTab', 'sdk', 'sdkOrigin', 'sdkChecked', 'changesTab',
       'subscription', 'comparison', 'impact', 'calendar', 'migrations', 'guides', 'qualityTab', 'audit', 'divergences', 'partnersTab',

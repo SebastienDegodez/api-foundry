@@ -42,8 +42,8 @@ export function callExample(api: string, operation: OperationPage | null): CallE
 }
 
 // The names Foundry's own options have: a field of the contract named so is written after « -- ».
-const FOUNDRY_OPTIONS = ['foundry-url', 'team-space-id', 'help', 'version'];
-const HEADERS_OF_THE_CLIENT = ['accept', 'content-type', 'authorization'];
+const FOUNDRY_OPTIONS = new Set(['json', 'foundry-url', 'team-space-id', 'help', 'version']);
+const HEADERS_OF_THE_CLIENT = new Set(['accept', 'content-type', 'authorization']);
 
 type Given = { name: string; value: string };
 
@@ -56,7 +56,7 @@ function commandOf(api: string, operation: OperationPage, request: ExampleReques
     return null;
   }
   const words = [api, operation.operation, ...values,
-    ...(fields.some(field => FOUNDRY_OPTIONS.includes(field.name)) ? ['--'] : []),
+    ...(fields.some(field => FOUNDRY_OPTIONS.has(field.name)) ? ['--'] : []),
     ...fields.flatMap(({ name, value }) => (value.startsWith('--') ? [`--${name}=${value}`] : [`--${name}`, value]))];
   return words.some(word => /\p{Cc}/u.test(word)) ? null : ['foundry', 'call', ...words.map(quoted)].join(' ');
 }
@@ -119,7 +119,7 @@ function isAwaited(field: OperationField, fields: OperationField[], sent: Sent):
 // nor a member of the items of an array, nor a header the client writes.
 function isTyped(field: OperationField, fields: OperationField[]): boolean {
   return ['query', 'header', 'body'].includes(field.place) && !field.name.includes('[].')
-    && !(field.place === 'header' && HEADERS_OF_THE_CLIENT.includes(field.name.toLowerCase()))
+    && !(field.place === 'header' && HEADERS_OF_THE_CLIENT.has(field.name.toLowerCase()))
     && !fields.some(other => other.place === field.place && other.name.startsWith(`${field.name}.`));
 }
 
@@ -156,12 +156,16 @@ function bodyOf(body: string): unknown {
   }
 }
 
+// What would act on a terminal, shown by its code.
+const codeOf = (character: string): string =>
+  [...Array(character.length).keys()].map(unit => String.raw`\u` + character.charCodeAt(unit).toString(16).toUpperCase().padStart(4, '0')).join('');
+
 // The answer as « foundry call » prints it: the status, each field by its path, a list by its count, then the target.
 export function answerLine(status: string, body: string): string {
   const json = bodyOf(body);
-  const facts = json === undefined || body === '' ? body.trim() : factsOf('', json).join(' · ');
-  return [status, facts, '(mock)'].filter(part => part !== '').join(' ')
-    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}]/gu, character => [...character].map(unit => `\\u${unit.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}`).join(''));
+  const facts = json === undefined || body === '' ? [body.trim()] : factsOf('', json);
+  const line = [status, ...facts].filter(part => part !== '').join(' · ');
+  return `${line} (mock)`.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}]/gu, codeOf);
 }
 
 function factsOf(path: string, value: unknown): string[] {
@@ -176,7 +180,17 @@ export type Fact = { name: string; value: string };
 
 // « Ce que la CLI apporte »: what is delivered, and nothing announced.
 export function benefits(label: Label): Fact[] {
-  return ['mock', 'one', 'names', 'exit'].map(key => ({ name: label(`ui.cli.brings.${key}`), value: label(`ui.cli.brings.${key}.value`) }));
+  return ['mock', 'one', 'names'].map(key => ({ name: label(`ui.cli.brings.${key}`), value: label(`ui.cli.brings.${key}.value`) }));
+}
+
+// « Lire la réponse »: the two forms of the answer, the line by default and the document of « --json » (FR-503).
+export function outputs(label: Label): Fact[] {
+  return ['line', 'json'].map(form => ({ name: label(`ui.cli.output.${form}`), value: label(`ui.cli.output.${form}.value`) }));
+}
+
+// « Codes de sortie »: what each exit code of « foundry call » says of the call, so that a script reads the code alone.
+export function exitCodes(label: Label): Fact[] {
+  return ['0', '1', '2', '3'].map(code => ({ name: code, value: label(`ui.cli.exit.${code}`) }));
 }
 
 // « D'où vient cette CLI »: the contracts it reads, how many APIs it calls, and whose rights it has.

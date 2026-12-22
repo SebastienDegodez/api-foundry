@@ -1,7 +1,7 @@
 // The page « La CLI de vos API » of the portal (FR-501, FR-502), in the order of its mock-up: the title and its sentence, the
-// terminal with a call of the operation chosen and its answer, « Copier », then « Ce que la CLI apporte » and « D'où vient
-// cette CLI ». The mock-up also draws what later stories bring (the JSON output, the recette, the writes): the page shows only
-// what the command line does today.
+// terminal with a call of the operation chosen and its answer, « Copier », then « Ce que la CLI apporte », « Lire la réponse »
+// and « Codes de sortie » (FR-503), and « D'où vient cette CLI ». The mock-up also draws what later stories bring (the schema,
+// the recette, the writes): the page shows only what the command line does today.
 import { CliFacts } from '../CliFacts/CliFacts';
 import type { CliViewModel } from '../useCliViewModel/useCliViewModel';
 
@@ -47,6 +47,8 @@ export const CliView = ({ viewModel: vm }: CliViewProps) => {
         </div>
         <aside aria-label={label('ui.cli.about')}>
           <CliFacts id="cli-brings" title={label('ui.cli.brings')} facts={vm.benefits} />
+          <CliFacts id="cli-output" title={label('ui.cli.output')} facts={vm.outputs} />
+          <CliFacts id="cli-exit" title={label('ui.cli.exit')} facts={vm.exitCodes} />
           <CliFacts id="cli-origin" title={label('ui.cli.origin')} facts={vm.origins} />
         </aside>
       </div>

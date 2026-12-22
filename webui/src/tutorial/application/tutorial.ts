@@ -47,7 +47,7 @@ const ZONES: Record<string, Zone[]> = {
     { key: 'access', target: 'agents-access' }, { key: 'also', target: 'agents-also' }, { key: 'tools', target: 'agents-tools' },
     { key: 'cli', target: 'agents-cli' }],
   cli: [ABOUT, { key: 'choices', target: 'cli-choices' }, { key: 'terminal', target: 'cli-terminal' }, { key: 'brings', target: 'cli-brings' },
-    { key: 'origin', target: 'cli-origin' }],
+    { key: 'output', target: 'cli-output' }, { key: 'exit', target: 'cli-exit' }, { key: 'origin', target: 'cli-origin' }],
   // The page of an API, opened from the catalogue: its header, then its tabs in their order, each zone in its tab.
   api: [ABOUT, { key: 'header', target: 'api-header' }, { key: 'visibility', target: 'api-visibility' },
     { key: 'tabs', target: 'api-tabs' }, { key: 'menu', target: 'api-operations-menu', action: 'click', reveal: 'api-tab-operations' },
