@@ -2,18 +2,18 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/SebastienDegodez/api-foundry/schemas/call-answer.v1.json",
   "title": "Answer of foundry call --json",
-  "description": "What became of one call of foundry call --json: what the answer is for the contract of the operation, the answer of the API as it is, or why the call was not made. Every key is always there, null when it has nothing to say. A key is never removed nor renamed without a new schemaVersion; a later document of the same version may add keys.",
+  "description": "What became of one call of foundry call --json: what the answer is for the contract of the operation, the answer of the API as it is, or why the call was not made. Every key is always there, null when it has nothing to say. A key is never removed nor renamed without a new schemaVersion; a later document of the same version may add keys, and values to outcome, target and reason: treat an unknown value as such.",
   "type": "object",
   "required": ["schemaVersion", "outcome", "api", "operation", "target", "status", "error", "refusal", "mediaType", "body", "text"],
   "properties": {
     "schemaVersion": { "const": 1 },
     "outcome": {
-      "enum": ["success", "declared-error", "undeclared-response", "usage-error", "unavailable"],
-      "description": "success: an answer under 400 the contract declares (exit code 0). declared-error: an error the contract declares (exit code 2 for a 4xx, 3 for a 5xx). undeclared-response: an answer the contract does not declare, whatever its status (exit code 3). usage-error: nothing was sent (exit code 1). unavailable: the mock or the Foundry instance did not answer (exit code 3)."
+      "type": "string",
+      "description": "success: an answer under 400 the contract declares (exit code 0). declared-error: an error the contract declares (exit code 2 for a 4xx, 3 for a 5xx). undeclared-response: an answer the contract does not declare, whatever its status (exit code 3). usage-error: nothing was sent (exit code 1). unavailable: no answer to show, as the mock or the Foundry instance did not answer, or the instance does not know the mock or the responses the contract declares (exit code 3)."
     },
     "api": { "type": "string", "description": "The API, as typed." },
     "operation": { "type": "string", "description": "The operation, as typed." },
-    "target": { "enum": ["mock"], "description": "What the call goes to." },
+    "target": { "type": "string", "description": "What the call goes to: mock." },
     "status": { "type": ["integer", "null"], "description": "The HTTP status the API answered; null without an answer." },
     "error": {
       "type": ["object", "null"],
@@ -34,7 +34,7 @@
       }
     },
     "mediaType": { "type": ["string", "null"], "description": "The media type of the answer, empty when it names none; null without an answer." },
-    "body": { "description": "The body of the answer, as the JSON the API wrote; null when it is empty or is not JSON." },
-    "text": { "type": ["string", "null"], "description": "The body of the answer as text when it is not JSON; null otherwise." }
+    "body": { "description": "The body of the answer, as the JSON the API wrote; null when it is empty, is not JSON, is nested over 63 levels, or is itself the JSON null." },
+    "text": { "type": ["string", "null"], "description": "The body of the answer as text when it is not JSON or is nested over 63 levels; null otherwise." }
   }
 }

@@ -3,12 +3,12 @@ using System.Text;
 namespace Foundry.Infrastructure.Microcks;
 
 /// <summary>
-/// The text of an answer: in the charset of the <c>Content-Type</c> (UTF-8 when there is none or it is unknown), a malformed
-/// byte becoming U+FFFD.
+/// The text of an answer: in the charset of the <c>Content-Type</c> (UTF-8 when there is none, it is unknown or it is not
+/// supported), a malformed byte becoming U+FFFD, without the byte order mark some servers write first.
 /// </summary>
 internal static class ResponseText
 {
-    public static string Of(byte[] body, string? contentType) => Charset(contentType).GetString(body);
+    public static string Of(byte[] body, string? contentType) => Charset(contentType).GetString(body).TrimStart('\uFEFF');
 
     private static Encoding Charset(string? contentType)
     {
@@ -17,7 +17,7 @@ internal static class ResponseText
         {
             return named is null ? Utf8() : Encoding.GetEncoding(named, EncoderFallback.ReplacementFallback, new DecoderReplacementFallback("\uFFFD"));
         }
-        catch (ArgumentException)
+        catch (Exception unknown) when (unknown is ArgumentException or NotSupportedException)
         {
             return Utf8();
         }

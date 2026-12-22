@@ -36,10 +36,10 @@ internal sealed record CallReport(string Outcome, string Api, string Operation)
 
     public string? MediaType { get; init; }
 
-    /// <summary>The body as JSON; none when it is empty or is not JSON.</summary>
+    /// <summary>The body as JSON; none when it is empty, is not JSON or is nested too deep.</summary>
     public JsonElement? Body { get; init; }
 
-    /// <summary>The body as text when it is not JSON, or holds half a surrogate pair, which no text is; none otherwise.</summary>
+    /// <summary>The body as text when it is not JSON, is nested too deep, or holds half a surrogate pair, which no text is; none otherwise.</summary>
     public string? Text { get; init; }
 
     /// <summary>The report of an answer.</summary>
@@ -59,6 +59,9 @@ internal sealed record CallReport(string Outcome, string Api, string Operation)
     /// <summary>The document, on one line of ASCII: what is outside it is written by its code, so no terminal acts on it.</summary>
     public string Document() => JsonSerializer.Serialize(this, CallReportJson.Default.CallReport) + "\n";
 
+    /// <summary>One level under the depth <see cref="CallReportJson"/> writes, as the document holds the body: a deeper body is a text.</summary>
+    private const int DeepestBody = 63;
+
     private static string NameOf(CallOutcome outcome) => outcome switch
     {
         CallOutcome.Success => "success",
@@ -70,7 +73,7 @@ internal sealed record CallReport(string Outcome, string Api, string Operation)
     {
         try
         {
-            using var document = JsonDocument.Parse(body);
+            using var document = JsonDocument.Parse(body, new JsonDocumentOptions { MaxDepth = DeepestBody });
             // Written once: a document that holds half a surrogate pair is read, but cannot be written.
             return JsonSerializer.SerializeToElement(document.RootElement, CallReportJson.Default.JsonElement);
         }

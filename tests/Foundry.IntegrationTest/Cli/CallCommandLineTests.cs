@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Json.Schema;
 
 namespace Foundry.IntegrationTest.Cli;
 
@@ -42,6 +43,7 @@ public sealed class CallCommandLineTests
     [InlineData("""{"message":"m","code":null}""", "404 · m · code null (mock)", null, "m")]
     [InlineData("""{"error":"e","detail":"d"}""", "404 · error e · detail d (mock)", null, null)]
     [InlineData("""{"code":"","message":["m"]}""", "404 · code  · message [1] (mock)", null, null)]
+    [InlineData("""{"code":"A","code":"B","message":"m"}""", "404 B · m · code A (mock)", "B", "m")]
     [InlineData("[1]", "404 · [1] (mock)", null, null)]
     [InlineData("gone", "404 · gone (mock)", null, null)]
     [InlineData("", "404 (mock)", null, null)]
@@ -73,6 +75,7 @@ public sealed class CallCommandLineTests
         var run = await CallAsync(foundry, [.. Archive, "--json"]);
 
         Assert.Equal((code, string.Empty), (run.ExitCode, run.Errors));
+        await AssertPublishedAsync(run.Output);
         Assert.All(run.Output[..^1], character => Assert.InRange(character, ' ', '~'));
         using var document = JsonDocument.Parse(run.Output);
         var root = document.RootElement;
@@ -83,6 +86,58 @@ public sealed class CallCommandLineTests
         using var given = JsonDocument.Parse(isJson ? body : "null");
         Assert.True(JsonElement.DeepEquals(given.RootElement, root.GetProperty("body")), run.Output);
         Assert.Contains(isJson && body.Contains("25.00", StringComparison.Ordinal) ? "\"price\":25.00" : "\"body\":", run.Output, StringComparison.Ordinal);
+    }
+
+    // The document holds the body one level down, and is written to 64 levels: a deeper body is a text, never a failure.
+    [Theory]
+    [InlineData(63, true)]
+    [InlineData(64, false)]
+    [InlineData(65, false)]
+    public async Task A_body_nested_too_deep_for_the_document_is_a_text(int depth, bool isJson)
+    {
+        var body = new string('[', depth) + new string(']', depth);
+        using var mock = new LocalAnswers(404, body);
+        using var foundry = new LocalAnswers(200, Page(mock.Address));
+
+        var document = await JsonAsync(foundry, 2, Archive);
+
+        Assert.Equal(isJson ? null : body, document.GetProperty("text").GetString());
+        Assert.Equal(isJson ? JsonValueKind.Array : JsonValueKind.Null, document.GetProperty("body").ValueKind);
+    }
+
+    // A charset .NET refuses to decode, and a byte order mark, are no reason to lose the answer.
+    [Theory]
+    [InlineData("application/json; charset=utf-7", "")]
+    [InlineData("application/json", "\uFEFF")]
+    public async Task The_answer_is_read_whatever_its_charset_and_its_byte_order_mark(string mediaType, string mark)
+    {
+        using var mock = new LocalAnswers(404, mark + """{"code":"C"}""", mediaType);
+        using var foundry = new LocalAnswers(200, Page(mock.Address));
+
+        Assert.Equal("C", (await JsonAsync(foundry, 2, Archive)).GetProperty("error").GetProperty("code").GetString());
+    }
+
+    // The reasons an agent may branch on: published, so none changes with the key of a message.
+    [Theory]
+    [InlineData("usage.foundry-url", null, Token)]
+    [InlineData("usage.address", "ftp://foundry", Token)]
+    [InlineData("usage.foundry-url-insecure", "http://foundry.example.com", Token)]
+    [InlineData("call.connection", "https://foundry.example.com", "a\r\nX-Evil: 1")]
+    public async Task With_json_a_connection_that_is_refused_is_told_in_the_document_by_its_reason(string reason, string? address, string token)
+    {
+        var variables = new Dictionary<string, string> { ["LANG"] = "en_US.UTF-8", ["FOUNDRY_TOKEN"] = token };
+        if (address is not null)
+        {
+            variables["FOUNDRY_URL"] = address;
+        }
+
+        var run = await CliRun.In(variables, [.. Archive, "--json"]);
+
+        Assert.Equal((1, string.Empty), (run.ExitCode, run.Errors));
+        await AssertPublishedAsync(run.Output);
+        using var document = JsonDocument.Parse(run.Output);
+        Assert.Equal(reason, document.RootElement.GetProperty("refusal").GetProperty("reason").GetString());
+        Assert.DoesNotContain("X-Evil", run.Output, StringComparison.Ordinal);
     }
 
     // What stopped the call is in the document too: the agent reads one output, and the error output stays empty.
@@ -114,11 +169,11 @@ public sealed class CallCommandLineTests
         Assert.Equal("FoundryRefused", (await JsonAsync(bare, 3, Archive)).GetProperty("refusal").GetProperty("reason").GetString());
     }
 
-    // An instance whose catalogue was kept before it read the responses of the contracts: nothing could be told declared.
+    // An instance whose catalogue was kept before it read the responses of the contracts, or an older instance: nothing could be told declared.
     [Theory]
-    [InlineData("null")]
-    [InlineData("missing")]
-    public async Task Without_the_responses_the_contract_declares_nothing_is_sent(string responses)
+    [InlineData("null", "Foundry has not read yet which responses the contract of acme-payments declares: nothing was sent. Try again after the next reading of the catalogue; if this lasts, Foundry cannot read that contract.")]
+    [InlineData("missing", "this Foundry instance is older than the command line and does not say which responses the contract of acme-payments declares: nothing was sent. Update the instance.")]
+    public async Task Without_the_responses_the_contract_declares_nothing_is_sent(string responses, string refusal)
     {
         using var mock = new LocalAnswers(200, "{}");
         var page = Page(mock.Address);
@@ -128,7 +183,7 @@ public sealed class CallCommandLineTests
 
         var run = await CallAsync(foundry, Archive);
 
-        Assert.Equal((3, string.Empty, "Foundry has not read yet which responses the contract of acme-payments declares: nothing was sent. Try again after the next reading of the catalogue.\n"), (run.ExitCode, run.Output, run.Errors));
+        Assert.Equal((3, string.Empty, refusal + "\n"), (run.ExitCode, run.Output, run.Errors));
         Assert.Empty(mock.Requests);
     }
 
@@ -356,15 +411,26 @@ public sealed class CallCommandLineTests
     {
         var run = await CallAsync(foundry, arguments.Contains("--json") ? arguments : [.. arguments, "--json"]);
         Assert.Equal((code, string.Empty), (run.ExitCode, run.Errors));
+        await AssertPublishedAsync(run.Output);
         using var document = JsonDocument.Parse(run.Output);
         return document.RootElement.Clone();
     }
 
+    /// <summary>The document is one the published schema describes, its types included.</summary>
+    private static async Task AssertPublishedAsync(string document)
+    {
+        using var written = JsonDocument.Parse(document);
+        var schema = JsonSchema.FromText(await SchemaAsync(), new BuildOptions { SchemaRegistry = new SchemaRegistry() });
+        Assert.True(schema.Evaluate(written.RootElement).IsValid, document);
+    }
+
+    private static Task<string> SchemaAsync() =>
+        File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Cli", "call-answer.v1.json"), TestContext.Current.CancellationToken);
+
     /// <summary>The keys the published schema of the document requires, which are all those it names.</summary>
     private static async Task<IEnumerable<string>> SchemaKeysAsync()
     {
-        var schema = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Cli", "call-answer.v1.json"), TestContext.Current.CancellationToken);
-        using var document = JsonDocument.Parse(schema);
+        using var document = JsonDocument.Parse(await SchemaAsync());
         var required = document.RootElement.GetProperty("required").EnumerateArray().Select(name => name.GetString()!).ToList();
         Assert.Equal(required, document.RootElement.GetProperty("properties").EnumerateObject().Select(property => property.Name));
         return required;

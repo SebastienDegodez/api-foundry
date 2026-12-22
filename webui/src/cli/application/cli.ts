@@ -158,7 +158,7 @@ function bodyOf(body: string): unknown {
 
 // What would act on a terminal, shown by its code.
 const codeOf = (character: string): string =>
-  [...Array(character.length).keys()].map(unit => String.raw`\u` + character.charCodeAt(unit).toString(16).toUpperCase().padStart(4, '0')).join('');
+  [...new Array(character.length).keys()].map(unit => String.raw`\u` + character.charCodeAt(unit).toString(16).toUpperCase().padStart(4, '0')).join('');
 
 // The answer as « foundry call » prints it: the status, each field by its path, a list by its count, then the target.
 export function answerLine(status: string, body: string): string {

@@ -44,11 +44,11 @@ Context: Catalogue, then the entry point. Trigger: the mock answered the call.
 
 Rules:
 
-- **Declared is what the contract writes**: the code (`422`), its range (`4XX`), or `default`, which declares every status. An answer it does not declare is `Undeclared` whatever its status, a `2xx` too. The statuses come from the page of the operation, field `responses`, which the pass of the catalogue reads in the contract; while a catalogue kept before does not hold them, the call is refused and nothing is sent, as no answer could be told declared or not.
+- **Declared is what the contract writes**: the code (`422`), its range (`4XX`), or `default`, which declares every status. An answer it does not declare is `Undeclared` whatever its status, a `2xx` too. The statuses come from the page of the operation, field `responses`, which the pass of the catalogue reads in the contract; while the instance does not know them, the call is refused and nothing is sent, as no answer could be told declared or not. That is the case of a catalogue kept before this field, until the next pass, of a contract the pass can no longer read, and of an older instance, until it is updated.
 - **The code and the message are the answer's.** They are the members `code` and `message` of the body, a text or a number. A body without them leaves them absent; no other member stands for them.
 - **The answer of the API is always there**: its status, then its fields, in both forms, whatever the outcome.
 - **One line by default, safe to show.** `201 · refundId rf_7Hk2Qa · status ACCEPTED (mock)`: the members by their path, a list by its count. A declared error names its code and its message first: `422 AMOUNT_EXCEEDS_PAYMENT · le montant dépasse le reste à rembourser (mock)`. An answer the contract does not declare says so: `response the contract does not declare · 500 (mock)`. What would act on the terminal (escape sequence, line break, bidirectional mark) is shown by its code.
-- **One document with `--json`**, alone on the output, in ASCII, nothing on the error output. A call that is not made is told there too, by `refusal`. Only a command line Foundry cannot read (no operation, an option without its value) prints its usage on the error output, with exit code `1` and no document.
+- **One document with `--json`**, alone on the output, in ASCII, nothing on the error output. A call that is not made is told there too, by `refusal`. Only a command line Foundry cannot read (no operation, an option without its value) prints its usage on the error output, with exit code `1` and no document; an interruption (Ctrl+C) writes none either.
 - **Exit codes of the command.** They are those of `foundry call` alone: the other commands keep `64` for a command line they do not accept.
 
 | Exit code | `outcome` | When |
@@ -58,11 +58,11 @@ Rules:
 | `2` | `declared-error` | a `4xx` the contract declares |
 | `3` | `declared-error` | a `5xx` the contract declares |
 | `3` | `undeclared-response` | a status the contract does not declare |
-| `3` | `unavailable` | the mock or the instance does not answer (network, delay, `5xx` of the instance) |
+| `3` | `unavailable` | the mock or the instance does not answer (network, delay, `5xx` of the instance), the instance knows no mock or no declared responses, or the call failed otherwise |
 
 ### The JSON document
 
-Its schema is published in [`schemas/call-answer.v1.json`](../../../../schemas/call-answer.v1.json). Every key is there at each call, `null` when it has nothing to say. A key is never removed nor renamed without another `schemaVersion`; the same version may add keys.
+Its schema is published in [`schemas/call-answer.v1.json`](../../../../schemas/call-answer.v1.json). Every key is there at each call, `null` when it has nothing to say. A key is never removed nor renamed without another `schemaVersion`; the same version may add keys, and values to `outcome`, `target` and `reason`.
 
 | Key | Value |
 | --- | --- |
@@ -74,8 +74,8 @@ Its schema is published in [`schemas/call-answer.v1.json`](../../../../schemas/c
 | `error` | `code` and `message` of a declared error, each `null` when the body gives none; `null` for another outcome |
 | `refusal` | `reason`, a code that does not depend on the language, and `message`, when there is no answer; `null` otherwise |
 | `mediaType` | the media type of the answer |
-| `body` | the body as the JSON the API wrote; `null` when it is empty or is not JSON |
-| `text` | the body as text when it is not JSON; `null` otherwise |
+| `body` | the body as the JSON the API wrote; `null` when it is empty, is not JSON, is nested over 63 levels, or is itself `null` |
+| `text` | the body as text when it is not JSON or is nested over 63 levels; `null` otherwise |
 
 ```json
 {"schemaVersion":1,"outcome":"declared-error","api":"acme-payments","operation":"refunds.create","target":"mock","status":422,"error":{"code":"AMOUNT_EXCEEDS_PAYMENT","message":"le montant d\u00E9passe le reste \u00E0 rembourser"},"refusal":null,"mediaType":"application/json","body":{"code":"AMOUNT_EXCEEDS_PAYMENT","message":"le montant d\u00E9passe le reste \u00E0 rembourser"},"text":null}

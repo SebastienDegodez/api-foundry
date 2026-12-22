@@ -9,8 +9,9 @@ namespace Foundry.Infrastructure.Catalogue;
 /// <summary>
 /// Adapter of <see cref="ICallableOperationsGateway"/> (FR-501, FR-502): asks the Foundry instance, with the person's
 /// identity, for the page of the operation (<c>GET /api/portal/apis/{name}/operations/{operation}</c>), and reads the owner of
-/// the API, the address of its mock, and the fields of the request with their types and rules, and the statuses
-/// the contract declares (<see cref="DeclaredResponsesUnknownException"/> when the page does not say them). An operation the version in
+/// the API, the address of its mock, the fields of the request with their types and rules, and the statuses the
+/// contract declares (<see cref="DeclaredResponsesUnknownException"/> when the page says it does not know them,
+/// <see cref="DeclaredResponsesNotServedException"/> when it has no such field, as an older instance). An operation the version in
 /// force does not name, or names only by its verb and path, as it has no <c>operationId</c>, is
 /// <see cref="OperationNotFoundException"/>, as <c>foundry client generate --ops</c> does not take it either; any other
 /// refusal passes as it is (<see cref="FoundryRefusedException"/>), in the person's language.
@@ -53,10 +54,12 @@ internal sealed class PortalCallableOperations(FoundryInstance foundry) : ICalla
             : null;
     }
 
-    private static DeclaredStatuses ResponsesOf(JsonTree page, ApiName api) =>
-        page.Path("responses") is { IsArray: true } responses
-            ? new DeclaredStatuses([.. responses.Elements().Select(status => status.AsText())])
-            : throw new DeclaredResponsesUnknownException(api);
+    private static DeclaredStatuses ResponsesOf(JsonTree page, ApiName api) => page.Path("responses") switch
+    {
+        { IsArray: true } responses => new DeclaredStatuses([.. responses.Elements().Select(status => status.AsText())]),
+        { IsMissing: true } => throw new DeclaredResponsesNotServedException(api),
+        _ => throw new DeclaredResponsesUnknownException(api),
+    };
 
     /// <summary>The field, when its place is one a request has.</summary>
     private static CallableField[] Field(JsonTree field)

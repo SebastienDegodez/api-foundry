@@ -27,19 +27,42 @@ internal sealed class CallCommand(TextWriter output, TextWriter errors, CliEnvir
         var asJson = scan.Flag(model.CallJson);
         var arguments = new CallArguments([.. scan.ContractValues], [.. scan.ContractFields.Select(field => new CallOption(field.Name, field.Value))]);
         var query = new CallOperationQuery(new ApiName(scan.Arguments[0]), new OperationId(scan.Arguments[1]), arguments);
+        var (code, report) = await ReportOf(query, cancellation);
+        var unanswered = report.Refusal is not null && !asJson;
+        await (unanswered ? errors : output).WriteAsync(asJson ? report.Document() : LineOf(report) + "\n");
+        return code;
+    }
+
+    private string LineOf(CallReport report) => report.Refusal is { } refusal ? TerminalText.Of(refusal.Message) : MockAnswerLine.Of(report, Messages);
+
+    /// <summary>What became of the call, whatever stopped it, but the person who interrupts it.</summary>
+    private async Task<(int Code, CallReport Report)> ReportOf(CallOperationQuery query, CancellationToken cancellation)
+    {
         try
         {
-            using var foundry = FoundryConnection.Of(environment, model, scan, environment.Language(null), files);
+            using var foundry = Connected();
             var called = await CatalogueModule.Calling(foundry).HandleAsync(query, cancellation);
-            var report = CallReport.Of(query, called);
-            await output.WriteAsync(asJson ? report.Document() : MockAnswerLine.Of(report, Messages) + "\n");
-            return CodeOf(called);
+            return (CodeOf(called), CallReport.Of(query, called));
         }
-        catch (Exception refusal) when (RefusalOf(refusal) is not null)
+#pragma warning disable CA1031 // Whatever stopped the call is told in its report, with its exit code.
+        catch (Exception refusal) when (!cancellation.IsCancellationRequested)
+#pragma warning restore CA1031
         {
-            var (code, reason, message) = RefusalOf(refusal)!.Value;
-            await (asJson ? output : errors).WriteAsync(asJson ? Refused(query, code, reason, message).Document() : TerminalText.Of(message) + "\n");
-            return code;
+            var (code, reason, message) = RefusalOf(refusal);
+            return (code, Refused(query, code, reason, message));
+        }
+    }
+
+    /// <summary>The instance; whatever prevents the connection stops the call before anything is sent (a token with a control character).</summary>
+    private FoundryInstance Connected()
+    {
+        try
+        {
+            return FoundryConnection.Of(environment, model, scan, environment.Language(null), files);
+        }
+        catch (Exception refusal) when (refusal is not UsageRefusedException)
+        {
+            throw new UsageRefusedException("call.connection", refusal.Message);
         }
     }
 
@@ -56,14 +79,15 @@ internal sealed class CallCommand(TextWriter output, TextWriter errors, CliEnvir
             Refusal = new CallRefusalReport(reason, message),
         };
 
-    /// <summary>What a refusal of the call is told as, the code of its reason and its exit code; none for a failure of another kind.</summary>
-    private (int Code, string Reason, string Message)? RefusalOf(Exception refusal) => refusal switch
+    /// <summary>What a refusal of the call is told as, the code of its reason and its exit code; a failure of no known kind is a call without answer.</summary>
+    private (int Code, string Reason, string Message) RefusalOf(Exception refusal) => refusal switch
     {
         UsageRefusedException usage => (ExitCode.CallUsage, usage.Message, usage.MessageIn(Messages)),
         OperationNotFoundException unknown => (ExitCode.CallUsage, OperationNotFoundException.Reason, Messages.Text("call.operationUnknown", unknown.Operation, unknown.Api.Value)),
         ApiWithoutOwnerException common => Told(ExitCode.CallUsage, ApiWithoutOwnerException.Reason, common.Api.Value),
         CallArgumentRefusedException refused => Told(ExitCode.CallUsage, CallArgumentRefusedException.Reason + "." + refused.Flaw, refused.Argument, refused.Expected),
         DeclaredResponsesUnknownException unread => Told(ExitCode.CallUnexpected, DeclaredResponsesUnknownException.Reason, unread.Api.Value),
+        DeclaredResponsesNotServedException old => Told(ExitCode.CallUnexpected, DeclaredResponsesNotServedException.Reason, old.Api.Value),
         MockAddressUnknownException => Told(ExitCode.CallUnexpected, MockAddressUnknownException.Reason),
         MockUnreachableException => Told(ExitCode.CallUnexpected, MockUnreachableException.Reason),
         FoundryUnreachableException unreachable => Told(ExitCode.CallUnexpected, "FoundryUnreachable", unreachable.Address),
@@ -71,7 +95,7 @@ internal sealed class CallCommand(TextWriter output, TextWriter errors, CliEnvir
             refused.Status >= FirstServerError ? ExitCode.CallUnexpected : ExitCode.CallUsage,
             string.IsNullOrWhiteSpace(refused.Reason) ? InstanceRefused : refused.Reason,
             string.IsNullOrWhiteSpace(refused.Message) ? Messages.Text(InstanceRefused, refused.Status) : refused.Message),
-        _ => null,
+        _ => Told(ExitCode.CallUnexpected, "CallFailed", refusal.Message),
     };
 
     private const string InstanceRefused = "FoundryRefused";

@@ -31,22 +31,30 @@ internal static class MockAnswerLine
 
     private static string? Shown(string? text) => text is null ? null : TerminalText.Of(text);
 
-    /// <summary>What the body holds, but the code and the message already told.</summary>
+    /// <summary>What the body holds, but the code and the message already told; a member repeated with another value is shown.</summary>
     private static IEnumerable<string> Fields(CallReport report) => report.Body switch
     {
         null => [TerminalText.Of((report.Text ?? string.Empty).Trim())],
         { ValueKind: JsonValueKind.Object } body when body.EnumerateObject().Any() =>
-            body.EnumerateObject().Where(member => !IsTold(member.Name, report.Error)).SelectMany(member => Fields(member.Name, member.Value)),
+            body.EnumerateObject().Where(member => !IsTold(member, report.Error)).SelectMany(member => Fields(member.Name, member.Value)),
         { } body => [TerminalText.Of(Value(body))],
     };
-
-    private static bool IsTold(string member, CallErrorViewModel? error) =>
-        (member == CallErrorViewModel.CodeMember && error?.Code is not null) || (member == CallErrorViewModel.MessageMember && error?.Message is not null);
 
     private static IEnumerable<string> Fields(string path, JsonElement element) =>
         element.ValueKind == JsonValueKind.Object && element.EnumerateObject().Any()
             ? element.EnumerateObject().SelectMany(member => Fields(path + "." + member.Name, member.Value))
             : [TerminalText.Of(path) + " " + TerminalText.Of(Value(element))];
+
+    private static bool IsTold(JsonProperty member, CallErrorViewModel? error)
+    {
+        var told = member.Name switch
+        {
+            CallErrorViewModel.CodeMember => error?.Code,
+            CallErrorViewModel.MessageMember => error?.Message,
+            _ => null,
+        };
+        return told is not null && Value(member.Value) == told;
+    }
 
     private static string Value(JsonElement element) => element.ValueKind switch
     {

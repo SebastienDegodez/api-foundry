@@ -9,8 +9,8 @@ namespace Foundry.Application.Catalogue;
 /// what it is for the contract and the code and message of a declared error (FR-503).
 /// Refused before anything is sent with <see cref="OperationNotFoundException"/> for an operation the contract does not name,
 /// <see cref="ApiWithoutOwnerException"/> for an API no team owns, <see cref="MockAddressUnknownException"/>
-/// without the address of a mock, <see cref="DeclaredResponsesUnknownException"/> when the instance does not say which
-/// responses the contract declares, and <see cref="CallArgumentRefusedException"/> for arguments the contract
+/// without the address of a mock, <see cref="DeclaredResponsesUnknownException"/> or
+/// <see cref="DeclaredResponsesNotServedException"/> when the instance does not say which responses the contract declares, and <see cref="CallArgumentRefusedException"/> for arguments the contract
 /// does not take; <see cref="MockUnreachableException"/> when the mock does not answer.
 /// </summary>
 public sealed class CallOperationUseCase(ICallableOperationsGateway operations, ICallBodies bodies, IMicrocksMocksGateway mocks)

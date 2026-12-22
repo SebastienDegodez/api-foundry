@@ -12,7 +12,8 @@ public interface ICallableOperationsGateway
 {
     /// <summary>
     /// The operation of that name; <see cref="OperationNotFoundException"/> when the version in force names none so,
-    /// <see cref="DeclaredResponsesUnknownException"/> when the instance does not say which responses it declares.
+    /// <see cref="DeclaredResponsesUnknownException"/> when the instance does not know which responses it declares,
+    /// <see cref="DeclaredResponsesNotServedException"/> when it is too old to serve them.
     /// </summary>
     Task<ServedOperation> ServedAsync(ApiName api, OperationId operation, CancellationToken cancellationToken);
 }
