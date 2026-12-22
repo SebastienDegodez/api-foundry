@@ -29,7 +29,7 @@ public sealed record MockAddress
     /// absolute http or https address of a path alone: no user, no query string, no fragment.
     /// </summary>
     public static MockAddress? Served(string? address) =>
-        Uri.TryCreate(address, UriKind.Absolute, out var served) && served.Scheme is "http" or "https" && served.UserInfo.Length + served.Query.Length + served.Fragment.Length == 0
+        Uri.TryCreate(address, UriKind.Absolute, out var served) && served is { Scheme: "http" or "https", UserInfo: "", Query: "", Fragment: "" }
             ? new(served.AbsoluteUri.TrimEnd('/'))
             : null;
 

@@ -16,7 +16,7 @@ public sealed record CallableSpot(CallPlace Place, string Name)
     private const string OfItems = "[].";
 
     /// <summary>The headers that carry an identity, name the host or serve one connection: none is given to a mock.</summary>
-    private static readonly string[] NeverSentHeaders =
+    private static string[] NeverSentHeaders =>
         ["proxy-authorization", "cookie", "cookie2", "host", "connection", "keep-alive", "proxy-connection", "te", "trailer", "transfer-encoding", "upgrade", "content-length", "expect"];
 
     /// <summary>Whether no request to a mock carries the field: a cookie, or a header of the connection.</summary>

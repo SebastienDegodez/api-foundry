@@ -17,7 +17,6 @@ public sealed class CallOperationUseCase(ICallableOperationsGateway operations, 
 
     public async Task<MockAnswerViewModel> HandleAsync(CallOperationQuery query, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(query);
         var served = await operations.ServedAsync(query.Api, query.Operation, cancellationToken);
         var mock = served.Api.MockOf(query.Api) ?? throw new MockAddressUnknownException();
         var call = served.Operation.Called(query.Arguments);

@@ -10,7 +10,7 @@ namespace Foundry.Domain.Catalogue;
 public sealed class CallableFields
 {
     /// <summary>The headers OpenAPI leaves out of the parameters: the client, or a security scheme, writes them.</summary>
-    private static readonly string[] WrittenByTheClient = ["accept", "content-type", "authorization"];
+    private static string[] WrittenByTheClient => ["accept", "content-type", "authorization"];
 
     private readonly IReadOnlyList<CallableField> named;
     private readonly bool withBody;

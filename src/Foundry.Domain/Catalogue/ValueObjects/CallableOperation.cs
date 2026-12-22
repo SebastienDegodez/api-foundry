@@ -16,7 +16,6 @@ public sealed record CallableOperation(OperationName Name, CallableFields Fields
     /// </summary>
     public OperationCall Called(CallArguments arguments)
     {
-        ArgumentNullException.ThrowIfNull(arguments);
         var path = new CallablePath(Parts()[1]).Filled(arguments.Values);
         Fields.Require(arguments);
         return new OperationCall(

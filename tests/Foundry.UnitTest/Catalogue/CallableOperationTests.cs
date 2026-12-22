@@ -47,7 +47,7 @@ public sealed class CallableOperationTests
     {
         var operation = Operation("POST /refunds",
             Field(CallPlace.Query, "tag", "array", items: "string"), Field(CallPlace.Header, "X-Trace"), Field(CallPlace.Header, "Accept"),
-            Field(CallPlace.Body, "billing", "object"), Field(CallPlace.Body, "billing.city"), Field(CallPlace.Body, "billing.zip"), Field(CallPlace.Body, "paid", "boolean"));
+            Field(CallPlace.Body, "paid", "boolean"), Field(CallPlace.Body, "billing", "object"), Field(CallPlace.Body, "billing.city"), Field(CallPlace.Body, "billing.zip"));
 
         var call = operation.Called(Typed([], ("paid", "true"), ("billing.zip", "45000"), ("tag", "a&b"), ("billing.city", "Orléans"), ("X-Trace", "t1"), ("tag", "c")));
 
@@ -55,8 +55,8 @@ public sealed class CallableOperationTests
         Assert.Equal([new("X-Trace", "t1")], call.HeaderTexts());
         Assert.Equal(
             new CallObject([
-                new("billing", new CallObject([new("city", new CallText("Orléans")), new("zip", new CallText("45000"))])),
-                new("paid", new CallLiteral("true"))]),
+                new("paid", new CallLiteral("true")),
+                new("billing", new CallObject([new("city", new CallText("Orléans")), new("zip", new CallText("45000"))]))]),
             call.Request.Body);
     }
 
@@ -76,6 +76,17 @@ public sealed class CallableOperationTests
     [InlineData(CallPlace.Cookie, "session")]
     [InlineData(CallPlace.Header, "Host")]
     [InlineData(CallPlace.Header, "COOKIE")]
+    [InlineData(CallPlace.Header, "Proxy-Authorization")]
+    [InlineData(CallPlace.Header, "Cookie2")]
+    [InlineData(CallPlace.Header, "Connection")]
+    [InlineData(CallPlace.Header, "Keep-Alive")]
+    [InlineData(CallPlace.Header, "Proxy-Connection")]
+    [InlineData(CallPlace.Header, "TE")]
+    [InlineData(CallPlace.Header, "Trailer")]
+    [InlineData(CallPlace.Header, "Transfer-Encoding")]
+    [InlineData(CallPlace.Header, "Upgrade")]
+    [InlineData(CallPlace.Header, "Content-Length")]
+    [InlineData(CallPlace.Header, "Expect")]
     public void A_cookie_or_a_header_of_the_connection_is_refused_when_required_or_given(CallPlace place, string name)
     {
         var optional = Operation("GET /refunds", Field(place, name));
@@ -104,12 +115,21 @@ public sealed class CallableOperationTests
     }
 
     [Fact]
+    public void A_header_carries_any_printable_ASCII_from_the_space_to_the_tilde()
+    {
+        var call = Operation("GET /refunds", Field(CallPlace.Header, "X-Trace")).Called(Typed([], ("X-Trace", "a b~")));
+
+        Assert.Equal([new("X-Trace", "a b~")], call.HeaderTexts());
+    }
+
+    [Fact]
     public void A_member_an_optional_object_requires_is_asked_only_when_the_object_is_given()
     {
         var operation = Operation("POST /refunds",
-            Field(CallPlace.Body, "billing", "object"), Field(CallPlace.Body, "billing.city", required: true), Field(CallPlace.Body, "billing.zip"));
+            Field(CallPlace.Body, "billing", "object"), Field(CallPlace.Body, "billing.city", required: true), Field(CallPlace.Body, "billing.zip"), Field(CallPlace.Body, "billingNote"));
 
         Assert.Equal(new CallObject([]), operation.Called(Typed([])).Request.Body);
+        Assert.Equal(new CallObject([new("billingNote", new CallText("urgent"))]), operation.Called(Typed([], ("billingNote", "urgent"))).Request.Body);
         AssertRefused(CallArgumentFlaw.Missing, "--billing.city", string.Empty, () => operation.Called(Typed([], ("billing.zip", "45000"))));
     }
 
@@ -176,6 +196,7 @@ public sealed class CallableOperationTests
     [Theory]
     [InlineData("1", false, "0", CallArgumentFlaw.TooLow)]
     [InlineData("1", true, "1", CallArgumentFlaw.TooLow)]
+    [InlineData("1", false, "-5", CallArgumentFlaw.TooLow)]
     [InlineData("1", false, "1", null)]
     [InlineData("1", true, "2", null)]
     [InlineData("99", false, "100", CallArgumentFlaw.TooHigh)]
@@ -204,6 +225,7 @@ public sealed class CallableOperationTests
     [InlineData("https://karim@microcks/rest/a/1", null)]
     [InlineData("https://microcks/rest/a/1?x=1", null)]
     [InlineData("https://microcks/rest/a/1#x", null)]
+    [InlineData("https://microcks/rest/a/1?x#x", null)]
     [InlineData("/rest/a/1", null)]
     [InlineData("", null)]
     [InlineData(null, null)]
