@@ -108,7 +108,9 @@ case "$mode" in
       echo "Neither a source file nor a test left to run: no mutant to test."
       exit 0
     fi
-    python3 "$summary" --threshold "$threshold" --label "Domain + Application, changed since $target" "${reports[@]}"
+    changed=() # an empty run passes only when neither Domain nor Application changed
+    if [[ -n "${CHANGED:-}" ]]; then changed=(--changed "$CHANGED"); fi
+    python3 "$summary" --threshold "$threshold" "${changed[@]}" --label "Domain + Application, changed since $target" "${reports[@]}"
     ;;
   *)
     echo "unknown mode: $mode (full, api or since)" >&2

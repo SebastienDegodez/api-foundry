@@ -69,7 +69,7 @@ on the new code and fails `CI ok`. On `main`, a zone that did not change reuses 
 `coverage-dotnet/` and `coverage-webui/`). Token: GitHub OIDC (`sonarqube-auth-action`), else the `SONAR_TOKEN` secret (organisation: variable
 `SONAR_ORGANIZATION`, `sebastiendegodez` by default).
 
-Keep the Gherkin runner and the mutation configuration: an empty mutation run must fail.
+Keep the Gherkin runner and the mutation configuration: an empty mutation run must fail, unless neither Domain nor Application changed.
 
 Work on the web UI in `webui/`:
 
