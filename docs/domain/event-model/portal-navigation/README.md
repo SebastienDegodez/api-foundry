@@ -24,7 +24,7 @@ Context: entry point. Trigger: standalone, a person opens a page of the portal (
 
 Rules:
 
-- **Pages of the portal.** The catalogue and « Changements ». The page of an API, of one of its operations, of its changes or of its proposed contract opens under the page it was opened from: from the catalogue, « Catalogue » stays current. « Pour les agents » joins them with its page (EP-002); until then it is not shown.
+- **Pages of the portal.** The catalogue and « Changements ». The page of an API, of one of its operations, of its changes or of its proposed contract opens under the page it was opened from: from the catalogue, « Catalogue » stays current. « Pour les agents » joins them with its page (EP-002); until then it is not shown. « La CLI de vos API » (`#cli`) opens from it and keeps it current.
 - **No tooling menu.** On a page of the portal the sidebar of the tooling screens and the line of the team space are not shown; the logo opens the Overview and its sidebar again. The tutorial launcher stays in the bar.
 - **An entry opens its page anew.** Choosing « Catalogue » from the page of an operation brings the catalogue back.
 - **« / » reaches the search.** On a page of the portal, « / » typed outside a field, a text area, a list or an editable text, without a modifier key, puts the cursor in the search, which shows « / »; typed in a field it stays there. Ctrl K (⌘K) works as on every screen.
