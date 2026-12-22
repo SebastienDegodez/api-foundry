@@ -1,10 +1,12 @@
 using Foundry.Application.Design.Published;
 using Foundry.Api.Shared;
+using Foundry.Application.ClientGeneration;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
+using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Proposal;
 using Foundry.Application.Traffic;
@@ -55,6 +57,27 @@ public sealed class RefusalsTest
         var answer = Refusals.Of(new DictionaryLineEmptyException(new DictionaryName("pastries"), 3), Language.French);
 
         Assert.Equal((422, "DictionaryLineEmpty", "ligne vide en 3 dans le dictionnaire pastries", "pastries|3"), Flat(answer));
+    }
+
+    [Fact]
+    public void A_client_written_outside_its_folder_names_the_folder_then_each_file()
+    {
+        var refusal = new ClientWrittenOutsideItsFolderException(new RepositoryPath("src/AcmePayments.Client/Generated"),
+            [new RepositoryPath("README.md"), new RepositoryPath("src/Other.cs")]);
+
+        Assert.Equal(
+            (422, "ClientWrittenOutsideItsFolder",
+                "files outside src/AcmePayments.Client/Generated/ changed while Kiota wrote the client: README.md, src/Other.cs; the client is refused and nothing was written",
+                "src/AcmePayments.Client/Generated|README.md|src/Other.cs"),
+            Flat(Refusals.Of(refusal, Language.English)));
+    }
+
+    [Fact]
+    public void A_folder_of_the_client_that_is_a_link_is_named()
+    {
+        var answer = Refusals.Of(new ClientFolderLinkedException("src"), Language.French);
+
+        Assert.Equal((422, "ClientFolderLinked", "src est un lien : Kiota écrirait le client là où il mène ; rien n'a été écrit", "src"), Flat(answer));
     }
 
     [Fact]

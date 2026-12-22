@@ -1429,6 +1429,7 @@ paths:
                       "ui.proposedContract.version": "Version",
                       "ui.public.version": "version {0}",
                       "ui.refusal.ApiNotInCatalogue": "No API of this name in the catalogue",
+                      "ui.refusal.ClientFolderLinked": "{0} is a link: Kiota would write the client where it leads; nothing was written",
                       "ui.refusal.ClientGenerationFailed": "Kiota stopped with the exit code {0}: nothing was written",
                       "ui.refusal.ClientGeneratorMissing": "Kiota {0} is not installed beside Foundry: nothing was written",
                       "ui.refusal.ExampleNotTryable": "The operation {1} of {0} offers no trial of the example {2}",

@@ -91,6 +91,12 @@ internal static class Refusals
             return Listing(StatusCodes.Status422UnprocessableEntity, SdkRepositoryNotEmptyException.Reason, [], filled.Extra, Listed, language);
         }
 
+        if (exception is ClientWrittenOutsideItsFolderException outside)
+        {
+            return Listing(StatusCodes.Status422UnprocessableEntity, ClientWrittenOutsideItsFolderException.Reason, [outside.Folder.Value],
+                [.. outside.Files.Select(file => file.Value)], Listed, language);
+        }
+
         if (exception is ContractSourcesUnreachableException unreachable)
         {
             return Listing(StatusCodes.Status503ServiceUnavailable, "HarContractSourcesUnreachable", [], unreachable.Sources, Listed, language)
@@ -190,6 +196,7 @@ internal static class Refusals
             [refusal.Repository.Value, refusal.Contract.Value]),
         ClientGeneratorMissingException refusal => (503, ClientGeneratorMissingException.Reason, [refusal.Expected.Value]),
         ClientGenerationFailedException refusal => (422, ClientGenerationFailedException.Reason, [refusal.ExitCode]),
+        ClientFolderLinkedException refusal => (422, ClientFolderLinkedException.Reason, [refusal.Link]),
         SdkRepositoryStateUnknownException refusal => (503, SdkRepositoryStateUnknownException.Reason, [refusal.Repository.Forge.DisplayName]),
         SdkContractNotInForceException refusal => (409, SdkContractNotInForceException.Reason, [refusal.Api.Value]),
         SdkContractUnreadableException refusal => (503, SdkContractUnreadableException.Reason, [refusal.Api.Value]),

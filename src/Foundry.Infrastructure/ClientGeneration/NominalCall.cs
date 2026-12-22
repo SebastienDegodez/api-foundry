@@ -128,7 +128,9 @@ internal sealed record NominalCall(string Operation, string Example, string Buil
             YamlSequenceNode types when types.Children.Where(type => Text(type) != "null").ToList() is [var single] => single,
             var declared => declared,
         };
-        return Member(schema, "$ref") is not null || type is YamlSequenceNode ? null : KiotaIndexers.Of(Text(type), Text(Member(schema, "format")));
+        // Kiota types the indexer from the members of an anyOf or a oneOf, which a call cannot tell for sure.
+        var chosen = Member(schema, "anyOf") ?? Member(schema, "oneOf");
+        return chosen is not null || Member(schema, "$ref") is not null || type is YamlSequenceNode ? null : KiotaIndexers.Of(Text(type), Text(Member(schema, "format")));
     }
 
     /// <summary>The parameter of the path this segment names: the one of the operation, or the one its path gives every operation.</summary>

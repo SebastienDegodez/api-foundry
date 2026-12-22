@@ -77,6 +77,8 @@ public sealed class NominalCallTests
     [InlineData("{ type: [string, integer] }", "42")]
     [InlineData("{ type: array, items: { type: string } }", "a")]
     [InlineData("{ $ref: '#/components/schemas/Alias' }", Uuid)]
+    [InlineData("{ anyOf: [{ type: integer }, { type: string }] }", "42")]
+    [InlineData("{ oneOf: [{ type: integer }, { type: string }] }", "42")]
     public void A_parameter_no_value_is_safe_for_leaves_no_nominal_call(string schema, string example) =>
         Assert.Null(NominalCall.Of(Contract(Operation(schema, example))));
 
