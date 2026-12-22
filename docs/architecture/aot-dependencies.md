@@ -1,6 +1,6 @@
 # Native AOT dependencies
 
-Every third-party package Foundry ships must survive Native AOT. Two native runs prove it, both in `bash scripts/aot-check.sh` (CI job `dotnet`):
+Every third-party package Foundry ships must survive Native AOT. Two native runs prove it, both in `bash scripts/aot-check.sh` (CI job `aot`):
 the `foundry` command line (audit, generate, merge) on the reference contracts, and `tests/Foundry.AotCheck` for what the command line does not reach
 (the HTTP host's gRPC and JwtBearer, OpenAPI 3.1, the stores in SQLite and PostgreSQL). Both are published Native AOT for linux-x64 with `TreatWarningsAsErrors`, `IlcTreatWarningsAsErrors` and `IsAotCompatible`.
 The check prints `OK <name>` or `FAIL <name>: reason` per check and exits non-zero on any failure. No warning is suppressed.

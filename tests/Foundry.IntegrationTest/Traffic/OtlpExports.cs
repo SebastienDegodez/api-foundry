@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
@@ -227,18 +228,26 @@ internal static class OtlpExports
     /// <summary>
     /// Whether the receiver closes that connection within this delay. Waits with <see cref="Socket.Poll(int, SelectMode)"/>
     /// rather than <c>ReceiveTimeout</c>: macOS refuses <c>SO_RCVTIMEO</c> (EINVAL) on a socket the peer already closed,
-    /// where Linux accepts it.
+    /// where Linux accepts it. What the receiver may write before it closes is read and left out: only the end of the
+    /// connection counts.
     /// </summary>
     public static bool ClosedWithin(Socket socket, int milliseconds)
     {
         try
         {
-            var microseconds = (int)Math.Min(int.MaxValue, Math.Max(1, milliseconds) * 1000L);
-            if (!socket.Poll(microseconds, SelectMode.SelectRead))
+            var clock = Stopwatch.StartNew();
+            var received = new byte[1024];
+            while (clock.ElapsedMilliseconds < milliseconds)
             {
-                return false;
+                var left = Math.Max(1, milliseconds - clock.ElapsedMilliseconds);
+                var microseconds = (int)Math.Min(int.MaxValue, left * 1000L);
+                if (socket.Poll(microseconds, SelectMode.SelectRead) && socket.Receive(received) == 0)
+                {
+                    return true;
+                }
             }
-            return socket.Receive(new byte[1]) == 0;
+
+            return false;
         }
         catch (SocketException)
         {

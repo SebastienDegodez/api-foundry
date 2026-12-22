@@ -38,7 +38,7 @@ jobs:
         run: bash .github/scripts/changed-zones.sh
 
   dotnet:
-    name: .NET build, test and Native AOT
+    name: .NET build and test
     needs: changes
     if: needs.changes.outputs.dotnet == 'true'
     runs-on: ubuntu-latest
@@ -97,6 +97,22 @@ jobs:
           bash scripts/mutation/memory.sh save coverage/memory "$GITHUB_SHA" coverage-dotnet
       - name: Test the mutation scripts
         run: python3 -m unittest discover -s scripts/mutation
+
+  aot:
+    name: Native AOT
+    # Beside the tests, not after them: the publish builds what it needs itself, and the tests need nothing of it.
+    needs: changes
+    if: needs.changes.outputs.dotnet == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
       - name: Publish with Native AOT (no trimming or AOT warning) and run the dependency check
         run: bash scripts/aot-check.sh
 
@@ -335,7 +351,7 @@ jobs:
     name: CI ok
     # The one check to require on main: it always runs, and passes when every job passed or was skipped because its
     # zone did not change. A failed or cancelled job fails it.
-    needs: [changes, dotnet, webui, sonar, kind, mcp-image, kiota-proof]
+    needs: [changes, dotnet, aot, webui, sonar, kind, mcp-image, kiota-proof]
     if: always()
     runs-on: ubuntu-latest
     steps:
