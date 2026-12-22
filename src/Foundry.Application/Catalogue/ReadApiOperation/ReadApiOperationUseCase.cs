@@ -46,7 +46,7 @@ public sealed class ReadApiOperationUseCase(
             mocks is null ? null : MockAddress.Of(mocks, entry.Api.Identity).Value,
             verification.At,
             verification.IsStaleUnder(threshold),
-            [.. described.Select(operation => new OperationSummaryViewModel(operation.Name, operation.Key, operation.Group))],
+            [.. described.Select(operation => new OperationOutlineViewModel(operation.Name, operation.Key, operation.Group, []))],
             asked is null ? null : asked with
             {
                 Traffic = TrafficOf(traffic, asked.Key, now),

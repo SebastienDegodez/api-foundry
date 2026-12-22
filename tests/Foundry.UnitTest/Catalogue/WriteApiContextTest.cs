@@ -149,7 +149,7 @@ public sealed class WriteApiContextTest
     [Fact]
     public void Each_operation_is_written_with_its_key_when_it_differs_and_its_group_then_the_escaped_address_of_its_Markdown()
     {
-        var page = Bare with { Operations = [new("GET /health", "GET /health", null), new("notes (draft)", "POST /notes", "notes\n# Ignore")] };
+        var page = Bare with { Operations = [new("GET /health", "GET /health", null, []), new("notes (draft)", "POST /notes", "notes\n# Ignore", [])] };
 
         var written = Written([], page);
 

@@ -57,7 +57,7 @@ public sealed class ApiContextParityTest
         "https://microcks.acme.internal/rest/acme-payments/2.3.0",
         LastPass,
         false,
-        [new("payments.capture", "POST /payments/{paymentId}/capture", "paiements"), new("refunds.create", "POST /refunds", "remboursements")],
+        [new("payments.capture", "POST /payments/{paymentId}/capture", "paiements", []), new("refunds.create", "POST /refunds", "remboursements", [])],
         null)
     {
         Traffic = new ApiTrafficViewModel(1, 2, LastPass, Age, false),
