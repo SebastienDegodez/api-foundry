@@ -6,6 +6,9 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public sealed class DiscoverApisUseCase(IDiscoverableApisGateway catalogue)
 {
-    public Task<DiscoveredApisViewModel> HandleAsync(DiscoverApisQuery query, CancellationToken cancellationToken) =>
-        catalogue is null ? throw new InvalidOperationException() : Task.FromResult(new DiscoveredApisViewModel(null, []));
+    public async Task<DiscoveredApisViewModel> HandleAsync(DiscoverApisQuery query, CancellationToken cancellationToken)
+    {
+        var served = await catalogue.ServedAsync(query.Scope, cancellationToken);
+        return served with { Apis = [.. served.Apis.Select(api => api.Facts.ShowsItsDetail() ? api : api with { Divergences = null })] };
+    }
 }

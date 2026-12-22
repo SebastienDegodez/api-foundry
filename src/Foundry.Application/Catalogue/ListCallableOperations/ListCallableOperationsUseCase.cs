@@ -11,6 +11,15 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public sealed class ListCallableOperationsUseCase(IOperationSignaturesGateway operations)
 {
-    public Task<CallableOperationsViewModel> HandleAsync(ListCallableOperationsQuery query, CancellationToken cancellationToken) =>
-        operations is null ? throw new InvalidOperationException() : Task.FromResult(new CallableOperationsViewModel(new ApiVersion(string.Empty), []));
+    public async Task<CallableOperationsViewModel> HandleAsync(ListCallableOperationsQuery query, CancellationToken cancellationToken)
+    {
+        var served = await operations.ServedAsync(query.Api, cancellationToken);
+        served.Api.RequireCallable(query.Api);
+        return new CallableOperationsViewModel(
+            served.Version,
+            [.. served.Operations.GroupBy(operation => operation.Group).Select(group => new OperationGroupViewModel(group.Key, [.. group.Select(Listed)]))]);
+    }
+
+    private static CallableOperationViewModel Listed(GroupedSignature operation) =>
+        new(operation.Signature.Name.Identifier, operation.Signature.Name.Key, operation.Signature.Arguments());
 }

@@ -1,0 +1,110 @@
+using Foundry.Application.Catalogue;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.UnitTest.Catalogue;
+
+/// <summary>
+/// What a person discovers from the command line (FR-501), for the shapes the scenarios of api-discovery.feature do not
+/// have: an argument that is optional, an owner Foundry cannot tell, an API of another protocol, operations in no group.
+/// </summary>
+public sealed class ApiDiscoveryTests
+{
+    private static readonly ApiOwner Checkout = ApiOwner.Of([new TeamSpaceId("checkout-team")]);
+
+    [Fact]
+    public void The_arguments_are_the_parameters_of_the_path_then_the_fields_a_person_fills_in_the_order_of_the_contract()
+    {
+        var signature = Signature("PUT /payments/{paymentId}/refunds/{refundId}",
+            Field(CallPlace.Path, "refundId", true), Field(CallPlace.Query, "dryRun", false), Field(CallPlace.Header, "Idempotency-Key", true),
+            Field(CallPlace.Header, "Authorization", true), Field(CallPlace.Cookie, "session", false),
+            Field(CallPlace.Body, "billing", false), Field(CallPlace.Body, "billing.city", true),
+            Field(CallPlace.Body, "owner", true), Field(CallPlace.Body, "owner.name", true), Field(CallPlace.Body, "items", true), Field(CallPlace.Body, "items[].sku", true));
+
+        Assert.Equal(
+            [
+                Argument(CallPlace.Path, "paymentId", true), Argument(CallPlace.Path, "refundId", true), Argument(CallPlace.Query, "dryRun", false),
+                Argument(CallPlace.Header, "Idempotency-Key", true), Argument(CallPlace.Body, "billing.city", false),
+                Argument(CallPlace.Body, "owner.name", true), Argument(CallPlace.Body, "items", true),
+            ],
+            signature.Arguments());
+        Assert.Empty(Signature("GET /payments").Arguments());
+    }
+
+    [Fact]
+    public async Task An_api_shows_its_divergences_only_when_a_team_owns_it()
+    {
+        var divergences = new DiscoveredDivergencesViewModel(1, 2, 3, DateTimeOffset.UnixEpoch);
+        DiscoveredApiViewModel[] served =
+        [
+            new(ApiIdentity.Of("checkout-api", "1.8.0"), new CataloguedApi(Checkout, ApiProtocol.Events), null, divergences),
+            new(ApiIdentity.Of("geo-referential", "1.3.0"), new CataloguedApi(ApiOwner.Common(), ApiProtocol.Rest), null, divergences),
+            new(ApiIdentity.Of("legacy-orders", "0.9.0"), new CataloguedApi(ApiOwner.Unknown(), ApiProtocol.Rest), null, divergences),
+        ];
+        var instance = new Instance { Apis = new DiscoveredApisViewModel(DateTimeOffset.UnixEpoch, served) };
+
+        var discovered = await new DiscoverApisUseCase(instance).HandleAsync(new DiscoverApisQuery(CatalogueScopeChoice.Common), TestContext.Current.CancellationToken);
+
+        Assert.Equal((CatalogueScopeChoice.Common, DateTimeOffset.UnixEpoch), (instance.Asked!.Value, discovered.ReadAt!.Value));
+        Assert.Equal([served[0], served[1] with { Divergences = null }, served[2] with { Divergences = null }], discovered.Apis);
+    }
+
+    [Fact]
+    public async Task The_operations_are_grouped_where_the_contract_first_names_the_group_and_those_in_none_keep_no_name()
+    {
+        var instance = new Instance
+        {
+            Operations = new ServedSignatures(new ApiVersion("1.8.0"), new CataloguedApi(Checkout, ApiProtocol.Rest),
+            [
+                new("carts", Signature("GET /carts")), new(null, Signature("GET /health")), new("carts", new OperationSignature(new(new OperationKey("POST /carts"), new OperationId("carts.create")), new CallableFields([])))
+            ]),
+        };
+
+        var listed = await new ListCallableOperationsUseCase(instance).HandleAsync(new ListCallableOperationsQuery(new ApiName("checkout-api")), TestContext.Current.CancellationToken);
+
+        Assert.Equal(["carts", null], listed.Groups.Select(group => group.Name));
+        Assert.Equal([(null, "GET /carts"), ("carts.create", "POST /carts")], listed.Groups[0].Operations.Select(operation => (operation.Operation?.Text, operation.Key.Value)));
+        Assert.Equal("1.8.0", listed.Version.Value);
+    }
+
+    [Fact]
+    public async Task An_api_no_command_calls_lists_no_operation()
+    {
+        var api = new ApiName("legacy-orders");
+
+        var events = await Assert.ThrowsAsync<ProtocolNotCallableException>(() => Refused(Checkout, ApiProtocol.Events, api));
+        var unknown = await Assert.ThrowsAsync<ApiWithoutOwnerException>(() => Refused(ApiOwner.Unknown(), ApiProtocol.Events, api));
+
+        Assert.Equal((api, ApiProtocol.Events, "ProtocolNotCallable"), (events.Api, events.Protocol, events.Message));
+        Assert.Equal(api, unknown.Api);
+    }
+
+    private static Task<CallableOperationsViewModel> Refused(ApiOwner owner, ApiProtocol protocol, ApiName api) =>
+        new ListCallableOperationsUseCase(new Instance { Operations = new ServedSignatures(new ApiVersion("1"), new CataloguedApi(owner, protocol), []) })
+            .HandleAsync(new ListCallableOperationsQuery(api), TestContext.Current.CancellationToken);
+
+    private static OperationSignature Signature(string key, params CallableField[] fields) => new(new OperationName(new OperationKey(key), null), new CallableFields(fields));
+
+    private static OperationArgument Argument(CallPlace place, string name, bool required) => new(new CallableSpot(place, name), required);
+
+    private static CallableField Field(CallPlace place, string name, bool required) => new(
+        new CallableSpot(place, name),
+        new CallableRule(required, new CallableType(new CallableKind(null, null), new CallableValues([], new CallableRange(null, null)))));
+
+    private sealed class Instance : IDiscoverableApisGateway, IOperationSignaturesGateway
+    {
+        public DiscoveredApisViewModel? Apis { get; init; }
+
+        public ServedSignatures? Operations { get; init; }
+
+        public CatalogueScopeChoice? Asked { get; private set; }
+
+        public Task<DiscoveredApisViewModel> ServedAsync(CatalogueScopeChoice scope, CancellationToken cancellationToken)
+        {
+            Asked = scope;
+            return Task.FromResult(Apis!);
+        }
+
+        public Task<ServedSignatures> ServedAsync(ApiName api, CancellationToken cancellationToken) => Task.FromResult(Operations!);
+    }
+}

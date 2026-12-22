@@ -25,7 +25,7 @@ public sealed class CallableFields
     /// <summary>Refuses a field no request carries, one the contract does not declare, then the absence of one it requires.</summary>
     internal void Require(CallArguments arguments)
     {
-        var settable = named.Where(field => IsLeaf(field) && !field.Spot.IsNeverSent()).ToList();
+        var settable = Settable();
         if (named.FirstOrDefault(field => field.Spot.IsNeverSent() && (field.Rule.Required || IsGivenTo(field, settable, arguments))) is { } never)
         {
             throw new CallArgumentRefusedException(CallArgumentFlaw.NeverSent, "--" + never.Spot.Name);
@@ -41,6 +41,13 @@ public sealed class CallableFields
         }
     }
 
+    /// <summary>The fields a person may fill, in the order of the contract, each with whether every call gives it.</summary>
+    internal ValueList<OperationArgument> Arguments()
+    {
+        var nothing = new CallArguments([], []);
+        return [.. Settable().Select(field => new OperationArgument(field.Spot, IsAwaited(field, nothing)))];
+    }
+
     /// <summary>The values given to the fields of this place, in the order of the contract.</summary>
     internal ValueList<CallMember> Filled(CallPlace place, CallArguments arguments) =>
         [.. named.Where(field => field.Spot.Place == place).SelectMany(field => field.Filled(arguments.TextsOf(field.Spot.Name)))];
@@ -50,6 +57,9 @@ public sealed class CallableFields
         withBody
             ? Filled(CallPlace.Body, arguments).Aggregate(new CallObject([]), (body, member) => body.With(member.Name.Split('.'), member.Value))
             : null;
+
+    /// <summary>The fields typed themselves that a request to a mock carries.</summary>
+    private List<CallableField> Settable() => [.. named.Where(field => IsLeaf(field) && !field.Spot.IsNeverSent())];
 
     /// <summary>Whether the person gave this field, and no other of the same name takes what they gave.</summary>
     private static bool IsGivenTo(CallableField field, List<CallableField> settable, CallArguments arguments) =>
