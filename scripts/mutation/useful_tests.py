@@ -33,9 +33,12 @@ from rescue import mutate
 
 UNIT = "tests/Foundry.UnitTest/"
 GENERATED = UNIT + "obj/Release/net10.0/"  # where the build writes the C# of each .feature
+FEATURE = ".feature"
 NAMESPACE = "Foundry.UnitTest."
 DETECTED = {"Killed", "Timeout"}
 UNDETECTED = {"Survived", "NoCoverage"}
+GAP = "\0"
+GROUPS = (r"(?<!\\)\((?:\\.|[^()\\])*\)", r"(?<!\\)\[(?:\\.|[^\]\\])*\]", r"\{[^{}]*\}")  # of a step pattern
 BROAD = 0.1  # covered by more than this share of the tests (shared or static code): only its killers tell something
 RECOGNISED = 0.8  # share of the tests of the report that the build must have
 EVERY_TEST = 3
@@ -69,19 +72,33 @@ def declared(text):
     return set(re.findall(r"\b(?:class|record|struct|interface|enum)\s+(?!class\b|struct\b)(\w+)", text))
 
 
+def literals_of(attribute):
+    return [literal.replace('""', '"') for literal in re.findall(r'"((?:\\.|""|[^"\\])*)"', attribute)]
+
+
+def without_groups(pattern):
+    """The pattern with a GAP for each group, set of characters and {parameter}, from the innermost out."""
+    before = None
+    while before != pattern:
+        before = pattern
+        for group in GROUPS:
+            pattern = re.sub(group, GAP, pattern)
+    return pattern
+
+
 def words_of(attribute):
     """The longest text that every step this binding matches contains: the pattern without its groups and signs."""
-    literals = [literal.replace('""', '"') for literal in re.findall(r'"((?:[^"\\]|\\.|"")*)"', attribute)]
-    pieces = []
-    for literal in literals:
-        flat = literal
-        while (without := re.sub(r"(?<!\\)\((?:[^()\\]|\\.)*\)[?*+]?|\[(?:[^\]\\]|\\.)*\][?*+]?|\{[^{}]*\}", "\0", flat)) != flat:
-            flat = without
+    pieces = [""]
+    for literal in literals_of(attribute):
+        flat = without_groups(literal)
         if "|" in flat:
             return ""
-        flat = re.sub(r"\\[A-Za-z][?*+]?|(?:\\.|[^\\])[?*]|[\^$+]|(?<!\\)\.|\S*(?<!\\)/\S*", "\0", flat)
-        pieces += re.sub(r"\\(.)", r"\1", flat).split("\0")
-    return max(pieces, key=len, default="").strip()
+        flat = re.sub(r"\\[A-Za-z]", GAP, flat)
+        flat = re.sub(r"(?:\\.|[^\\])[?*]", GAP, flat)  # a character that may be missing
+        flat = re.sub(r"[\^$+]|(?<!\\)\.", GAP, flat)
+        flat = " ".join(GAP if "/" in word else word for word in flat.split(" "))  # this/that
+        pieces += re.sub(r"\\(.)", r"\1", flat).split(GAP)
+    return max(pieces, key=len).strip()
 
 
 def binding(attribute):
@@ -99,6 +116,12 @@ def bindings_of(text):
             re.findall(r"^\s*\[(?:Given|When|Then|StepDefinition)\b(.*?)\]\s*(?://.*)?$", text, re.MULTILINE | re.DOTALL)]
 
 
+def filled(step, columns, row):
+    for column in columns:
+        step = step.replace(f"<{column}>", row[column])
+    return step
+
+
 def steps_of(feature):
     """The lines of a feature without their first word, an outline giving one line per row of its tables."""
     lines = [line.strip() for line in feature.splitlines()]
@@ -112,7 +135,7 @@ def steps_of(feature):
     for step in (line.partition(" ")[2] for line in lines if not line.startswith("|")):
         columns = set(re.findall(r"<([^<>]+)>", step))
         values = [row for row in rows if columns <= row.keys()] if columns else []
-        steps |= {re.sub(r"<([^<>]+)>", lambda column: row[column[1]], step) for row in values} or {step}
+        steps |= {filled(step, columns, row) for row in values} or {step}
     return steps
 
 
@@ -132,7 +155,7 @@ class UnitTests:
                 path = os.path.relpath(os.path.join(folder, name), os.path.realpath(root)).replace(os.sep, "/")
                 if name.endswith(".cs"):
                     self.sources[path] = text_of(root, path)
-                elif name.endswith(".feature"):
+                elif name.endswith(FEATURE):
                     self.features[path] = steps_of(text_of(root, path))
 
     def held_by(self, text):
@@ -163,28 +186,32 @@ class UnitTests:
 
     def naming(self, types):
         """The tests of the files that name one of these types."""
-        if not types:
-            return set()
-        named = re.compile(r"\b(?:" + "|".join(sorted(types)) + r")\b")
-        return set().union(*(self.of_file(path) for path, text in self.sources.items() if named.search(text)))
+        return set().union(*(self.of_file(path) for path, text in self.sources.items() if types & set(re.findall(r"\w+", text))))
 
 
 def of_changed_test(path, unit):
-    if path.endswith(".feature"):
+    if path.endswith(FEATURE):
         return unit.of_scenarios(path)
     return unit.of_file(path) or unit.naming(declared(unit.sources.get(path, "")))
 
 
+def of_changed_source(path, known, unit, tests, root):
+    """The tests that cover a source file in the report of main, or those that name the types of a new one."""
+    if path not in known:
+        return unit.naming(declared(text_of(root, path)))
+    selected = set()
+    for covered, killers in map(tests_of, known[path].get("mutants", [])):
+        selected |= killers if len(covered) > BROAD * len(tests) else covered | killers
+    return selected
+
+
 def select(main, changed, tests, root, project):
-    files, unit = files_of(main), UnitTests(tests, root)
+    known, unit = files_of(main), UnitTests(tests, root)
     selected = set()
     for path in changed:
         if path.startswith(f"src/{project}/") and path.endswith(".cs"):
-            for covered, killers in map(tests_of, files.get(path, {}).get("mutants", [])):
-                selected |= killers if len(covered) > BROAD * len(tests) else covered | killers
-            if path not in files:
-                selected |= unit.naming(declared(text_of(root, path)))
-        elif path.startswith(UNIT) and path.endswith((".cs", ".feature")):
+            selected |= of_changed_source(path, known, unit, tests, root)
+        elif path.startswith(UNIT) and path.endswith((".cs", FEATURE)):
             selected |= of_changed_test(path, unit)
     return selected & {test["ID"] for test in tests}
 
