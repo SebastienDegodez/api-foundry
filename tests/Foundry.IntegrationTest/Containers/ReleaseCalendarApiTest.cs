@@ -4,6 +4,7 @@ using System.Text.Json;
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
 using Foundry.IntegrationTest.Api;
 using Foundry.IntegrationTest.Forges;
 using Microsoft.AspNetCore.Hosting;
@@ -78,9 +79,10 @@ public sealed class ReleaseCalendarApiTest(SharedInfrastructure infrastructure) 
         var pullRequest = new MergeablePullRequest();
         try
         {
-            using var host = new ReleaseCalendarHost(infrastructure, clock, pullRequest);
+            // The passes are the test's alone: the one of the start, still counting, would write its catalogue over the second.
+            using var host = new ReleaseCalendarHost(infrastructure, clock, pullRequest, projectionInterval: "PT0S");
             using var client = host.CreateClient();
-            await OnceComparedAsync(client, token);
+            await host.Services.GetRequiredService<ProjectCatalogueUseCase>().HandleAsync(new ProjectCatalogueCommand(PassId.New()), token);
 
             pullRequest.Merge(new DateTimeOffset(2027, 1, 12, 10, 30, 0, TimeSpan.Zero));
             // Under the name of its contract, the one artefact of acme-payments v3.0.0 in the shared Microcks: Microcks keeps
@@ -161,7 +163,7 @@ public sealed class ReleaseCalendarApiTest(SharedInfrastructure infrastructure) 
     /// knows, acme/payments-contracts bound to payments-team, its clock the one of the test, the pull request n°42 merged
     /// once the test merges it.
     /// </summary>
-    private sealed class ReleaseCalendarHost(SharedInfrastructure infrastructure, PassClock clock, MergeablePullRequest pullRequest) : FoundryHost
+    private sealed class ReleaseCalendarHost(SharedInfrastructure infrastructure, PassClock clock, MergeablePullRequest pullRequest, string projectionInterval = "PT10M") : FoundryHost
     {
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
         {
@@ -171,6 +173,7 @@ public sealed class ReleaseCalendarApiTest(SharedInfrastructure infrastructure) 
             ["foundry.github-app.private-key-path"] = GitHubAppKeys.Pkcs1File(),
             ["foundry.github.url"] = GitHubSimulation.Simulation.Url(infrastructure).ToString(),
             ["foundry.github.team-bindings"] = "payments-team=" + Repository,
+            [CatalogueModule.ProjectionInterval] = projectionInterval,
         };
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)

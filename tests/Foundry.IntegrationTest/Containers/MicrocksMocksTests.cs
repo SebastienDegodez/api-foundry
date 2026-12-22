@@ -54,7 +54,7 @@ public sealed class MicrocksMocksTests(SharedInfrastructure infrastructure) : IC
         Import();
         var refund = Refund(currency);
 
-        var answer = await new MicrocksMocks(Patience).SendAsync(Call(infrastructure.Microcks.GetHttpEndpoint(), refund), refund, TestContext.Current.CancellationToken);
+        var answer = await new MicrocksMocks(Patience).SendAsync(Call(infrastructure.Microcks.GetHttpEndpoint(), refund), refund.Sent(), TestContext.Current.CancellationToken);
 
         Assert.Equal((status, "application/json"), (answer.Status, answer.MediaType));
         Assert.Equal(value, (string?)JsonNode.Parse(answer.Body)![field]);
@@ -65,7 +65,7 @@ public sealed class MicrocksMocksTests(SharedInfrastructure infrastructure) : IC
     {
         var refund = Refund("EUR");
 
-        await Assert.ThrowsAsync<MockUnreachableException>(() => new MicrocksMocks(Patience).SendAsync(Call(NothingListening(), refund), refund, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<MockUnreachableException>(() => new MicrocksMocks(Patience).SendAsync(Call(NothingListening(), refund), refund.Sent(), TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public sealed class MicrocksMocksTests(SharedInfrastructure infrastructure) : IC
 
         var refund = Refund("EUR");
 
-        var answer = await new MicrocksMocks(Patience).SendAsync(Call(server.Microcks, refund), refund, TestContext.Current.CancellationToken);
+        var answer = await new MicrocksMocks(Patience).SendAsync(Call(server.Microcks, refund), refund.Sent(), TestContext.Current.CancellationToken);
 
         Assert.Equal((302, string.Empty), (answer.Status, answer.Body));
         Assert.Equal(["POST /rest/acme-payments/2.3.0/refunds"], server.RequestLines);
@@ -88,7 +88,7 @@ public sealed class MicrocksMocksTests(SharedInfrastructure infrastructure) : IC
         var refund = Refund("EUR");
 
         await Assert.ThrowsAsync<MockUnreachableException>(() =>
-            new MicrocksMocks(TimeSpan.FromMilliseconds(500)).SendAsync(Call(server.Microcks, refund), refund, TestContext.Current.CancellationToken));
+            new MicrocksMocks(TimeSpan.FromMilliseconds(500)).SendAsync(Call(server.Microcks, refund), refund.Sent(), TestContext.Current.CancellationToken));
         Assert.Single(server.RequestLines);
     }
 
@@ -99,7 +99,7 @@ public sealed class MicrocksMocksTests(SharedInfrastructure infrastructure) : IC
         using var server = LocalMock.Answering($"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\n{new string('a', beyond)}");
         var refund = Refund("EUR");
 
-        await Assert.ThrowsAsync<MockUnreachableException>(() => new MicrocksMocks(Patience).SendAsync(Call(server.Microcks, refund), refund, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<MockUnreachableException>(() => new MicrocksMocks(Patience).SendAsync(Call(server.Microcks, refund), refund.Sent(), TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -119,7 +119,7 @@ public sealed class MicrocksMocksTests(SharedInfrastructure infrastructure) : IC
             },
         };
 
-        var answer = await new MicrocksMocks(Patience).SendAsync(Call(server.Microcks, declared), declared, TestContext.Current.CancellationToken);
+        var answer = await new MicrocksMocks(Patience).SendAsync(Call(server.Microcks, declared), declared.Sent(), TestContext.Current.CancellationToken);
 
         Assert.Equal((200, "{}"), (answer.Status, answer.Body));
         var received = server.Headers;

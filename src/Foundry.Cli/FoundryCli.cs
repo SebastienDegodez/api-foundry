@@ -30,7 +30,7 @@ internal static class FoundryCli
         if (refusal is not null)
         {
             await errors.WriteAsync(refusal + "\n" + UsageHelp.Of(Help(scan.Refusing, model, environment)));
-            return ExitCode.Usage;
+            return scan.Refusing.UsageExitCode;
         }
         if (scan.Request is var (node, help))
         {
@@ -84,6 +84,7 @@ internal static class FoundryCli
         : command == model.Correction ? new CorrectionCommand(output, environment, files, model, scan)
         : command == model.PullRequest ? new PullRequestCommand(output, environment, files, model, scan)
         : command == model.ClientGenerate ? new ClientGenerateCommand(output, environment, files, model, scan, workingDirectory)
+        : command == model.Call ? new CallCommand(output, errors, environment, files, model, scan)
         : new ReviewCommand(output, environment, files, model, scan);
 
     /// <summary>The usage help of a command, in the language of <c>LANG</c>, the system's.</summary>
@@ -98,7 +99,7 @@ internal static class FoundryCli
         IEnumerable<CommandNode> children = command == model.Review ? command.Children.OrderBy(child => child.Name, StringComparer.Ordinal) : command.Children;
         return new CommandHelp(command.Path, messages.Raw(command.DescriptionKey), options, [.. children.Select(child => (child.Name, messages.Raw(child.DescriptionKey)))])
         {
-            Parameter = command.Parameter is { } parameter ? (parameter, messages.Raw(command.ParameterKey!)) : null,
+            Parameters = [.. ((ParameterModel?[])[.. command.Parameters, command.ContractArguments]).OfType<ParameterModel>().Select(parameter => (parameter.Label, messages.Raw(parameter.DescriptionKey)))],
         };
     }
 

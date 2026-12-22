@@ -1,4 +1,4 @@
-/* The page « Pour les agents » (EP-002-S03): two cards one above the other, the server then its tools, on the width of a
+/* The page « Pour les agents » (EP-002-S03): its cards one above the other, the server, its tools then the command line, on the width of a
    reading column. */
 @scope (#agents) {
   :scope {
@@ -93,6 +93,9 @@
     justify-content: space-between;
     gap: 1em;
     flex-wrap: wrap;
+  }
+  .cli p {
+    margin: 0 0 0.8em;
   }
   .count {
     margin: 0;

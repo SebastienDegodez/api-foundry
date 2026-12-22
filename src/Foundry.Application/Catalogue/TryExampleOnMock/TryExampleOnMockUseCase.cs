@@ -33,7 +33,7 @@ public sealed class TryExampleOnMockUseCase(
             ?? throw new ExampleNotTryableException(query.Api, query.Operation, query.Example);
         var call = MockCall.Of(MockAddress.Of(server, api), request.Path, request.Query)
             ?? throw new ExampleNotTryableException(query.Api, query.Operation, query.Example);
-        var answer = await mocks.SendAsync(call, request, cancellationToken);
+        var answer = await mocks.SendAsync(call, request.Sent(), cancellationToken);
         return new MockAnswerViewModel(answer.Status, answer.MediaType, answer.Body);
     }
 

@@ -16,7 +16,7 @@ describe('the navigation of Foundry standalone (PRD §19, zones 1 and 2)', () =>
     expect(HOME).toBe('overview');
     expect(GROUPS.map((group: any) => group.key)).toEqual(['portal', 'build', 'check', 'configure', 'administration']);
     expect(SCREENS).toEqual(['overview', 'catalogue', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources',
-      'context', 'settings', 'admin', 'changes', 'agents']);
+      'context', 'settings', 'admin', 'changes', 'agents', 'cli']);
   });
 
   it('opens the screen a link names, else the Overview', () => {
@@ -91,7 +91,7 @@ describe('the navigation of the React front', () => {
   const named = (key: string) => (key.startsWith('ui.tab.') ? `tab ${key.slice(7)}` : `nav ${key.slice(7)}`);
 
   it('offers only the screens ported so far', () => {
-    expect(AVAILABLE_SCREENS).toEqual(['overview', 'catalogue', 'changes', 'agents', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin']);
+    expect(AVAILABLE_SCREENS).toEqual(['overview', 'catalogue', 'changes', 'agents', 'cli', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin']);
   });
 
   it('opens a ported screen a link names standalone, else the Overview', () => {
@@ -204,6 +204,13 @@ describe('the pages of the portal and the entries of its top bar', () => {
     expect(portalEntries(portalLabel, 'agents').map(entry => entry.current)).toEqual([false, false, true]);
     const shown = navigationEntries(portalLabel, 'overview', true).groups.flatMap(group => group.entries.map(entry => entry.screen));
     expect(shown).not.toContain('agents');
+  });
+
+  it('opens the page of the command line from a link, standalone only, under the entry of the page for agents (FR-501)', () => {
+    expect(openingScreen('#cli', true)).toBe('cli');
+    expect(openingScreen('#cli', false)).toBe('overview');
+    expect(portalPage('cli')).toBe(true);
+    expect(portalEntries(portalLabel, 'cli').map(entry => [entry.screen, entry.current])).toEqual([['catalogue', false], ['changes', false], ['agents', true]]);
   });
 
   it('opens the recent changes from a link, standalone only, and is no entry of the tooling navigation', () => {

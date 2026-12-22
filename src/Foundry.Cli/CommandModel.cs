@@ -60,6 +60,9 @@ internal sealed class OptionModel
         new([.. Names.OrderBy(name => name.Length)], Parameter, words(DescriptionKey), Required);
 }
 
+/// <summary>A parameter a command takes after its name: its label in the usage and the key of its words in the message file.</summary>
+internal sealed record ParameterModel(string Label, string DescriptionKey);
+
 /// <summary>A command of the command line: its place in the tree, its options and its subcommands, which System.CommandLine routes and <see cref="UsageHelp"/> lays out.</summary>
 internal sealed class CommandNode
 {
@@ -95,18 +98,32 @@ internal sealed class CommandNode
 
     public IReadOnlyList<CommandNode> Children => children;
 
-    /// <summary>The parameter the command takes after its name (<c>&lt;api&gt;</c>), required; none for most commands.</summary>
-    public string? Parameter { get; private set; }
+    /// <summary>The parameters the command takes after its name (<c>&lt;api&gt;</c>), in order, each required; none for most commands.</summary>
+    public List<ParameterModel> Parameters { get; } = [];
 
-    /// <summary>The key of the words of that parameter in the message file.</summary>
-    public string? ParameterKey { get; private set; }
+    /// <summary>
+    /// What the command takes after its parameters: values and named fields only a contract knows, which the command reads
+    /// itself (<c>foundry call</c>); none for the other commands.
+    /// </summary>
+    public ParameterModel? ContractArguments { get; private set; }
 
-    /// <summary>Declares the one parameter the command takes, required, to System.CommandLine as well.</summary>
+    /// <summary>The exit code of a command line this command does not accept.</summary>
+    public int UsageExitCode { get; private set; } = ExitCode.Usage;
+
+    /// <summary>Declares one more required parameter, to System.CommandLine as well.</summary>
     public CommandNode WithParameter(string label, string key)
     {
-        Parameter = label;
-        ParameterKey = key;
+        Parameters.Add(new ParameterModel(label, key));
         Declared.Arguments.Add(new Argument<string>(label));
+        return this;
+    }
+
+    /// <summary>Declares that the command takes the arguments of a contract after its parameters, and the exit code of a command line it refuses.</summary>
+    public CommandNode WithContractArguments(string label, string key, int usageExitCode)
+    {
+        ContractArguments = new ParameterModel(label, key);
+        UsageExitCode = usageExitCode;
+        Declared.TreatUnmatchedTokensAsErrors = false;
         return this;
     }
 
@@ -206,6 +223,11 @@ internal sealed class CommandModel
         ClientUpdate = new OptionModel(["--update"], null, "option.client-update", OptionKind.Flag, false);
         ClientGenerate = Add("generate", Client, "foundry.client.generate.usage.description", [ClientLanguage, ClientOperations, ClientUpdate, FoundryUrl, TeamSpaceId])
             .WithParameter("<api>", "parameter.api");
+        // FR-501, FR-502: an operation of any API of the catalogue, called on the mock of its API; its arguments are the contract's.
+        Call = Add("call", Root, "foundry.call.usage.description", [FoundryUrl, TeamSpaceId])
+            .WithParameter("<api>", "parameter.api")
+            .WithParameter("<operation>", "parameter.operation")
+            .WithContractArguments("[<value>...] [--<field> <value>...]", "parameter.contract-arguments", ExitCode.CallUsage);
     }
 
     public CommandNode Root { get; }
@@ -247,6 +269,9 @@ internal sealed class CommandModel
 
     /// <summary><c>client generate &lt;api&gt; --lang csharp</c>: Kiota writes the typed client of the API in the repository (EP-004-S02).</summary>
     public CommandNode ClientGenerate { get; }
+
+    /// <summary><c>call &lt;api&gt; &lt;operation&gt; …</c>: an operation of the catalogue, called on the mock of its API (FR-501, FR-502).</summary>
+    public CommandNode Call { get; }
 
     /// <summary><c>client generate</c>: the language of the client, as Kiota names it (<c>csharp</c>).</summary>
     public OptionModel ClientLanguage { get; }

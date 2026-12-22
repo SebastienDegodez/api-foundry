@@ -20,7 +20,8 @@ describe('pageTour', () => {
   it('walks each page of the portal in the order of its mock-up', () => {
     expect(pageTour('catalogue')?.steps.map(step => step.key)).toEqual(['about', 'search', 'sort', 'agentsIndex', 'filters', 'apis', 'changes', 'reliability']);
     expect(pageTour('changes')?.steps.map(step => step.key)).toEqual(['about', 'list']);
-    expect(pageTour('agents')?.steps.map(step => step.key)).toEqual(['about', 'server', 'connect', 'access', 'also', 'tools']);
+    expect(pageTour('agents')?.steps.map(step => step.key)).toEqual(['about', 'server', 'connect', 'access', 'also', 'tools', 'cli']);
+    expect(pageTour('cli')?.steps.map(step => step.key)).toEqual(['about', 'choices', 'terminal', 'brings', 'origin']);
     expect(pageTour('api')?.steps.map(step => step.key)).toEqual(['about', 'header', 'visibility', 'tabs', 'menu', 'fields', 'consumers',
       'examples', 'card', 'mock', 'agent', 'examplesTab', 'allExamples', 'sdkTab', 'sdk', 'sdkOrigin', 'sdkChecked', 'changesTab',
       'subscription', 'comparison', 'impact', 'calendar', 'migrations', 'guides', 'qualityTab', 'audit', 'divergences', 'partnersTab',
@@ -49,7 +50,7 @@ describe('journeys', () => {
 
   it('follows a consumer through the portal: the catalogue, the page of an API, then the page for agents', () => {
     const portal = journeys(true).find(tour => tour.id === 'portal');
-    expect([...new Set(portal?.steps.map(step => step.screen))]).toEqual(['catalogue', 'api', 'agents']);
+    expect([...new Set(portal?.steps.map(step => step.screen))]).toEqual(['catalogue', 'api', 'agents', 'cli']);
     expect(portal?.steps.map(step => `${step.screen}.${step.key}`)).toEqual(expect.arrayContaining(['api.menu', 'api.changesTab', 'api.impact', 'api.migrations', 'agents.connect']));
   });
 
@@ -127,7 +128,7 @@ describe('the labels of the tutorial', () => {
   const file = (name: string) => messageFile(resolve(process.cwd(), '..', `src/Foundry.Infrastructure/Resources/i18n/${name}`));
   const keys = [
     ...allSteps().flatMap(step => [step.title, step.text]),
-    ...['catalogue', 'changes', 'agents', 'api'].map(screen => pageTour(screen)?.title ?? ''),
+    ...['catalogue', 'changes', 'agents', 'cli', 'api'].map(screen => pageTour(screen)?.title ?? ''),
     ...journeys(true).flatMap(tour => [tour.title, tour.summary]),
     'ui.tutorial.inside.api'
   ];

@@ -1,0 +1,52 @@
+openapi: 3.0.3
+info:
+  title: acme-loyalty
+  version: "1.0.0"
+  description: The loyalty points of the customers of Acme, by loyalty-team, as foundry call calls it (FR-501).
+servers:
+  - url: https://loyalty.acme.internal/v1
+paths:
+  /customers/{customerId}/points:
+    get:
+      operationId: points.get
+      tags: [points]
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: string
+          examples:
+            points-de-fidelite:
+              value: cus_8Lq2
+      responses:
+        '200':
+          description: The points of the customer
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [customerId, points]
+                properties:
+                  customerId:
+                    type: string
+                  points:
+                    type: integer
+              examples:
+                points-de-fidelite:
+                  value:
+                    customerId: cus_8Lq2
+                    points: 1250
+        '404':
+          description: No customer of this identifier
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+              examples:
+                client-inconnu:
+                  value:
+                    error: unknown_customer

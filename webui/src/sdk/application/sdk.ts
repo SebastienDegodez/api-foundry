@@ -36,16 +36,6 @@ export function operationsCommand(api: string, language: string, operation: stri
   return `foundry client generate ${api} --ops ${operation} --lang ${language}`;
 }
 
-// The operation the command of the operations used shows as example (EP-004-S04 AC-05): one the API names by an operationId
-// (Q3: the only names --ops takes), the one with the most reviewed examples, the first of the page on a tie or when the page
-// gives no examples; none when no operation of the API has an operationId.
-export function exampleOperation(page: ApiPage | null): string | null {
-  const named = (page?.operations ?? []).filter(operation => operation.operation !== operation.key);
-  const reviewed = (name: string) => page?.examples?.find(examples => examples.operation === name)?.examples.reviewed.length ?? 0;
-  return named.reduce<string | null>((best, operation) =>
-    best === null || reviewed(operation.operation) > reviewed(best) ? operation.operation : best, null);
-}
-
 // The name of the client of an API, as Foundry derives it for Kiota (EP-004-S02 Q5): each run of letters and digits starts
 // with a capital, the rest is dropped, « Api » before a leading digit (« acme-payments » gives « AcmePayments »).
 export function clientName(api: string): string {
