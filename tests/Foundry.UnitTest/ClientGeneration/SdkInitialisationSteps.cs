@@ -178,6 +178,31 @@ public sealed class SdkInitialisationSteps : IDisposable
     public void DependabotProposesTheOtherPackages() =>
         Assert.All(["xunit.v3", "Microcks.Testcontainers"], package => Assert.Equal(["major", "minor", "patch"], NuGetUpdates().ProposedOf(package)));
 
+    [Then(@"^la CI du dépôt porte le contrôle « (.+) », qui ne fait que lire le dépôt$")]
+    public void TheCiHoldsTheCheck(string check)
+    {
+        var ci = Workflow();
+
+        Assert.Equal("contents: read", string.Join(", ", ((YamlMappingNode)ci.Children["permissions"]).Children.Select(right => right.Key + ": " + right.Value)));
+        Assert.Single(Jobs(ci), job => job.Children["name"].ToString() == check);
+        Assert.All(Jobs(ci), job => Assert.DoesNotContain("permissions", job.Children.Keys.Select(key => key.ToString())));
+    }
+
+    [Then(@"^il régénère ([\w/.]+)/ depuis ([\w/.-]+) avec les options que Foundry a données à Kiota$")]
+    public void TheCheckGeneratesAsFoundryDid(string generated, string contract)
+    {
+        var plan = Assert.Single(kiota.Plans);
+        var check = GeneratedCodeCheck();
+
+        Assert.Equal((generated, contract), (plan.Folder, plan.ContractFile));
+        Assert.Equal((generated, contract), (Variable(check, "GENERATED"), Variable(check, "CONTRACT")));
+        Assert.Contains($"-l {plan.Language} ", Script(check), StringComparison.Ordinal);
+        Assert.Contains($"-c {plan.ClassName} -n {plan.Namespace} --clean-output --exclude-backward-compatible", Script(check), StringComparison.Ordinal);
+    }
+
+    [Then(@"^il indique ([\w/.]+)/ pour les ajouts de l'équipe$")]
+    public void TheCheckPointsToTheFolderOfTheTeam(string custom) => Assert.Equal(custom, Variable(GeneratedCodeCheck(), "CUSTOM"));
+
     [Then(@"^l'onglet « SDK » d'([\w-]+) montre \.NET en cours d'initialisation avec le lien vers la PR$")]
     public async Task TheTabShowsThePullRequest(string api)
     {
@@ -279,6 +304,23 @@ public sealed class SdkInitialisationSteps : IDisposable
     private string File(string path) => Assert.Single(Assert.Single(forge.Opened).PullRequest.Files, file => file.Path == path).Content;
 
     private DependabotUpdates NuGetUpdates() => DependabotUpdates.Of(File(".github/dependabot.yml"), "nuget");
+
+    private YamlMappingNode Workflow()
+    {
+        var ci = new YamlStream();
+        ci.Load(new StringReader(File(".github/workflows/ci.yml")));
+        return (YamlMappingNode)ci.Documents[0].RootNode;
+    }
+
+    private YamlMappingNode GeneratedCodeCheck() => Assert.Single(Jobs(Workflow()), job => job.Children["name"].ToString() == "Code généré intact");
+
+    private static IEnumerable<YamlMappingNode> Jobs(YamlMappingNode ci) => ((YamlMappingNode)ci.Children["jobs"]).Children.Values.Cast<YamlMappingNode>();
+
+    private static string Variable(YamlMappingNode job, string name) => ((YamlMappingNode)job.Children["env"]).Children[name].ToString();
+
+    private static string Script(YamlMappingNode job) =>
+        string.Join('\n', ((YamlSequenceNode)job.Children["steps"]).Children.Cast<YamlMappingNode>()
+            .Where(step => step.Children.ContainsKey("run")).Select(step => step.Children["run"].ToString()));
 
     private static SdkTarget Target(string api) => new(new ApiName(api), ClientLanguage.CSharp);
 
