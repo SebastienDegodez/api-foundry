@@ -15,7 +15,9 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// the packages Kiota lists for its client, xunit.v3 and Microcks.Testcontainers of its <c>Directory.Packages.props</c>, the
 /// Microcks image of its tests. The contract of the pull request, in <c>contract/</c> under a name of letters, digits and
 /// hyphens (<see cref="SdkProject.Contract"/>), is what the tests import into a Microcks started by Testcontainers (Q2), never
-/// the Microcks of the instance. What the contract declares (its title, its version, the name of an operation or of an
+/// the Microcks of the instance. The CI also has the pinned Kiota generate the client again from that contract, with the options
+/// of <see cref="KiotaOnPath"/> written in the workflow, and refuses a generated file or a lock that differs: both change
+/// together. What the contract declares (its title, its version, the name of an operation or of an
 /// example) is written escaped for where it lands (<c>{{Api|xml}}</c> in XML, <c>{{Api|xmlComment}}</c> in an XML comment,
 /// <c>{{Api|cs}}</c> in a C# string, <c>{{Api|doc}}</c> in a C# documentation comment, <c>{{Api|line}}</c> in a comment or a
 /// text of one line), never as it is; each value is put in once, so that no value fills in another.
@@ -59,6 +61,7 @@ internal static class DotnetSdkTemplate
             ["Project"] = project.Value,
             ["ClassName"] = project.ClassName,
             ["Generated"] = project.Generated,
+            ["Custom"] = project.Custom,
             ["ContractFile"] = project.ContractFile,
             ["KiotaVersion"] = pinned.Generator().Version.Value,
             ["KiotaPackages"] = string.Concat(pinned.PackagesOf(ClientLanguage.CSharp)

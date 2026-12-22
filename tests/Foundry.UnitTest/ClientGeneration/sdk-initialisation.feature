@@ -104,3 +104,10 @@ Feature: Initialiser le dépôt SDK .NET d'une API par un bouton
     Then Dependabot, dans le dépôt, ne propose aucune version de l'outil Kiota de .config/dotnet-tools.json
     And il propose ensemble les versions mineures et correctives des paquets Microsoft.Kiota du client, jamais une majeure
     And il propose toute version des autres paquets NuGet
+
+  @AC-01 @AC-03 @happy-path
+  Scenario: S13_La CI du dépôt porte le contrôle « Code généré intact », qui régénère comme Foundry a généré
+    When Inès, membre de payments-team, initialise le dépôt SDK .NET d'acme-payments
+    Then la CI du dépôt porte le contrôle « Code généré intact », qui ne fait que lire le dépôt
+    And il régénère src/AcmePayments.Client/Generated/ depuis contract/acme-payments.yaml avec les options que Foundry a données à Kiota
+    And il indique src/AcmePayments.Client/Custom/ pour les ajouts de l'équipe

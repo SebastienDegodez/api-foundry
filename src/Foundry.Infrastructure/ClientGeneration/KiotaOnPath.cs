@@ -156,7 +156,8 @@ internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGatew
     /// <c>kiota generate</c> with the options of the plan alone: the language, the contract file, the folder, the class and
     /// namespace, <c>--clean-output</c> so that Kiota writes again even when its lock says nothing changed (the code may have
     /// been removed), <c>--exclude-backward-compatible</c> so that no code Kiota marks obsolete is written, and one <c>--include-path=&lt;pattern&gt;</c> / <c>--exclude-path=&lt;pattern&gt;</c> per filter, the
-    /// option and its value one argument, so that a pattern is never read as an option nor a response file.
+    /// option and its value one argument, so that a pattern is never read as an option nor a response file. The CI of an SDK
+    /// repository (<c>Resources/sdk/dotnet/ci.yml</c>) gives the same options, without a filter: they change together.
     /// </summary>
     private static string[] Arguments(ApiClientPlanViewModel plan) =>
     [
