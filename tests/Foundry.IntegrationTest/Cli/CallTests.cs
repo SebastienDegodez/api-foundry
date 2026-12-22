@@ -1,0 +1,110 @@
+using Foundry.Application.Catalogue;
+using Foundry.Domain.SharedKernel;
+using Foundry.IntegrationTest.Api;
+using Foundry.IntegrationTest.Containers;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Foundry.IntegrationTest.Cli;
+
+/// <summary>
+/// <c>foundry call &lt;api&gt; &lt;operation&gt; …</c> (FR-501, FR-502): the command line asks a Foundry host started on a
+/// real port, signed in as checkout-team, for the operation its catalogue serves, and sends the request to the mock of the
+/// API in the shared Microcks. acme-payments 2.3.0 of payments-team and acme-loyalty 1.0.0 of loyalty-team
+/// (tests/Resources/reference/foundry-call) are imported there, each from the repository bound to its team.
+/// </summary>
+[Collection(SharedInfrastructure.MicrocksCollection)]
+public sealed class CallTests(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
+{
+    /// <summary>The GitHub the host reads: the reserved host <c>github.invalid</c>, which never resolves.</summary>
+    private const string GitHub = "http://github.invalid";
+
+    private static readonly string[] Refund = ["pay_31Fz9c", "--amount", "2500", "--currency", "EUR", "--reason", "CUSTOMER_REQUEST"];
+
+    // Walking skeleton of S1_Karim crée un remboursement sur le mock d'acme-payments sans donner de cible (AC-01)
+    [Fact]
+    public async Task Karim_creates_a_refund_on_the_mock_of_acme_payments_without_naming_a_target()
+    {
+        using var host = await StartedAsync(owned: true);
+
+        var run = await CliRun.In(Variables(host), ["call", "acme-payments", "refunds.create", .. Refund]);
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        Assert.Equal(("201 refundId rf_7Hk2Qa · status ACCEPTED (mock)\n", string.Empty), (run.Output, run.Errors));
+    }
+
+    // AC-02: the same command line calls the API of another team, by the operation name client generate --ops takes.
+    [Fact]
+    public async Task Karim_reads_the_points_of_a_customer_on_the_mock_of_acme_loyalty()
+    {
+        using var host = await StartedAsync(owned: true);
+
+        var run = await CliRun.In(Variables(host), "call", "acme-loyalty", "points.get", "cus_8Lq2");
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        Assert.Equal(("200 customerId cus_8Lq2 · points 1250 (mock)\n", string.Empty), (run.Output, run.Errors));
+    }
+
+    // AC-03: an operation the contract does not name is unknown, in the language of the person.
+    [Theory]
+    [InlineData("en_US.UTF-8", "refunds.archive", "unknown operation refunds.archive: the contract in force of acme-payments does not name it\n")]
+    [InlineData("fr_FR.UTF-8", "refunds.archive", "opération inconnue refunds.archive : le contrat en vigueur de l'API acme-payments ne la nomme pas\n")]
+    public async Task An_operation_the_contract_does_not_name_is_refused_and_no_answer_is_shown(string locale, string operation, string refusal)
+    {
+        using var host = await StartedAsync(owned: true);
+
+        var run = await CliRun.In(new Dictionary<string, string>(Variables(host)) { ["LANG"] = locale }, "call", "acme-payments", operation, "pay_31Fz9c");
+
+        Assert.Equal((1, string.Empty, refusal), (run.ExitCode, run.Output, run.Errors));
+    }
+
+    // Q4: an API the catalogue does not serve to Karim is one that does not exist; an API no team owns is not called.
+    [Fact]
+    public async Task An_API_no_team_owns_is_not_called_and_one_the_catalogue_does_not_serve_does_not_exist()
+    {
+        using var host = await StartedAsync(owned: false);
+
+        var common = await CliRun.In(Variables(host), ["call", "acme-payments", "refunds.create", .. Refund]);
+        var absent = await CliRun.In(Variables(host), ["call", "acme-inexistante", "refunds.create", .. Refund]);
+
+        Assert.Equal((1, string.Empty, "acme-payments has no owner: it is not called until a team owns it\n"), (common.ExitCode, common.Output, common.Errors));
+        Assert.Equal((1, string.Empty, "no API of this name in the catalogue\n"), (absent.ExitCode, absent.Output, absent.Errors));
+    }
+
+    private static Dictionary<string, string> Variables(CallHost host) => new() { ["LANG"] = "en_US.UTF-8", ["FOUNDRY_URL"] = host.Address };
+
+    private async Task<CallHost> StartedAsync(bool owned)
+    {
+        var token = TestContext.Current.CancellationToken;
+        var importers = new MicrocksImporters(infrastructure.Microcks.GetHttpEndpoint());
+        foreach (var (api, version, repository) in new[] { ("acme-payments", "2.3.0", "payments"), ("acme-loyalty", "1.0.0", "loyalty") })
+        {
+            infrastructure.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/foundry-call/" + api + "-" + version + ".yaml"), api + "-" + version + ".yaml");
+            await importers.DeclareAsync(GitHub + "/repos/acme/" + repository + "-contracts/contents/" + api + ".yaml", api, version, cancellation: token);
+        }
+
+        var port = ClientGenerateTests.FreePort();
+        var host = new CallHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'), owned) { Address = "http://127.0.0.1:" + port + "/" };
+        host.UseKestrel(port);
+        host.StartServer();
+        await host.Services.GetRequiredService<ProjectCatalogueUseCase>().HandleAsync(new ProjectCatalogueCommand(PassId.New()), token);
+        await host.Services.GetRequiredService<ProjectApiOperationsUseCase>().HandleAsync(new ProjectApiOperationsCommand(PassId.New()), token);
+        return host;
+    }
+
+    /// <summary>The host Karim's command line asks, signed in as checkout-team, the repositories bound to their teams when the APIs are owned.</summary>
+    private sealed class CallHost(string microcks, bool owned) : FoundryHost
+    {
+        public required string Address { get; init; }
+
+        protected override string? Groups => "checkout-team";
+
+        protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
+        {
+            ["foundry.microcks.url"] = microcks,
+            ["foundry.microcks.timeout"] = "5s",
+            ["foundry.github.url"] = GitHub,
+            ["foundry.github.team-bindings"] = owned ? "payments-team=acme/payments-contracts,loyalty-team=acme/loyalty-contracts" : "payments-team=acme/other",
+            ["foundry.catalogue.projection-interval"] = "PT0S",
+        };
+    }
+}

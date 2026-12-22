@@ -1,0 +1,118 @@
+/* The page « La CLI de vos API » as its mock-up draws it: the terminal on the left, dark in both themes, what the command
+   line brings and where it comes from on the right. */
+@scope (#cli) {
+  .back {
+    margin: 0 0 1em;
+  }
+  h2 {
+    margin: 0 0 0.3em;
+    font-size: 1.3em;
+  }
+  .lead {
+    margin: 0 0 1.25em;
+    color: var(--muted);
+  }
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(18em, 26em);
+    gap: 1.5em;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .columns {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5em 0.7em;
+    margin-bottom: 1em;
+  }
+  .choices select {
+    padding: 0.35em 0.5em;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    margin-right: 0.8em;
+    max-width: 100%;
+  }
+  .terminal {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #0b1a30;
+    color: #f2f5fa;
+    overflow: hidden;
+  }
+  .terminal header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1em;
+    min-height: 30px;
+    padding: 0.6em 1.1em;
+    background: #14263e;
+  }
+  .terminal h3 {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 0.95em;
+    font-weight: 500;
+  }
+  .terminal p {
+    margin: 0;
+    padding: 1.1em;
+  }
+  .terminal .command span,
+  .terminal code {
+    font-family: var(--mono);
+    font-size: 0.95em;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  .terminal .answer {
+    padding-top: 0;
+    color: #a6e3b0;
+  }
+  .copied {
+    margin: 0.6em 0 0;
+    min-height: 1.4em;
+    color: var(--muted);
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1em 1.2em;
+    margin-bottom: 1.25em;
+  }
+  .card h3 {
+    margin: 0 0 0.7em;
+    font-size: 0.8em;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  dl {
+    margin: 0;
+  }
+  dl > div {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 1em;
+    padding: 0.55em 0;
+    border-bottom: 1px solid var(--line);
+  }
+  dl > div:last-child {
+    border-bottom: none;
+  }
+  dt {
+    color: var(--muted);
+  }
+  dd {
+    margin: 0;
+  }
+}

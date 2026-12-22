@@ -1,7 +1,8 @@
 // The page « Pour les agents » of the portal (EP-002-S03, FR-206, NFR-04), in the order of its mock-up: the title and its
 // sentence; the card of the server: « Serveur MCP », its address and « Copier », the connection by authorization flow (the
 // command that adds it to Claude Code, the sign-in in the browser, no token to copy), « Accès » as pills, « Aussi
-// disponible »; then the card « Outils exposés à l'agent », their count and one row per tool. Read only; every text is a
+// disponible »; then the card « Outils exposés à l'agent », their count and one row per tool; then the way to the page of
+// the command line (FR-501). Read only; every text is a
 // row of the ViewModel, and no token is ever shown.
 import type { AgentsViewModel } from '../useAgentsViewModel/useAgentsViewModel';
 
@@ -76,6 +77,11 @@ export const AgentsView = ({ viewModel: vm }: AgentsViewProps) => {
                 ))}
               </tbody>
             </table>
+          </article>
+          <article className="card cli" aria-labelledby="agents-cli">
+            <h3 id="agents-cli">{label('ui.cli.title')}</h3>
+            <p>{label('ui.agents.cli')}</p>
+            <button type="button" className="secondary small" onClick={vm.onCli}>{label('ui.agents.cli.open')}</button>
           </article>
         </>
       ) : null}

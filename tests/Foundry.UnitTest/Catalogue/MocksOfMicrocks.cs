@@ -23,7 +23,7 @@ internal sealed class MocksOfMicrocks : IMicrocksMocksGateway
     /// <summary>The mock at <paramref name="mock"/> no longer answers.</summary>
     public void Stop(Uri mock) => stopped.Add(RootOf(mock) + "/");
 
-    public Task<MockAnswer> SendAsync(MockCall call, ImportedExampleRequest request, CancellationToken cancellationToken)
+    public Task<MockAnswer> SendAsync(MockCall call, MockRequest request, CancellationToken cancellationToken)
     {
         var address = call.Address.AbsoluteUri;
         if (stopped.Any(mock => address.StartsWith(mock, StringComparison.Ordinal)))

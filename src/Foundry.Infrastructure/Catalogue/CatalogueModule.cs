@@ -11,6 +11,7 @@ using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.FoundryInstances;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
@@ -40,6 +41,9 @@ namespace Foundry.Infrastructure.Catalogue;
 /// </summary>
 public static class CatalogueModule
 {
+    /// <summary>How long the command line waits for the answer of a mock, as it waits for the instance.</summary>
+    private static readonly TimeSpan MockPatience = TimeSpan.FromSeconds(30);
+
     public const string StaleAfter = "foundry.catalogue.stale-after";
 
     /// <summary>The setting of the interval between two passes of the projection (<c>PT10M</c> unless set; zero or less switches it off).</summary>
@@ -82,6 +86,13 @@ public static class CatalogueModule
     internal static readonly TimeSpan StandardStaleAfter = TimeSpan.FromDays(7);
 
     private static readonly string[] MockSettings = ["foundry.microcks.console-url", "foundry.microcks.url"];
+
+    /// <summary>
+    /// The call of an operation from the command line (FR-501, FR-502): the operation read in the catalogue of this instance
+    /// with the person's identity, the request sent to the mock of the API, which receives no identity.
+    /// </summary>
+    public static CallOperationUseCase Calling(FoundryInstance foundry) =>
+        new(new PortalCallableOperations(foundry), new JsonCallBodies(), new MicrocksMocks(MockPatience));
 
     public static IServiceCollection AddCatalogueModule(this IServiceCollection services, IConfiguration configuration)
     {

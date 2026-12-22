@@ -1,7 +1,7 @@
 // The facts of an API of the catalogue as pure functions (FR-101, FR-102, NFR-03): its owner, its protocol, the dated
 // summary of its last audit and its contract / traffic divergences, written in the person's language. The catalogue and
 // the page of an API both write them, so they belong to the shared kernel; every fact is Foundry's.
-import type { CatalogueAudit, CatalogueDivergences, CatalogueOwner } from './foundry';
+import type { ApiPage, CatalogueAudit, CatalogueDivergences, CatalogueOwner } from './foundry';
 import type { Label } from './labels';
 import { ageText, dayAndTime } from './written';
 
@@ -59,3 +59,16 @@ export function protocolText(label: Label, protocol: string): string {
   return label(`ui.catalogue.protocol.${protocol}`);
 }
 
+// The operation a command shows as example (EP-004-S04 AC-05, FR-501): one the API names by an operationId (the only names
+// the command line takes), the one with the most reviewed examples, the first of the page on a tie or when the page gives no
+// examples; none when no operation of the API has an operationId.
+export function exampleOperation(page: ApiPage | null): string | null {
+  const reviewed = (name: string) => page?.examples?.find(examples => examples.operation === name)?.examples.reviewed.length ?? 0;
+  return namedOperations(page).reduce<string | null>((best, operation) =>
+    best === null || reviewed(operation) > reviewed(best) ? operation : best, null);
+}
+
+// The operations of the API the command line takes: those its contract names by an operationId, in the order of the page.
+export function namedOperations(page: ApiPage | null): string[] {
+  return (page?.operations ?? []).filter(operation => operation.operation !== operation.key).map(operation => operation.operation);
+}

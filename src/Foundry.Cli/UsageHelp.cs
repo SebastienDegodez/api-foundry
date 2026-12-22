@@ -19,8 +19,8 @@ internal sealed record OptionHelp(string[] Names, string? Parameter, string Desc
 /// <summary>A command as the usage help shows it: its path, its words, its options and its subcommands.</summary>
 internal sealed record CommandHelp(string Path, string Description, IReadOnlyList<OptionHelp> Options, IReadOnlyList<(string Name, string Description)> Commands)
 {
-    /// <summary>The parameter the command takes after its options (<c>&lt;api&gt;</c>) and its words; none for most commands.</summary>
-    public (string Label, string Description)? Parameter { get; init; }
+    /// <summary>The parameters the command takes after its options (<c>&lt;api&gt;</c>), each with its words; none for most commands.</summary>
+    public IReadOnlyList<(string Label, string Description)> Parameters { get; init; } = [];
 }
 
 /// <summary>
@@ -39,7 +39,7 @@ internal static class UsageHelp
         var text = new StringBuilder();
         Synopsis(command).ToList().ForEach(line => text.Append(line).Append('\n'));
         Wrapped(command.Description, Width, string.Empty, string.Empty).ToList().ForEach(line => text.Append(line).Append('\n'));
-        Parameter(command).ToList().ForEach(line => text.Append(line).Append('\n'));
+        Parameters(command).ToList().ForEach(line => text.Append(line).Append('\n'));
         Options(command).ToList().ForEach(line => text.Append(line).Append('\n'));
         Commands(command).ToList().ForEach(line => text.Append(line).Append('\n'));
         return text.ToString();
@@ -56,10 +56,7 @@ internal static class UsageHelp
             elements.Add("[-" + string.Concat(clustered.Select(option => option.Short![1..])) + "]");
         }
         elements.AddRange(rest.Select(option => option.Required ? option.Synopsis : "[" + option.Synopsis + "]"));
-        if (command.Parameter is { } parameter)
-        {
-            elements.Add(parameter.Label);
-        }
+        elements.AddRange(command.Parameters.Select(parameter => parameter.Label));
         if (command.Commands.Count > 0)
         {
             elements.Add("[COMMAND]");
@@ -68,16 +65,17 @@ internal static class UsageHelp
         return Wrapped(string.Join(' ', elements), Width, prefix, new string(' ', prefix.Length));
     }
 
-    /// <summary>The parameter, as picocli lists a positional parameter: before the options, at their indent and column.</summary>
-    private static IEnumerable<string> Parameter(CommandHelp command)
+    /// <summary>The parameters, as picocli lists positional parameters: before the options, at their indent and column.</summary>
+    private static IEnumerable<string> Parameters(CommandHelp command) => command.Parameters.SelectMany(parameter => Parameter(parameter.Label, parameter.Description));
+
+    private static IEnumerable<string> Parameter(string label, string description)
     {
-        if (command.Parameter is not { } parameter)
-        {
-            return [];
-        }
         var column = OptionIndent + LongColumn + Gap;
-        return Wrapped(parameter.Description, Width - column, string.Empty, "  ")
-            .Select((line, index) => index == 0 ? (new string(' ', OptionIndent) + parameter.Label).PadRight(column) + line : new string(' ', column) + line);
+        var head = new string(' ', OptionIndent) + label;
+        var lines = Wrapped(description, Width - column, string.Empty, "  ");
+        return label.Length > LongColumn + Gap - 1
+            ? [head, .. lines.Select(line => new string(' ', column) + line)]
+            : lines.Select((line, index) => (index == 0 ? head : string.Empty).PadRight(column) + line);
     }
 
     private static IEnumerable<string> Options(CommandHelp command)

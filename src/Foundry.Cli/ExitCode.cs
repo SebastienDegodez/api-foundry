@@ -24,6 +24,19 @@ internal static class ExitCode
     /// <summary><c>foundry generate --merge-into</c>: no example is new, the API's examples file is not rewritten (#624), so a pipeline opens no pull request.</summary>
     public const int NothingNew = 3;
 
+    /// <summary>
+    /// <c>foundry call</c>: nothing was sent, as the call is not one the contract or the catalogue takes (an argument missing or
+    /// refused, an unknown operation or API). The three codes of <c>foundry call</c> are its own: they tell what the mock
+    /// answered, and the other commands keep theirs (<see cref="Usage"/> for a command line they do not accept).
+    /// </summary>
+    public const int CallUsage = 1;
+
+    /// <summary><c>foundry call</c>: the mock refused the request (4xx).</summary>
+    public const int CallRefused = 2;
+
+    /// <summary><c>foundry call</c>: the mock or the Foundry instance is not available (5xx, network, no answer in time).</summary>
+    public const int CallUnavailable = 3;
+
     /// <summary>The command line is not one the command line understands (sysexits EX_USAGE).</summary>
     public const int Usage = 64;
 

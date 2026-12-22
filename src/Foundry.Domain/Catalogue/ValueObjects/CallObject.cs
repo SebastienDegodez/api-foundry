@@ -18,6 +18,15 @@ public sealed record CallObject(ValueList<CallMember> Members) : CallValue
         ? this with { Members = [.. Members.Where(member => member.Name != path[0])] }
         : this with { Members = [.. Members.Select(member => Inner(member, path))] };
 
+    /// <summary>The same object with this value at this path, the objects on the way created when missing.</summary>
+    public CallObject With(IReadOnlyList<string> path, CallValue value)
+    {
+        var inner = path.Count == 1 ? value : (Member(path[0])?.Value as CallObject ?? new CallObject([])).With(path.Skip(1).ToList(), value);
+        return Member(path[0]) is null
+            ? this with { Members = [.. Members, new CallMember(path[0], inner)] }
+            : this with { Members = [.. Members.Select(member => member.Name == path[0] ? member with { Value = inner } : member)] };
+    }
+
     private static CallMember Inner(CallMember member, IReadOnlyList<string> path) =>
         member.Name == path[0] && member.Value is CallObject inner ? member with { Value = inner.Without(path.Skip(1).ToList()) } : member;
 

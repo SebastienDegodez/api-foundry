@@ -1,0 +1,142 @@
+// The ViewModel of the page « La CLI de vos API » (FR-501, FR-502): the API and the operation chosen, the command that
+// calls the operation on the mock of its API, copied as it is, and the answer it prints. The page opens on an API and an
+// operation with reviewed examples. A refusal is shown by the shell; an answer is dropped when it is no longer the one asked
+// for (another API, another operation, a new gateway, or the end of the screen).
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import type { ApiPage, CatalogueApi, OperationPage } from '../../../shared/kernel/foundry';
+import { namedOperations } from '../../../shared/kernel/apiFacts';
+import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
+import type { CliGateway } from '../../application/CliGateway';
+import { benefits, callExample, firstApi, origins, readApi, readCallableApis, readOperation, type CallExample, type Fact } from '../../application/cli';
+
+export type CliViewModelInput = {
+  api: CliGateway;
+  labels: Labels;
+  onRefusal: (refusal: Refusal | null) => void;
+  // Back to the page « Pour les agents », which leads here.
+  onAgents: () => void;
+  // Writes the command where the person pastes it; the browser's clipboard by default.
+  copyText?: (text: string) => Promise<void>;
+};
+
+// The call shown: « loading » until the operation is read, « unread » when Foundry refused to give it (the shell shows why);
+// null when the catalogue holds no example to write it from.
+export type CliCall = 'loading' | 'unread' | CallExample | null;
+
+export type CliViewModel = {
+  label: (key: string, ...parameters: unknown[]) => string;
+  // Null until the catalogue is read.
+  apis: string[] | null;
+  chosenApi: string | null;
+  chooseApi: (name: string) => void;
+  operations: string[];
+  chosenOperation: string | null;
+  chooseOperation: (name: string) => void;
+  call: CliCall;
+  copied: boolean;
+  copy: () => void;
+  benefits: Fact[];
+  origins: Fact[];
+  onAgents: () => void;
+};
+
+// An operation read, with the names it was asked by.
+type Reading = { api: string; name: string; operation: OperationPage | null };
+
+const clipboard = (text: string) => navigator.clipboard.writeText(text);
+
+export function useCliViewModel({ api, labels, onRefusal, onAgents, copyText = clipboard }: CliViewModelInput): CliViewModel {
+  const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
+  const reportRefusal = useEffectEvent((error: unknown) => {
+    setRefused(true);
+    onRefusal(refusalOf(error));
+  });
+  const [apis, setApis] = useState<CatalogueApi[] | null>(null);
+  const [chosenApi, setChosenApi] = useState<string | null>(null);
+  const [page, setPage] = useState<ApiPage | null>(null);
+  const [chosenOperation, setChosenOperation] = useState<string | null>(null);
+  const [reading, setReading] = useState<Reading | null>(null);
+  const [refused, setRefused] = useState(false);
+  const [copied, setCopied] = useState(false);
+  // The call shown now: a copy that ends after another one is chosen says nothing.
+  const showing = useRef(0);
+
+  useEffect(() => {
+    let current = true;
+    setRefused(false);
+    setApis(null);
+    setChosenApi(null);
+    readCallableApis(api).then(found => {
+      if (current) {
+        setApis(found);
+        setChosenApi(firstApi(found));
+      }
+    }, error => current && reportRefusal(error));
+    return () => {
+      current = false;
+    };
+  }, [api]);
+
+  useEffect(() => {
+    let current = true;
+    setRefused(false);
+    setPage(null);
+    setChosenOperation(null);
+    if (chosenApi) {
+      readApi(api, chosenApi).then(found => {
+        if (current) {
+          setPage(found.page);
+          setChosenOperation(found.operation);
+        }
+      }, error => current && reportRefusal(error));
+    }
+    return () => {
+      current = false;
+    };
+  }, [api, chosenApi]);
+
+  useEffect(() => {
+    let current = true;
+    setRefused(false);
+    showing.current++;
+    setReading(null);
+    setCopied(false);
+    if (chosenApi && chosenOperation) {
+      readOperation(api, chosenApi, chosenOperation).then(found => {
+        if (current) {
+          setReading({ api: chosenApi, name: chosenOperation, operation: found });
+        }
+      }, error => current && reportRefusal(error));
+    }
+    return () => {
+      current = false;
+      showing.current++;
+    };
+  }, [api, chosenApi, chosenOperation]);
+
+  // Nothing is left to read once the catalogue has no API, or the API no operation the command line names.
+  const nothingToRead = (apis !== null && chosenApi === null) || (page !== null && chosenOperation === null);
+  const read = reading && reading.api === chosenApi && reading.name === chosenOperation ? reading : null;
+  const waiting: CliCall = refused ? 'unread' : 'loading';
+  const call: CliCall = read || nothingToRead ? callExample(chosenApi ?? '', read?.operation ?? null) : waiting;
+  return {
+    label,
+    apis: apis && apis.map(found => found.name),
+    chosenApi,
+    chooseApi: setChosenApi,
+    operations: namedOperations(page),
+    chosenOperation,
+    chooseOperation: setChosenOperation,
+    call,
+    copied,
+    copy: () => {
+      if (call && typeof call === 'object') {
+        const thisCall = showing.current;
+        copyText(call.command).then(() => thisCall === showing.current && setCopied(true), error => onRefusal(refusalOf(error)));
+      }
+    },
+    benefits: benefits(label),
+    origins: origins(label, apis?.length ?? 0),
+    onAgents
+  };
+}

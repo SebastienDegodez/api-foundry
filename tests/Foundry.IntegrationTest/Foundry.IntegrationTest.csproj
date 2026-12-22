@@ -87,6 +87,9 @@
     <!-- EP-004-S02: acme-payments 2.3.0, whose typed .NET client Kiota generates, published in Native AOT against its mock. -->
     <None Include="../Resources/reference/kiota-client/*.yaml"
           Link="Simulations/reference/kiota-client/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The contracts foundry call calls: acme-payments 2.3.0 and acme-loyalty 1.0.0. -->
+    <None Include="../Resources/reference/foundry-call/*.yaml"
+          Link="Simulations/reference/foundry-call/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- EP-004-S03: the verified examples of order-api-1.3 and their dispatcher, the data of the proof of Kiota. -->
     <None Include="../Resources/reference/kiota-proof/*.yaml"
           Link="Simulations/reference/kiota-proof/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
