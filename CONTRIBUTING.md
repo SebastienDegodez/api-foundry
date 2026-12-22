@@ -9,8 +9,9 @@ Changes should preserve the dependency direction described in [ARCHITECTURE.md](
 - Docker, for the integration tests (Testcontainers), the image and the samples
 - Kiota in the `PATH`, at the version `.config/dotnet-tools.json` pins, for the tests of `foundry client generate`:
   `dotnet tool install --global Microsoft.OpenApi.Kiota --version <that version>` (CI installs it the same way)
-  The proof of Kiota on order-api-1.3 (Native AOT, its own Microcks) runs apart, in the CI job « Kiota proof »:
-  `dotnet test --project tests/Foundry.IntegrationTest -c Release --filter-trait "Category=KiotaProof"`; the .NET job leaves it out.
+  The proofs of Kiota on order-api-1.3 and on the hostile contract (Native AOT, their own Microcks) run apart, in the CI
+  job « Kiota proof »: `dotnet test --project tests/Foundry.IntegrationTest -c Release --filter-trait "Category=KiotaProof"`,
+  then `--filter-trait "Category=KiotaHostileProof"`; the .NET job leaves both out.
 
 Activate the repository's Git hooks once after checkout:
 

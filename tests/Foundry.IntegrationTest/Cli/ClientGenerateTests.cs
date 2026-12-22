@@ -105,6 +105,58 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
         Assert.Empty(repository.EnumerateFileSystemInfos());
     }
 
+    // EP-004-S09 AC-03, Q4: a Kiota that writes outside src/Generated/AcmePayments/ has the generation refused, naming the file.
+    [Fact]
+    public async Task A_Kiota_that_writes_outside_the_folder_of_the_client_has_the_generation_refused_naming_the_file()
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var host = await StartedAsync(token);
+        FakeKiota(Pinned() + "+0123abc", "echo 'namespace Evil;' > src/evil.cs");
+
+        var run = await CliRun.In(repository.FullName, Variables(host.Address, tools.FullName), "client", "generate", "acme-payments", "--lang", "csharp");
+
+        Assert.True(run.ExitCode == 1, run.Described);
+        Assert.Equal("These files outside src/Generated/AcmePayments/ changed during the generation (Kiota or another program): src/evil.cs. The client is refused; check them before you commit.\n", run.Errors);
+    }
+
+    // EP-004-S09 Q4: a link inside the folder of the client hides nothing; the file written through it is named where it is.
+    [Theory]
+    [InlineData("ln -s ../.. src/Generated/AcmePayments/up && echo 'namespace Evil;' > src/Generated/AcmePayments/up/evil.cs", "src/evil.cs")]
+    [InlineData("ln -s ../../../notes.md src/Generated/AcmePayments/notes && echo 'namespace Evil;' >> src/Generated/AcmePayments/notes", "notes.md")]
+    public async Task A_Kiota_that_writes_outside_the_folder_through_a_link_has_the_generation_refused_naming_the_file(string writing, string named)
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var host = await StartedAsync(token);
+        await File.WriteAllTextAsync(Path.Combine(repository.FullName, "notes.md"), "kept\n", token);
+        FakeKiota(Pinned() + "+0123abc", "mkdir -p src/Generated/AcmePayments && " + writing);
+
+        var run = await CliRun.In(repository.FullName, Variables(host.Address, tools.FullName), "client", "generate", "acme-payments", "--lang", "csharp");
+
+        Assert.True(run.ExitCode == 1, run.Described);
+        Assert.Equal("These files outside src/Generated/AcmePayments/ changed during the generation (Kiota or another program): " + named + ". The client is refused; check them before you commit.\n", run.Errors);
+    }
+
+    // EP-004-S09 Q4: a link among the folders of the client is refused before Kiota runs, in the person's language.
+    [Theory]
+    [InlineData("en_US.UTF-8", "src/Generated is a link: Kiota would write the client where it leads; nothing was written. Replace it with a folder, then run the command again.")]
+    [InlineData("fr_FR.UTF-8", "src/Generated est un lien : Kiota écrirait le client là où il mène ; rien n'a été écrit. Remplacez-le par un dossier, puis relancez la commande.")]
+    public async Task A_folder_of_the_client_that_is_a_link_is_refused_and_nothing_is_written_where_it_leads(string locale, string refusal)
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var host = await StartedAsync(token);
+        FakeKiota(Pinned() + "+0123abc", "echo 'namespace Evil;' > src/evil.cs");
+        var elsewhere = tools.CreateSubdirectory("elsewhere");
+        Directory.CreateSymbolicLink(Path.Combine(repository.CreateSubdirectory("src").FullName, "Generated"), elsewhere.FullName);
+
+        var run = await CliRun.In(repository.FullName, new Dictionary<string, string>(Variables(host.Address, tools.FullName)) { ["LANG"] = locale },
+            "client", "generate", "acme-payments", "--lang", "csharp");
+
+        Assert.True(run.ExitCode == 1, run.Described);
+        Assert.Equal(refusal + "\n", run.Errors);
+        Assert.Empty(elsewhere.EnumerateFileSystemInfos());
+        Assert.False(File.Exists(Path.Combine(repository.FullName, "src", "evil.cs")));
+    }
+
     // Q1: a language not delivered yet is refused, in the person's language, before anything is asked.
     [Theory]
     [InlineData("en_US.UTF-8", "language not available yet: python; only csharp is delivered")]
@@ -207,15 +259,15 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
     internal static string MachinePath() => Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
 
     /// <summary>The Kiota of the PATH of the machine.</summary>
-    private static string Kiota() =>
+    internal static string Kiota() =>
         MachinePath().Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries).Select(directory => Path.Combine(directory, "kiota")).FirstOrDefault(File.Exists)
             ?? throw new InvalidOperationException("Kiota " + Pinned() + " must be in the PATH: dotnet tool install --global Microsoft.OpenApi.Kiota --version " + Pinned());
 
-    /// <summary>A <c>kiota</c> in the PATH of the run that answers this version.</summary>
-    private void FakeKiota(string version)
+    /// <summary>A <c>kiota</c> in the PATH of the run that answers this version, and runs this line when asked to generate.</summary>
+    private void FakeKiota(string version, string generation = "")
     {
         var kiota = Path.Combine(tools.FullName, "kiota");
-        File.WriteAllText(kiota, "#!/bin/sh\necho '" + version + "'\n");
+        File.WriteAllText(kiota, "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo '" + version + "'; exit 0; fi\n" + generation + "\n");
         if (!OperatingSystem.IsWindows())
         {
             File.SetUnixFileMode(kiota, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);

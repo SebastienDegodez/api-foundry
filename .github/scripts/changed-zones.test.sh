@@ -45,6 +45,9 @@ expect "dotnet kiota" tests/Resources/reference/kiota-client/acme-payments-2.3.0
 expect "deploy dotnet kiota" Directory.Packages.props
 expect "deploy dotnet kiota" global.json
 expect "deploy dotnet kiota" .config/kiota-binaries.sha256
+expect "dotnet kiota" tests/Resources/openapi/hostile/codegen/hostile-api.yaml
+expect "dotnet kiota" tests/Foundry.IntegrationTest/ClientGeneration/KiotaHostileProofTests.cs
+expect "dotnet" tests/Resources/openapi/hostile/A.yaml
 expect "dotnet" tests/Resources/reference/order-api-1.3-microcks/order-api-1.3.yaml
 expect "" README.md docs/architecture/solution.md docs/architecture/pitfalls.md
 expect "actions deploy dotnet kiota mcp webui" .github/workflows/ci.yml
