@@ -18,17 +18,19 @@ internal sealed record DescribedRequest(IReadOnlyList<CatalogueOperation> Operat
 
     /// <summary>The parameters of the path, but those whose type is combined: Kiota gives them a text.</summary>
     internal ValueList<PathParameter> PathParameters() =>
-        [.. Operations.SelectMany(operation => operation.Fields.Where(field => field.Place == PathPlace && operation.CombinedIdentifiers?.Contains(field.Name) != true))
-            .Select(field => PathParameter.Typed(field.Name, field.Type.Kind, field.Type.Format))];
+        [.. Operations.SelectMany(operation => TypedParameters(operation, PathPlace)).Select(field => PathParameter.Typed(field.Name, field.Type.Kind, field.Type.Format))];
 
-    /// <summary>The value of this query parameter, of its declared type.</summary>
-    internal CallValue QueryValue(string name, CallValue value) => Applied(QueryPlace, name, value);
+    /// <summary>The value of this query parameter, of its declared type; as it is when that type is combined: Kiota may give it a text.</summary>
+    internal CallValue QueryValue(string name, CallValue value) => Applied(operation => TypedParameters(operation, QueryPlace), name, value);
 
-    /// <summary>The value of the member of the body the contract names so (<c>customer.id</c>, <c>lines[].sku</c>), of its declared type.</summary>
-    internal CallValue BodyValue(string name, CallValue value) => Applied(BodyPlace, name, value);
+    /// <summary>The value of the member of the body the contract names so (<c>customer.id</c>, <c>lines[].sku</c>), of its declared type, which Kiota gives it even when it is combined.</summary>
+    internal CallValue BodyValue(string name, CallValue value) => Applied(operation => operation.Fields.Where(field => field.Place == BodyPlace), name, value);
 
-    private CallValue Applied(string place, string name, CallValue value) =>
-        Operations.SelectMany(operation => operation.Fields).FirstOrDefault(field => field.Place == place && field.Name == name) is { } field
+    private static IEnumerable<CatalogueField> TypedParameters(CatalogueOperation operation, string place) =>
+        operation.Fields.Where(field => field.Place == place && operation.CombinedParameters?.Contains(field.Name) != true);
+
+    private CallValue Applied(Func<CatalogueOperation, IEnumerable<CatalogueField>> fields, string name, CallValue value) =>
+        Operations.SelectMany(fields).FirstOrDefault(field => field.Name == name) is { } field
             ? new DeclaredType(field.Type.Kind, field.Type.Format).Applied(value)
             : value;
 }

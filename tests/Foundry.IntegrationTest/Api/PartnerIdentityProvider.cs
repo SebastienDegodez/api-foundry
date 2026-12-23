@@ -29,7 +29,7 @@ internal sealed class PartnerIdentityProvider : IAsyncDisposable
         builder.Logging.ClearProviders();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         server = builder.Build();
-        server.MapGet("/.well-known/openid-configuration", () => Json(new JsonObject
+        server.MapGet("/.well-known/openid-configuration", () => Down ? Results.StatusCode(503) : Json(new JsonObject
         {
             ["issuer"] = Issuer,
             ["authorization_endpoint"] = Issuer + "/authorize",
@@ -50,6 +50,15 @@ internal sealed class PartnerIdentityProvider : IAsyncDisposable
 
     /// <summary>The lifetime a token answer announces, none when null.</summary>
     public int? ExpiresIn { get; init; } = 3600;
+
+    /// <summary>Whether the provider does not say who it is any more: its discovery document answers 503.</summary>
+    public bool Down { get; set; }
+
+    /// <summary>The status every question for tokens is answered with, none when the provider answers them.</summary>
+    public HttpStatusCode? Refusing { get; set; }
+
+    /// <summary>Whether the provider answers a question for tokens with a page, as a proxy in maintenance does.</summary>
+    public bool AnswersAPage { get; set; }
 
     /// <summary>How many times tokens were asked: a sign-in, then each renewal.</summary>
     public int Exchanges => exchanges;
@@ -91,6 +100,16 @@ internal sealed class PartnerIdentityProvider : IAsyncDisposable
     private async Task<IResult> ExchangeAsync(HttpContext context)
     {
         Interlocked.Increment(ref exchanges);
+        if (Refusing is { } status)
+        {
+            return Results.StatusCode((int)status);
+        }
+
+        if (AnswersAPage)
+        {
+            return Results.Text("<html>Maintenance</html>", "text/html");
+        }
+
         var form = await context.Request.ReadFormAsync(context.RequestAborted);
         var nonce = form["grant_type"] == "authorization_code" ? form["code"].ToString() : null;
         var answer = new JsonObject

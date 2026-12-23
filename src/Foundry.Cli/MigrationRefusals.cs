@@ -18,6 +18,7 @@ internal sealed class MigrationRefusals(MessageBundle messages)
         ClientGenerationFailedException failed => Told(ClientGenerationFailedException.Reason, failed.ExitCode, failed.Output.Trim()),
         ClientNameUnderivableException underivable => Told("ClientNameUnderivable", underivable.Api.Value),
         ClientLockNotFromFoundryException foreign => Told("ClientLockNotFromFoundry", foreign.Lock),
+        ClientLockUnreadableException unreadable => Told(ClientLockUnreadableException.Reason, unreadable.Lock),
         ClientFolderLinkedException linked => Told(ClientFolderLinkedException.Reason, linked.Link),
         ClientNotGeneratedException absent => Told(ClientNotGeneratedException.Reason, absent.Lock),
         ClientLockOfOtherGeneratorException other => Told(ClientLockOfOtherGeneratorException.Reason, other.Locked.Value, other.Pinned.Value),

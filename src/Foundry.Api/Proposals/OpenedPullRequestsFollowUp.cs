@@ -1,5 +1,3 @@
-using Foundry.Application.Shared;
-using Foundry.Application.Proposal;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Api.Proposals;
@@ -11,43 +9,9 @@ namespace Foundry.Api.Proposals;
 /// comes; the shutdown ends the wait. Every replica runs it; a pull request settles once whatever the replica.
 /// </summary>
 internal sealed partial class OpenedPullRequestsFollowUp(Func<PassId, CancellationToken, Task> round, TimeSpan interval, TimeProvider clock, ILogger<OpenedPullRequestsFollowUp> logger)
-    : BackgroundService
+    : PeriodicRounds(round, interval, clock)
 {
-
-    protected override async Task ExecuteAsync(CancellationToken stopping)
-    {
-        if (interval <= TimeSpan.Zero)
-        {
-            return;
-        }
-
-        using var ticks = new PeriodicTimer(interval, clock);
-        try
-        {
-            while (await ticks.WaitForNextTickAsync(stopping))
-            {
-                await Follow(stopping);
-            }
-        }
-        catch (OperationCanceledException) when (stopping.IsCancellationRequested)
-        {
-            // The host is stopping.
-        }
-    }
-
-    /// <summary>One round of the follow-up, as the timer runs it: a failure is logged, never thrown.</summary>
-    internal async Task Follow(CancellationToken stopping)
-    {
-        var pass = PassId.New();
-        try
-        {
-            await round(pass, stopping);
-        }
-        catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException) && !(failed is OperationCanceledException && stopping.IsCancellationRequested))
-        {
-            LogRoundFailed(logger, pass.Value, failed.GetType().Name, Printable.Of(failed.Message));
-        }
-    }
+    protected override void Failed(Guid passId, string failure, string reason) => LogRoundFailed(logger, passId, failure, reason);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "A round of the follow-up of the opened pull requests failed ({PassId}): {Failure}: {Reason}")]
     private static partial void LogRoundFailed(ILogger logger, Guid passId, string failure, string reason);

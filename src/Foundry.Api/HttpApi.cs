@@ -39,6 +39,7 @@ internal static class HttpApi
         services.AddProposalModule(configuration);
         services.AddFoundryProposalPurge(configuration);
         services.AddFoundryPullRequestFollowUp(configuration);
+        services.AddFoundryAutomaticMergeRetries(configuration);
         // EP-014-S05: after the proposals, whose Microcks, forges, bindings and checks it reads.
         services.TryAddSingleton<IContractAuditLog, LoggedContractAudit>();
         services.TryAddSingleton<IContractChangeLog, LoggedContractChanges>();

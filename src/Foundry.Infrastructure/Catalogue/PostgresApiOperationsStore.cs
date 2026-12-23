@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
 using Foundry.Domain.SharedKernel;
@@ -36,7 +38,7 @@ internal sealed class PostgresApiOperationsStore : IApiOperationsStoreGateway
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(operations);
-        var document = new StoredOperations(api.Name.Value, api.Version.Value, operations, traffic, requests).Text();
+        var document = WrittenOperations.Of(api, operations, traffic, requests).Text();
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         await PostgresStateDatabase.ExecuteAsync(connection, WriteQuery, cancellationToken,
             ("@name", api.Name.Value), ("@version", api.Version.Value), ("@document", document)).ConfigureAwait(false);
@@ -51,15 +53,24 @@ internal sealed class PostgresApiOperationsStore : IApiOperationsStoreGateway
     public async Task<IReadOnlyList<ImportedExampleRequest>> ExampleRequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         (await StoredAsync(api, cancellationToken).ConfigureAwait(false))?.Requests ?? [];
 
-    /// <summary>The document kept for this version of the API; none when none was kept for this version.</summary>
-    private async Task<StoredOperations?> StoredAsync(ApiIdentity api, CancellationToken cancellationToken)
+    /// <summary>The fields of the responses, read apart from the operations; none when they were kept before the fields were.</summary>
+    public async Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        (await KeptAsync(api, StoredOperationsJson.Default.StoredAnswers, cancellationToken).ConfigureAwait(false))?.Answers ?? [];
+
+    private Task<StoredOperations?> StoredAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        KeptAsync(api, StoredOperationsJson.Default.StoredOperations, cancellationToken);
+
+    /// <summary>What is read of the document kept for this version of the API; none when none was kept for this version.</summary>
+    private async Task<T?> KeptAsync<T>(ApiIdentity api, JsonTypeInfo<T> read, CancellationToken cancellationToken) where T : class, IStoredOfApi
     {
         ArgumentNullException.ThrowIfNull(api);
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         var documents = await PostgresStateDatabase.RowsAsync(connection, null, ReadQuery, row => row.GetString(0), cancellationToken,
             ("@name", api.Name.Value), ("@version", api.Version.Value)).ConfigureAwait(false);
         return documents.SingleOrDefault() is { } document
-            ? StoredRows.ReadOrSkip(document, text => StoredOperations.Of(text, api), skipped, "Ignored the unreadable operations of the database: ")
+            && StoredRows.ReadOrSkip(document, text => JsonSerializer.Deserialize(text, read), skipped, "Ignored the unreadable operations of the database: ") is { } stored
+            && stored.IsOf(api)
+            ? stored
             : null;
     }
 }

@@ -54,6 +54,21 @@ public sealed class MergeAutomaticallyTests
         await merge.TheMergeIs("merged");
     }
 
+    // The journal fails while the refusal is kept: the round goes on with the other merges, and the next one stops this merge.
+    [Fact]
+    public async Task ARefusalTheJournalCannotKeepLeavesTheMergeToTheNextRetryAndFailsNoRound()
+    {
+        AutomaticMergeSteps merge = await AwaitingTheForge();
+        merge.TheJournalWillMiss(1);
+        merge.TheForgeFailsWhileTheStatusIsRead(new ForgePermissionMissingException("pull_requests: write"));
+        await merge.FoundryRetries();
+        await merge.TheMergeIs("awaiting");
+        Assert.Equal(["7f3a9c2e-order-api"], merge.LeftToTheNextRetry);
+        merge.TheForgeFailsWhileTheStatusIsRead(new ForgePermissionMissingException("pull_requests: write"));
+        await merge.FoundryRetries();
+        await merge.TheMergeIs("stopped");
+    }
+
     // The stop for a moved head ends the attempt: nothing more is tried on the stopped merge, nothing left to a retry
     [Fact]
     public async Task AMergeStoppedForAMovedHeadGoesNoFurther()

@@ -24,12 +24,18 @@ public sealed record DescribedOperation(string Key, string? Id, string? Group, I
 
     /// <summary>The statuses of the responses it declares, as written, in the order of the contract (FR-503).</summary>
     public required IReadOnlyList<string> Responses { get; init; }
+
+    /// <summary>
+    /// The fields of its responses, each at the place <c>response 200</c> of its status (FR-602); none when it declares none, or
+    /// when those of the whole contract are beyond the bound of a description.
+    /// </summary>
+    public IReadOnlyList<DescribedField> ResponseFields { get; init; } = [];
 }
 
 /// <summary>
-/// A field of the request of an operation: its name (<c>billing.city</c> for a property of a property, <c>lines[].sku</c>
-/// for one of the items of an array), where it is sent (<c>path</c>, <c>query</c>, <c>header</c> or <c>body</c>), its type,
-/// whether it is required, and the rules the contract gives it.
+/// A field of an operation, of its request or of a response: its name (<c>billing.city</c> for a property of a property, <c>lines[].sku</c>
+/// for one of the items of an array), where it is sent (<c>path</c>, <c>query</c>, <c>header</c> or <c>body</c>), or the
+/// response that carries it (<c>response 200</c>), its type, whether it is required, and the rules the contract gives it.
 /// </summary>
 public sealed record DescribedField(string Name, string Place, DescribedType Type, bool Required, DescribedRules Rules);
 

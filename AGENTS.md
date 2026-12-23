@@ -103,3 +103,4 @@ Keep this table and the `commands` block of `skraft-config.json` identical in me
 - Jobs run only when their zone changed (`.github/scripts/changed-zones.sh`): a job that starts reading a new path adds
   it to its zone's pattern, with a case in `changed-zones.test.sh`. Every new job of `ci.yml` goes in the `needs` of
   `CI ok`, the one check to require.
+- The .NET tests run in parts (`.github/scripts/test-part.sh`): a namespace no part lists runs in the last one.

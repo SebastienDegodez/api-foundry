@@ -9,7 +9,7 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// repository at <paramref name="repository"/> (FR-405, EP-004-S04 Q4). It reads <c>descriptionLocation</c>,
 /// <c>kiotaVersion</c>, <c>includePatterns</c> and <c>excludePatterns</c>, as Kiota writes them, and never writes the file.
 /// A lock that is not such a JSON object, or whose patterns are not patterns of paths (blank, or read as an option of Kiota
-/// or a response file: <c>-</c>, <c>@</c>), is refused as one that names no contract Foundry served.
+/// or a response file: <c>-</c>, <c>@</c>), is refused with <see cref="ClientLockUnreadableException"/>.
 /// </summary>
 internal sealed class KiotaLockFiles(string repository) : IClientLocksGateway
 {
@@ -31,7 +31,7 @@ internal sealed class KiotaLockFiles(string repository) : IClientLocksGateway
         }
         catch (Exception unreadable) when (unreadable is JsonException or KeyNotFoundException or InvalidOperationException or ArgumentException)
         {
-            throw new ClientLockNotFromFoundryException(client.LockFile);
+            throw new ClientLockUnreadableException(client.LockFile);
         }
     }
 

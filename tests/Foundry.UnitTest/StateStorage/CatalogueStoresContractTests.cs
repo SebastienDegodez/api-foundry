@@ -131,7 +131,13 @@ public abstract class CatalogueStoresContractTests : IDisposable
         Assert.Equal(JsonSerializer.Serialize(Requested), JsonSerializer.Serialize(await Start().Operations.ExampleRequestsOfAsync(AcmePayments, TestContext.Current.CancellationToken)));
         Assert.Empty(await Start().Operations.ExampleRequestsOfAsync(ApiIdentity.Of("acme-payments", "2.4.0"), TestContext.Current.CancellationToken));
 
-        await Start().Operations.WriteAsync(ApiIdentity.Of("acme-payments", "2.4.0"), new CatalogueOperationDescription([]), NoCount, [], TestContext.Current.CancellationToken);
+        Assert.Empty(await Start().Operations.AnswersOfAsync(AcmePayments, TestContext.Current.CancellationToken));
+
+        await Start().Operations.WriteAsync(ApiIdentity.Of("acme-payments", "2.4.0"), new CatalogueOperationDescription([]) { Answers = [new CatalogueAnswer("GET /a", "200", ["id"])] },
+            NoCount, [], TestContext.Current.CancellationToken);
+
+        Assert.Equal("id", Assert.Single(Assert.Single(await Start().Operations.AnswersOfAsync(ApiIdentity.Of("acme-payments", "2.4.0"), TestContext.Current.CancellationToken)).Fields));
+        Assert.Empty(await Start().Operations.AnswersOfAsync(AcmePayments, TestContext.Current.CancellationToken));
 
         Assert.Null(await Start().Operations.ReadAsync(AcmePayments, TestContext.Current.CancellationToken));
         Assert.Empty((await Start().Operations.ReadAsync(ApiIdentity.Of("acme-payments", "2.4.0"), TestContext.Current.CancellationToken))!.Operations);

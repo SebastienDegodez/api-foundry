@@ -28,6 +28,9 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
     private readonly List<string> following = [];
     private long fields;
 
+    /// <summary>The walk of the fields of the responses, on a budget of its own: too many of them never refuse the contract.</summary>
+    private DescriptionWalk? answers;
+
     public ContractDescription Description() =>
         new([.. nodes.Entries(nodes.Child(root, "paths"))
             .Where(path => !path.Key.StartsWith("x-", StringComparison.Ordinal))
@@ -43,7 +46,27 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
         {
             Description = Written(nodes.Child(operation, "description")) ?? Written(nodes.Child(operation, "summary")),
             Responses = [.. nodes.Entries(nodes.Child(operation, "responses")).Select(response => response.Key).Where(status => !status.StartsWith("x-", StringComparison.Ordinal))],
+            ResponseFields = (answers ??= new DescriptionWalk(root, nodes, budget)).Answered(nodes.Child(operation, "responses")),
         };
+
+    /// <summary>
+    /// The fields of the body of each response, that of its first media type, each at the place <c>response 200</c> of its status
+    /// (FR-602); none when they cannot be read, or once those of the contract are more than the budget: only the fields of the
+    /// requests keep a contract from being described.
+    /// </summary>
+    private List<DescribedField> Answered(YamlNode? responses)
+    {
+        following.Clear();
+        try
+        {
+            return [.. nodes.Entries(responses).Where(response => !response.Key.StartsWith("x-", StringComparison.Ordinal))
+                .SelectMany(response => Properties("response " + response.Key, string.Empty, BodyOf(Local(response.Value, "responses") ?? response.Value), 0))];
+        }
+        catch (ContractNotReadableException)
+        {
+            return [];
+        }
+    }
 
     /// <summary>The text a contract writes, trimmed, as written (never interpreted); none when it is not a text or is blank (EP-001-S18).</summary>
     private static string? Written(YamlNode? node) => ShapeNodes.Text(node)?.Trim() is { Length: > 0 } text ? text : null;
@@ -74,12 +97,15 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
     private List<DescribedField> RequestBody(YamlNode? declared)
     {
         var body = declared is null ? null : Local(declared, "requestBodies") ?? declared;
-        var schema = nodes.Child(nodes.Entries(nodes.Child(body, "content")).Select(media => media.Value).FirstOrDefault(), "schema");
-        return Properties(string.Empty, schema, 0);
+        return Properties(Body, string.Empty, BodyOf(body), 0);
     }
 
+    /// <summary>The schema of the first media type of a body.</summary>
+    private YamlNode? BodyOf(YamlNode? declared) =>
+        nodes.Child(nodes.Entries(nodes.Child(declared, "content")).Select(media => media.Value).FirstOrDefault(), "schema");
+
     /// <summary>The fields of the properties of the object a node declares, each followed by its own nested fields.</summary>
-    private List<DescribedField> Properties(string prefix, YamlNode? declared, int depth)
+    private List<DescribedField> Properties(string place, string prefix, YamlNode? declared, int depth)
     {
         if (depth > DepthLimit)
         {
@@ -99,7 +125,7 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
 
         var schema = Resolved(declared);
         var required = Required(schema, 0);
-        List<DescribedField> described = [.. PropertiesOf(schema, 0).SelectMany(property => Nested(prefix + property.Key, property.Value, required.Contains(property.Key), depth + 1))];
+        List<DescribedField> described = [.. PropertiesOf(schema, 0).SelectMany(property => Nested(place, prefix + property.Key, property.Value, required.Contains(property.Key), depth + 1))];
         if (reference is not null)
         {
             following.RemoveAt(following.Count - 1);
@@ -109,13 +135,13 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
     }
 
     /// <summary>A field of the body, then the fields of its properties, or of the properties of its items when it is an array.</summary>
-    private List<DescribedField> Nested(string name, YamlNode declared, bool required, int depth)
+    private List<DescribedField> Nested(string place, string name, YamlNode declared, bool required, int depth)
     {
         var schema = Resolved(declared);
-        var field = Field(name, Body, schema, required);
+        var field = Field(name, place, schema, required);
         return field.Type.Kind == Array
-            ? [field, .. Properties(name + "[].", Fact(schema, "items", 0), depth)]
-            : [field, .. Properties(name + ".", declared, depth)];
+            ? [field, .. Properties(place, name + "[].", Fact(schema, "items", 0), depth)]
+            : [field, .. Properties(place, name + ".", declared, depth)];
     }
 
     private DescribedField Field(string name, string place, YamlNode? schema, bool required)

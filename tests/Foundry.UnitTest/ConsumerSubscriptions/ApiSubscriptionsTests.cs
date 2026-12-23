@@ -180,6 +180,9 @@ public sealed class ApiSubscriptionsTests
 
         public Task<IReadOnlyList<ImportedExampleRequest>> ExampleRequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ImportedExampleRequest>>([]);
+
+        public Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<CatalogueAnswer>>([]);
     }
 
     private sealed class ConsumerTeams(ServiceTeams declared, ApiSubscriptions subscribed) : IConsumerTeamsGateway

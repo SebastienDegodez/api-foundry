@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayAndTime, groupedText, versionText } from './written';
+import { dayAndTime, dayInUtc, groupedText, versionText } from './written';
 
 describe('groupedText', () => {
   it.each([
@@ -29,5 +29,15 @@ describe('dayAndTime', () => {
 
   it.each([null, undefined, '', 'not a date'])('writes nothing for %j', instant => {
     expect(dayAndTime(instant)).toBeNull();
+  });
+});
+
+describe('dayInUtc', () => {
+  it('writes the day of an instant in UTC, whatever its offset', () => {
+    expect(dayInUtc('2027-01-06T00:30:00+02:00')).toBe('2027-01-05');
+  });
+
+  it.each([null, undefined, '', 'not a date'])('writes nothing for %j', instant => {
+    expect(dayInUtc(instant)).toBeNull();
   });
 });

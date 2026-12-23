@@ -1,6 +1,8 @@
 using Foundry.Api.Shared;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Options;
 
 namespace Foundry.Api.Security;
 
@@ -47,7 +49,7 @@ internal static class BrowserSessionEndpoints
                 throw new MalformedRequestException("sid");
             }
 
-            string[] signedOutOf = github ? [BrowserSession.CookieScheme] : [BrowserSession.CookieScheme, PartnerSession.SignInSchemeOf(session.Properties)];
+            string[] signedOutOf = github ? [BrowserSession.CookieScheme] : await SignedOutOfAsync(context, PartnerSession.SignInSchemeOf(session.Properties));
             var home = PartnerSession.CompanyOf(session.Properties) is { } company ? PartnerSession.PortalOf(company) : "/";
             return Results.SignOut(new AuthenticationProperties { RedirectUri = home }, signedOutOf);
         }).AllowAnonymous();
@@ -58,6 +60,24 @@ internal static class BrowserSessionEndpoints
         }
 
         return app;
+    }
+
+    /// <summary>
+    /// Foundry and the provider of <paramref name="scheme"/>; Foundry alone when that provider cannot be read for now or
+    /// has no sign-out of its own, so that a person leaves whatever its state.
+    /// </summary>
+    private static async Task<string[]> SignedOutOfAsync(HttpContext context, string scheme)
+    {
+        var provider = context.RequestServices.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(scheme);
+        try
+        {
+            var known = await IdentityProviderExchange.AskAsync(() => provider.ConfigurationManager!.GetConfigurationAsync(context.RequestAborted), context.RequestAborted);
+            return string.IsNullOrEmpty(known.EndSessionEndpoint) ? [BrowserSession.CookieScheme] : [BrowserSession.CookieScheme, scheme];
+        }
+        catch (IdentityProviderUnavailableException)
+        {
+            return [BrowserSession.CookieScheme];
+        }
     }
 
     /// <summary>The sign-out, which names its session rather than carrying <c>X-CSRF</c>: a form post cannot add a header.</summary>

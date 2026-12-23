@@ -11,13 +11,17 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// served in the file the plan names (<c>src/Generated/AcmePayments-2.3.0.openapi.yaml</c>), runs
 /// <c>kiota generate -l &lt;language&gt; -d &lt;contract&gt; -o &lt;folder&gt; -c &lt;class&gt; -n &lt;namespace&gt; --clean-output --exclude-backward-compatible</c>
 /// with the filters of the plan from the root of the repository, and removes that file; what Kiota writes, its lock
-/// included, is left as it wrote it (FR-405, EP-004-S04). The footprint of the repository, taken before Kiota runs and after,
+/// included, is left as it wrote it, but the log of its run (<c>.kiota.log</c>), which depends on the machine and is removed
+/// (FR-405, EP-004-S04). The footprint of the repository, taken before Kiota runs and after,
 /// refuses a run during which a file outside the folder of the client was created, changed or removed; a folder of the path
 /// of the client that is a link is refused before Kiota runs (FR-408, EP-004-S09 Q4). Kiota never sees the person's token
 /// (<see cref="BoundedProcess"/>).
 /// </summary>
 internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGateway
 {
+    /// <summary>What Kiota logs of its run in the folder of the client, a newer version of itself or an unreachable network: no part of the code.</summary>
+    private const string RunLog = ".kiota.log";
+
     private static readonly TimeSpan VersionTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan GenerationTimeout = TimeSpan.FromMinutes(5);
 
@@ -114,6 +118,7 @@ internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGatew
             {
                 throw new ClientGenerationFailedException(run.ExitCode, run.Output);
             }
+            File.Delete(Path.Combine(repository, plan.Folder, RunLog));
         }
         finally
         {

@@ -22,7 +22,7 @@ internal sealed class KeptRequests : IKeptApiOperationsGateway
         described.Add(new CatalogueOperation(operation, null, null,
             [new CatalogueField(parameter, place, new CatalogueFieldType(kind, null, format, null), true, new CatalogueFieldRules([], null, null, null, null, null, null, null))])
         {
-            CombinedIdentifiers = combined ? [parameter] : null,
+            CombinedParameters = combined ? [parameter] : null,
         });
 
     /// <summary>The request of this example goes to this path.</summary>
@@ -47,6 +47,9 @@ internal sealed class KeptRequests : IKeptApiOperationsGateway
 
     public Task<IReadOnlyList<ImportedExampleRequest>> ExampleRequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<ImportedExampleRequest>>([.. kept]);
+
+    public Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<CatalogueAnswer>>([]);
 }
 
 /// <summary>The journal of the reviews of the guides, in memory: appended, a second review of a guide never kept.</summary>

@@ -107,7 +107,7 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
         Assert.DoesNotContain("acme-orders", body, StringComparison.Ordinal);
         var orders = await (await lea.GetAsync("/api/partner/search?q=orders", Token)).Content.ReadAsStringAsync(Token);
         Assert.Equal(await (await lea.GetAsync("/api/partner/search?q=zzz", Token)).Content.ReadAsStringAsync(Token), orders);
-        Assert.Equal("""{"results":[]}""", orders);
+        Assert.Equal("""{"results":[],"total":0}""", orders);
         Assert.Contains("acme-payments", await (await lea.GetAsync("/api/partner/search?q=pay", Token)).Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
     }
 
@@ -121,12 +121,22 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
     [InlineData("GET", "/api/portal/apis/acme-nowhere/operations")]
     [InlineData("GET", Openings)]
     [InlineData("PUT", LumenBank)]
+    [InlineData("GET", "/api/portal/apis/acme-payments/partner-masks?operation=POST%20%2Frefunds")]
     [InlineData("GET", "/api/team-space")]
     [InlineData("GET", "/api/partner-decisions")]
     [InlineData("GET", "/api/admin/ai-providers")]
     [InlineData("GET", "/api/portal/apis/acme-payments/context.md")]
     [InlineData("GET", "/api/portal/apis/acme-nowhere/context.md")]
     [InlineData("GET", "/llms.txt")]
+    [InlineData("GET", "/api/portal/apis/acme-payments/client-contract")]
+    [InlineData("GET", "/api/portal/apis/acme-payments/proposed-contract")]
+    [InlineData("GET", "/api/portal/apis/acme-payments/changes")]
+    [InlineData("GET", "/api/portal/apis/acme-payments/changes.md")]
+    [InlineData("GET", "/api/portal/apis/acme-payments/calendar")]
+    [InlineData("GET", "/api/portal/apis/acme-payments/migration-guides")]
+    [InlineData("GET", "/api/portal/apis/acme-payments/sdk-repositories")]
+    [InlineData("GET", "/api/portal/apis/acme-payments/operations/refunds.create/context.md")]
+    [InlineData("POST", "/api/portal/apis/acme-payments/operations/refunds.create/examples/remboursement-partiel-25-eur/try")]
     public async Task Lea_of_Lumen_Bank_is_refused_every_internal_route(string verb, string path)
     {
         using var host = await StartedHost();
@@ -186,7 +196,7 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
 
         using var api = await lea.GetAsync("/api/partner/apis/acme-payments", Token);
         Assert.Equal(
-            """{"name":"acme-payments","version":"2.3.0","verifiedAt":"2026-12-10T09:00:00+00:00","operations":[{"operation":"refunds.create","key":"POST /refunds","group":"remboursements"},{"operation":"GET /refunds","key":"GET /refunds","group":"remboursements"}],"description":null}""",
+            """{"name":"acme-payments","version":"2.3.0","verifiedAt":"2026-12-10T09:00:00+00:00","operations":[{"operation":"refunds.create","key":"POST /refunds","group":"remboursements"},{"operation":"GET /refunds","key":"GET /refunds","group":"remboursements"},{"operation":"methods.delete","key":"DELETE /methods/{id}","group":null}],"description":null}""",
             await api.Content.ReadAsStringAsync(Token));
         using var page = await lea.GetAsync("/api/partner/apis/acme-payments/operations/refunds.create", Token);
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);
@@ -252,6 +262,170 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
         Assert.Equal(HttpStatusCode.Forbidden, internalPerson.StatusCode);
         Assert.Equal("NotAPartner", (await ContractApiTest.Body(internalPerson)).GetProperty("reason").GetString());
         Assert.Equal(HttpStatusCode.Unauthorized, nobody.StatusCode);
+    }
+
+    // EP-006-S03 (FR-602, NFR-07, Q1, Q3): what Lucas masks is out of every surface of Léa by the time he is answered; a
+    // masked operation answers byte for byte as one that exists nowhere, its status and its headers too; once lifted, all is back.
+    [Fact]
+    public async Task What_the_owner_team_masks_is_out_of_every_surface_of_Lea_and_answers_as_what_exists_nowhere()
+    {
+        using var host = await StartedHost();
+        using var lucas = await SignedIn(host, "foundry", "lucas");
+        using var lea = await SignedIn(host, "lumen-bank", "lea");
+        lea.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr");
+        (await lucas.PutAsync(LumenBank, null, Token)).Dispose();
+        await Eventually(() => ApisOf(lea), ["acme-payments"]);
+        const string Operations = "/api/partner/apis/acme-payments/operations/";
+        Assert.Contains("\"field\":\"note\"", await Read(lea, "/api/partner/search?q=note"), StringComparison.Ordinal);
+        Assert.Contains("\"operation\":\"methods.delete\"", await Read(lea, "/api/partner/search?q=methods.delete"), StringComparison.Ordinal);
+
+        using var operation = await Mask(lucas, """{"operation":"DELETE /methods/{id}","masked":true}""");
+        (await Mask(lucas, """{"operation":"POST /refunds","field":{"place":"body","path":"note"},"masked":true}""")).Dispose();
+        (await Mask(lucas, """{"operation":"POST /refunds","field":{"place":"response","status":"201","path":"internalRiskScore"},"masked":true}""")).Dispose();
+        using var last = await Mask(lucas, """{"operation":"POST /refunds","example":"remboursement-partiel-25-eur","masked":true}""");
+
+        Assert.Equal(HttpStatusCode.OK, operation.StatusCode);
+        var masked = (await ContractApiTest.Body(operation)).GetProperty("masks")[0];
+        Assert.Equal("""{"mask":{"operation":"DELETE /methods/{id}","name":"methods.delete","field":null,"example":null},"standing":"hiding"}""", masked.GetRawText());
+        var decisions = (await ContractApiTest.Body(last)).GetProperty("maskDecisions").EnumerateArray().ToList();
+        Assert.Equal(4, decisions.Count);
+        Assert.Equal(("lucas", "masking"), (decisions[0].GetProperty("by").GetString(), decisions[0].GetProperty("kind").GetString()));
+
+        foreach (var suffix in (string[])[string.Empty, ".md"])
+        {
+            Assert.Equal(await Answer(lea, Operations + "methods.purge" + suffix), await Answer(lea, Operations + "methods.delete" + suffix));
+            Assert.Equal(await Answer(lea, Operations + "methods.purge" + suffix), await Answer(lea, Operations + "DELETE%20%2Fmethods%2F%7Bid%7D" + suffix));
+        }
+
+        Assert.StartsWith("404", await Answer(lea, Operations + "methods.delete"), StringComparison.Ordinal);
+        foreach (var term in (string[])["methods.delete", "note", "internalRiskScore"])
+        {
+            Assert.Equal(await Answer(lea, "/api/partner/search?q=zzz"), await Answer(lea, "/api/partner/search?q=" + term));
+        }
+
+        foreach (var surface in (string[])["/api/partner/catalogue", "/api/partner/apis/acme-payments", Operations + "refunds.create", Operations + "refunds.create.md", "/api/partner/llms.txt"])
+        {
+            var text = await Read(lea, surface);
+            Assert.All(["methods", "DELETE", "note", "internalRiskScore", "remboursement-partiel-25-eur"], hidden => Assert.DoesNotContain(hidden, text, StringComparison.Ordinal));
+        }
+
+        // The view of the team is the same as before; its journal keeps each decision.
+        var page = await Read(lucas, "/api/portal/apis/acme-payments/operations/refunds.create");
+        Assert.All(["methods.delete", "note", "remboursement-partiel-25-eur"], shown => Assert.Contains(shown, page, StringComparison.Ordinal));
+        Assert.DoesNotContain("internalRiskScore", page, StringComparison.Ordinal);
+        using var ofPayments = new HttpRequestMessage(HttpMethod.Get, "/api/partner-decisions");
+        ofPayments.Headers.Add("Foundry-Team-Space", "payments-team");
+        Assert.Equal(4, (await ContractApiTest.Body(await lucas.SendAsync(ofPayments, Token))).GetProperty("masks").GetArrayLength());
+
+        (await Mask(lucas, """{"operation":"DELETE /methods/{id}","masked":false}""")).Dispose();
+        Assert.StartsWith("200", await Answer(lea, Operations + "methods.delete"), StringComparison.Ordinal);
+    }
+
+    // FR-602, Q2: a mask is refused to anyone but the owner team, a partner included, on what the contract does not hold, on a
+    // field a request requires and on a body that names nothing; none of them masks anything.
+    [Fact]
+    public async Task A_mask_is_refused_to_another_team_to_a_partner_on_what_does_not_exist_and_on_a_required_field()
+    {
+        using var host = await StartedHost();
+        using var lucas = await SignedIn(host, "foundry", "lucas");
+        using var karim = await SignedIn(host, "foundry", "karim");
+        using var lea = await SignedIn(host, "lumen-bank", "lea");
+        const string Operation = """{"operation":"DELETE /methods/{id}","masked":true}""";
+
+        Assert.Equal((HttpStatusCode.Forbidden, "PartnerOpeningReservedToOwnerTeam"), await Refusal(karim, Operation));
+        using var partner = await Mask(lea, Operation);
+        Assert.Equal(HttpStatusCode.Forbidden, partner.StatusCode);
+        Assert.Equal((HttpStatusCode.NotFound, "PartnerMaskTargetUnknown"), await Refusal(lucas, """{"operation":"DELETE /methods","masked":true}"""));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "PartnerMaskRequiredField"), await Refusal(lucas, """{"operation":"POST /refunds","field":{"place":"body","path":"amount"},"masked":true}"""));
+        foreach (var body in (string[])["{}", """{"operation":"POST /refunds"}""", """{"operation":" ","masked":true}""", """{"operation":"POST /refunds","field":{"place":"response","path":"id"},"masked":true}""",
+            """{"operation":"POST /refunds","field":{"path":"id"},"masked":true}""", """{"operation":"POST /refunds","field":{"place":"body"},"masked":true}""",
+            """{"operation":"POST /refunds","example":"","masked":true}""", """{"operation":"POST /refunds","field":{"place":"body","path":"note"},"example":"a","masked":true}"""])
+        {
+            Assert.Equal((HttpStatusCode.BadRequest, "MalformedRequest"), await Refusal(lucas, body));
+        }
+
+        // What may be masked in an operation is told to the owner team alone.
+        const string Parts = "/api/portal/apis/acme-payments/partner-masks";
+        using var parts = await lucas.GetAsync(Parts + "?operation=POST%20%2Frefunds", Token);
+        var maskable = await ContractApiTest.Body(parts);
+        Assert.Equal("POST /refunds", maskable.GetProperty("operation").GetString());
+        Assert.Equal(["remboursement-partiel-25-eur", "remboursement-automatique"], maskable.GetProperty("examples").EnumerateArray().Select(example => example.GetString()));
+        Assert.Contains("""{"field":{"place":"body","status":null,"path":"amount"},"required":true}""", maskable.GetProperty("fields").GetRawText(), StringComparison.Ordinal);
+        foreach (var (person, query, status, reason) in ((HttpClient, string, HttpStatusCode, string)[])
+            [(karim, "?operation=POST%20%2Frefunds", HttpStatusCode.Forbidden, "PartnerOpeningReservedToOwnerTeam"), (lucas, "?operation=POST%20%2Fpurge", HttpStatusCode.NotFound, "PartnerMaskTargetUnknown"),
+                (lucas, string.Empty, HttpStatusCode.BadRequest, "MalformedRequest")])
+        {
+            using var refused = await person.GetAsync(Parts + query, Token);
+            Assert.Equal((status, reason), (refused.StatusCode, (await ContractApiTest.Body(refused)).GetProperty("reason").GetString()));
+        }
+
+        var tab = await ContractApiTest.Body(await lucas.GetAsync(Openings, Token));
+        Assert.Equal((0, 0, 3), (tab.GetProperty("masks").GetArrayLength(), tab.GetProperty("maskDecisions").GetArrayLength(), tab.GetProperty("maskable").GetArrayLength()));
+        Assert.Equal(0, (await ContractApiTest.Body(await karim.GetAsync(Openings, Token))).GetProperty("maskable").GetArrayLength());
+    }
+
+    // FR-602, A5.2: a partner signed out reads the « public » view as anyone does: what is masked is not there either.
+    [Fact]
+    public async Task What_is_masked_is_out_of_the_public_view_too()
+    {
+        using var host = await StartedHost();
+        await host.MakePaymentsPublicAsync(Token);
+        using var lucas = await SignedIn(host, "foundry", "lucas");
+        using var anyone = host.CreateClient();
+
+        (await Mask(lucas, """{"operation":"DELETE /methods/{id}","masked":true}""")).Dispose();
+        (await Mask(lucas, """{"operation":"POST /refunds","field":{"place":"body","path":"note"},"masked":true}""")).Dispose();
+
+        var markdown = await Read(anyone, "/api/portal/apis/acme-payments/context.md");
+        Assert.Contains("refunds.create", markdown, StringComparison.Ordinal);
+        Assert.Contains("amount", markdown, StringComparison.Ordinal);
+        Assert.All(["methods", "DELETE", "note"], hidden => Assert.DoesNotContain(hidden, markdown, StringComparison.Ordinal));
+    }
+
+    // FR-602, Q4: the pass of the partner views writes the « public » one too: a mask whose own writing never happened (a
+    // process stopped right after the decision) is out of it within the interval of that pass, no pass of the catalogue run.
+    [Fact]
+    public async Task The_pass_of_the_partner_views_leaves_out_of_the_public_view_a_mask_no_request_wrote()
+    {
+        using var host = await StartedHost();
+        await host.MakePaymentsPublicAsync(Token);
+        using var anyone = host.CreateClient();
+        await Eventually(PublicDeletes, ["methods.delete"]);
+
+        await host.TraceMaskAsync(new OperationKey("DELETE /methods/{id}"), Token);
+
+        await Eventually(PublicDeletes, []);
+
+        async Task<List<string?>> PublicDeletes()
+        {
+            using var response = await anyone.GetAsync("/api/portal/apis/acme-payments/context.md", Token);
+            return (await response.Content.ReadAsStringAsync(Token)).Contains("methods.delete", StringComparison.Ordinal) ? ["methods.delete"] : [];
+        }
+    }
+
+    private static Task<HttpResponseMessage> Mask(HttpClient person, string body) =>
+        person.PutAsync("/api/portal/apis/acme-payments/partner-masks", new StringContent(body, System.Text.Encoding.UTF8, "application/json"), Token);
+
+    private static async Task<(HttpStatusCode Status, string? Reason)> Refusal(HttpClient person, string body)
+    {
+        using var response = await Mask(person, body);
+        return (response.StatusCode, (await ContractApiTest.Body(response)).GetProperty("reason").GetString());
+    }
+
+    private static async Task<string> Read(HttpClient person, string path)
+    {
+        using var response = await person.GetAsync(new Uri(path, UriKind.Relative), Token);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.Content.ReadAsStringAsync(Token);
+    }
+
+    /// <summary>All a partner receives: the status, every header but the date, and the body.</summary>
+    private static async Task<string> Answer(HttpClient person, string path)
+    {
+        using var response = await person.GetAsync(new Uri(path, UriKind.Relative), Token);
+        var body = await response.Content.ReadAsStringAsync(Token);
+        var headers = response.Headers.Concat(response.Content.Headers).Where(header => header.Key != "Date").OrderBy(header => header.Key, StringComparer.Ordinal);
+        return (int)response.StatusCode + "\n" + string.Join('\n', headers.Select(header => header.Key + ": " + string.Join(',', header.Value))) + "\n\n" + body;
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -342,11 +516,29 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
                     [
                         new CatalogueField("amount", "body", new CatalogueFieldType("integer", null, null, "centimes"), true,
                             new CatalogueFieldRules([], new CatalogueBound("1", false), new CatalogueBound("99999999", false), null, null, null, null, null)),
+                        Optional("note", "body"),
                     ]),
                     new CatalogueOperation("GET /refunds", null, "remboursements", []),
-                ]),
+                    new CatalogueOperation("DELETE /methods/{id}", "methods.delete", null, []),
+                ])
+            { Answers = [new CatalogueAnswer("POST /refunds", "201", ["internalRiskScore"])] },
                 new OperationsTraffic(LastPass, [new OperationTraffic("POST /refunds", 1240, [new FieldTraffic("amount", 1240)])]), [], cancellationToken);
         }
+
+        /// <summary>acme-payments made public by its owner team, so that anyone signed out reads its Markdown (A5.2).</summary>
+        public Task MakePaymentsPublicAsync(CancellationToken cancellationToken) =>
+            new FileVisibilityJournal(decisions.FullName).RecordAsync(new ApiName("acme-payments"), new VisibilityDecisionId(Guid.NewGuid()), new VisibilityDecision(
+                new VisibilityChange(ApiVisibility.Internal, ApiVisibility.Public),
+                new VisibilityTrace(new VisibilityDecider("Lucas", new TeamSpaceId("payments-team")), LastPass)), cancellationToken);
+
+        /// <summary>A mask traced in the journal, and nothing written after it: what another replica reads of a decision.</summary>
+        public Task TraceMaskAsync(OperationKey operation, CancellationToken cancellationToken) =>
+            new FilePartnerDecisionJournal(decisions.FullName).RecordAsync(new PartnerDecisionId(Guid.NewGuid()), new PartnerMaskDecision(
+                new PartnerMaskMove(new ApiMask(new ApiName("acme-payments"), new PartnerMask(new MaskedOperation(operation), null)), PartnerMaskKind.Masking),
+                new PartnerDecisionTrace(new PartnerDecider("Lucas"), LastPass)), cancellationToken);
+
+        private static CatalogueField Optional(string name, string place) => new(name, place, new CatalogueFieldType("string", null, null, null), false,
+            new CatalogueFieldRules([], null, null, null, null, null, null, null));
 
         private static DeliveredApiExample Example(string name, string technique, ExampleReviewer? reviewer) =>
             new(new ExampleOfOperation(new OperationKey("POST /refunds"), name),

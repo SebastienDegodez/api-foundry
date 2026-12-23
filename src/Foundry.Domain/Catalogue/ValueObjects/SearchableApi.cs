@@ -3,19 +3,25 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Domain.Catalogue;
 
 /// <summary>
-/// An API of the catalogue as its search knows it (FR-106, FR-103): its entry, and the operations the projection described
-/// for its version in force, none when it described none.
+/// An API of a view of the catalogue as its search knows it (FR-106, FR-103): how the view names it, and the operations the
+/// projection described for its version in force, none when it described none.
 /// </summary>
-public sealed record SearchableApi(CatalogueEntry Entry, ValueList<SearchableOperation> Operations)
+public sealed record SearchableApi(ApiLabel Label, ValueList<SearchableOperation> Operations)
 {
+    /// <summary>An API of the internal view, also found by the teams that own it (EP-002-S03).</summary>
+    public SearchableApi(CatalogueEntry entry, ValueList<SearchableOperation> operations)
+        : this(new ApiLabel(entry.Api.Identity, [.. entry.Owner().Teams.Select(team => team.Value)]), operations)
+    {
+    }
+
     /// <summary>
-    /// The names a search can find in this API, once each: the API, also found by the teams that own it (EP-002-S03); each
+    /// The names a search can find in this API, once each: the API, also found by the teams its view says own it; each
     /// operation, also found by its group; each field of each operation.
     /// </summary>
     internal IEnumerable<IndexedName> Names() =>
         ((IEnumerable<IndexedName>)[
-            IndexedName.Of(new SearchHit(Entry, HitSpot.TheApi), Entry.Owner().Teams.Select(team => team.Value)),
-            .. Operations.SelectMany(operation => operation.Names(Entry))])
+            IndexedName.Of(new SearchHit(Label.Api, HitSpot.TheApi), Label.Teams),
+            .. Operations.SelectMany(operation => operation.Names(Label.Api))])
             .DistinctBy(name => name.Hit.Spot);
 }
 
@@ -33,7 +39,7 @@ public sealed record SearchableOperation(OperationLabel Label, ValueList<string>
     /// <summary>How the page of the operation names it.</summary>
     public string Name => Label.Name;
 
-    internal IEnumerable<IndexedName> Names(CatalogueEntry api) =>
+    internal IEnumerable<IndexedName> Names(ApiIdentity api) =>
         [
             IndexedName.Of(new SearchHit(api, new HitSpot(Name, null)), Label.Groups()),
             .. Fields.Select(field => IndexedName.Of(new SearchHit(api, new HitSpot(Name, field)), [])),
@@ -44,4 +50,14 @@ public sealed record SearchableOperation(OperationLabel Label, ValueList<string>
 public sealed record OperationLabel(string Name, string? Group)
 {
     internal IEnumerable<string> Groups() => Group is null ? [] : [Group];
+}
+
+/// <summary>An API of a view of the catalogue, and the teams that own it, none in a view that does not say it.</summary>
+public sealed record ApiLabel(ApiIdentity Api, ValueList<string> Teams)
+{
+    /// <summary>An API whose view names no team.</summary>
+    public ApiLabel(ApiIdentity api)
+        : this(api, [])
+    {
+    }
 }

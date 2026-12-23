@@ -158,9 +158,8 @@ public sealed class LockedClientGenerateTests(SharedInfrastructure infrastructur
 
     private async Task<ClientGenerateTests.ClientHost> StartedAsync(CancellationToken token)
     {
-        var port = ClientGenerateTests.FreePort();
-        var host = new ClientGenerateTests.ClientHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/')) { Address = "http://127.0.0.1:" + port + "/" };
-        host.UseKestrel(port);
+        var host = new ClientGenerateTests.ClientHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'));
+        host.UseKestrel(0);
         host.StartServer();
         await host.Services.GetRequiredService<ProjectCatalogueUseCase>().HandleAsync(new ProjectCatalogueCommand(PassId.New()), token);
         return host;
@@ -177,12 +176,10 @@ public sealed class LockedClientGenerateTests(SharedInfrastructure infrastructur
     }
 
     /// <summary>
-    /// The SHA-256 of every file of the repository by its path, as a diff of git would compare them; the run log Kiota keeps
-    /// beside the code (<c>.kiota.log</c>, its warnings about its own updates) is no part of the code.
+    /// The SHA-256 of every file of the repository by its path, as a diff of git would compare them, none left out.
     /// </summary>
     private static SortedDictionary<string, string> Checksums(DirectoryInfo repository) =>
         new(Directory.EnumerateFiles(repository.FullName, "*", SearchOption.AllDirectories)
-            .Where(file => Path.GetFileName(file) != ".kiota.log")
             .ToDictionary(file => Relative(repository, file), file => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file)))), StringComparer.Ordinal);
 
     private static string Relative(DirectoryInfo repository, string path) => Path.GetRelativePath(repository.FullName, path).Replace('\\', '/');

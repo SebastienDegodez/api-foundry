@@ -124,7 +124,7 @@ public sealed class PublicCatalogueSteps : IDisposable
     public async Task TheMarkdownIsRefusedAsNonexistent(string name) => Assert.Equal(ApiNotInCatalogueException.Reason, await RefusalOf(name));
 
     private Task Project() =>
-        new ProjectPublicCatalogueUseCase(catalogue, operations, Journal(), Store()).HandleAsync(new ProjectPublicCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
+        new ProjectPublicCatalogueUseCase(catalogue, operations, Journal(), new FilePartnerDecisionJournal(directory), Store()).HandleAsync(new ProjectPublicCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
 
     private async Task<string> MarkdownOf(string name)
     {
@@ -159,5 +159,8 @@ public sealed class PublicCatalogueSteps : IDisposable
 
         public Task<IReadOnlyList<ImportedExampleRequest>> ExampleRequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ImportedExampleRequest>>([]);
+
+        public Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<CatalogueAnswer>>([]);
     }
 }

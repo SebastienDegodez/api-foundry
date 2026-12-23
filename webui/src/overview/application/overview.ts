@@ -11,7 +11,9 @@ import type {
   DivergenceFollowUps,
   OpenProposals,
   ProposedContractEntry,
+  PartnerMaskDecision,
   TeamPartnerDecision,
+  TeamPartnerDecisions,
   TrafficCoverage
 } from '../../shared/kernel/foundry';
 import type { OverviewGateway } from './OverviewGateway';
@@ -105,12 +107,19 @@ export function latestEntries<T>(entries: T[], count = 4): T[] {
   return entries.slice(0, count);
 }
 
-// Zone 9: the journal of the team, its decisions on proposals and the openings and closings of its APIs to partner
-// companies (FR-601), the most recent first. Both lists come the most recent first: they are merged, a decision on a
+// Zone 9: the journal of the team, its decisions on proposals and those on its APIs for the partner companies,
+// openings, closings (FR-601) and masks (FR-602), the most recent first. Both lists come the most recent first: they are merged, a decision on a
 // proposal whose instant is unknown keeping its place.
-export type JournalEntry = { kind: 'decision'; entry: DecisionEntry } | { kind: 'partner'; decision: TeamPartnerDecision };
+export type JournalEntry = { kind: 'decision'; entry: DecisionEntry } | { kind: 'partner'; decision: PartnerEntry };
+export type PartnerEntry = TeamPartnerDecision | PartnerMaskDecision;
 
-export function teamJournal(entries: DecisionEntry[], partners: TeamPartnerDecision[]): JournalEntry[] {
+// The two lists Foundry answers as one, the most recent first; an opening before a mask of the same instant.
+// A list Foundry does not answer, as a version before the masks, leaves the other.
+export function partnerEntries(answer: Partial<TeamPartnerDecisions>): PartnerEntry[] {
+  return [...(answer.decisions ?? []), ...(answer.masks ?? [])].sort((one, other) => Date.parse(other.at) - Date.parse(one.at));
+}
+
+export function teamJournal(entries: DecisionEntry[], partners: PartnerEntry[]): JournalEntry[] {
   const journal: JournalEntry[] = [];
   let pending = partners;
   for (const entry of entries) {
@@ -212,8 +221,9 @@ export function microcksReading(journal: Pick<DeliveredExamples, 'microcksReadAt
 
 export type OverviewData = {
   entries: DecisionEntry[];
-  // The openings and the closings of the team space's APIs to partner companies (FR-601); none when the resource did not answer.
-  partnerDecisions: TeamPartnerDecision[];
+  // The openings, the closings and the masks of the team space's APIs for the partner companies (FR-601, FR-602); none when the
+  // resource did not answer.
+  partnerDecisions: PartnerEntry[];
   teamRule: boolean;
   mergeRule: boolean;
   changes: ContractChange[];
@@ -247,7 +257,7 @@ export async function loadOverview(api: OverviewGateway): Promise<OverviewData> 
   ]);
   return {
     entries: decisions?.entries ?? [],
-    partnerDecisions: partners?.decisions ?? [],
+    partnerDecisions: partners ? partnerEntries(partners) : [],
     teamRule: decisions?.automaticAcceptance === true,
     mergeRule: decisions?.automaticMerge === true,
     changes: changes?.changes ?? [],

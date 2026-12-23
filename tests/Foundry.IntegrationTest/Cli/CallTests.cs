@@ -125,9 +125,8 @@ public sealed class CallTests(SharedInfrastructure infrastructure) : IClassFixtu
         }
 
         infrastructure.Microcks.ImportAsSecondaryArtifact(SharedInfrastructure.Simulation("reference/foundry-call/acme-payments-2.3.0-examples.yaml"));
-        var port = ClientGenerateTests.FreePort();
-        var host = new CallHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'), owned) { Address = "http://127.0.0.1:" + port + "/" };
-        host.UseKestrel(port);
+        var host = new CallHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'), owned);
+        host.UseKestrel(0);
         host.StartServer();
         await host.Services.GetRequiredService<ProjectCatalogueUseCase>().HandleAsync(new ProjectCatalogueCommand(PassId.New()), token);
         await host.Services.GetRequiredService<ProjectApiOperationsUseCase>().HandleAsync(new ProjectApiOperationsCommand(PassId.New()), token);
@@ -137,7 +136,8 @@ public sealed class CallTests(SharedInfrastructure infrastructure) : IClassFixtu
     /// <summary>The host Karim's command line asks, signed in as checkout-team, the repositories bound to their teams when the APIs are owned.</summary>
     private sealed class CallHost(string microcks, bool owned) : FoundryHost
     {
-        public required string Address { get; init; }
+        /// <summary>The address of the port the system gave the host: a port chosen beforehand may be taken by the time the host starts.</summary>
+        public string Address => ClientOptions.BaseAddress.ToString();
 
         protected override string? Groups => "checkout-team";
 

@@ -96,7 +96,7 @@ public sealed class ApiOperationsProjectionTest
     }
 
     [Fact]
-    public async Task The_identifiers_of_a_path_whose_type_is_combined_are_kept_beside_the_fields_served_as_before()
+    public async Task The_parameters_whose_type_is_combined_are_kept_beside_the_fields_served_as_before()
     {
         microcks.Answer("acme-payments", """
             openapi: 3.1.0
@@ -120,9 +120,9 @@ public sealed class ApiOperationsProjectionTest
 
         var described = await kept.ReadAsync(ApiIdentity.Of("acme-payments", "2.3.0"), TestContext.Current.CancellationToken);
         Assert.NotNull(described);
-        Assert.Equal(["paymentId"], described.Operations[0].CombinedIdentifiers);
+        Assert.Equal(["paymentId", "since"], described.Operations[0].CombinedParameters);
         Assert.Equal(new CatalogueFieldType("integer", null, null, null), described.Operations[0].Fields[0].Type);
-        Assert.Null(described.Operations[1].CombinedIdentifiers);
+        Assert.Null(described.Operations[1].CombinedParameters);
     }
 
     [Fact]
@@ -296,6 +296,9 @@ public sealed class ApiOperationsProjectionTest
 
         public Task<IReadOnlyList<ImportedExampleRequest>> ExampleRequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ImportedExampleRequest>>([]);
+
+        public Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<CatalogueAnswer>>([]);
 
         public ValueTask<IReadOnlyList<ObservedApiTraffic>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
             ValueTask.FromResult<IReadOnlyList<ObservedApiTraffic>>([]);

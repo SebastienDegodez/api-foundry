@@ -92,6 +92,11 @@ internal static class Refusals
             return Answer(StatusCodes.Status503ServiceUnavailable, PartnerCompaniesUnavailableException.Reason, [], language) with { RetryAfterSeconds = 1 };
         }
 
+        if (exception is IdentityProviderUnavailableException)
+        {
+            return Answer(StatusCodes.Status503ServiceUnavailable, IdentityProviderUnavailableException.Reason, [], language) with { RetryAfterSeconds = 5 };
+        }
+
         if (exception is SdkRepositoryRightMissingException rights)
         {
             return Listing(StatusCodes.Status422UnprocessableEntity, SdkRepositoryRightMissingException.Reason, [], rights.Missing, Listed, language);
@@ -216,6 +221,8 @@ internal static class Refusals
         // exists nowhere, with nothing of the address asked (NFR-07, Q5).
         PartnerOpeningReservedToOwnerTeamException refusal => (403, PartnerOpeningReservedToOwnerTeamException.Reason, [refusal.Api.Value]),
         PartnerCompanyUnknownException refusal => (404, PartnerCompanyUnknownException.Reason, [refusal.Company]),
+        PartnerMaskTargetUnknownException refusal => (404, PartnerMaskTargetUnknownException.Reason, [refusal.Operation]),
+        PartnerMaskRequiredFieldException refusal => (422, PartnerMaskRequiredFieldException.Reason, [refusal.Field, refusal.Operation]),
         PartnerIssuerReservedException => (422, PartnerIssuerReservedException.Reason, []),
         PartnerIssuerUnreadableException => (422, PartnerIssuerUnreadableException.Reason, []),
         PartnerAdministratorUnreadableException => (422, PartnerAdministratorUnreadableException.Reason, []),

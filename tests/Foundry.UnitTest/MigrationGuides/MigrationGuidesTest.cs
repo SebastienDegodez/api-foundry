@@ -112,7 +112,9 @@ public sealed class MigrationGuidesTest
     [InlineData("string", "date-time", "2026-12-21T10:05:00Z", "DateTimeOffset.Parse(\"2026-12-21T10:05:00Z\")")]
     [InlineData(null, "DATE-TIME", "2026-12-21T10:05:00Z", "DateTimeOffset.Parse(\"2026-12-21T10:05:00Z\")")]
     [InlineData("string", "date-time", "tomorrow", "\"tomorrow\"")]
-    [InlineData("integer", "date-time", "tomorrow", "\"tomorrow\"")]
+    [InlineData("integer", "date-time", "2026-12-21T10:05:00Z", "\"2026-12-21T10:05:00Z\"")]
+    [InlineData("string", "uuid", "7B0A6C1E-3F52-4D18-9C40-1F2E3D4C5B6A", "Guid.Parse(\"7B0A6C1E-3F52-4D18-9C40-1F2E3D4C5B6A\")")]
+    [InlineData("string", "uuid", "pay-7731", "\"pay-7731\"")]
     [InlineData("string", null, "café", "\"café\"")]
     [InlineData("string", "duration", "PT5M", "\"PT5M\"")]
     [InlineData("integer", null, "20", "20")]
@@ -127,6 +129,19 @@ public sealed class MigrationGuidesTest
         Assert.Equal("await client.Payments[\"pay-7731\"].Refunds.GetAsync(config =>\n{\n    config.QueryParameters.Since = " + written + ";\n});", guide.Calls?.Before);
     }
 
+    [Theory]
+    [InlineData("query", "config.QueryParameters.Since = \"42\";")]
+    [InlineData("body", "Since = Guid.Parse(\"7b0a6c1e-3f52-4d18-9c40-1f2e3d4c5b6a\"),")]
+    public async Task A_combined_type_leaves_a_query_parameter_a_text_and_types_a_member_of_the_body_as_Kiota_does(string place, string written)
+    {
+        requests.Type(CreateRefund, "since", place == "query" ? "integer" : "string", place == "query" ? null : "uuid", place, combined: true);
+
+        var guide = Assert.Single(await GuidesAsync(CreateRefund, Change("201", "body.reason", "property", "removed"), ReplayOutcome.Passed,
+            query: "since=42", body: """{"since":"7b0a6c1e-3f52-4d18-9c40-1f2e3d4c5b6a"}"""));
+
+        Assert.Contains(written, guide.Calls?.Before, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task The_members_of_the_body_are_written_as_the_types_of_the_contract_nested_ones_and_those_of_items_included()
     {
@@ -139,7 +154,7 @@ public sealed class MigrationGuidesTest
         requests.Type(CreateRefund, "id", "string", "uuid", "query");
 
         var guide = Assert.Single(await GuidesAsync(CreateRefund, Change("201", "body.reason", "property", "removed"), ReplayOutcome.Passed, body: """
-            {"id":"7b0a6c1e-3f52-4d18-9c40-1f2e3d4c5b6a","paidAt":"2026-12-21T10:05:00Z","customer":{"id":"7b0a6c1e-3f52-4d18-9c40-1f2e3d4c5b6a"},"lines":[{"day":"2026-12-21"}],"rate":450.25,"share":0.1,"amount":12.5}
+            {"id":"7b0a6c1e-3f52-4d18-9c40-1f2e3d4c5b6a","paidAt":"2026-12-21T10:05:00Z","customer":{"id":"7b0a6c1e-3f52-4d18-9c40-1f2e3d4c5b6a"},"lines":[{"day":"2026-12-21"}],"rate":450.00,"share":0.10,"amount":12.5}
             """));
 
         Assert.Equal(Call(
@@ -156,8 +171,8 @@ public sealed class MigrationGuidesTest
             "        Day = new global::Microsoft.Kiota.Abstractions.Date(2026, 12, 21),",
             "    },",
             "},",
-            "Rate = 450.25M,",
-            "Share = 0.1F,",
+            "Rate = 450.00M,",
+            "Share = 0.10F,",
             "Amount = 12.5,"), guide.Calls?.Before);
     }
 

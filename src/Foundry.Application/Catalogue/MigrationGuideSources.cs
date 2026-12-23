@@ -6,7 +6,7 @@ namespace Foundry.Application.Catalogue;
 /// <summary>
 /// What the use cases of the migration guides read of the last pass (FR-304): the guides proposed for the breaking changes
 /// of the comparisons kept of an API, their calls drawn from the requests of its verified examples and
-/// the types its contract gives the parameters of their paths, and the owner team the caller reviews for, the first team
+/// the types its contract gives the fields of these requests, and the owner team the caller reviews for, the first team
 /// of the API the caller belongs to; none for a common API, one of an unknown owner, or a caller of no owner team. Takes its ports as arguments; reads neither Microcks nor the forge nor the traffic.
 /// </summary>
 internal static class MigrationGuideSources

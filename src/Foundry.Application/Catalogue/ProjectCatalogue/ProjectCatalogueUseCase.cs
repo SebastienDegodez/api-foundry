@@ -17,7 +17,9 @@ namespace Foundry.Application.Catalogue;
 /// comparisons the previous pass kept; the replays the previous pass kept stay as long as a comparison of their version stays
 /// (FR-302, <see cref="PrepareVersionReplaysUseCase"/> opens them later in the pass); each version a comparison proposes
 /// that Microcks holds is available on the mock since the first pass that saw it there (FR-305); the calls of each version by calling service
-/// the last count kept stay until <see cref="ProjectVersionCallsUseCase"/> counts them again later in the pass (FR-305). Each entry keeps the contract / traffic divergences its port counts in the
+/// the last count kept stay until <see cref="ProjectVersionCallsUseCase"/> counts them again later in the pass (FR-305), and the examples
+/// kept of an API whose version did not change until <see cref="ProjectApiExamplesUseCase"/> reads them again (FR-104); the
+/// versions the passes saw in force are remembered for good (FR-405). Each entry keeps the contract / traffic divergences its port counts in the
 /// traffic of the window that ends at the pass (<see cref="ITrafficDivergencesGateway"/>, EP-001-S10): a REST API none of whose
 /// traffic was counted there has no traffic observed. Then each contract Proposal and decision proposed from traffic
 /// (<see cref="IProposedApisGateway"/>) lists an API without contract, for a name Microcks does not hold, neither audited
@@ -45,7 +47,9 @@ public sealed class ProjectCatalogueUseCase(
             new CalendarFacts(
                 (last?.Availabilities ?? MockAvailabilities.None).SeenAt(comparisons, owned.Select(api => api.Api).ToHashSet(), now),
                 last?.VersionCalls ?? VersionCalls.None));
-        var next = InternalCatalogue.Of(measured.With(proposed.Select(WithoutContract)), new CataloguePass(now, new ProposedVersions(comparisons, followUps)));
+        var next = InternalCatalogue.Of(measured.With(proposed.Select(WithoutContract)), new CataloguePass(now, new ProposedVersions(comparisons, followUps)))
+            .WithExamplesOf(last)
+            .RememberingInForce(last);
 
         // The write of the internal view is the one write of the pass: it takes the stop token, refuses a stop of the host before it writes, and ends the pass.
         await store.WriteAsync(next, cancellationToken);

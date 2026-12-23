@@ -8,12 +8,14 @@ using Foundry.Api.Security;
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Foundry.IntegrationTest.Api;
@@ -289,6 +291,66 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
         clock.Advance(TimeSpan.FromHours(1) + TimeSpan.FromMinutes(1));
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Unauthorized), (before, await StatusAsync(marc, Catalogue)));
+    }
+
+    // A provider that does not answer for now neither confirms nor refuses the session: it outlives the outage. One that
+    // refuses the renewal ends it.
+    [Theory]
+    [InlineData(HttpStatusCode.ServiceUnavailable, HttpStatusCode.ServiceUnavailable, HttpStatusCode.OK)]
+    [InlineData(HttpStatusCode.TooManyRequests, HttpStatusCode.ServiceUnavailable, HttpStatusCode.OK)]
+    [InlineData(HttpStatusCode.BadRequest, HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized)]
+    public async Task A_session_outlives_a_provider_out_of_service_and_ends_with_one_that_refuses_it(HttpStatusCode provider, HttpStatusCode meanwhile, HttpStatusCode after)
+    {
+        await using var issuer = await PartnerIdentityProvider.StartAsync(Marc, expiresIn: 60);
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        using var host = Host(clock);
+        await DeclareAsync(host, "Lumen Bank", issuer.Issuer);
+        using var marc = await SignedInAsync(host);
+
+        issuer.Refusing = provider;
+        clock.Advance(TimeSpan.FromMinutes(1));
+        var during = await StatusAsync(marc, Catalogue);
+        issuer.Refusing = null;
+
+        Assert.Equal((meanwhile, after), (during, await StatusAsync(marc, Catalogue)));
+    }
+
+    [Fact]
+    public async Task A_session_outlives_a_provider_that_answers_a_page_in_place_of_tokens()
+    {
+        await using var issuer = await PartnerIdentityProvider.StartAsync(Marc, expiresIn: 60);
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        using var host = Host(clock);
+        await DeclareAsync(host, "Lumen Bank", issuer.Issuer);
+        using var marc = await SignedInAsync(host);
+
+        issuer.AnswersAPage = true;
+        clock.Advance(TimeSpan.FromMinutes(1));
+        var during = await StatusAsync(marc, Catalogue);
+        issuer.AnswersAPage = false;
+
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, HttpStatusCode.OK), (during, await StatusAsync(marc, Catalogue)));
+    }
+
+    // A replica that never read the provider's discovery document cannot send her there, nor to a provider that names no
+    // sign-out: she leaves Foundry all the same.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task She_signs_out_of_foundry_when_her_provider_is_down_or_has_no_sign_out(bool down)
+    {
+        using var host = Host();
+        using var browser = Browser(host);
+        using var back = await PartnerIdentityProvider.SignInAsync(browser, "/bff/login");
+        using var user = await browser.SendAsync(Asked("/bff/user", null), Token);
+        var logoutUrl = (await user.Content.ReadFromJsonAsync<JsonElement>(Token)).GetProperty("logoutUrl").GetString()!;
+
+        acme.Down = down;
+        host.Services.GetRequiredService<IOptionsMonitorCache<OpenIdConnectOptions>>().TryRemove(BrowserSession.SignInScheme);
+        using var signedOut = await browser.PostAsync(logoutUrl, null, Token);
+
+        Assert.Equal((HttpStatusCode.Redirect, "/"), (signedOut.StatusCode, signedOut.Headers.Location?.OriginalString));
+        Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync(browser, "/bff/user"));
     }
 
     // However long a provider says its token lives, it is asked again half a minute before the end of a minute at the earliest

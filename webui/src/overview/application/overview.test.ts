@@ -214,12 +214,14 @@ describe('loadOverview', () => {
   const notice = { api: 'acme-payments', currentVersion: '2.4.1', proposedVersion: '3.0.0', noticedAt: '2026-12-09T11:05:00Z',
     operations: [{ operation: 'refunds.create', services: ['checkout-service'] }] };
   const opening = { api: 'acme-payments', by: 'Inès', at: '2026-12-10T10:00:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'opening' as const };
+  const masking = { api: 'acme-payments', by: 'Inès', at: '2026-12-14T10:05:00Z', kind: 'masking' as const,
+    mask: { operation: 'DELETE /methods/{id}', name: 'methods.delete', field: null, example: null } };
   const answering = {
     url: (path: string) => path,
     messages: async () => ({ messages: {}, language: 'en' }),
     decisions: async () => ({ entries: [{ decision: 'accepted', decidedAt: 'x' }], automaticAcceptance: true, automaticMerge: false }),
     contractChanges: async () => ({ changes: [] }),
-    partnerDecisions: async () => ({ decisions: [opening] }),
+    partnerDecisions: async () => ({ decisions: [opening], masks: [masking] }),
     deliveredExamples: async () => ({ entries: [refund], microcksReadAt: '2027-01-07T08:00:00Z', stale: true }),
     proposedContracts: async () => ({ contracts: [proposed] }),
     proposedContract: async () => { throw new Error('not asked'); },
@@ -235,7 +237,7 @@ describe('loadOverview', () => {
 
   it('reads the ten resources of the overview', async () => {
     expect(await loadOverview(answering)).toEqual({
-      entries: [{ decision: 'accepted', decidedAt: 'x' }], partnerDecisions: [opening], teamRule: true, mergeRule: false, changes: [], delivered: [refund],
+      entries: [{ decision: 'accepted', decidedAt: 'x' }], partnerDecisions: [masking, opening], teamRule: true, mergeRule: false, changes: [], delivered: [refund],
       reading: { readOn: '2027-01-07', stale: true }, proposed: [proposed], contracts: 3, open: { pendingItems: 4 }, traffic, followUps,
       notices: [notice]
     });

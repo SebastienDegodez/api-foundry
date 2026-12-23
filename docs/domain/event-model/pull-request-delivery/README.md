@@ -54,7 +54,7 @@ Refusals (none creates a branch):
 - `PullRequestBranchExists`: the proposal's branch already exists in the repository (GitHub's « Reference already exists », Azure DevOps' TF401028). HTTP 409, naming the branch.
 - `ForgeRulesRefused`: the repository's rules (a GitHub ruleset or protection, an Azure DevOps branch policy, TF402455) refuse the branch. HTTP 409, naming the branch.
 - `PullRequestRefused`: the forge does not open the pull request for a reason of its own (Azure DevOps: an active pull request exists from that branch, TF401179, or the branch is gone, TF401398); the branch Foundry created is deleted. HTTP 409, « Azure DevOps refuse d'ouvrir la pull request depuis la branche … ».
-- `ForgeUnavailable`: the forge does not answer within its timeout, answers an error (a pull request it does not open for another reason included), or none is configured. HTTP 503, « GitHub indisponible », « Azure DevOps indisponible », the forge named.
+- `ForgeUnavailable`: the forge does not answer within its timeout, answers an error (a pull request it does not open for another reason included), says its quota of calls is spent (never taken for a permission missing), or none is configured. HTTP 503, « GitHub indisponible », « Azure DevOps indisponible », the forge named.
 - `RepositoryLocationInvalid`: the target is not a repository or branch name. HTTP 400.
 
 A refusal after the approval leaves the proposal approved: the person's decision stands, the ZIP stays downloadable and the opening can be tried again.

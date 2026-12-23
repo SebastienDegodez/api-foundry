@@ -62,8 +62,12 @@ only the files they change (`--since`, gate 90 %), with only the tests that cove
 Stryker does not run: the report takes the results of the merged pull requests (`scripts/mutation/adopt.py`). The
 complete run, which rebuilds it from scratch, runs every Sunday when the code changed, or by hand.
 
-Code coverage: the `.NET` job of `.github/workflows/ci.yml` collects it (`tests/coverage.config`, production assemblies
-only) and fails under 80 % of the lines. The `sonar` job sends it to SonarQube Cloud (project `api-foundry`), with the
+The CI runs the .NET tests in parts, side by side (`.github/scripts/test-part.sh`). On `main`, nothing is built or tested
+again when the pull request passed on exactly the same files (`.github/scripts/tested-run.sh`): only the SonarQube Cloud
+analysis and the Kiota proof run.
+
+Code coverage: `.github/workflows/ci.yml` collects it in each part (`tests/coverage.config`, production assemblies only);
+the `coverage` job merges the parts and fails under 80 % of the lines. The `sonar` job sends it to SonarQube Cloud (project `api-foundry`), with the
 lcov of the web UI (`npm run test:coverage`), in one analysis of the repository, `samples/` left out; its quality gate asks 80 % of coverage
 on the new code and fails `CI ok`. On `main`, a zone that did not change reuses its last report (`memory` branch,
 `coverage-dotnet/` and `coverage-webui/`). Token: GitHub OIDC (`sonarqube-auth-action`), else the `SONAR_TOKEN` secret (organisation: variable

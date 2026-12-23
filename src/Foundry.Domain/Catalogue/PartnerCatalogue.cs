@@ -43,11 +43,4 @@ public sealed class PartnerCatalogue
 
     /// <summary>The API of this name, when it is open to the company; none otherwise, as for a name that exists nowhere.</summary>
     public PartnerApi? Find(ApiName name) => apis.FirstOrDefault(api => api.Name == name);
-
-    /// <summary>The APIs whose name the words typed find, each word starting a word of the name (FR-106); none for blank words.</summary>
-    public IReadOnlyList<PartnerApi> Found(SearchWords typed) =>
-        typed.IsBlank() ? [] : [.. apis.Where(api => Finds(typed, SearchWords.Of(api.Name.Value)))];
-
-    private static bool Finds(SearchWords typed, SearchWords name) =>
-        typed.Words.All(word => name.Words.Any(part => part.StartsWith(word, StringComparison.Ordinal)));
 }

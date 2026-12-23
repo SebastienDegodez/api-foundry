@@ -100,8 +100,8 @@ public sealed class CatalogueIndexTest
 
     private static string Described(SearchHit hit) => hit.Spot switch
     {
-        { Field: { } field } => $"field {field} in {hit.Spot.Operation} of {hit.Api.Name().Value}",
-        { Operation: { } operation } => $"operation {operation} of {hit.Api.Name().Value}",
-        _ => $"api {hit.Api.Name().Value}",
+        { Field: { } field } => $"field {field} in {hit.Spot.Operation} of {hit.Api.Name.Value}",
+        { Operation: { } operation } => $"operation {operation} of {hit.Api.Name.Value}",
+        _ => $"api {hit.Api.Name.Value}",
     };
 }

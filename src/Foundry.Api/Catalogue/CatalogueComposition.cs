@@ -34,7 +34,7 @@ internal static class CatalogueComposition
                 : (_, _) => Task.CompletedTask;
             return new CatalogueProjection(pass, interval, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<CatalogueProjection>>());
         });
-        // EP-006-S01 (FR-601, Q4): the views of the partner companies, written again at most five minutes apart from what the
+        // EP-006-S01 (FR-601, Q4): the views of the partner companies, and the « public » one (FR-602), written again at most five minutes apart from what the
         // last pass of the catalogue kept and the journal of the openings; an interval beyond five minutes stops the start.
         // Added as such: AddHostedService would drop a second CatalogueProjection (TryAddEnumerable on its type).
         var partners = CatalogueModule.PartnerProjectionIntervalOf(configuration);

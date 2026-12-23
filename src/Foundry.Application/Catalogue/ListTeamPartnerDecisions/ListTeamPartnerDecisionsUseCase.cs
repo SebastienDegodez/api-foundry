@@ -6,7 +6,7 @@ namespace Foundry.Application.Catalogue;
 /// <summary>
 /// Handles <see cref="ListTeamPartnerDecisionsQuery"/> (FR-601, §11 Isolation): for a member of the team space alone
 /// (<see cref="IUserAuthorization.RequireTeamMember"/>; an identity of a partner company belongs to no team and is refused
-/// first, <see cref="IUserAuthorization.RequireInternalUser"/>), the decisions of the journal of the openings about the APIs
+/// first, <see cref="IUserAuthorization.RequireInternalUser"/>), the openings, the closings and the masks (FR-602) about the APIs
 /// the team owns in the catalogue the last pass kept, the most recent first; none before the first pass. An API of another
 /// team, private or not, never shows in it. It changes nothing.
 /// </summary>
@@ -26,6 +26,9 @@ public sealed class ListTeamPartnerDecisionsUseCase(
         var declared = await companies.ReadAsync(cancellationToken);
         return new([.. (await journal.ReadAsync(cancellationToken)).About(owned).Select(decision => new TeamPartnerDecisionViewModel(
             decision.Api, decision.Trace.By.Name, decision.Trace.At, decision.Company.Value,
-            declared.NameOf(decision.Company), decision.Move.Kind))]);
+            declared.NameOf(decision.Company), decision.Move.Kind))])
+        {
+            Masks = [.. (await journal.ReadMasksAsync(cancellationToken)).About(owned).Select(PartnerMaskDecisionViewModel.Of)],
+        };
     }
 }

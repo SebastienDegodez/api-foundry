@@ -35,7 +35,7 @@ public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, IKep
 
         var seen = last.SeenBy(authorization.TeamSpaces(), await catalogue.PrivateApisAsync(cancellationToken));
         var found = (await IndexOfAsync(last, cancellationToken)).Find(typed, seen.Entries);
-        return new([.. found.Shown.Select(ResultOf)], found.Total);
+        return new([.. found.Shown.Select(hit => ResultOf(hit, seen.Entries.Named(hit.Api.Name)!))], found.Total);
     }
 
     /// <summary>The index kept, while it is that of this pass and still complete; built again otherwise.</summary>
@@ -62,7 +62,7 @@ public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, IKep
 
         return new KeptIndex(
             last.ProjectedAt,
-            CatalogueIndex.Of(apis.Select(api => new SearchableApi(api.Entry, [.. (api.Described?.Operations ?? []).Select(SearchableOf)]))),
+            CatalogueIndex.Of(apis.Select(api => new SearchableApi(api.Entry, [.. (api.Described?.Operations ?? []).Select(CatalogueSearchResults.Searchable)]))),
             [.. apis.Where(api => api.Entry.Proposal is null && api.Described is null).Select(api => api.Entry.Api.Identity)]);
     }
 
@@ -73,21 +73,13 @@ public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, IKep
             async (api, token) => await operations.ReadAsync(api, token) is not null, cancellationToken);
     }
 
-    private static SearchableOperation SearchableOf(CatalogueOperation operation) =>
-        new(new OperationLabel(operation.Name, operation.Group), [.. operation.Fields.Select(field => field.Name)]);
-
-    private static CatalogueSearchResultViewModel ResultOf(SearchHit hit) =>
-        new(KindOf(hit.Spot), hit.Api.Api.Identity, hit.Api.Import.Owner, hit.Spot.Operation, hit.Spot.Field)
+    private static CatalogueSearchResultViewModel ResultOf(SearchHit hit, CatalogueEntry api) =>
+        new(hit.Spot.Kind(), hit.Api, api.Import.Owner, hit.Spot.Operation, hit.Spot.Field)
         {
-            Divergences = hit.Api.Divergences.Check is { } check
+            Divergences = api.Divergences.Check is { } check
                 ? new CatalogueSearchDivergencesViewModel(check.Counts.Breaking, check.Counts.NonBreaking, check.Counts.Accepted, check.CheckedAt)
                 : null,
         };
-
-    private static CatalogueSearchResultKind KindOf(HitSpot spot) =>
-        spot.Field is not null ? CatalogueSearchResultKind.Field
-        : spot.Operation is not null ? CatalogueSearchResultKind.Operation
-        : CatalogueSearchResultKind.Api;
 
     /// <summary>The index of a pass, and the APIs with a contract whose operations it did not find described.</summary>
     private sealed record KeptIndex(DateTimeOffset Pass, CatalogueIndex Index, IReadOnlyList<ApiIdentity> Undescribed);

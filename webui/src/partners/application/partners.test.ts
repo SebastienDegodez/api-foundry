@@ -3,7 +3,8 @@ import type { PartnerApiPage, PartnerOpenings, PartnerOperation } from '../../sh
 import { fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import {
   apiHash, decidePartnerOpening, decisionLines, openedPage, operationHash, pageNotFound, partnerApiLine, partnerApiLines, partnerContextFile,
-  partnerOperationLinks, partnerOperationPage, partnerRows, portalCompany, readPartnerApi, readPartnerOpenings, readPartnerOperation, readPartnerOperationContext
+  partnerFindings, partnerOperationLinks, partnerOperationPage, partnerRows, portalCompany, readPartnerApi, readPartnerOpenings, readPartnerOperation,
+  readPartnerOperationContext, searchPartnerCatalogue
 } from './partners';
 
 const labels = {
@@ -26,7 +27,8 @@ const openings: PartnerOpenings = {
   decisions: [
     { by: 'Inès', at: '2026-12-10T10:00:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'opening' },
     { by: 'Karim', at: '2026-12-09T08:30:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'closing' }
-  ]
+  ],
+  masks: [], maskDecisions: [], maskable: [], withheld: 0
 };
 
 describe('the openings of an API to partner companies', () => {
@@ -83,6 +85,23 @@ describe('the « Portail partenaires »', () => {
       { name: 'acme-payments', version: 'version 2.3.0', verified: 'vérifiée le 2026-12-10' }
     ]);
     expect(partnerApiLine(labels, { name: 'acme-ledger', version: '1.4.0', verifiedAt: 'later' }).verified).toBe('vérifiée le later');
+  });
+
+  it('finds an API, an operation or a field, each a link to its page with what holds it (FR-602)', async () => {
+    const api = { name: 'acme payments', version: '2.3.0', verifiedAt: '2026-12-10T09:00:00Z' };
+    const found = { total: 3, results: [
+      { kind: 'api' as const, ...api, operation: null, field: null },
+      { kind: 'operation' as const, ...api, operation: 'refunds.create', field: null },
+      { kind: 'field' as const, ...api, operation: 'refunds.create', field: 'amount' }
+    ] };
+    const searchPartner = vi.fn(async () => found);
+    expect(await searchPartnerCatalogue(fakeFoundryApi({ searchPartnerCatalogue: searchPartner }), 'a')).toBe(found);
+    expect(searchPartner).toHaveBeenCalledWith('a');
+    expect(partnerFindings({ 'ui.search.kind.api': 'API', 'ui.search.kind.operation': 'Opération', 'ui.search.kind.field': 'Champ' }, found)).toEqual([
+      { key: 'api acme payments', text: 'acme payments', href: '#partners/acme%20payments', kind: 'API', within: '' },
+      { key: 'operation refunds.create acme payments', text: 'refunds.create', href: '#partners/acme%20payments/refunds.create', kind: 'Opération', within: 'acme payments' },
+      { key: 'field amount refunds.create acme payments', text: 'amount', href: '#partners/acme%20payments/refunds.create', kind: 'Champ', within: 'refunds.create · acme payments' }
+    ]);
   });
 
   it('reads one API from its gateway', async () => {
@@ -162,6 +181,18 @@ describe('the open part of an API at the « Portail partenaires »', () => {
       href: 'data:text/markdown;charset=utf-8,%23%20refunds.create%0A%C2%AB%20relu%20%C2%BB'
     });
     expect(partnerContextFile(labels, 'GET /refunds/{id}', '').name).toBe('GET-refunds-id.md');
+  });
+
+  // The Markdown of the same page is written by Foundry in UTC: a day of the person's time zone would contradict it.
+  it.each(['Pacific/Kiritimati', 'UTC', 'America/Los_Angeles'])('writes each day in UTC, as the Markdown of the page, for a person in %s', zone => {
+    vi.stubEnv('TZ', zone);
+    try {
+      const page = partnerOperationPage(labels, { ...refunds, verifiedAt: '2027-01-06T23:30:00Z', examples: [{ ...refunds.examples[0]!, reviewedAt: '2027-01-05T00:30:00Z' }] });
+      expect(page.api.verified).toBe('vérifiée le 2027-01-06');
+      expect(page.examples[0]?.trace).toContain('le 2027-01-05');
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('writes the operation, its API, its fields and its verified examples, the review attributed to the owner team', () => {

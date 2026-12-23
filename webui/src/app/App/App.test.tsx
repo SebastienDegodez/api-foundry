@@ -969,6 +969,7 @@ describe('App', () => {
   describe('a person of a partner company', () => {
     const catalogue = { company: 'lumen-bank', name: 'Lumen Bank', apis: [{ name: 'acme-payments', version: '2.3.0', verifiedAt: '2026-12-10T09:00:00Z' }] };
     Object.assign(labels, {
+      'ui.partnerPortal.search': 'Search an API, an operation or a field',
       'ui.partnerPortal.title': 'Partner portal', 'ui.partnerPortal.badge': 'Partner · {0}', 'ui.partnerPortal.apis': 'APIs open to {0}',
       'ui.partnerPortal.notFound': 'Page not found', 'ui.partnerPortal.back': 'Back to the partner portal', 'ui.partnerPortal.backToApi': 'Back to {0}'
     });
@@ -981,7 +982,9 @@ describe('App', () => {
       expect(within(bar).getByText('Partner · Lumen Bank')).not.toBeNull();
       expect(within(screen.getByRole('list', { name: 'APIs open to Lumen Bank' })).getByRole('link', { name: 'acme-payments' })).not.toBeNull();
       expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
-      expect(screen.queryByRole('search')).toBeNull();
+      // The search of the partner's portal is on its page, never that of the workspace in the bar.
+      expect(within(bar).queryByRole('search')).toBeNull();
+      expect(screen.getByRole('searchbox', { name: 'Search an API, an operation or a field' })).not.toBeNull();
       expect(asked.map(call => new URL(call.url).pathname).sort()).toEqual(['/api/messages', '/api/partner/catalogue']);
     });
 

@@ -121,6 +121,34 @@ public sealed class StoredOperationsShapeTest : IDisposable
     }
 
     [Fact]
+    public async Task The_fields_of_the_responses_are_written_last_and_read_apart_from_the_operations()
+    {
+        var store = new FileApiOperationsStore(directory, skipped.Add);
+
+        await store.WriteAsync(Payments, Described with { Answers = [new CatalogueAnswer("POST /refunds", "201", ["id", "lines[].sku"])] }, Counted, Requested, TestContext.Current.CancellationToken);
+
+        var written = File.ReadAllText(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")), Encoding.UTF8);
+        Assert.EndsWith(""","answers":[{"operation":"POST /refunds","status":"201","fields":["id","lines[].sku"]}]}""", written, StringComparison.Ordinal);
+        Assert.Empty((await store.ReadAsync(Payments, TestContext.Current.CancellationToken))!.Answers);
+        var answer = Assert.Single(await store.AnswersOfAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Equal(("POST /refunds", "201", "id, lines[].sku"), (answer.Operation, answer.Status, string.Join(", ", answer.Fields)));
+        Assert.Empty(await store.AnswersOfAsync(ApiIdentity.Of("acme-payments", "2.4.0"), TestContext.Current.CancellationToken));
+        Assert.Empty(skipped);
+    }
+
+    [Fact]
+    public async Task A_document_without_the_fields_of_the_responses_has_none()
+    {
+        var store = new FileApiOperationsStore(directory, skipped.Add);
+
+        await store.WriteAsync(Payments, Described, Counted, Requested, TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain("answers", File.ReadAllText(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")), Encoding.UTF8), StringComparison.Ordinal);
+        Assert.Empty(await store.AnswersOfAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Empty(skipped);
+    }
+
+    [Fact]
     public async Task A_document_written_before_the_callers_were_counted_reads_every_call_as_of_no_named_caller()
     {
         var folder = Path.Combine(directory, ".catalogue", "operations");

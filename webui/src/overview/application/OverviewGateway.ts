@@ -18,7 +18,7 @@ export interface OverviewGateway {
   // The journal of the team space, or of one proposal.
   decisions(proposalId?: string): Promise<Decisions>;
   contractChanges(): Promise<{ changes: ContractChange[] }>;
-  // The openings and the closings of the team space's APIs to partner companies (FR-601), part of its journal.
+  // The openings, the closings and the masks of the team space's APIs for the partner companies (FR-601, FR-602), part of its journal.
   partnerDecisions(): Promise<TeamPartnerDecisions>;
   // The notices to the consumers kept in the team space (FR-303): the proposed versions that break what its services call.
   consumerNotices(): Promise<ConsumerNotices>;

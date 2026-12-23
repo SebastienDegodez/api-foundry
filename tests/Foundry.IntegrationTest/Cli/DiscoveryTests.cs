@@ -152,10 +152,9 @@ public sealed class DiscoveryTests
 
     private static async Task<DiscoveryHost> StartedAsync()
     {
-        var port = ClientGenerateTests.FreePort();
-        var host = new DiscoveryHost { Address = "http://127.0.0.1:" + port + "/" };
+        var host = new DiscoveryHost();
         await host.SeedAsync(TestContext.Current.CancellationToken);
-        host.UseKestrel(port);
+        host.UseKestrel(0);
         host.StartServer();
         return host;
     }
@@ -167,7 +166,8 @@ public sealed class DiscoveryTests
 
         private readonly DirectoryInfo decisions = Directory.CreateTempSubdirectory("foundry-discovery-");
 
-        public required string Address { get; init; }
+        /// <summary>The address of the port the system gave the host: a port chosen beforehand may be taken by the time the host starts.</summary>
+        public string Address => ClientOptions.BaseAddress.ToString();
 
         public async Task SeedAsync(CancellationToken cancellationToken)
         {

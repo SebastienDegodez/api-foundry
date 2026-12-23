@@ -14,7 +14,8 @@ namespace Foundry.UnitTest.PartnerContent;
 /// <summary>
 /// The isolation of a partner company from the internal view (FR-607, NFR-02, Q4). The internal view of a test company is
 /// filled with landmark values (counts of traffic, divergences, an audit, the owner team, the repository, the reviewer, the
-/// kinds of origin of the values and a value of a team dictionary in the body of an example); a pass writes the document of
+/// kinds of origin of the values, a value of a team dictionary in the body of an example, and what the owner team masked, named
+/// in the texts of the contract too); a pass writes the document of
 /// the company, in a file and in SQLite. The document is compared with a white list of members: any member outside it
 /// fails, whatever its value. Then its page, its Markdown and its index are read as a partner reads them: none holds a
 /// landmark. The document read back also answers the same page as the one written.
@@ -49,6 +50,8 @@ public sealed class PartnerIsolationTest : IDisposable
     [
         "1240", "1 240", "1\u202F240", "3170", "payments-team", "payments-contracts", "Inès", "dictionary", "motif métier interne",
         "refundReason", "sha256", "checkout-service", "2025",
+        // What the owner team masked (FR-602), and a field of a response, which no partner page shows.
+        "refunds.purge", "/refunds/{id}", "noteInterne", "exemple-masque", "scoreDeRisque", "remboursement-noteInterne",
     ];
 
     private readonly string folder = Directory.CreateTempSubdirectory("foundry-partner-isolation-").FullName;
@@ -79,7 +82,9 @@ public sealed class PartnerIsolationTest : IDisposable
         var members = Members(JsonDocument.Parse(document).RootElement, string.Empty).ToHashSet();
         Assert.Empty(members.Except(WhiteList));
         Assert.Contains("apis[].operations[].examples[].reviewedAt", members);
-        Assert.All(Landmarks, landmark => Assert.DoesNotContain(landmark, document, StringComparison.Ordinal));
+        var written = Written(document);
+        Assert.Contains("Remboursements d'un paiement.", written, StringComparison.Ordinal);
+        Assert.All(Landmarks, landmark => Assert.DoesNotContain(landmark, written, StringComparison.Ordinal));
         Assert.Empty(skipped);
     }
 
@@ -101,12 +106,12 @@ public sealed class PartnerIsolationTest : IDisposable
             Assert.All(Landmarks, landmark => Assert.DoesNotContain(landmark, markdown + index, StringComparison.Ordinal));
         }
 
-        var shown = JsonSerializer.Serialize(page) + JsonSerializer.Serialize(api);
+        var shown = Written(JsonSerializer.Serialize(page)) + Written(JsonSerializer.Serialize(api));
         Assert.All(Landmarks, landmark => Assert.DoesNotContain(landmark, shown, StringComparison.Ordinal));
         Assert.Equal(["remboursement-partiel-25-eur", "devise-inconnue"], page.Examples.Select(example => example.Example));
         Assert.Equal(new PartnerExampleViewModel("devise-inconnue", "error", "422", "declared-error", Reviewed), page.Examples[1]);
         Assert.Equal(("acme-payments", "2.3.0", Pass, "Remboursements d'un paiement."), (api.Name, api.Version, api.VerifiedAt, api.Description));
-        Assert.Equal([new OperationSummaryViewModel("refunds.create", "POST /refunds", "remboursements")], api.Operations);
+        Assert.Equal([new OperationSummaryViewModel("refunds.create", "POST /refunds", "remboursements"), new OperationSummaryViewModel("refunds.list", "GET /refunds", null)], api.Operations);
         Assert.Equal(("POST /refunds", "remboursements", "Rembourse un paiement."), (page.Key, page.Group, page.Description));
     }
 
@@ -123,6 +128,13 @@ public sealed class PartnerIsolationTest : IDisposable
                 """{"amount":2500,"reason":"motif métier interne"}""")], Token);
         await journal.RecordAsync(new PartnerDecisionId(Guid.NewGuid()), new PartnerDecision(
             new PartnerMove(new PartnerOpening(Payments.Name, Lumen.Id), PartnerDecisionKind.Opening), new PartnerDecisionTrace(new PartnerDecider("Inès"), Pass.AddHours(-1))), Token);
+        var refund = new OperationKey("POST /refunds");
+        foreach (var part in (MaskedPart[])[new MaskedOperation(new OperationKey("DELETE /refunds/{id}")), new MaskedField(refund, new FieldSpot("body", "noteInterne")), new MaskedExample(refund, "exemple-masque")])
+        {
+            await journal.RecordAsync(new PartnerDecisionId(Guid.NewGuid()), new PartnerMaskDecision(
+                new PartnerMaskMove(new ApiMask(Payments.Name, new PartnerMask(part, null)), PartnerMaskKind.Masking), new PartnerDecisionTrace(new PartnerDecider("Inès"), Pass)), Token);
+        }
+
         await new ProjectPartnerCataloguesUseCase(new VisibleKeptCatalogue(catalogue, new FileVisibilityJournal(folder)), operations, journal, new PartnersOf(Lumen), store)
             .HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
     }
@@ -136,6 +148,8 @@ public sealed class PartnerIsolationTest : IDisposable
             [
                 Example("remboursement-partiel-25-eur", new ExampleAnswer("boundary-values", "201"), new ExampleReviewer("Inès", Reviewed), ReplayOutcome.Passed),
                 Example("devise-inconnue", new ExampleAnswer("declared-error", "422"), new ExampleReviewer("Inès", Reviewed), ReplayOutcome.Passed),
+                Example("exemple-masque", new ExampleAnswer("nominal", "201"), new ExampleReviewer("Inès", Reviewed), ReplayOutcome.Passed),
+                Example("remboursement-noteInterne", new ExampleAnswer("nominal", "201"), new ExampleReviewer("Inès", Reviewed), ReplayOutcome.Passed),
                 Example("remboursement-automatique", new ExampleAnswer("nominal", "201"), null, ReplayOutcome.Passed),
                 Example("remboursement-rejoue-en-echec", new ExampleAnswer("nominal", "201"), new ExampleReviewer("Inès", Reviewed), ReplayOutcome.Failed),
             ]));
@@ -144,6 +158,8 @@ public sealed class PartnerIsolationTest : IDisposable
         new(new ExampleOfOperation(new OperationKey("POST /refunds"), name),
             new ExampleTrace(new ExampleMaking(answer, new ValueList<string>(["dictionary", "traffic"])),
                 new ExampleProof(new ExampleEndorsement(reviewer, Pass.AddDays(-1)), new ExampleReplay(outcome, Pass.AddHours(-2)))));
+
+    private static readonly CatalogueFieldRules NoRule = new([], null, null, null, null, null, null, null);
 
     private static CatalogueOperationDescription Described() => new(
     [
@@ -155,13 +171,18 @@ public sealed class PartnerIsolationTest : IDisposable
                 new CatalogueFieldRules(["EUR", "USD"], null, null, 3, 3, "^[A-Z]{3}$", null, null)),
             new CatalogueField("lines[].sku", "body", new CatalogueFieldType("array", "string", null, null), false,
                 new CatalogueFieldRules([], null, new CatalogueBound("10", true), null, null, null, 1, 5)),
+            new CatalogueField("noteInterne", "body", new CatalogueFieldType("object", null, null, null), false, NoRule),
+            new CatalogueField("noteInterne.auteur", "body", new CatalogueFieldType("string", null, null, null), true, NoRule),
         ])
         {
             Description = "Rembourse un paiement.",
         },
+        new CatalogueOperation("DELETE /refunds/{id}", "refunds.purge", "remboursements", []),
+        new CatalogueOperation("GET /refunds", "refunds.list", "remboursements avec noteInterne", []) { Description = "Liste ce que refunds.purge n'a pas supprimé." },
     ])
     {
         Description = "Remboursements d'un paiement.",
+        Answers = [new CatalogueAnswer("POST /refunds", "201", ["scoreDeRisque"])],
     };
 
     /// <summary>The paths of every member of this element, an array read through <c>[]</c>.</summary>
@@ -171,6 +192,20 @@ public sealed class PartnerIsolationTest : IDisposable
             Members(member.Value, path.Length == 0 ? member.Name : path + "." + member.Name).Prepend(path.Length == 0 ? member.Name : path + "." + member.Name)),
         JsonValueKind.Array => element.EnumerateArray().SelectMany(item => Members(item, path + "[]").Prepend(path + "[]")),
         _ => [],
+    };
+
+    /// <summary>Every name and value of this JSON, one per line, as a reader sees them: « Inès », never <c>In\u00E8s</c>.</summary>
+    private static string Written(string json)
+    {
+        using var read = JsonDocument.Parse(json);
+        return string.Join('\n', Texts(read.RootElement));
+    }
+
+    private static IEnumerable<string> Texts(JsonElement element) => element.ValueKind switch
+    {
+        JsonValueKind.Object => element.EnumerateObject().SelectMany(member => Texts(member.Value).Prepend(member.Name)),
+        JsonValueKind.Array => element.EnumerateArray().SelectMany(Texts),
+        _ => [element.ToString()],
     };
 
     private async Task<string> DocumentAsync(string mode)

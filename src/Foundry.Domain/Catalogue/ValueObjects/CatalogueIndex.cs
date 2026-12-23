@@ -44,7 +44,7 @@ public sealed class CatalogueIndex
             .Select(postings.Starting)
             .Aggregate((kept, next) => kept.Intersect(next))
             .Select(position => names[position])
-            .Where(name => seen is null || seen.Holds(name.Hit.Api.Name()))
+            .Where(name => seen is null || seen.Holds(name.Hit.Api.Name))
             .OrderBy(name => name.Hit.Rank())
             .ThenBy(name => !name.Words.IsExactly(typed))
             .ToList();
