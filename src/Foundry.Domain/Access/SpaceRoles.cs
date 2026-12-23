@@ -19,11 +19,7 @@ public sealed class SpaceRoles
     }
 
     /// <summary>The roles these decisions, in the order they were recorded, give in this team space.</summary>
-    public static SpaceRoles Of(TeamSpaceId space, IEnumerable<RoleDecision> decisions)
-    {
-        ArgumentNullException.ThrowIfNull(space);
-        return new SpaceRoles(space, decisions);
-    }
+    public static SpaceRoles Of(TeamSpaceId space, IEnumerable<RoleDecision> decisions) => new(space, decisions);
 
     /// <summary>The decisions, the most recent first.</summary>
     public IReadOnlyList<RoleDecision> Journal() => [.. decisions.Reverse()];

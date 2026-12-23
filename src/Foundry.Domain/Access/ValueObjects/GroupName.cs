@@ -22,11 +22,7 @@ public sealed record GroupName
     public static GroupName? Named(string? text) => IsGroup(text?.Trim()) ? new GroupName(text!.Trim()) : null;
 
     /// <summary>The group a team space takes its name from: the people of the team.</summary>
-    public static GroupName OfTeam(TeamSpaceId team)
-    {
-        ArgumentNullException.ThrowIfNull(team);
-        return new GroupName(team.Value);
-    }
+    public static GroupName OfTeam(TeamSpaceId team) => new(team.Value);
 
     private static bool IsGroup(string? text) => text is { Length: > 0 and <= LongestName } && !text.Any(char.IsControl);
 }

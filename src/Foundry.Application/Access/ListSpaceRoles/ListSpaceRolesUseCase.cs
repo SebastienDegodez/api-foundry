@@ -10,7 +10,6 @@ public sealed class ListSpaceRolesUseCase(IKeptRolesGateway kept, IUserAuthoriza
 {
     public async Task<SpaceRolesViewModel> HandleAsync(ListSpaceRolesQuery query, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(query);
         authorization.RequireAdministrator();
         return SpaceRolesViewModel.Of(query.Space.Value, await kept.ReadAsync(query.Space, cancellationToken));
     }

@@ -6,5 +6,5 @@ namespace Foundry.Domain.Access;
 /// </summary>
 public sealed record RoleDecisionId(Guid Value)
 {
-    public string Text => Value.ToString("N");
+    public string Text => Value.ToString();
 }
