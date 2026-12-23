@@ -106,6 +106,61 @@ public sealed class MigrationGuidesTest
         Assert.Equal("await client.Payments[\"…\"].Refunds.GetAsync();", await CallOfTheRemovedAsync("/v2/payments/42/refunds"));
     }
 
+    [Theory]
+    [InlineData("string", "uuid", "7b0a6c1e-3f52-4d18-9c40-1f2e3d4c5b6a", "Guid.Parse(\"7b0a6c1e-3f52-4d18-9c40-1f2e3d4c5b6a\")")]
+    [InlineData("string", "date", "2026-12-21", "new global::Microsoft.Kiota.Abstractions.Date(2026, 12, 21)")]
+    [InlineData("string", "date-time", "2026-12-21T10:05:00Z", "DateTimeOffset.Parse(\"2026-12-21T10:05:00Z\")")]
+    [InlineData(null, "DATE-TIME", "2026-12-21T10:05:00Z", "DateTimeOffset.Parse(\"2026-12-21T10:05:00Z\")")]
+    [InlineData("string", "date-time", "tomorrow", "\"tomorrow\"")]
+    [InlineData("integer", "date-time", "tomorrow", "\"tomorrow\"")]
+    [InlineData("string", null, "café", "\"café\"")]
+    [InlineData("string", "duration", "PT5M", "\"PT5M\"")]
+    [InlineData("integer", null, "20", "20")]
+    [InlineData("boolean", null, "true", "true")]
+    public async Task A_query_parameter_is_written_as_the_type_of_the_contract_and_as_a_text_when_it_is_not_of_that_type(
+        string? kind, string? format, string value, string written)
+    {
+        requests.Type(ListRefunds, "since", kind, format, "query");
+
+        var guide = Assert.Single(await GuidesAsync(ListRefunds, Change("operation", string.Empty, "operation", "removed"), ReplayOutcome.Passed, query: "since=" + value));
+
+        Assert.Equal("await client.Payments[\"pay-7731\"].Refunds.GetAsync(config =>\n{\n    config.QueryParameters.Since = " + written + ";\n});", guide.Calls?.Before);
+    }
+
+    [Fact]
+    public async Task The_members_of_the_body_are_written_as_the_types_of_the_contract_nested_ones_and_those_of_items_included()
+    {
+        requests.Type(CreateRefund, "paidAt", "string", "date-time", "body");
+        requests.Type(CreateRefund, "customer.id", "string", "uuid", "body");
+        requests.Type(CreateRefund, "lines[].day", "string", "date", "body");
+        requests.Type(CreateRefund, "rate", "number", "decimal", "body");
+        requests.Type(CreateRefund, "share", "number", "float", "body");
+        requests.Type(CreateRefund, "amount", "number", null, "body");
+        requests.Type(CreateRefund, "id", "string", "uuid", "query");
+
+        var guide = Assert.Single(await GuidesAsync(CreateRefund, Change("201", "body.reason", "property", "removed"), ReplayOutcome.Passed, body: """
+            {"id":"7b0a6c1e-3f52-4d18-9c40-1f2e3d4c5b6a","paidAt":"2026-12-21T10:05:00Z","customer":{"id":"7b0a6c1e-3f52-4d18-9c40-1f2e3d4c5b6a"},"lines":[{"day":"2026-12-21"}],"rate":450.25,"share":0.1,"amount":12.5}
+            """));
+
+        Assert.Equal(Call(
+            "Id = \"7b0a6c1e-3f52-4d18-9c40-1f2e3d4c5b6a\",",
+            "PaidAt = DateTimeOffset.Parse(\"2026-12-21T10:05:00Z\"),",
+            "Customer = new()",
+            "{",
+            "    Id = Guid.Parse(\"7b0a6c1e-3f52-4d18-9c40-1f2e3d4c5b6a\"),",
+            "},",
+            "Lines = new()",
+            "{",
+            "    new()",
+            "    {",
+            "        Day = new global::Microsoft.Kiota.Abstractions.Date(2026, 12, 21),",
+            "    },",
+            "},",
+            "Rate = 450.25M,",
+            "Share = 0.1F,",
+            "Amount = 12.5,"), guide.Calls?.Before);
+    }
+
     [Fact]
     public async Task A_member_of_the_body_removed_is_in_the_call_before_and_not_in_the_call_after()
     {

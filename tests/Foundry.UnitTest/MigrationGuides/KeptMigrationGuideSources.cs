@@ -32,6 +32,13 @@ internal sealed class KeptRequests : IKeptApiOperationsGateway
         kept[rank] = kept[rank] with { Path = path };
     }
 
+    /// <summary>The body of the request of this example holds this text in place of that one.</summary>
+    public void Write(string example, string text, string replacement)
+    {
+        var rank = kept.FindIndex(request => request.Example == example);
+        kept[rank] = kept[rank] with { Body = kept[rank].Body.Replace(text, replacement, StringComparison.Ordinal) };
+    }
+
     public Task<CatalogueOperationDescription?> ReadAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         Task.FromResult(described.Count == 0 ? null : new CatalogueOperationDescription([.. described]));
 

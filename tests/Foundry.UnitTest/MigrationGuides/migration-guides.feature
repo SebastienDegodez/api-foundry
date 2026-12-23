@@ -68,3 +68,9 @@ Feature: Inès relit, corrige puis accepte ou rejette le guide de migration prop
       | integer     | 42                                   | await client.Payments[42].Refunds.PostAsync(                                                 |
       | string uuid | 7b0a6c1e-3f52-4d18-9c40-1f2e3d4c5b6a | await client.Payments[Guid.Parse("7b0a6c1e-3f52-4d18-9c40-1f2e3d4c5b6a")].Refunds.PostAsync( |
       | string      | 42                                   | await client.Payments["42"].Refunds.PostAsync(                                               |
+
+  @edge-case
+  Scenario: S7_l'appel du guide écrit un UUID du corps selon le type que lui donne le contrat
+    Given le contrat en vigueur donne à merchantReference du corps de refunds.create le type string uuid, et l'exemple vérifié « remboursement partiel » la valeur 7b0a6c1e-3f52-4d18-9c40-1f2e3d4c5b6a
+    When payments-team ouvre sa revue de la nouvelle version d'acme-payments
+    Then les appels avant et après du guide de « reason » de refunds.create contiennent MerchantReference = Guid.Parse("7b0a6c1e-3f52-4d18-9c40-1f2e3d4c5b6a")
