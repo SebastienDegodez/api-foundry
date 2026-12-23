@@ -164,6 +164,18 @@ describe('the open part of an API at the « Portail partenaires »', () => {
     expect(partnerContextFile(labels, 'GET /refunds/{id}', '').name).toBe('GET-refunds-id.md');
   });
 
+  // The Markdown of the same page is written by Foundry in UTC: a day of the person's time zone would contradict it.
+  it.each(['Pacific/Kiritimati', 'UTC', 'America/Los_Angeles'])('writes each day in UTC, as the Markdown of the page, for a person in %s', zone => {
+    vi.stubEnv('TZ', zone);
+    try {
+      const page = partnerOperationPage(labels, { ...refunds, verifiedAt: '2027-01-06T23:30:00Z', examples: [{ ...refunds.examples[0]!, reviewedAt: '2027-01-05T00:30:00Z' }] });
+      expect(page.api.verified).toBe('vérifiée le 2027-01-06');
+      expect(page.examples[0]?.trace).toContain('le 2027-01-05');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('writes the operation, its API, its fields and its verified examples, the review attributed to the owner team', () => {
     const zone = process.env.TZ;
     process.env.TZ = 'UTC';

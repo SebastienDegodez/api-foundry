@@ -123,6 +123,13 @@ public sealed class InternalCatalogue
     /// <summary>The same catalogue, of the same pass, each entry as <paramref name="changed"/> makes it (EP-001-S07).</summary>
     public InternalCatalogue WithEach(Func<CatalogueEntry, CatalogueEntry> changed) => new(Entries.Each(changed), pass);
 
+    /// <summary>
+    /// The same catalogue, each API whose version in force did not change since <paramref name="previous"/> with the examples
+    /// kept of it, until this pass reads them again: a reader between the two never finds an API without its examples (FR-104).
+    /// </summary>
+    public InternalCatalogue WithExamplesOf(InternalCatalogue? previous) =>
+        previous is null ? this : WithEach(entry => previous.Entries.Named(entry.Name()) is { } kept && kept.Version() == entry.Version() ? entry.ExaminedAs(kept.Examples) : entry);
+
     /// <summary>The catalogue of these entries, as this pass read them.</summary>
     public static InternalCatalogue Of(CatalogueEntries entries, CataloguePass pass) => new(entries, pass);
 }

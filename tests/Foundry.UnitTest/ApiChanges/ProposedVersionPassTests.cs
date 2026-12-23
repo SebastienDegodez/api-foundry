@@ -76,6 +76,27 @@ public sealed class ProposedVersionPassTests
         Assert.Equal(FirstPass, Assert.Single((await PageOf(PaymentsApi)).Comparisons).ComparedAt);
     }
 
+    // A reader between two steps of a pass, as the pass of the partner companies, never finds an API without its examples (FR-104).
+    [Fact]
+    public async Task A_pass_keeps_the_examples_of_an_API_until_it_reads_them_again_unless_its_version_changed()
+    {
+        Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
+        await Pass(FirstPass);
+        var example = new DeliveredApiExample(new ExampleOfOperation(new OperationKey("POST /refunds"), "remboursement-partiel-25-eur"),
+            new ExampleTrace(new ExampleMaking(new ExampleAnswer("boundary-values", "201"), new ValueList<string>([])),
+                new ExampleProof(new ExampleEndorsement(null, FirstPass), new ExampleReplay(ReplayOutcome.Passed, FirstPass))));
+        await sources.WriteAsync((await KeptAsync()).WithEach(entry => entry.ExaminedAs(ApiExamples.Of([example]))), TestContext.Current.CancellationToken);
+
+        await Pass(NextPass);
+        Assert.Equal([example], Assert.Single((await KeptAsync()).Entries).Examples.All);
+
+        Import(PaymentsApi, "3.0.0", Reference(PaymentsApi, "3.0.0"));
+        await Pass(NextPass);
+        Assert.Empty(Assert.Single((await KeptAsync()).Entries).Examples.All);
+    }
+
+    private async Task<InternalCatalogue> KeptAsync() => (await sources.ReadAsync(TestContext.Current.CancellationToken))!;
+
     [Fact]
     public async Task A_pull_request_no_longer_open_is_asked_to_its_forge_once_for_each_of_its_comparisons()
     {

@@ -7,6 +7,7 @@ import type { ApiPage, CatalogueApi, ClientGenerator, ClientPackage, SdkReposito
 import { auditText, countText, divergencesText } from '../../shared/kernel/apiFacts';
 import { dayAndTime } from '../../shared/kernel/written';
 import type { Label } from '../../shared/kernel/labels';
+import { shellWord } from '../../shared/kernel/shell';
 import type { SdkGateway } from './SdkGateway';
 
 // What the panel reads: the generator and the page of the API, each on its own, so that one failing leaves the other.
@@ -27,13 +28,13 @@ export async function readApiPage(gateway: Pick<SdkGateway, 'apiPage'>, name: st
 
 // The command of the command line that generates the client of the API in a language, as the person types it.
 export function generateCommand(api: string, language: string): string {
-  return `foundry client generate ${api} --lang ${language}`;
+  return `foundry client generate ${shellWord(api)} --lang ${language}`;
 }
 
 // The command that generates only the operations the person calls (EP-004-S04): each named by its operationId, Kiota
 // keeping them alone and locking them in kiota-lock.json.
 export function operationsCommand(api: string, language: string, operation: string): string {
-  return `foundry client generate ${api} --ops ${operation} --lang ${language}`;
+  return `foundry client generate ${shellWord(api)} --ops ${shellWord(operation)} --lang ${language}`;
 }
 
 // The name of the client of an API, as Foundry derives it for Kiota (EP-004-S02 Q5): each run of letters and digits starts

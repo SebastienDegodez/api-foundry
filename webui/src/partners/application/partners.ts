@@ -4,7 +4,7 @@
 import type { PartnerApi, PartnerApiPage, PartnerCatalogue, PartnerExample, PartnerOpenings, PartnerOperation } from '../../shared/kernel/foundry';
 import { fieldTypeText, ruleText } from '../../shared/kernel/fields';
 import { labelOf, type Label, type Labels, type Refusal } from '../../shared/kernel/labels';
-import { dayAndTime } from '../../shared/kernel/written';
+import { dayAndTime, dayInUtc } from '../../shared/kernel/written';
 import type { PartnerOpeningsGateway, PartnerPortalGateway } from './PartnersGateway';
 
 export type PartnerRow = {
@@ -79,12 +79,13 @@ export function decisionLines(labels: Labels, openings: PartnerOpenings): Decisi
   }));
 }
 
-// An API as the portal shows it: its name, its version and the day it was verified, nothing else.
+// An API as the portal shows it: its name, its version and the day it was verified, nothing else. The days of the portal
+// are in UTC, so that the page says the same as its Markdown.
 export function partnerApiLine(labels: Labels, api: PartnerApi): PartnerApiLine {
   return {
     name: api.name,
     version: labelOf(labels, 'ui.partnerPortal.version', api.version),
-    verified: labelOf(labels, 'ui.partnerPortal.verified', dayAndTime(api.verifiedAt)?.[0] ?? api.verifiedAt)
+    verified: labelOf(labels, 'ui.partnerPortal.verified', dayInUtc(api.verifiedAt) ?? api.verifiedAt)
   };
 }
 
@@ -134,7 +135,7 @@ function exampleKindText(label: Label, example: PartnerExample): string {
 export function partnerExampleLines(labels: Labels, operation: PartnerOperation): PartnerExampleLine[] {
   const label: Label = (key, ...parameters) => labelOf(labels, key, ...parameters);
   return operation.examples.map(example => {
-    const day = dayAndTime(example.reviewedAt)?.[0];
+    const day = dayInUtc(example.reviewedAt);
     return {
       name: example.example,
       trace: [

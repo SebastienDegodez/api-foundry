@@ -41,7 +41,7 @@ Rules:
 - **A failure is never « aucun appel touché ».** A project that does not restore (`ConsumerBuildFailed`), one the compiler stops reading without a touched call to show (`ConsumerNotRead`), no project at all (`ConsumerProjectMissing`), an answer that is not the portal's (`MigrationSourceUnreadable`): each is a refusal. When some calls are found but a project was not read to the end, the project is named under the list.
 - **The client is the pinned Kiota's.** A lock another version wrote is refused (`ClientLockOfOtherGenerator`), as the difference between the two generators would be blamed on the API.
 
-Refusals of the repository: `ClientNotGenerated`, `ClientLockNotFromFoundry`, `ClientLockOfOtherGenerator`, `ClientAlreadyAtVersion`. Of the machine: `ClientGeneratorMissing`, `ClientGeneratorOtherVersion`, `DotnetMissing`. Of the portal: `MigrationOnlyProposed`, `MigrationNotCompared`, `MigrationUnclassified`, `MigrationNotServed`, `MigrationSourceUnreadable`.
+Refusals of the repository: `ClientNotGenerated`, `ClientLockNotFromFoundry`, `ClientLockUnreadable`, `ClientLockOfOtherGenerator`, `ClientAlreadyAtVersion`. Of the machine: `ClientGeneratorMissing`, `ClientGeneratorOtherVersion`, `DotnetMissing`. Of the portal: `MigrationOnlyProposed`, `MigrationNotCompared`, `MigrationUnclassified`, `MigrationNotServed`, `MigrationSourceUnreadable`.
 
 ```text
 acme-orders 2.4.1 → 3.0.0 · 3 appels touchés

@@ -4,6 +4,7 @@
 import type { ApiPage, Catalogue, CatalogueApi, ExampleRequest, OperationField, OperationPage } from '../../shared/kernel/foundry';
 import { exampleOperation } from '../../shared/kernel/apiFacts';
 import type { Label } from '../../shared/kernel/labels';
+import { shellWord } from '../../shared/kernel/shell';
 import type { CliGateway } from './CliGateway';
 
 // The APIs of the team spaces of the person, among those the command line calls: how many, and the spaces.
@@ -65,12 +66,7 @@ function commandOf(api: string, operation: OperationPage, request: ExampleReques
   const words = [api, operation.operation, ...values,
     ...(fields.some(field => FOUNDRY_OPTIONS.has(field.name)) ? ['--'] : []),
     ...fields.flatMap(({ name, value }) => (value.startsWith('--') ? [`--${name}=${value}`] : [`--${name}`, value]))];
-  return words.some(word => /\p{Cc}/u.test(word)) ? null : ['foundry', 'call', ...words.map(quoted)].join(' ');
-}
-
-// A word of the command as a shell reads it: as it is, or between single quotes; zsh expands a word that starts with « = ».
-function quoted(word: string): string {
-  return /^[\w@%+:,./-][\w@%+=:,./-]*$/.test(word) ? word : `'${word.replaceAll("'", `'\\''`)}'`;
+  return words.some(word => /\p{Cc}/u.test(word)) ? null : ['foundry', 'call', ...words.map(shellWord)].join(' ');
 }
 
 // The values the path of the request gives the parameters of the operation (« POST /payments/{paymentId}/refunds »).

@@ -7,12 +7,13 @@ namespace Foundry.Application.ClientGeneration;
 /// delivered (only <c>csharp</c>), then that Kiota is installed at the version Foundry pins, then reads the lock Kiota wrote
 /// beside the client, if any, and the contract the catalogue serves to the person: the version of the lock unless there is
 /// none or <c>--update</c> asks for the one in force. The operations asked with <c>--ops</c> become the filters of Kiota, else
-/// those of the lock are passed again; an operation the contract does not name refuses the plan. A lock written by another
+/// those of the lock are passed again; an operation asked or locked that the contract does not hold refuses the plan. A lock written by another
 /// version of Kiota than the pinned one is named in the plan, for the command line to warn, never refused. It writes
 /// nothing: the command line hands the plan to Kiota, which writes the client and its lock. Refused with
 /// <see cref="ClientLanguageNotAvailableException"/>, <see cref="ClientGeneratorMissingException"/>,
-/// <see cref="ClientLockNotFromFoundryException"/>, <see cref="LockedVersionNotServedException"/>,
-/// <see cref="OperationsNotInContractException"/>, <see cref="ContractVersionUnnamableException"/>, or the refusal of the Foundry instance for an API it does not serve to
+/// <see cref="ClientLockUnreadableException"/>, <see cref="ClientLockNotFromFoundryException"/>,
+/// <see cref="LockedVersionNotServedException"/>, <see cref="OperationsNotInContractException"/>,
+/// <see cref="LockedOperationsNotInContractException"/>, <see cref="ContractVersionUnnamableException"/>, or the refusal of the Foundry instance for an API it does not serve to
 /// the person.
 /// </summary>
 public sealed class PlanApiClientUseCase(

@@ -22,6 +22,12 @@ export function dayAndTime(instant: string | null | undefined): [string, string]
   return [`${at.getFullYear()}-${twoDigits(at.getMonth() + 1)}-${twoDigits(at.getDate())}`, `${twoDigits(at.getHours())}:${twoDigits(at.getMinutes())}`];
 }
 
+// The day of an instant in UTC, « 2026-12-09 », as the Markdown of the pages writes it whoever reads it; none without a readable one.
+export function dayInUtc(instant: string | null | undefined): string | null {
+  const at = new Date(instant ?? '');
+  return !instant || Number.isNaN(at.getTime()) ? null : at.toISOString().slice(0, 10);
+}
+
 const MINUTES_A_DAY = 24 * 60;
 
 // How long ago something was verified or counted, in the two largest units that follow each other, a zero one left out:

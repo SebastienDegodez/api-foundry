@@ -129,3 +129,40 @@ Feature: Générer seulement les opérations utilisées, fixées par le verrou k
     When Sofia prépare le client « acme-payments » en « csharp »
     Then Kiota reçoit le contrat 2.3.0 d'acme-payments
     And Sofia est avertie que le verrou a été écrit par Kiota 1.39.0, que la version épinglée réécrit
+
+  @AC-03 @error-path
+  Scenario Outline: S16_Une opération du verrou que le contrat n'a plus est refusée, au lieu de disparaître du client
+    Given le verrou du dépôt checkout désigne « ../AcmePayments-2.3.0.openapi.yaml » avec le filtre « <filtre> »
+    And le contrat en vigueur d'acme-payments est passé en version 2.4.0, qui ajoute refundReference à refunds.create
+    When Karim met à jour le client « acme-payments » en « csharp »
+    Then la préparation est refusée : le contrat n'a plus « <filtre> », que garde le verrou
+    And rien n'est confié à Kiota
+
+    Examples:
+      | filtre                         |
+      | /payments/{paymentId}/refunds#DELETE |
+      | /payments/{paymentId}/chargebacks#POST |
+      | /chargebacks/**                      |
+
+  @AC-03 @happy-path
+  Scenario: S17_Avec --ops, le client repart des opérations nommées quand le contrat n'a plus celles du verrou
+    Given le verrou du dépôt checkout désigne « ../AcmePayments-2.3.0.openapi.yaml » avec le filtre « /payments/{paymentId}/chargebacks#POST »
+    And le contrat en vigueur d'acme-payments est passé en version 2.4.0, qui ajoute refundReference à refunds.create
+    When Karim met à jour le client « acme-payments » en « csharp » avec les opérations « refunds.create »
+    Then Kiota reçoit le contrat 2.4.0 d'acme-payments, avec refundReference
+    And Kiota ne génère que « /payments/{paymentId}/refunds#POST »
+
+  @Q4 @error-path
+  Scenario: S18_Un verrou laissé en conflit par une fusion est refusé même avec --update
+    Given une fusion a laissé des marques de conflit dans le verrou du dépôt checkout
+    When Karim met à jour le client « acme-payments » en « csharp »
+    Then la préparation est refusée : le verrou « src/Generated/AcmePayments/kiota-lock.json » est illisible
+    And rien n'est confié à Kiota
+
+  @AC-03 @happy-path
+  Scenario: S19_Un paramètre de chemin renommé dans le contrat laisse l'opération du verrou dans le client
+    Given le verrou du dépôt checkout désigne « ../AcmePayments-2.3.0.openapi.yaml » avec le filtre « /payments/{id}/refunds#POST »
+    And le contrat en vigueur d'acme-payments est passé en version 2.4.0, qui ajoute refundReference à refunds.create
+    When Karim met à jour le client « acme-payments » en « csharp »
+    Then Kiota reçoit le contrat 2.4.0 d'acme-payments, avec refundReference
+    And Kiota ne génère que « /payments/{id}/refunds#POST »

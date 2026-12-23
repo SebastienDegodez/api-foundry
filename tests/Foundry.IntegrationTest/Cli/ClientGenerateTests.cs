@@ -199,9 +199,8 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
     private async Task<ClientHost> StartedAsync(CancellationToken token)
     {
         infrastructure.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/kiota-client/acme-payments-2.3.0.yaml"), "acme-payments-2.3.0.yaml");
-        var port = FreePort();
-        var host = new ClientHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/')) { Address = "http://127.0.0.1:" + port + "/" };
-        host.UseKestrel(port);
+        var host = new ClientHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'));
+        host.UseKestrel(0);
         host.StartServer();
         await host.Services.GetRequiredService<ProjectCatalogueUseCase>().HandleAsync(new ProjectCatalogueCommand(PassId.New()), token);
         return host;
@@ -289,7 +288,8 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
     /// <summary>The host Karim's command line asks, signed in as checkout-team, reading the shared Microcks.</summary>
     internal sealed class ClientHost(string microcks) : FoundryHost
     {
-        public required string Address { get; init; }
+        /// <summary>The address of the port the system gave the host: a port chosen beforehand may be taken by the time the host starts.</summary>
+        public string Address => ClientOptions.BaseAddress.ToString();
 
         protected override string? Groups => "checkout-team";
 
