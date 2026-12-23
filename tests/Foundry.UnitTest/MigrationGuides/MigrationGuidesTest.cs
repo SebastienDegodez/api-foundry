@@ -91,6 +91,14 @@ public sealed class MigrationGuidesTest
     }
 
     [Fact]
+    public async Task A_type_the_contract_combines_from_others_leaves_the_identifier_a_text_as_Kiota_does()
+    {
+        requests.Type(ListRefunds, "paymentId", "integer", null, combined: true);
+
+        Assert.Equal("await client.Payments[\"42\"].Refunds.GetAsync();", await CallOfTheRemovedAsync("/payments/42/refunds"));
+    }
+
+    [Fact]
     public async Task A_path_of_the_example_that_does_not_follow_the_operation_leaves_the_identifier_unknown()
     {
         requests.Type(ListRefunds, "paymentId", "integer", null);

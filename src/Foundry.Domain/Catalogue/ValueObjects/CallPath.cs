@@ -10,7 +10,8 @@ public sealed record CallPath(string Text, ValueList<PathParameter> Parameters)
 {
     /// <summary>
     /// The value of the parameter of this name as the indexer of the .NET client of Kiota takes it (<c>42</c>,
-    /// <c>Guid.Parse("…")</c>); a text when the contract does not type it, or when the value is not one of its type.
+    /// <c>Guid.Parse("…")</c>); a text when the contract does not type it, or when no value of its
+    /// type is safe to write from this one (<see cref="KiotaIndexers"/>).
     /// </summary>
     internal string Index(string parameter, string value) =>
         Parameters.FirstOrDefault(typed => typed.Name == parameter)?.Written(value) ?? CallText.Quoted(value);

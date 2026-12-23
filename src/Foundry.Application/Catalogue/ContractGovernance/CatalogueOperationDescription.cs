@@ -47,7 +47,15 @@ public sealed record CatalogueField(string Name, string Place, CatalogueFieldTyp
 /// <c>array</c>, <c>object</c>; none when the contract gives none), the kind of its items for an array, its format and its
 /// unit (<c>x-unit</c>), each none when the contract gives none.
 /// </summary>
-public sealed record CatalogueFieldType(string? Kind, string? Items, string? Format, string? Unit);
+public sealed record CatalogueFieldType(string? Kind, string? Items, string? Format, string? Unit)
+{
+    /// <summary>
+    /// Whether the contract combines schemas or types to give it (<c>allOf</c>, <c>anyOf</c>, <c>oneOf</c>, several types
+    /// but <c>null</c>); false when the document was kept before it was said.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Combined { get; init; }
+}
 
 /// <summary>
 /// The rules the contract gives a field, each none when it gives none: its values (<c>enum</c>), its bounds as the contract

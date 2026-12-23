@@ -243,6 +243,30 @@ public sealed class YamlContractDescriptionsTests
         Assert.All(fields, field => Assert.Equal(new DescribedType(null, null, null, null), field.Type));
     }
 
+    [Theory]
+    [InlineData("{type: integer}", false)]
+    [InlineData("{type: ['null', integer]}", false)]
+    [InlineData("{$ref: '#/components/schemas/Id'}", false)]
+    [InlineData("{type: [integer, string]}", true)]
+    [InlineData("{allOf: [{$ref: '#/components/schemas/Id'}]}", true)]
+    [InlineData("{type: integer, anyOf: [{minimum: 1}]}", true)]
+    [InlineData("{type: integer, oneOf: [{minimum: 1}]}", true)]
+    public void A_type_combined_from_several_schemas_or_types_says_so(string schema, bool combined)
+    {
+        var field = Single(Head + """
+            paths:
+              /payments/(id):
+                get:
+                  parameters:
+                    - (name: id, in: path, required: true, schema: SCHEMA)
+            components:
+              schemas:
+                Id: (type: integer)
+            """.Replace('(', '{').Replace(')', '}').Replace("SCHEMA", schema, StringComparison.Ordinal)).Fields.Single();
+
+        Assert.Equal(("integer", combined), (field.Type.Kind, field.Type.Combined));
+    }
+
     [Fact]
     public void A_recursive_schema_is_read_once_the_field_that_refers_to_it_again_keeps_its_type_alone()
     {

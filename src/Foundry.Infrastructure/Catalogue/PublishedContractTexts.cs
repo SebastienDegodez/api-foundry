@@ -59,7 +59,7 @@ internal sealed class PublishedContractTexts(IDesignImportedContractTexts texts,
     private static CatalogueField Field(DescribedField field) =>
         new(field.Name, field.Place, Type(field.Type), field.Required, Rules(field.Rules));
 
-    private static CatalogueFieldType Type(DescribedType type) => new(type.Kind, type.Items, type.Format, type.Unit);
+    private static CatalogueFieldType Type(DescribedType type) => new(type.Kind, type.Items, type.Format, type.Unit) { Combined = type.Combined };
 
     private static CatalogueFieldRules Rules(DescribedRules rules) => new(
         rules.Values, Bound(rules.Minimum), Bound(rules.Maximum), rules.MinLength, rules.MaxLength, rules.Pattern, rules.MinItems, rules.MaxItems);
