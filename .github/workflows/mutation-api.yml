@@ -5,7 +5,7 @@ name: Mutation from the API
 # last report on the `memory` branch (mutation-api/sha.txt), and never slows a pull request:
 # - it mutates only what changed since that report (--since), merged with it (scripts/mutation/merge.py); without a usable
 #   report, on Sunday or by hand, everything.
-# - it mutates Foundry.Api, in two shards (scripts/mutation/shards.py). Its score does not block: under WARN (80 %) the
+# - it mutates Foundry.Api, in shards side by side (scripts/mutation/shards.py). Its score does not block: under WARN (80 %) the
 #   run raises a warning. The blocking gate is Domain + Application at 90 %, in mutation.yml.
 # - it tests again the survivors of the unit run in Domain and Application (scripts/mutation/rescue.py): those the API
 #   tests kill are saved as rescued.json, and the unit run counts them as detected (summary.py --rescued).
@@ -110,7 +110,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.run == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 300 # measured: 2 h 10 (traffic) and 4 h (the rest of Foundry.Api)
+    timeout-minutes: 350 # GitHub stops a job at 6 h; when a shard gets near it, raise COUNT in shards.py
     strategy:
       fail-fast: false
       matrix:
@@ -148,15 +148,20 @@ jobs:
           if-no-files-found: error
 
   rescue:
-    name: Stryker.NET from the API tests (survivors of ${{ matrix.project }})
+    name: Stryker.NET from the API tests (survivors of ${{ matrix.project }}, ${{ matrix.part }} of ${{ matrix.parts }})
     needs: plan
     if: needs.plan.outputs.run == 'true' && needs.plan.outputs.unit == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 350
     strategy:
       fail-fast: false
       matrix:
-        project: [Foundry.Domain, Foundry.Application]
+        include: # measured in Foundry.Domain: 74 s per survivor, nearly every API test runs its code
+          - { project: Foundry.Domain, part: 1, parts: 4 }
+          - { project: Foundry.Domain, part: 2, parts: 4 }
+          - { project: Foundry.Domain, part: 3, parts: 4 }
+          - { project: Foundry.Domain, part: 4, parts: 4 }
+          - { project: Foundry.Application, part: 1, parts: 1 }
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -181,9 +186,10 @@ jobs:
         id: survivors
         env:
           PROJECT: ${{ matrix.project }}
+          PART: ${{ matrix.part }}/${{ matrix.parts }}
         run: |
           python3 scripts/mutation/rescue.py mutate --report StrykerOutput/unit/mutation-report.json \
-            --changed StrykerOutput/unit/changed.txt --project "$PROJECT" > StrykerOutput/unit/mutate.txt
+            --changed StrykerOutput/unit/changed.txt --project "$PROJECT" --part "$PART" > StrykerOutput/unit/mutate.txt
           echo "Spans to test again: $(grep -c . StrykerOutput/unit/mutate.txt || true)"
           echo "any=$(grep -q . StrykerOutput/unit/mutate.txt && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: Survivors run
@@ -201,7 +207,7 @@ jobs:
         if: steps.survivors.outputs.any == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mutation-rescue-${{ matrix.project }}
+          name: mutation-rescue-${{ matrix.project }}-${{ matrix.part }}
           path: StrykerOutput/rescue/reports/mutation-report.json
           if-no-files-found: error
 

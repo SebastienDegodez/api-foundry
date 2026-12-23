@@ -1,6 +1,7 @@
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -26,21 +27,39 @@ def report(statuses_by_file):
 
 class ShardsTest(unittest.TestCase):
     def test_every_source_of_api_has_one_shard(self):
-        self.assertEqual(["api-traffic", "api-other", "api-other"], [shards.owner(path) for path in SOURCES])
+        sizes = shards.sources()
+        owned = [path for files in shards.share(sizes).values() for path in files]
+        self.assertIn("src/Foundry.Api/Program.cs", owned)
+        self.assertEqual(sorted(sizes), sorted(owned))
 
-    def test_a_file_outside_api_has_no_shard(self):
-        self.assertIsNone(shards.owner("src/Foundry.Infrastructure/AssemblyMarker.cs"))
+    def test_only_the_sources_of_api_are_shared_out(self):
+        with tempfile.TemporaryDirectory() as root:
+            for path in ["src/Foundry.Api/Program.cs", "src/Foundry.Api/obj/Release/Generated.cs", "src/Foundry.Domain/Other.cs"]:
+                file = Path(root) / path
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text("code", encoding="utf-8")
+            self.assertEqual({"src/Foundry.Api/Program.cs": 4}, shards.sources(root))
 
-    def test_the_mutate_options_exclude_what_another_shard_owns(self):
-        self.assertEqual(["**/src/Foundry.Api/**/*.cs", "!**/src/Foundry.Api/Traffic/**/*.cs"], shards.mutate("api-other"))
+    def test_a_large_folder_is_spread_over_the_shards(self):
+        sizes = {f"src/Foundry.Api/Security/{number}.cs": 100 for number in range(2 * shards.COUNT)}
+        self.assertEqual({2}, {len(files) for files in shards.share(sizes).values()})
+
+    def test_the_share_does_not_depend_on_the_order_of_the_files(self):
+        sizes = shards.sources()
+        self.assertEqual(shards.share(sizes), shards.share(dict(reversed(sizes.items()))))
+
+    def test_the_mutate_options_are_the_files_of_the_shard(self):
+        self.assertEqual(["**/src/Foundry.Api/A.cs", "**/src/Foundry.Api/B.cs"], shards.mutate(["src/Foundry.Api/B.cs", "src/Foundry.Api/A.cs"]))
 
     def test_each_file_of_the_combined_report_comes_from_its_owner(self):
         everywhere_ignored = {path: "Ignored" for path in SOURCES}
-        reports = {name: report(everywhere_ignored) for name in shards.SHARDS}
+        shared = shards.share(dict.fromkeys(SOURCES, 1))
+        reports = {name: report(everywhere_ignored) for name in shards.NAMES}
         for path in SOURCES:
-            reports[shards.owner(path)]["files"][ROOT + path] = {"mutants": [{"status": "Killed"}]}
+            owner = next(name for name, files in shared.items() if path in files)
+            reports[owner]["files"][ROOT + path] = {"mutants": [{"status": "Killed"}]}
 
-        combined = shards.combine(reports)
+        combined = shards.combine(reports, shared)
 
         self.assertEqual(sorted(SOURCES), list(combined["files"]))
         self.assertTrue(all(content["mutants"][0]["status"] == "Killed" for content in combined["files"].values()))
@@ -56,7 +75,7 @@ class ShardsTest(unittest.TestCase):
 
     def test_combine_refuses_a_report_outside_the_repository(self):
         script = Path(__file__).resolve().parent / "shards.py"
-        pairs = [f"{name}=/etc/passwd" for name in shards.SHARDS]
+        pairs = [f"{name}=/etc/passwd" for name in shards.NAMES]
         result = subprocess.run([sys.executable, str(script), "combine", "--output", "StrykerOutput/never-written.json", *pairs],
                                 capture_output=True, text=True, check=False, cwd=script.parents[2])
         self.assertNotEqual(0, result.returncode)
@@ -65,7 +84,7 @@ class ShardsTest(unittest.TestCase):
     def test_the_names_are_the_job_matrix(self):
         script = Path(__file__).resolve().parent / "shards.py"
         names = subprocess.run([sys.executable, str(script), "names"], capture_output=True, text=True, check=True).stdout
-        self.assertEqual(list(shards.SHARDS), json.loads(names))
+        self.assertEqual(shards.NAMES, json.loads(names))
 
 
 if __name__ == "__main__":
