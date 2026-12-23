@@ -158,9 +158,8 @@ public sealed class LockedClientGenerateTests(SharedInfrastructure infrastructur
 
     private async Task<ClientGenerateTests.ClientHost> StartedAsync(CancellationToken token)
     {
-        var port = ClientGenerateTests.FreePort();
-        var host = new ClientGenerateTests.ClientHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/')) { Address = "http://127.0.0.1:" + port + "/" };
-        host.UseKestrel(port);
+        var host = new ClientGenerateTests.ClientHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'));
+        host.UseKestrel(0);
         host.StartServer();
         await host.Services.GetRequiredService<ProjectCatalogueUseCase>().HandleAsync(new ProjectCatalogueCommand(PassId.New()), token);
         return host;
