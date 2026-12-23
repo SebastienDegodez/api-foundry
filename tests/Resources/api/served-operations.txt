@@ -89,6 +89,10 @@ GET /api/portal/client-generator
 # FR-603: the partner companies of the platform, one declared by an administrator, one refused.
 GET /api/admin/partner-companies
 POST /api/admin/partner-companies
+# A2.2: the roles of a team space, for an administrator: read, given to a group, withdrawn.
+GET /api/admin/team-spaces/{space}/roles
+PUT /api/admin/team-spaces/{space}/roles
+DELETE /api/admin/team-spaces/{space}/roles
 # EP-007: the SDK repositories given to Foundry (none on the parity host), and a gift refused there: no GitHub App.
 GET /api/admin/sdk-repositories
 PUT /api/admin/sdk-repositories/{name}/{language}

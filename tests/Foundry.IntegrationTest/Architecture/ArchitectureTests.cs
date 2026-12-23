@@ -168,6 +168,7 @@ public sealed class ArchitectureTests
     /// <summary>The Infrastructure folders of a context, by the context of Application they serve.</summary>
     private static readonly Dictionary<string, string> ContextOfInfrastructureFolder = new(StringComparer.Ordinal)
     {
+        ["Access"] = "Access",
         ["Design"] = "Design",
         ["Proposal"] = "Proposal",
         ["Proposals"] = "Proposal",

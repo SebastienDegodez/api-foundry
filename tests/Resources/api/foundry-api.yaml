@@ -259,6 +259,154 @@ paths:
                 $ref: "#/components/schemas/Problem"
       tags:
         - "client-generation"
+  /api/admin/team-spaces/{space}/roles:
+    get:
+      operationId: "SpaceRoleResource_list"
+      description: "A2.2: the roles of the team space, each group that has one (the group the space takes its name from is contributor until a decision says otherwise), and the journal of the decisions, the most recent first. 403 NotAnAdministrator for anyone else."
+      parameters:
+        - name: "space"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpaceRoles"
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+    put:
+      operationId: "SpaceRoleResource_give"
+      description: "A2.2 (A2.3, principle 7): an administrator of the instance gives the members of a group, named as the identity provider names it, a role in the team space, by a decision traced with the name of the caller and when; answered with the roles as they now are. 400 MalformedRequest for a space, a group or a role that cannot be read; 403 NotAnAdministrator."
+      parameters:
+        - name: "space"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["group", "role"]
+              properties:
+                group:
+                  type: "string"
+                  minLength: 1
+                  maxLength: 256
+                  example: "GRP-SEC-AUDIT"
+                role:
+                  type: "string"
+                  enum: ["reader", "contributor", "administrator"]
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpaceRoles"
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+    delete:
+      operationId: "SpaceRoleResource_withdraw"
+      description: "A2.2 (principle 7): an administrator of the instance withdraws the role of a group in the team space, by a decision traced as the one that gave it; answered with the roles as they now are. The group is in the query, since its name may hold a slash. 400 MalformedRequest, 403 NotAnAdministrator."
+      parameters:
+        - name: "space"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "group"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpaceRoles"
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
   /api/ai-engines:
     get:
       operationId: "AiEngineResource_engines"
@@ -6003,6 +6151,45 @@ components:
                 type: "string"
                 format: "date-time"
                 nullable: true
+    SpaceRoles:
+      type: "object"
+      description: "A2.2: the groups that have a role in a team space, the team's own first, then by name, and the decisions on them, the most recent first; from or to is null for no role."
+      required: ["space", "roles", "decisions"]
+      properties:
+        space:
+          type: "string"
+        roles:
+          type: "array"
+          items:
+            type: "object"
+            required: ["group", "role"]
+            properties:
+              group:
+                type: "string"
+              role:
+                type: "string"
+                enum: ["reader", "contributor", "administrator"]
+        decisions:
+          type: "array"
+          items:
+            type: "object"
+            required: ["person", "at", "group", "from", "to"]
+            properties:
+              person:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              group:
+                type: "string"
+              from:
+                type: "string"
+                nullable: true
+                enum: ["reader", "contributor", "administrator", null]
+              to:
+                type: "string"
+                nullable: true
+                enum: ["reader", "contributor", "administrator", null]
     PartnerSearch:
       type: "object"
       description: "FR-601, FR-602: what the words typed find in the view of the caller's company: the APIs, then the operations, then the fields, and how many there are."

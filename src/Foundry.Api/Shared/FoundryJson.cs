@@ -1,6 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Foundry.Api.Access;
 using Foundry.Api.Catalogue;
 using Foundry.Api.ContractAudits;
 using Foundry.Api.Design;
@@ -9,6 +10,7 @@ using Foundry.Api.Proposals;
 using Foundry.Api.TeamSpace;
 using Foundry.Api.Traffic;
 using Foundry.Api.Workflows;
+using Foundry.Application.Access;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ClientGeneration;
 using Foundry.Application.ContractAudits;
@@ -16,6 +18,7 @@ using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Proposal;
 using Foundry.Application.Traffic.Published;
+using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
 
 namespace Foundry.Api.Shared;
@@ -53,6 +56,8 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(ServiceEndAnnouncementBody))]
 [JsonSerializable(typeof(ApiVisibilityViewModel))]
 [JsonSerializable(typeof(VisibilityBody))]
+[JsonSerializable(typeof(SpaceRolesViewModel))]
+[JsonSerializable(typeof(SpaceRoleBody))]
 [JsonSerializable(typeof(CatalogueSearchView))]
 [JsonSerializable(typeof(AgentConnectionView))]
 [JsonSerializable(typeof(Foundry.Api.Security.SignedInPerson))]
@@ -162,5 +167,7 @@ internal static class FoundryJson
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<DeliveryPreviewViewModel.LineKind>(JsonNamingPolicy.SnakeCaseUpper));
             // The visibility of an API, as the body of its choice writes it: internal, public, private.
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ApiVisibility>(JsonNamingPolicy.CamelCase));
+            // The role of a group in a team space, as the body that gives it writes it: reader, contributor, administrator.
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<SpaceRole>(JsonNamingPolicy.CamelCase));
         });
 }
