@@ -239,13 +239,13 @@ public sealed class AutomaticMergeSteps
         await Assert.ThrowsAsync<ForgeRepositoryNotFoundException>(() => KarimOpensThePullRequest(repository));
 
     [When(@"^Foundry relance les fusions en attente$")]
-    public async Task FoundryRetries() => await mergeAutomatically.RetryAwaitingAsync(TestContext.Current.CancellationToken);
+    public async Task FoundryRetries() => await mergeAutomatically.HandleAsync(new RetryAutomaticMergesCommand(PassId.New()), TestContext.Current.CancellationToken);
 
     /// <summary>Retries while the journal is told to cancel <paramref name="stop"/> after its first entry.</summary>
     public async Task FoundryRetriesUntilTheJournalStopsIt(CancellationTokenSource stop)
     {
         mergeJournal.StopsAfterTheFirstWrite = stop;
-        await mergeAutomatically.RetryAwaitingAsync(stop.Token);
+        await mergeAutomatically.HandleAsync(new RetryAutomaticMergesCommand(PassId.New()), stop.Token);
     }
 
     [When(@"^un contrôle d'E1\.10 échoue désormais sur la proposition$")]

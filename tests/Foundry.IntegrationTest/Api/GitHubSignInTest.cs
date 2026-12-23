@@ -109,8 +109,10 @@ public sealed class GitHubSignInTest
     [InlineData(HttpStatusCode.TooManyRequests, null, null)]
     [InlineData(HttpStatusCode.Forbidden, "x-ratelimit-remaining", "0")]
     [InlineData(HttpStatusCode.Forbidden, "Retry-After", "60")]
+    [InlineData(HttpStatusCode.Forbidden, null, null, "{\"message\":\"You have exceeded a secondary rate limit\"}")]
+    [InlineData(HttpStatusCode.OK, null, null, "<html>Unicorn!</html>")]
     [InlineData(null, null, null)]
-    public async Task A_github_that_does_not_answer_for_now_ends_no_session(HttpStatusCode? status, string? header, string? value)
+    public async Task A_github_that_does_not_answer_for_now_ends_no_session(HttpStatusCode? status, string? header, string? value, string body = "")
     {
         var github = new GitHubStandIn();
         var clock = new FakeTimeProvider(Start);
@@ -118,7 +120,7 @@ public sealed class GitHubSignInTest
         using var browser = Browser(host);
         await SignInAsync(browser, github, "/");
 
-        github.Outage = () => Outage(status, header, value);
+        github.Outage = () => Outage(status, header, value, body);
         clock.Advance(TimeSpan.FromMinutes(6));
         using var during = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), TestContext.Current.CancellationToken);
         github.Outage = null;
@@ -166,9 +168,9 @@ public sealed class GitHubSignInTest
     }
 
     /// <summary>An answer of this status with this header; no status, a connection cut.</summary>
-    private static HttpResponseMessage Outage(HttpStatusCode? status, string? header, string? value)
+    private static HttpResponseMessage Outage(HttpStatusCode? status, string? header, string? value, string body = "")
     {
-        var answer = new HttpResponseMessage(status ?? throw new HttpRequestException("connection reset"));
+        var answer = new HttpResponseMessage(status ?? throw new HttpRequestException("connection reset")) { Content = new StringContent(body) };
         if (header is not null)
         {
             answer.Headers.Add(header, value);

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 
 namespace Foundry.Api.Security;
 
@@ -26,9 +27,9 @@ internal static class IdentityProviderExchange
     }
 
     /// <summary>The answer, when the provider decided; <see cref="IdentityProviderUnavailableException"/> for one that says to ask again.</summary>
-    public static HttpResponseMessage Decided(HttpResponseMessage answer)
+    public static async Task<HttpResponseMessage> DecidedAsync(HttpResponseMessage answer, CancellationToken cancellation)
     {
-        if (!SaysLater(answer))
+        if (!await SaysLaterAsync(answer, cancellation))
         {
             return answer;
         }
@@ -37,16 +38,22 @@ internal static class IdentityProviderExchange
         throw new IdentityProviderUnavailableException();
     }
 
-    private static bool SaysLater(HttpResponseMessage answer) =>
+    private static async Task<bool> SaysLaterAsync(HttpResponseMessage answer, CancellationToken cancellation) =>
         answer.StatusCode is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests or >= HttpStatusCode.InternalServerError
-        || (answer.StatusCode == HttpStatusCode.Forbidden && IsOverQuota(answer));
+        || (answer.StatusCode == HttpStatusCode.Forbidden && (IsOverQuota(answer) || await NamesALimitAsync(answer, cancellation)));
 
-    /// <summary>GitHub answers 403 too when its quota is spent, told apart from a refusal by these headers.</summary>
+    /// <summary>GitHub answers 403 too when its quota is spent, told apart from a refusal by these headers, else by its words.</summary>
     private static bool IsOverQuota(HttpResponseMessage answer) =>
         answer.Headers.RetryAfter is not null
         || (answer.Headers.TryGetValues("x-ratelimit-remaining", out var remaining) && remaining.Contains("0"));
 
-    /// <summary>No answer: the connection, the timeout, or a discovery document that cannot be read (<see cref="InvalidOperationException"/>).</summary>
+    private static async Task<bool> NamesALimitAsync(HttpResponseMessage answer, CancellationToken cancellation) =>
+        (await answer.Content.ReadAsStringAsync(cancellation)).Contains("rate limit", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// No answer: the connection, the timeout, a discovery document that cannot be read (<see cref="InvalidOperationException"/>), or
+    /// a page in place of JSON, as a proxy gives during a maintenance.
+    /// </summary>
     private static bool IsUnanswered(Exception failure) =>
-        failure is HttpRequestException or OperationCanceledException or IOException or InvalidOperationException;
+        failure is HttpRequestException or OperationCanceledException or IOException or InvalidOperationException or JsonException;
 }

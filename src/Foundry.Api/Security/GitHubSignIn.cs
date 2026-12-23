@@ -165,7 +165,7 @@ internal static partial class GitHubSignIn
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         request.Headers.UserAgent.Add(new ProductInfoHeaderValue("API-Foundry", "1"));
-        using var response = IdentityProviderExchange.Decided(await github.SendAsync(request, cancellation));
+        using var response = await IdentityProviderExchange.DecidedAsync(await github.SendAsync(request, cancellation), cancellation);
         return response.IsSuccessStatusCode ? JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellation)) : null;
     }
 

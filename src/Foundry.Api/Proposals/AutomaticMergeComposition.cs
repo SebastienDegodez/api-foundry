@@ -18,6 +18,7 @@ internal static class AutomaticMergeComposition
     public static IServiceCollection AddFoundryAutomaticMergeRetries(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<IAutomaticMergeLog, LoggedAutomaticMerges>();
         // Read here, before the host is built: an interval out of range stops the start before any service runs.
         var interval = ProposalPurgeComposition.IntervalOf(configuration, Setting, StandardInterval);
         services.AddHostedService(provider =>
@@ -31,5 +32,6 @@ internal static class AutomaticMergeComposition
         return services;
     }
 
-    private static Func<PassId, CancellationToken, Task> RoundOf(MergeAutomaticallyUseCase merges) => (_, stopping) => merges.RetryAwaitingAsync(stopping);
+    private static Func<PassId, CancellationToken, Task> RoundOf(MergeAutomaticallyUseCase merges) =>
+        (pass, stopping) => merges.HandleAsync(new RetryAutomaticMergesCommand(pass), stopping);
 }

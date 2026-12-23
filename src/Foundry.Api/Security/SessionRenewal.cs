@@ -97,8 +97,20 @@ internal static class SessionRenewal
     /// <summary>The tokens the provider gives for this refresh token; none when it refuses it.</summary>
     private static async Task<OpenIdConnectMessage?> RenewedAsync(HttpClient provider, string tokenEndpoint, HttpContent form, CancellationToken cancellationToken)
     {
-        using var response = IdentityProviderExchange.Decided(await provider.PostAsync(new Uri(tokenEndpoint), form, cancellationToken));
-        return response.IsSuccessStatusCode ? new OpenIdConnectMessage(await response.Content.ReadAsStringAsync(cancellationToken)) : null;
+        using var response = await IdentityProviderExchange.DecidedAsync(await provider.PostAsync(new Uri(tokenEndpoint), form, cancellationToken), cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        try
+        {
+            return new OpenIdConnectMessage(await response.Content.ReadAsStringAsync(cancellationToken));
+        }
+        catch (ArgumentException notJson)
+        {
+            throw new IdentityProviderUnavailableException(notJson);
+        }
     }
 
     private static Task EndAsync(CookieValidatePrincipalContext context)
