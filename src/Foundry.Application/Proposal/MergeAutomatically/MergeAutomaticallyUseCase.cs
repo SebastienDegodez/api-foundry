@@ -117,8 +117,8 @@ public sealed class MergeAutomaticallyUseCase : IDomainEventHandler<ProposalPull
         }, cancellationToken);
     }
 
-    /// <summary>Tries again every merge awaiting the forge, each on its own.</summary>
-    public async Task RetryAwaitingAsync(CancellationToken cancellationToken)
+    /// <summary>Tries again every merge awaiting the forge, each on its own: one that fails keeps no other from its retry.</summary>
+    public async Task HandleAsync(RetryAutomaticMergesCommand command, CancellationToken cancellationToken)
     {
         foreach (AutomaticMerge merge in await merges.AwaitingAsync(cancellationToken))
         {
@@ -130,17 +130,7 @@ public sealed class MergeAutomaticallyUseCase : IDomainEventHandler<ProposalPull
     {
         try
         {
-            if (await proposals.FindAsync(merge.ProposalId(), merge.TeamSpaceId(), cancellationToken) is { } proposal)
-            {
-                await TryMergeAsync(merge, proposal, cancellationToken);
-            }
-        }
-        catch (Exception refused) when (refused is ForgePermissionMissingException or ForgeRepositoryNotFoundException)
-        {
-            if (await proposals.FindAsync(merge.ProposalId(), merge.TeamSpaceId(), cancellationToken) is { } proposal)
-            {
-                await StopAsync(merge, proposal, MergeStopCause.ForgeRefused, refused.Message, cancellationToken);
-            }
+            await TryMergeOrStopAsync(merge, cancellationToken);
         }
 #pragma warning disable CA1031 // Whatever else fails, the merge awaits the next retry.
         // Stryker disable once all : the pass-through of a host stop or an exhausted memory, which no test provokes, and the operator log text, not mutated (Sebastien, 2026-12-06)
@@ -148,6 +138,23 @@ public sealed class MergeAutomaticallyUseCase : IDomainEventHandler<ProposalPull
 #pragma warning restore CA1031
         {
             journal.NotKept(merge.ProposalId().Value, unexpected.Message);
+        }
+    }
+
+    private async Task TryMergeOrStopAsync(AutomaticMerge merge, CancellationToken cancellationToken)
+    {
+        if (await proposals.FindAsync(merge.ProposalId(), merge.TeamSpaceId(), cancellationToken) is not { } proposal)
+        {
+            return;
+        }
+
+        try
+        {
+            await TryMergeAsync(merge, proposal, cancellationToken);
+        }
+        catch (Exception refused) when (refused is ForgePermissionMissingException or ForgeRepositoryNotFoundException)
+        {
+            await StopAsync(merge, proposal, MergeStopCause.ForgeRefused, refused.Message, cancellationToken);
         }
     }
 

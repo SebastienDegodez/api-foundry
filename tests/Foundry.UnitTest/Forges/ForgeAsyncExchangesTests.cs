@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -147,6 +148,52 @@ public sealed class ForgeAsyncExchangesTests : IDisposable
         await Assert.ThrowsAsync<AzureDevOpsUnreachableException>(() => api.PatchAsync("/_apis/wit/workitems/1", JsonNode.Parse("[]")!, TestContext.Current.CancellationToken));
     }
 
+    [Theory]
+    [InlineData(403, "x-ratelimit-remaining", "0", "{}")]
+    [InlineData(403, "Retry-After", "60", "{}")]
+    [InlineData(403, null, null, "{\"message\":\"You have exceeded a secondary rate limit\"}")]
+    [InlineData(408, null, null, "{}")]
+    [InlineData(429, null, null, "{}")]
+    [InlineData(500, null, null, "{}")]
+    [InlineData(503, "Retry-After", "1", "{}")]
+    public async Task An_answer_that_says_to_ask_again_later_is_an_unreachable_forge(int status, string? header, string? value, string body)
+    {
+        using var gitHub = new OneAnswer(status, "application/json", body, header, value);
+        using var azureDevOps = new OneAnswer(status, "application/json", body, header, value);
+
+        await Assert.ThrowsAsync<GitHubUnreachableException>(() => new GitHubApi(gitHub.Uri, Timeout).PutAsync("/repos/o/r/pulls/1/merge", "tok", JsonNode.Parse("{}")!, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<AzureDevOpsUnreachableException>(() => AzureDevOps(azureDevOps.Uri, Timeout).PatchAsync("/_apis/git/pullrequests/1", JsonNode.Parse("{}")!, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_permission_missing_stays_the_answer_of_the_forge()
+    {
+        using var server = new OneAnswer(403, "application/json", "{\"message\":\"Resource not accessible by integration\"}", "x-ratelimit-remaining", "4999");
+
+        var answer = await new GitHubApi(server.Uri, Timeout).PutAsync("/repos/o/r/pulls/1/merge", "tok", JsonNode.Parse("{}")!, TestContext.Current.CancellationToken);
+
+        Assert.Equal((403, "Resource not accessible by integration"), (answer.Status, answer.Body.Path("message").AsText()));
+    }
+
+    [Fact]
+    public async Task A_forge_that_takes_the_call_and_never_answers_is_unreachable_once_the_timeout_passes()
+    {
+        using var silent = new SilentServer();
+        var started = Stopwatch.StartNew();
+
+        await Assert.ThrowsAsync<GitHubUnreachableException>(() => new GitHubApi(silent.Uri, SilentServer.Timeout).GetAsync("/user", "tok", TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<AzureDevOpsUnreachableException>(() => AzureDevOps(silent.Uri, SilentServer.Timeout).GetAsync("/_apis/projects", TestContext.Current.CancellationToken));
+
+        Assert.InRange(started.Elapsed, SilentServer.Timeout / 2, SilentServer.Patience);
+    }
+
+    private AzureDevOpsApi AzureDevOps(Uri address, TimeSpan timeout)
+    {
+        var file = Path.Combine(work, "token");
+        File.WriteAllText(file, "secret-token");
+        return new AzureDevOpsApi(address, timeout, AzureDevOpsToken.FromFile(file, "pat"));
+    }
+
     /// <summary>The address of a loopback port with nothing listening on it.</summary>
     private static Uri Unanswering()
     {
@@ -160,12 +207,12 @@ public sealed class ForgeAsyncExchangesTests : IDisposable
     {
         private readonly HttpListener listener = new();
 
-        public OneAnswer(int status, string contentType, string body)
+        public OneAnswer(int status, string contentType, string body, string? header = null, string? value = null)
         {
             Uri = new Uri("http://127.0.0.1:" + FreePort().ToString(System.Globalization.CultureInfo.InvariantCulture) + "/");
             listener.Prefixes.Add(Uri.AbsoluteUri);
             listener.Start();
-            Received = Serve(status, contentType, body);
+            Received = Serve(status, contentType, body, header, value);
         }
 
         public Uri Uri { get; }
@@ -175,7 +222,7 @@ public sealed class ForgeAsyncExchangesTests : IDisposable
 
         public void Dispose() => listener.Close();
 
-        private async Task<Received> Serve(int status, string contentType, string body)
+        private async Task<Received> Serve(int status, string contentType, string body, string? header, string? value)
         {
             var context = await listener.GetContextAsync();
             using var reader = new StreamReader(context.Request.InputStream, Encoding.UTF8);
@@ -183,6 +230,11 @@ public sealed class ForgeAsyncExchangesTests : IDisposable
             var bytes = Encoding.UTF8.GetBytes(body);
             context.Response.StatusCode = status;
             context.Response.ContentType = contentType;
+            if (header is not null)
+            {
+                context.Response.Headers[header] = value;
+            }
+
             context.Response.ContentLength64 = bytes.Length;
             await context.Response.OutputStream.WriteAsync(bytes);
             context.Response.Close();

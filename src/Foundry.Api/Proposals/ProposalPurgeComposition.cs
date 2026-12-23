@@ -51,13 +51,13 @@ internal static class ProposalPurgeComposition
     internal static TimeSpan IntervalOf(IConfiguration configuration) => IntervalOf(configuration, Setting);
 
     /// <summary>
-    /// The interval between two rounds of a periodic service, the <paramref name="setting"/>: <c>PT10M</c> unless set, read as
+    /// The interval between two rounds of a periodic service, the <paramref name="setting"/>: <paramref name="standard"/> unless set, read as
     /// any Foundry duration (<see cref="FoundryDurations"/>). Zero or negative switches the service off; above zero it is from
     /// 1 ms to the longest wait of a <see cref="PeriodicTimer"/>, else the start is refused.
     /// </summary>
-    internal static TimeSpan IntervalOf(IConfiguration configuration, string setting)
+    internal static TimeSpan IntervalOf(IConfiguration configuration, string setting, string standard = "PT10M")
     {
-        var text = FoundrySettings.Text(configuration, setting) is { Length: > 0 } value ? value : "PT10M";
+        var text = FoundrySettings.Text(configuration, setting) is { Length: > 0 } value ? value : standard;
         var interval = Read(text, setting);
         if (interval <= TimeSpan.Zero)
         {

@@ -92,6 +92,11 @@ internal static class Refusals
             return Answer(StatusCodes.Status503ServiceUnavailable, PartnerCompaniesUnavailableException.Reason, [], language) with { RetryAfterSeconds = 1 };
         }
 
+        if (exception is IdentityProviderUnavailableException)
+        {
+            return Answer(StatusCodes.Status503ServiceUnavailable, IdentityProviderUnavailableException.Reason, [], language) with { RetryAfterSeconds = 5 };
+        }
+
         if (exception is SdkRepositoryRightMissingException rights)
         {
             return Listing(StatusCodes.Status422UnprocessableEntity, SdkRepositoryRightMissingException.Reason, [], rights.Missing, Listed, language);

@@ -69,6 +69,7 @@ internal static partial class GitHubSignIn
             options.CallbackPath = "/bff/callback";
             options.UsePkce = true;
             options.SaveTokens = true;
+            options.BackchannelTimeout = IdentityProviderExchange.Patience;
             options.Scope.Add("read:user");
             options.Scope.Add("user:email");
             options.Scope.Add("read:org");
@@ -91,7 +92,10 @@ internal static partial class GitHubSignIn
             };
         });
 
-    /// <summary>Reads the identity again when it is older than <see cref="Reading"/>; ends the session when GitHub refuses.</summary>
+    /// <summary>
+    /// Reads the identity again when it is older than <see cref="Reading"/>; ends the session when GitHub refuses, keeps it when
+    /// GitHub does not answer for now (<see cref="IdentityProviderUnavailableException"/>).
+    /// </summary>
     public static async Task ReadAgainWhenDueAsync(CookieValidatePrincipalContext context, GitHubSettings settings)
     {
         var now = ClockOf(context.HttpContext).GetUtcNow();
@@ -105,7 +109,8 @@ internal static partial class GitHubSignIn
 
         var options = context.HttpContext.RequestServices.GetRequiredService<IOptionsMonitor<OAuthOptions>>().Get(BrowserSession.SignInScheme);
         var accessToken = context.Properties.GetTokenValue("access_token");
-        var identity = accessToken is null ? null : await IdentityOfAsync(options.Backchannel, accessToken, settings, context.HttpContext.RequestAborted);
+        var identity = accessToken is null ? null : await IdentityProviderExchange.AskAsync(
+            () => IdentityOfAsync(options.Backchannel, accessToken, settings, context.HttpContext.RequestAborted), context.HttpContext.RequestAborted);
         if (identity is null)
         {
             context.RejectPrincipal();
@@ -160,7 +165,7 @@ internal static partial class GitHubSignIn
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         request.Headers.UserAgent.Add(new ProductInfoHeaderValue("API-Foundry", "1"));
-        using var response = await github.SendAsync(request, cancellation);
+        using var response = await IdentityProviderExchange.DecidedAsync(await github.SendAsync(request, cancellation), cancellation);
         return response.IsSuccessStatusCode ? JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellation)) : null;
     }
 

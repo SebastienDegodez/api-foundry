@@ -15,8 +15,9 @@ namespace Foundry.Api.Security;
 /// Keeps the web page's session in step with the provider's (PRD-access A1.6): when the access token is about to expire,
 /// the server renews it with the refresh token, the client signed in with its key, and reads the identity again from the
 /// new ID token, so a group taken away applies at the next renewal at the latest. A renewal the provider refuses (its
-/// session ended, the person disabled) ends the session in Foundry too: the request answers 401. The provider is the one the
-/// session was signed in at, that of the instance or that of a partner company.
+/// session ended, the person disabled) ends the session in Foundry too: the request answers 401. A provider that does not
+/// answer for now ends nothing: the request answers 503 (<see cref="IdentityProviderUnavailableException"/>) and the next one asks
+/// again. The provider is the one the session was signed in at, that of the instance or that of a partner company.
 /// </summary>
 internal static class SessionRenewal
 {
@@ -58,7 +59,7 @@ internal static class SessionRenewal
 
         var cancellationToken = context.HttpContext.RequestAborted;
         var oidc = context.HttpContext.RequestServices.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(PartnerSession.SignInSchemeOf(context.Properties));
-        var provider = await oidc.ConfigurationManager!.GetConfigurationAsync(cancellationToken);
+        var provider = await IdentityProviderExchange.AskAsync(() => oidc.ConfigurationManager!.GetConfigurationAsync(cancellationToken), cancellationToken);
         var request = new OpenIdConnectMessage
         {
             GrantType = OpenIdConnectGrantTypes.RefreshToken,
@@ -67,8 +68,7 @@ internal static class SessionRenewal
         };
         BrowserSession.SignAs(settings, request, provider.Issuer);
         using var form = new FormUrlEncodedContent(request.Parameters);
-        using var response = await oidc.Backchannel.PostAsync(new Uri(provider.TokenEndpoint), form, cancellationToken);
-        var renewed = response.IsSuccessStatusCode ? new OpenIdConnectMessage(await response.Content.ReadAsStringAsync(cancellationToken)) : null;
+        var renewed = await IdentityProviderExchange.AskAsync(() => RenewedAsync(oidc.Backchannel, provider.TokenEndpoint, form, cancellationToken), cancellationToken);
         var identity = renewed?.IdToken is { } idToken ? await IdentityOfAsync(idToken, provider, settings) : null;
         if (identity is null)
         {
@@ -92,6 +92,25 @@ internal static class SessionRenewal
             },
         ]);
         context.ShouldRenew = true;
+    }
+
+    /// <summary>The tokens the provider gives for this refresh token; none when it refuses it.</summary>
+    private static async Task<OpenIdConnectMessage?> RenewedAsync(HttpClient provider, string tokenEndpoint, HttpContent form, CancellationToken cancellationToken)
+    {
+        using var response = await IdentityProviderExchange.DecidedAsync(await provider.PostAsync(new Uri(tokenEndpoint), form, cancellationToken), cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        try
+        {
+            return new OpenIdConnectMessage(await response.Content.ReadAsStringAsync(cancellationToken));
+        }
+        catch (ArgumentException notJson)
+        {
+            throw new IdentityProviderUnavailableException(notJson);
+        }
     }
 
     private static Task EndAsync(CookieValidatePrincipalContext context)

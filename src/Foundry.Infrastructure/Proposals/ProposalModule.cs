@@ -175,7 +175,7 @@ public static class ProposalModule
         services.TryAddSingleton<ProposalLocks>();
         services.TryAddSingleton<IMergeSources, MergeSourcesReader>();
         services.TryAddSingleton<IDecisionJournals>(provider => new DecisionJournals(provider.GetRequiredService<IDecisionJournalGateway>(),
-            provider.GetRequiredService<IDecisionClock>(), new NoAutomaticMergeLog()));
+            provider.GetRequiredService<IDecisionClock>(), provider.GetService<IAutomaticMergeLog>() ?? new NoAutomaticMergeLog()));
         services.TryAddSingleton<IMergesOnForge>(provider => new MergesOnForge(provider.GetRequiredService<IAutomaticMerges>(),
             provider.GetRequiredService<IPullRequestMergesGateway>()));
         services.TryAddSingleton(provider => new MergeAutomaticallyUseCase(

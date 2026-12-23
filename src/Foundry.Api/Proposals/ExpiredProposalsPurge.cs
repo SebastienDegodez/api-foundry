@@ -1,5 +1,3 @@
-using Foundry.Application.Shared;
-using Foundry.Application.Proposal;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Api.Proposals;
@@ -10,43 +8,10 @@ namespace Foundry.Api.Proposals;
 /// Données, H3): a hosted service. A round that fails is logged and the next one comes; the shutdown ends the wait. Every
 /// replica runs it; forgetting a forgotten proposal does nothing.
 /// </summary>
-internal sealed partial class ExpiredProposalsPurge(Func<PassId, CancellationToken, Task> round, TimeSpan interval, TimeProvider clock, ILogger<ExpiredProposalsPurge> logger) : BackgroundService
+internal sealed partial class ExpiredProposalsPurge(Func<PassId, CancellationToken, Task> round, TimeSpan interval, TimeProvider clock, ILogger<ExpiredProposalsPurge> logger)
+    : PeriodicRounds(round, interval, clock)
 {
-
-    protected override async Task ExecuteAsync(CancellationToken stopping)
-    {
-        if (interval <= TimeSpan.Zero)
-        {
-            return;
-        }
-
-        using var ticks = new PeriodicTimer(interval, clock);
-        try
-        {
-            while (await ticks.WaitForNextTickAsync(stopping))
-            {
-                await Purge(stopping);
-            }
-        }
-        catch (OperationCanceledException) when (stopping.IsCancellationRequested)
-        {
-            // The host is stopping.
-        }
-    }
-
-    /// <summary>One round of the purge, as the timer runs it: a failure is logged, never thrown.</summary>
-    internal async Task Purge(CancellationToken stopping)
-    {
-        var pass = PassId.New();
-        try
-        {
-            await round(pass, stopping);
-        }
-        catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException) && !(failed is OperationCanceledException && stopping.IsCancellationRequested))
-        {
-            LogRoundFailed(logger, pass.Value, failed.GetType().Name, Printable.Of(failed.Message));
-        }
-    }
+    protected override void Failed(Guid passId, string failure, string reason) => LogRoundFailed(logger, passId, failure, reason);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "A round of the proposal purge failed ({PassId}): {Failure}: {Reason}")]
     private static partial void LogRoundFailed(ILogger logger, Guid passId, string failure, string reason);
