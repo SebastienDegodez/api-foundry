@@ -44,7 +44,7 @@ public sealed class LockedClientGenerationSteps : IDisposable
     public LockedClientGenerationSteps()
     {
         instance = new CatalogueInstance(() => new ReadClientContractUseCase(
-            new KeptCatalogue(InternalCatalogue.Of(CatalogueEntries.Of([Entry(inForce)], []), new CataloguePass(PassedAt, VersionComparisons.Of(proposals)))),
+            new KeptCatalogue(Pass(inForce).RememberingInForce(Pass("2.3.0").RememberingInForce(null))),
             new MicrocksTexts(), new YamlMockServedContracts(), Mocks, SignedInUser.MemberOf()));
     }
 
@@ -72,16 +72,28 @@ public sealed class LockedClientGenerationSteps : IDisposable
     [Given(@"^une pull request ouverte propose acme-payments en version 2\.4\.0, que Microcks tient$")]
     public void APullRequestProposes240()
     {
+        Propose("2.3.0", "2.4.0");
+        Assert.True(File.Exists(Path.Combine(Contracts, "acme-payments-2.4.0.yaml")));
+    }
+
+    [Given(@"^une pull request ouverte et oubliée propose encore acme-payments en version 2\.3\.0$")]
+    public void AForgottenPullRequestStillProposes230() => Propose("2.2.0", "2.3.0");
+
+    /// <summary>The catalogue a pass kept, this version in force.</summary>
+    private InternalCatalogue Pass(string version) =>
+        InternalCatalogue.Of(CatalogueEntries.Of([Entry(version)], []), new CataloguePass(PassedAt, VersionComparisons.Of(proposals)));
+
+    private void Propose(string current, string proposed)
+    {
         var repository = new RepositoryName(Forge.GitHub, "acme/payments-contracts");
         proposals.Add(new VersionComparison(
             new ComparisonSubject(new ApiName("acme-payments"), new ProposingPullRequest(
                 new PullRequestKey(repository, new PullRequestNumber(42)),
                 new PullRequestHead(new Uri("https://github.com/acme/payments-contracts/pull/42"), new CommitId("a1b2c3d")))),
             new ComparisonOutcome(
-                new ComparisonBasis(new ComparedVersions(new ApiVersion("2.3.0"), new ApiVersion("2.4.0")),
-                    new ComparisonPrint(new OperationsPrint("print-2.3.0"), new OperationsPrint("print-2.4.0"))),
+                new ComparisonBasis(new ComparedVersions(new ApiVersion(current), new ApiVersion(proposed)),
+                    new ComparisonPrint(new OperationsPrint("print-" + current), new OperationsPrint("print-" + proposed))),
                 new ComparisonFindings(ComparisonState.ProposedAt(PassedAt), ChangedOperations.Of([])))));
-        Assert.True(File.Exists(Path.Combine(Contracts, "acme-payments-2.4.0.yaml")));
     }
 
     [Given(@"^une fusion a laissé des marques de conflit dans le verrou du dépôt checkout$")]

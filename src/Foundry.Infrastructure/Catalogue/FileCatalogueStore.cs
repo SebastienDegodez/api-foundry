@@ -147,7 +147,8 @@ internal sealed record KeptDocument(DocumentFingerprint Fingerprint, InternalCat
 /// <summary>
 /// The internal view of the catalogue as a file. Additions only: a document without comparisons has none, a document without
 /// replays (written before them, EP-003-S03) has none, a document without availabilities (written before them, EP-003-S10)
-/// has none, a document without calls of each version (written before them, EP-003-S11) has none.
+/// has none, a document without calls of each version (written before them, EP-003-S11) has none, a document without the
+/// versions seen in force (written before them, FR-405) has none.
 /// </summary>
 internal sealed record StoredCatalogue(
     string ProjectedAt,
@@ -155,13 +156,15 @@ internal sealed record StoredCatalogue(
     List<StoredComparison>? Comparisons = null,
     List<StoredReplay>? Replays = null,
     List<StoredAvailability>? Availabilities = null,
-    StoredVersionCalls? Calls = null)
+    StoredVersionCalls? Calls = null,
+    List<StoredVersionInForce>? InForce = null)
 {
     internal static StoredCatalogue Of(InternalCatalogue catalogue) =>
         new(StoreFiles.InstantText(catalogue.ProjectedAt), [.. catalogue.Entries.Select(entry => StoredCatalogueApi.Of(entry, catalogue.Entries))],
             [.. catalogue.Comparisons.Select(StoredComparison.Of)], catalogue.Replays.Any() ? [.. catalogue.Replays.Select(StoredReplay.Of)] : null,
             catalogue.Availabilities.Any() ? [.. catalogue.Availabilities.Select(StoredAvailability.Of)] : null,
-            StoredVersionCalls.Of(catalogue.VersionCalls));
+            StoredVersionCalls.Of(catalogue.VersionCalls),
+            catalogue.InForce.Any() ? [.. catalogue.InForce.Select(StoredVersionInForce.Of)] : null);
 
     /// <summary>The document of the catalogue, as a row of a database keeps it: typed, as Dapper.AOT does not see the JSON source generator's types.</summary>
     internal static string TextOf(InternalCatalogue catalogue) => JsonSerializer.Serialize(Of(catalogue), StoredCatalogueJson.Default.StoredCatalogue);
@@ -171,13 +174,21 @@ internal sealed record StoredCatalogue(
 
     internal InternalCatalogue Catalogue() => InternalCatalogue.Of(
         CatalogueEntries.Of(Apis.Select(api => api.Entry()), Apis.Where(api => api.FirstVersion).Select(api => new ApiName(api.Name))),
-        new CataloguePass(StoreFiles.Instant(ProjectedAt), new ProposedVersions(
+        new CataloguePass(new CatalogueTimeline(StoreFiles.Instant(ProjectedAt), VersionsInForce.Of((InForce ?? []).Select(version => version.Version()))), new ProposedVersions(
             VersionComparisons.Of((Comparisons ?? []).Select(comparison => comparison.Comparison())),
             new ProposedFollowUps(
                 VersionReplays.Of((Replays ?? []).Select(replay => replay.Replay(Comparisons ?? []))),
                 new CalendarFacts(
                     MockAvailabilities.Of((Availabilities ?? []).Select(availability => availability.Availability())),
                     Calls?.VersionCalls() ?? VersionCalls.None)))));
+}
+
+/// <summary>A version of an API a pass saw in force (FR-405).</summary>
+internal sealed record StoredVersionInForce(string Api, string Number)
+{
+    internal static StoredVersionInForce Of(ApiIdentity version) => new(version.Name.Value, version.Version.Value);
+
+    internal ApiIdentity Version() => ApiIdentity.Of(Api, Number);
 }
 
 /// <summary>

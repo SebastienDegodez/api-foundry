@@ -32,6 +32,9 @@ public sealed class InternalCatalogue
     /// <summary>The calls of the old and the new version of each API by calling service, as the last count kept them (FR-305).</summary>
     public VersionCalls VersionCalls => pass.Proposed.Calls;
 
+    /// <summary>The versions the passes saw in force (FR-405).</summary>
+    public VersionsInForce InForce => pass.InForce;
+
     /// <summary>The most recent comparison of this API; none while no pull request proposes a version of it (FR-301).</summary>
     public VersionComparison? LatestComparisonOf(ApiName api) => Comparisons.Of(api).FirstOrDefault();
 
@@ -41,13 +44,14 @@ public sealed class InternalCatalogue
     /// <summary>
     /// Whether this version of an API the catalogue holds was in force, so that it is served to a typed client's generator
     /// (FR-405, EP-004-S04 Q1): the version in force, or one before it. Never a version ranked after the one in force, nor
-    /// one a pull request proposes that no merged pull request proposed: such a version was only proposed.
+    /// one a pull request proposes that no merged pull request proposed, unless a pass saw it in force: such a version was
+    /// only proposed.
     /// </summary>
     public bool HasBeenInForce(ApiIdentity version)
     {
         ArgumentNullException.ThrowIfNull(version);
         return Entries.Named(version.Name) is { } entry
-            && (entry.Version() == version.Version || (!entry.PrecedesVersion(version.Version) && !Comparisons.OnlyPropose(version)));
+            && (entry.Version() == version.Version || (!entry.PrecedesVersion(version.Version) && (InForce.Hold(version) || !Comparisons.OnlyPropose(version))));
     }
 
     /// <summary>The first team owning the API of this name that is among <paramref name="teams"/>; none for an API it does not hold, a common API, an unknown owner, or none among them.</summary>
@@ -129,6 +133,10 @@ public sealed class InternalCatalogue
     /// </summary>
     public InternalCatalogue WithExamplesOf(InternalCatalogue? previous) =>
         previous is null ? this : WithEach(entry => previous.Entries.Named(entry.Name()) is { } kept && kept.Version() == entry.Version() ? entry.ExaminedAs(kept.Examples) : entry);
+
+    /// <summary>The same catalogue, which remembers the versions <paramref name="previous"/> remembered and those it has in force itself (FR-405).</summary>
+    public InternalCatalogue RememberingInForce(InternalCatalogue? previous) =>
+        new(Entries, pass with { Timeline = pass.Timeline with { InForce = (previous?.InForce ?? VersionsInForce.None).With(Entries) } });
 
     /// <summary>The catalogue of these entries, as this pass read them.</summary>
     public static InternalCatalogue Of(CatalogueEntries entries, CataloguePass pass) => new(entries, pass);

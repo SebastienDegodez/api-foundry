@@ -95,6 +95,25 @@ public sealed class ProposedVersionPassTests
         Assert.Empty(Assert.Single((await KeptAsync()).Entries).Examples.All);
     }
 
+    // FR-405: the version a client is locked to stays served once another one is in force, whatever a forgotten pull request proposes.
+    [Fact]
+    public async Task A_version_a_pass_saw_in_force_stays_known_as_such_while_an_open_pull_request_proposes_its_number_again()
+    {
+        var locked = ApiIdentity.Of(PaymentsApi, "2.4.1");
+        Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
+        await Pass(FirstPass);
+        Import(PaymentsApi, "3.0.0", Reference(PaymentsApi, "3.0.0"));
+        sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "2.4.1"));
+
+        await Pass(NextPass);
+        await Pass(NextPass);
+
+        var kept = await KeptAsync();
+        Assert.True(kept.Comparisons.OnlyPropose(locked));
+        Assert.True(kept.HasBeenInForce(locked));
+        Assert.Equal([locked, ApiIdentity.Of(PaymentsApi, "3.0.0")], kept.InForce);
+    }
+
     private async Task<InternalCatalogue> KeptAsync() => (await sources.ReadAsync(TestContext.Current.CancellationToken))!;
 
     [Fact]

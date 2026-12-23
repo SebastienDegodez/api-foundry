@@ -48,6 +48,15 @@ public sealed class ClientContractVersionsTests
         Assert.True(Catalogue("2.3.0", Proposal(42, "2.3.0", merged: false)).HasBeenInForce(ApiIdentity.Of("acme-payments", "2.3.0")));
 
     [Fact]
+    public void An_API_only_proposed_from_its_traffic_has_no_version_in_force_to_remember()
+    {
+        var api = new ServedApi(ApiIdentity.Of("acme-ledger", "1.0.0"), ApiProtocol.Rest);
+        var proposed = CatalogueEntry.WithoutContract(api, ApiOwner.Common(), new ContractProposal(new Foundry.Domain.Catalogue.ProposalReview(ProposalReviewState.InReview, new ReviewDates(PassedAt, null)), new ProposedShape([])));
+
+        Assert.Empty(VersionsInForce.None.With(CatalogueEntries.Of([proposed], [])));
+    }
+
+    [Fact]
     public void A_version_is_required() =>
         Assert.Throws<ArgumentNullException>(() => Catalogue("2.3.0").HasBeenInForce(null!));
 
