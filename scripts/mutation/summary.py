@@ -93,7 +93,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--threshold", type=float, default=90.0)
     parser.add_argument("--label", default="Domain + Application", help="what the reports mutate, printed with the score")
-    parser.add_argument("--allow-empty", action="store_true", help="a run without mutant passes (nightly --since run)")
+    parser.add_argument("--allow-empty", action="store_true", help="a run without mutant passes (--since run from the API tests)")
     parser.add_argument("--changed", type=repository_path, help="paths changed, one per line: a run without mutant passes when none is mutated")
     parser.add_argument("--rescued", type=repository_path, help="JSON list of the undetected mutants the API tests killed (rescue.py)")
     parser.add_argument("reports", nargs="*")

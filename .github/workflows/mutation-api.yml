@@ -1,10 +1,10 @@
 name: Mutation from the API
 
-# Nightly Stryker.NET run from the API tests of Foundry.IntegrationTest (walking skeletons through Foundry.Api), beside
+# Weekly Stryker.NET run from the API tests of Foundry.IntegrationTest (walking skeletons through Foundry.Api), beside
 # the unit run (mutation.yml: unit tests + Gherkin on Domain + Application). It runs only when code changed since its
 # last report on the `memory` branch (mutation-api/sha.txt), and never slows a pull request:
-# - it mutates only what changed since that report (--since), merged with it (scripts/mutation/merge.py); without a usable
-#   report, on Sunday or by hand, everything.
+# - it mutates everything; its spare start of the same Sunday mutates only what changed since (--since), merged with
+#   the report (scripts/mutation/merge.py).
 # - it mutates Foundry.Api, in shards side by side (scripts/mutation/shards.py). Its score does not block: under WARN (80 %) the
 #   run raises a warning. The blocking gate is Domain + Application at 90 %, in mutation.yml.
 # - it tests again the survivors of the unit run in Domain and Application (scripts/mutation/rescue.py): those the API
@@ -27,10 +27,10 @@ name: Mutation from the API
 #   mutants it covers then count as killed).
 on:
   schedule:
-    # Every night, off the hour: GitHub drops scheduled runs under load (it dropped the 01:37 run on 13 and 14 Dec 2026).
+    # Every Sunday, off the hour: GitHub drops scheduled runs under load (it dropped the 01:37 run on 13 and 14 Dec 2026).
     # The second time is a spare: once a run has saved a report of the same commit, the next run skips (job plan).
-    - cron: "37 1 * * *"
-    - cron: "43 4 * * *"
+    - cron: "37 1 * * 0"
+    - cron: "43 4 * * 0"
   workflow_dispatch: # a run now, even without a change
 
 permissions:
@@ -75,12 +75,13 @@ jobs:
             || ! git merge-base --is-ancestor "$base" HEAD 2>/dev/null; then
             base=""
             run=true
-          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] \
-            || { [ "$(date -u +%u)" = 7 ] && [ "$(cat StrykerOutput/main/complete.txt 2>/dev/null)" != "$(date -u +%F)" ]; }; then
-            base="" # by hand or on Sunday, everything: --since does not see what changed in Infrastructure or in the packages
-            run=true
-          elif git diff --quiet "$base" HEAD -- src tests/Foundry.IntegrationTest Directory.Packages.props; then
+          elif [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] \
+            && git diff --quiet "$base" HEAD -- src tests/Foundry.IntegrationTest Directory.Packages.props; then
             run=false
+          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] \
+            || [ "$(cat StrykerOutput/main/complete.txt 2>/dev/null)" != "$(date -u +%F)" ]; then
+            base="" # the first run of the week, or by hand, everything: --since does not see what changed in Infrastructure or in the packages
+            run=true
           else
             run=true
           fi
