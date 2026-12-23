@@ -54,7 +54,7 @@ A proposal that does not qualify then has no automatic merge at all: nothing is 
 
 ## Merge automatically
 
-Trigger: right after the scheduling, then a retry of every awaiting merge at a fixed interval of the instance (`foundry.automatic-merge.interval`, env `FOUNDRY_AUTOMATIC_MERGE_INTERVAL`, `PT2M` by default; zero or negative switches the retries off).
+Trigger: right after the scheduling, then a retry of every awaiting merge at a fixed interval of the instance (`foundry.automatic-merge.interval`, env `FOUNDRY_AUTOMATIC_MERGE_INTERVAL`, `PT2M` by default; zero or negative switches the retries off). The awaiting merges are kept with the proposals, so a restart of Foundry goes on with them, and are forgotten with their proposal.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -75,7 +75,7 @@ Rules:
 - **Stopped**, journaled before the merge stops being awaited: the rule is off now, the repository is no longer the team's alone, an item was withdrawn, a check fails, the pull request was closed, its head is not the pinned commit or its number not the pinned one (`head-changed`, also when the forge says the head moved during the merge), its base is no longer the branch Foundry opened it on (`base-changed`), a person merged it before the rule asked the forge (`merged-by-person`, with the merge commit), the forge reports conflicts, the forge refuses the merge or the permission, or the merge awaited the forge longer than `foundry.automatic-merge.max-age` (seven days by default, `expired`). A stopped merge is never retried; the pull request is a person's.
 - **Merged**, journaled before the state changes; the items keep their decision `AutomaticallyAccepted`: cancelling one proposes the withdrawal of its example ([Cancel an automatic acceptance](../automatic-acceptance/README.md#cancel-an-automatic-acceptance)). A pull request the forge reports merged at the pinned commit is the rule's merge only when the rule had asked the forge for it (a merge whose answer or journal went missing, a completion the forge finished later): it is merged at the next read, journaled only for the items the journal does not keep yet, never twice.
 - **Merging**: once the rule asked the forge, a cancellation or a rule changed meanwhile waits for the forge's word: merged, it is the rule's merge, and the cancellation proposes the withdrawal; still ready, the rules read again stop it. Only a repository no longer the team's alone stops it before the forge is read. The screens read it as awaiting.
-- One attempt at a time per proposal, under the lock the cancellation of an automatic acceptance of that proposal takes too, kept only while held or awaited: a cancellation waits for an attempt under way, and one that lands first stops the merge before it is asked. A withdrawal proposal, which has no item, is never merged automatically.
+- One attempt at a time per proposal, whatever the replica, under the lock the cancellation of an automatic acceptance of that proposal takes too, kept only while held or awaited: a cancellation waits for an attempt under way, and one that lands first stops the merge before it is asked. A withdrawal proposal, which has no item, is never merged automatically.
 
 Observed: `AutomaticMergeReview.State`; the journal's entries `automatically_merged` and `automatic_merge_stopped` by `team rule`; on the forge, the merge asked with the pinned commit and without bypassing anything.
 

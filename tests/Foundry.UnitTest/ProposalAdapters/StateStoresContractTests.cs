@@ -13,6 +13,8 @@ using Aggregate = Foundry.Domain.Proposal.Proposal;
 
 namespace Foundry.UnitTest.ProposalAdapters;
 
+using AutomaticMerge = Foundry.Domain.Proposal.AutomaticMerge;
+
 /// <summary>
 /// One suite of the state of Proposal and decision, played against each adapter an instance may choose (#617, AC-04; #618,
 /// AC-05): the files of <c>foundry.decisions.directory</c> and the SQLite database whose schema the chart's schema project
@@ -343,6 +345,86 @@ public abstract class StateStoresContractTests : IDisposable
         Assert.Equal([Claims, Payments], await stores.Kept.TeamSpacesAsync(token));
     }
 
+    [Fact]
+    public async Task An_automatic_merge_is_found_again_after_a_restart_as_it_was_by_its_team_space_only()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var stores = Start();
+        var merging = Merge("merging");
+        merging.RequestMerge();
+        var stopped = Merge("stopped");
+        stopped.Stopped(MergeStopCause.ForgeRefused, "Règle « main » refusée");
+        var merged = Merge("merged");
+        merged.Merged(new MergeCommit("9f8e7d6"));
+        foreach (var merge in (AutomaticMerge[])[Merge("awaiting"), merging, stopped, merged])
+        {
+            await stores.Merges.SaveAsync(merge, token);
+        }
+
+        var again = Start().Merges;
+
+        foreach (var kept in (AutomaticMerge[])[Merge("awaiting"), merging, stopped, merged])
+        {
+            Assert.Equal(Facts(kept), Facts(await again.FindAsync(kept.ProposalId(), Payments, token)));
+        }
+
+        Assert.Null(await again.FindAsync(new ProposalId("awaiting"), Claims, token));
+        Assert.Equal(["awaiting", "merging"], (await again.AwaitingAsync(token)).Select(merge => merge.ProposalId().Value).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task An_automatic_merge_saved_again_replaces_the_one_kept()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var stores = Start();
+        await stores.Merges.SaveAsync(Merge("p-1"), token);
+        var kept = await stores.Merges.FindAsync(new ProposalId("p-1"), Payments, token);
+        Assert.NotNull(kept);
+        kept.Merged(new MergeCommit("9f8e7d6"));
+
+        await stores.Merges.SaveAsync(kept, token);
+
+        Assert.Empty(await stores.Merges.AwaitingAsync(token));
+        Assert.Equal(MergeState.Merged, (await stores.Merges.FindAsync(new ProposalId("p-1"), Payments, token))?.Status().State);
+    }
+
+    [Fact]
+    public async Task An_automatic_merge_is_forgotten_with_its_proposal_only()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var stores = Start();
+        await SubmitAt(stores, "before", Noon.AddSeconds(-1));
+        await SubmitAt(stores, "at", Noon);
+        await stores.Merges.SaveAsync(Merge("before"), token);
+        await stores.Merges.SaveAsync(Merge("at"), token);
+
+        await stores.Kept.ForgetSubmittedBeforeAsync(Payments, Noon, token);
+
+        Assert.Null(await stores.Merges.FindAsync(new ProposalId("before"), Payments, token));
+        Assert.Equal(["at"], (await stores.Merges.AwaitingAsync(token)).Select(merge => merge.ProposalId().Value));
+    }
+
+    /// <summary>Two starts of Foundry on the same state: one waits for the proposal the other holds, and no other proposal.</summary>
+    protected async Task ReplicasHoldAProposalOneAfterTheOther()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var first = Provider().GetRequiredService<ProposalLocks>();
+        var second = Provider().GetRequiredService<ProposalLocks>();
+        TaskCompletionSource held = new();
+        TaskCompletionSource done = new();
+        var working = first.RunAsync(new ProposalId("p-1"), Payments, () => { held.SetResult(); return done.Task; }, token);
+        await held.Task.WaitAsync(TimeSpan.FromSeconds(20), token);
+
+        await second.RunAsync(new ProposalId("p-2"), Payments, () => Task.CompletedTask, token).WaitAsync(TimeSpan.FromSeconds(20), token);
+        var waiting = second.RunAsync(new ProposalId("p-1"), Payments, () => Task.CompletedTask, token);
+        await Task.Delay(200, token);
+        var waited = !waiting.IsCompleted;
+        done.SetResult();
+        await Task.WhenAll(working, waiting).WaitAsync(TimeSpan.FromSeconds(20), token);
+
+        Assert.True(waited);
+    }
+
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();
@@ -353,12 +435,21 @@ public abstract class StateStoresContractTests : IDisposable
     /// <summary>The adapters of one start of Foundry in this suite's mode.</summary>
     private Stores Start()
     {
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(Settings()).Build();
-        var provider = new ServiceCollection().AddSingleton<TimeProvider>(clock).AddStateStorageModule(configuration).BuildServiceProvider();
+        var provider = Provider();
         return new Stores(provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IKeptProposalsGateway>(),
             provider.GetRequiredService<IProposedContractRepository>(), provider.GetRequiredService<IProposedContractSpacesGateway>(),
-            provider.GetRequiredService<IDecisionJournalGateway>());
+            provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IAutomaticMergesGateway>());
     }
+
+    private ServiceProvider Provider() => new ServiceCollection().AddSingleton<TimeProvider>(clock)
+        .AddStateStorageModule(new ConfigurationBuilder().AddInMemoryCollection(Settings()).Build()).BuildServiceProvider();
+
+    private static AutomaticMerge Merge(string proposal) => AutomaticMerge.Awaiting(new ProposalId(proposal), Payments,
+        new PullRequestLocation(new PullRequestBranches(RepositoryBranch.Of(Forge.AzureDevOps, "payments/shop/order-api", "main"), new BranchName("foundry/7f3a9c2e")),
+            new Uri("https://dev.azure.com/payments/order-api/pullrequest/42"), new PullRequestPin("42", new MergeCommit("a1b2c3d"))), Noon.AddMilliseconds(5));
+
+    private static (PullRequestLocation, DateTimeOffset, MergeStatus)? Facts(AutomaticMerge? merge) =>
+        merge is null ? null : (merge.PullRequest(), merge.Since(), merge.Status());
 
     private async Task SubmitAt(Stores stores, string id, DateTimeOffset submittedAt, TeamSpaceId? teamSpace = null)
     {
@@ -415,7 +506,7 @@ public abstract class StateStoresContractTests : IDisposable
             new Ruling(verdict, new DecisionStamp(new Reviewer("Inès"), at)));
 
     private sealed record Stores(IProposalRepository Proposals, IKeptProposalsGateway Kept, IProposedContractRepository ProposedContracts,
-        IProposedContractSpacesGateway Spaces, IDecisionJournalGateway Journal);
+        IProposedContractSpacesGateway Spaces, IDecisionJournalGateway Journal, IAutomaticMergesGateway Merges);
 
     /// <summary>A repository holding that proposal whatever is asked, to read it through the use case.</summary>
     private sealed class OneProposal(Aggregate proposal) : IProposalRepository

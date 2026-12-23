@@ -69,6 +69,20 @@ public sealed class MergeAutomaticallyTests
         await merge.TheMergeIs("stopped");
     }
 
+    [Fact]
+    public async Task AMergeThatCannotBeHeldIsLeftToTheNextRetryAndFailsNoRound()
+    {
+        AutomaticMergeSteps merge = await AwaitingTheForge();
+        merge.TheForgeWillSayReady("a1b2c3d");
+        merge.TheStateDoesNotAnswer = true;
+        await merge.FoundryRetries();
+        await merge.TheMergeIs("awaiting");
+        Assert.Equal(["7f3a9c2e-order-api"], merge.LeftToTheNextRetry);
+        merge.TheStateDoesNotAnswer = false;
+        await merge.FoundryRetries();
+        await merge.TheMergeIs("merged");
+    }
+
     // The stop for a moved head ends the attempt: nothing more is tried on the stopped merge, nothing left to a retry
     [Fact]
     public async Task AMergeStoppedForAMovedHeadGoesNoFurther()

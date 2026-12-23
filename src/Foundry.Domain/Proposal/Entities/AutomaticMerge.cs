@@ -28,6 +28,14 @@ public sealed class AutomaticMerge
             MergeStatus.Awaiting);
     }
 
+    /// <summary>The merge as it was kept, awaiting the forge since then: read back from where the instance keeps it.</summary>
+    public static AutomaticMerge Kept(ProposalId proposal, TeamSpaceId teamSpace, PullRequestLocation pullRequest,
+        DateTimeOffset since, MergeStatus status)
+    {
+        return new AutomaticMerge(
+            new MergeSubject(new ProposalIdentity(proposal, teamSpace), new MergeTarget(pullRequest, since)), status);
+    }
+
     public bool IsFor(ProposalId proposal, TeamSpaceId teamSpace)
     {
         return subject.Proposal.Equals(new ProposalIdentity(proposal, teamSpace));
@@ -46,6 +54,12 @@ public sealed class AutomaticMerge
     public PullRequestLocation PullRequest()
     {
         return subject.Target.PullRequest;
+    }
+
+    /// <summary>The time it awaits the forge since.</summary>
+    public DateTimeOffset Since()
+    {
+        return subject.Target.Since;
     }
 
     public bool AwaitedLongerThan(TimeSpan age, DateTimeOffset now)

@@ -23,13 +23,29 @@ public sealed class AutomaticMergeRetriesApiTest
         using var host = new RetryingHost("50ms");
         var id = await AwaitingAsync(host);
 
-        var deadline = DateTime.UtcNow + Patience;
-        while (await StateAsync(host, id) == "awaiting" && DateTime.UtcNow < deadline)
-        {
-            await Task.Delay(50, TestContext.Current.CancellationToken);
-        }
+        Assert.Equal("stopped", await SettledAsync(host, id));
+    }
 
-        Assert.Equal("stopped", await StateAsync(host, id));
+    [Fact]
+    public async Task A_merge_awaiting_its_forge_is_looked_at_again_after_a_restart()
+    {
+        var kept = Path.Combine(Path.GetTempPath(), "foundry-restarted-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string id;
+            using (var before = new RetryingHost("PT0S", kept))
+            {
+                id = await AwaitingAsync(before);
+            }
+
+            using var after = new RetryingHost("50ms", kept);
+
+            Assert.Equal("stopped", await SettledAsync(after, id));
+        }
+        finally
+        {
+            Directory.Delete(kept, recursive: true);
+        }
     }
 
     [Fact]
@@ -60,6 +76,18 @@ public sealed class AutomaticMergeRetriesApiTest
         return id;
     }
 
+    /// <summary>What the merge came to, once it awaits no more or the patience of the test ends.</summary>
+    private static async Task<string?> SettledAsync(RetryingHost host, string id)
+    {
+        var deadline = DateTime.UtcNow + Patience;
+        while (await StateAsync(host, id) == "awaiting" && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+
+        return await StateAsync(host, id);
+    }
+
     private static async Task<string?> StateAsync(RetryingHost host, string id)
     {
         using var client = host.CreateClient();
@@ -68,8 +96,11 @@ public sealed class AutomaticMergeRetriesApiTest
         return merge.GetProperty("state").GetString();
     }
 
-    private sealed class RetryingHost(string interval) : FoundryHost
+    /// <summary>An instance that retries at an interval, on a state of its own or in the folder a restart finds again.</summary>
+    private sealed class RetryingHost(string interval, string? kept = null) : FoundryHost
     {
-        protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string> { [AutomaticMergeComposition.Setting] = interval };
+        protected override IReadOnlyDictionary<string, string> Settings => kept is null
+            ? new Dictionary<string, string> { [AutomaticMergeComposition.Setting] = interval }
+            : new Dictionary<string, string> { [AutomaticMergeComposition.Setting] = interval, ["foundry.decisions.directory"] = kept };
     }
 }

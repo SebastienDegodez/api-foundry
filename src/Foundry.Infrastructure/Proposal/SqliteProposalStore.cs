@@ -16,7 +16,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// submission time of a proposal saved again.
 /// </para>
 /// <see cref="ForgetSubmittedBeforeAsync"/> deletes the rows of the proposals first submitted before a time (the same retention
-/// as the file mode, PRD §11 Données, H3, decision Q2 of #617).
+/// as the file mode, PRD §11 Données, H3, decision Q2 of #617), and those of their automatic merges.
 /// </summary>
 internal sealed class SqliteProposalStore : IProposalRepository, IKeptProposalsGateway
 {
@@ -89,5 +89,6 @@ internal sealed class SqliteProposalStore : IProposalRepository, IKeptProposalsG
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         await SqliteStateDatabase.ExecuteAsync(connection, "DELETE FROM proposals WHERE team_space = @team AND submitted_at < @oldest",
             cancellationToken, ("@team", teamSpaceId.Value), ("@oldest", oldestKept.UtcTicks)).ConfigureAwait(false);
+        await SqliteStateDatabase.ExecuteAsync(connection, DatabaseAutomaticMerges.ForgetOrphans, cancellationToken, ("@team", teamSpaceId.Value)).ConfigureAwait(false);
     }
 }

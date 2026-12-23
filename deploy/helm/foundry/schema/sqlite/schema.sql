@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 14
+  version INTEGER NOT NULL DEFAULT 15
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -292,4 +292,14 @@ CREATE TABLE partner_companies (
   company TEXT NOT NULL UNIQUE,
   issuer TEXT NOT NULL UNIQUE,
   line TEXT NOT NULL
+);
+
+-- The automatic merge of a proposal by the team's rule (E4.3): one per row, the JSON document the file mode writes, and its
+-- state, which the retries select by; forgotten with its proposal.
+CREATE TABLE automatic_merges (
+  team_space TEXT NOT NULL,
+  proposal_id TEXT NOT NULL,
+  state TEXT NOT NULL,
+  document TEXT NOT NULL,
+  PRIMARY KEY (team_space, proposal_id)
 );

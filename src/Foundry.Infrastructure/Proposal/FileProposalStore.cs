@@ -223,6 +223,7 @@ internal sealed class FileProposalStore : IProposalRepository, IKeptProposalsGat
             await using var exclusive = await ExclusiveAsync(document + ".lock", cancellationToken).ConfigureAwait(false);
             if (await SubmittedAtAsync(document, cancellationToken).ConfigureAwait(false) is { } submitted && submitted < oldestKept)
             {
+                ForgetMergeOf(document);
                 File.Delete(document);
                 StoreFiles.Forget(document);
             }
@@ -230,6 +231,16 @@ internal sealed class FileProposalStore : IProposalRepository, IKeptProposalsGat
         finally
         {
             gate.Release();
+        }
+    }
+
+    /// <summary>The automatic merge of a proposal goes with it, never through a link (E4.3).</summary>
+    private static void ForgetMergeOf(string document)
+    {
+        var merge = AutomaticMergeFiles.DocumentBeside(document);
+        if (File.Exists(merge) && !AutomaticMergeFiles.IsLinked(merge))
+        {
+            File.Delete(merge);
         }
     }
 

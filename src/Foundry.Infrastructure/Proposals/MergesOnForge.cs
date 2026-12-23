@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.Proposals;
 /// Proposal's <see cref="IMergesOnForge"/>: forwards each read and write to the automatic merges and to the forge. It
 /// decides nothing and catches nothing: the rule is in <see cref="MergeAutomaticallyUseCase"/>.
 /// </summary>
-internal sealed class MergesOnForge(IAutomaticMerges merges, IPullRequestMergesGateway forge) : IMergesOnForge
+internal sealed class MergesOnForge(IAutomaticMergesGateway merges, IPullRequestMergesGateway forge) : IMergesOnForge
 {
     public ValueTask SaveAsync(AutomaticMerge merge, CancellationToken cancellationToken) =>
         merges.SaveAsync(merge, cancellationToken);

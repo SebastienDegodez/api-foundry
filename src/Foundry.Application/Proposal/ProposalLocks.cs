@@ -7,7 +7,8 @@ namespace Foundry.Application.Proposal;
 /// One lock per proposal of a team space (E4.3): the automatic merge of a proposal and the cancellation of one of its
 /// automatic acceptances run one after the other, never interleaved, so that no merge goes out once an acceptance is
 /// cancelled; the proposals of other teams and the other proposals never wait on it. Shared by the use cases that take
-/// it. A lock is kept only while someone holds or awaits it: the proposals done with leave nothing behind.
+/// it. A lock is kept only while someone holds or awaits it: the proposals done with leave nothing behind. It excludes the
+/// works of this process; where replicas share the state, Infrastructure extends it to them (<see cref="HoldAsync"/>).
 /// </summary>
 /// <remarks>
 /// Reentrancy follows the flow of execution (an <see cref="AsyncLocal{T}"/>). Work under the lock must not spawn
@@ -15,7 +16,7 @@ namespace Foundry.Application.Proposal;
 /// <see cref="ExecutionContext.SuppressFlow"/>: a child inherits the holding flow, takes the lock again without waiting
 /// and runs beside its parent instead of after it.
 /// </remarks>
-public sealed class ProposalLocks
+public class ProposalLocks
 {
     /// <summary>
     /// The proposals the current flow of execution holds the lock of in this instance, which it takes again without
@@ -47,10 +48,26 @@ public sealed class ProposalLocks
             throw;
         }
 
-        return await WorkedAsync(key, held, work);
+        try
+        {
+            await using IAsyncDisposable? hold = await HoldAsync(proposal, teamSpace, cancellationToken);
+            return await WorkedAsync(key, work);
+        }
+        finally
+        {
+            held.Gate.Release();
+            Released(key, held);
+        }
     }
 
-    private async Task<T> WorkedAsync<T>(string key, HeldLock held, Func<Task<T>> work)
+    /// <summary>
+    /// Awaits the proposal and holds it against the other replicas until the result is disposed; nothing to hold here. Asked
+    /// once per work, under the lock of this process; a replica that dies must hold nothing any more.
+    /// </summary>
+    protected virtual Task<IAsyncDisposable?> HoldAsync(ProposalId proposal, TeamSpaceId teamSpace, CancellationToken cancellationToken) =>
+        Task.FromResult<IAsyncDisposable?>(null);
+
+    private async Task<T> WorkedAsync<T>(string key, Func<Task<T>> work)
     {
         IReadOnlyList<string> before = holding.Value ?? [];
         holding.Value = [.. before, key];
@@ -61,8 +78,6 @@ public sealed class ProposalLocks
         finally
         {
             holding.Value = before;
-            held.Gate.Release();
-            Released(key, held);
         }
     }
 

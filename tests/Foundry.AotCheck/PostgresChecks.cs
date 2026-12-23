@@ -92,6 +92,7 @@ internal static class PostgresChecks
         await proposals.SaveAsync(proposal, CheckToken.Token);
         var kept = await new PostgresProposalStore(database).FindAsync(new ProposalId("proposal-1"), team, CheckToken.Token);
         Assert.That(kept is not null && kept.PendingCount() == 1, "the PostgreSQL store did not give the proposal back");
+        await AutomaticMergeChecks.KeptByAsync(new DatabaseAutomaticMerges(database), team);
         var decided = new ProposalItemDecided(new DecidedItem(new ProposalId("proposal-1"), new ReviewItemKey(new OperationKey("GET /pastry"), new ItemName("nominal"))),
             new Ruling(Verdict.Accepted(), new DecisionStamp(new Reviewer("Inès"), DateTimeOffset.UnixEpoch)));
         await new PostgresDecisionJournal(database).RecordAsync(team, decided, CheckToken.Token);

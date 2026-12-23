@@ -122,15 +122,19 @@ public sealed class MergeAutomaticallyUseCase : IDomainEventHandler<ProposalPull
     {
         foreach (AutomaticMerge merge in await merges.AwaitingAsync(cancellationToken))
         {
-            await HandleAsync(new MergeAutomaticallyCommand(merge.ProposalId(), merge.TeamSpaceId()), cancellationToken);
+            await LeftToTheNextRetryWhenItFailsAsync(merge,
+                () => HandleAsync(new MergeAutomaticallyCommand(merge.ProposalId(), merge.TeamSpaceId()), cancellationToken), cancellationToken);
         }
     }
 
-    private async Task AttemptAsync(AutomaticMerge merge, CancellationToken cancellationToken)
+    private Task AttemptAsync(AutomaticMerge merge, CancellationToken cancellationToken) =>
+        LeftToTheNextRetryWhenItFailsAsync(merge, () => TryMergeOrStopAsync(merge, cancellationToken), cancellationToken);
+
+    private async Task LeftToTheNextRetryWhenItFailsAsync(AutomaticMerge merge, Func<Task> work, CancellationToken cancellationToken)
     {
         try
         {
-            await TryMergeOrStopAsync(merge, cancellationToken);
+            await work();
         }
 #pragma warning disable CA1031 // Whatever else fails, the merge awaits the next retry.
         // Stryker disable once all : the pass-through of a host stop or an exhausted memory, which no test provokes, and the operator log text, not mutated (Sebastien, 2026-12-06)

@@ -21,7 +21,7 @@ namespace Foundry.Infrastructure.Stores;
 /// before the start; <c>postgresql</c>, in the PostgreSQL database every replica shares, reached through the file of
 /// <c>foundry.storage.postgresql.connection-path</c> (<c>FOUNDRY_STORAGE_POSTGRESQL_CONNECTION_PATH</c>), the connection
 /// Secret the chart mounts, the states not kept there yet staying in the files. The same repositories and gateways
-/// either way: here the proposals, the contracts proposed from the traffic and the decision journal, the catalogue, the
+/// either way: here the proposals, their automatic merges, the contracts proposed from the traffic and the decision journal, the catalogue, the
 /// traffic counts and the divergence decisions, with the lock that lets one pass of the projection run at a time; the
 /// stores beside them in <see cref="StoresModule"/>, the team memory and the first-launch journal in
 /// <c>TeamSpaceModule</c>, the AI calls and outputs in <c>AiModule</c>.
@@ -49,6 +49,7 @@ public static class StateStorageModule
             services.TryAddSingleton<IProposedContractRepository>(provider => provider.GetRequiredService<SqliteProposedContractStore>());
             services.TryAddSingleton<IProposedContractSpacesGateway>(provider => provider.GetRequiredService<SqliteProposedContractStore>());
             services.TryAddSingleton<IDecisionJournalGateway>(provider => new SqliteDecisionJournal(provider.GetRequiredService<SqliteStateDatabase>()));
+            services.TryAddSingleton<IAutomaticMergesGateway>(provider => new DatabaseAutomaticMerges(provider.GetRequiredService<SqliteStateDatabase>()));
             AddSqliteCatalogueAndTraffic(services);
             return services;
         }
@@ -64,6 +65,8 @@ public static class StateStorageModule
             services.TryAddSingleton<IProposedContractRepository>(provider => provider.GetRequiredService<PostgresProposedContractStore>());
             services.TryAddSingleton<IProposedContractSpacesGateway>(provider => provider.GetRequiredService<PostgresProposedContractStore>());
             services.TryAddSingleton<IDecisionJournalGateway>(provider => new PostgresDecisionJournal(provider.GetRequiredService<PostgresStateDatabase>()));
+            services.TryAddSingleton<IAutomaticMergesGateway>(provider => new DatabaseAutomaticMerges(provider.GetRequiredService<PostgresStateDatabase>()));
+            services.TryAddSingleton<ProposalLocks>(provider => new PostgresProposalLocks(provider.GetRequiredService<PostgresStateDatabase>()));
             AddPostgresCatalogueAndTraffic(services, configuration);
             return services;
         }
@@ -80,6 +83,9 @@ public static class StateStorageModule
         services.TryAddSingleton<IProposedContractSpacesGateway>(provider => provider.GetRequiredService<FileProposedContractStore>());
         // One decisions.jsonl per team space in the same folder, appended.
         services.TryAddSingleton<IDecisionJournalGateway>(_ => new FileDecisionJournal(directory, reason => Console.Error.WriteLine("decision skipped: " + reason)));
+        // The automatic merges (E4.3), one JSON document each beside the proposals, and the lock of a proposal between replicas.
+        services.TryAddSingleton<IAutomaticMergesGateway>(_ => new FileAutomaticMerges(directory));
+        services.TryAddSingleton<ProposalLocks>(_ => new FileProposalLocks(directory));
         AddFileCatalogueAndTraffic(services, directory);
         return services;
     }
