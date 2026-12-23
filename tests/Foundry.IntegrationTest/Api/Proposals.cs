@@ -119,7 +119,7 @@ internal static class Proposals
     }
 
     /// <summary>The use cases called next, in the same asynchronous flow, act for a member of payments-team, as in a request they signed.</summary>
-    private static void ActAsAMember(IServiceProvider services)
+    public static void ActAsAMember(IServiceProvider services)
     {
         var request = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("groups", TeamSpace)], "test")) };
         request.Features.Set(RolesOfTheRequest.Read(InstanceRoles.Undecided));
