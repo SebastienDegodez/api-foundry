@@ -1,11 +1,13 @@
 using System.Text;
+using System.Text.Json;
 
 namespace Foundry.Infrastructure.Stores;
 
 /// <summary>
 /// A journal of JSON lines in the folder the replicas share: read under a shared lock, appended under the exclusive lock of
 /// the file after reading it under the same lock, so that two replicas never append what the journal already keeps; never
-/// rewritten, never through a link.
+/// rewritten, never through a link. An append a crash cut short was never acknowledged: its torn end is not read, and the next
+/// append takes its place.
 /// </summary>
 internal sealed class JsonLinesFile(string file)
 {
@@ -19,7 +21,7 @@ internal sealed class JsonLinesFile(string file)
 
         StoreFiles.RefuseLinks(file);
         await using var stream = await StoreFiles.OpenAsync(file, FileMode.Open, FileAccess.Read, FileShare.Read, cancellationToken);
-        return await LinesAsync(stream, cancellationToken);
+        return LinesOf(await WholeLinesAsync(stream, cancellationToken));
     }
 
     /// <summary>Appends <paramref name="line"/> unless <paramref name="kept"/> says the lines read under the lock already keep it.</summary>
@@ -32,13 +34,15 @@ internal sealed class JsonLinesFile(string file)
         {
             StoreFiles.RefuseLinks(file);
             await using var stream = await StoreFiles.OpenAsync(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, cancellationToken);
-            if (kept(await LinesAsync(stream, cancellationToken)))
+            var whole = await WholeLinesAsync(stream, cancellationToken);
+            if (kept(LinesOf(whole)))
             {
                 return;
             }
 
+            stream.SetLength(whole.Length);
             stream.Seek(0, SeekOrigin.End);
-            await stream.WriteAsync(Encoding.UTF8.GetBytes(line + "\n"), cancellationToken);
+            await stream.WriteAsync(Encoding.UTF8.GetBytes((EndsALine(whole) ? "" : "\n") + line + "\n"), cancellationToken);
             await stream.FlushAsync(cancellationToken);
             stream.Flush(flushToDisk: true);
         }
@@ -48,11 +52,31 @@ internal sealed class JsonLinesFile(string file)
         }
     }
 
-    /// <summary>The lines that are not blank, read from the start; a line torn by a crash is skipped as unreadable.</summary>
-    private static async Task<List<string>> LinesAsync(Stream stream, CancellationToken cancellationToken)
+    /// <summary>What the file holds from its start, without the end of an append cut short: text after the last end of line that is no JSON.</summary>
+    private static async Task<ReadOnlyMemory<byte>> WholeLinesAsync(Stream stream, CancellationToken cancellationToken)
     {
-        using var reader = new StreamReader(stream, new UTF8Encoding(false, false), detectEncodingFromByteOrderMarks: false, leaveOpen: true);
-        var text = await reader.ReadToEndAsync(cancellationToken);
-        return [.. text.Split('\n').Where(line => !string.IsNullOrWhiteSpace(line))];
+        using var read = new MemoryStream();
+        await stream.CopyToAsync(read, cancellationToken);
+        ReadOnlyMemory<byte> all = read.ToArray();
+        var ended = all.Span.LastIndexOf((byte)'\n') + 1;
+        return IsJson(all[ended..]) ? all : all[..ended];
+    }
+
+    private static List<string> LinesOf(ReadOnlyMemory<byte> whole) =>
+        [.. Encoding.UTF8.GetString(whole.Span).Split('\n').Where(line => !string.IsNullOrWhiteSpace(line))];
+
+    private static bool EndsALine(ReadOnlyMemory<byte> whole) => whole.IsEmpty || whole.Span[^1] == (byte)'\n';
+
+    private static bool IsJson(ReadOnlyMemory<byte> text)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(text);
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 }

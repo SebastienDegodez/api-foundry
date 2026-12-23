@@ -52,6 +52,34 @@ public sealed class RoleJournalsTest : IDisposable
         await Assert.ThrowsAsync<InvalidDataException>(() => JournalOf("file").ReadAsync(Payments, Token));
     }
 
+    [Fact]
+    public async Task An_append_cut_short_by_a_crash_is_not_read_and_the_next_one_takes_its_place()
+    {
+        var journal = JournalOf("file");
+        var (given, withdrawn) = (Decision(null, SpaceRole.Reader, 22), Decision(SpaceRole.Reader, null, 23));
+        await journal.RecordAsync(Payments, new RoleDecisionId(Guid.NewGuid()), given, Token);
+        await File.AppendAllTextAsync(Path.Combine(folder, ".access", "roles.jsonl"), """{"id":"1","space":"paym""", Token);
+        Assert.Equal([given], (await journal.ReadAsync(Payments, Token)).Journal());
+
+        await journal.RecordAsync(Payments, new RoleDecisionId(Guid.NewGuid()), withdrawn, Token);
+
+        Assert.Equal([withdrawn, given], (await journal.ReadAsync(Payments, Token)).Journal());
+    }
+
+    [Fact]
+    public async Task A_whole_last_line_without_its_end_of_line_is_kept_by_the_next_append()
+    {
+        var journal = JournalOf("file");
+        var (given, withdrawn) = (Decision(null, SpaceRole.Reader, 22), Decision(SpaceRole.Reader, null, 23));
+        await journal.RecordAsync(Payments, new RoleDecisionId(Guid.NewGuid()), given, Token);
+        var file = Path.Combine(folder, ".access", "roles.jsonl");
+        await File.WriteAllTextAsync(file, (await File.ReadAllTextAsync(file, Token)).TrimEnd('\n'), Token);
+
+        await journal.RecordAsync(Payments, new RoleDecisionId(Guid.NewGuid()), withdrawn, Token);
+
+        Assert.Equal([withdrawn, given], (await journal.ReadAsync(Payments, Token)).Journal());
+    }
+
     [Theory]
     [InlineData("  acme/payments ", "acme/payments")]
     [InlineData(" ", null)]

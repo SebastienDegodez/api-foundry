@@ -45,8 +45,10 @@ Rules:
 - **The team is contributor at the start.** Its group is a line like any other: it is lowered, raised or withdrawn as one.
 - **A group is named as the identity provider names it**, compared as written, `acme/payments` included; Foundry does not
   check that it exists.
-- **The role in force again records nothing.**
-- **A line that cannot be read stops the reading.** Skipped, the withdrawal of a role would give the role back.
+- **The role in force again records nothing.** Two administrators who decide at the same instant may each leave an entry; the
+  last recorded is in force.
+- **A whole line that cannot be read stops the reading.** Skipped, the withdrawal of a role would give the role back. The end
+  of an append a crash cut short was never acknowledged: it is not read.
 
 ## Read the roles
 

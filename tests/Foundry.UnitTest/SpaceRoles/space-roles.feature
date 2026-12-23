@@ -39,14 +39,15 @@ Fonctionnalité: Donner un rôle à un groupe dans un espace
     Alors le journal des rôles de payments-team est vide
 
   Plan du Scénario: Le rôle le plus fort gagne
-    Étant donné que Thomas, administrateur, a nommé le groupe payments-team Lecteur de payments-team le 2026-12-22
-    Et que Thomas, administrateur, a nommé le groupe GRP-SEC-LEADS Administrateur d'espace de payments-team le 2026-12-22
+    Étant donné que Thomas, administrateur, a nommé le groupe GRP-SEC-LEADS Administrateur d'espace de payments-team le 2026-12-21
+    Et que Thomas, administrateur, a nommé le groupe payments-team Lecteur de payments-team le 2026-12-22
     Alors une personne des groupes « <groupes> » est <rôle> de payments-team
 
     Exemples:
       | groupes                      | rôle                    |
       | payments-team                | Lecteur                 |
       | payments-team, GRP-SEC-LEADS | Administrateur d'espace |
+      | GRP-SEC-LEADS, payments-team | Administrateur d'espace |
       | checkout-team                | sans rôle               |
 
   Scénario: Seul un administrateur de l'instance donne ou lit les rôles

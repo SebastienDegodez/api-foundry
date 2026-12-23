@@ -23,7 +23,7 @@ internal static class RoleLines
     internal static string IdOf(string line) => Read(line).Id;
 
     /// <summary>
-    /// The roles the lines of this team space give, in their order. A line that cannot be read is never skipped: skipping the
+    /// The roles the lines of this team space give, in their order. A whole line that cannot be read is never skipped: skipping the
     /// withdrawal of a role would give the role back.
     /// </summary>
     /// <exception cref="InvalidDataException">A line cannot be read.</exception>
