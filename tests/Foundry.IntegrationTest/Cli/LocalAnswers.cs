@@ -5,21 +5,26 @@ using System.Text;
 namespace Foundry.IntegrationTest.Cli;
 
 /// <summary>
-/// An HTTP server of the test's process, on a free port of the loopback, which gives every request the same answer and keeps
-/// what it received: what no mock of a contract can answer (an escape sequence, a failure of the server).
+/// An HTTP server of the test's process, on a free port of the loopback, which gives every request the same answer, or each
+/// target its own, and keeps what it received: what no mock of a contract can answer (an escape sequence, a failure of the server).
 /// </summary>
 internal sealed class LocalAnswers : IDisposable
 {
-    private readonly HttpListener listener = new();
+    private readonly HttpListener listener;
     private readonly ConcurrentQueue<Received> received = new();
-    private readonly (int Status, string MediaType, string Body) answer;
+    private readonly Func<string, (int Status, string Body)> answers;
+    private readonly string mediaType;
 
     public LocalAnswers(int status, string body, string mediaType = "application/json")
+        : this(_ => (status, body), mediaType)
     {
-        answer = (status, mediaType, body);
-        Address = "http://127.0.0.1:" + ClientGenerateTests.FreePort();
-        listener.Prefixes.Add(Address + "/");
-        listener.Start();
+    }
+
+    /// <summary>The answers to each target (<c>/api/portal/catalogue?scope=all</c>).</summary>
+    public LocalAnswers(Func<string, (int Status, string Body)> answers, string mediaType = "application/json")
+    {
+        (this.answers, this.mediaType) = (answers, mediaType);
+        (listener, Address) = Listening();
         _ = ServeAsync();
     }
 
@@ -29,6 +34,26 @@ internal sealed class LocalAnswers : IDisposable
     public IReadOnlyList<Received> Requests => [.. received];
 
     public void Dispose() => listener.Close();
+
+    /// <summary>A listener on a free port: another one when a test running at the same time takes the port before it.</summary>
+    private static (HttpListener Listener, string Address) Listening()
+    {
+        for (var attempts = 1; ; attempts++)
+        {
+            var address = "http://127.0.0.1:" + ClientGenerateTests.FreePort();
+            var listener = new HttpListener();
+            listener.Prefixes.Add(address + "/");
+            try
+            {
+                listener.Start();
+                return (listener, address);
+            }
+            catch (HttpListenerException) when (attempts < 10)
+            {
+                listener.Close();
+            }
+        }
+    }
 
     private async Task ServeAsync()
     {
@@ -46,8 +71,9 @@ internal sealed class LocalAnswers : IDisposable
             using var reader = new StreamReader(exchange.Request.InputStream, Encoding.UTF8);
             var headers = exchange.Request.Headers.AllKeys.ToDictionary(name => name!, name => exchange.Request.Headers[name]!, StringComparer.OrdinalIgnoreCase);
             received.Enqueue(new Received(exchange.Request.HttpMethod + " " + exchange.Request.RawUrl, headers, await reader.ReadToEndAsync()));
+            var answer = answers(exchange.Request.RawUrl!);
             exchange.Response.StatusCode = answer.Status;
-            exchange.Response.ContentType = answer.MediaType;
+            exchange.Response.ContentType = mediaType;
             await exchange.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes(answer.Body));
             exchange.Response.Close();
         }

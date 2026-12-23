@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace Foundry.Cli;
@@ -20,6 +21,12 @@ public static class Program
             interrupt.Cancel();
         };
         Console.CancelKeyPress += cancel;
+        // So does SIGTERM, which a pipeline sends at its time limit.
+        using var terminated = PosixSignalRegistration.Create(PosixSignal.SIGTERM, signal =>
+        {
+            signal.Cancel = true;
+            interrupt.Cancel();
+        });
         try
         {
             return await FoundryCli.RunAsync(args, output, errors, Variables(), Directory.GetCurrentDirectory(), interrupt.Token);

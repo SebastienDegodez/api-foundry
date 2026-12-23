@@ -27,4 +27,16 @@ public sealed record ClientLock(LockedOrigin Origin, GenerationFilters Filters)
         ArgumentNullException.ThrowIfNull(pinned);
         return Origin.Generator is { } written && written != pinned.Version ? written : null;
     }
+
+    /// <summary>
+    /// Refuses with <see cref="ClientLockOfOtherGeneratorException"/> a client another version of the generator wrote. The one
+    /// place that decides it: a migration compares two clients, which only the same generator writes alike but for the contract.
+    /// </summary>
+    public void RequireWrittenBy(PinnedGenerator pinned)
+    {
+        if (WrittenByOtherThan(pinned) is { } other)
+        {
+            throw new ClientLockOfOtherGeneratorException(other, pinned.Version);
+        }
+    }
 }

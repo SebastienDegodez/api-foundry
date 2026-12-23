@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Json.Schema;
 
 namespace Foundry.IntegrationTest.Cli;
 
@@ -232,15 +231,7 @@ public sealed class DiscoveryCommandLineTests
     {
         var run = await CliRun.In(Variables(address), typed);
         Assert.Equal((code, string.Empty), (run.ExitCode, run.Errors));
-        Assert.All(run.Output[..^1], character => Assert.InRange(character, ' ', '~'));
-        var published = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Cli", schema + ".v1.json"), TestContext.Current.CancellationToken);
-        using var document = JsonDocument.Parse(run.Output);
-        Assert.True(JsonSchema.FromText(published, new BuildOptions { SchemaRegistry = new SchemaRegistry() }).Evaluate(document.RootElement).IsValid, run.Output);
-        using var described = JsonDocument.Parse(published);
-        Assert.Equal(
-            described.RootElement.GetProperty("required").EnumerateArray().Select(name => name.GetString()),
-            document.RootElement.EnumerateObject().Select(member => member.Name));
-        return document.RootElement.Clone();
+        return await PublishedDocument.ReadAsync(schema, run.Output);
     }
 
     private static string? Text(JsonElement element, string member) => element.GetProperty(member).GetString();

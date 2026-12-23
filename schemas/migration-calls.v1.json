@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SebastienDegodez/api-foundry/schemas/migration-calls.v1.json",
+  "title": "List of foundry migrate --json",
+  "description": "The lines of a repository that the breaking changes of a version of an API touch, or why there is no list. A list that may miss calls says what was not read, in unread; one that could not be made is a refusal, never an empty list. Every key is always there, null when it has nothing to say. A key is never removed nor renamed without a new schemaVersion; a later document of the same version may add keys, and values to outcome, part, kind, sign and reason: treat an unknown value as such.",
+  "type": "object",
+  "required": ["schemaVersion", "outcome", "api", "from", "to", "touchedCalls", "calls", "toCheck", "unexplained", "alreadyFailing", "unread", "refusal"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "outcome": {
+      "type": "string",
+      "description": "listed: the list, which may be empty (exit code 0). usage-error: nothing was analysed, as the command is not one it accepts (exit code 64). unavailable: no list could be made: no client here, a version not merged, a build that fails, an instance that does not answer (exit code 1)."
+    },
+    "api": { "type": "string", "description": "The API, by its name in the catalogue." },
+    "from": { "type": ["string", "null"], "description": "The version of the client of the repository, read in its lock; null without a list." },
+    "to": { "type": "string", "description": "The version aimed at." },
+    "touchedCalls": { "type": ["integer", "null"], "description": "The number of calls; null without a list." },
+    "calls": {
+      "type": ["array", "null"],
+      "description": "The lines that compile against the client of the repository, no longer against that of the version aimed at, and that a breaking change explains; by file and line. Null without a list.",
+      "items": {
+        "type": "object",
+        "required": ["file", "line", "changes"],
+        "properties": {
+          "file": { "type": "string", "description": "The file, from the folder the command runs in, with forward slashes." },
+          "line": { "type": "integer", "description": "The line, from 1." },
+          "changes": { "type": "array", "items": { "$ref": "#/$defs/change" }, "description": "The breaking changes that touch it, at least one." }
+        }
+      }
+    },
+    "toCheck": {
+      "type": ["array", "null"],
+      "items": { "$ref": "#/$defs/change" },
+      "description": "The breaking changes of the operations of the client that make no line fail to compile, to check by hand; in no count. Null without a list."
+    },
+    "unexplained": {
+      "type": ["array", "null"],
+      "description": "The lines that no longer compile and that no breaking change explains; in no count. Null without a list.",
+      "items": {
+        "type": "object",
+        "required": ["file", "line", "message"],
+        "properties": {
+          "file": { "type": "string" },
+          "line": { "type": "integer" },
+          "message": { "type": "string", "description": "What the compiler says of it, in English." }
+        }
+      }
+    },
+    "alreadyFailing": { "type": ["integer", "null"], "description": "The number of lines that did not compile before the migration; in no count. Null without a list." },
+    "unread": {
+      "type": ["array", "null"],
+      "description": "What the compiler did not read to the end: calls may be missing from the list. Null without a list.",
+      "items": {
+        "type": "object",
+        "required": ["path", "framework"],
+        "properties": {
+          "path": { "type": "string", "description": "A project, a file or a folder, from the folder the command runs in, with forward slashes; its full path when it is out of the repository." },
+          "framework": { "type": ["string", "null"], "description": "The framework of the project that was not read (netstandard2.0), when the others were; null for the whole." }
+        }
+      }
+    },
+    "refusal": {
+      "type": ["object", "null"],
+      "description": "For a usage-error or unavailable, why there is no list; null otherwise.",
+      "required": ["reason", "message"],
+      "properties": {
+        "reason": { "type": "string", "description": "The code of the reason, the same in every language (MigrationOnlyProposed, ConsumerBuildFailed)." },
+        "message": { "type": "string", "description": "The reason in the language of the person." }
+      }
+    }
+  },
+  "$defs": {
+    "change": {
+      "type": "object",
+      "description": "A breaking change, as the Changes page of the portal classifies it.",
+      "required": ["operation", "key", "part", "location", "kind", "sign", "value"],
+      "properties": {
+        "operation": { "type": "string", "description": "The operationId (orders.get), or the method and the path without one." },
+        "key": { "type": "string", "description": "The method and the path (GET /orders/{orderId})." },
+        "part": { "type": "string", "description": "request, or the status of a response (200)." },
+        "location": { "type": "array", "items": { "type": "string" }, "description": "Where it sits, step by step: body then the fields, or query and the name of the parameter; empty for the operation itself." },
+        "kind": { "type": "string", "description": "What changed: operation, property, required, enum-value, type, …" },
+        "sign": { "type": "string", "description": "removed or added." },
+        "value": { "type": ["string", "null"], "description": "What was removed or added, the value of an enumeration or a type; null when the kind has none." }
+      }
+    }
+  }
+}

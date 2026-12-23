@@ -15,4 +15,9 @@ public sealed class OperationFilters
 
     /// <summary>The patterns, as Kiota reads them, in their order.</summary>
     public IReadOnlyList<string> Patterns() => [.. filters.Select(filter => filter.Pattern)];
+
+    internal bool AreNone() => filters.Count == 0;
+
+    /// <summary>Whether one of them names the operation at this address.</summary>
+    internal bool Name(OperationAddress address) => filters.Any(filter => filter.Names(address));
 }

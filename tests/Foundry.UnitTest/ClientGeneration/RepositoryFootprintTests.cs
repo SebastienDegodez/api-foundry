@@ -34,6 +34,15 @@ public sealed class RepositoryFootprintTests
     }
 
     [Fact]
+    public void The_files_created_changed_or_removed_are_named_in_ordinal_order()
+    {
+        var before = Footprint(("b.cs", "1"), ("a.cs", "1"), ("same.cs", "1"));
+
+        Assert.Equal(["a.cs", "b.cs", "obj/new.json"], before.ChangedIn(Footprint(("obj/new.json", "1"), ("same.cs", "1"), ("b.cs", "2"))).Select(file => file.Value));
+        Assert.Empty(before.ChangedIn(before));
+    }
+
+    [Fact]
     public void A_path_is_in_a_folder_only_below_it()
     {
         Assert.True(new RepositoryPath("src/Generated/HostileApi/Models/Note.cs").IsIn(Folder));

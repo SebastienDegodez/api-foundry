@@ -7,7 +7,7 @@ Changes should preserve the dependency direction described in [ARCHITECTURE.md](
 - The .NET SDK named in `global.json` (it also selects Microsoft Testing Platform for `dotnet test`)
 - Node, the version CI uses for `webui/` (`node-version` in `.github/workflows/ci.yml`)
 - Docker, for the integration tests (Testcontainers), the image and the samples
-- Kiota in the `PATH`, at the version `.config/dotnet-tools.json` pins, for the tests of `foundry client generate`:
+- Kiota in the `PATH`, at the version `.config/dotnet-tools.json` pins, for the tests of `foundry client generate` and `foundry migrate`:
   `dotnet tool install --global Microsoft.OpenApi.Kiota --version <that version>` (CI installs it the same way)
   The proofs of Kiota on order-api-1.3 and on the hostile contract (Native AOT, their own Microcks) run apart, in the CI
   job « Kiota proof »: `dotnet test --project tests/Foundry.IntegrationTest -c Release --filter-trait "Category=KiotaProof"`,

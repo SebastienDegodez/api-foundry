@@ -115,7 +115,14 @@ public sealed class UsageHelpTests
             + "                 without an operation, list those of the API with their\n"
             + "                 arguments. Exit code 0 for a success, 1 when the call is not\n"
             + "                 sent, 2 for an error the contract declares, 3 for an answer it\n"
-            + "                 does not declare or a service that is not available.\n",
+            + "                 does not declare or a service that is not available.\n"
+            + "  migrate      List the lines of this repository that a breaking change of a\n"
+            + "                 version of an API touches, the version its typed client is\n"
+            + "                 moved to; nothing is written here. The .NET SDK of this\n"
+            + "                 machine compiles a copy of your code against the new client,\n"
+            + "                 without running it. Exit code 0 for a list, even with calls to\n"
+            + "                 change, 1 when none could be made, 64 for a command it does\n"
+            + "                 not accept.\n",
             run.Output);
     }
 

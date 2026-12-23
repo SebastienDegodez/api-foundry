@@ -1,0 +1,11 @@
+<Project>
+
+  <!-- foundry migrate (FR-505): has every project of the copy of the repository described, in one run; one that cannot be never hides the others. -->
+  <Target Name="FoundryDescribe">
+    <ItemGroup>
+      <FoundryProject Include="$(FoundryRepository)/**/*.csproj;$(FoundryRepository)/**/*.fsproj;$(FoundryRepository)/**/*.vbproj" />
+    </ItemGroup>
+    <MSBuild Projects="@(FoundryProject)" Targets="FoundryDescribe" BuildInParallel="true" SkipNonexistentTargets="true" ContinueOnError="ErrorAndContinue" />
+  </Target>
+
+</Project>

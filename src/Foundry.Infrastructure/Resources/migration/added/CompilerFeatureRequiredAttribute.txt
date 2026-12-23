@@ -1,0 +1,12 @@
+#if !NET7_0_OR_GREATER
+namespace System.Runtime.CompilerServices
+{
+    // What « required » asks of a framework older than it.
+    internal sealed class CompilerFeatureRequiredAttribute : Attribute
+    {
+        public CompilerFeatureRequiredAttribute(string featureName)
+        {
+        }
+    }
+}
+#endif

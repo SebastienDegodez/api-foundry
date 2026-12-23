@@ -1,0 +1,73 @@
+<Project>
+
+  <!--
+    foundry migrate (FR-505): what Foundry adds to the build of the copy of the consumer's project, through
+    CustomAfterMicrosoftCommonTargets.
+
+    FoundryDescribe writes what MSBuild evaluated of the project, before anything is built: what it compiles and references, and
+    where its build would write.
+
+    FoundryMigration runs what the build of the project runs up to the compiler, in its order, and stops there: no target after
+    the compiler runs, so neither the publication nor a post-build event of the project. The projects it references are built
+    whole, as their own build does.
+
+    FoundryObserve keeps, for each compilation, the report of the compiler (SARIF), the project, its framework and the files
+    compiled. It adds the files of Foundry: a witness, which tells that the compiler read the bodies of the methods (it does not
+    when a declaration is wrong, and the other lines it would refuse are then missing), and the attributes an older framework
+    lacks, but those the project declares itself. The warnings are neither errors nor silenced, so that the witness and the types
+    gone from the client are always reported; the compiler reads the last version of the language, as it needs « required »
+    (C# 11) in the client.
+  -->
+  <Target Name="FoundryDescribe">
+    <ItemGroup>
+      <FoundryFact Include="project" Value="$(MSBuildProjectFullPath)" />
+      <FoundryFact Include="framework" Value="$(TargetFramework)" />
+      <FoundryFact Include="solution" Value="$(SolutionDir)" />
+      <FoundryFact Include="output" Value="$(BaseIntermediateOutputPath)" />
+      <FoundryFact Include="output" Value="$(IntermediateOutputPath)" />
+      <FoundryFact Include="output" Value="$(MSBuildProjectExtensionsPath)" />
+      <FoundryFact Include="output" Value="$(BaseOutputPath)" />
+      <FoundryFact Include="output" Value="$(OutputPath)" />
+      <FoundryFact Include="output" Value="$(OutDir)" />
+      <FoundryFact Include="output" Value="$(ArtifactsPath)" />
+      <FoundryFact Include="output" Value="$(CompilerGeneratedFilesOutputPath)" />
+      <FoundryFact Include="output" Value="$(DocumentationFile)" />
+      <FoundryFact Include="output" Value="$(PackageOutputPath)" />
+      <FoundryFact Include="output" Value="$(NuGetLockFilePath)" />
+      <FoundryFact Include="reference" Value="%(ProjectReference.Identity)" />
+      <FoundryFact Include="compile" Value="%(Compile.Identity)" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(FoundryDescriptions)/$([System.Guid]::NewGuid()).txt" Lines="@(FoundryFact->'%(Identity)=%(Value)')" Overwrite="true" />
+  </Target>
+
+  <Target Name="FoundryMigration" DependsOnTargets="$([MSBuild]::Unescape($([System.Text.RegularExpressions.Regex]::Replace('$(BuildDependsOn)', '\bCoreBuild\b[\s\S]*', ''))));$([MSBuild]::Unescape($([System.Text.RegularExpressions.Regex]::Replace('$(CoreBuildDependsOn)', '\bCompile\b[\s\S]*', ''))));Compile" />
+
+  <Target Name="FoundryObserve" BeforeTargets="CoreCompile" Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+    <PropertyGroup>
+      <NoWarn></NoWarn>
+      <WarningsAsErrors></WarningsAsErrors>
+      <WarningsNotAsErrors>FoundryAbsent</WarningsNotAsErrors>
+      <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+      <WarningLevel>4</WarningLevel>
+      <LangVersion Condition="'$(LangVersion)' != 'preview'">latest</LangVersion>
+      <PreferredUILang>en-US</PreferredUILang>
+      <FoundryObservation>$(FoundryObservations)/$([System.Guid]::NewGuid())</FoundryObservation>
+      <ErrorLog>$(FoundryObservation).sarif,version=2.1</ErrorLog>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(TargetFrameworkIdentifier)' != '.NETCoreApp' or $([MSBuild]::VersionLessThan('$(TargetFrameworkVersion)', '8.0'))">
+      <FoundrySource Include="@(Compile->Exists())" />
+      <FoundryDeclared Include="$(FoundryAdded)/RequiredMemberAttribute.cs" Condition="$([System.IO.File]::ReadAllText('%(FoundrySource.FullPath)').Contains('class RequiredMemberAttribute'))" />
+      <FoundryDeclared Include="$(FoundryAdded)/CompilerFeatureRequiredAttribute.cs" Condition="$([System.IO.File]::ReadAllText('%(FoundrySource.FullPath)').Contains('class CompilerFeatureRequiredAttribute'))" />
+      <FoundryDeclared Include="$(FoundryAdded)/ExperimentalAttribute.cs" Condition="$([System.IO.File]::ReadAllText('%(FoundrySource.FullPath)').Contains('class ExperimentalAttribute'))" />
+    </ItemGroup>
+    <ItemGroup>
+      <FoundryObserved Include="project" Value="$(MSBuildProjectFullPath)" />
+      <FoundryObserved Include="framework" Value="$(TargetFramework)" />
+      <FoundryObserved Include="compile" Value="%(Compile.FullPath)" />
+      <Compile Include="$(FoundryAdded)/*.cs" Exclude="@(FoundryDeclared)" />
+      <EditorConfigFiles Remove="@(EditorConfigFiles)" Condition="!$([System.String]::new('%(Filename)').EndsWith('GeneratedMSBuildEditorConfig'))" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(FoundryObservation).txt" Lines="@(FoundryObserved->'%(Identity)=%(Value)')" Overwrite="true" />
+  </Target>
+
+</Project>

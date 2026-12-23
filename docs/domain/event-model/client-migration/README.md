@@ -1,0 +1,96 @@
+# Calls touched by a new version of an API
+
+`foundry migrate <api> --to <version>` lists the lines of a .NET repository that the breaking changes of a version touch, before anyone migrates it. It changes nothing: the count tells the work, the list tells where.
+
+Contexts: ClientGeneration (one query), entry points (`Foundry.Cli`); reads the « Changements » page and the contract the Catalogue serves. PRD: FR-505, FR-301.
+
+```mermaid
+timeline
+  title Calls touched by a new version of an API
+  section Query
+    ListTouchedCalls : an API, the version aimed at : the touched calls, the changes to check by hand
+  section Tools of the person's machine
+    Kiota : the client at the version aimed at, with the operations of the lock
+    .NET SDK : the code of the repository, compiled in a copy
+  section Display
+    Terminal : a line per call, or one JSON document, and an exit code
+```
+
+## List the calls a version touches
+
+Context: ClientGeneration. Trigger: a person, or their agent, runs `foundry migrate acme-orders --to 3.0.0` in the repository `foundry client generate` wrote the client in.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ListTouchedCalls` | `ApiName`, `ApiVersion` |
+| Reads | Gateway | `IPinnedClientGenerator`, `IInstalledClientGeneratorGateway`, `IClientLocksGateway` | the version of Kiota pinned, installed, and of the lock; the version of the API and the operations the lock fixes |
+| Reads | Gateway | `IClientMigrationSources`: asked of the Foundry instance with the person's identity (`GET /api/portal/apis/{name}/changes`, `GET /api/portal/apis/{name}/client-contract?version=…`) | the comparisons, each change with the verdict of the portal; the contract at the version aimed at |
+| Decides | Value object | `ClassifiedChanges.Breaking` | the breaking changes of the operations of the lock |
+| Reads | Gateway | `IConsumerCompilationsGateway` | what the compiler refuses against the client of the repository, then against the new one, and what each change touches of the client (`ChangeTraces`) |
+| Decides | Value object | `MigrationCompilation` | the touched calls, the lines no change explains, the changes to check by hand |
+| Outcome | View model | `TouchedCallsViewModel` | the calls and their changes, the changes to check, the unexplained lines, how many already failed, what was not read |
+
+Rules:
+
+- **The portal classifies, never the command line.** Only the changes it says breaking, on an operation the lock names, are looked for. A field the response gains, or a change of an operation the client does not hold, appears nowhere.
+- **A touched call is a line that compiles today and will not.** The code is compiled twice, against the two clients; a line that already failed the same way is counted apart. A line counts once, whatever the number of its changes.
+- **The compiler tells where, the change tells why.** Each refusal is blamed on the change whose member the generator named so; a line no change explains is told apart, with the words of the compiler, never counted.
+- **A field that becomes required is a compile error.** Kiota writes every field as optional. In the copy it compiles, and there only, Foundry marks the field `required`: each construction of the object without it is listed, also one that gives the field on a later line.
+- **A breaking change that no line shows is « à vérifier à la main »**: a header, a nullable that no longer is, a call the compiler accepts. It is not counted.
+- **Only a merged version is a target.** One a pull request proposes may still change: `MigrationOnlyProposed`. The portal keeps the last comparison of an API, with the version before it: another pair is `MigrationNotCompared`.
+- **A failure is never « aucun appel touché ».** A project that does not restore (`ConsumerBuildFailed`), one the compiler stops reading without a touched call to show (`ConsumerNotRead`), no project at all (`ConsumerProjectMissing`), an answer that is not the portal's (`MigrationSourceUnreadable`): each is a refusal. When some calls are found but a project was not read to the end, the project is named under the list.
+- **The client is the pinned Kiota's.** A lock another version wrote is refused (`ClientLockOfOtherGenerator`), as the difference between the two generators would be blamed on the API.
+
+Refusals of the repository: `ClientNotGenerated`, `ClientLockNotFromFoundry`, `ClientLockOfOtherGenerator`, `ClientAlreadyAtVersion`. Of the machine: `ClientGeneratorMissing`, `ClientGeneratorOtherVersion`, `DotnetMissing`. Of the portal: `MigrationOnlyProposed`, `MigrationNotCompared`, `MigrationUnclassified`, `MigrationNotServed`, `MigrationSourceUnreadable`.
+
+```text
+acme-orders 2.4.1 → 3.0.0 · 3 appels touchés
+src/Api.cs:118 customerId requis · orders.create, requête
+src/Api.cs:131 customerId requis · orders.create, requête
+src/OrderView.cs:42 status PENDING retiré · orders.get, réponse 200
+```
+
+| Exit code | `outcome` | When |
+| --- | --- | --- |
+| `0` | `listed` | the list, even with touched calls, even empty |
+| `1` | `unavailable` | no list could be made |
+| `64` | `usage-error` | an empty API or version, or no address of an instance that can be called |
+
+## The repository is only read
+
+- **A copy is compiled**, in the person's own data folder, readable by them alone, removed when the command ends, on Ctrl+C and SIGTERM too. What a run killed outright left is removed by the next one, once the system says no run holds it. `bin` and `obj` are written in the copy. A link is copied as what it leads to, also out of the repository.
+- **A build that would leave the copy is refused before it starts** (`ConsumerBuildLeavesCopy`): a project that gives an absolute place for what it writes, or for a project it references.
+- **The repository is compared before and after.** A command that a build runs can write anywhere, and Foundry cannot prevent it: a file created, changed or removed meanwhile refuses the list and is named (`RepositoryChanged`), whoever wrote it. The folders of the editors (`.vs`, `.idea`) and the inside of `.git`, but its hooks and its settings, are not compared.
+- **What runs.** MSBuild evaluates every .NET project of the copy, which runs its property functions and its initial targets. The projects that use the client then run what their own build runs up to the compiler: pre-build events, targets hooked before the compiler, source generators. The projects they reference are built whole, their post-build events included, also when they are analysed themselves. Last, MSBuild evaluates the projects that use the client where they are, which runs no target. What is compiled is never run.
+- **The person's token** goes to the Foundry instance alone: it is not passed to Kiota nor to dotnet.
+- **Each tool has a time limit**, and is stopped with everything it started at the end of it, or when the command is interrupted.
+
+## What is not read
+
+`unread`, in the lines and in the document, names each project, framework, file or folder that may hold a call and was not read; when it leaves nothing to list, the command refuses (`ConsumerNotRead`). It names:
+
+- a project MSBuild cannot evaluate, or that references a project the copy does not hold;
+- a project the compiler did not read to the end, or its framework alone when the others were read. A project that references a broken one is among them;
+- a file a project compiles and that the copy does not hold, as one a pattern finds out of the repository;
+- a project in F# or Visual Basic that uses the client;
+- a folder the person cannot list.
+
+What it does not name, the limits of this analysis:
+
+- Only the project references are followed: neither a `Reference` to a built file nor a package made of the client. A project that adds the client to what it compiles from one of its targets is not seen as using it.
+- `node_modules`, `.git` and `.vs` are not looked in, nor `bin` and `obj` beside a project.
+- Each project is compiled in its default configuration: the code under `#if RELEASE` is not read. It is compiled with the last version of C#, or `preview` when it asks for it.
+- The settings above the repository (`Directory.Build.props`, `nuget.config`) are not in the copy. `$(SolutionDir)` is known when one folder alone holds the solutions.
+- A generic `new()` on a type that has a field now required is told among the lines no change explains.
+- A lock that does not say which Kiota wrote it is read as written by the pinned one.
+
+## The JSON document
+
+`--json` writes one document on one line of ASCII, alone, for a list as for a refusal. Only a command line Foundry cannot read (no `--to`, an option without its value) prints its usage on the error output, with exit code `64` and no document; an interruption writes none either. Its schema is published: [`schemas/migration-calls.v1.json`](../../../../schemas/migration-calls.v1.json). It follows the rules of the [document of a call](../operation-call/README.md#the-json-document).
+
+## Traceability
+
+| Slice | Issue and acceptance criteria |
+| --- | --- |
+| List the calls a version touches | #590 AC-01 (the three calls and their count), AC-03 (neither an optional field nor an operation the client does not hold) |
+| The repository is only read | #590 AC-02 (same bytes, no file added) |

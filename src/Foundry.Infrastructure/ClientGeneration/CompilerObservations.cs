@@ -1,0 +1,115 @@
+using System.Text.Json;
+using Foundry.Domain.ClientGeneration;
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Infrastructure.ClientGeneration;
+
+/// <summary>
+/// What the compiler reported in one compilation of the copy of the repository (FR-505): for each project and framework, its
+/// files and its report in the SARIF format, which <c>Foundry.Migration.targets</c> asks for. The places are given from the
+/// folder the command runs in, <paramref name="folder"/>; what is reported of the client itself or of a file a build writes is
+/// left out, and so are the files of Foundry, <paramref name="added"/>, whose witness tells that the compiler read a project to
+/// the end: it reports a type marked as those gone from the client are.
+/// </summary>
+internal sealed class CompilerObservations(string observations, string folder, string client, string added)
+{
+    private const string OnAType = "' is ";
+
+    private readonly IReadOnlyList<Observation> read = [.. Directory.EnumerateFiles(observations, "*.txt").Order(StringComparer.Ordinal)
+        .Where(file => File.Exists(Path.ChangeExtension(file, ".sarif")))
+        .Select(file => Read(file, Path.ChangeExtension(file, ".sarif")))];
+
+    /// <summary>Whether a project compiled the client: without one, no refusal of the compiler says anything of the calls.</summary>
+    public bool HoldTheClient() => read.Any(observation => observation.Files.Any(file => MigrationWorkspace.IsIn(file, client)));
+
+    /// <summary>What the compiler refuses, and which of these projects, or of their frameworks, it did not read to the end, or at all.</summary>
+    public CompilerRun Run(IEnumerable<ConsumerProject> projects) => new(
+        read.SelectMany(observation => observation.Reports).Where(IsOfTheConsumer).Select(Finding).Distinct().ToValueList(),
+        projects.SelectMany(Unread).ToValueList());
+
+    /// <summary>The files the compiler was given for this framework of the project; none when it did not compile it.</summary>
+    public HashSet<string> FilesOf(ConsumerProject project, string framework) => [.. Of(project, framework).SelectMany(observation => observation.Files)];
+
+    private IEnumerable<UnreadPlace> Unread(ConsumerProject project)
+    {
+        var unread = project.Frameworks.Where(framework => !IsRead(project, framework)).ToList();
+        return unread.Count == project.Frameworks.Count ? [UnreadPlace.Whole(PathOf(project.File))] : unread.Select(framework => new UnreadPlace(PathOf(project.File), framework));
+    }
+
+    private bool IsRead(ConsumerProject project, string framework)
+    {
+        var own = Of(project, framework).ToList();
+        return own.Count > 0 && own.TrueForAll(observation => observation.Reports.Any(report => report.Rule == KiotaMigration.Absent && MigrationWorkspace.IsIn(report.File, added)));
+    }
+
+    private IEnumerable<Observation> Of(ConsumerProject project, string framework) => read.Where(observation => observation.Project == project.File && observation.Framework == framework);
+
+    private bool IsOfTheConsumer(Report report) =>
+        !MigrationWorkspace.IsIn(report.File, added) && !MigrationWorkspace.IsIn(report.File, client) && !report.File.Split(Path.DirectorySeparatorChar).Contains("obj")
+        && (report.Error || report.Rule == KiotaMigration.Absent);
+
+    private CompilerFinding Finding(Report report) => new(new SourceLine(PathOf(report.File), report.Region.Line), new CompilerWords(MessageOf(report), report.Region.Code(report.File)));
+
+    /// <summary>What the compiler says; of a type gone from the client, that it is gone rather than that it is experimental.</summary>
+    private static string MessageOf(Report report) => report.Rule == KiotaMigration.Absent && report.Message.LastIndexOf(OnAType, StringComparison.Ordinal) is >= 0 and var end
+        ? report.Message[..(end + 1)] + " is not in the client of the version aimed at"
+        : report.Message;
+
+    private RepositoryPath PathOf(string file) => new(Path.GetRelativePath(folder, file).Replace('\\', '/'));
+
+    private static Observation Read(string observed, string report)
+    {
+        var facts = BuildFacts.Of(observed);
+        var files = facts.Values("compile");
+        var written = files.ToLookup(UriOf);
+        using var sarif = JsonDocument.Parse(File.ReadAllBytes(report).AsMemory().TrimStart("\uFEFF"u8.ToArray()));
+        return new Observation(facts.Project, facts.Frameworks.First(), files, [.. sarif.RootElement.GetProperty("runs").EnumerateArray()
+            .SelectMany(run => run.GetProperty("results").EnumerateArray())
+            .Where(result => result.TryGetProperty("locations", out var places) && places.GetArrayLength() > 0)
+            .Select(result => ReportOf(result, written))]);
+    }
+
+    private static Report ReportOf(JsonElement result, ILookup<string, string> written)
+    {
+        var place = result.GetProperty("locations")[0].GetProperty("physicalLocation");
+        var region = place.GetProperty("region");
+        return new Report(
+            result.GetProperty("ruleId").GetString()!,
+            result.TryGetProperty("level", out var level) && level.GetString() == "error",
+            result.GetProperty("message").GetProperty("text").GetString() ?? string.Empty,
+            FileOf(place.GetProperty("artifactLocation").GetProperty("uri").GetString()!, written),
+            new Region(region.GetProperty("startLine").GetInt32(), region.GetProperty("startColumn").GetInt32(), region.GetProperty("endLine").GetInt32(), region.GetProperty("endColumn").GetInt32()));
+    }
+
+    /// <summary>
+    /// The file of a report: the file compiled that has this <c>file:</c> address, as the address alone does not tell a name that
+    /// holds <c>%20</c> from one that holds a space; else what the address reads as, or a path a source generator made up, kept as it is.
+    /// </summary>
+    private static string FileOf(string uri, ILookup<string, string> written) =>
+        !Uri.TryCreate(uri, UriKind.Absolute, out var address) || !address.IsFile ? uri : written[address.AbsoluteUri].FirstOrDefault() ?? address.LocalPath;
+
+    private static string UriOf(string file) => Uri.TryCreate(file, UriKind.Absolute, out var address) ? address.AbsoluteUri : file;
+
+    private sealed record Observation(string Project, string Framework, IReadOnlyList<string> Files, IReadOnlyList<Report> Reports);
+
+    private sealed record Report(string Rule, bool Error, string Message, string File, Region Region);
+
+    /// <summary>The piece of code a report is about, by its lines and columns, from 1, the end excluded.</summary>
+    private sealed record Region(int Line, int Column, int EndLine, int EndColumn)
+    {
+        public string Code(string file)
+        {
+            if (!File.Exists(file))
+            {
+                return string.Empty;
+            }
+            var lines = File.ReadLines(file).Skip(Line - 1).Take(EndLine - Line + 1).ToList();
+            return string.Join('\n', lines.Select((line, rank) =>
+            {
+                var end = rank == lines.Count - 1 && Line + rank == EndLine ? Math.Min(EndColumn - 1, line.Length) : line.Length;
+                var start = rank == 0 ? Math.Min(Column - 1, end) : 0;
+                return line[start..end];
+            }));
+        }
+    }
+}

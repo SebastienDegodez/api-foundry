@@ -1,0 +1,12 @@
+#if !NET8_0_OR_GREATER
+namespace System.Diagnostics.CodeAnalysis
+{
+    // What marks the types gone from the client, for a framework older than it.
+    internal sealed class ExperimentalAttribute : Attribute
+    {
+        public ExperimentalAttribute(string diagnosticId)
+        {
+        }
+    }
+}
+#endif

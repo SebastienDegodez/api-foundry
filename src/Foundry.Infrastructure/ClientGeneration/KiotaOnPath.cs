@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text;
 using Foundry.Application.ClientGeneration;
 using Foundry.Domain.ClientGeneration;
@@ -14,13 +13,13 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// with the filters of the plan from the root of the repository, and removes that file; what Kiota writes, its lock
 /// included, is left as it wrote it (FR-405, EP-004-S04). The footprint of the repository, taken before Kiota runs and after,
 /// refuses a run during which a file outside the folder of the client was created, changed or removed; a folder of the path
-/// of the client that is a link is refused before Kiota runs (FR-408, EP-004-S09 Q4).
+/// of the client that is a link is refused before Kiota runs (FR-408, EP-004-S09 Q4). Kiota never sees the person's token
+/// (<see cref="BoundedProcess"/>).
 /// </summary>
 internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGateway
 {
     private static readonly TimeSpan VersionTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan GenerationTimeout = TimeSpan.FromMinutes(5);
-    private static readonly TimeSpan EndOnceKilled = TimeSpan.FromSeconds(10);
 
     public async Task<GeneratorVersion?> VersionAsync(CancellationToken cancellationToken)
     {
@@ -126,7 +125,7 @@ internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGatew
     /// Runs Kiota between two footprints of the repository: a file created, changed or removed outside the folder of the
     /// client refuses the run, named, however it ended: Kiota failed, was stopped at the end of its time or by the person.
     /// </summary>
-    private static async Task<Run> RunWatchedAsync(string kiota, ApiClientPlanViewModel plan, string repository, CancellationToken cancellationToken)
+    private static async Task<BoundedProcess.Ended> RunWatchedAsync(string kiota, ApiClientPlanViewModel plan, string repository, CancellationToken cancellationToken)
     {
         var before = RepositoryFiles.FootprintOf(repository);
         try
@@ -167,48 +166,15 @@ internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGatew
     ];
 
     /// <summary>The first <c>kiota</c> (<c>kiota.exe</c> on Windows) of the PATH; none when the PATH holds none.</summary>
-    private string? Executable()
-    {
-        var names = OperatingSystem.IsWindows() ? new[] { "kiota.exe", "kiota" } : ["kiota"];
-        return (path ?? string.Empty).Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .SelectMany(directory => names.Select(name => Path.Combine(directory, name)))
-            .FirstOrDefault(File.Exists);
-    }
+    private string? Executable() => OperatingSystem.IsWindows() ? BoundedProcess.Find(path, "kiota.exe", "kiota") : BoundedProcess.Find(path, "kiota");
 
     /// <summary>
     /// Runs Kiota in the invariant culture: it sorts the code it writes in the culture it runs in, and the same contract must
     /// give the same code on every machine (FR-405), in the image, which has no ICU, as on the person's.
     /// </summary>
-    private static async Task<Run> RunAsync(string kiota, string[] arguments, string directory, TimeSpan timeout, CancellationToken cancellationToken)
+    private static async Task<BoundedProcess.Ended> RunAsync(string kiota, string[] arguments, string directory, TimeSpan timeout, CancellationToken cancellationToken)
     {
-        var start = new ProcessStartInfo(kiota)
-        {
-            WorkingDirectory = directory,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-        };
-        start.Environment["DOTNET_SYSTEM_GLOBALIZATION_INVARIANT"] = "1";
-        arguments.ToList().ForEach(start.ArgumentList.Add);
-        using var bounded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        bounded.CancelAfter(timeout);
-        using var process = Process.Start(start) ?? throw new ClientGenerationFailedException(-1, kiota);
-        try
-        {
-            var output = process.StandardOutput.ReadToEndAsync(bounded.Token);
-            var errors = process.StandardError.ReadToEndAsync(bounded.Token);
-            await process.WaitForExitAsync(bounded.Token);
-            return new Run(process.ExitCode, await output + await errors);
-        }
-        catch (OperationCanceledException)
-        {
-            process.Kill(true);
-            // Killed, not ended yet: it must write nothing more once the footprint of the repository is taken.
-            process.WaitForExit(EndOnceKilled);
-            cancellationToken.ThrowIfCancellationRequested();
-            throw new ClientGenerationFailedException(-1, "Kiota did not end within " + timeout);
-        }
+        var run = await BoundedProcess.RunAsync(kiota, arguments, directory, new Dictionary<string, string> { ["DOTNET_SYSTEM_GLOBALIZATION_INVARIANT"] = "1" }, timeout, cancellationToken);
+        return run.ExitCode == BoundedProcess.NotEnded ? throw new ClientGenerationFailedException(run.ExitCode, run.Output) : run;
     }
-
-    private sealed record Run(int ExitCode, string Output);
 }

@@ -62,6 +62,9 @@
   <ItemGroup>
     <EmbeddedResource Include="Resources/sdk/dotnet/*" LogicalName="sdk/dotnet/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../global.json" LogicalName="sdk/global.json" />
+    <!-- FR-505: what foundry migrate adds to the build of the copy of the consumer's projects, and to what it compiles. -->
+    <EmbeddedResource Include="Resources/migration/*" LogicalName="migration/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Resources/migration/added/*.txt" LogicalName="migration/added/%(Filename).cs" />
     <EmbeddedResource Include="../../Directory.Packages.props" LogicalName="sdk/Directory.Packages.props" />
   </ItemGroup>
   <!-- The message files of the host and of the command line, embedded under i18n/. -->
