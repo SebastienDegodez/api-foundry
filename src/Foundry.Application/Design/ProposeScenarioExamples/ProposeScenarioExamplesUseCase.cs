@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
@@ -10,10 +11,11 @@ namespace Foundry.Application.Design;
 /// <c>ApiOwnedByAnotherTeam</c> when Microcks holds the API of the contract and another team owns it
 /// (<see cref="IOwnedApis"/>, read through <see cref="IScenarioExampleSources"/>); generated otherwise.
 /// </summary>
-public sealed class ProposeScenarioExamplesUseCase(IScenarioExampleSources sources)
+public sealed class ProposeScenarioExamplesUseCase(IScenarioExampleSources sources, IUserAuthorization authorization)
 {
     public async ValueTask<ProposedExamples> HandleAsync(GenerateExamplesFromScenariosQuery query, CancellationToken cancellationToken)
     {
+        authorization.RequireChange(query.TeamSpaceId);
         ScenarioFileBounds.Bounded(query.Features);
         await sources.Owned().RequireChangeOfAsync(query.TeamSpaceId, query.Contract, cancellationToken);
         var settings = await sources.SettingsAsync(query.TeamSpaceId, cancellationToken);

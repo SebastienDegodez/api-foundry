@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
@@ -18,10 +19,13 @@ public sealed class GenerateArazzoExamplesUseCase
 {
     private readonly IArazzoExampleSources sources;
     private readonly IDrawSource draws;
+    private readonly IUserAuthorization authorization;
     private readonly ArazzoProposal proposal;
 
-    public GenerateArazzoExamplesUseCase(IArazzoExampleSources sources, IApiExamplesWriterGateway apiExamplesWriter, IDrawSource draws)
+    public GenerateArazzoExamplesUseCase(IArazzoExampleSources sources, IApiExamplesWriterGateway apiExamplesWriter, IDrawSource draws,
+        IUserAuthorization authorization)
     {
+        this.authorization = authorization;
         this.sources = sources;
         this.draws = draws;
         proposal = new ArazzoProposal(apiExamplesWriter);
@@ -29,6 +33,7 @@ public sealed class GenerateArazzoExamplesUseCase
 
     public async ValueTask<ProposedExamples?> GenerateAsync(GenerateArazzoExamplesQuery query, CancellationToken cancellationToken)
     {
+        authorization.RequireChange(query.TeamSpaceId);
         await sources.RequireChangeOfAsync(query.TeamSpaceId, query.Contract, cancellationToken);
         var settings = await sources.SettingsAsync(query.TeamSpaceId, cancellationToken);
         var written = await sources.ArazzoAsync(query.Arazzo, cancellationToken);

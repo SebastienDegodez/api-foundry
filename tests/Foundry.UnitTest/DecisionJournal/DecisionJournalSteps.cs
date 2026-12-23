@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 // Bindings of decision-journal.feature: every scenario enters through the use cases of Proposal and decision, with an
 // in-memory proposal store and journal and a fixed clock. A proposal is named by its API and version (API Pastry 2.0); its
 // items are examples of one operation. Scenario names start with their number (S1_…S4_).
@@ -35,9 +36,9 @@ public sealed class DecisionJournalSteps
     public DecisionJournalSteps()
     {
         submitProposal = new SubmitProposalUseCase(proposals);
-        acceptItem = new AcceptItemUseCase(proposals, proposals, journal, clock);
-        rejectItem = new RejectItemUseCase(proposals, proposals, journal, clock);
-        approveProposal = new ApproveProposalUseCase(proposals, proposals, DeliveryGates.Sources(new LineRejectionFilter(), new ScriptedDeliveryChecks()));
+        acceptItem = new AcceptItemUseCase(proposals, proposals, journal, clock, Contributor.OfTheTeam);
+        rejectItem = new RejectItemUseCase(proposals, proposals, journal, clock, Contributor.OfTheTeam);
+        approveProposal = new ApproveProposalUseCase(proposals, proposals, DeliveryGates.Sources(new LineRejectionFilter(), new ScriptedDeliveryChecks()), Contributor.OfTheTeam);
         listDecisions = new ListDecisionsUseCase(journal, proposals);
         downloadArchive = new DownloadExamplesArchiveUseCase(proposals, new JoiningArchiveWriter());
     }

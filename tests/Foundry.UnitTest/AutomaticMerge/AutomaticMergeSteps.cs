@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.TeamSpace;
@@ -112,7 +113,7 @@ public sealed class AutomaticMergeSteps
     public async Task KarimAcceptsHimself(string example)
     {
         await Submit();
-        await new AcceptItemUseCase(proposals, proposals, journal, clock)
+        await new AcceptItemUseCase(proposals, proposals, journal, clock, Contributor.OfTheTeam)
             .HandleAsync(new AcceptItemCommand(Proposal, team!, Key(example), new Reviewer("Karim")), TestContext.Current.CancellationToken);
     }
 

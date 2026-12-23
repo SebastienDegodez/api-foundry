@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposal;
 // Bindings of automatic-acceptance.feature: a proposal enters through SubmitProposalUseCase, followed by the team's rule
@@ -121,13 +122,13 @@ public sealed class AutomaticAcceptanceSteps
     [When(@"^Karim approuve la proposition de l'Order API$")]
     public async Task KarimApproves()
     {
-        await new ApproveProposalUseCase(proposals, proposals, gate).HandleAsync(new ApproveProposalCommand(proposal!, team!), TestContext.Current.CancellationToken);
+        await new ApproveProposalUseCase(proposals, proposals, gate, Contributor.OfTheTeam).HandleAsync(new ApproveProposalCommand(proposal!, team!), TestContext.Current.CancellationToken);
         approvedFiles = await Files(proposal!);
     }
 
     [Given(@"^Karim accepte « ([^»]+) »$")]
     public async Task KarimAccepts(string example) =>
-        await new AcceptItemUseCase(proposals, proposals, journal, clock)
+        await new AcceptItemUseCase(proposals, proposals, journal, clock, Contributor.OfTheTeam)
             .HandleAsync(new AcceptItemCommand(proposal!, team!, Key(example), new Reviewer("Karim")), TestContext.Current.CancellationToken);
 
     [Given(@"^Karim annule la fusion automatique de « ([^»]+) »$")]

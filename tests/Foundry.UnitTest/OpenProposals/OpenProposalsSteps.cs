@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 // Bindings of open-proposals.feature: the scenarios enter through the query SummarizeOpenProposals of Proposal and
 // decision, with an in-memory proposal store. A proposal is named by its API and version (« API Pastry 2.0 »); its
 // examples are items of one operation, each tracing the same number of values.
@@ -29,9 +30,9 @@ public sealed class OpenProposalsSteps
     public OpenProposalsSteps()
     {
         submitProposal = new SubmitProposalUseCase(proposals);
-        acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
+        acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock(), Contributor.OfTheTeam);
         approveProposal = new ApproveProposalUseCase(proposals, proposals,
-            DeliveryGates.Sources(new LineRejectionFilter(), new ScriptedDeliveryChecks()));
+            DeliveryGates.Sources(new LineRejectionFilter(), new ScriptedDeliveryChecks()), Contributor.OfTheTeam);
         summarize = new SummarizeOpenProposalsUseCase(proposals);
     }
 

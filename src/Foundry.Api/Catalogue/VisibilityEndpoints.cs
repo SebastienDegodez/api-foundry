@@ -29,7 +29,7 @@ internal static class VisibilityEndpoints
                 new VisibilityDecisionId(Guid.NewGuid()), new ApiName(name), VisibilityOf(body), CallerName.Of(context).Name), lifetime.ApplicationStopping);
             await publish.HandleAsync(new ProjectPublicCatalogueCommand(PassId.New()), lifetime.ApplicationStopping);
             return await read.HandleAsync(new ReadApiVisibilityQuery(new ApiName(name)), context.RequestAborted);
-        });
+        }).LeavesTheWorkingSpace();
         return api;
     }
 

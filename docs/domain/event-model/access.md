@@ -7,4 +7,4 @@ The detailed behaviour lives in one folder per feature:
 
 | Feature | Queries and commands of this context | Read Models | PRD |
 | --- | --- | --- | --- |
-| [Roles in a team space](space-roles/README.md) | `DecideSpaceRole` (Command, an administrator of the instance gives a group a role or withdraws it), `ListSpaceRoles` | `SpaceRoles` | A2.2, A2.3, A2.5 |
+| [Roles in a team space](space-roles/README.md) | `DecideSpaceRole` (Command, an administrator of the instance gives a group a role or withdraws it), `ListSpaceRoles`; the use cases of every context ask the rights the roles give | `SpaceRoles` | A2.2, A2.3, A2.5 |

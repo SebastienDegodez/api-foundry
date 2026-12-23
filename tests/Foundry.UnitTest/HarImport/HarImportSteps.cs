@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Traffic.Published;
 using Foundry.Infrastructure.Design;
@@ -63,7 +64,7 @@ public sealed class HarImportSteps
         listTrafficCandidates = new ListTrafficCandidatesUseCase(trafficSources);
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
             trafficSources, new WrittenExamples(),
-            new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())), new SeededDrawSource());
+            new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())), new SeededDrawSource(), Contributor.OfTheTeam);
     }
 
     [Given(@"^API Pastry 2\.0, avec « GET /pastry/\{name\} », servie sur « (\S+) » et importée dans Microcks$")]

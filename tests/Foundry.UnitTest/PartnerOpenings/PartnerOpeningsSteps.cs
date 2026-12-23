@@ -1,3 +1,4 @@
+using Foundry.Domain.Access;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Security.Claims;
@@ -261,7 +262,7 @@ public sealed class PartnerOpeningsSteps : IDisposable
 
     /// <summary>The rights of this identity as the real adapter reads them, Lumen Bank's issuer federated.</summary>
     private static ClaimsUserAuthorization Rights(ClaimsPrincipal person) =>
-        new ClaimsUserAuthorization(() => person, "foundry-admins", () => PartnersOf.Federated(LumenBank, LumenIssuer));
+        new ClaimsUserAuthorization(() => person, "foundry-admins", () => PartnersOf.Federated(LumenBank, LumenIssuer), () => InstanceRoles.Undecided);
 
     /// <summary>A person of an internal team, signed in through the internal issuer.</summary>
     private static ClaimsPrincipal Internal(string name, string team) =>

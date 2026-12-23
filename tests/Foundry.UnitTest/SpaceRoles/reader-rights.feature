@@ -1,0 +1,40 @@
+# language: fr
+@reader-rights
+Fonctionnalité: Un Lecteur voit l'espace et n'y change rien
+  Le rôle donné à un groupe décide de ce que ses membres peuvent faire dans l'espace. Un Lecteur voit tout ;
+  changer demande le droit « API : Modifier », que le Contributeur et l'Administrateur d'espace ont.
+
+  Contexte:
+    Étant donné une proposition d'acme-payments à relire dans payments-team
+
+  Scénario: Une équipe dont rien n'est réglé garde ses droits
+    Quand Inès, du groupe payments-team, accepte l'exemple proposé
+    Alors l'exemple est accepté
+
+  Scénario: Un Lecteur voit l'espace, et sa décision est refusée
+    Étant donné que GRP-SEC-AUDIT est Lecteur de payments-team
+    Quand Karim, du groupe GRP-SEC-AUDIT, tente d'accepter l'exemple proposé
+    Alors payments-team est un espace de Karim
+    Et la demande est refusée car Karim est Lecteur de payments-team
+    Et l'exemple reste à relire
+
+  Scénario: Le rôle le plus fort gagne
+    Étant donné que payments-team est Lecteur de payments-team
+    Et que GRP-SEC-LEADS est Administrateur d'espace de payments-team
+    Quand Karim, du groupe payments-team, tente d'accepter l'exemple proposé
+    Alors la demande est refusée car Karim est Lecteur de payments-team
+    Quand Inès, des groupes payments-team et GRP-SEC-LEADS, accepte l'exemple proposé
+    Alors l'exemple est accepté
+
+  Scénario: Un rôle retiré ne sert plus dès la demande suivante
+    Étant donné que GRP-SEC-AUDIT est Contributeur de payments-team
+    Et que le rôle de GRP-SEC-AUDIT dans payments-team est retiré
+    Quand Karim, du groupe GRP-SEC-AUDIT, tente d'accepter l'exemple proposé
+    Alors la demande est refusée car Karim n'est pas membre de payments-team
+    Et payments-team n'est pas un espace de Karim
+
+  Scénario: Le groupe des administrateurs de l'instance n'est jamais un espace
+    Étant donné que foundry-admins est Contributeur de payments-team
+    Quand Thomas, du groupe foundry-admins, accepte l'exemple proposé
+    Alors l'exemple est accepté
+    Et foundry-admins n'est pas un espace de Thomas

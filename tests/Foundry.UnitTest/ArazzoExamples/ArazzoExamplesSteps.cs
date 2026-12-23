@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
 // Bindings of arazzo-examples.feature: the generation enters through GenerateArazzoExamplesUseCase, wired as the composition
@@ -127,7 +128,7 @@ public sealed class ArazzoExamplesSteps
                 workflowContracts,
                 contractReader),
             new WrittenExamples(this),
-            draws);
+            draws, Contributor.OfTheTeam);
         var reading = new ReadArazzoExamplesUseCase(settings, arazzo, workflowContracts, contractReader, draws);
         try
         {

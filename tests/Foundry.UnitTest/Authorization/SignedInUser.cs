@@ -15,10 +15,17 @@ internal sealed class SignedInUser(IReadOnlyList<TeamSpaceId> teamSpaces, bool a
     /// <summary>A member of the named team spaces, who does not administer the instance.</summary>
     public static SignedInUser MemberOf(params string[] teamSpaces) => new([.. teamSpaces.Select(space => new TeamSpaceId(space))], administrator: false);
 
+    /// <summary>A reader of the named team spaces, who changes nothing there.</summary>
+    public static SignedInUser ReaderOf(params string[] teamSpaces) => new([.. teamSpaces.Select(space => new TeamSpaceId(space))], administrator: false) { Reads = true };
+
     /// <summary>An agent acting for a person of the named team spaces, who consented it for <paramref name="consented"/>.</summary>
     public static SignedInUser AgentOf(TeamSpaceId? consented, IReadOnlyList<TeamSpaceId> teamSpaces) => new(teamSpaces, administrator: false, consented);
 
+    private bool Reads { get; init; }
+
     public IReadOnlyList<TeamSpaceId> TeamSpaces() => teamSpaces;
+
+    public IReadOnlyList<TeamSpaceId> ChangeableTeamSpaces() => Reads ? [] : teamSpaces;
 
     public TeamSpaceId? ConsentedTeamSpace() => consented;
 
@@ -27,6 +34,15 @@ internal sealed class SignedInUser(IReadOnlyList<TeamSpaceId> teamSpaces, bool a
         if (!teamSpaces.Contains(teamSpaceId))
         {
             throw new NotATeamSpaceMemberException(teamSpaceId.Value);
+        }
+    }
+
+    public void RequireChange(TeamSpaceId teamSpaceId)
+    {
+        RequireTeamMember(teamSpaceId);
+        if (Reads)
+        {
+            throw new ReaderMayNotChangeException(teamSpaceId.Value);
         }
     }
 

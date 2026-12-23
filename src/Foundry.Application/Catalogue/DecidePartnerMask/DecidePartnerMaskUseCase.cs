@@ -20,7 +20,7 @@ public sealed class DecidePartnerMaskUseCase(
     {
         var (id, api, part, kind, by) = command;
         var kept = await catalogue.ReadAsync(cancellationToken);
-        _ = kept?.OwnerTeamOf(api, authorization.TeamSpaces()) ?? throw new PartnerOpeningReservedToOwnerTeamException(api);
+        _ = kept?.OwnerTeamOf(api, authorization.ChangeableTeamSpaces()) ?? throw new PartnerOpeningReservedToOwnerTeamException(api);
         var mask = kind == PartnerMaskKind.Masking
             ? await AdmittedAsync(kept.Entries.Named(api)!, part, cancellationToken)
             : new PartnerMask(part, null);

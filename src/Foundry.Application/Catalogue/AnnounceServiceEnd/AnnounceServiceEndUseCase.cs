@@ -16,7 +16,7 @@ public sealed class AnnounceServiceEndUseCase(IKeptCatalogueGateway catalogue, I
     public async Task HandleAsync(AnnounceServiceEndCommand command, CancellationToken cancellationToken)
     {
         var (id, api, end) = command;
-        var calendar = await CalendarSources.ReadAsync(catalogue, api, authorization.TeamSpaces(), cancellationToken);
+        var calendar = await CalendarSources.ReadAsync(catalogue, api, authorization.ChangeableTeamSpaces(), cancellationToken);
         if (calendar.OldVersion != end.Version)
         {
             throw new ServiceEndVersionUnknownException(api, end.Version);

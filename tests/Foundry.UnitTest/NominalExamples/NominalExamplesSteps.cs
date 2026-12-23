@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 // Bindings of nominal-examples-zip.feature: every scenario enters through the use cases of Test design and Proposal and
 // decision, with in-memory doubles of their gateways. Scenario names start with their number (S1_…S4_).
 using Foundry.Application.Design.Published;
@@ -50,8 +51,8 @@ public sealed class NominalExamplesSteps
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
         inspectContract = new InspectContractUseCase(contractReader);
-        acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
-        approveProposal = new ApproveProposalUseCase(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()));
+        acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock(), Contributor.OfTheTeam);
+        approveProposal = new ApproveProposalUseCase(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()), Contributor.OfTheTeam);
         retrieveProposal = new RetrieveProposalUseCase(proposals);
         downloadArchive = new DownloadExamplesArchiveUseCase(proposals, new FixedArchiveWriter());
     }

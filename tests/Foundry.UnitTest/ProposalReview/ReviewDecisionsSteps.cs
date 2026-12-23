@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 // Bindings of review-decisions.feature: every scenario enters through the commands and queries of Proposal and decision
 // that the Review screen and « foundry review » both call (E5.4), with an in-memory proposal store and journal, a fixed
 // clock and line-based examples files (LineExamples). « Price at minimum » is an example of PATCH /pastries/{name}, every
@@ -47,11 +48,11 @@ public sealed class ReviewDecisionsSteps
     public ReviewDecisionsSteps()
     {
         submitProposal = new SubmitProposalUseCase(proposals);
-        acceptItem = new AcceptItemUseCase(proposals, proposals, journal, clock);
-        rejectItem = new RejectItemUseCase(proposals, proposals, journal, clock);
+        acceptItem = new AcceptItemUseCase(proposals, proposals, journal, clock, Contributor.OfTheTeam);
+        rejectItem = new RejectItemUseCase(proposals, proposals, journal, clock, Contributor.OfTheTeam);
         correctItem = new CorrectItemUseCase(proposals, proposals, journal,
             new CorrectionSourcesDouble(clock, new ExampleEditing(new NoFindings(), examples)), new CorrectionEvents());
-        approveProposal = new ApproveProposalUseCase(proposals, proposals, DeliveryGates.Sources(examples, new ScriptedDeliveryChecks()));
+        approveProposal = new ApproveProposalUseCase(proposals, proposals, DeliveryGates.Sources(examples, new ScriptedDeliveryChecks()), Contributor.OfTheTeam);
         retrieveProposal = new RetrieveProposalUseCase(proposals);
         listDecisions = new ListDecisionsUseCase(journal, proposals);
         downloadArchive = new DownloadExamplesArchiveUseCase(proposals, new JoinedLines());
