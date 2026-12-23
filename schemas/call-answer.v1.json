@@ -4,16 +4,16 @@
   "title": "Answer of foundry call --json",
   "description": "What became of one call of foundry call --json: what the answer is for the contract of the operation, the answer of the API as it is, or why the call was not made. Every key is always there, null when it has nothing to say. A key is never removed nor renamed without a new schemaVersion; a later document of the same version may add keys, and values to outcome, target and reason: treat an unknown value as such.",
   "type": "object",
-  "required": ["schemaVersion", "outcome", "api", "operation", "target", "status", "error", "refusal", "mediaType", "body", "text"],
+  "required": ["schemaVersion", "outcome", "api", "operation", "target", "status", "error", "refusal", "mediaType", "body", "text", "notices"],
   "properties": {
     "schemaVersion": { "const": 1 },
     "outcome": {
       "type": "string",
-      "description": "success: an answer under 400 the contract declares (exit code 0). declared-error: an error the contract declares (exit code 2 for a 4xx, 3 for a 5xx). undeclared-response: an answer the contract does not declare, whatever its status (exit code 3). usage-error: nothing was sent (exit code 1). unavailable: no answer to show, as the mock or the Foundry instance did not answer, or the instance does not know the mock or the responses the contract declares (exit code 3)."
+      "description": "success: an answer under 400 the contract declares (exit code 0). declared-error: an error the contract declares (exit code 2 for a 4xx, 3 for a 5xx). undeclared-response: an answer the contract does not declare, whatever its status (exit code 3). usage-error: nothing was sent (exit code 1). unavailable: no answer to show, as the mock, the recette or the Foundry instance did not answer, no recette is declared, or the instance does not know the mock, the responses the contract declares or how it gives access (exit code 3)."
     },
     "api": { "type": "string", "description": "The API, as typed." },
     "operation": { "type": "string", "description": "The operation, as typed." },
-    "target": { "type": "string", "description": "What the call goes to: mock." },
+    "target": { "type": "string", "description": "What the call goes to: mock, or recette, the address the team that owns the API declared; none when --target names neither, and nothing was sent." },
     "status": { "type": ["integer", "null"], "description": "The HTTP status the API answered; null without an answer." },
     "error": {
       "type": ["object", "null"],
@@ -33,8 +33,20 @@
         "message": { "type": "string", "description": "The reason in the language of the person." }
       }
     },
-    "mediaType": { "type": ["string", "null"], "description": "The media type of the answer, empty when it names none; null without an answer." },
-    "body": { "description": "The body of the answer, as the JSON the API wrote; null when it is empty, is not JSON, is nested over 63 levels, or is itself the JSON null." },
-    "text": { "type": ["string", "null"], "description": "The body of the answer as text when it is not JSON or is nested over 63 levels; null otherwise." }
+    "mediaType": { "type": ["string", "null"], "description": "The media type of the answer, empty when it names none or is withheld; null without an answer." },
+    "body": { "description": "The body of the answer, as the JSON the API wrote; null when it is empty, is not JSON, is nested over 63 levels, is itself the JSON null, or is withheld (see notices)." },
+    "text": { "type": ["string", "null"], "description": "The body of the answer as text when it is not JSON or is nested over 63 levels; null otherwise." },
+    "notices": {
+      "type": ["array", "null"],
+      "description": "What is to be told beside the answer of a recette, null when there is nothing: RecetteAccessRefused, it answered 401 or 403; RecetteAnswerWithheld, its answer repeats a part of the secret, so that error, body and text are null and mediaType is empty.",
+      "items": {
+        "type": "object",
+        "required": ["reason", "message"],
+        "properties": {
+          "reason": { "type": "string", "description": "The code of the reason, the same in every language." },
+          "message": { "type": "string", "description": "The reason in the language of the person." }
+        }
+      }
+    }
   }
 }

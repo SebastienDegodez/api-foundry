@@ -26,6 +26,13 @@ public sealed record DescribedOperation(string Key, string? Id, string? Group, I
     public required IReadOnlyList<string> Responses { get; init; }
 
     /// <summary>
+    /// The accesses that open the operation, any of them, as its <c>security</c>, or that of the contract, names them (FR-502): a
+    /// scheme by its type and what tells it apart (<c>http bearer</c>, <c>apiKey header X-Api-Key</c>, <c>oauth2</c>), several asked
+    /// for at once joined by <c> + </c>; none when it asks for none.
+    /// </summary>
+    public IReadOnlyList<string> Security { get; init; } = [];
+
+    /// <summary>
     /// The fields of its responses, each at the place <c>response 200</c> of its status (FR-602); none when it declares none, or
     /// when those of the whole contract are beyond the bound of a description.
     /// </summary>

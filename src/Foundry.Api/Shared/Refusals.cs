@@ -189,6 +189,8 @@ internal static class Refusals
         ServiceEndVersionUnknownException refusal => (404, ServiceEndVersionUnknownException.Reason, [refusal.Api.Value, refusal.Version.Value]),
         ServiceEndReservedToOwnerTeamException refusal => (403, ServiceEndReservedToOwnerTeamException.Reason, [refusal.Api.Value]),
         VisibilityReservedToOwnerTeamException refusal => (403, VisibilityReservedToOwnerTeamException.Reason, [refusal.Api.Value]),
+        RecetteReservedToOwnerTeamException refusal => (403, RecetteReservedToOwnerTeamException.Reason, [refusal.Api.Value]),
+        RecetteAddressRefusedException => (422, RecetteAddressRefusedException.Reason, []),
         ServiceEndPassedException refusal => (409, ServiceEndPassedException.Reason, [refusal.Version.Value, Day(refusal.Until)]),
         ServiceEndInThePastException refusal => (422, ServiceEndInThePastException.Reason, [Day(refusal.Until), Day(refusal.Today)]),
         MockAddressUnknownException => (404, MockAddressUnknownException.Reason, []),

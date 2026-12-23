@@ -36,6 +36,7 @@
     "group": "remboursements",
     "description": null,
     "responses": ["201", "422"],
+    "security": ["http bearer"],
     "fields": [
       {
         "name": "paymentId",

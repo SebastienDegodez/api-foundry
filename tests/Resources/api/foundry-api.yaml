@@ -2594,6 +2594,110 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/apis/{name}/recette:
+    get:
+      operationId: "CatalogueResource_recette"
+      description: "FR-502: the recette address of an API, where foundry call --target recette sends its calls, for a person of the company alone; no other view of the API holds it, and Foundry never calls it: null when its owner team declared none, the owner team of the caller that may change it (null for anyone else), and the journal of its decisions, the most recent first, each with the person, the owner team, the instant, the address replaced and the new one. 403 NotAnInternalUser for a person of a partner company, 404 ApiNotInCatalogue for an API the catalogue does not hold or that is private to another team."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiRecette"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+    put:
+      operationId: "CatalogueResource_declareRecette"
+      description: "FR-502: the owner team declares or changes the recette address of its API: an absolute https address, without credentials, parameters nor fragment, of visible ASCII characters. Each change is a decision of the journal, by the name of the person; the address in force again records nothing. Answers the address as it now is. 400 MalformedRequest, 403 RecetteReservedToOwnerTeam (« réservé à l'équipe propriétaire »), 422 RecetteAddressRefused, which never repeats the address."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["address"]
+              properties:
+                address:
+                  type: "string"
+      responses:
+        "200":
+          description: "OK: the address as it now is"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiRecette"
+        "403":
+          description: "RecetteReservedToOwnerTeam"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["RecetteReservedToOwnerTeam"]
+        "422":
+          description: "RecetteAddressRefused"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["RecetteAddressRefused"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+    delete:
+      operationId: "CatalogueResource_withdrawRecette"
+      description: "FR-502: the owner team withdraws the recette address of its API: a decision of the journal, by the name of the person; nothing is recorded when none is declared. Answers that there is none. 403 RecetteReservedToOwnerTeam."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK: no address"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiRecette"
+        "403":
+          description: "RecetteReservedToOwnerTeam"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["RecetteReservedToOwnerTeam"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/portal/apis/{name}/partners:
     get:
       operationId: "CatalogueResource_partners"
@@ -3338,6 +3442,12 @@ paths:
                     type: "object"
                     required: ["operation", "key", "group", "fields", "examples", "traffic"]
                     properties:
+                      security:
+                        description: "FR-502: the accesses that open the operation, any of them, as the contract declares them (http bearer, apiKey header X-Api-Key, oauth2, several asked for at once joined by +): how foundry call --target recette sends the secret of the person; empty when the contract declares none, null before a pass kept them."
+                        type: "array"
+                        nullable: true
+                        items:
+                          type: "string"
                       responses:
                         description: "FR-503: the statuses of the responses the contract declares for the operation, as written (a code, a range as 4XX, or default), in the order of the contract; null before a pass kept them."
                         type: "array"
@@ -5530,6 +5640,36 @@ paths:
         - "design"
 components:
   schemas:
+    ApiRecette:
+      type: "object"
+      description: "FR-502: the recette address of an API (null when none is declared), the owner team of the caller (null for anyone else), and the decisions, the most recent first."
+      required: ["address", "team", "decisions"]
+      properties:
+        address:
+          type: "string"
+          nullable: true
+        team:
+          type: "string"
+          nullable: true
+        decisions:
+          type: "array"
+          items:
+            type: "object"
+            required: ["person", "team", "at", "from", "to"]
+            properties:
+              person:
+                type: "string"
+              team:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              from:
+                type: "string"
+                nullable: true
+              to:
+                type: "string"
+                nullable: true
     ApiVisibility:
       type: "object"
       description: "A5.2: who may read an API, the owner team of the caller (null for anyone else), and the decisions that chose it, the most recent first."
@@ -5755,8 +5895,25 @@ components:
     TeamPartnerDecisions:
       type: "object"
       description: "FR-601: the openings and the closings of the APIs of a team space to partner companies, the most recent first, as its decision journal shows them."
-      required: ["decisions", "masks"]
+      required: ["decisions", "masks", "recettes"]
       properties:
+        recettes:
+          type: "array"
+          description: "FR-502: the recette addresses the team declared, changed or withdrew, the most recent first, without the address, which is on the page of the API alone."
+          items:
+            type: "object"
+            required: ["api", "by", "at", "kind"]
+            properties:
+              api:
+                type: "string"
+              by:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              kind:
+                type: "string"
+                enum: ["declaration", "withdrawal"]
         masks:
           type: "array"
           description: "FR-602: what the team masked from the partners, or showed them again, the most recent first."

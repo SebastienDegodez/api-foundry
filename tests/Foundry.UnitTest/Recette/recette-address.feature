@@ -1,0 +1,77 @@
+@recette-address
+Feature: L'équipe propriétaire déclare l'adresse de recette de son API dans le catalogue
+
+  La CLI ne vise la recette d'une API qu'à l'adresse que son équipe propriétaire a déclarée sur la page de l'API : la
+  personne qui appelle n'en tape jamais (FR-502, FR-605). L'équipe la déclare, la change ou la retire par une décision
+  tracée : qui, quand, l'ancienne et la nouvelle adresse. Une adresse est absolue, en https, sans identifiants, ni
+  paramètres, ni ancre : le secret d'accès de la personne y sera envoyé.
+
+  Background:
+    Given acme-payments de payments-team dans la vue interne du catalogue
+
+  @AC-01 @walking-skeleton @happy-path
+  Scenario: S1_Inès déclare l'adresse de recette d'acme-payments et Karim la lit
+    When Inès, de payments-team, déclare « https://recette.acme-payments.example/v2 » le 2026-12-20
+    Then Karim, de checkout-team, lit l'adresse de recette « https://recette.acme-payments.example/v2 » sans pouvoir la changer
+    And le journal de la recette affiche « Inès · 2026-12-20 · aucune → https://recette.acme-payments.example/v2 »
+
+  @AC-01 @happy-path
+  Scenario: S2_Inès change l'adresse puis la retire, et le journal garde les trois décisions
+    Given Inès, de payments-team, déclare « https://recette.acme-payments.example/v2 » le 2026-12-20
+    When Inès, de payments-team, déclare « https://recette.acme-payments.example/v3/ » le 2026-12-21
+    Then Karim, de checkout-team, lit l'adresse de recette « https://recette.acme-payments.example/v3 » sans pouvoir la changer
+    When Inès, de payments-team, retire l'adresse le 2026-12-22
+    Then acme-payments n'a pas d'adresse de recette
+    And le journal de la recette affiche « Inès · 2026-12-22 · https://recette.acme-payments.example/v3 → aucune »
+    And le journal de la recette compte 3 décisions
+
+  @AC-01 @error-case
+  Scenario: S3_Karim, d'une autre équipe, ne déclare ni ne retire l'adresse d'acme-payments
+    Given Inès, de payments-team, déclare « https://recette.acme-payments.example/v2 » le 2026-12-20
+    When Karim, de checkout-team, tente de déclarer « https://pirate.example/v2 » le 2026-12-21
+    Then la déclaration est refusée avec « réservé à l'équipe propriétaire »
+    When Karim, de checkout-team, tente de retirer l'adresse le 2026-12-21
+    Then la déclaration est refusée avec « réservé à l'équipe propriétaire »
+    And Karim, de checkout-team, lit l'adresse de recette « https://recette.acme-payments.example/v2 » sans pouvoir la changer
+
+  @AC-01 @error-case
+  Scenario Outline: S4_Une adresse à laquelle un secret ne doit pas partir est refusée, sans être répétée
+    When Inès, de payments-team, tente de déclarer « <adresse> » le 2026-12-20
+    Then la déclaration est refusée avec « l'adresse de recette doit être une adresse https absolue »
+    And le refus ne répète pas « <adresse> »
+    And acme-payments n'a pas d'adresse de recette
+
+    Examples:
+      | adresse                                             |
+      | http://recette.acme-payments.example/v2             |
+      | /v2                                                 |
+      | recette.acme-payments.example/v2                    |
+      | https://ines:motdepasse@recette.acme.example/v2     |
+      | https://@recette.acme.example/v2                    |
+      | https://recette.acme-payments.example/v2?cle=abc    |
+      | https://recette.acme-payments.example/v2?           |
+      | https://recette.acme-payments.example/v2#ancre      |
+      | https://recette.acme-payments.example/v2#           |
+      | https:\\recette.acme-payments.example\v2            |
+      | https://recette.acme-payments.example/a b           |
+      | file:///etc/passwd                                  |
+
+  @AC-01 @edge-case
+  Scenario: S5_Déclarer l'adresse en vigueur, ou retirer ce qui n'est pas déclaré, ne trace rien
+    When Inès, de payments-team, retire l'adresse le 2026-12-19
+    Then le journal de la recette compte 0 décisions
+    Given Inès, de payments-team, déclare « https://recette.acme-payments.example/v2 » le 2026-12-20
+    When Inès, de payments-team, déclare « https://RECETTE.acme-payments.example/v2/ » le 2026-12-21
+    Then le journal de la recette compte 1 décisions
+
+  @AC-01 @error-case
+  Scenario: S6_L'adresse d'une API privée d'une autre équipe se lit comme celle d'une API qui n'existe pas
+    Given acme-payments est privée à payments-team
+    When Karim, de checkout-team, ouvre la recette d'acme-payments
+    Then la lecture est refusée avec « aucune API de ce nom dans le catalogue »
+
+  @AC-01 @happy-path
+  Scenario: S7_Le journal de payments-team porte la déclaration, celui d'une autre équipe non
+    Given Inès, de payments-team, déclare « https://recette.acme-payments.example/v2 » le 2026-12-20
+    Then le journal de décisions de payments-team porte la recette d'acme-payments déclarée par Inès le 2026-12-20
+    And le journal de décisions de checkout-team ne porte aucune recette

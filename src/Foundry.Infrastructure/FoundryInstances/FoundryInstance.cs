@@ -250,6 +250,10 @@ public sealed class FoundryInstance : IDisposable
     public async Task<JsonTree> ApiOperationAsync(string api, string operation, CancellationToken cancellation) =>
         Json(await SendAsync(Get("/api/portal/apis/" + Encoded(api) + "/operations/" + Encoded(operation)), cancellation));
 
+    /// <summary>The recette address the owner team of an API declared in the catalogue (FR-502).</summary>
+    public async Task<JsonTree> ApiRecetteAsync(string api, CancellationToken cancellation) =>
+        Json(await SendAsync(Get("/api/portal/apis/" + Encoded(api) + "/recette"), cancellation));
+
     /// <summary>
     /// The internal view of the catalogue, as this instance serves it to the person (FR-101, FR-501), in this scope: the APIs of
     /// their team spaces (<c>mine</c>), those no team owns (<c>common</c>) or every one (<c>all</c>).

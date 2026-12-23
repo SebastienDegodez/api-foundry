@@ -9,6 +9,8 @@ info:
     contract does not declare it. The amount of a refund is a whole number of cents, from 1 to 99999999, as this contract alone says.
 servers:
   - url: https://payments.acme.internal/v2
+security:
+  - accessKey: []
 tags:
   - name: paiements
   - name: remboursements
@@ -260,6 +262,10 @@ paths:
         '204':
           description: The payment method is removed
 components:
+  securitySchemes:
+    accessKey:
+      type: http
+      scheme: bearer
   parameters:
     PaymentId:
       name: paymentId

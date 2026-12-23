@@ -252,7 +252,7 @@ public sealed class PartnerOpeningsSteps : IDisposable
     /// </summary>
     private async Task<List<string>> TeamLinesAsync(string team, ClaimsPrincipal person)
     {
-        var listed = await new ListTeamPartnerDecisionsUseCase(catalogue, companies, journal, Rights(person))
+        var listed = await new ListTeamPartnerDecisionsUseCase(catalogue, companies, journal, NoRecettes.Instance, Rights(person))
             .HandleAsync(new ListTeamPartnerDecisionsQuery(new TeamSpaceId(team)), Token);
         return [.. listed.Decisions.Select(decision => decision.By + " " + French.Text(
             decision.Kind == PartnerDecisionKind.Opening ? "ui.overview.log.partner_opening" : "ui.overview.log.partner_closing", decision.Api.Value, decision.CompanyName)

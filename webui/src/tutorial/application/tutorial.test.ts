@@ -23,7 +23,7 @@ describe('pageTour', () => {
     expect(pageTour('agents')?.steps.map(step => step.key)).toEqual(['about', 'server', 'connect', 'access', 'also', 'tools', 'cli']);
     expect(pageTour('cli')?.steps.map(step => step.key)).toEqual(['about', 'choices', 'terminal', 'brings', 'output', 'exit', 'origin']);
     expect(pageTour('api')?.steps.map(step => step.key)).toEqual(['about', 'header', 'visibility', 'tabs', 'menu', 'fields', 'consumers',
-      'examples', 'card', 'mock', 'agent', 'examplesTab', 'allExamples', 'sdkTab', 'sdk', 'sdkOrigin', 'sdkChecked', 'changesTab',
+      'examples', 'card', 'mock', 'recette', 'agent', 'examplesTab', 'allExamples', 'sdkTab', 'sdk', 'sdkOrigin', 'sdkChecked', 'changesTab',
       'subscription', 'comparison', 'impact', 'migrate', 'calendar', 'migrations', 'guides', 'qualityTab', 'audit', 'divergences', 'partnersTab',
       'partners', 'masks', 'journal']);
   });

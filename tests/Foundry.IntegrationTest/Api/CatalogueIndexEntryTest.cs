@@ -130,6 +130,58 @@ public sealed partial class CatalogueIndexEntryTest
         Assert.Empty(Entry().Matches(index));
     }
 
+    // #588: the recette address is on the page of the API, for a person of the company alone: no other answer of the instance holds it,
+    // signed in or not, not even once the API is public
+    [Fact]
+    public async Task The_recette_address_its_owner_team_declares_is_read_signed_in_on_the_page_of_the_API_and_nowhere_else()
+    {
+        using var host = new IndexHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+        const string page = "/api/portal/apis/acme-payments/recette";
+        async Task<(HttpStatusCode, string)> Decide(HttpMethod method, string groups, object? body)
+        {
+            using var request = ContractApiTest.Request(method, page, groups);
+            request.Headers.Add("Accept-Language", "en");
+            request.Content = body is null ? null : System.Net.Http.Json.JsonContent.Create(body);
+            using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+            return (response.StatusCode, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        }
+
+        var (declared, answer) = await Decide(HttpMethod.Put, "payments-team", new Dictionary<string, string> { ["address"] = "https://sentinelle.example/v2" });
+        var (refused, _) = await Decide(HttpMethod.Put, "team-1", new Dictionary<string, string> { ["address"] = "https://pirate.example" });
+        var (unread, said) = await Decide(HttpMethod.Put, "payments-team", new Dictionary<string, string> { ["address"] = "https://ines:motdepasse@sentinelle.example" });
+        var (malformed, _) = await Decide(HttpMethod.Put, "payments-team", new Dictionary<string, string>());
+        using var choice = ContractApiTest.Request(HttpMethod.Put, "/api/portal/apis/acme-payments/visibility", "payments-team,foundry-admins");
+        choice.Content = System.Net.Http.Json.JsonContent.Create(new Dictionary<string, string> { ["visibility"] = "public" });
+        using var chosen = await client.SendAsync(choice, TestContext.Current.CancellationToken);
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Forbidden, HttpStatusCode.UnprocessableEntity, HttpStatusCode.BadRequest, HttpStatusCode.OK), (declared, refused, unread, malformed, chosen.StatusCode));
+        Assert.Contains("\"address\":\"https://sentinelle.example/v2\",\"team\":\"payments-team\"", answer, StringComparison.Ordinal);
+        Assert.DoesNotContain("motdepasse", said, StringComparison.Ordinal);
+        Assert.Contains("\"address\":\"https://sentinelle.example/v2\",\"team\":null", (await Read(client, page)).Text, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Read(client, page, groups: null)).Status);
+        string[] others =
+        [
+            "/api/portal/catalogue?scope=all", "/api/portal/search?q=sentinelle", "/api/portal/apis/acme-payments/operations", "/api/portal/apis/acme-payments/operations/refunds.get",
+            "/api/portal/apis/acme-payments/context.md", "/api/portal/apis/acme-payments/operations/refunds.get/context.md", "/api/portal/apis/acme-payments/changes.md",
+            "/api/portal/apis/acme-payments/visibility", "/api/public/catalogue", "/api/public/apis/acme-payments", "/llms.txt",
+        ];
+        foreach (var other in others)
+        {
+            Assert.DoesNotContain("sentinelle", (await Read(client, other, groups: "payments-team")).Text, StringComparison.Ordinal);
+            Assert.DoesNotContain("sentinelle", (await Read(client, other, groups: null)).Text, StringComparison.Ordinal);
+        }
+
+        var (_, _, journal) = await Read(client, "/api/partner-decisions", "payments-team");
+        Assert.Contains("\"recettes\":[{\"api\":\"acme-payments\"", journal, StringComparison.Ordinal);
+        Assert.DoesNotContain("sentinelle", journal, StringComparison.Ordinal);
+
+        var (withdrawn, none) = await Decide(HttpMethod.Delete, "payments-team", null);
+        Assert.Equal(HttpStatusCode.OK, withdrawn);
+        Assert.StartsWith("{\"address\":null", none, StringComparison.Ordinal);
+    }
+
     // #810 AC-03: once acme-payments is private to payments-team, a person of another team finds it nowhere: its page answers
     // as an API that does not exist, and neither the catalogue, nor the search, nor /llms.txt names it; its owner team reads it
     [Fact]

@@ -50,7 +50,7 @@ export function callExample(api: string, operation: OperationPage | null): CallE
 }
 
 // The names Foundry's own options have: a field of the contract named so is written after « -- ».
-const FOUNDRY_OPTIONS = new Set(['json', 'foundry-url', 'team-space-id', 'help', 'version']);
+const FOUNDRY_OPTIONS = new Set(['json', 'foundry-url', 'team-space-id', 'target', 'help', 'version']);
 const HEADERS_OF_THE_CLIENT = new Set(['accept', 'content-type', 'authorization']);
 
 type Given = { name: string; value: string };

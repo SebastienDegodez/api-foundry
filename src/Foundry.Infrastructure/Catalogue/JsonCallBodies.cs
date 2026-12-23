@@ -44,6 +44,28 @@ internal sealed class JsonCallBodies : ICallBodies
         }
     }
 
+    public IReadOnlyList<string> TextsOf(string body)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            return [.. Texts(document.RootElement, string.Empty)];
+        }
+        catch (Exception unread) when (unread is JsonException or InvalidOperationException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>This value as text, when it is one, or the path of each member under it, and their own.</summary>
+    private static IEnumerable<string> Texts(JsonElement element, string path) => element.ValueKind switch
+    {
+        JsonValueKind.Object => element.EnumerateObject().SelectMany(member => Texts(member.Value, path + member.Name + ".").Prepend(path + member.Name)),
+        JsonValueKind.Array => element.EnumerateArray().SelectMany(item => Texts(item, path)),
+        JsonValueKind.String => [element.GetString()!],
+        _ => [],
+    };
+
     /// <summary>The text or the number of this member of an object; none for any other value, or an empty text.</summary>
     private static string? Named(JsonElement body, string member) =>
         body.ValueKind == JsonValueKind.Object && body.TryGetProperty(member, out var value)

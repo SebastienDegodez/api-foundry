@@ -14,6 +14,7 @@ import type {
   PartnerMaskDecision,
   TeamPartnerDecision,
   TeamPartnerDecisions,
+  TeamRecetteDecision,
   TrafficCoverage
 } from '../../shared/kernel/foundry';
 import type { OverviewGateway } from './OverviewGateway';
@@ -111,12 +112,12 @@ export function latestEntries<T>(entries: T[], count = 4): T[] {
 // openings, closings (FR-601) and masks (FR-602), the most recent first. Both lists come the most recent first: they are merged, a decision on a
 // proposal whose instant is unknown keeping its place.
 export type JournalEntry = { kind: 'decision'; entry: DecisionEntry } | { kind: 'partner'; decision: PartnerEntry };
-export type PartnerEntry = TeamPartnerDecision | PartnerMaskDecision;
+export type PartnerEntry = TeamPartnerDecision | PartnerMaskDecision | TeamRecetteDecision;
 
-// The two lists Foundry answers as one, the most recent first; an opening before a mask of the same instant.
-// A list Foundry does not answer, as a version before the masks, leaves the other.
+// The three lists Foundry answers as one, the most recent first; an opening before a mask, then a recette address, of the same
+// instant. A list Foundry does not answer, as a version before the masks, leaves the others.
 export function partnerEntries(answer: Partial<TeamPartnerDecisions>): PartnerEntry[] {
-  return [...(answer.decisions ?? []), ...(answer.masks ?? [])].sort((one, other) => Date.parse(other.at) - Date.parse(one.at));
+  return [...(answer.decisions ?? []), ...(answer.masks ?? []), ...(answer.recettes ?? [])].sort((one, other) => Date.parse(other.at) - Date.parse(one.at));
 }
 
 export function teamJournal(entries: DecisionEntry[], partners: PartnerEntry[]): JournalEntry[] {

@@ -68,6 +68,7 @@ internal sealed class PublishedContractTexts(IDesignImportedContractTexts texts,
         {
             Description = operation.Description,
             Responses = operation.Responses,
+            Security = operation.Security,
             CombinedParameters = CombinedParameters(operation.Fields),
         };
 

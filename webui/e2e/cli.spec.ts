@@ -9,7 +9,7 @@ import { expect, test } from './a11ylint';
 //     Given Karim, sur la page « Pour les agents » du portail
 //     When il ouvre la page de la CLI et copie la commande
 //     Then le presse-papiers contient la commande complète, prête à coller
-//     And la page montre la réponse du mock et n'annonce aucune cible autre que le mock
+//     And la page montre la réponse du mock et annonce deux cibles, le mock par défaut et la recette, et aucune autre
 //     And elle décrit la ligne par défaut, --json et la valeur de chaque code de sortie
 //
 //   @AC-04 @happy-path (api-discovery)
@@ -87,8 +87,10 @@ test.describe('the page of the command line', () => {
       const origin = cli.getByRole('region', { name: 'Where this CLI comes from' });
       await expect(origin.getByRole('definition').first()).toHaveText('9 APIs of checkout-team and loyalty-team');
       const brings = cli.getByRole('region', { name: 'What the CLI brings' });
-      await expect(brings.getByRole('term')).toHaveText(['Mock', 'One CLI', 'Discover', 'Same names']);
-      expect(await cli.innerText()).not.toMatch(/--target|--allow-write|--format/);
+      await expect(brings.getByRole('term')).toHaveText(['Mock or recette', 'One CLI', 'Discover', 'Same names']);
+      await expect(brings.getByRole('definition').first()).toContainText('--target recette');
+      await expect(brings.getByRole('definition').first()).toContainText('FOUNDRY_RECETTE_SECRET_');
+      expect(await cli.innerText()).not.toMatch(/--allow-write|--format|production/);
       expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
       await page.screenshot({ path: `e2e-captures/cli-${name}.png`, fullPage: true });
 

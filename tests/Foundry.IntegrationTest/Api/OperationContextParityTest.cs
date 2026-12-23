@@ -48,6 +48,7 @@ public sealed class OperationContextParityTest
         ])
         {
             Responses = ["201", "422"],
+            Security = ["http bearer"],
             Examples = new OperationExamplesViewModel(
                 [
                     new("remboursement-total", "nominal", "201", "nominal", ["dictionary"], "Inès Garnier",

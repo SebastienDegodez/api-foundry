@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using System.Text.Json;
 using Foundry.Application.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -81,9 +82,9 @@ public sealed class CallTests(SharedInfrastructure infrastructure) : IClassFixtu
     // FR-503, AC-03 and AC-04: the error the contract declares and the answer it does not, in both forms, by two exit codes.
     [Theory]
     [InlineData("90000", 2, "422 AMOUNT_EXCEEDS_PAYMENT · le montant dépasse le reste à rembourser (mock)\n",
-        """{"schemaVersion":1,"outcome":"declared-error","api":"acme-payments","operation":"refunds.create","target":"mock","status":422,"error":{"code":"AMOUNT_EXCEEDS_PAYMENT","message":"le montant dépasse le reste à rembourser"},"refusal":null,"mediaType":"application/json","body":{"code":"AMOUNT_EXCEEDS_PAYMENT","message":"le montant dépasse le reste à rembourser"},"text":null}""")]
+        """{"schemaVersion":1,"outcome":"declared-error","api":"acme-payments","operation":"refunds.create","target":"mock","status":422,"error":{"code":"AMOUNT_EXCEEDS_PAYMENT","message":"le montant dépasse le reste à rembourser"},"refusal":null,"mediaType":"application/json","body":{"code":"AMOUNT_EXCEEDS_PAYMENT","message":"le montant dépasse le reste à rembourser"},"text":null,"notices":null}""")]
     [InlineData("1200", 3, "réponse non déclarée par le contrat · 500 · trace 7f3a (mock)\n",
-        """{"schemaVersion":1,"outcome":"undeclared-response","api":"acme-payments","operation":"refunds.create","target":"mock","status":500,"error":null,"refusal":null,"mediaType":"application/json","body":{"trace":"7f3a"},"text":null}""")]
+        """{"schemaVersion":1,"outcome":"undeclared-response","api":"acme-payments","operation":"refunds.create","target":"mock","status":500,"error":null,"refusal":null,"mediaType":"application/json","body":{"trace":"7f3a"},"text":null,"notices":null}""")]
     public async Task An_error_the_contract_declares_and_an_answer_it_does_not_have_their_own_exit_code(string amount, int code, string line, string expected)
     {
         using var host = await StartedAsync(owned: true);
@@ -110,6 +111,28 @@ public sealed class CallTests(SharedInfrastructure infrastructure) : IClassFixtu
 
         Assert.Equal((1, string.Empty, "acme-payments has no known owner: it is not called until a team owns it\n"), (common.ExitCode, common.Output, common.Errors));
         Assert.Equal((1, string.Empty, "unknown API: foundry apis lists those you may see\n"), (absent.ExitCode, absent.Output, absent.Errors));
+    }
+
+    // FR-502, AC-01 of the recette: Inès declares the address on the real host, Karim calls it with his secret, sent as the contract asks.
+    [Fact]
+    public async Task Karim_reads_a_refund_on_the_recette_Ines_declared_in_the_catalogue()
+    {
+        await using var recette = await RecetteServer.Answering(200, """{"refundId":"rf_7Hk2Qa","status":"ACCEPTED"}""");
+        using var host = await StartedAsync(owned: true);
+        var variables = new Dictionary<string, string>(Variables(host)) { ["FOUNDRY_RECETTE_SECRET_ACME_PAYMENTS"] = "rct_9Xp2Lm7Q", ["SSL_CERT_FILE"] = recette.CertificateFile };
+        string[] call = ["call", "acme-payments", "refunds.get", "rf_7Hk2Qa", "--target", "recette"];
+
+        var before = await CliProcess.In(variables, call);
+        using var client = new HttpClient();
+        using var declaration = ContractApiTest.Request(HttpMethod.Put, host.Address + "api/portal/apis/acme-payments/recette", "payments-team");
+        declaration.Content = JsonContent.Create(new Dictionary<string, string> { ["address"] = recette.Address });
+        using var declared = await client.SendAsync(declaration, TestContext.Current.CancellationToken);
+        var after = await CliProcess.In(variables, call);
+
+        Assert.Equal((3, "the team that owns acme-payments has declared no recette for it: ask them to declare its address on the page of the API\n"), (before.ExitCode, before.Errors));
+        Assert.Equal(System.Net.HttpStatusCode.OK, declared.StatusCode);
+        Assert.Equal((0, "200 · refundId rf_7Hk2Qa · status ACCEPTED (recette)\n", string.Empty), (after.ExitCode, after.Output, after.Errors));
+        Assert.Equal("Bearer rct_9Xp2Lm7Q", Assert.Single(recette.Requests).Headers["Authorization"]);
     }
 
     private static Dictionary<string, string> Variables(CallHost host) => new() { ["LANG"] = "en_US.UTF-8", ["FOUNDRY_URL"] = host.Address };

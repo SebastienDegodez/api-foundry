@@ -10,6 +10,7 @@ using Foundry.Infrastructure.Messages;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
+using Foundry.UnitTest.PartnerOpenings;
 using Reqnroll;
 
 // Bindings of partner-masks.feature: what the owner team masks from the partners, at the use-case level (EP-006-S03, FR-602,
@@ -177,7 +178,7 @@ public sealed class PartnerMasksSteps : IDisposable
     [Then(@"^le journal de décisions de payments-team porte la ligne « (.+) »$")]
     public async Task TheJournalOfTheTeamShows(string line)
     {
-        var listed = await new ListTeamPartnerDecisionsUseCase(kept, companies, journal, SignedInUser.MemberOf(Team))
+        var listed = await new ListTeamPartnerDecisionsUseCase(kept, companies, journal, NoRecettes.Instance, SignedInUser.MemberOf(Team))
             .HandleAsync(new ListTeamPartnerDecisionsQuery(new TeamSpaceId(Team)), Token);
         var decision = Assert.Single(listed.Masks);
         Assert.Equal(line, decision.By + " " + French.Text(decision.Kind == PartnerMaskKind.Masking ? "ui.overview.log.partner_masking" : "ui.overview.log.partner_lifting", Said(decision.Mask), decision.Api.Value)
