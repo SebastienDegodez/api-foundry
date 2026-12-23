@@ -28,6 +28,31 @@ public sealed class ProposalLocksTests
         Assert.Equal(0, second.Held());
     }
 
+    // A work under the lock takes it again without asking the replicas again: it would wait for itself.
+    [Fact]
+    public async Task HoldsTheProposalAgainstTheOtherReplicasOnceUntilTheWorkEnds()
+    {
+        CountedLocks locks = new();
+        CancellationToken token = TestContext.Current.CancellationToken;
+
+        int during = await locks.UnderAsync(Proposal, Payments, () => locks.UnderAsync(Proposal, Payments, () => Task.FromResult(locks.Now), token), token);
+
+        Assert.Equal((1, 1, 0), (during, locks.Taken, locks.Now));
+    }
+
+    [Fact]
+    public async Task ReleasesTheProposalWhenTheOtherReplicasCannotBeAsked()
+    {
+        CountedLocks locks = new() { Unreachable = true };
+        CancellationToken token = TestContext.Current.CancellationToken;
+
+        await Assert.ThrowsAsync<IOException>(() => locks.RunAsync(Proposal, Payments, () => Task.CompletedTask, token));
+        locks.Unreachable = false;
+        await locks.RunAsync(Proposal, Payments, () => Task.CompletedTask, token).WaitAsync(TimeSpan.FromSeconds(5), token);
+
+        Assert.Equal((1, 0, 0), (locks.Taken, locks.Now, locks.Held()));
+    }
+
     [Fact]
     public async Task RunsTheWorksOfOneProposalOneAfterTheOtherThenForgetsIt()
     {
@@ -126,5 +151,32 @@ public sealed class ProposalLocksTests
         await first;
 
         Assert.Equal(0, locks.Held());
+    }
+
+    private sealed class CountedLocks : ProposalLocks, IAsyncDisposable
+    {
+        public bool Unreachable { get; set; }
+
+        public int Taken { get; private set; }
+
+        public int Now { get; private set; }
+
+        protected override Task<IAsyncDisposable?> HoldAsync(ProposalId proposal, TeamSpaceId teamSpace, CancellationToken cancellationToken)
+        {
+            if (Unreachable)
+            {
+                throw new IOException("the state does not answer");
+            }
+
+            Taken++;
+            Now++;
+            return Task.FromResult<IAsyncDisposable?>(this);
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            Now--;
+            return ValueTask.CompletedTask;
+        }
     }
 }

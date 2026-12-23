@@ -4,6 +4,9 @@ namespace Foundry.UnitTest.ProposalAdapters;
 public sealed class FileStateStoresTests : StateStoresContractTests
 {
     protected override Dictionary<string, string?> Settings() => new() { ["foundry:decisions:directory"] = Path.Combine(Folder, "decisions") };
+
+    [Fact]
+    public Task Two_replicas_hold_a_proposal_one_after_the_other() => ReplicasHoldAProposalOneAfterTheOther();
 }
 
 /// <summary>The suite on a SQLite database whose schema is the one of the chart's schema project.</summary>

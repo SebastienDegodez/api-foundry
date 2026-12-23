@@ -48,7 +48,7 @@ public sealed class AutomaticMergeSteps
     private readonly ITeamAcceptanceRules rules;
     private readonly IProposalRepositoryReads reads;
     private readonly IRepositoryOwners owners;
-    private readonly ProposalLocks locks = new();
+    private readonly SharedLocks locks = new();
     private readonly FlakyJournal mergeJournal;
     private readonly MergeAutomaticallyUseCase mergeAutomatically;
     private readonly CancelAutomaticAcceptanceUseCase cancel;
@@ -260,6 +260,13 @@ public sealed class AutomaticMergeSteps
         withdrawal = await withdrawals.HandleAsync(new RetrieveWithdrawalQuery(team!, withdrawalId), TestContext.Current.CancellationToken);
     }
 
+    internal void TheProposalIsPastItsRetention() => proposals.Forget(Proposal, team!);
+
+    internal bool AMergeIsKept => merges.Find(Proposal, team!) is not null;
+
+    /// <summary>Whether the state the replicas share does not answer when a proposal is held.</summary>
+    internal bool TheStateDoesNotAnswer { set => locks.Unreachable = value; }
+
     /// <summary>What the operator log said was left to the next retry: for the paths no scenario reads (MergeAutomaticallyTests).</summary>
     internal IReadOnlyList<string> LeftToTheNextRetry => retryLog.Proposals;
 
@@ -399,6 +406,14 @@ public sealed class AutomaticMergeSteps
         public RepositoryOwners Owners() => owners();
     }
 
+    private sealed class SharedLocks : ProposalLocks
+    {
+        public bool Unreachable { get; set; }
+
+        protected override Task<IAsyncDisposable?> HoldAsync(ProposalId proposal, TeamSpaceId teamSpace, CancellationToken cancellationToken) =>
+            Unreachable ? throw new IOException("the state does not answer") : Task.FromResult<IAsyncDisposable?>(new MemoryStream());
+    }
+
     /// <summary>The journal, missing once the write of that rank, counted from 1.</summary>
     private sealed class FlakyJournal(IDecisionJournalGateway journal) : IDecisionJournalGateway
     {
@@ -434,7 +449,7 @@ public sealed class AutomaticMergeSteps
     /// The automatic merges, in memory: it keeps the merge objects, and the status each had when it was last saved, so
     /// that a scenario reads only a status that was saved.
     /// </summary>
-    private sealed class Merges : IAutomaticMerges
+    private sealed class Merges : IAutomaticMergeRepository
     {
         private readonly List<Foundry.Domain.Proposal.AutomaticMerge> kept = [];
         private readonly Dictionary<(ProposalId, TeamSpaceId), MergeStatus> saved = [];
@@ -457,6 +472,12 @@ public sealed class AutomaticMergeSteps
         {
             cancellationToken.ThrowIfCancellationRequested();
             Save(merge);
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask ForgetAsync(Foundry.Domain.Proposal.AutomaticMerge merge, CancellationToken cancellationToken)
+        {
+            kept.RemoveAll(other => other.IsFor(merge.ProposalId(), merge.TeamSpaceId()));
             return ValueTask.CompletedTask;
         }
 

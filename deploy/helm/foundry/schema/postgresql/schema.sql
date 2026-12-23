@@ -7,7 +7,7 @@
 -- The version of this schema, one per dialect: the default of its only column, so that the schema alone carries it, no
 -- row needed. Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version bigint NOT NULL DEFAULT 15
+  version bigint NOT NULL DEFAULT 16
 );
 
 -- One proposal per row (EP-008-S06): the JSON document the file mode writes, as text (jsonb would rewrite it), and the
@@ -302,6 +302,16 @@ CREATE TABLE partner_companies (
   company text NOT NULL UNIQUE,
   issuer text NOT NULL UNIQUE,
   line text NOT NULL
+);
+
+-- The automatic merge of a proposal by the team's rule (E4.3): one per row, the JSON document the file mode writes, and its
+-- state, which the retries select by; forgotten with its proposal.
+CREATE TABLE automatic_merges (
+  team_space text NOT NULL,
+  proposal_id text NOT NULL,
+  state text NOT NULL,
+  document text NOT NULL,
+  PRIMARY KEY (team_space, proposal_id)
 );
 
 -- The decisions of the administrators on the roles of the team spaces (A2.2): one per row, in the order they were recorded,

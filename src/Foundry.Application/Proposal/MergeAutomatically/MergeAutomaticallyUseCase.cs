@@ -23,7 +23,8 @@ namespace Foundry.Application.Proposal;
 /// not keep yet; a person's otherwise, which stops it. Once asked, only the repository stops it before the forge is
 /// read: a cancellation or a rule changed while the forge completes the merge waits for the forge's word. A forge not
 /// ready yet, out of reach, or completing the merge later leaves it awaiting; a rule no longer met, a pull request
-/// closed, in conflict, moved, or a merge the forge refuses stop it for good. Every merge and every stop is journaled for
+/// closed, in conflict, moved, or a merge the forge refuses stop it for good. A merge whose proposal is no longer kept is
+/// forgotten. Every merge and every stop is journaled for
 /// every item in the name of the rule, before the merge changes. Nothing here ever fails the opening of a pull request.
 /// </para>
 /// </summary>
@@ -122,15 +123,19 @@ public sealed class MergeAutomaticallyUseCase : IDomainEventHandler<ProposalPull
     {
         foreach (AutomaticMerge merge in await merges.AwaitingAsync(cancellationToken))
         {
-            await HandleAsync(new MergeAutomaticallyCommand(merge.ProposalId(), merge.TeamSpaceId()), cancellationToken);
+            await LeftToTheNextRetryWhenItFailsAsync(merge,
+                () => HandleAsync(new MergeAutomaticallyCommand(merge.ProposalId(), merge.TeamSpaceId()), cancellationToken), cancellationToken);
         }
     }
 
-    private async Task AttemptAsync(AutomaticMerge merge, CancellationToken cancellationToken)
+    private Task AttemptAsync(AutomaticMerge merge, CancellationToken cancellationToken) =>
+        LeftToTheNextRetryWhenItFailsAsync(merge, () => TryMergeOrStopAsync(merge, cancellationToken), cancellationToken);
+
+    private async Task LeftToTheNextRetryWhenItFailsAsync(AutomaticMerge merge, Func<Task> work, CancellationToken cancellationToken)
     {
         try
         {
-            await TryMergeOrStopAsync(merge, cancellationToken);
+            await work();
         }
 #pragma warning disable CA1031 // Whatever else fails, the merge awaits the next retry.
         // Stryker disable once all : the pass-through of a host stop or an exhausted memory, which no test provokes, and the operator log text, not mutated (Sebastien, 2026-12-06)
@@ -145,6 +150,7 @@ public sealed class MergeAutomaticallyUseCase : IDomainEventHandler<ProposalPull
     {
         if (await proposals.FindAsync(merge.ProposalId(), merge.TeamSpaceId(), cancellationToken) is not { } proposal)
         {
+            await merges.ForgetAsync(merge, cancellationToken);
             return;
         }
 
@@ -205,6 +211,7 @@ public sealed class MergeAutomaticallyUseCase : IDomainEventHandler<ProposalPull
     {
         if (await proposals.FindAsync(merge.ProposalId(), merge.TeamSpaceId(), cancellationToken) is not { } proposal)
         {
+            await merges.ForgetAsync(merge, cancellationToken);
             return;
         }
 

@@ -31,4 +31,7 @@ internal static class PostgresLockKinds
 
     /// <summary>The AI outputs of a team space (<c>ai_outputs</c>).</summary>
     internal const int AiOutputs = 8;
+
+    /// <summary>One proposal of a team space, held while its automatic merge or the cancellation of an acceptance runs (<c>automatic_merges</c>).</summary>
+    internal const int AutomaticMerges = 9;
 }

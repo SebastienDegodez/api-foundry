@@ -42,7 +42,7 @@ namespace Foundry.Infrastructure.Proposals;
 /// wired to their adapters, built once (singletons, constructor activation or explicit factories, no reflection). The forges
 /// (<c>foundry.github-app.*</c>, <c>foundry.azure-devops.*</c>), Microcks (<c>foundry.microcks.*</c>) and the team bindings
 /// (<c>foundry.*.team-bindings</c>) are read here, a bad setting stopping the start. The proposals, the decision journal and the proposed contracts are kept where
-/// <see cref="StateStorageModule"/> says, the automatic merges in the replica's memory; the contract changes journal, the path decisions journal and the audits are files (<see cref="StoresModule"/>).
+/// <see cref="StateStorageModule"/> says, the automatic merges with them; the contract changes journal, the path decisions journal and the audits are files (<see cref="StoresModule"/>).
 /// Every adapter not built yet is a <c>Pending…</c> one, which fails closed; each is swapped here when its story lands
 /// (the Gherkin reader and the workflow contracts among them).
 /// </summary>
@@ -102,7 +102,6 @@ public static class ProposalModule
         services.TryAddSingleton<IMergedExamples, MergedExampleList>();
         services.TryAddSingleton<IDecisionClock, SystemDecisionClock>();
         services.TryAddSingleton<IArchiveWriterGateway, ZipArchiveWriter>();
-        services.TryAddSingleton<IAutomaticMerges, InMemoryAutomaticMerges>();
         services.TryAddSingleton<IPullRequestWording, MessagesPullRequestWording>();
         services.TryAddSingleton<IPullRequestLanguagesGateway, TeamFolderPullRequestLanguages>();
         services.TryAddSingleton(_ => ConfiguredTeamBindings.Of(
@@ -172,11 +171,11 @@ public static class ProposalModule
     {
         services.TryAddSingleton(_ => new ReviewPage(new Uri(FoundrySettings.Text(configuration, "foundry.review-page.url") is { Length: > 0 } page ? page : "http://localhost:8080/")));
         services.TryAddSingleton<IDeliverySources, DeliverySources>();
-        services.TryAddSingleton<ProposalLocks>();
+        services.TryAddSingleton<ProposalLocks>(); // of this process, unless the storage mode holds them between replicas
         services.TryAddSingleton<IMergeSources, MergeSourcesReader>();
         services.TryAddSingleton<IDecisionJournals>(provider => new DecisionJournals(provider.GetRequiredService<IDecisionJournalGateway>(),
             provider.GetRequiredService<IDecisionClock>(), provider.GetService<IAutomaticMergeLog>() ?? new NoAutomaticMergeLog()));
-        services.TryAddSingleton<IMergesOnForge>(provider => new MergesOnForge(provider.GetRequiredService<IAutomaticMerges>(),
+        services.TryAddSingleton<IMergesOnForge>(provider => new MergesOnForge(provider.GetRequiredService<IAutomaticMergeRepository>(),
             provider.GetRequiredService<IPullRequestMergesGateway>()));
         services.TryAddSingleton(provider => new MergeAutomaticallyUseCase(
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IMergesOnForge>(), provider.GetRequiredService<IMergeSources>(),
@@ -199,8 +198,6 @@ public static class ProposalModule
         services.TryAddSingleton<EditPullRequestDescriptionUseCase>();
         services.TryAddSingleton<PreviewDeliveryUseCase>();
         services.TryAddSingleton<CheckDeliveryUseCase>();
-        // One store, one instance per process: the read port is the same instance as the gateway.
-        services.TryAddSingleton<IKeptAutomaticMerges>(provider => provider.GetRequiredService<IAutomaticMerges>());
         services.TryAddSingleton<RetrieveAutomaticMergeUseCase>();
     }
 

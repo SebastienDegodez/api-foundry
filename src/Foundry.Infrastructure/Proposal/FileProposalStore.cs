@@ -223,6 +223,7 @@ internal sealed class FileProposalStore : IProposalRepository, IKeptProposalsGat
             await using var exclusive = await ExclusiveAsync(document + ".lock", cancellationToken).ConfigureAwait(false);
             if (await SubmittedAtAsync(document, cancellationToken).ConfigureAwait(false) is { } submitted && submitted < oldestKept)
             {
+                AutomaticMergeFiles.Forget(AutomaticMergeFiles.DocumentBeside(document)); // it goes with its proposal (E4.3)
                 File.Delete(document);
                 StoreFiles.Forget(document);
             }
