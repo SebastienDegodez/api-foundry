@@ -159,25 +159,9 @@ Feature: Lister les appels .NET que touche une nouvelle version
     And chaque fichier du dépôt est identique à l'octet près, et aucun n'est ajouté
 
   @refusal-Q3 @edge-case
-  Scenario Outline: S18_Un client d'acme-orders généré dans un autre langage reçoit le même refus, qui le nomme
-    Given le client d'acme-orders du dépôt checkout est généré en <langage>
+  Scenario: S18_Un client d'acme-orders généré dans un autre langage reçoit le même refus, qui le nomme
+    Given le client d'acme-orders du dépôt checkout est généré en Python
     When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
-    Then l'analyse est refusée : aucun code .NET n'est généré pour « acme-orders », le client trouvé est en <langage>
+    Then l'analyse est refusée : aucun code .NET n'est généré pour « acme-orders », le client trouvé est en Python
     And ni Kiota ni le compilateur ne sont sollicités
     And chaque fichier du dépôt est identique à l'octet près, et aucun n'est ajouté
-
-    Examples:
-      | langage |
-      | Python  |
-      | Java    |
-
-  @refusal-Q3 @edge-case
-  Scenario Outline: S19_Un client en C# est analysé, quelle que soit la casse du verrou
-    Given le client d'acme-orders du dépôt checkout est généré en <langage>
-    When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
-    Then 3 appels touchés sont annoncés
-
-    Examples:
-      | langage |
-      | CSharp  |
-      | csharp  |

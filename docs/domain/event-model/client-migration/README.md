@@ -60,15 +60,17 @@ src/OrderView.cs:42 status PENDING retiré · orders.get, réponse 200
 
 ## Explain what to do without generated .NET code
 
-A repository that calls the API by hand, or that generated the client of another API only, holds nothing to migrate. The refusal names the API and the command that generates its code, then the folder looked in, as the command may have been run out of the root of the repository. Exit code `1`, `outcome` `unavailable`, reason `ClientNotGenerated`.
+A repository that calls the API by hand, or that generated the client of another API only, holds nothing to migrate. The refusal names the API and the command that generates its code, then the folder looked in, as the command may have been run out of the root of the repository; last, what that command can no longer do. Exit code `1`, `outcome` `unavailable`, reason `ClientNotGenerated`.
 
 ```text
 aucun code .NET généré par foundry pour acme-orders dans ce dépôt : générez d'abord le code avec foundry client generate acme-orders --lang csharp
 Cherché dans src/Generated/AcmeOrders/, depuis le dossier où vous lancez la commande : lancez-la à la racine du dépôt.
+La migration compare du code déjà généré à une version antérieure. Sans verrou (kiota-lock.json), foundry client generate part de la version en vigueur : du code généré maintenant n'a rien à migrer vers elle.
 ```
 
+- **Code generated now is of the version in force.** Without a lock, `foundry client generate` asks for no version. Once the breaking version is in force, a repository that calls the API by hand gets a client already at it, and `foundry migrate` answers `ClientAlreadyAtVersion`: its calls written by hand are never analysed. No option generates an older version.
 - **The lock decides.** The client of an API is in `src/Generated/<Name>/`, its `kiota-lock.json` beside it. A client written elsewhere, by Kiota alone, is not seen.
-- **A client in another language** (the `language` of its lock: Python, Java) gets the same refusal, whose second line says that only the .NET migration exists, and that the command would replace that client: both take the same folder.
+- **A client in another language** (the `language` of its lock: Python, Java) gets the same refusal, whose second line says that only the .NET migration exists, and that the command given may replace that client: both take the same folder. When Foundry did not write that lock, the command is refused first (`ClientLockNotFromFoundry`), and replaces the client only with `--update`.
 
 ## Give the command on the « Changements » page
 
@@ -80,7 +82,7 @@ Trigger: a person reads the comparison of two versions of an API that holds a br
 | only proposed, with a breaking change | no command, and why: `foundry migrate` refuses it (`MigrationOnlyProposed`) |
 | without a breaking change, or that could not be classified | no panel |
 
-The version is the one the comparison leads to. The panel names the version the client must have been generated at, as the portal compares no other pair.
+The version is the one the comparison leads to. The panel names the version the client must have been generated at, as the portal compares no other pair, and says that without a lock `foundry client generate` starts from the version in force: the command serves code already generated.
 
 ## The repository is only read
 
