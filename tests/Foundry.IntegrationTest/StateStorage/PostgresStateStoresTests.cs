@@ -45,6 +45,9 @@ public sealed class PostgresStateStoresTests(PostgresServer postgres) : StateSto
     };
 
     [Fact]
+    public Task Two_replicas_hold_a_proposal_one_after_the_other() => ReplicasHoldAProposalOneAfterTheOther();
+
+    [Fact]
     public async Task Two_replicas_deciding_the_same_proposed_contract_at_once_keep_one_decision_and_refuse_the_other()
     {
         var token = TestContext.Current.CancellationToken;

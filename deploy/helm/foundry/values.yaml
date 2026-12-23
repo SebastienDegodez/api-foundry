@@ -39,9 +39,8 @@ service:
   otlpGrpcPort: 4317
   otlpHttpPort: 4318
   # Proposals are shared by every replica; what a replica received stays its own:
-  # the traffic it shows, a contract-from-traffic preview until its download, and
-  # the follow-up of an automatic merge it started. Keep a client on one replica
-  # for those. The ingress controller needs its own affinity setting as well, on
+  # the traffic it shows and a contract-from-traffic preview until its download.
+  # Keep a client on one replica for those. The ingress controller needs its own affinity setting as well, on
   # the Ingress or on the Service depending on the controller.
   sessionAffinity: ClientIP
   # For instance, Traefik cookie affinity:

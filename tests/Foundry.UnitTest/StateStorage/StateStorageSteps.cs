@@ -66,6 +66,7 @@ public sealed partial class StateStorageSteps : IDisposable
         ["les clés de la session du navigateur"] = "browser_session_keys",
         ["les sessions du navigateur"] = "browser_sessions",
         ["les dépôts SDK"] = "sdk_repositories",
+        ["les fusions automatiques"] = "automatic_merges",
     };
 
     private static readonly MessageBundle French = MessageBundle.For(Language.French);

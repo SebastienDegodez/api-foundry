@@ -67,37 +67,6 @@ public sealed class ProposalAutomationAsyncTests
     }
 
     [Fact]
-    public async Task TheAutomaticMergesAreKeptFoundAndListedAsynchronously()
-    {
-        InMemoryAutomaticMerges merges = new();
-        PullRequestLocation pullRequest = new(
-            new PullRequestBranches(RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "main"), new BranchName("foundry/order-api-1.3")),
-            new Uri("https://github.com/payments/order-api/pull/42"), new PullRequestPin("42", new MergeCommit("8d2f3b6")));
-        AutomaticMerge awaiting = AutomaticMerge.Awaiting(Submitted, Payments, pullRequest, DateTimeOffset.UnixEpoch);
-        AutomaticMerge merged = AutomaticMerge.Awaiting(new ProposalId("other"), Payments, pullRequest, DateTimeOffset.UnixEpoch);
-        merged.Merge(new MergeCommit("9f8e7d6"), _ => { });
-        CancellationToken token = TestContext.Current.CancellationToken;
-
-        await merges.SaveAsync(awaiting, token);
-        await merges.SaveAsync(merged, token);
-
-        Assert.Same(awaiting, await merges.FindAsync(Submitted, Payments, token));
-        Assert.Null(await merges.FindAsync(Submitted, new TeamSpaceId("claims-team"), token));
-        Assert.Equal([awaiting], await merges.AwaitingAsync(token));
-    }
-
-    [Fact]
-    public async Task TheAutomaticMergesDoNothingOnceTheCallerCancelled()
-    {
-        InMemoryAutomaticMerges merges = new();
-        using CancellationTokenSource cancelled = new();
-        await cancelled.CancelAsync();
-
-        await Assert.ThrowsAsync<OperationCanceledException>(async () => await merges.FindAsync(Submitted, Payments, cancelled.Token));
-        await Assert.ThrowsAsync<OperationCanceledException>(async () => await merges.AwaitingAsync(cancelled.Token));
-    }
-
-    [Fact]
     public async Task TheWithdrawalIsReadBackOnlyWhenTheCancellationCommittedIt()
     {
         InMemoryProposalRepository proposals = new();

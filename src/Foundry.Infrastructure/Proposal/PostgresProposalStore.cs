@@ -17,7 +17,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// write over the row they read.
 /// </para>
 /// <see cref="ForgetSubmittedBeforeAsync"/> deletes the rows of the proposals first submitted before a time (the same retention
-/// as the file mode, PRD §11 Données, H3, decision Q2 of #617).
+/// as the file mode, PRD §11 Données, H3, decision Q2 of #617), and those of their automatic merges.
 /// </summary>
 internal sealed class PostgresProposalStore : IProposalRepository, IKeptProposalsGateway
 {
@@ -91,5 +91,6 @@ internal sealed class PostgresProposalStore : IProposalRepository, IKeptProposal
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         await PostgresStateDatabase.ExecuteAsync(connection, "DELETE FROM proposals WHERE team_space = @team AND submitted_at < @oldest",
             cancellationToken, ("@team", teamSpaceId.Value), ("@oldest", oldestKept.UtcTicks)).ConfigureAwait(false);
+        await PostgresStateDatabase.ExecuteAsync(connection, DatabaseAutomaticMerges.ForgetOrphans, cancellationToken, ("@team", teamSpaceId.Value)).ConfigureAwait(false);
     }
 }

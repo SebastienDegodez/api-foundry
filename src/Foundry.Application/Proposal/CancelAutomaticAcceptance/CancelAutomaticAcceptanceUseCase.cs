@@ -36,15 +36,19 @@ public sealed class CancelAutomaticAcceptanceUseCase
     }
 
     /// <summary>Cancels the automatic acceptance; commits the withdrawal proposal under the given identifier, when the proposal was already approved.</summary>
-    public Task HandleAsync(CancelAutomaticAcceptanceCommand command, CancellationToken cancellationToken)
+    public async Task HandleAsync(CancelAutomaticAcceptanceCommand command, CancellationToken cancellationToken)
     {
-        return locks.RunAsync(command.ProposalId, command.TeamSpaceId, () => CancelAsync(command, cancellationToken), cancellationToken);
+        // Found first, so that a request for no proposal takes no lock: a lock between replicas may leave a file.
+        _ = await FoundAsync(command, cancellationToken);
+        await locks.RunAsync(command.ProposalId, command.TeamSpaceId, () => CancelAsync(command, cancellationToken), cancellationToken);
     }
+
+    private async Task<Domain.Proposal.Proposal> FoundAsync(CancelAutomaticAcceptanceCommand command, CancellationToken cancellationToken) =>
+        await proposals.FindAsync(command.ProposalId, command.TeamSpaceId, cancellationToken) ?? throw new ProposalNotFoundException(command.ProposalId);
 
     private async Task CancelAsync(CancelAutomaticAcceptanceCommand command, CancellationToken cancellationToken)
     {
-        var proposal = await proposals.FindAsync(command.ProposalId, command.TeamSpaceId, cancellationToken)
-            ?? throw new ProposalNotFoundException(command.ProposalId);
+        var proposal = await FoundAsync(command, cancellationToken);
         CancelledAcceptance cancelled = proposal.CancellationOf(command.Key,
             new DecisionStamp(command.Reviewer, journal.Now()), command.WithdrawalId, filter);
         // The withdrawal proposal is the first write, saved under the identifier of the command: a retry after a failure

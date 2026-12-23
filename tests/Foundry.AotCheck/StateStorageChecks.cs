@@ -47,6 +47,7 @@ internal static class StateStorageChecks
             await new SqliteProposalStore(database).SaveAsync(proposal, CheckToken.Token);
             var kept = await new SqliteProposalStore(database).FindAsync(new ProposalId("proposal-1"), team, CheckToken.Token);
             Assert.That(kept is not null && kept.PendingCount() == 1, "the SQLite store did not give the proposal back");
+            await AutomaticMergeChecks.KeptByAsync(new DatabaseAutomaticMerges(database), team);
             var decided = new ProposalItemDecided(new DecidedItem(new ProposalId("proposal-1"), new ReviewItemKey(new OperationKey("GET /pastry"), new ItemName("nominal"))),
                 new Ruling(Verdict.Accepted(), new DecisionStamp(new Reviewer("Inès"), DateTimeOffset.UnixEpoch)));
             await new SqliteDecisionJournal(database).RecordAsync(team, decided, CheckToken.Token);

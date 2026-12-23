@@ -46,6 +46,7 @@ internal static class ProposalAdapterChecks
             await new FileProposalStore(directory).SaveAsync(proposal, CheckToken.Token);
             var kept = await new FileProposalStore(directory).FindAsync(new ProposalId("proposal-1"), team, CheckToken.Token);
             Assert.That(kept is not null && kept.PendingCount() == 1, "the file store did not give the proposal back");
+            await AutomaticMergeChecks.KeptByAsync(new FileAutomaticMerges(directory), team);
         }
         finally
         {
