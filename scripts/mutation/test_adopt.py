@@ -57,9 +57,10 @@ class AdoptTest(unittest.TestCase):
         self.assertEqual({PRICE: [mutant("Survived")]}, {path: content["mutants"] for path, content in files.items()})
 
     def test_only_a_commit_reaches_git(self):
+        check = adopt.matching(adopt.COMMIT)
         for text in ("--output=/tmp/x", "main", "a" * 39):
             with self.subTest(text), self.assertRaises(argparse.ArgumentTypeError):
-                adopt.matching(adopt.COMMIT)(text)
+                check(text)
 
     def test_a_commit_outside_the_measured_code_asks_for_no_report(self):
         def never(*_):

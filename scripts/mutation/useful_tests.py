@@ -225,6 +225,14 @@ def configuration(config, tests, selected):
     return {"stryker-config": settings}
 
 
+def detectors(before, unknown, existing):
+    """The tests that may detect a mutant that survives: those of main, any when its file is unknown to main."""
+    if before:
+        covered, killers = tests_of(before)
+        return (killers or covered) & existing  # a timeout names no killer
+    return existing if unknown else set()
+
+
 def doubts(report, main, changed, selected, existing):
     """Mutants of unchanged files that main detected, or does not know, and that survive here, with the tests left out of this run."""
     reported = files_of(main)
@@ -232,15 +240,12 @@ def doubts(report, main, changed, selected, existing):
              for mutant in content.get("mutants", []) if mutant.get("status") in DETECTED}
     found = {}
     for path, content in files_of(report).items():
+        unknown = path not in reported and path not in changed
         for mutant in content.get("mutants", []):
-            before = known.get((path, *identity(mutant)))
-            unknown = path not in reported and path not in changed
-            if not (before or unknown) or mutant.get("status") not in UNDETECTED:
-                continue
-            covered, killers = tests_of(before) if before else (existing, set())
-            left_out = ((killers or covered) & existing) - selected  # a timeout names no killer
-            if left_out:
-                found[(path, *identity(mutant))] = left_out
+            key = (path, *identity(mutant))
+            left_out = detectors(known.get(key), unknown, existing) - selected
+            if left_out and mutant.get("status") in UNDETECTED:
+                found[key] = left_out
     return found
 
 
