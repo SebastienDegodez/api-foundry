@@ -76,6 +76,7 @@ The per-context files are indexes of the features, by context: [design.md](desig
 | [Discovery of the APIs from the command line](api-discovery/README.md) | Catalogue, entry points |
 | [Calls touched by a new version of an API](client-migration/README.md) | ClientGeneration, reads Catalogue, entry point |
 | [API visibility](api-visibility/README.md) | Catalogue, entry point |
+| [Recette address of an API](recette-addresses/README.md) | Catalogue, entry point |
 | [Openings of an API to partner companies](partner-openings/README.md) | Catalogue, Shared (security), entry point |
 | [Open part of an API at the partner portal](partner-content/README.md) | Catalogue, entry point |
 | [Partner companies welcomed by their federated identity](partner-companies/README.md) | Catalogue, Shared (security), entry point |
