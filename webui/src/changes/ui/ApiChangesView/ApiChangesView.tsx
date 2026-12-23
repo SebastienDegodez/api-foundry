@@ -3,9 +3,11 @@
 // « comparée le », its replay pull request and its examples (FR-302), and one table of its changes, grouped by operation,
 // each with the verdict of diff.classifier v1, the services seen calling the operation in the traffic (FR-303) and what the replay test launched in Microcks found, « Impact rejoué » (FR-302); under the name, « vérifiée le », « ancienne » beyond the threshold, and the link to the page in Markdown for an agent (FR-201); under
 // each breaking change its migration guide published, with its calls and « relu par … le … », or « guide de migration non publié » (FR-304);
+// under the table, « Migrer depuis votre poste » when something breaks (FR-505);
 // under the link, the subscription of the caller's team (FR-303): each one with « Retirer l'abonnement », and « Déclarer un
 // abonnement » to the whole API or one operation. Every expression is a row of the ViewModel: the view classifies and
 // reclassifies nothing.
+import { MigrationPanel } from '../MigrationPanel/MigrationPanel';
 import type { ApiChangesViewModel } from '../useApiChangesViewModel/useApiChangesViewModel';
 
 export type ApiChangesViewProps = { viewModel: ApiChangesViewModel };
@@ -129,6 +131,10 @@ export const ApiChangesView = ({ viewModel: vm }: ApiChangesViewProps) => {
                 </tbody>
               ))}
             </table>
+          ) : null}
+          {comparison.migration ? (
+            <MigrationPanel id={`changes-migration-${index}`} comparisonId={`changes-comparison-${index}`} migration={comparison.migration}
+              copied={vm.copied === comparison.key} label={label} onCopy={() => vm.copy(comparison)} />
           ) : null}
         </article>
       ))}

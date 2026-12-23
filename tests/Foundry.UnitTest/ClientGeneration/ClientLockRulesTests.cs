@@ -85,6 +85,7 @@ public sealed class ClientLockRulesTests : IDisposable
     [InlineData("not json")]
     [InlineData("[]")]
     [InlineData("""{ "includePatterns": [] }""")]
+    [InlineData("""{ "descriptionLocation": "../AcmePayments-2.3.0.openapi.yaml", "language": 42 }""")]
     [InlineData("""{ "descriptionLocation": "../AcmePayments-2.3.0.openapi.yaml", "includePatterns": [""] }""")]
     [InlineData("""{ "descriptionLocation": "../AcmePayments-2.3.0.openapi.yaml", "includePatterns": [null] }""")]
     [InlineData("""{ "descriptionLocation": "../AcmePayments-2.3.0.openapi.yaml", "includePatterns": [42] }""")]
@@ -118,7 +119,7 @@ public sealed class ClientLockRulesTests : IDisposable
             new ClientOperation(new ClientOperationId("refunds.create"), new OperationAddress("/payments/{paymentId}/refunds", "POST")),
             new ClientOperation(null, new OperationAddress("/health", "GET")),
         ]);
-        var locked = Locked(null) with { Filters = new GenerationFilters(new OperationFilters([new OperationFilter("/payments/{paymentId}/refunds#POST"), new OperationFilter(pattern)]), OperationFilters.None) };
+        var locked = Locked(null) with { Code = new LockedCode(LockedLanguage.DotNet, new GenerationFilters(new OperationFilters([new OperationFilter("/payments/{paymentId}/refunds#POST"), new OperationFilter(pattern)]), OperationFilters.None)) };
         var request = new GenerationRequest(null, true);
 
         var refused = Record.Exception(() => Assert.Same(locked.Filters, request.FiltersFrom(operations, locked)));
@@ -151,6 +152,23 @@ public sealed class ClientLockRulesTests : IDisposable
         Assert.Equal(version, read!.Origin.Generator?.Value);
     }
 
+    // A lock that does not say its language is read as .NET, the one Foundry generates.
+    [Theory]
+    [InlineData(", \"language\": \"CSharp\"", "CSharp", true)]
+    [InlineData(", \"language\": \" csharp \"", "csharp", true)]
+    [InlineData(", \"language\": \"Python\"", "Python", false)]
+    [InlineData(", \"language\": \" \"", "CSharp", true)]
+    [InlineData(", \"language\": null", "CSharp", true)]
+    [InlineData("", "CSharp", true)]
+    public async Task The_lock_names_the_language_of_the_client_when_it_says(string written, string language, bool dotNet)
+    {
+        WriteLock("{ \"descriptionLocation\": \"../AcmePayments-2.3.0.openapi.yaml\"" + written + " }");
+
+        var read = await new KiotaLockFiles(repository.FullName).LockOfAsync(AcmePayments, TestContext.Current.CancellationToken);
+
+        Assert.Equal((language, dotNet), (read!.Code.Language.Value, read.Code.Language.IsDotNet()));
+    }
+
     [Theory]
     [InlineData("1.39.0", "1.39.0")]
     [InlineData("1.40.0", null)]
@@ -159,7 +177,7 @@ public sealed class ClientLockRulesTests : IDisposable
         Assert.Equal(warned, Locked(written).WrittenByOtherThan(new PinnedGenerator(GeneratorVersion.Of("1.40.0")))?.Value);
 
     private static ClientLock Locked(string? generator) =>
-        new(new LockedOrigin(new ContractPlace("../AcmePayments-2.3.0.openapi.yaml"), generator is null ? null : GeneratorVersion.Of(generator)), GenerationFilters.None);
+        new(new LockedOrigin(new ContractPlace("../AcmePayments-2.3.0.openapi.yaml"), generator is null ? null : GeneratorVersion.Of(generator)), new LockedCode(LockedLanguage.DotNet, GenerationFilters.None));
 
     private void WriteLock(string content)
     {

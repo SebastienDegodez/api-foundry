@@ -20,7 +20,7 @@ internal sealed class MigrationRefusals(MessageBundle messages)
         ClientLockNotFromFoundryException foreign => Told("ClientLockNotFromFoundry", foreign.Lock),
         ClientLockUnreadableException unreadable => Told(ClientLockUnreadableException.Reason, unreadable.Lock),
         ClientFolderLinkedException linked => Told(ClientFolderLinkedException.Reason, linked.Link),
-        ClientNotGeneratedException absent => Told(ClientNotGeneratedException.Reason, absent.Lock),
+        ClientNotGeneratedException absent => OfAbsentClient(absent),
         ClientLockOfOtherGeneratorException other => Told(ClientLockOfOtherGeneratorException.Reason, other.Locked.Value, other.Pinned.Value),
         ClientAlreadyAtVersionException same => Told(ClientAlreadyAtVersionException.Reason, same.Api.Name.Value, same.Api.Version.Value),
         MigrationOnlyProposedException proposed => Told(MigrationOnlyProposedException.Reason, proposed.Api.Name.Value, proposed.Api.Version.Value),
@@ -37,6 +37,16 @@ internal sealed class MigrationRefusals(MessageBundle messages)
         ConsumerNotReadException unread => Told(ConsumerNotReadException.Reason, string.Join(", ", unread.Places.Select(UnreadPlaceReport.Of))),
         _ => Otherwise(refusal),
     };
+
+    /// <summary>Why, and the command that generates the code; then where it was looked for, or the client in another language found there.</summary>
+    private CallRefusalReport OfAbsentClient(ClientNotGeneratedException absent)
+    {
+        var refused = Told(ClientNotGeneratedException.Reason, absent.Api.Value, ShellWord.Of(absent.Api.Value));
+        var found = absent.Found is { } language
+            ? messages.Text(ClientNotGeneratedException.Reason + ".otherLanguage", absent.Folder, language.Value)
+            : messages.Text(ClientNotGeneratedException.Reason + ".lookedFor", absent.Folder);
+        return refused with { Message = refused.Message + "\n" + found };
+    }
 
     private CallRefusalReport OfMigration(string reason, ClientMigration migration) => Told(reason, migration.From.Name.Value, migration.From.Version.Value, migration.To.Value);
 

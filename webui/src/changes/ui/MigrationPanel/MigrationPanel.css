@@ -1,0 +1,47 @@
+/* The panel « Migrer depuis votre poste » under the changes of a version: dark in both themes, as the terminal of the page
+   of the CLI and the mock-up. */
+@scope (#changes) {
+  .migration {
+    margin: 1.2em;
+    padding: 1em 1.2em;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #0b1a30;
+    color: #f2f5fa;
+  }
+  .migration h4 {
+    margin: 0 0 0.7em;
+    font-size: 0.8em;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #b9c4d6;
+  }
+  .migration p {
+    margin: 0;
+  }
+  .migration .command {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6em 1em;
+  }
+  .migration .command span,
+  .migration code {
+    font-family: var(--mono);
+    font-size: 0.95em;
+    overflow-wrap: anywhere;
+  }
+  .migration .copied {
+    min-height: 1.4em;
+    margin: 0.4em 0;
+    color: #a6e3b0;
+  }
+  .migration ul {
+    margin: 0.3em 0 0;
+    padding-left: 1.2em;
+  }
+  .migration p + p:not(.copied) {
+    margin-top: 0.6em;
+  }
+}

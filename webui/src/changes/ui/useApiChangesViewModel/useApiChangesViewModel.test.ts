@@ -195,4 +195,78 @@ describe('useApiChangesViewModel', () => {
     expect(hook.result.current.busy).toBe(false);
     hook.unmount();
   });
+
+  // EP-005-S10 (FR-505): the migration command of a comparison, copied as it is.
+  describe('the migration command', () => {
+    const merged = (number: number, version: string) => aVersionComparison({
+      state: 'merged', proposedVersion: version, pullRequest: { repository: 'acme/payments-contracts', number, url: 'https://github.com/x', head: 'a' }
+    });
+    const two: ApiChanges = { ...page, comparisons: [merged(42, '3.0.0'), merged(43, '4.0.0'), aVersionComparison()] };
+
+    it('is copied as it is, and the comparison it is of is told', async () => {
+      const copyText = vi.fn(async () => undefined);
+      const hook = setup({ apiChanges: async () => two });
+      hook.rerender({ copyText });
+      await waitFor(() => expect(hook.result.current.comparisons).toHaveLength(3));
+      expect(hook.result.current.copied).toBeNull();
+      await act(async () => hook.result.current.copy(hook.result.current.comparisons![1]!));
+      expect(copyText).toHaveBeenCalledWith('foundry migrate acme-payments --to 4.0.0');
+      expect(hook.result.current.copied).toBe('acme/payments-contracts 43');
+      await act(async () => hook.result.current.copy(hook.result.current.comparisons![2]!));
+      expect(copyText).toHaveBeenCalledOnce();
+      hook.rerender({ copyText, name: 'acme-orders' });
+      expect(hook.result.current.copied).toBeNull();
+      hook.unmount();
+    });
+
+    it('reports a clipboard the browser refuses', async () => {
+      const hook = setup({ apiChanges: async () => two });
+      hook.rerender({ copyText: async () => { throw new Error('denied'); } });
+      await waitFor(() => expect(hook.result.current.comparisons).not.toBeNull());
+      await act(async () => hook.result.current.copy(hook.result.current.comparisons![0]!));
+      expect(hook.onRefusal).toHaveBeenCalledWith(expect.objectContaining({ message: 'denied' }));
+      expect(hook.result.current.copied).toBeNull();
+      hook.unmount();
+    });
+
+    // The live region empties before each copy: a second one that succeeds is announced, one that fails is not told copied.
+    it('forgets the last copy as soon as another is asked', async () => {
+      const second = deferred<void>();
+      const copies = [Promise.resolve(), second.promise, Promise.resolve()];
+      const hook = setup({ apiChanges: async () => two });
+      hook.rerender({ copyText: () => copies.shift()! });
+      await waitFor(() => expect(hook.result.current.comparisons).not.toBeNull());
+      const copy = () => hook.result.current.copy(hook.result.current.comparisons![0]!);
+      await act(async () => copy());
+      expect(hook.result.current.copied).toBe('acme/payments-contracts 42');
+      act(copy);
+      expect(hook.result.current.copied).toBeNull();
+      await act(async () => second.reject(new Error('denied')));
+      expect(hook.result.current.copied).toBeNull();
+      expect(hook.onRefusal).toHaveBeenCalledWith(expect.objectContaining({ message: 'denied' }));
+      await act(async () => copy());
+      expect(hook.result.current.copied).toBe('acme/payments-contracts 42');
+      hook.unmount();
+    });
+
+    it('says nothing of a copy that ends after the page of another API is open', async () => {
+      const late = [deferred<void>(), deferred<void>()];
+      const copies = [...late];
+      const hook = setup({ apiChanges: async () => two });
+      const copyText = () => copies.shift()!.promise;
+      hook.rerender({ copyText });
+      await waitFor(() => expect(hook.result.current.comparisons).not.toBeNull());
+      act(() => {
+        hook.result.current.copy(hook.result.current.comparisons![0]!);
+        hook.result.current.copy(hook.result.current.comparisons![1]!);
+      });
+      hook.rerender({ copyText, name: 'acme-orders' });
+      await act(async () => {
+        late[0]!.resolve();
+        late[1]!.reject(new Error('denied'));
+      });
+      expect([hook.result.current.copied, hook.onRefusal.mock.calls]).toEqual([null, []]);
+      hook.unmount();
+    });
+  });
 });

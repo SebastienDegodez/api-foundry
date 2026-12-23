@@ -4,10 +4,25 @@ namespace Foundry.Domain.ClientGeneration;
 
 /// <summary>
 /// What Foundry reads of the lock Kiota writes beside a client, <c>kiota-lock.json</c> (FR-405, EP-004-S04 Q4): where the
-/// code comes from, the contract and the Kiota that wrote it, and the filters of the generation. Foundry never writes it.
+/// code comes from, the contract and the Kiota that wrote it, and what it is, its language and the filters of the generation.
+/// Foundry never writes it.
 /// </summary>
-public sealed record ClientLock(LockedOrigin Origin, GenerationFilters Filters)
+public sealed record ClientLock(LockedOrigin Origin, LockedCode Code)
 {
+    /// <summary>The filters of the generation: the operations the client holds.</summary>
+    public GenerationFilters Filters => Code.Filters;
+
+    /// <summary>
+    /// Refuses with <see cref="ClientNotGeneratedException"/> a client in another language: only the .NET migration exists (FR-410).
+    /// </summary>
+    public void RequireDotNet(ApiName api)
+    {
+        if (!Code.Language.IsDotNet())
+        {
+            throw new ClientNotGeneratedException(api, Code.Language);
+        }
+    }
+
     /// <summary>
     /// The version of the API the lock of <paramref name="client"/> fixes; refused with
     /// <see cref="ClientLockNotFromFoundryException"/> when its contract is not one Foundry served.

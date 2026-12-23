@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ApiChange, ChangeGuide, VersionComparison } from '../../shared/kernel/foundry';
 import { aVersionComparison, fakeFoundryApi } from '../../testing/fakeFoundryApi';
-import { changesContextUrl, changeText, comparisonBlocks, subscriptionBlock, verificationText, withoutComparison } from './changes';
+import { changesContextUrl, changeText, comparisonBlocks, subscriptionBlock, verificationText, withoutComparison, migrationBlock } from './changes';
 
 // The French labels of the page, word for word as the message file writes them.
 const french = {
@@ -120,7 +120,7 @@ describe('changes', () => {
   });
 
   it('writes each comparison: its versions, its state, its date, and each change under its operation with the verdict of the algorithm', () => {
-    const [block] = comparisonBlocks(french, [aComparison()]);
+    const [block] = comparisonBlocks(french, 'acme-payments', [aComparison()]);
     expect(block?.versions).toBe('v2.4.1 → v3.0.0');
     expect([block?.merged, block?.stateText, block?.address]).toEqual(
       [false, 'proposée par la pull request n°42 de acme/payments-contracts', 'https://github.com/acme/payments-contracts/pull/42']);
@@ -134,14 +134,14 @@ describe('changes', () => {
   });
 
   it('names the services seen calling each changed operation, or that none was seen (AC-01, AC-04)', () => {
-    const [block] = comparisonBlocks(french, [aComparison()]);
+    const [block] = comparisonBlocks(french, 'acme-payments', [aComparison()]);
     expect(block?.operations.map(operation => [operation.operation, operation.consumers, operation.seen])).toEqual([
       ['refunds.create', 'billing-service · vu dans le trafic, checkout-service · vu dans le trafic', true],
       ['refunds.get', 'aucun consommateur vu dans le trafic', false]]);
   });
 
   it('writes the traffic samples of each operation the replay sampled, counts only, or « pas de trafic observé »', () => {
-    const [block] = comparisonBlocks(french, [aComparison({ operations: [
+    const [block] = comparisonBlocks(french, 'acme-payments', [aComparison({ operations: [
       { operation: 'refunds.create', key: 'POST /refunds', changes: [], consumers: [], samples: { samples: 5, calls: 1240, sampledAt: local(2026, 12, 9, 10, 0) } },
       { operation: 'payments.capture', key: 'POST /payments/{paymentId}/capture', changes: [], consumers: [], samples: { samples: 0, calls: 0, sampledAt: local(2026, 12, 9, 10, 0) } },
       { operation: 'refunds.get', key: 'GET /refunds/{refundId}', changes: [], consumers: [] }
@@ -158,7 +158,7 @@ describe('changes', () => {
     [{ samples: 0, calls: 12 }, 'aucun échantillon de trafic · 12 appels représentés · le 2026-12-09'],
     [{ samples: 5, calls: 1234567 }, '5 échantillons de trafic · 1\u202F234\u202F567 appels représentés · le 2026-12-09']
   ])('counts %j samples and calls in the words of the page', (counts, text) => {
-    const [block] = comparisonBlocks(french, [aComparison({ operations: [
+    const [block] = comparisonBlocks(french, 'acme-payments', [aComparison({ operations: [
       { operation: 'refunds.create', key: 'POST /refunds', changes: [], consumers: [], samples: { ...counts, sampledAt: local(2026, 12, 9, 10, 0) } }
     ] })]);
     expect(block?.operations[0]?.samples).toBe(text);
@@ -168,7 +168,7 @@ describe('changes', () => {
   const replayTested = { url: 'https://github.com/acme/payments-contracts/pull/43', openedAt: local(2026, 12, 10, 9, 15), examples: 61, withdrawn: 0, importedAt: null, testedAt: local(2026, 12, 11, 10, 42) };
 
   it('writes, beside each operation, the examples that fail and the samples refused out of those replayed, or « compatible », dated by the test (AC-01, AC-02, AC-03)', () => {
-    const [block] = comparisonBlocks(french, [aComparison({ replay: replayTested, operations: [
+    const [block] = comparisonBlocks(french, 'acme-payments', [aComparison({ replay: replayTested, operations: [
       { operation: 'refunds.create', key: 'POST /refunds', changes: [], consumers: [],
         replayed: { examples: 61, failedExamples: 17, samples: 12, refusedSamples: 4, refusedCalls: 1530 } },
       { operation: 'refunds.get', key: 'GET /refunds/{refundId}', changes: [], consumers: [],
@@ -187,7 +187,7 @@ describe('changes', () => {
     [{ examples: 0, failedExamples: 0, samples: 3, refusedSamples: 1, refusedCalls: 1 }, '1 échantillon de trafic sur 3 refusé (400), représentant 1 appel · 2026-12-11 10:42'],
     [{ examples: 0, failedExamples: 0, samples: 3, refusedSamples: 2, refusedCalls: 0 }, '2 échantillons de trafic sur 3 refusés (400), représentant 0 appels · 2026-12-11 10:42']
   ])('counts %j in the words of the page', (replayed, text) => {
-    const [block] = comparisonBlocks(french, [aComparison({ replay: replayTested, operations: [
+    const [block] = comparisonBlocks(french, 'acme-payments', [aComparison({ replay: replayTested, operations: [
       { operation: 'refunds.create', key: 'POST /refunds', changes: [], consumers: [], replayed }
     ] })]);
     expect(block?.operations[0]?.impact).toBe(text);
@@ -196,8 +196,8 @@ describe('changes', () => {
   it('never says « compatible » before a replay test: « pas encore rejoué », with the date of the replay pull request when there is one (Q2)', () => {
     const counts = { examples: 23, failedExamples: 0, samples: 0, refusedSamples: 0, refusedCalls: 0 };
     const operation = { operation: 'refunds.get', key: 'GET /refunds/{refundId}', changes: [], consumers: [], replayed: counts };
-    const [untested] = comparisonBlocks(french, [aComparison({ replay: { ...replayTested, testedAt: null }, operations: [operation] })]);
-    const [unreplayed] = comparisonBlocks(french, [aComparison({ replay: null, operations: [operation] })]);
+    const [untested] = comparisonBlocks(french, 'acme-payments', [aComparison({ replay: { ...replayTested, testedAt: null }, operations: [operation] })]);
+    const [unreplayed] = comparisonBlocks(french, 'acme-payments', [aComparison({ replay: null, operations: [operation] })]);
     expect(untested?.operations[0]?.impact).toBe('pas encore rejoué · PR de rejeu du 2026-12-10');
     expect(unreplayed?.operations[0]?.impact).toBe('pas encore rejoué');
   });
@@ -211,7 +211,7 @@ describe('changes', () => {
       ],
       mine: []
     };
-    const [block] = comparisonBlocks(french, [aComparison()], subscriptions);
+    const [block] = comparisonBlocks(french, 'acme-payments', [aComparison()], subscriptions);
     expect(block?.operations.map(operation => [operation.consumers, operation.seen])).toEqual([
       ['billing-service · vu dans le trafic, checkout-service · vu dans le trafic · abonnée, facturation · déclarée le 2026-12-11', true],
       ['checkout-team · déclarée le 2026-12-10', true]]);
@@ -229,12 +229,12 @@ describe('changes', () => {
   });
 
   it('marks a merged comparison « fusionnée le » with the date the forge gave', () => {
-    const [block] = comparisonBlocks(french, [aComparison({ state: 'merged', mergedAt: local(2026, 12, 10, 14, 5) })]);
+    const [block] = comparisonBlocks(french, 'acme-payments', [aComparison({ state: 'merged', mergedAt: local(2026, 12, 10, 14, 5) })]);
     expect([block?.merged, block?.stateText]).toEqual([true, 'fusionnée le 2026-12-10 à 14:05']);
   });
 
   it('names an operation without identifier by its verb and path alone', () => {
-    const [block] = comparisonBlocks(french, [aComparison({ operations: [{ operation: 'POST /refunds', key: 'POST /refunds', changes: [], consumers: [] }] })]);
+    const [block] = comparisonBlocks(french, 'acme-payments', [aComparison({ operations: [{ operation: 'POST /refunds', key: 'POST /refunds', changes: [], consumers: [] }] })]);
     expect(block?.operations.map(operation => [operation.operation, operation.path])).toEqual([['POST /refunds', null]]);
   });
 
@@ -242,16 +242,16 @@ describe('changes', () => {
     [{ unavailable: true, operations: [] }, 'Foundry n\'a pas pu classer les changements de cette version'],
     [{ operations: [] }, 'Rien ne change pour les consommateurs, hors la version.']
   ])('says why a comparison %j lists no change', (overrides, note) => {
-    expect(comparisonBlocks(french, [aComparison(overrides)])[0]?.note).toBe(note);
+    expect(comparisonBlocks(french, 'acme-payments', [aComparison(overrides)])[0]?.note).toBe(note);
   });
 
   it('shows no replay while no replay pull request was opened for the version', () => {
-    expect(comparisonBlocks(french, [aComparison()])[0]?.replay).toBeNull();
+    expect(comparisonBlocks(french, 'acme-payments', [aComparison()])[0]?.replay).toBeNull();
   });
 
   it('shows the replay pull request, dated, with its number of examples not imported yet and its address (AC-04)', () => {
     const replay = { url: 'https://github.com/acme/payments-contracts/pull/101', openedAt: local(2026, 12, 10, 9, 15), examples: 61, withdrawn: 0, importedAt: null };
-    expect(comparisonBlocks(french, [aComparison({ replay })])[0]?.replay).toEqual({
+    expect(comparisonBlocks(french, 'acme-payments', [aComparison({ replay })])[0]?.replay).toEqual({
       opened: 'PR de rejeu ouverte le 2026-12-10', address: 'https://github.com/acme/payments-contracts/pull/101',
       examples: '61 exemples, pas encore importés', imported: false, withdrawn: null
     });
@@ -259,7 +259,7 @@ describe('changes', () => {
 
   it('shows the examples available on the mock of the new version once imported, and those of removed operations apart (AC-03, Q1, Q4)', () => {
     const replay = { url: 'https://github.com/acme/payments-contracts/pull/101', openedAt: local(2026, 12, 10, 9, 15), examples: 61, withdrawn: 3, importedAt: local(2026, 12, 10, 11, 20) };
-    const shown = comparisonBlocks(french, [aComparison({ replay })])[0]?.replay;
+    const shown = comparisonBlocks(french, 'acme-payments', [aComparison({ replay })])[0]?.replay;
     expect([shown?.examples, shown?.imported, shown?.withdrawn]).toEqual([
       '61 exemples disponibles sur le mock de la v3.0.0 depuis le 2026-12-10 à 11:20', true, '3 exemples d\'opérations retirées, non rejoués']);
   });
@@ -283,7 +283,7 @@ describe('changes', () => {
 
   // EP-003-S09 AC-01: the guide published under its breaking change, its calls as accepted and its dated review.
   it('writes under a breaking change its guide published, the calls before and after and « relu par … le … »', () => {
-    const [row] = comparisonBlocks(french, [ordersComparison()])[0]?.operations[0]?.rows ?? [];
+    const [row] = comparisonBlocks(french, 'acme-payments', [ordersComparison()])[0]?.operations[0]?.rows ?? [];
     expect(row?.guide).toEqual({
       title: 'Guide de migration : status sans PENDING',
       before: { title: 'Avant (v2.4.1)', code: BEFORE },
@@ -298,7 +298,7 @@ describe('changes', () => {
 
   // AC-02, AC-03: a guide in review is « non publié », with nothing else; a compatible change has neither.
   it('says « guide de migration non publié » under a breaking change whose guide is not published, and nothing under a compatible one', () => {
-    const rows = comparisonBlocks(french, [ordersComparison()])[0]?.operations.map(operation => operation.rows[0]);
+    const rows = comparisonBlocks(french, 'acme-payments', [ordersComparison()])[0]?.operations.map(operation => operation.rows[0]);
     expect(rows?.map(row => [row?.text, row?.guide === null, row?.unpublished])).toEqual([
       ['PENDING retirée de l\'énumération status de la réponse', false, null],
       ['body.customerId devient requis', true, 'guide de migration non publié'],
@@ -308,19 +308,47 @@ describe('changes', () => {
   // AC-04: the guide reviewed beyond the threshold of the instance is « ancien », its date shown.
   it('marks « ancien » a guide Foundry finds stale, its review date shown', () => {
     const stale = { ...published, reviewedAt: '2026-10-01T10:00:00Z', stale: true };
-    const guide = comparisonBlocks(french, [ordersComparison(stale)])[0]?.operations[0]?.rows[0]?.guide;
+    const guide = comparisonBlocks(french, 'acme-payments', [ordersComparison(stale)])[0]?.operations[0]?.rows[0]?.guide;
     expect([guide?.reviewed, guide?.stale]).toEqual(['relu par orders-team le 2026-10-01', 'ancien']);
   });
 
   it('writes no call after for an operation removed, and no call without a verified example', () => {
     const removed = { ...published, calls: { example: 'commande en attente', before: BEFORE, after: null } };
-    expect(comparisonBlocks(french, [ordersComparison(removed)])[0]?.operations[0]?.rows[0]?.guide).toMatchObject(
+    expect(comparisonBlocks(french, 'acme-payments', [ordersComparison(removed)])[0]?.operations[0]?.rows[0]?.guide).toMatchObject(
       { after: null, removed: 'cette opération n\'existe plus dans v3.0.0' });
-    expect(comparisonBlocks(french, [ordersComparison({ ...published, calls: null })])[0]?.operations[0]?.rows[0]?.guide).toMatchObject(
+    expect(comparisonBlocks(french, 'acme-payments', [ordersComparison({ ...published, calls: null })])[0]?.operations[0]?.rows[0]?.guide).toMatchObject(
       { before: null, after: null, removed: null, example: null });
   });
 
   it('gives the address of the page in Markdown for an agent, the name escaped', () => {
     expect(changesContextUrl(fakeFoundryApi(), 'acme orders')).toBe('http://foundry/api/portal/apis/acme%20orders/changes.md');
+  });
+});
+
+// FR-505: the command foundry migrate, given only where the command line accepts it.
+describe('migrationBlock', () => {
+  const words = { 'ui.changes.migration.proposed': 'une fois {0} fusionnée', 'ui.changes.migration.needs.client': 'le code de {0} généré par' };
+  const change = { part: 'request', location: ['body', 'customerId'], kind: 'required', value: '', sign: 'added' as const };
+  const operation = (verdict: 'breaking' | 'risky' | 'compatible') =>
+    ({ operation: 'orders.create', key: 'POST /orders', consumers: [], changes: [{ ...change, verdict: 'compatible' as const }, { ...change, verdict }] });
+
+  it('aims the command at the version of the page once it is merged, and names the version the code must be of', () => {
+    const block = migrationBlock(words, 'acme-orders', aVersionComparison({ state: 'merged', operations: [operation('compatible'), operation('breaking')] }));
+    expect(block).toMatchObject({
+      command: 'foundry migrate acme-orders --to 3.0.0',
+      client: { text: 'le code de v2.4.1 généré par', command: 'foundry client generate acme-orders --lang csharp' }
+    });
+  });
+
+  it('gives no command for a version only proposed, which foundry migrate refuses', () => {
+    expect(migrationBlock(words, 'acme-orders', aVersionComparison({ state: 'proposed' }))).toEqual({ command: null, waiting: 'une fois v3.0.0 fusionnée' });
+  });
+
+  it.each([
+    ['a risky or compatible change alone', { operations: [operation('risky'), operation('compatible')] }],
+    ['no change', { operations: [] }],
+    ['changes that could not be classified', { operations: [], unavailable: true }]
+  ])('is absent with %s', (_, overrides) => {
+    expect(migrationBlock(words, 'acme-orders', aVersionComparison({ state: 'merged', ...overrides }))).toBeNull();
   });
 });
