@@ -42,10 +42,14 @@ class RescueTest(unittest.TestCase):
         self.assertEqual("x > 1", SOURCE[start + rescue.MARGIN:start + rescue.MARGIN + 5])
 
     def test_the_parts_share_every_survivor_once(self):
-        patterns = [f"**/B.cs{{{number}..{number + 1}}}" for number in range(7)]
+        patterns = [f"**/{file}.cs{{{number}..{number + 9}}}" for file, spans in {"A": 3, "B": 2, "C": 1, "D": 1}.items() for number in range(spans)]
         parts = [rescue.slice_of(patterns, rescue.part_of(f"{number}/3")) for number in (1, 2, 3)]
         self.assertEqual([3, 2, 2], [len(part) for part in parts])
         self.assertEqual(sorted(patterns), sorted(sum(parts, [])))
+
+    def test_a_file_stays_in_one_part_as_its_spans_may_overlap(self):
+        patterns = ["**/A.cs{1..90}", "**/A.cs{5..20}", "**/B.cs{1..9}"]
+        self.assertEqual([patterns[:2], patterns[2:]], [rescue.slice_of(patterns, (number, 2)) for number in (1, 2)])
 
     def test_refuses_a_part_that_does_not_exist(self):
         for text in ("0/3", "4/3", "2", "a/b"):

@@ -1,7 +1,7 @@
 """Gives the API tests a second chance on the mutants of Foundry.Domain + Foundry.Application that the unit run left alive.
 
 The unit run (mutation.yml: unit tests + Gherkin) owns the score of Domain + Application. The API run (mutation-api.yml)
-mutates Api + Infrastructure, and also tests again only the survivors of the unit run: a survivor that an API test
+mutates Foundry.Api, and also tests again only the survivors of the unit run: a survivor that an API test
 kills is "rescued", and `summary.py --rescued` counts it as detected in the score of the unit run.
 
     python3 scripts/mutation/rescue.py mutate --report <unit report> --changed <file> [--project <name>] [--part <n>/<parts>] [--root <repository>]
@@ -90,9 +90,15 @@ def part_of(text):
 
 
 def slice_of(patterns, part):
-    """One pattern in <parts>, so that the survivors of one file are spread over the parts."""
+    """The patterns of one part. A file stays whole, as its spans may overlap: each mutant is tested, and judged, once."""
     number, parts = part
-    return patterns[number - 1::parts]
+    by_file = {}
+    for pattern in patterns:
+        by_file.setdefault(pattern.partition("{")[0], []).append(pattern)
+    slices = [[] for _ in range(parts)]
+    for _, spans in sorted(by_file.items(), key=lambda file: (-len(file[1]), file[0])):
+        min(slices, key=len).extend(spans)
+    return slices[number - 1]
 
 
 def key(path, mutant):
