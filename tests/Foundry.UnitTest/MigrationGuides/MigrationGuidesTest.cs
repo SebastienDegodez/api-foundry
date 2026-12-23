@@ -52,7 +52,7 @@ public sealed class MigrationGuidesTest
     [Fact]
     public async Task A_query_parameter_now_required_that_the_verified_example_does_not_set_gets_a_guide_without_calls()
     {
-        var guide = Assert.Single(await GuidesAsync(ListRefunds, Change("request", "query.since", "required", "added"), ReplayOutcome.Passed));
+        var guide = Assert.Single(await GuidesAsync(ListRefunds, Change("request", "query.since", "required", "added"), ReplayOutcome.Passed, query: "expand=true"));
 
         Assert.Null(guide.Calls);
     }
@@ -130,7 +130,7 @@ public sealed class MigrationGuidesTest
     }
 
     [Theory]
-    [InlineData("query", "config.QueryParameters.Since = \"42\";")]
+    [InlineData("query", "}, config =>\n{\n    config.QueryParameters.Since = \"42\";")]
     [InlineData("body", "Since = Guid.Parse(\"7b0a6c1e-3f52-4d18-9c40-1f2e3d4c5b6a\"),")]
     public async Task A_combined_type_leaves_a_query_parameter_a_text_and_types_a_member_of_the_body_as_Kiota_does(string place, string written)
     {
