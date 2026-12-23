@@ -19,7 +19,10 @@ expect() {
 printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$@"\n' > "$stubs/dotnet"
 chmod +x "$stubs/dotnet"
 arguments() { bash "$scripts/test-part.sh" "$@"; }
-namespaces() { arguments "$1" | grep -A1 -xe "$2" | grep '^Foundry' | sort; }
+namespaces() {
+  local part="$1" option="$2"
+  arguments "$part" | grep -A1 -xe "$option" | grep '^Foundry' | sort
+}
 
 expect "the unit part runs the unit tests, unfiltered" "" "$(arguments unit | grep -e --filter || true)"
 expect "the last part leaves out what the listed parts run, nothing else" \
@@ -48,8 +51,15 @@ esac
 jq -r "$4" "$(dirname "$0")/$file"
 STUB
 chmod +x "$stubs/gh"
-artifact() { echo "{\"artifacts\":[{\"expired\":$1,\"workflow_run\":{\"id\":7,\"repository_id\":1,\"head_repository_id\":$2}}]}" > "$stubs/artifacts.json"; }
-run() { echo "{\"path\":\".github/workflows/$1\",\"event\":\"$2\",\"conclusion\":\"$3\"}" > "$stubs/run-7.json"; }
+artifact() {
+  local expired="$1" head_repository="$2"
+  echo "{\"artifacts\":[{\"expired\":$expired,\"workflow_run\":{\"id\":7,\"repository_id\":1,\"head_repository_id\":$head_repository}}]}" \
+    > "$stubs/artifacts.json"
+}
+run() {
+  local workflow="$1" event="$2" conclusion="$3"
+  echo "{\"path\":\".github/workflows/$workflow\",\"event\":\"$event\",\"conclusion\":\"$conclusion\"}" > "$stubs/run-7.json"
+}
 tested() { bash "$scripts/tested-run.sh" abc 2> /dev/null; }
 
 artifact false 1; run ci.yml pull_request success
@@ -73,7 +83,11 @@ esac
 STUB
 printf '#!/usr/bin/env bash\necho "$POSITION"\n' > "$stubs/gh"
 echo report > "$stubs/coverage.xml"
-keep() { KEPT="$1" POSITION="$2" GITHUB_SHA=new MEMORY_SCRIPT="$stubs/memory.sh" bash "$scripts/keep-coverage.sh" "$stubs/coverage.xml" coverage-dotnet; }
+keep() {
+  local kept="$1" position="$2"
+  KEPT="$kept" POSITION="$position" GITHUB_SHA=new MEMORY_SCRIPT="$stubs/memory.sh" \
+    bash "$scripts/keep-coverage.sh" "$stubs/coverage.xml" coverage-dotnet
+}
 saved="saved coverage-dotnet at new: coverage.xml.gz sha.txt"
 expect "a first report is kept" "$saved" "$(keep "" "")"
 expect "a report replaces an earlier one" "$saved" "$(keep old ahead)"
