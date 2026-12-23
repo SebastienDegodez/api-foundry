@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Foundry.Api.Proposals;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
@@ -48,6 +49,17 @@ public sealed class AutomaticMergeRetriesApiTest
         }
     }
 
+    // The age is read before the rule: this merge, an hour old, is given up for its age, not for the team's rule.
+    [Fact]
+    public async Task A_merge_awaiting_longer_than_the_age_the_instance_sets_expires()
+    {
+        using var host = new RetryingHost("50ms", maximumAge: "30m");
+        var id = await AwaitingAsync(host, DateTimeOffset.UtcNow.AddHours(-1));
+
+        Assert.Equal("stopped", await SettledAsync(host, id));
+        Assert.Contains("expired", (await MergeAsync(host, id)).GetRawText(), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Switched_off_a_merge_awaits_for_good()
     {
@@ -64,7 +76,7 @@ public sealed class AutomaticMergeRetriesApiTest
         Assert.Equal(TimeSpan.FromMinutes(2), ProposalPurgeComposition.IntervalOf(
             new ConfigurationBuilder().Build(), AutomaticMergeComposition.Setting, AutomaticMergeComposition.StandardInterval));
 
-    private static async Task<string> AwaitingAsync(RetryingHost host)
+    private static async Task<string> AwaitingAsync(RetryingHost host, DateTimeOffset? since = null)
     {
         var id = await Proposals.Seed(host.Services);
         var pullRequest = new PullRequestLocation(
@@ -72,7 +84,7 @@ public sealed class AutomaticMergeRetriesApiTest
             new Uri("https://github.com/payments/order-api/pull/7"),
             new PullRequestPin("7", new MergeCommit("a1b2c3d")));
         await host.Services.GetRequiredService<IMergesOnForge>().SaveAsync(
-            AutomaticMerge.Awaiting(new ProposalId(id), new TeamSpaceId(Proposals.TeamSpace), pullRequest, DateTimeOffset.UtcNow), TestContext.Current.CancellationToken);
+            AutomaticMerge.Awaiting(new ProposalId(id), new TeamSpaceId(Proposals.TeamSpace), pullRequest, since ?? DateTimeOffset.UtcNow), TestContext.Current.CancellationToken);
         return id;
     }
 
@@ -88,19 +100,22 @@ public sealed class AutomaticMergeRetriesApiTest
         return await StateAsync(host, id);
     }
 
-    private static async Task<string?> StateAsync(RetryingHost host, string id)
+    private static async Task<string?> StateAsync(RetryingHost host, string id) => (await MergeAsync(host, id)).GetProperty("state").GetString();
+
+    private static async Task<JsonElement> MergeAsync(RetryingHost host, string id)
     {
         using var client = host.CreateClient();
         var (status, merge) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Get, $"/api/proposals/{id}/automatic-merge"));
         Assert.Equal(HttpStatusCode.OK, status);
-        return merge.GetProperty("state").GetString();
+        return merge;
     }
 
     /// <summary>An instance that retries at an interval, on a state of its own or in the folder a restart finds again.</summary>
-    private sealed class RetryingHost(string interval, string? kept = null) : FoundryHost
+    private sealed class RetryingHost(string interval, string? kept = null, string maximumAge = "7d") : FoundryHost
     {
-        protected override IReadOnlyDictionary<string, string> Settings => kept is null
-            ? new Dictionary<string, string> { [AutomaticMergeComposition.Setting] = interval }
-            : new Dictionary<string, string> { [AutomaticMergeComposition.Setting] = interval, ["foundry.decisions.directory"] = kept };
+        protected override IReadOnlyDictionary<string, string> Settings => kept is null ? Merges
+            : new Dictionary<string, string>(Merges) { ["foundry.decisions.directory"] = kept };
+
+        private Dictionary<string, string> Merges => new() { [AutomaticMergeComposition.Setting] = interval, ["foundry.automatic-merge.max-age"] = maximumAge };
     }
 }
