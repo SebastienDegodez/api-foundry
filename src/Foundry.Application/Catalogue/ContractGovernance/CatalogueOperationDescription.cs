@@ -46,6 +46,14 @@ public sealed record CatalogueOperation(string Key, string? Id, string? Group, I
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<string>? Responses { get; init; }
+
+    /// <summary>
+    /// The parameters of its path and of its query whose type the contract combines from several schemas or types, which the client Kiota
+    /// generates may type otherwise; none when there is none, or when the document was kept before it was said. Never part of
+    /// a page: a field is served as the contract gives it.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? CombinedParameters { get; init; }
 }
 
 /// <summary>

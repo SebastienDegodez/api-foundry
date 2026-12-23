@@ -20,6 +20,7 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
     private const string Body = "body";
     private const string Array = "array";
     private const string Null = "null";
+    private static readonly string[] Combinations = ["allOf", "anyOf", "oneOf"];
 
     /// <summary>The methods of a path item, in the order the shape of a contract reads them.</summary>
     private static readonly string[] Methods = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
@@ -156,8 +157,13 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
     private DescribedType Type(YamlNode? schema)
     {
         var kind = Kind(schema);
-        return new DescribedType(kind, kind == Array ? Kind(Resolved(Fact(schema, "items", 0))) : null, Text(schema, "format"), Text(schema, "x-unit"));
+        return new DescribedType(kind, kind == Array ? Kind(Resolved(Fact(schema, "items", 0))) : null, Text(schema, "format"), Text(schema, "x-unit")) { Combined = IsCombined(schema) };
     }
+
+    /// <summary>Whether the schema combines others, or lists several types but <c>null</c>.</summary>
+    private bool IsCombined(YamlNode? schema) =>
+        Combinations.Any(keyword => nodes.Child(schema, keyword) is not null)
+        || (nodes.Child(schema, "type") is YamlSequence listed && listed.Items.Select(ShapeNodes.Text).Count(kind => kind is not Null) > 1);
 
     /// <summary>
     /// The type the schema declares, the first one but <c>null</c> when it lists several; an object, or an array, when it

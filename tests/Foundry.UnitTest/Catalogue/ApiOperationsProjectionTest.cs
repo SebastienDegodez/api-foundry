@@ -96,6 +96,36 @@ public sealed class ApiOperationsProjectionTest
     }
 
     [Fact]
+    public async Task The_parameters_whose_type_is_combined_are_kept_beside_the_fields_served_as_before()
+    {
+        microcks.Answer("acme-payments", """
+            openapi: 3.1.0
+            info: {title: acme-payments, version: 2.3.0}
+            paths:
+              /payments/{paymentId}/refunds/{refundId}:
+                get:
+                  operationId: refunds.get
+                  parameters:
+                    - {name: paymentId, in: path, required: true, schema: {allOf: [{type: integer}]}}
+                    - {name: refundId, in: path, required: true, schema: {type: integer}}
+                    - {name: since, in: query, schema: {type: [string, integer]}}
+              /payments/{paymentId}:
+                get:
+                  operationId: payments.get
+                  parameters:
+                    - {name: paymentId, in: path, required: true, schema: {type: integer}}
+            """);
+
+        await Projection(["acme-payments"]).HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
+
+        var described = await kept.ReadAsync(ApiIdentity.Of("acme-payments", "2.3.0"), TestContext.Current.CancellationToken);
+        Assert.NotNull(described);
+        Assert.Equal(["paymentId", "since"], described.Operations[0].CombinedParameters);
+        Assert.Equal(new CatalogueFieldType("integer", null, null, null), described.Operations[0].Fields[0].Type);
+        Assert.Null(described.Operations[1].CombinedParameters);
+    }
+
+    [Fact]
     public async Task Before_the_first_pass_of_the_catalogue_no_operation_is_described()
     {
         microcks.Answer("acme-payments", RefundsContract);

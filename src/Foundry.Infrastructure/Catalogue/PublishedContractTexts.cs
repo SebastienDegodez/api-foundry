@@ -68,7 +68,11 @@ internal sealed class PublishedContractTexts(IDesignImportedContractTexts texts,
         {
             Description = operation.Description,
             Responses = operation.Responses,
+            CombinedParameters = CombinedParameters(operation.Fields),
         };
+
+    private static List<string>? CombinedParameters(IReadOnlyList<DescribedField> fields) =>
+        fields.Where(field => field.Type.Combined && field.Place is ("path" or "query")).Select(field => field.Name).ToList() is { Count: > 0 } combined ? combined : null;
 
     private static CatalogueField Field(DescribedField field) =>
         new(field.Name, field.Place, Type(field.Type), field.Required, Rules(field.Rules));

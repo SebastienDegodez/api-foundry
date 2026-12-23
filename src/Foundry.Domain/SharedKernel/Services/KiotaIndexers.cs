@@ -1,28 +1,29 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 
-namespace Foundry.Infrastructure.ClientGeneration;
+namespace Foundry.Domain.SharedKernel;
 
 /// <summary>The type of the indexer Kiota generates in C# for a parameter of a path, when a call can give it a value.</summary>
-internal enum KiotaIndexer
+public enum KiotaIndexer
 {
     Text,
-    Guid,
+    Uuid,
     Date,
     Time,
-    Int32,
-    Int64,
-    Double,
-    Single,
-    Decimal,
+    Whole,
+    LongWhole,
+    DoubleFraction,
+    SingleFraction,
+    DecimalFraction,
     Boolean,
 }
 
 /// <summary>
 /// The typed indexers of Kiota, read from the code its pinned version generates: the one every client has, with or without
-/// <c>--exclude-backward-compatible</c>, never the indexer of a text Kiota marks obsolete beside it.
+/// <c>--exclude-backward-compatible</c>, never the indexer of a text Kiota marks obsolete beside it. Shared kernel: the
+/// tests of an SDK and the migration guides write the same indexers.
 /// </summary>
-internal static class KiotaIndexers
+public static class KiotaIndexers
 {
     /// <summary>
     /// The indexer of a parameter whose schema has this type and this format; none when no value is safe: a
@@ -32,18 +33,18 @@ internal static class KiotaIndexers
     public static KiotaIndexer? Of(string? type, string? format) => (type, format?.ToLowerInvariant()) switch
     {
         (_, "byte" or "binary") => null,
-        ("string" or null, "uuid") => KiotaIndexer.Guid,
+        ("string" or null, "uuid") => KiotaIndexer.Uuid,
         ("string" or null, "date") => KiotaIndexer.Date,
         ("string" or null, "time") => KiotaIndexer.Time,
         ("string", "date-time" or "duration" or "base64url") => null,
         ("string", _) or (null, null) => KiotaIndexer.Text,
         ("boolean", _) => KiotaIndexer.Boolean,
         ("integer" or "number", "int8" or "uint8") => null,
-        ("integer" or "number", "int64") => KiotaIndexer.Int64,
-        ("integer", _) or ("number", "int32" or "int16") => KiotaIndexer.Int32,
-        ("number", "float") => KiotaIndexer.Single,
-        ("number", "decimal") => KiotaIndexer.Decimal,
-        ("number", _) => KiotaIndexer.Double,
+        ("integer" or "number", "int64") => KiotaIndexer.LongWhole,
+        ("integer", _) or ("number", "int32" or "int16") => KiotaIndexer.Whole,
+        ("number", "float") => KiotaIndexer.SingleFraction,
+        ("number", "decimal") => KiotaIndexer.DecimalFraction,
+        ("number", _) => KiotaIndexer.DoubleFraction,
         _ => null,
     };
 
@@ -54,16 +55,16 @@ internal static class KiotaIndexers
     public static string? Value(this KiotaIndexer indexer, string example) => indexer switch
     {
         KiotaIndexer.Text => JsonValue.Create(example).ToJsonString(),
-        KiotaIndexer.Guid => Sent<Guid>(example) is null ? null : $"Guid.Parse(\"{example}\")",
+        KiotaIndexer.Uuid => Sent<Guid>(example) is null ? null : $"Guid.Parse(\"{example}\")",
         KiotaIndexer.Date => Sent<DateOnly>(example, "yyyy-MM-dd") is { } date
             ? $"new global::Microsoft.Kiota.Abstractions.Date({date.Year}, {date.Month}, {date.Day})" : null,
         KiotaIndexer.Time => Sent<TimeOnly>(example, "HH:mm:ss") is { } time
             ? $"new global::Microsoft.Kiota.Abstractions.Time({time.Hour}, {time.Minute}, {time.Second})" : null,
-        KiotaIndexer.Int32 => Sent<int>(example) is null ? null : example,
-        KiotaIndexer.Int64 => Sent<long>(example) is null ? null : example,
-        KiotaIndexer.Single => Fraction<float>(example, "F"),
-        KiotaIndexer.Decimal => Fraction<double>(example, "M"),
-        KiotaIndexer.Double => Fraction<double>(example, "D"),
+        KiotaIndexer.Whole => Sent<int>(example) is null ? null : example,
+        KiotaIndexer.LongWhole => Sent<long>(example) is null ? null : example,
+        KiotaIndexer.SingleFraction => Fraction<float>(example, "F"),
+        KiotaIndexer.DecimalFraction => Fraction<double>(example, "M"),
+        KiotaIndexer.DoubleFraction => Fraction<double>(example, "D"),
         _ => example is "true" or "false" ? example : null,
     };
 
