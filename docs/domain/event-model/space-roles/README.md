@@ -16,6 +16,7 @@ timeline
   section Command
     DecideSpaceRole : an administrator of the instance gives a group or a person a role, or withdraws it
   section Query
+    ListTeamSpaces : the team spaces known to Foundry
     ListSpaceRoles : who has a role and the journal of the decisions
   section Policy
     Rights of a role : a reader sees the team space and changes nothing there
@@ -64,6 +65,20 @@ Context: Access. Trigger: `GET /api/admin/team-spaces/{space}/roles`.
 | Reads | Port | `IUserAuthorization.RequireAdministrator` | the administrators of the instance alone |
 | Reads | Gateway | `IKeptRolesGateway.Read` (new) | the roles the decisions of the space give |
 | Outcome | Read Model | `SpaceRolesViewModel` (new) | `Space`; `Roles` (`Kind`, `Name`, `Role`), the team's own group first, then the groups, then the persons, each by name; `Decisions` (`Person`, `At`, `Kind`, `Name`, `From`, `To`), the most recent first |
+
+## Choose a team space
+
+Context: Access. Trigger: `GET /api/admin/team-spaces`.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ListTeamSpaces` (new) | none |
+| Reads | Port | `IUserAuthorization.RequireAdministrator`, `TeamSpaces` | the administrators of the instance alone; their own team spaces |
+| Reads | Gateway | `IKeptRolesGateway.ReadAll` (new) | the team spaces whose roles were decided |
+| Reads | Port | `IBoundTeamSpaces.Bound` (new, published by Team context) | the team spaces the settings bind repositories to |
+| Outcome | Read Model | `TeamSpacesViewModel` (new) | `Spaces`, by name |
+
+The identity provider does not list its groups: a team space no setting names, where no role was decided, is not offered.
 
 ## What a role allows
 

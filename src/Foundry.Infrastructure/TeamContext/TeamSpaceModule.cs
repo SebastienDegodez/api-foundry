@@ -100,6 +100,7 @@ public static class TeamSpaceModule
         // E4.2: the team memory learns each correction of a proposal, through the domain event Proposal publishes after its commit.
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IDomainEventHandler<ProposalItemCorrected>, RememberProposalCorrectionHandler>());
         services.TryAddSingleton<ITeamSpaceRepositoryOwners, TeamSpaceRepositoryOwners>();
+        services.TryAddSingleton<IBoundTeamSpaces, BoundTeamSpaces>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
         services.TryAddSingleton<ITeamSpaceDiscards, TeamSpaceDiscards>();

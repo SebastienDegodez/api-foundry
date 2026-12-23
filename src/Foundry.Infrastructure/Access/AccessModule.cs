@@ -1,5 +1,6 @@
 using Foundry.Application.Access;
 using Foundry.Application.Shared;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Infrastructure.Stores;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +22,8 @@ public static class AccessModule
             provider.GetRequiredService<IRoleJournalGateway>(), provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton(provider => new ListSpaceRolesUseCase(
             provider.GetRequiredService<IKeptRolesGateway>(), provider.GetRequiredService<IUserAuthorization>()));
+        services.TryAddSingleton(provider => new ListTeamSpacesUseCase(
+            provider.GetRequiredService<IKeptRolesGateway>(), provider.GetRequiredService<IBoundTeamSpaces>(), provider.GetRequiredService<IUserAuthorization>()));
         return services;
     }
 

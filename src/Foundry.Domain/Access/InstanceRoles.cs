@@ -18,6 +18,9 @@ public sealed class InstanceRoles
         this.decided = [.. decided];
     }
 
+    /// <summary>The team spaces where a role was decided.</summary>
+    public IReadOnlyList<TeamSpaceId> DecidedSpaces => [.. decided.Select(roles => roles.Space)];
+
     /// <summary>The roles of these team spaces, each named once.</summary>
     public static InstanceRoles Of(IEnumerable<SpaceRoles> decided) => new(decided);
 
