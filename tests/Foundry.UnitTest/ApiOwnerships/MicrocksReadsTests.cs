@@ -1,10 +1,12 @@
-using Foundry.Application.Design.Published;
-using System.Net;
+using System.Diagnostics;
 using System.Net.Sockets;
+using System.Net;
 using System.Text;
+using Foundry.Application.Design.Published;
 using Foundry.Application.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Microcks;
+using Foundry.UnitTest.Forges;
 
 namespace Foundry.UnitTest.ApiOwnerships;
 
@@ -327,6 +329,21 @@ public sealed class MicrocksReadsTests
         var reads = new MicrocksReads(new Uri("http://127.0.0.1:" + port + "/"), Timeout, MicrocksServiceAccount.Anonymous());
 
         await Assert.ThrowsAsync<MicrocksUnavailableException>(() => reads.GetAsync("/api/one", TestContext.Current.CancellationToken));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_Microcks_or_a_token_endpoint_that_takes_the_call_and_never_answers_is_Microcks_unavailable_once_the_timeout_passes(bool withToken)
+    {
+        using var silent = new SilentServer();
+        var account = withToken ? new MicrocksServiceAccount(new Uri(silent.Uri, "token"), "reader", "secret") : MicrocksServiceAccount.Anonymous();
+        var reads = new MicrocksReads(silent.Uri, SilentServer.Timeout, account);
+        var started = Stopwatch.StartNew();
+
+        await Assert.ThrowsAsync<MicrocksUnavailableException>(() => reads.GetAsync("/api/one", TestContext.Current.CancellationToken));
+
+        Assert.InRange(started.Elapsed, SilentServer.Timeout / 2, SilentServer.Patience);
     }
 
     [Theory]

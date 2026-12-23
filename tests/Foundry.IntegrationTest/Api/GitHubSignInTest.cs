@@ -103,6 +103,80 @@ public sealed class GitHubSignInTest
         Assert.Equal(HttpStatusCode.Unauthorized, user.StatusCode);
     }
 
+    // GitHub down, over quota or cut off neither confirms nor refuses her: her session outlives the outage (A1.6).
+    [Theory]
+    [InlineData(HttpStatusCode.ServiceUnavailable, null, null)]
+    [InlineData(HttpStatusCode.TooManyRequests, null, null)]
+    [InlineData(HttpStatusCode.Forbidden, "x-ratelimit-remaining", "0")]
+    [InlineData(HttpStatusCode.Forbidden, "Retry-After", "60")]
+    [InlineData(null, null, null)]
+    public async Task A_github_that_does_not_answer_for_now_ends_no_session(HttpStatusCode? status, string? header, string? value)
+    {
+        var github = new GitHubStandIn();
+        var clock = new FakeTimeProvider(Start);
+        using var host = new GitHubHost(github, clock);
+        using var browser = Browser(host);
+        await SignInAsync(browser, github, "/");
+
+        github.Outage = () => Outage(status, header, value);
+        clock.Advance(TimeSpan.FromMinutes(6));
+        using var during = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), TestContext.Current.CancellationToken);
+        github.Outage = null;
+        var after = await GroupsAsync(browser);
+
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, TimeSpan.FromSeconds(5)), (during.StatusCode, during.Headers.RetryAfter?.Delta));
+        Assert.Equal("IdentityProviderUnavailable", (await during.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken)).GetProperty("reason").GetString());
+        Assert.Equal(["acme/payments-team"], after);
+    }
+
+    [Fact]
+    public async Task A_github_that_forbids_the_token_ends_the_session()
+    {
+        var github = new GitHubStandIn();
+        var clock = new FakeTimeProvider(Start);
+        using var host = new GitHubHost(github, clock);
+        using var browser = Browser(host);
+        await SignInAsync(browser, github, "/");
+
+        github.Outage = () => Outage(HttpStatusCode.Forbidden, "x-ratelimit-remaining", "4999");
+        clock.Advance(TimeSpan.FromMinutes(6));
+        using var user = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, user.StatusCode);
+    }
+
+    [Fact]
+    public async Task She_signs_out_while_github_does_not_answer()
+    {
+        var github = new GitHubStandIn();
+        var clock = new FakeTimeProvider(Start);
+        using var host = new GitHubHost(github, clock);
+        using var browser = Browser(host);
+        await SignInAsync(browser, github, "/");
+        using var user = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), TestContext.Current.CancellationToken);
+        var logoutUrl = (await user.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken)).GetProperty("logoutUrl").GetString()!;
+
+        github.Outage = () => Outage(HttpStatusCode.ServiceUnavailable, null, null);
+        clock.Advance(TimeSpan.FromMinutes(6));
+        using var signedOut = await browser.PostAsync(logoutUrl, null, TestContext.Current.CancellationToken);
+        github.Outage = null;
+        using var after = await browser.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), TestContext.Current.CancellationToken);
+
+        Assert.Equal((HttpStatusCode.Redirect, HttpStatusCode.Unauthorized), (signedOut.StatusCode, after.StatusCode));
+    }
+
+    /// <summary>An answer of this status with this header; no status, a connection cut.</summary>
+    private static HttpResponseMessage Outage(HttpStatusCode? status, string? header, string? value)
+    {
+        var answer = new HttpResponseMessage(status ?? throw new HttpRequestException("connection reset"));
+        if (header is not null)
+        {
+            answer.Headers.Add(header, value);
+        }
+
+        return answer;
+    }
+
     [Fact]
     public async Task Signing_out_ends_the_session_in_foundry_only_and_goes_home()
     {
@@ -229,6 +303,9 @@ public sealed class GitHubSignInTest
 
         public bool Revoked { get; set; }
 
+        /// <summary>What GitHub answers everything with while it is out of service; none in service.</summary>
+        public Func<HttpResponseMessage>? Outage { get; set; }
+
         public string[] Scopes { get; private set; } = [];
 
         public bool PkceChecked { get; private set; }
@@ -241,6 +318,11 @@ public sealed class GitHubSignInTest
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            if (Outage is { } outage)
+            {
+                return outage();
+            }
+
             var path = request.RequestUri!.AbsolutePath;
             if (request.Method == HttpMethod.Post && request.RequestUri.Host == "github.com" && path == "/login/oauth/access_token")
             {

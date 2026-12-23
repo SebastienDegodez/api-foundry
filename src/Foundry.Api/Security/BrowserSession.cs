@@ -87,6 +87,7 @@ internal static class BrowserSession
         options.ResponseType = OpenIdConnectResponseType.Code;
         options.UsePkce = true;
         options.SaveTokens = true;
+        options.BackchannelTimeout = IdentityProviderExchange.Patience;
         options.MapInboundClaims = false;
         options.Scope.Add("email");
         // The session keeps who issued the identity, which tells a partner's from an internal one (FR-603).
@@ -176,15 +177,22 @@ internal static class BrowserSession
     /// signs in is then kept in step with the provider's by <paramref name="renew"/> (<see cref="SessionRenewal"/>,
     /// <see cref="GitHubSignIn"/>).
     /// </summary>
-    private static Task ValidateAsync(CookieValidatePrincipalContext context, Func<CookieValidatePrincipalContext, Task> renew)
+    private static async Task ValidateAsync(CookieValidatePrincipalContext context, Func<CookieValidatePrincipalContext, Task> renew)
     {
         if (!BrowserSessionEndpoints.IsSignOut(context.Request) && context.Request.Headers[CsrfHeader] != "1")
         {
             context.RejectPrincipal();
-            return Task.CompletedTask;
+            return;
         }
 
-        return renew(context);
+        try
+        {
+            await renew(context);
+        }
+        catch (IdentityProviderUnavailableException) when (BrowserSessionEndpoints.IsSignOut(context.Request))
+        {
+            // Whoever leaves needs no fresh identity: the session ends in Foundry, whether its provider answers or not.
+        }
     }
 
     private static Func<RedirectContext<CookieAuthenticationOptions>, Task> Answer(int status) => context =>

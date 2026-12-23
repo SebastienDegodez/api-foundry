@@ -51,6 +51,9 @@ internal sealed class PartnerIdentityProvider : IAsyncDisposable
     /// <summary>The lifetime a token answer announces, none when null.</summary>
     public int? ExpiresIn { get; init; } = 3600;
 
+    /// <summary>The status every question for tokens is answered with, none when the provider answers them.</summary>
+    public HttpStatusCode? Refusing { get; set; }
+
     /// <summary>How many times tokens were asked: a sign-in, then each renewal.</summary>
     public int Exchanges => exchanges;
 
@@ -91,6 +94,11 @@ internal sealed class PartnerIdentityProvider : IAsyncDisposable
     private async Task<IResult> ExchangeAsync(HttpContext context)
     {
         Interlocked.Increment(ref exchanges);
+        if (Refusing is { } status)
+        {
+            return Results.StatusCode((int)status);
+        }
+
         var form = await context.Request.ReadFormAsync(context.RequestAborted);
         var nonce = form["grant_type"] == "authorization_code" ? form["code"].ToString() : null;
         var answer = new JsonObject

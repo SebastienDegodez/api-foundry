@@ -291,6 +291,28 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Unauthorized), (before, await StatusAsync(marc, Catalogue)));
     }
 
+    // A provider that does not answer for now neither confirms nor refuses the session: it outlives the outage. One that
+    // refuses the renewal ends it.
+    [Theory]
+    [InlineData(HttpStatusCode.ServiceUnavailable, HttpStatusCode.ServiceUnavailable, HttpStatusCode.OK)]
+    [InlineData(HttpStatusCode.TooManyRequests, HttpStatusCode.ServiceUnavailable, HttpStatusCode.OK)]
+    [InlineData(HttpStatusCode.BadRequest, HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized)]
+    public async Task A_session_outlives_a_provider_out_of_service_and_ends_with_one_that_refuses_it(HttpStatusCode provider, HttpStatusCode meanwhile, HttpStatusCode after)
+    {
+        await using var issuer = await PartnerIdentityProvider.StartAsync(Marc, expiresIn: 60);
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        using var host = Host(clock);
+        await DeclareAsync(host, "Lumen Bank", issuer.Issuer);
+        using var marc = await SignedInAsync(host);
+
+        issuer.Refusing = provider;
+        clock.Advance(TimeSpan.FromMinutes(1));
+        var during = await StatusAsync(marc, Catalogue);
+        issuer.Refusing = null;
+
+        Assert.Equal((meanwhile, after), (during, await StatusAsync(marc, Catalogue)));
+    }
+
     // However long a provider says its token lives, it is asked again half a minute before the end of a minute at the earliest
     // and of an hour at the latest, of five minutes when it does not say: from the sign-in on, then at each renewal.
     [Theory]

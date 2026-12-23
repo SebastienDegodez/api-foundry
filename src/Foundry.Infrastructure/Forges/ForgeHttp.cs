@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -53,17 +55,41 @@ internal sealed class ForgeHttp
     /// <summary>
     /// The status and the text of the answer: the timeout bounds the exchange, the caller's token cancels it too, and the body
     /// is read in the charset it names. <see cref="HttpRequestException"/>, <see cref="OperationCanceledException"/> (no answer
-    /// within the timeout) or <see cref="IOException"/> when there is none.
+    /// within the timeout) or <see cref="IOException"/> when there is none. An answer that says to ask again later (a server
+    /// error, a quota spent) is no answer either: it decides nothing, least of all that a permission is missing.
     /// </summary>
     public async Task<(int Status, string Text)> SendAsync(HttpRequestMessage request, CancellationToken cancellation)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         deadline.CancelAfter(timeout);
         using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseContentRead, deadline.Token).ConfigureAwait(false);
+        if (SaysLater(response))
+        {
+            throw Later(response);
+        }
+
         var bytes = await response.Content.ReadAsByteArrayAsync(deadline.Token).ConfigureAwait(false);
         using var reader = new StreamReader(new MemoryStream(bytes), Charset(response.Content.Headers.ContentType));
-        return ((int)response.StatusCode, await reader.ReadToEndAsync(deadline.Token).ConfigureAwait(false));
+        var text = await reader.ReadToEndAsync(deadline.Token).ConfigureAwait(false);
+        return response.StatusCode == HttpStatusCode.Forbidden && text.Contains("rate limit", StringComparison.OrdinalIgnoreCase)
+            ? throw Later(response)
+            : ((int)response.StatusCode, text);
     }
+
+    private static bool SaysLater(HttpResponseMessage response) =>
+        response.StatusCode is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests or >= HttpStatusCode.InternalServerError
+        || (response.StatusCode == HttpStatusCode.Forbidden && IsOverQuota(response));
+
+    /// <summary>
+    /// GitHub answers 403 both for a permission missing and for a quota spent, told apart by these headers, else by the words
+    /// « rate limit » of its message.
+    /// </summary>
+    private static bool IsOverQuota(HttpResponseMessage response) =>
+        response.Headers.RetryAfter is not null
+        || (response.Headers.TryGetValues("x-ratelimit-remaining", out var remaining) && remaining.Contains("0"));
+
+    private static HttpRequestException Later(HttpResponseMessage response) =>
+        new("the forge answered " + ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture) + ": ask again later", null, response.StatusCode);
 
     /// <summary>The charset the answer names; UTF-8 when it names none, or one .NET does not know.</summary>
     private static Encoding Charset(MediaTypeHeaderValue? contentType)
