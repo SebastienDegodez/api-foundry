@@ -1,0 +1,10 @@
+# Event model — Access
+
+Context: Access (`Access`, Supporting). Access says what the members of a group may do in a team space; the identity
+provider says who a person is and which groups they belong to.
+
+The detailed behaviour lives in one folder per feature:
+
+| Feature | Queries and commands of this context | Read Models | PRD |
+| --- | --- | --- | --- |
+| [Roles in a team space](space-roles/README.md) | `DecideSpaceRole` (Command, an administrator of the instance gives a group a role or withdraws it), `ListSpaceRoles` | `SpaceRoles` | A2.2, A2.3, A2.5 |
