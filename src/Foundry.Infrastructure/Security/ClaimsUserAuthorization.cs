@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.Security;
 
 /// <summary>
 /// The rights of the user, read from the <c>groups</c> claim of their identity (PRD H12, §11 Isolation) and the
-/// roles the administrators gave these groups (<paramref name="roles"/>, A2.2): a group that names a team space is contributor
+/// roles the administrators gave these groups, or the person by their verified address (<paramref name="roles"/>, A2.2, A2.3): a group that names a team space is contributor
 /// of it until a decision says otherwise; the instance's administrators' group never names a team space. The one
 /// place that reads the claims, whatever brought the identity (a bearer token of the CLI, of Microcks or of an agent, the
 /// session of the web page). An identity whose issuer (<c>iss</c>) is the federated issuer of a partner company
@@ -107,7 +107,12 @@ internal sealed class ClaimsUserAuthorization(
 
     private static bool IsVerifiedOrUnsaid(string? verified) => verified is null || (bool.TryParse(verified, out var yes) && yes);
 
-    private UserRoles Held() => roles().HeldBy([.. Groups().Select(GroupName.Named).OfType<GroupName>()]);
+    private UserRoles Held() => roles().HeldBy([.. Groups().Select(GroupName.Named).OfType<RoleHolder>(), .. VerifiedAddress()]);
+
+    /// <summary>The address of the person, when their issuer says it verified it: one it leaves unsaid opens no team space.</summary>
+    private IEnumerable<RoleHolder> VerifiedAddress() =>
+        bool.TryParse(currentUser().FindFirst(EmailVerifiedClaim)?.Value, out var verified) && verified
+        && PersonEmail.Named(currentUser().FindFirst(EmailClaim)?.Value) is { } address ? [address] : [];
 
     private List<TeamSpaceId> WithoutAdministrators(IEnumerable<TeamSpaceId> spaces) => [.. spaces.Where(space => space.Value != administratorsGroup)];
 

@@ -44,6 +44,9 @@ public sealed class RoleJournalsTest : IDisposable
     [InlineData("""{"id":"1","space":"payments-team","group":" ","to":"reader","person":"Thomas","at":"2026-12-23T09:00:00Z"}""")]
     [InlineData("""{"id":"1","space":"payments-team","group":"acme/auditors","to":"reader","person":"Thomas","at":"yesterday"}""")]
     [InlineData("""{"id":"1","group":"acme/auditors","to":"reader","person":"Thomas","at":"2026-12-23T09:00:00Z"}""")]
+    [InlineData("""{"id":"1","space":"payments-team","to":"reader","person":"Thomas","at":"2026-12-23T09:00:00Z"}""")]
+    [InlineData("""{"id":"1","space":"payments-team","group":"acme/auditors","email":"karim@acme.example","to":"reader","person":"Thomas","at":"2026-12-23T09:00:00Z"}""")]
+    [InlineData("""{"id":"1","space":"payments-team","email":"karim","to":"reader","person":"Thomas","at":"2026-12-23T09:00:00Z"}""")]
     public async Task A_line_it_cannot_read_stops_the_reading(string line)
     {
         Directory.CreateDirectory(Path.Combine(folder, ".access"));
@@ -79,6 +82,17 @@ public sealed class RoleJournalsTest : IDisposable
 
         Assert.Equal([withdrawn, given], (await journal.ReadAsync(Payments, Token)).Journal());
     }
+
+    [Theory]
+    [InlineData(" Karim@ACME.example ", "karim@acme.example")]
+    [InlineData("karim", null)]
+    [InlineData("@acme.example", null)]
+    [InlineData("karim@", null)]
+    [InlineData("karim@acme@example", null)]
+    [InlineData("karim leroy@acme.example", null)]
+    [InlineData("karim\u0007@acme.example", null)]
+    [InlineData(null, null)]
+    public void A_person_is_named_by_an_address_whatever_its_case(string? text, string? named) => Assert.Equal(named, PersonEmail.Named(text)?.Value);
 
     [Theory]
     [InlineData("  acme/payments ", "acme/payments")]

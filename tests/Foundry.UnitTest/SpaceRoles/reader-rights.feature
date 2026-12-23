@@ -33,6 +33,18 @@ Fonctionnalité: Un Lecteur voit l'espace et n'y change rien
     Alors la demande est refusée car Karim n'est pas membre de payments-team
     Et payments-team n'est pas un espace de Karim
 
+  Plan du Scénario: Un rôle donné par e-mail avant la première connexion demande une adresse vérifiée
+    Étant donné que karim@acme.example est Contributeur de payments-team
+    Quand Karim, connecté·e avec l'adresse <état> <adresse>, tente d'accepter l'exemple proposé
+    Alors <résultat>
+
+    Exemples:
+      | état                        | adresse            | résultat                                                             |
+      | vérifiée                    | Karim@ACME.example | l'exemple est accepté                                                |
+      | non vérifiée                | karim@acme.example | la demande est refusée car Karim n'est pas membre de payments-team   |
+      | à la vérification inconnue  | karim@acme.example | la demande est refusée car Karim n'est pas membre de payments-team   |
+      | vérifiée                    | nora@acme.example  | la demande est refusée car Karim n'est pas membre de payments-team   |
+
   Scénario: Le groupe des administrateurs de l'instance n'est jamais un espace
     Étant donné que foundry-admins est Contributeur de payments-team
     Quand Thomas, du groupe foundry-admins, accepte l'exemple proposé
