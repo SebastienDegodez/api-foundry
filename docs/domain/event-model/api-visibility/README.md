@@ -82,7 +82,8 @@ that a decision is read without signing in at once, not at the next pass.
 
 Rules:
 
-- **One document per audience.** The public view is written, never the internal one filtered at reading time.
+- **One document per audience.** The public view is written, never the internal one filtered at reading time; what the
+  owner team masks from its partners is not written in it either ([Masks on an API for its partners](../partner-masks/README.md)).
 - **Nothing of a team.** No owner, no traffic, no divergence, no audit, no example, no mock address.
 - **Internal and private never.** Only an API whose visibility in force is public is written.
 

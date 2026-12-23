@@ -91,6 +91,10 @@ Context: Contract governance (published in `Foundry.Application.ContractAudits.P
 Rules:
 
 - **The fields of the request.** The parameters of the path, the query and the headers (those of the path item, then those of the operation, the operation's replacing the path item's of the same place and name), then the properties of the body of its first media type, a property of a property written `parent.child`, one of the items of an array `parent[].child`.
+- **The fields of the responses.** The properties of the first media type of each response are described the same way, by
+  status, within a budget of their own, so that a team can mask one from the partners
+  ([Masks on an API for its partners](../partner-masks/README.md)); the page does not show them, and responses that cannot
+  be read leave none.
 - **The type as the contract declares it.** `type` (the first one that is not `null` when it lists several), the type of the items of an array, `format`, and the unit of the extension `x-unit`: OpenAPI has no keyword for a unit. A schema without `type` that has properties is an object.
 - **The rules as the contract writes them.** `required` (of the parameter, or of the object holding the property), `enum`, `minimum` and `maximum` with `exclusiveMinimum` and `exclusiveMaximum` (a boolean in OpenAPI 3.0, a number in 3.1), `minLength`, `maxLength`, `pattern`, `minItems`, `maxItems`; a bound is kept as the text of the contract, never rounded.
 - **References.** A local reference (`#/components/…`) is followed, through `allOf` too; a reference to another file, or one that names nothing, leaves its field without type; a recursive schema is read once, the field that refers to it again keeping its type without nested fields. No example and no default value of the contract crosses the answer.
