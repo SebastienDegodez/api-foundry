@@ -1,3 +1,4 @@
+import argparse
 import json
 import sys
 import tempfile
@@ -39,6 +40,17 @@ class RescueTest(unittest.TestCase):
         start = len("namespace A;\n") + 27 - rescue.MARGIN
         self.assertEqual([f"**/src/Foundry.Domain/B.cs{{{start}..{start + 5 + 2 * rescue.MARGIN}}}"], patterns)
         self.assertEqual("x > 1", SOURCE[start + rescue.MARGIN:start + rescue.MARGIN + 5])
+
+    def test_the_parts_share_every_survivor_once(self):
+        patterns = [f"**/B.cs{{{number}..{number + 1}}}" for number in range(7)]
+        parts = [rescue.slice_of(patterns, rescue.part_of(f"{number}/3")) for number in (1, 2, 3)]
+        self.assertEqual([3, 2, 2], [len(part) for part in parts])
+        self.assertEqual(sorted(patterns), sorted(sum(parts, [])))
+
+    def test_refuses_a_part_that_does_not_exist(self):
+        for text in ("0/3", "4/3", "2", "a/b"):
+            with self.subTest(text), self.assertRaises(argparse.ArgumentTypeError):
+                rescue.part_of(text)
 
     def test_a_file_changed_since_the_unit_report_is_left_out(self):
         report = unit_report({"src/Foundry.Application/U.cs": [mutant("NoCoverage")]})

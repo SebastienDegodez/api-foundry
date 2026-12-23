@@ -1,8 +1,9 @@
 """Splits the complete run of mutation-api.yml into shards that run side by side, then combines their reports.
 
-The API tests start a host for each test, so one mutant costs seconds: the complete run does not fit in the 2 h of one
-job, nor in 5 h. Each shard mutates one part of Foundry.Api (the parts do not overlap and cover all of it);
-each file of the combined report comes from the shard that owns it, the other shards only list it as ignored.
+The API tests start a host for each test, so one mutant costs seconds, and one of the code every host starts with costs
+a minute: the complete run takes far more than the 6 h GitHub gives a job. Each shard mutates its own source files of
+Foundry.Api, shared out by size on each run, so new code never lands in one shard only: when the shards get slow, raise
+COUNT. Each file of the combined report comes from the shard that owns it, the other shards only list it as ignored.
 
     python3 scripts/mutation/shards.py names                        the shard names, as a JSON list (the job matrix)
     python3 scripts/mutation/shards.py mutate <name>                the --mutate options of a shard, one per line
@@ -11,42 +12,48 @@ each file of the combined report comes from the shard that owns it, the other sh
 import argparse
 import json
 import sys
+from pathlib import Path
 
 from merge import relative
-from paths import inside, repository_path
+from paths import REPOSITORY, inside, repository_path
 
-API = "src/Foundry.Api/"
-
-
-# name -> (folders it mutates, folders inside them left to another shard). Measured: 2 h 10 and 4 h.
-SHARDS = {
-    "api-traffic": ([API + "Traffic/"], []),
-    "api-other": ([API], [API + "Traffic/"]),
-}
+API = "src/Foundry.Api"
+COUNT = 8
+NAMES = [f"api-{number}" for number in range(1, COUNT + 1)]
 
 
-def owner(path):
-    """The shard that mutates this file (a path relative to the repository), else None."""
-    for name, (included, excluded) in SHARDS.items():
-        if any(path.startswith(folder) for folder in included) \
-                and not any(path.startswith(folder) for folder in excluded):
-            return name
-    return None
+def sources(root=REPOSITORY):
+    """Path relative to the repository -> size, for every source file of Foundry.Api."""
+    found = {}
+    for path in (Path(root) / API).rglob("*.cs"):
+        inner = path.relative_to(root)
+        if not {"bin", "obj"} & set(inner.parts):
+            found[inner.as_posix()] = path.stat().st_size
+    return found
 
 
-def mutate(name):
-    included, excluded = SHARDS[name]
-    globs = [f"**/{folder}**/*.cs" for folder in included]
-    return globs + [f"!**/{folder}**/*.cs" for folder in excluded]
+def share(sizes):
+    """Shard name -> its files: the largest file first, each to the lightest shard."""
+    shards = {name: [] for name in NAMES}
+    weights = dict.fromkeys(NAMES, 0)
+    for path, size in sorted(sizes.items(), key=lambda file: (-file[1], file[0])):
+        lightest = min(NAMES, key=weights.get)
+        shards[lightest].append(path)
+        weights[lightest] += size
+    return shards
 
 
-def combine(reports):
-    """reports: shard name -> JSON report. Every file from its owner; test files united."""
+def mutate(files):
+    return [f"**/{path}" for path in sorted(files)]
+
+
+def combine(reports, shards):
+    """reports: shard name -> JSON report; shards: shard name -> its files. Every file from its owner; test files united."""
     files, test_files, first = {}, {}, None
     for name, report in reports.items():
         first = first or report
         for path, content in report.get("files", {}).items():
-            if owner(relative(path)) == name:
+            if relative(path) in shards[name]:
                 files[relative(path)] = content
         test_files.update({relative(path): content for path, content in report.get("testFiles", {}).items()})
     combined = {key: value for key, value in (first or {}).items() if key not in ("files", "testFiles")}
@@ -59,30 +66,30 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("names")
-    commands.add_parser("mutate").add_argument("name", choices=SHARDS)
+    commands.add_parser("mutate").add_argument("name", choices=NAMES)
     joined = commands.add_parser("combine")
     joined.add_argument("--output", required=True, type=repository_path)
     joined.add_argument("reports", nargs="+", help="<shard name>=<JSON report of that shard>")
     arguments = parser.parse_args(argv)
     if arguments.command == "names":
-        print(json.dumps(list(SHARDS)))
+        print(json.dumps(NAMES))
     elif arguments.command == "mutate":
-        print("\n".join(mutate(arguments.name)))
+        print("\n".join(mutate(share(sources())[arguments.name])))
     else:
         paths = dict(pair.partition("=")[::2] for pair in arguments.reports)
         try:
             paths = {name: inside(path) for name, path in paths.items()}
         except ValueError as outside:
             parser.error(str(outside))
-        unknown, missing = set(paths) - set(SHARDS), set(SHARDS) - set(paths)
+        unknown, missing = set(paths) - set(NAMES), set(NAMES) - set(paths)
         if unknown or missing:
             parser.error(f"unknown shards: {sorted(unknown)}, missing shards: {sorted(missing)}")
         reports = {}
-        for name in SHARDS:
-            with open(paths[name], encoding="utf-8") as source:
+        for name in NAMES:
+            with open(inside(paths[name]), encoding="utf-8") as source:
                 reports[name] = json.load(source)
-        with open(arguments.output, "w", encoding="utf-8") as target:
-            json.dump(combine(reports), target)
+        with open(inside(arguments.output), "w", encoding="utf-8") as target:
+            json.dump(combine(reports, share(sources())), target)
     return 0
 
 
