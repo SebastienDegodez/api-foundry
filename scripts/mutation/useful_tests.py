@@ -11,8 +11,8 @@ tests cover which file, so:
         to run) when neither the project nor a test changed.
     python3 scripts/mutation/useful_tests.py doubts --main <report> --changed <file> --tests <list> --config <stryker config> \
         --selected <file> --output <config> --mutate <file> <report>
-        a mutant of an unchanged file that main detects may survive only because its killers were left out: writes the
-        Stryker configuration with those killers and the spans of these mutants, for a second run. Exit 4 without any.
+        a mutant of an unchanged file that main detects may survive only because its killers were left out, and one of a
+        file missing from the report of main because any test was: writes the Stryker configuration with those tests and the spans of these mutants, for a second run. Exit 4 without any.
     python3 scripts/mutation/useful_tests.py confirm <report> <second report>
         gives the survivors that the second run detects their new verdict. No verdict is ever taken from main.
 
@@ -225,20 +225,27 @@ def configuration(config, tests, selected):
     return {"stryker-config": settings}
 
 
+def detectors(before, unknown, existing):
+    """The tests that may detect a mutant that survives: those of main, any when its file is unknown to main."""
+    if before:
+        covered, killers = tests_of(before)
+        return (killers or covered) & existing  # a timeout names no killer
+    return existing if unknown else set()
+
+
 def doubts(report, main, changed, selected, existing):
-    """Mutants of unchanged files that main detected and that survive here, with the tests of main left out of this run."""
-    known = {(path, *identity(mutant)): mutant for path, content in files_of(main).items() if path not in changed
+    """Mutants of unchanged files that main detected, or does not know, and that survive here, with the tests left out of this run."""
+    reported = files_of(main)
+    known = {(path, *identity(mutant)): mutant for path, content in reported.items() if path not in changed
              for mutant in content.get("mutants", []) if mutant.get("status") in DETECTED}
     found = {}
     for path, content in files_of(report).items():
+        unknown = path not in reported and path not in changed
         for mutant in content.get("mutants", []):
-            before = known.get((path, *identity(mutant)))
-            if not before or mutant.get("status") not in UNDETECTED:
-                continue
-            covered, killers = tests_of(before)
-            left_out = ((killers or covered) & existing) - selected  # a timeout names no killer
-            if left_out:
-                found[(path, *identity(mutant))] = left_out
+            key = (path, *identity(mutant))
+            left_out = detectors(known.get(key), unknown, existing) - selected
+            if left_out and mutant.get("status") in UNDETECTED:
+                found[key] = left_out
     return found
 
 
@@ -272,7 +279,7 @@ def main(argv=None):
     for name in ("select", "doubts"):
         command = commands.add_parser(name)
         command.add_argument("--main", required=True, type=repository_path, help="last complete JSON report of main")
-        command.add_argument("--changed", required=True, type=repository_path, help="paths changed since that report, one per line")
+        command.add_argument("--changed", required=True, type=repository_path, help="paths the run mutates or tests anew, one per line")
         command.add_argument("--selected", required=True, type=repository_path, help="ids of the useful tests (JSON)")
         for option in ("--tests", "--config", "--output"):
             command.add_argument(option, required=True, type=repository_path)
@@ -299,7 +306,7 @@ def main(argv=None):
         with open(inside(arguments.mutate), "w", encoding="utf-8") as target:
             target.write("".join(f"{span}\n" for span in mutate({"files": again}, (), REPOSITORY)))
         write(arguments.output, configuration(read(arguments.config), tests, left_out))
-        print(f"{len(found)} survivors that main detects: tested again with the {len(left_out)} tests of main left out.")
+        print(f"{len(found)} survivors that main detects or does not know: tested again with the {len(left_out)} tests left out.")
         return 0
     if not recognised(report, tests):
         print(f"{arguments.project}: the report of main is not about the tests of this build, every test runs.")

@@ -171,6 +171,10 @@ class DoubtTest(unittest.TestCase):
     def test_believes_the_verdict_of_a_changed_file(self):
         self.assertEqual(set(), self.left_out(mutant(killed=["c"]), mutant("Survived"), {"a"}, [PRICE]))
 
+    def test_doubts_a_survivor_of_a_file_missing_from_the_report_of_main(self):
+        found = useful_tests.doubts(report({PRICE: [mutant("Survived")]}), report({}), [], {"a"}, self.EXISTING)
+        self.assertEqual([{"b", "c"}], list(found.values()))
+
     def test_believes_a_kill(self):
         self.assertEqual(set(), self.left_out(mutant(killed=["c"]), mutant("Killed"), {"a"}))
 

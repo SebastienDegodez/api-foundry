@@ -1,15 +1,16 @@
 name: Mutation
 
 # Stryker.NET on Foundry.Domain + Foundry.Application against Foundry.UnitTest (scripts/mutation/mutation.sh).
-# Incremental from the last tested commit of main: the complete report of main is kept on the `memory` branch in
-# mutation/ (scripts/mutation/memory.sh), with the commit it was made on (sha.txt).
-# - pull request (except Dependabot): only the mutants of the files changed since that commit (--since), run by the only
-#   tests that cover the change (scripts/mutation/useful_tests.py), gate 90 % on
-#   them; merged with the report of main (scripts/mutation/merge.py), the complete score must stay at 80 % or more:
-#   Domain + Application cannot go under 80 % without this run failing.
-# - main: the same incremental run, merged and saved as the new report of main, so the next pull request starts from it
-#   (minutes, not hours).
-# - every Sunday night, or by hand: the complete run, which rebuilds the report from scratch.
+# The complete report of main is kept on the `memory` branch in mutation/ (scripts/mutation/memory.sh), with the commit
+# it is of (sha.txt).
+# - pull request (except Dependabot): only the mutants of its own change (--since main), run by the only tests that cover
+#   it according to that report (scripts/mutation/useful_tests.py), gate 90 % on them; merged with the report
+#   (scripts/mutation/merge.py), the complete score must stay at 80 % or more: Domain + Application cannot go under
+#   80 % without this run failing.
+# - main: no Stryker run. The report takes the results of the pull requests merged since (scripts/mutation/adopt.py), so
+#   the next pull request knows which tests cover the code as it is now.
+# - every Sunday when the code changed since the last one, or by hand: the complete run, which rebuilds the report from
+#   scratch. It alone sees a mutant that two pull requests let through together.
 # - mutation-api.yml keeps its own report in mutation-api/ on `memory`.
 # The complete scores count as detected the survivors that the API tests of mutation-api.yml killed (rescued.json in
 # mutation-api/ on `memory`, scripts/mutation/rescue.py).
@@ -29,6 +30,7 @@ on:
       - scripts/mutation/memory.sh
       - scripts/mutation/summary.py
       - scripts/mutation/merge.py
+      - scripts/mutation/adopt.py
       - scripts/mutation/useful_tests.py
       - scripts/mutation/rescue.py
       - .github/workflows/mutation.yml
@@ -49,6 +51,7 @@ on:
       - scripts/mutation/memory.sh
       - scripts/mutation/summary.py
       - scripts/mutation/merge.py
+      - scripts/mutation/adopt.py
       - scripts/mutation/useful_tests.py
       - scripts/mutation/rescue.py
       - .github/workflows/mutation.yml
@@ -63,9 +66,10 @@ defaults:
   run:
     shell: bash # -eo pipefail: a failure piped into tee still fails the step
 
-# A new push cancels the run of a pull request; on main the runs queue, so that each complete run ends and saves.
+# A new push cancels the run of a pull request; on main the adoptions queue, and one dropped from the queue
+# is caught up by the next, which starts from the commit of the report. The complete run queues apart: no push drops it.
 concurrency:
-  group: mutation-${{ github.ref }}
+  group: mutation-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -84,6 +88,22 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Any code changed since the last complete run
+        id: plan
+        run: |
+          bash scripts/mutation/memory.sh load StrykerOutput/main
+          last="$(cat StrykerOutput/main/complete.txt 2>/dev/null || true)"
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ -n "$last" ] && git merge-base --is-ancestor "$last" HEAD \
+            && git diff --quiet "$last" HEAD -- src tests/Foundry.UnitTest tests/Resources \
+              Directory.Build.props Directory.Packages.props global.json .config/dotnet-tools.json stryker-config.json; then
+            run=false
+          else
+            run=true
+          fi
+          echo "Run: $run (last complete run: ${last:-unknown})" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
       - name: Set up .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -95,12 +115,14 @@ jobs:
           key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '.config/dotnet-tools.json', 'global.json') }}
           restore-keys: nuget-${{ runner.os }}-
       - name: Complete run
+        if: steps.plan.outputs.run == 'true'
         env:
           THRESHOLD: 0 # report only: the gates are on the incremental runs
         run: |
           mkdir -p StrykerOutput
           bash scripts/mutation/mutation.sh full StrykerOutput/full | tee StrykerOutput/summary.txt
       - name: Count the survivors the API tests killed
+        if: steps.plan.outputs.run == 'true'
         run: |
           bash scripts/mutation/memory.sh load StrykerOutput/api mutation-api
           if [ -f StrykerOutput/api/rescued.json ]; then
@@ -108,15 +130,15 @@ jobs:
               StrykerOutput/full/reports/mutation-report.json | tee StrykerOutput/summary.txt
           fi
       - name: Save to the memory branch
-        if: github.ref == 'refs/heads/main'
+        if: steps.plan.outputs.run == 'true' && github.ref == 'refs/heads/main'
         run: |
           mkdir -p StrykerOutput/memory
           gzip -c StrykerOutput/full/reports/mutation-report.json > StrykerOutput/memory/mutation-report.json.gz
           tail -n 2 StrykerOutput/summary.txt > StrykerOutput/memory/summary.txt
-          echo "$GITHUB_SHA" > StrykerOutput/memory/sha.txt
+          echo "$GITHUB_SHA" | tee StrykerOutput/memory/sha.txt > StrykerOutput/memory/complete.txt
           bash scripts/mutation/memory.sh save StrykerOutput/memory "$GITHUB_SHA"
       - name: Summary
-        if: always()
+        if: always() && steps.plan.outputs.run == 'true'
         run: |
           { echo "## Mutation, complete run (Domain + Application)"; echo '```'; tail -n 2 StrykerOutput/summary.txt || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the reports
@@ -129,7 +151,7 @@ jobs:
 
   incremental:
     name: Stryker.NET changed mutants (pull request)
-    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]')
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
@@ -137,7 +159,9 @@ jobs:
       # (concurrency 2) starve it ("lost communication", "shutdown signal"). 0x14 (hexadecimal) = 20 % of the memory per .NET process.
       DOTNET_GCHeapHardLimitPercent: '0x14'
     permissions:
-      contents: write # main only: saves the merged report to the memory branch
+      contents: read
+      actions: read # the reports of the pull requests merged since the report of main
+      pull-requests: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -153,50 +177,53 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '.config/dotnet-tools.json', 'global.json') }}
           restore-keys: nuget-${{ runner.os }}-
-      - name: Load the report of the last tested commit of main (memory branch)
+      - name: Load the report of main (memory branch)
         run: |
           bash scripts/mutation/memory.sh load StrykerOutput/main
           if [ -f StrykerOutput/main/mutation-report.json.gz ]; then gunzip -f StrykerOutput/main/mutation-report.json.gz; fi
-      - name: Changed files since the last tested commit of main
+      - name: Changed files of the pull request
         id: changed
-        # Base = the commit of the report of main, when it is an ancestor of main as it is now: every change since then
-        # (merged on main or in this pull request) is mutated, and the merge gives an exact complete score. Without a
-        # usable report: the first parent (main for a pull request, the previous commit on main), no complete score.
+        # HEAD is the merge of the pull request into main, its first parent is main: the change of the pull request alone.
+        # The report of main serves when it is of an earlier commit of main, once it has the results merged since: it lags
+        # during the complete run of Sunday. Without a usable report: every test, and no complete score.
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then main_now="$(git rev-parse HEAD^1)"; else main_now="$(git rev-parse HEAD)"; fi
-          tested="$(cat StrykerOutput/main/sha.txt 2>/dev/null || true)"
-          if [ -n "$tested" ] && [ -f StrykerOutput/main/mutation-report.json ] && git merge-base --is-ancestor "$tested" "$main_now"; then
-            base="$tested"; merge=true
-          else
-            base="$(git rev-parse HEAD^1)"; merge=false
-            echo "No usable report of main: --since the first parent, no complete score."
-          fi
-          echo "base=$base" >> "$GITHUB_OUTPUT"
-          echo "merge=$merge" >> "$GITHUB_OUTPUT"
+          base="$(git rev-parse HEAD^1)"
           git -c core.quotePath=false diff --name-only --no-renames "$base" HEAD > StrykerOutput/changed.txt # a rename = deleted + added; an accented path unquoted
           if grep -qE '^(src/Foundry\.(Domain|Application)/.*\.cs|tests/Foundry\.UnitTest/.*\.(cs|feature))$' StrykerOutput/changed.txt; then
             mutate=true
           else
             mutate=false
           fi
-          echo "Base $base; C# or Gherkin of Domain, Application or UnitTest changed: $mutate"
-          echo "mutate=$mutate" >> "$GITHUB_OUTPUT"
+          tested="$(cat StrykerOutput/main/sha.txt 2>/dev/null || true)"
+          if [ -n "$tested" ] && [ -f StrykerOutput/main/mutation-report.json ] && git merge-base --is-ancestor "$tested" "$base"; then
+            merge=true
+            if [ "$mutate" = true ] && [ "$tested" != "$base" ]; then
+              python3 scripts/mutation/adopt.py --main StrykerOutput/main/mutation-report.json --since "$tested" --to "$base" \
+                --output StrykerOutput/main/mutation-report.json
+            fi
+          else
+            merge=false
+            echo "No usable report of main: every test runs, no complete score."
+          fi
+          echo "Base $base, report of main ${tested:-none}; C# or Gherkin of Domain, Application or UnitTest changed: $mutate"
+          { echo "base=$base"; echo "merge=$merge"; echo "mutate=$mutate"; } >> "$GITHUB_OUTPUT"
       - name: Changed mutants (--since), gate 90 %
         id: since
         if: steps.changed.outputs.mutate == 'true'
         env:
           BASE_SHA: ${{ steps.changed.outputs.base }}
-          # The report of the base tells which tests cover the change: Stryker runs only those (scripts/mutation/useful_tests.py).
+          # The report of main tells which tests cover the change: Stryker runs only those (scripts/mutation/useful_tests.py).
           MAIN_REPORT: ${{ steps.changed.outputs.merge == 'true' && format('{0}/StrykerOutput/main/mutation-report.json', github.workspace) || '' }}
           CHANGED: ${{ github.workspace }}/StrykerOutput/changed.txt
-          # On main the gate was already passed by the pull request: report only.
-          THRESHOLD: ${{ github.event_name == 'pull_request' && '90' || '0' }}
+          THRESHOLD: 90
         run: bash scripts/mutation/mutation.sh since "$BASE_SHA" StrykerOutput/since | tee StrykerOutput/since-summary.txt
       - name: Complete score (report of main + this run), gate 80 %
         id: merged
         if: steps.since.outcome == 'success' && steps.changed.outputs.merge == 'true'
         env:
-          THRESHOLD: ${{ github.event_name == 'pull_request' && '80' || '0' }}
+          THRESHOLD: 80
         run: |
           shopt -s nullglob
           python3 scripts/mutation/merge.py --main StrykerOutput/main/mutation-report.json \
@@ -207,19 +234,6 @@ jobs:
           if [ -f StrykerOutput/api/rescued.json ]; then rescued=(--rescued StrykerOutput/api/rescued.json); fi
           python3 scripts/mutation/summary.py --threshold "$THRESHOLD" --label "Complete (main + this run)" "${rescued[@]}" \
             StrykerOutput/merged-report.json | tee StrykerOutput/merged-summary.txt
-      - name: Save as the new report of main
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && (steps.merged.outcome == 'success' || (steps.changed.outputs.mutate == 'false' && steps.changed.outputs.merge == 'true'))
-        run: |
-          mkdir -p StrykerOutput/memory
-          if [ -f StrykerOutput/merged-report.json ]; then
-            gzip -c StrykerOutput/merged-report.json > StrykerOutput/memory/mutation-report.json.gz
-            tail -n 2 StrykerOutput/merged-summary.txt > StrykerOutput/memory/summary.txt
-          else # nothing to mutate since the last tested commit: the same report holds for this one
-            gzip -c StrykerOutput/main/mutation-report.json > StrykerOutput/memory/mutation-report.json.gz
-            cp StrykerOutput/main/summary.txt StrykerOutput/memory/summary.txt
-          fi
-          echo "$GITHUB_SHA" > StrykerOutput/memory/sha.txt
-          bash scripts/mutation/memory.sh save StrykerOutput/memory "$GITHUB_SHA"
       - name: Summary
         if: always()
         run: |
@@ -241,3 +255,48 @@ jobs:
             StrykerOutput/since/**/reports/
             StrykerOutput/merged-report.json
           if-no-files-found: ignore
+
+  adopt:
+    name: Report of main, from the merged pull requests
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # saves the report to the memory branch
+      actions: read # the reports of the pull requests are artifacts
+      pull-requests: read # the pull request a commit merged
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Load the report of main (memory branch)
+        id: main
+        run: |
+          bash scripts/mutation/memory.sh load StrykerOutput/main
+          tested="$(cat StrykerOutput/main/sha.txt 2>/dev/null || true)"
+          if [ -n "$tested" ] && [ -f StrykerOutput/main/mutation-report.json.gz ] && git merge-base --is-ancestor "$tested" HEAD; then
+            gunzip -f StrykerOutput/main/mutation-report.json.gz
+            echo "tested=$tested" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning title=Mutation::No usable report of main: the complete run of Sunday, or by hand, makes one."
+          fi
+      - name: Adopt the results of the pull requests merged since
+        if: steps.main.outputs.tested != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED: ${{ steps.main.outputs.tested }}
+        run: |
+          mkdir -p StrykerOutput/memory
+          python3 scripts/mutation/adopt.py --main StrykerOutput/main/mutation-report.json --since "$TESTED" \
+            --output StrykerOutput/report.json
+          rescued=()
+          bash scripts/mutation/memory.sh load StrykerOutput/api mutation-api
+          if [ -f StrykerOutput/api/rescued.json ]; then rescued=(--rescued StrykerOutput/api/rescued.json); fi
+          python3 scripts/mutation/summary.py --threshold 0 --label "Complete (main, with the results of its pull requests)" \
+            "${rescued[@]}" StrykerOutput/report.json | tail -n 2 | tee StrykerOutput/memory/summary.txt
+          { echo "## Mutation (Domain + Application)"; echo '```'; cat StrykerOutput/memory/summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          gzip -c StrykerOutput/report.json > StrykerOutput/memory/mutation-report.json.gz
+          echo "$GITHUB_SHA" > StrykerOutput/memory/sha.txt
+          if [ -f StrykerOutput/main/complete.txt ]; then cp StrykerOutput/main/complete.txt StrykerOutput/memory/; fi
+          bash scripts/mutation/memory.sh save StrykerOutput/memory "$GITHUB_SHA"

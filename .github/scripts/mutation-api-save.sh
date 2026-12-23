@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Saves a report of the API mutation run (mutation-api.yml) as the report of main on the `memory` branch, in
 # mutation-api/: the report gzipped, its summary against WARN, the commit it is of (GITHUB_SHA), what it mutates
-# (target.txt), the day of the last complete run (complete.txt: today with COMPLETE=true) and, when given, the survivors
+# (target.txt), the day and the commit of the last complete run (complete.txt, now with COMPLETE=true) and, when given, the survivors
 # of the unit run that the API tests killed (rescued.json, read by mutation.yml).
 #
 #   .github/scripts/mutation-api-save.sh <report.json> [rescued.json]
@@ -16,7 +16,7 @@ python3 scripts/mutation/summary.py --threshold "$WARN" --label "$LABEL" "$repor
 echo "$GITHUB_SHA" > "$memory/sha.txt"
 echo api > "$memory/target.txt"
 if [[ "${COMPLETE:-false}" == true ]]; then
-  date -u +%F > "$memory/complete.txt"
+  echo "$(date -u +%F) $GITHUB_SHA" > "$memory/complete.txt"
 elif [[ -f StrykerOutput/main/complete.txt ]]; then
   cp StrykerOutput/main/complete.txt "$memory/complete.txt"
 fi

@@ -12,7 +12,7 @@
 | Format | `dotnet format Foundry.slnx` |
 | Native AOT gate | `bash scripts/aot-check.sh` |
 | Mutation (Domain and Application, 90 %) | `bash scripts/mutation/mutation.sh since origin/main` (changed files), `bash scripts/mutation/mutation.sh full` (everything) |
-| Nightly mutation from the API tests (Api, a warning under 80 %, never blocking; the survivors of the unit run that they kill count in its score; needs Docker) | `bash scripts/mutation/mutation.sh api Foundry.Api` |
+| Weekly mutation from the API tests (Api, a warning under 80 %, never blocking; the survivors of the unit run that they kill count in its score; needs Docker) | `bash scripts/mutation/mutation.sh api Foundry.Api` |
 
 A runnable sample (Keycloak, Microcks, web page, smoke test) is in `samples/docker-compose/README.md`.
 

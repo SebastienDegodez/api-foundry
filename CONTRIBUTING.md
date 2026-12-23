@@ -55,12 +55,12 @@ bash scripts/mutation/mutation.sh full
 ```
 
 In CI (`.github/workflows/mutation.yml`), the report of `main` is kept on the `memory` branch with the commit it was
-made on (`scripts/mutation/memory.sh`). Dependabot pull requests skip mutation testing. Other pull requests mutate the
-files changed since that commit (`--since`, gate 90 %), with only the tests that cover the change
+made on (`scripts/mutation/memory.sh`). Dependabot pull requests skip mutation testing. Other pull requests mutate
+only the files they change (`--since`, gate 90 %), with only the tests that cover the change
 (`scripts/mutation/useful_tests.py`), and merge the result with the report
-(`scripts/mutation/merge.py`): the complete score of Domain + Application must stay at 80 % or more. On `main`, the
-same incremental run saves the merged report as the new one. The complete run, which rebuilds it from scratch, runs
-every Sunday night or by hand.
+(`scripts/mutation/merge.py`): the complete score of Domain + Application must stay at 80 % or more. On `main`,
+Stryker does not run: the report takes the results of the merged pull requests (`scripts/mutation/adopt.py`). The
+complete run, which rebuilds it from scratch, runs every Sunday when the code changed, or by hand.
 
 Code coverage: the `.NET` job of `.github/workflows/ci.yml` collects it (`tests/coverage.config`, production assemblies
 only) and fails under 80 % of the lines. The `sonar` job sends it to SonarQube Cloud (project `api-foundry`), with the

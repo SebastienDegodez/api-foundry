@@ -8,10 +8,10 @@
 #                                                request). Stryker 5.2.0 --since misreads every file as a test file in
 #                                                solution mode, so this mode runs project by project (config in
 #                                                tests/Foundry.UnitTest) and combines the reports. With MAIN_REPORT (the
-#                                                complete report of <target>) and CHANGED (the paths changed since, one
+#                                                complete report of main) and CHANGED (the paths changed since <target>, one
 #                                                per line), Stryker gets only the tests this change needs
 #                                                (useful_tests.py); without them it captures the coverage of every test.
-#   scripts/mutation/mutation.sh api <project> [output]   the nightly run, from tests/Foundry.IntegrationTest (Docker needed
+#   scripts/mutation/mutation.sh api <project> [output]   the weekly API run, from tests/Foundry.IntegrationTest (Docker needed
 #                                                for the few API tests that use Microcks): one project (Stryker captures
 #                                                the coverage of every test once per project it mutates) against the API
 #                                                tests (stryker-config.api.json): Foundry.Api, or Foundry.Domain and
