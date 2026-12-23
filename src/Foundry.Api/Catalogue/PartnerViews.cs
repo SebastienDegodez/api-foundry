@@ -16,14 +16,16 @@ internal sealed record PartnerOpeningsView(
     IReadOnlyList<PartnerDecisionView> Decisions,
     IReadOnlyList<PartnerMaskInForceView> Masks,
     IReadOnlyList<PartnerMaskDecisionView> MaskDecisions,
-    IReadOnlyList<MaskableOperationViewModel> Maskable)
+    IReadOnlyList<MaskableOperationViewModel> Maskable,
+    int Withheld)
 {
     public static PartnerOpeningsView Of(PartnerOpeningsViewModel openings) => new(
         openings.Api.Value, openings.Changeable, openings.Companies,
         [.. openings.Decisions.Select(decision => new PartnerDecisionView(decision.By, decision.At, decision.Company, decision.CompanyName, KindOf(decision.Kind)))],
         [.. openings.Masks.Select(mask => new PartnerMaskInForceView(mask.Mask, StandingOf(mask.Standing)))],
         [.. openings.MaskDecisions.Select(PartnerMaskDecisionView.Of)],
-        openings.Maskable);
+        openings.Maskable,
+        openings.Withheld);
 
     internal static string KindOf(PartnerDecisionKind kind) => kind == PartnerDecisionKind.Opening ? "opening" : "closing";
 

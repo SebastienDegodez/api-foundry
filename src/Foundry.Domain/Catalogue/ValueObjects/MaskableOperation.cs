@@ -6,18 +6,21 @@ namespace Foundry.Domain.Catalogue;
 public sealed record MaskableOperation(NamedOperation Named, MaskableParts Parts)
 {
     /// <summary>Whether it holds this part, named by this operation.</summary>
-    internal bool Holds(MaskedPart part) => part.Operation == Named.Key && (part.IsTheOperation || Parts.Hold(part));
+    internal bool Holds(MaskedPart part) => part.Operation == Named.Key && HoldsAlike(part);
 
-    /// <summary>Every way a text names it: its verb and path, its path alone, its <c>operationId</c>.</summary>
-    internal IEnumerable<string> OperationNames() => [Named.Key.Value, PathOf(Named.Key), .. Named.Id is { } id ? [id.Text] : (string[])[]];
+    /// <summary>Whether it holds a part like this one, whatever the operation that names it.</summary>
+    internal bool HoldsAlike(MaskedPart part) => part.IsTheOperation || Parts.Hold(part);
 
     /// <summary>The names of its fields these masks hide.</summary>
-    internal IEnumerable<string> FieldNamesHiddenBy(PartnerMasks masks) => Parts.Fields.Where(field => masks.Hide(Named, field.Spot)).Select(field => field.Spot.Name());
+    internal IEnumerable<string> FieldNamesHiddenBy(PartnerMasks masks) => FieldNames(masks.About(Named), hidden: true);
 
     /// <summary>The names of its fields these masks leave.</summary>
-    internal IEnumerable<string> FieldNamesLeftBy(PartnerMasks masks) => Parts.Fields.Where(field => !masks.Hide(Named, field.Spot)).Select(field => field.Spot.Name());
+    internal IEnumerable<string> FieldNamesLeftBy(PartnerMasks masks) => FieldNames(masks.About(Named), hidden: false);
 
-    private static string PathOf(OperationKey key) => key.Value[(key.Value.IndexOf(' ', StringComparison.Ordinal) + 1)..];
+    /// <summary>The names of its examples these masks leave.</summary>
+    internal IEnumerable<string> ExamplesLeftBy(PartnerMasks masks) => Parts.Examples.Where(example => !masks.Hide(Named, example));
+
+    private IEnumerable<string> FieldNames(PartnerMasks about, bool hidden) => Parts.Fields.Where(field => about.Cover(field.Spot) == hidden).Select(field => field.Spot.Name());
 }
 
 /// <summary>The fields of an operation, those of its request then those of its responses, and the names of its examples.</summary>
@@ -27,6 +30,10 @@ public sealed record MaskableParts(ValueList<MaskableField> Fields, ValueList<st
     internal bool Hold(MaskedPart part) =>
         part is MaskedField { Field: var spot } && Fields.Any(field => field.Spot == spot)
         || part is MaskedExample { Example: var example } && Examples.Contains(example);
+
+    /// <summary>Where the field of this part went, in the request or in the responses as before; nowhere while it is still in its place, nor for another part.</summary>
+    internal IEnumerable<FieldSpot> NextPlacesOf(MaskedPart part) =>
+        part is MaskedField { Field: var spot } && !Hold(part) ? Fields.Select(field => field.Spot).Where(spot.MayHaveMovedTo) : [];
 
     /// <summary>Whether a request needs this field, so that a partner who does not see it could not call the operation.</summary>
     internal bool Require(MaskedPart part) => part is MaskedField { Field: var spot } && Fields.Any(field => field.Spot == spot && field.RequiredInRequest());

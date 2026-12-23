@@ -143,6 +143,10 @@ public sealed class PartnerMasksSteps : IDisposable
     [When(@"^acme-payments passe en v3\.0\.0, sans methods\.delete$")]
     public async Task ANewVersionWithout() => await ServeAsync("3.0.0", [PaymentsGet, RefundsCreate(internalNoteRequired: false), MethodsList]);
 
+    [When(@"^acme-payments passe en v3\.0\.0, où internalNote est un paramètre de l'adresse de refunds\.create$")]
+    public async Task ANewVersionMovesTheNote() =>
+        await ServeAsync("3.0.0", [PaymentsGet, RefundsCreate(internalNoteRequired: false, notePlace: "query"), MethodsList, MethodsDelete("DELETE /methods/{id}", "id")]);
+
     [Given(@"^Léa trouve « (\S+) » au portail partenaire, un champ de refunds\.create$")]
     public async Task LeaFindsAField(string term)
     {
@@ -196,6 +200,10 @@ public sealed class PartnerMasksSteps : IDisposable
     [Then(@"^l'onglet d'acme-payments dit à Inès que « (\S+) » est désormais requis$")]
     public async Task TheTabTellsRequired(string field) =>
         Assert.Equal(PartnerMaskStanding.Required, Assert.Single((await TabAsync()).Masks, mask => mask.Mask.Field?.Path == field).Standing);
+
+    [Then(@"^l'onglet d'acme-payments dit à Inès que le masque de « (\S+) » cache encore le champ$")]
+    public async Task TheTabTellsHiding(string field) =>
+        Assert.Equal(PartnerMaskStanding.Hiding, Assert.Single((await TabAsync()).Masks, mask => mask.Mask.Field?.Path == field).Standing);
 
     [Then(@"^l'onglet d'acme-payments dit à Inès que le masque de methods\.delete est sans objet$")]
     public async Task TheTabTellsAbsent()
@@ -311,17 +319,16 @@ public sealed class PartnerMasksSteps : IDisposable
     private static CatalogueOperation PaymentsGet => new("GET /payments/{id}", "payments.get", "Paiements", [Field("id", "path", required: true)])
     {
         Description = "Lit un paiement, avec son internalRiskScore.",
-        ResponseFields = [Field("id", "response 200", required: true), Field("internalRiskScore", "response 200", required: true)],
     };
 
     private static CatalogueOperation MethodsList => new("GET /methods", "methods.list", "Moyens", []) { Description = "Liste les moyens de paiement." };
 
     private static CatalogueOperation MethodsDelete(string key, string parameter) => new(key, "methods.delete", "Moyens", [Field(parameter, "path", required: true)]);
 
-    private static CatalogueOperation RefundsCreate(bool internalNoteRequired) => new("POST /refunds", "refunds.create", "Remboursements",
+    private static CatalogueOperation RefundsCreate(bool internalNoteRequired, string notePlace = "body") => new("POST /refunds", "refunds.create", "Remboursements",
     [
         Field("amount", "body", required: true), Field("currency", "body", required: false), Field("customer", "body", required: false),
-        Field("customer.email", "body", required: true), Field("customer.segment", "body", required: false), Field("internalNote", "body", internalNoteRequired),
+        Field("customer.email", "body", required: true), Field("customer.segment", "body", required: false), Field("internalNote", notePlace, internalNoteRequired),
     ]);
 
     private static CatalogueField Field(string name, string place, bool required) => new(name, place, new CatalogueFieldType("string", null, null, null), required, NoRule);
@@ -341,6 +348,7 @@ public sealed class PartnerMasksSteps : IDisposable
         await operations.WriteAsync(ApiIdentity.Of(Payments.Value, version), new CatalogueOperationDescription(described)
         {
             Description = "Les paiements. Utilisez methods.delete pour retirer un moyen de paiement.",
+            Answers = [new CatalogueAnswer("GET /payments/{id}", "200", ["id", "internalRiskScore"])],
         }, new OperationsTraffic(clock.Now, []), [], Token);
         await WriteCatalogueAsync(version);
         await ProjectAsync();

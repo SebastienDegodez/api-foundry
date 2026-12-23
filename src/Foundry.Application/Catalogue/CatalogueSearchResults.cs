@@ -10,8 +10,10 @@ internal static class CatalogueSearchResults
         new(new OperationLabel(operation.Name, operation.Group), [.. operation.Fields.Select(field => field.Name)]);
 
     /// <summary>What was found there: an API, an operation or a field.</summary>
-    internal static CatalogueSearchResultKind Kind(this HitSpot spot) =>
-        spot.Field is not null ? CatalogueSearchResultKind.Field
-        : spot.Operation is not null ? CatalogueSearchResultKind.Operation
-        : CatalogueSearchResultKind.Api;
+    internal static CatalogueSearchResultKind Kind(this HitSpot spot) => spot switch
+    {
+        { Field: not null } => CatalogueSearchResultKind.Field,
+        { Operation: not null } => CatalogueSearchResultKind.Operation,
+        _ => CatalogueSearchResultKind.Api,
+    };
 }

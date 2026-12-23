@@ -3,6 +3,7 @@ using Foundry.Api.Shared;
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
 
 namespace Foundry.Api.Catalogue;
 
@@ -15,7 +16,9 @@ namespace Foundry.Api.Catalogue;
 /// <c>PartnerOpeningReservedToOwnerTeam</c> (403) and <c>PartnerCompanyUnknown</c> (404). <c>PUT /api/portal/apis/{name}/partner-masks</c>
 /// (FR-602) masks an operation, a field or an example from every partner, or lifts the mask, by a decision traced alike, writes
 /// the views the partners read again at once and answers the same tab; refused with <c>MalformedRequest</c> (400),
-/// <c>PartnerOpeningReservedToOwnerTeam</c> (403), <c>PartnerMaskTargetUnknown</c> (404) and <c>PartnerMaskRequiredField</c> (422). The « Portail partenaires », under
+/// <c>PartnerOpeningReservedToOwnerTeam</c> (403), <c>PartnerMaskTargetUnknown</c> (404) and <c>PartnerMaskRequiredField</c> (422).
+/// <c>GET …/partner-masks?operation=</c>, for the owner team, gives what may still be masked in one operation, its fields and its
+/// examples, refused alike. The « Portail partenaires », under
 /// <c>/api/partner</c>, for a person of a partner company alone (<c>NotAPartner</c>, 403): <c>GET /api/partner/catalogue</c>,
 /// the view of their company; <c>GET /api/partner/apis/{name}</c>, the page of an API open to it, an API not open answering
 /// <c>PageNotFound</c> (404) exactly as one that exists nowhere; <c>GET /api/partner/search?q=</c>, the APIs, operations
@@ -38,6 +41,8 @@ internal static class PartnerEndpoints
         partners.MapDelete("/{company}", (string name, string company, HttpContext context, DecidePartnerOpeningUseCase decide, ReadPartnerOpeningsUseCase read,
             IHostApplicationLifetime lifetime) => DecideAsync(name, company, PartnerDecisionKind.Closing, context, decide, read, lifetime));
         // EP-006-S03 (FR-602): what the owner team masks from every partner, or shows them again.
+        api.MapGet("/portal/apis/{name}/partner-masks", async (string name, string? operation, ReadMaskablePartsUseCase read, CancellationToken cancellationToken) =>
+            await read.HandleAsync(new ReadMaskablePartsQuery(new ApiName(name), new OperationKey(PartnerMaskBody.Written(operation, "operation"))), cancellationToken));
         api.MapPut("/portal/apis/{name}/partner-masks", MaskAsync);
         api.MapGet("/partner-decisions", async (HttpContext context, CallerTeamSpace caller, ListTeamPartnerDecisionsUseCase list, CancellationToken cancellationToken) =>
             TeamPartnerDecisionsView.Of(await list.HandleAsync(new ListTeamPartnerDecisionsQuery(caller.Of(context)), cancellationToken)));
@@ -81,17 +86,17 @@ internal static class PartnerEndpoints
 
     /// <summary>
     /// Masks a part of the API from the partners, or lifts the mask, then writes at once the views they read, those of the
-    /// companies and the « public » one, so that they never wait for the next pass; answers the tab as it now is.
+    /// companies and the « public » one, by the very pass the host runs, so that they never wait for the next one; answers the
+    /// tab as it now is.
     /// </summary>
-    private static async Task<PartnerOpeningsView> MaskAsync(string name, PartnerMaskBody? body, HttpContext context, DecidePartnerMaskUseCase decide,
-        ProjectPartnerCataloguesUseCase project, ProjectPublicCatalogueUseCase publish, ReadPartnerOpeningsUseCase read, IHostApplicationLifetime lifetime)
+    private static async Task<PartnerOpeningsView> MaskAsync(
+        string name, PartnerMaskBody? body, HttpContext context, DecidePartnerMaskUseCase decide, ReadPartnerOpeningsUseCase read, IHostApplicationLifetime lifetime)
     {
         var api = new ApiName(name);
         var (part, kind) = (PartnerMaskBody.PartOf(body), PartnerMaskBody.KindOf(body));
         await decide.HandleAsync(new DecidePartnerMaskCommand(
             new PartnerDecisionId(Guid.NewGuid()), api, part, kind, new PartnerDecider(CallerName.Of(context).Name)), lifetime.ApplicationStopping);
-        await project.HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), lifetime.ApplicationStopping);
-        await publish.HandleAsync(new ProjectPublicCatalogueCommand(PassId.New()), lifetime.ApplicationStopping);
+        await CatalogueModule.PartnerProjectionPassOf(context.RequestServices)(PassId.New(), lifetime.ApplicationStopping);
         return PartnerOpeningsView.Of(await read.HandleAsync(new ReadPartnerOpeningsQuery(api), context.RequestAborted));
     }
 }

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
 using Foundry.Domain.SharedKernel;
@@ -13,9 +14,9 @@ namespace Foundry.Infrastructure.Catalogue;
 /// The operations of each API of the catalogue kept as files in the directory shared by the replicas
 /// (<c>foundry.decisions.directory</c>), under <c>.catalogue/operations/</c>: one document per API, named by the SHA-256 of
 /// its name (any name gives a file name of its own, never a path), holding the name and the version it describes, the
-/// operations of that version (FR-103), the traffic counted of them, names and numbers only (EP-001-S11, NFR-02), and the
-/// requests of its reviewed examples (EP-001-S08). A
-/// document is written beside then moved in place, so that a reader sees the former or the next one whole. A document of another version than the one asked, of another name (a collision), or one it
+/// operations of that version (FR-103), the traffic counted of them, names and numbers only (EP-001-S11, NFR-02), the
+/// requests of its reviewed examples (EP-001-S08), and last the names of the fields of its responses (FR-602), which a
+/// reader of the operations passes over. A document is written beside then moved in place, so that a reader sees the former or the next one whole. A document of another version than the one asked, of another name (a collision), or one it
 /// cannot read (written by a later version) counts as none and the last is reported to <c>skipped</c>: the next pass
 /// writes it again.
 /// </summary>
@@ -54,7 +55,7 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway
         {
             StoreFiles.RefuseLinks(file);
             await StoreFiles.ReplaceAsync(file, JsonSerializer.SerializeToUtf8Bytes(
-                new StoredOperations(api.Name.Value, api.Version.Value, operations, traffic, requests), StoredOperationsJson.Default.StoredOperations), cancellationToken);
+                WrittenOperations.Of(api, operations, traffic, requests), StoredOperationsJson.Default.WrittenOperations), cancellationToken);
         }
         finally
         {
@@ -74,15 +75,20 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway
     public async Task<IReadOnlyList<ImportedExampleRequest>> ExampleRequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         (await StoredAsync(api, cancellationToken))?.Requests ?? [];
 
-    /// <summary>The document kept for this version of the API, read without blocking; none when none was kept for this version.</summary>
-    private async Task<StoredOperations?> StoredAsync(ApiIdentity api, CancellationToken cancellationToken)
+    /// <summary>The fields of the responses kept for this version of the API, read apart from its operations; none when none, or when they were kept before the fields were.</summary>
+    public async Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        (await KeptAsync(api, StoredOperationsJson.Default.StoredAnswers, cancellationToken))?.Answers ?? [];
+
+    private Task<StoredOperations?> StoredAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        KeptAsync(api, StoredOperationsJson.Default.StoredOperations, cancellationToken);
+
+    /// <summary>What is read of the document kept for this version of the API, without blocking; none when none was kept for this version.</summary>
+    private async Task<T?> KeptAsync<T>(ApiIdentity api, JsonTypeInfo<T> read, CancellationToken cancellationToken) where T : class, IStoredOfApi
     {
         ArgumentNullException.ThrowIfNull(api);
         var file = FileOf(api.Name);
         StoreFiles.RefuseLinks(file);
-        return File.Exists(file) && await ParsedAsync(file, cancellationToken) is { } stored && stored.Name == api.Name.Value && stored.Version == api.Version.Value
-            ? stored
-            : null;
+        return File.Exists(file) && await ParsedAsync(file, read, cancellationToken) is { } stored && stored.IsOf(api) ? stored : null;
     }
 
     private string FileOf(ApiName name) =>
@@ -91,11 +97,11 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway
     /// <summary>
     /// The document, read without blocking. A cancellation is not an unreadable document: it goes up to the caller.
     /// </summary>
-    private async Task<StoredOperations?> ParsedAsync(string document, CancellationToken cancellationToken)
+    private async Task<T?> ParsedAsync<T>(string document, JsonTypeInfo<T> read, CancellationToken cancellationToken) where T : class
     {
         try
         {
-            return JsonSerializer.Deserialize(await File.ReadAllBytesAsync(document, cancellationToken), StoredOperationsJson.Default.StoredOperations);
+            return JsonSerializer.Deserialize(await File.ReadAllBytesAsync(document, cancellationToken), read);
         }
         catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable) && unreadable is not OperationCanceledException)
         {
@@ -106,26 +112,45 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway
     }
 }
 
+/// <summary>What is read of the document of the operations of one API, which names the API and the version described.</summary>
+internal interface IStoredOfApi
+{
+    string Name { get; }
+
+    string Version { get; }
+
+    /// <summary>Whether it describes that version of that API.</summary>
+    bool IsOf(ApiIdentity api) => Name == api.Name.Value && Version == api.Version.Value;
+}
+
 /// <summary>
-/// The document of the operations of one API: its name, the version described, its operations and the traffic counted of
-/// them (EP-001-S11), none in a document written before the counts were kept, and the requests of its reviewed examples
-/// (EP-001-S08), none in a document written before the requests were kept.
+/// The document of the operations of one API as every page reads it: its name, the version described, its operations and the
+/// traffic counted of them (EP-001-S11), none in a document written before the counts were kept, and the requests of its
+/// reviewed examples (EP-001-S08), none in a document written before the requests were kept. The fields of the responses,
+/// written after them, are passed over.
 /// </summary>
 internal sealed record StoredOperations(
     string Name, string Version, CatalogueOperationDescription Operations, OperationsTraffic? Traffic = null, IReadOnlyList<ImportedExampleRequest>? Requests = null)
-{
-    /// <summary>The document, as a row of a database keeps it: typed, as Dapper.AOT does not see the JSON source generator's types.</summary>
-    internal string Text() => JsonSerializer.Serialize(this, StoredOperationsJson.Default.StoredOperations);
+    : IStoredOfApi;
 
-    /// <summary>The operations a document keeps for that version of the API; none when it keeps another one.</summary>
-    internal static StoredOperations? Of(string document, ApiIdentity api) =>
-        JsonSerializer.Deserialize(document, StoredOperationsJson.Default.StoredOperations) is { } stored
-            && stored.Name == api.Name.Value && stored.Version == api.Version.Value
-            ? stored
-            : null;
+/// <summary>The fields of the responses in the same document (FR-602), read alone; none in a document written before they were kept.</summary>
+internal sealed record StoredAnswers(string Name, string Version, IReadOnlyList<CatalogueAnswer>? Answers = null) : IStoredOfApi;
+
+/// <summary>The document as it is written: what every page reads, then the fields of the responses, which only a mask reads.</summary>
+internal sealed record WrittenOperations(
+    string Name, string Version, CatalogueOperationDescription Operations, OperationsTraffic Traffic, IReadOnlyList<ImportedExampleRequest> Requests,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<CatalogueAnswer>? Answers)
+{
+    internal static WrittenOperations Of(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic, IReadOnlyList<ImportedExampleRequest> requests) =>
+        new(api.Name.Value, api.Version.Value, operations, traffic, requests, operations.Answers.Count == 0 ? null : operations.Answers);
+
+    /// <summary>The document, as a row of a database keeps it: typed, as Dapper.AOT does not see the JSON source generator's types.</summary>
+    internal string Text() => JsonSerializer.Serialize(this, StoredOperationsJson.Default.WrittenOperations);
 }
 
 /// <summary>The JSON of the operations of an API, generated at build time (Native AOT, no reflection): camel-case names, every field required.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]
 [JsonSerializable(typeof(StoredOperations))]
+[JsonSerializable(typeof(StoredAnswers))]
+[JsonSerializable(typeof(WrittenOperations))]
 internal sealed partial class StoredOperationsJson : JsonSerializerContext;

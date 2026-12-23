@@ -124,3 +124,11 @@ Feature: Inès masque aux partenaires une opération, un champ ou un exemple d'a
     And Inès, de payments-team, masque le champ « internalNote » de la requête de « POST /refunds » le 2026-12-14 à 10:06
     Then le Markdown d'acme-payments lu sans connexion ne cite ni « methods.delete » ni « internalNote »
     And la page, le Markdown et la recherche internes de payments-team montrent toujours methods.delete et internalNote
+
+  @edge-case
+  Scenario: S16_Un champ masqué qui change de place reste masqué
+    Given Inès, de payments-team, masque le champ « internalNote » de la requête de « POST /refunds » le 2026-12-14 à 10:05
+    When acme-payments passe en v3.0.0, où internalNote est un paramètre de l'adresse de refunds.create
+    Then la page de refunds.create que lit Léa ne montre que les champs « amount, currency, customer, customer.email, customer.segment »
+    And Léa ne trouve rien pour « internalNote », comme pour « xyzzy »
+    And l'onglet d'acme-payments dit à Inès que le masque de « internalNote » cache encore le champ

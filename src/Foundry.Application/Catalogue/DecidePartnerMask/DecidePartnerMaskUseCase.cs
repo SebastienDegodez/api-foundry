@@ -37,7 +37,7 @@ public sealed class DecidePartnerMaskUseCase(
     /// <summary>The mask of this part of the contract in force; an API whose operations no pass described holds nothing to mask.</summary>
     private async Task<PartnerMask> AdmittedAsync(CatalogueEntry entry, MaskedPart part, CancellationToken cancellationToken)
     {
-        var described = await operations.ReadAsync(entry.Api.Identity, cancellationToken) ?? new CatalogueOperationDescription([]);
+        var described = await MaskedDescriptions.DescribedAsync(operations, entry.Api.Identity, cancellationToken) ?? new CatalogueOperationDescription([]);
         return MaskedDescription.Maskable(described, entry.Examples).Admit(part);
     }
 }

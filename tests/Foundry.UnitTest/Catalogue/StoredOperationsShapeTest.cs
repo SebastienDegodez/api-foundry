@@ -121,17 +121,30 @@ public sealed class StoredOperationsShapeTest : IDisposable
     }
 
     [Fact]
-    public async Task The_fields_of_the_responses_are_kept_apart_and_read_back()
+    public async Task The_fields_of_the_responses_are_written_last_and_read_apart_from_the_operations()
     {
         var store = new FileApiOperationsStore(directory, skipped.Add);
-        var refunds = Described.Operations[0];
-        var answered = refunds with { ResponseFields = [refunds.Fields[0] with { Place = "response 201" }] };
 
-        await store.WriteAsync(Payments, new CatalogueOperationDescription([answered]), Counted, Requested, TestContext.Current.CancellationToken);
+        await store.WriteAsync(Payments, Described with { Answers = [new CatalogueAnswer("POST /refunds", "201", ["id", "lines[].sku"])] }, Counted, Requested, TestContext.Current.CancellationToken);
 
-        var read = Assert.Single((await store.ReadAsync(Payments, TestContext.Current.CancellationToken))!.Operations);
-        Assert.Equal(4, read.Fields.Count);
-        Assert.Equal(("amount", "response 201"), (Assert.Single(read.ResponseFields!).Name, read.ResponseFields![0].Place));
+        var written = File.ReadAllText(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")), Encoding.UTF8);
+        Assert.EndsWith(""","answers":[{"operation":"POST /refunds","status":"201","fields":["id","lines[].sku"]}]}""", written, StringComparison.Ordinal);
+        Assert.Empty((await store.ReadAsync(Payments, TestContext.Current.CancellationToken))!.Answers);
+        var answer = Assert.Single(await store.AnswersOfAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Equal(("POST /refunds", "201", "id, lines[].sku"), (answer.Operation, answer.Status, string.Join(", ", answer.Fields)));
+        Assert.Empty(await store.AnswersOfAsync(ApiIdentity.Of("acme-payments", "2.4.0"), TestContext.Current.CancellationToken));
+        Assert.Empty(skipped);
+    }
+
+    [Fact]
+    public async Task A_document_without_the_fields_of_the_responses_has_none()
+    {
+        var store = new FileApiOperationsStore(directory, skipped.Add);
+
+        await store.WriteAsync(Payments, Described, Counted, Requested, TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain("answers", File.ReadAllText(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")), Encoding.UTF8), StringComparison.Ordinal);
+        Assert.Empty(await store.AnswersOfAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Empty(skipped);
     }
 

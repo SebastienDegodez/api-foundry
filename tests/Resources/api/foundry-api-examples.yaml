@@ -602,7 +602,25 @@ operations:
                 field: { place: response, status: "200", path: internalRiskScore }
                 example: null
           maskable: []
+          withheld: 0
   # FR-602: a mask refused to Karim, payments-team not owning the HTTP API contract.
+  GET /api/portal/apis/{name}/partner-masks:
+    notOwner:
+      request:
+        parameters:
+          name: Foundry HTTP API
+          operation: GET /llms.txt
+        headers:
+          Accept: application/json
+      response:
+        status: 403
+        mediaType: application/problem+json
+        body:
+          title: Forbidden
+          status: 403
+          detail: "reserved to the owner team: only a member of the team that owns Foundry HTTP API decides what the partners see of it"
+          reason: PartnerOpeningReservedToOwnerTeam
+          parameters: [Foundry HTTP API]
   PUT /api/portal/apis/{name}/partner-masks:
     notOwner:
       request:

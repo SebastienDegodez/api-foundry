@@ -1,21 +1,19 @@
-using System.Text.RegularExpressions;
-
 namespace Foundry.Domain.Catalogue;
 
 /// <summary>
 /// The names that would tell a partner what is masked (FR-602, NFR-07): those of the operations and of the fields hidden, but
-/// those a partner still reads elsewhere. A text of the contract that writes one of them, whole and whatever its case, tells
-/// it: it is not shown at all, since no part of it could be cut without telling that something was.
+/// those a partner still reads elsewhere. A text of the contract that writes one of them, in any usual form, tells it: it is
+/// not shown at all, since no part of it could be cut without telling that something was. When in doubt, it is not shown.
 /// </summary>
 public sealed class MaskedNames
 {
-    private readonly IReadOnlyList<string> operations;
-    private readonly IReadOnlyList<string> fields;
+    private readonly HiddenOperations operations;
+    private readonly HiddenWords words;
 
-    private MaskedNames(IEnumerable<string> operations, IEnumerable<string> fields)
+    private MaskedNames(HiddenOperations operations, HiddenWords words)
     {
-        this.operations = [.. operations];
-        this.fields = [.. fields];
+        this.operations = operations;
+        this.words = words;
     }
 
     /// <summary>
@@ -25,33 +23,37 @@ public sealed class MaskedNames
     /// </summary>
     public static MaskedNames In(MaskableContract contract, PartnerMasks masks)
     {
-        var (hidden, shown) = (contract.Where(operation => masks.Hide(operation.Named)), contract.Where(operation => !masks.Hide(operation.Named)));
+        var (hidden, shown) = (contract.Where(operation => masks.Hide(operation.Named)), contract.Where(operation => !masks.Hide(operation.Named)).ToList());
+        var left = FieldsLeftIn(shown, masks).ToList();
+        IEnumerable<string> fields =
+        [
+            .. masks.Select(mask => mask.Part).OfType<MaskedField>().Select(part => part.Field.Name()),
+            .. contract.SelectMany(operation => operation.FieldNamesHiddenBy(masks)),
+            .. NameLetters.But(FieldsLeftIn(hidden, masks), left),
+        ];
         return new(
-            masks.Where(mask => mask.Part.IsTheOperation).Select(mask => mask.OperationName).Concat(NamesOf(hidden)).Except(NamesOf(shown), StringComparer.OrdinalIgnoreCase),
-            [
-                .. masks.Select(mask => mask.Part).OfType<MaskedField>().Select(part => part.Field.Name()),
-                .. contract.SelectMany(operation => operation.FieldNamesHiddenBy(masks)),
-                .. FieldsLeftIn(hidden, masks).Except(FieldsLeftIn(shown, masks), StringComparer.OrdinalIgnoreCase),
-            ]);
+            HiddenOperations.Of([.. masks.OperationsNamed(), .. hidden.Select(operation => operation.Named)], [.. shown.Select(operation => operation.Named)]),
+            HiddenWords.Of(fields, left));
+    }
+
+    /// <summary>These names and those of the masked examples no operation shows: an example is not judged by them, its own name is not a text about another.</summary>
+    public MaskedNames AndOfExamples(MaskableContract contract, PartnerMasks masks)
+    {
+        var shown = contract.Where(operation => !masks.Hide(operation.Named)).SelectMany(operation => operation.ExamplesLeftBy(masks)).ToList();
+        var masked = masks.Select(mask => mask.Part).OfType<MaskedExample>().Select(part => part.Example);
+        return new(operations, words.And(HiddenWords.Of(NameLetters.But(masked, shown), shown)));
     }
 
     /// <summary>These names but those of the fields these operations still hold, which tell nothing to who reads about them.</summary>
-    public MaskedNames ButThoseLeftIn(IEnumerable<MaskableOperation> shown, PartnerMasks masks) =>
-        new(operations, fields.Except(FieldsLeftIn(shown, masks), StringComparer.OrdinalIgnoreCase));
+    public MaskedNames ButThoseLeftIn(IEnumerable<MaskableOperation> shown, PartnerMasks masks) => new(operations, words.But(FieldsLeftIn(shown, masks)));
 
     /// <summary>Whether this text writes one of them.</summary>
-    public bool ToldBy(string text) => operations.Any(name => Writes(text, OperationIn(name))) || fields.Any(name => Writes(text, FieldIn(name)));
-
-    private static IEnumerable<string> NamesOf(IEnumerable<MaskableOperation> operations) => operations.SelectMany(operation => operation.OperationNames());
+    public bool ToldBy(string text)
+    {
+        var written = WrittenText.Of(text);
+        return operations.ToldBy(written) || words.ToldBy(written.Words);
+    }
 
     private static IEnumerable<string> FieldsLeftIn(IEnumerable<MaskableOperation> operations, PartnerMasks masks) =>
         operations.SelectMany(operation => operation.FieldNamesLeftBy(masks));
-
-    private static bool Writes(string text, string name) => Regex.IsMatch(text, name, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-
-    /// <summary>The name of an operation, not a longer one that starts or ends with it: <c>refunds</c> is not in <c>refunds.create</c>.</summary>
-    private static string OperationIn(string name) => @"(?<![\w./])" + Regex.Escape(name) + @"(?![\w/]|\.\w)";
-
-    /// <summary>The name of a field, wherever it is written: <c>city</c> is in <c>billing.city</c>, not in <c>capacity</c>.</summary>
-    private static string FieldIn(string name) => @"(?<![\p{L}\p{Nd}])" + Regex.Escape(name) + @"(?![\p{L}\p{Nd}])";
 }

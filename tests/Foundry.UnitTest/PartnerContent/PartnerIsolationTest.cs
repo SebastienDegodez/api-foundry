@@ -174,13 +174,13 @@ public sealed class PartnerIsolationTest : IDisposable
         ])
         {
             Description = "Rembourse un paiement.",
-            ResponseFields = [new CatalogueField("scoreDeRisque", "response 201", new CatalogueFieldType("number", null, null, null), true, NoRule)],
         },
         new CatalogueOperation("DELETE /refunds/{id}", "refunds.purge", "remboursements", []),
         new CatalogueOperation("GET /refunds", "refunds.list", "remboursements avec noteInterne", []) { Description = "Liste ce que refunds.purge n'a pas supprimé." },
     ])
     {
         Description = "Remboursements d'un paiement.",
+        Answers = [new CatalogueAnswer("POST /refunds", "201", ["scoreDeRisque"])],
     };
 
     /// <summary>The paths of every member of this element, an array read through <c>[]</c>.</summary>

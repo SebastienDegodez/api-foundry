@@ -12,7 +12,20 @@ public sealed record CatalogueOperationDescription(IReadOnlyList<CatalogueOperat
     /// <summary>What the contract says of the API (<c>info.description</c>), as written; none when it gives none, or when the document was kept before it was (EP-001-S18).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Description { get; init; }
+
+    /// <summary>
+    /// The fields of the responses of these operations (FR-602), kept apart so that the owner team can mask one from the
+    /// partners: no page shows them, and no reader of the operations is given them (<see cref="IKeptApiOperationsGateway.AnswersOfAsync"/>).
+    /// </summary>
+    [JsonIgnore]
+    public IReadOnlyList<CatalogueAnswer> Answers { get; init; } = [];
 }
+
+/// <summary>
+/// The names of the fields of the response of this status of an operation, named by its verb and path (FR-602): all a mask
+/// needs of them, neither their type nor their rules.
+/// </summary>
+public sealed record CatalogueAnswer(string Operation, string Status, IReadOnlyList<string> Fields);
 
 /// <summary>
 /// An operation of a contract: its verb and path (<c>POST /refunds</c>), its <c>operationId</c> and its group, its first
@@ -33,14 +46,6 @@ public sealed record CatalogueOperation(string Key, string? Id, string? Group, I
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<string>? Responses { get; init; }
-
-    /// <summary>
-    /// The fields of its responses, each at the place <c>response 200</c> of its status (FR-602), kept so that the owner team can
-    /// mask one from the partners; no page shows them. None when nothing says them: a document kept before they were, an
-    /// operation of an Events API, a contract too large.
-    /// </summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public IReadOnlyList<CatalogueField>? ResponseFields { get; init; }
 }
 
 /// <summary>

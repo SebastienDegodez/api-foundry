@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.PartnerMasks;
 
 /// <summary>
 /// The rules of the masks beyond the scenarios (FR-602, Q1, Q2, Q3): what a mask covers, how it follows its operation from one
-/// version to the next, what the journal keeps, what the contract admits, and the names a text may not write.
+/// version to the next, what the journal keeps and what the contract admits.
 /// </summary>
 public sealed class PartnerMaskRulesTest
 {
@@ -49,6 +49,7 @@ public sealed class PartnerMaskRulesTest
     [InlineData("PUT /payments/{id}/refund", "refunds.create", true)]
     [InlineData("POST /refunds", "refunds.make", false)]
     [InlineData("GET /refunds/{id}", null, false)]
+    [InlineData("POST /refunds/", null, false)]
     public void A_mask_follows_its_operation_by_its_verb_and_path_or_by_its_operationId(string key, string? id, bool hidden) =>
         Assert.Equal(hidden, Masks(new MaskedOperation(Refund.Key)).Hide(new NamedOperation(new OperationKey(key), id is null ? null : new OperationId(id))));
 
@@ -77,6 +78,8 @@ public sealed class PartnerMaskRulesTest
         Assert.Equal([operation], decisions.InForce(Ledger).Select(mask => mask.Part));
         Assert.Equal([operation, operation, field, operation], decisions.About(Payments).Select(decision => decision.Mask.Part));
         Assert.Equal([true, false, true, true], decisions.About(Payments).Select(decision => decision.Masks));
+        Assert.Equal([operation, operation, operation, field, operation], decisions.About(new HashSet<ApiName> { Ledger, Payments }).Select(decision => decision.Mask.Part));
+        Assert.Equal([Payments, Payments, Ledger, Payments, Payments], decisions.About(new HashSet<ApiName> { Ledger, Payments }).Select(decision => decision.Api));
         Assert.Equal([Ledger], decisions.About(new HashSet<ApiName> { Ledger }).Select(decision => decision.Api));
     }
 
@@ -144,78 +147,42 @@ public sealed class PartnerMaskRulesTest
     }
 
     [Theory]
-    [InlineData("Voir refunds.create.", true)]
-    [InlineData("Voir REFUNDS.CREATE", true)]
-    [InlineData("Appelez POST /refunds/{id} d'abord", true)]
-    [InlineData("L'adresse /refunds/{id}", true)]
-    [InlineData("L'adresse /api/refunds/{id}", false)]
-    [InlineData("refunds.create.v2 et my.refunds.create", false)]
-    [InlineData("refunds.createAll", false)]
-    [InlineData("Le champ secretNote", true)]
-    [InlineData("Le champ `customer.secretNote`,", true)]
-    [InlineData("Le champ secretnote", true)]
-    [InlineData("secretNotes, oldsecretNote, secretNoté, 1secretNote", false)]
-    [InlineData("Le champ lié", false)]
-    [InlineData("", false)]
-    public void A_text_that_writes_a_hidden_name_whole_tells_it_whatever_its_case(string text, bool told)
+    [InlineData("body", "note", "query", "note", true)]
+    [InlineData("body", "note", "header", "note", true)]
+    [InlineData("body", "note", "body", "details.note", true)]
+    [InlineData("body", "details.note", "body", "note", true)]
+    [InlineData("response 200", "note", "response 201", "note", true)]
+    [InlineData("body", "note", "response 200", "note", false)]
+    [InlineData("response 200", "note", "body", "note", false)]
+    [InlineData("body", "note", "body", "endnote", false)]
+    [InlineData("body", "customer.email", "body", "payer.email", false)]
+    public void A_mask_follows_its_field_to_its_next_place_in_the_same_part_of_the_operation(string place, string path, string nextPlace, string nextPath, bool followed)
     {
-        var contract = MaskableContract.Of([
-            Operation(Refund.Key.Value, "refunds.create", []), Operation("GET /customers", "customers.list", [new("body", "customer"), new("body", "customer.secretNote")]),
-        ]);
-        var masks = Domain.Catalogue.PartnerMasks.Of([
-            Mask(new MaskedOperation(Refund.Key)),
-            new PartnerMask(new MaskedField(new OperationKey("GET /customers"), new FieldSpot("body", "customer")), new OperationId("customers.list")),
-        ]);
+        var contract = MaskableContract.Of([Operation(Refund.Key.Value, "refunds.create", [new(nextPlace, nextPath)])]);
+        var mask = Mask(Field(place, path));
 
-        Assert.Equal(told, MaskedNames.In(contract, masks).ToldBy(text));
+        Assert.Equal(followed, contract.Followed(Domain.Catalogue.PartnerMasks.Of([mask])).Hide(Refund, new FieldSpot(nextPlace, nextPath)));
+        Assert.Equal(followed ? PartnerMaskStanding.Hiding : PartnerMaskStanding.Absent, contract.StandingOf(mask));
     }
 
     [Fact]
-    public void The_name_of_what_a_partner_still_reads_tells_nothing()
+    public void A_mask_whose_field_is_still_there_follows_no_other_of_its_name()
     {
-        MaskableOperation[] operations =
-        [
-            Operation("GET /refunds", "refunds", [new("query", "id"), new("body", "id")]), Operation("POST /refunds", "refunds.create", [new("body", "note")]),
-            Operation("GET /customers", "customers.list", [new("query", "page")]),
-        ];
-        var masks = Domain.Catalogue.PartnerMasks.Of([
-            new PartnerMask(new MaskedOperation(new OperationKey("POST /refunds")), new OperationId("refunds.create")),
-            new PartnerMask(new MaskedField(new OperationKey("GET /refunds"), new FieldSpot("body", "id")), new OperationId("refunds")),
-        ]);
+        var contract = MaskableContract.Of([Operation(Refund.Key.Value, "refunds.create", [new("body", "id"), new("query", "id")])]);
 
-        var names = MaskedNames.In(MaskableContract.Of(operations), masks);
+        var followed = contract.Followed(Masks(Field("body", "id")));
 
-        // The path is still that of an operation shown; the field « id » is still in the query of its operation, not in the other.
-        Assert.False(names.ToldBy("Voir /refunds"));
-        Assert.True(names.ToldBy("Voir refunds.create"));
-        Assert.True(names.ToldBy("Donnez un id"));
-        Assert.False(names.ButThoseLeftIn([operations[0]], masks).ToldBy("Donnez un id"));
-        Assert.True(names.ButThoseLeftIn([operations[2]], masks).ToldBy("Donnez un id"));
-        Assert.True(names.ButThoseLeftIn([operations[0]], masks).ToldBy("Voir refunds.create"));
+        Assert.True(followed.Hide(Refund, new FieldSpot("body", "id")));
+        Assert.False(followed.Hide(Refund, new FieldSpot("query", "id")));
     }
 
     [Fact]
-    public void A_field_only_a_masked_operation_holds_is_a_hidden_name_and_one_another_operation_shows_is_not()
+    public void A_field_that_moved_where_a_request_requires_it_stays_masked_and_the_owner_team_is_told()
     {
-        var contract = MaskableContract.Of([
-            Operation(Refund.Key.Value, "refunds.create", [new("body", "purgeReason"), new("body", "currency")]),
-            Operation("GET /customers", "customers.list", [new("query", "Currency")]),
-        ]);
+        var contract = MaskableContract.Of([Operation(Refund.Key.Value, "refunds.create", [new("query", "note", true)])]);
 
-        var names = MaskedNames.In(contract, Masks(new MaskedOperation(Refund.Key)));
-
-        Assert.True(names.ToldBy("Donnez purgeReason"));
-        Assert.False(names.ToldBy("Donnez currency"));
-    }
-
-    [Fact]
-    public void The_names_of_what_the_contract_no_longer_holds_stay_untold()
-    {
-        var names = MaskedNames.In(MaskableContract.Of([]), Domain.Catalogue.PartnerMasks.Of([Mask(new MaskedOperation(Refund.Key)), Mask(Field("body", "customer.secretNote"))]));
-
-        Assert.True(names.ToldBy("refunds.create est retirée"));
-        Assert.True(names.ToldBy("secretNote est retiré"));
-        Assert.False(names.ToldBy("customer"));
+        Assert.Equal(PartnerMaskStanding.Required, contract.StandingOf(Mask(Field("body", "note"))));
+        Assert.True(contract.Followed(Masks(Field("body", "note"))).Hide(Refund, new FieldSpot("query", "note")));
     }
 
     private static MaskedField Field(string place, string path) => new(Refund.Key, new FieldSpot(place, path));

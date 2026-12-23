@@ -20,18 +20,25 @@ public sealed class PartnerMasks : IEnumerable<PartnerMask>
 
     public static PartnerMasks Of(IEnumerable<PartnerMask> masks) => new(masks);
 
+    /// <summary>The masks about this operation.</summary>
+    public PartnerMasks About(NamedOperation operation) => new(masks.Where(mask => mask.Concerns(operation)));
+
     /// <summary>Whether the whole operation is hidden.</summary>
     public bool Hide(NamedOperation operation) => About(operation).Any(mask => mask.Part.IsTheOperation);
 
     /// <summary>Whether this field of the operation is hidden, itself or by what holds it.</summary>
-    public bool Hide(NamedOperation operation, FieldSpot field) => About(operation).Any(mask => mask.Part.Covers(field));
+    public bool Hide(NamedOperation operation, FieldSpot field) => About(operation).Cover(field);
 
     /// <summary>Whether this example of the operation is hidden.</summary>
     public bool Hide(NamedOperation operation, string example) => About(operation).Any(mask => mask.Part.Covers(example));
 
+    /// <summary>Whether one of them, all about one operation, covers this field of it.</summary>
+    public bool Cover(FieldSpot field) => masks.Any(mask => mask.Part.Covers(field));
+
+    /// <summary>The operations masked whole, as they were named when they were.</summary>
+    internal IEnumerable<NamedOperation> OperationsNamed() => masks.Where(mask => mask.Part.IsTheOperation).Select(mask => new NamedOperation(mask.Part.Operation, mask.Id));
+
     public IEnumerator<PartnerMask> GetEnumerator() => masks.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-
-    private IEnumerable<PartnerMask> About(NamedOperation operation) => masks.Where(mask => mask.Concerns(operation));
 }

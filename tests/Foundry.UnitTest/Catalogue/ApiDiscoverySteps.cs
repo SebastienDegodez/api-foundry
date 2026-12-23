@@ -157,6 +157,9 @@ public sealed class ApiDiscoverySteps
 
         public Task<IReadOnlyList<ImportedExampleRequest>> ExampleRequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ImportedExampleRequest>>([]);
 
+        public Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<CatalogueAnswer>>([]);
+
         private static CatalogueOperation Described(DescribedOperation operation) => new(operation.Key, operation.Id, operation.Group, [.. operation.Fields.Select(field =>
             new CatalogueField(field.Name, field.Place, new(field.Type.Kind, field.Type.Items, null, null), field.Required, new([], null, null, null, null, null, null, null)))]);
 

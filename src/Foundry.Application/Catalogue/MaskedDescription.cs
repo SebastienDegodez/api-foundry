@@ -14,49 +14,74 @@ internal sealed class MaskedDescription
     private readonly CatalogueOperationDescription described;
     private readonly PartnerMasks masks;
     private readonly MaskedNames names;
+    private readonly MaskedNames texts;
     private readonly List<(CatalogueOperation Operation, MaskableOperation Maskable)> shown;
 
-    internal MaskedDescription(CatalogueOperationDescription described, ApiExamples delivered, PartnerMasks masks)
+    internal MaskedDescription(CatalogueOperationDescription described, ApiExamples delivered, PartnerMasks put)
     {
         this.described = described;
-        this.masks = masks;
         var contract = Maskable(described, delivered);
+        masks = contract.Followed(put);
         names = MaskedNames.In(contract, masks);
+        texts = names.AndOfExamples(contract, masks);
         shown = [.. described.Operations.Zip(contract).Where(operation => !masks.Hide(operation.Second.Named))];
     }
 
     /// <summary>The contract in force as its owner team may mask it: its operations, their fields, and their examples but those the traffic gave, which no partner sees.</summary>
-    internal static MaskableContract Maskable(CatalogueOperationDescription described, ApiExamples delivered) =>
-        MaskableContract.Of(described.Operations.Select(operation => new MaskableOperation(
+    internal static MaskableContract Maskable(CatalogueOperationDescription described, ApiExamples delivered)
+    {
+        var answers = described.Answers.ToLookup(answer => answer.Operation);
+        return MaskableContract.Of(described.Operations.Select(operation => new MaskableOperation(
             new NamedOperation(new OperationKey(operation.Key), operation.Id is { } id ? new OperationId(id) : null),
             new MaskableParts(
-                [.. operation.Fields.Concat(operation.ResponseFields ?? []).Select(field => new MaskableField(SpotOf(field), field.Required))],
+                [
+                    .. operation.Fields.Select(field => new MaskableField(SpotOf(field), field.Required)),
+                    .. answers[operation.Key].SelectMany(answer => answer.Fields.Select(field => new MaskableField(new FieldSpot(MaskableField.PlaceOf(answer.Status), field), false))),
+                ],
                 [.. delivered.All.Where(example => example.Of(new OperationKey(operation.Key)) && !example.Observed()).Select(example => example.Example.Name)]))));
+    }
 
     /// <summary>What the contract says, but what is masked.</summary>
     internal CatalogueOperationDescription Shown() => new([.. shown.Select(operation => Shown(operation.Operation, operation.Maskable))])
     {
-        Description = Untold(names.ButThoseLeftIn(shown.Select(operation => operation.Maskable), masks), described.Description),
+        Description = Untold(texts.ButThoseLeftIn(shown.Select(operation => operation.Maskable), masks), described.Description),
     };
 
     /// <summary>These examples, but those masked, those of a masked operation and those whose name tells what is.</summary>
     internal PartnerExamples Shown(PartnerExamples examples) => PartnerExamples.Of(shown.SelectMany(operation => ShownOf(operation.Maskable, examples)));
 
+    /// <summary>
+    /// How many texts no partner reads because they name what is masked: the description of the API, those of its operations,
+    /// their groups, and the examples of these by their name. The owner team alone is told: a common word masks many.
+    /// </summary>
+    internal int Withheld(PartnerExamples examples)
+    {
+        var view = Shown();
+        var operations = shown.Select(operation => operation.Operation).ToList();
+        return Told([described.Description, .. operations.Select(operation => operation.Description)], [view.Description, .. view.Operations.Select(operation => operation.Description)])
+            + Told(operations.Select(operation => operation.Group).Distinct(), view.Operations.Select(operation => operation.Group).Distinct())
+            + shown.Sum(operation => LeftOf(operation.Maskable, examples).Count()) - Shown(examples).All.Count;
+    }
+
+    private static int Told(IEnumerable<string?> written, IEnumerable<string?> left) => written.OfType<string>().Count() - left.OfType<string>().Count();
+
+    private IEnumerable<PartnerExample> LeftOf(MaskableOperation operation, PartnerExamples examples) =>
+        examples.For(operation.Named.Key).Where(example => !masks.Hide(operation.Named, example.Example.Name));
+
     private IEnumerable<PartnerExample> ShownOf(MaskableOperation operation, PartnerExamples examples)
     {
         var told = names.ButThoseLeftIn([operation], masks);
-        return examples.For(operation.Named.Key).Where(example => !masks.Hide(operation.Named, example.Example.Name) && !told.ToldBy(example.Example.Name));
+        return LeftOf(operation, examples).Where(example => !told.ToldBy(example.Example.Name));
     }
 
     private CatalogueOperation Shown(CatalogueOperation operation, MaskableOperation maskable)
     {
-        var told = names.ButThoseLeftIn([maskable], masks);
+        var (told, about) = (texts.ButThoseLeftIn([maskable], masks), masks.About(maskable.Named));
         return operation with
         {
             Group = Untold(told, operation.Group),
-            Fields = [.. operation.Fields.Where(field => !masks.Hide(maskable.Named, SpotOf(field)))],
+            Fields = [.. operation.Fields.Where(field => !about.Cover(SpotOf(field)))],
             Description = Untold(told, operation.Description),
-            ResponseFields = null,
         };
     }
 

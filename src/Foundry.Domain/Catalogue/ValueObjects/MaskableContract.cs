@@ -30,13 +30,30 @@ public sealed class MaskableContract : IEnumerable<MaskableOperation>
         return holder.Parts.Require(part) ? throw new PartnerMaskRequiredFieldException(mask) : mask;
     }
 
+    /// <summary>
+    /// These masks as they stand on this contract: each of them, and, for a field no longer in its place, a mask of the field
+    /// where the operation now holds it, in its request or in its responses as before. A partner never reads what was masked
+    /// because it moved.
+    /// </summary>
+    public PartnerMasks Followed(PartnerMasks masks) => PartnerMasks.Of(masks.SelectMany(Followed));
+
     /// <summary>What this mask does on the contract in force: it hides its part, hides nothing any longer, or hides a field a request now needs.</summary>
     public PartnerMaskStanding StandingOf(PartnerMask mask)
     {
-        var part = mask.Part;
-        var holder = operations.FirstOrDefault(operation => mask.Concerns(operation.Named) && operation.Holds(part with { Operation = operation.Named.Key }));
-        return holder is null ? PartnerMaskStanding.Absent : holder.Parts.Require(part) ? PartnerMaskStanding.Required : PartnerMaskStanding.Hiding;
+        var parts = Followed(mask).Select(followed => followed.Part).ToList();
+        var holders = HoldersOf(mask).ToList();
+        if (holders.Exists(operation => parts.Exists(operation.Parts.Require)))
+        {
+            return PartnerMaskStanding.Required;
+        }
+
+        return holders.Exists(operation => parts.Exists(operation.HoldsAlike)) ? PartnerMaskStanding.Hiding : PartnerMaskStanding.Absent;
     }
+
+    private IEnumerable<PartnerMask> Followed(PartnerMask mask) =>
+        [mask, .. HoldersOf(mask).SelectMany(operation => operation.Parts.NextPlacesOf(mask.Part)).Select(place => mask with { Part = new MaskedField(mask.Part.Operation, place) })];
+
+    private IEnumerable<MaskableOperation> HoldersOf(PartnerMask mask) => operations.Where(operation => mask.Concerns(operation.Named));
 
     public IEnumerator<MaskableOperation> GetEnumerator() => operations.GetEnumerator();
 

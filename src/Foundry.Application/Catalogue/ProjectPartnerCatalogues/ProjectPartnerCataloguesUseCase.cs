@@ -12,7 +12,9 @@ namespace Foundry.Application.Catalogue;
 /// nothing of what the owner team masked from the partners (FR-602, <see cref="MaskedDescription"/>): it is left out here,
 /// where the document is written, never where it is read.
 /// An empty view before the first pass. A document per company, never the internal view filtered at the reading. Run at an
-/// interval of at most five minutes, so that a decision reaches the « Portail partenaires » within five minutes (Q4).
+/// interval of at most five minutes, so that a decision reaches the « Portail partenaires » within five minutes (Q4). One at
+/// a time in the process, from what it reads to what it writes: the views a pass wrote from what was decided before a
+/// masking never replace those written after it.
 /// </summary>
 public sealed class ProjectPartnerCataloguesUseCase(
     IKeptCatalogueGateway catalogue,
@@ -21,7 +23,11 @@ public sealed class ProjectPartnerCataloguesUseCase(
     IPartnerCompaniesGateway companies,
     IPartnerCatalogueStoreGateway store)
 {
-    public async Task HandleAsync(ProjectPartnerCataloguesCommand command, CancellationToken cancellationToken)
+    private readonly OneAtATime one = new();
+
+    public Task HandleAsync(ProjectPartnerCataloguesCommand command, CancellationToken cancellationToken) => one.RunAsync(ProjectAsync, cancellationToken);
+
+    private async Task ProjectAsync(CancellationToken cancellationToken)
     {
         var declared = await companies.ReadAsync(cancellationToken);
         // A partner belongs to no team: an API private to its owner team (A5.2) exists for no partner, opened or not.
@@ -44,8 +50,8 @@ public sealed class ProjectPartnerCataloguesUseCase(
         foreach (var name in open)
         {
             var entry = kept!.Entries.Named(name)!;
-            var described = await operations.ReadAsync(entry.Api.Identity, cancellationToken) ?? new CatalogueOperationDescription([]);
-            var masked = new MaskedDescription(described, entry.Examples, masks.InForce(name));
+            var masked = await MaskedDescriptions.ReadAsync(operations, entry, masks.InForce(name), cancellationToken)
+                ?? new MaskedDescription(new CatalogueOperationDescription([]), entry.Examples, PartnerMasks.None);
             contents.Add(new PartnerApiContent(name, masked.Shown(), masked.Shown(PartnerExamples.VerifiedIn(entry.Examples))));
         }
 

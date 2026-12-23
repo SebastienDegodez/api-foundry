@@ -69,14 +69,18 @@ public static class CatalogueModule
     }
 
     /// <summary>
-    /// The pass of the views of the partner companies the host runs (FR-601, Q4): reads what the last pass of the catalogue
-    /// kept and the journal of the openings, never Microcks, and writes one view per company; it takes no projection lock, two
-    /// replicas writing the same views from the same documents.
+    /// The one writing of all a person outside the company reads (FR-601, FR-602, Q4), run by the host at its interval and by
+    /// the entry point after a mask: the view of each partner company, then the « public » view, which a partner reads by
+    /// signing out, each whatever became of the other. Reads what the last pass of the catalogue kept and the journals, never
+    /// Microcks; it takes no projection lock, two replicas writing the same views from the same documents.
     /// </summary>
     public static Func<PassId, CancellationToken, Task> PartnerProjectionPassOf(IServiceProvider provider)
     {
         var project = provider.GetRequiredService<ProjectPartnerCataloguesUseCase>();
-        return async (pass, stopping) => await project.HandleAsync(new ProjectPartnerCataloguesCommand(pass), stopping);
+        var publish = provider.GetRequiredService<ProjectPublicCatalogueUseCase>();
+        return StepsOf(
+            async (pass, stopping) => await project.HandleAsync(new ProjectPartnerCataloguesCommand(pass), stopping),
+            async (pass, stopping) => await publish.HandleAsync(new ProjectPublicCatalogueCommand(pass), stopping));
     }
 
     /// <summary>The interval of <see cref="ProjectionInterval"/>, ten minutes unless set: the host refuses at start one it cannot run.</summary>
@@ -218,6 +222,7 @@ public static class CatalogueModule
         // EP-006-S03 (FR-602): what the owner team masks from every partner, in the same journal.
         services.TryAddSingleton<DecidePartnerMaskUseCase>();
         services.TryAddSingleton<ReadPartnerOpeningsUseCase>();
+        services.TryAddSingleton<ReadMaskablePartsUseCase>();
         services.TryAddSingleton<ListTeamPartnerDecisionsUseCase>();
         services.TryAddSingleton<ProjectPartnerCataloguesUseCase>();
         services.TryAddSingleton<ReadPartnerCatalogueUseCase>();

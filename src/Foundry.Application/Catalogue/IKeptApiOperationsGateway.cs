@@ -23,4 +23,10 @@ public interface IKeptApiOperationsGateway
     /// requests were.
     /// </summary>
     Task<IReadOnlyList<ImportedExampleRequest>> ExampleRequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The fields of the responses of the operations of this version of the API (FR-602), read by the masks alone; none when none
+    /// were kept for this version, or when they were kept before the fields were.
+    /// </summary>
+    Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken);
 }

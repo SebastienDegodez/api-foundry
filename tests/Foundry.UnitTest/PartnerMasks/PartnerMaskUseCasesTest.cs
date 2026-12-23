@@ -74,13 +74,15 @@ public sealed class PartnerMaskUseCasesTest : IDisposable
         await DescribeAsync(Payments);
         var catalogue = Kept(Payments);
 
-        var before = Assert.Single((await TabAsync(catalogue, SignedInUser.MemberOf("payments-team"))).Maskable);
+        var tab = await TabAsync(catalogue, SignedInUser.MemberOf("payments-team"));
+        var before = await PartsAsync(catalogue, Refund);
         await DecideAsync(catalogue, new MaskedField(Refund, new FieldSpot("body", "note")), PartnerMaskKind.Masking);
         await DecideAsync(catalogue, new MaskedExample(Refund, "nominal"), PartnerMaskKind.Masking);
-        var after = Assert.Single((await TabAsync(catalogue, SignedInUser.MemberOf("payments-team"))).Maskable);
+        var after = await PartsAsync(catalogue, Refund);
 
         var (amount, note, score) = (new MaskableFieldViewModel(new("body", null, "amount"), true), new MaskableFieldViewModel(new("body", null, "note"), false), new MaskableFieldViewModel(new("response", "201", "score"), false));
-        Assert.Equal(("POST /refunds", "refunds.create"), (before.Operation, before.Name));
+        Assert.Equal([new MaskableOperationViewModel("POST /refunds", "refunds.create"), new MaskableOperationViewModel("GET /refunds", "refunds.list")], tab.Maskable);
+        Assert.Equal("POST /refunds", before.Operation);
         Assert.Equal([amount, note, score], before.Fields);
         Assert.Equal(["nominal"], before.Examples);
         Assert.Equal([amount, score], after.Fields);
@@ -88,22 +90,83 @@ public sealed class PartnerMaskUseCasesTest : IDisposable
         await Assert.ThrowsAsync<PartnerMaskTargetUnknownException>(() => DecideAsync(catalogue, new MaskedExample(Refund, "observe"), PartnerMaskKind.Masking));
     }
 
+    [Fact]
+    public async Task The_parts_of_an_operation_are_given_to_its_owner_team_alone_and_of_one_partners_still_see()
+    {
+        await DescribeAsync(Payments);
+        var catalogue = Kept(Payments);
+
+        await Assert.ThrowsAsync<PartnerOpeningReservedToOwnerTeamException>(() => PartsAsync(catalogue, Refund, "checkout-team"));
+        await Assert.ThrowsAsync<PartnerOpeningReservedToOwnerTeamException>(() => PartsAsync(new KeptCatalogue(), Refund));
+        await Assert.ThrowsAsync<PartnerMaskTargetUnknownException>(() => PartsAsync(catalogue, new OperationKey("GET /purge")));
+        await Assert.ThrowsAsync<PartnerMaskTargetUnknownException>(() => PartsAsync(Kept(ApiIdentity.Of("acme-payments", "2.4.0")), Refund));
+        await DecideAsync(catalogue, new MaskedOperation(Refund), PartnerMaskKind.Masking);
+        await Assert.ThrowsAsync<PartnerMaskTargetUnknownException>(() => PartsAsync(catalogue, Refund));
+    }
+
+    [Theory]
+    [InlineData("nothing", 0)]
+    // The description of the operation; « note » is in no other text.
+    [InlineData("note", 1)]
+    // The description of the API.
+    [InlineData("score", 1)]
+    // The description of the API, which names a field the masked operation alone holds; its own texts and examples are not counted.
+    [InlineData("operation", 1)]
+    [InlineData("example", 0)]
+    public async Task The_owner_team_is_told_how_many_texts_no_partner_reads_because_they_name_what_is_masked(string masked, int withheld)
+    {
+        await DescribeAsync(Payments);
+        MaskedPart? part = masked switch
+        {
+            "note" => new MaskedField(Refund, new FieldSpot("body", "note")),
+            "score" => new MaskedField(Refund, new FieldSpot("response 201", "score")),
+            "operation" => new MaskedOperation(Refund),
+            "example" => new MaskedExample(Refund, "nominal"),
+            _ => null,
+        };
+        if (part is not null)
+        {
+            await DecideAsync(Kept(Payments), part, PartnerMaskKind.Masking);
+        }
+
+        Assert.Equal(withheld, (await TabAsync(Kept(Payments), SignedInUser.MemberOf("payments-team"))).Withheld);
+        Assert.Equal(0, (await TabAsync(Kept(Payments), SignedInUser.MemberOf("checkout-team"))).Withheld);
+    }
+
+    [Fact]
+    public async Task A_group_named_as_what_is_masked_counts_once_and_an_example_whose_name_tells_it_counts()
+    {
+        await operations.WriteAsync(Payments, new CatalogueOperationDescription([
+            new CatalogueOperation(Refund.Value, "refunds.create", "purge", []), new CatalogueOperation("GET /refunds", "refunds.list", "purge", []), new CatalogueOperation("DELETE /refunds", "purge", null, []),
+        ]), new OperationsTraffic(Pass, []), [], Token);
+        var catalogue = new KeptCatalogue(InternalCatalogue.Of([Entry(Payments, Example("après purge", "nominal"), Example("nominal", "nominal"))], Pass));
+
+        await DecideAsync(catalogue, new MaskedOperation(new OperationKey("DELETE /refunds")), PartnerMaskKind.Masking);
+
+        Assert.Equal(2, (await TabAsync(catalogue, SignedInUser.MemberOf("payments-team"))).Withheld);
+    }
+
     private Task DescribeAsync(ApiIdentity api)
     {
         var rules = new CatalogueFieldRules([], null, null, null, null, null, null, null);
         var type = new CatalogueFieldType("string", null, null, null);
         return operations.WriteAsync(api, new CatalogueOperationDescription([
-            new CatalogueOperation(Refund.Value, "refunds.create", null, [new("amount", "body", type, true, rules), new("note", "body", type, false, rules)])
+            new CatalogueOperation(Refund.Value, "refunds.create", "refunds", [new("amount", "body", type, true, rules), new("note", "body", type, false, rules)])
             {
-                ResponseFields = [new("score", "response 201", type, true, rules)],
+                Description = "Refunds a payment. The note is for the support.",
             },
-        ]), new OperationsTraffic(Pass, []), [], Token);
+            new CatalogueOperation("GET /refunds", "refunds.list", "refunds", []) { Description = "Lists the refunds." },
+        ])
+        {
+            Description = "Payments, each with its score.",
+            Answers = [new CatalogueAnswer(Refund.Value, "201", ["score"])],
+        }, new OperationsTraffic(Pass, []), [], Token);
     }
 
-    private static KeptCatalogue Kept(ApiIdentity api) => new(InternalCatalogue.Of([
-        new CatalogueEntry(new ServedApi(api, ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(null)))
-            .ExaminedAs(ApiExamples.Of([Example("nominal", "nominal"), Example("observe", "traffic")])),
-    ], Pass));
+    private static KeptCatalogue Kept(ApiIdentity api) => new(InternalCatalogue.Of([Entry(api, Example("nominal", "nominal"), Example("observe", "traffic"))], Pass));
+
+    private static CatalogueEntry Entry(ApiIdentity api, params DeliveredApiExample[] examples) =>
+        new CatalogueEntry(new ServedApi(api, ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(null))).ExaminedAs(ApiExamples.Of(examples));
 
     private static DeliveredApiExample Example(string name, string technique) => new(new ExampleOfOperation(Refund, name),
         new ExampleTrace(new ExampleMaking(new ExampleAnswer(technique, "201"), new ValueList<string>(["contract"])),
@@ -115,6 +178,9 @@ public sealed class PartnerMaskUseCasesTest : IDisposable
 
     private Task<PartnerOpeningsViewModel> TabAsync(KeptCatalogue catalogue, IUserAuthorization user) =>
         new ReadPartnerOpeningsUseCase(catalogue, operations, new PartnersOf(Lumen), journal, user).HandleAsync(new ReadPartnerOpeningsQuery(Payments.Name), Token);
+
+    private Task<MaskablePartsViewModel> PartsAsync(KeptCatalogue catalogue, OperationKey operation, string team = "payments-team") =>
+        new ReadMaskablePartsUseCase(catalogue, operations, journal, SignedInUser.MemberOf(team)).HandleAsync(new ReadMaskablePartsQuery(Payments.Name, operation), Token);
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 }

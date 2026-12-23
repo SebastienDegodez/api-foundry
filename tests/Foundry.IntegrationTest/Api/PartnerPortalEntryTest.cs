@@ -121,6 +121,7 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
     [InlineData("GET", "/api/portal/apis/acme-nowhere/operations")]
     [InlineData("GET", Openings)]
     [InlineData("PUT", LumenBank)]
+    [InlineData("GET", "/api/portal/apis/acme-payments/partner-masks?operation=POST%20%2Frefunds")]
     [InlineData("GET", "/api/team-space")]
     [InlineData("GET", "/api/partner-decisions")]
     [InlineData("GET", "/api/admin/ai-providers")]
@@ -343,6 +344,21 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
             Assert.Equal((HttpStatusCode.BadRequest, "MalformedRequest"), await Refusal(lucas, body));
         }
 
+        // What may be masked in an operation is told to the owner team alone.
+        const string Parts = "/api/portal/apis/acme-payments/partner-masks";
+        using var parts = await lucas.GetAsync(Parts + "?operation=POST%20%2Frefunds", Token);
+        var maskable = await ContractApiTest.Body(parts);
+        Assert.Equal("POST /refunds", maskable.GetProperty("operation").GetString());
+        Assert.Equal(["remboursement-partiel-25-eur", "remboursement-automatique"], maskable.GetProperty("examples").EnumerateArray().Select(example => example.GetString()));
+        Assert.Contains("""{"field":{"place":"body","status":null,"path":"amount"},"required":true}""", maskable.GetProperty("fields").GetRawText(), StringComparison.Ordinal);
+        foreach (var (person, query, status, reason) in ((HttpClient, string, HttpStatusCode, string)[])
+            [(karim, "?operation=POST%20%2Frefunds", HttpStatusCode.Forbidden, "PartnerOpeningReservedToOwnerTeam"), (lucas, "?operation=POST%20%2Fpurge", HttpStatusCode.NotFound, "PartnerMaskTargetUnknown"),
+                (lucas, string.Empty, HttpStatusCode.BadRequest, "MalformedRequest")])
+        {
+            using var refused = await person.GetAsync(Parts + query, Token);
+            Assert.Equal((status, reason), (refused.StatusCode, (await ContractApiTest.Body(refused)).GetProperty("reason").GetString()));
+        }
+
         var tab = await ContractApiTest.Body(await lucas.GetAsync(Openings, Token));
         Assert.Equal((0, 0, 3), (tab.GetProperty("masks").GetArrayLength(), tab.GetProperty("maskDecisions").GetArrayLength(), tab.GetProperty("maskable").GetArrayLength()));
         Assert.Equal(0, (await ContractApiTest.Body(await karim.GetAsync(Openings, Token))).GetProperty("maskable").GetArrayLength());
@@ -364,6 +380,27 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
         Assert.Contains("refunds.create", markdown, StringComparison.Ordinal);
         Assert.Contains("amount", markdown, StringComparison.Ordinal);
         Assert.All(["methods", "DELETE", "note"], hidden => Assert.DoesNotContain(hidden, markdown, StringComparison.Ordinal));
+    }
+
+    // FR-602, Q4: the pass of the partner views writes the « public » one too: a mask whose own writing never happened (a
+    // process stopped right after the decision) is out of it within the interval of that pass, no pass of the catalogue run.
+    [Fact]
+    public async Task The_pass_of_the_partner_views_leaves_out_of_the_public_view_a_mask_no_request_wrote()
+    {
+        using var host = await StartedHost();
+        await host.MakePaymentsPublicAsync(Token);
+        using var anyone = host.CreateClient();
+        await Eventually(PublicDeletes, ["methods.delete"]);
+
+        await host.TraceMaskAsync(new OperationKey("DELETE /methods/{id}"), Token);
+
+        await Eventually(PublicDeletes, []);
+
+        async Task<List<string?>> PublicDeletes()
+        {
+            using var response = await anyone.GetAsync("/api/portal/apis/acme-payments/context.md", Token);
+            return (await response.Content.ReadAsStringAsync(Token)).Contains("methods.delete", StringComparison.Ordinal) ? ["methods.delete"] : [];
+        }
     }
 
     private static Task<HttpResponseMessage> Mask(HttpClient person, string body) =>
@@ -480,13 +517,11 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
                         new CatalogueField("amount", "body", new CatalogueFieldType("integer", null, null, "centimes"), true,
                             new CatalogueFieldRules([], new CatalogueBound("1", false), new CatalogueBound("99999999", false), null, null, null, null, null)),
                         Optional("note", "body"),
-                    ])
-                    {
-                        ResponseFields = [Optional("internalRiskScore", "response 201")],
-                    },
+                    ]),
                     new CatalogueOperation("GET /refunds", null, "remboursements", []),
                     new CatalogueOperation("DELETE /methods/{id}", "methods.delete", null, []),
-                ]),
+                ])
+            { Answers = [new CatalogueAnswer("POST /refunds", "201", ["internalRiskScore"])] },
                 new OperationsTraffic(LastPass, [new OperationTraffic("POST /refunds", 1240, [new FieldTraffic("amount", 1240)])]), [], cancellationToken);
         }
 
@@ -495,6 +530,12 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
             new FileVisibilityJournal(decisions.FullName).RecordAsync(new ApiName("acme-payments"), new VisibilityDecisionId(Guid.NewGuid()), new VisibilityDecision(
                 new VisibilityChange(ApiVisibility.Internal, ApiVisibility.Public),
                 new VisibilityTrace(new VisibilityDecider("Lucas", new TeamSpaceId("payments-team")), LastPass)), cancellationToken);
+
+        /// <summary>A mask traced in the journal, and nothing written after it: what another replica reads of a decision.</summary>
+        public Task TraceMaskAsync(OperationKey operation, CancellationToken cancellationToken) =>
+            new FilePartnerDecisionJournal(decisions.FullName).RecordAsync(new PartnerDecisionId(Guid.NewGuid()), new PartnerMaskDecision(
+                new PartnerMaskMove(new ApiMask(new ApiName("acme-payments"), new PartnerMask(new MaskedOperation(operation), null)), PartnerMaskKind.Masking),
+                new PartnerDecisionTrace(new PartnerDecider("Lucas"), LastPass)), cancellationToken);
 
         private static CatalogueField Optional(string name, string place) => new(name, place, new CatalogueFieldType("string", null, null, null), false,
             new CatalogueFieldRules([], null, null, null, null, null, null, null));

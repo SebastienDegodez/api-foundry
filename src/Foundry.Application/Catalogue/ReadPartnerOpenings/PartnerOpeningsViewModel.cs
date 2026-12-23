@@ -19,21 +19,18 @@ public sealed record PartnerOpeningsViewModel(ApiName Api, bool Changeable, IRea
     /// <summary>The decisions that masked a part of the API or lifted a mask, the most recent first: « Inès · masque methods.delete · 2026-12-14 10:05 ».</summary>
     public IReadOnlyList<PartnerMaskDecisionViewModel> MaskDecisions { get; init; } = [];
 
-    /// <summary>What the owner team may still mask, by operation; none for anyone else.</summary>
+    /// <summary>The operations the owner team may still mask, whole or in part; none for anyone else.</summary>
     public IReadOnlyList<MaskableOperationViewModel> Maskable { get; init; } = [];
+
+    /// <summary>How many texts of the contract, descriptions, groups and names of examples, no partner reads because they name what is masked: told to the owner team alone.</summary>
+    public int Withheld { get; init; }
 }
 
 /// <summary>A mask in force, and what it does on the contract in force.</summary>
 public sealed record PartnerMaskInForceViewModel(PartnerMaskViewModel Mask, PartnerMaskStanding Standing);
 
-/// <summary>
-/// An operation partners see: its verb and path, its name, those of its fields and of its examples not masked yet; a field a
-/// request requires is named, but cannot be masked.
-/// </summary>
-public sealed record MaskableOperationViewModel(string Operation, string Name, IReadOnlyList<MaskableFieldViewModel> Fields, IReadOnlyList<string> Examples);
-
-/// <summary>A field the owner team may mask, unless a request requires it.</summary>
-public sealed record MaskableFieldViewModel(PartnerMaskedFieldViewModel Field, bool Required);
+/// <summary>An operation partners see: its verb and path, and its name.</summary>
+public sealed record MaskableOperationViewModel(string Operation, string Name);
 
 /// <summary>A partner company, its name, and whether the API is open to it.</summary>
 public sealed record PartnerCompanyOpeningViewModel(string Company, string Name, bool Open);
