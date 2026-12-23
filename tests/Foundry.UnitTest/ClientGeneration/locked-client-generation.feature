@@ -140,13 +140,13 @@ Feature: Générer seulement les opérations utilisées, fixées par le verrou k
 
     Examples:
       | filtre                         |
-      | /payments/{id}/refunds#POST    |
       | /payments/{paymentId}/refunds#DELETE |
-      | /chargebacks/**                |
+      | /payments/{paymentId}/chargebacks#POST |
+      | /chargebacks/**                      |
 
   @AC-03 @happy-path
   Scenario: S17_Avec --ops, le client repart des opérations nommées quand le contrat n'a plus celles du verrou
-    Given le verrou du dépôt checkout désigne « ../AcmePayments-2.3.0.openapi.yaml » avec le filtre « /payments/{id}/refunds#POST »
+    Given le verrou du dépôt checkout désigne « ../AcmePayments-2.3.0.openapi.yaml » avec le filtre « /payments/{paymentId}/chargebacks#POST »
     And le contrat en vigueur d'acme-payments est passé en version 2.4.0, qui ajoute refundReference à refunds.create
     When Karim met à jour le client « acme-payments » en « csharp » avec les opérations « refunds.create »
     Then Kiota reçoit le contrat 2.4.0 d'acme-payments, avec refundReference
@@ -158,3 +158,11 @@ Feature: Générer seulement les opérations utilisées, fixées par le verrou k
     When Karim met à jour le client « acme-payments » en « csharp »
     Then la préparation est refusée : le verrou « src/Generated/AcmePayments/kiota-lock.json » est illisible
     And rien n'est confié à Kiota
+
+  @AC-03 @happy-path
+  Scenario: S19_Un paramètre de chemin renommé dans le contrat laisse l'opération du verrou dans le client
+    Given le verrou du dépôt checkout désigne « ../AcmePayments-2.3.0.openapi.yaml » avec le filtre « /payments/{id}/refunds#POST »
+    And le contrat en vigueur d'acme-payments est passé en version 2.4.0, qui ajoute refundReference à refunds.create
+    When Karim met à jour le client « acme-payments » en « csharp »
+    Then Kiota reçoit le contrat 2.4.0 d'acme-payments, avec refundReference
+    And Kiota ne génère que « /payments/{id}/refunds#POST »

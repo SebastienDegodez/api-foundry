@@ -105,7 +105,11 @@ public sealed class ClientLockRulesTests : IDisposable
     [Theory]
     [InlineData("/payments/**", true)]
     [InlineData("/payments/*/refunds", true)]
+    [InlineData("/payments/{id}/refunds#POST", true)]
+    [InlineData("/payments/foo/refunds#POST", false)]
     [InlineData("/health#GET", true)]
+    [InlineData("/health#", true)]
+    [InlineData("/[hx]ealth", true)]
     [InlineData("/health#POST", false)]
     public void The_filters_of_a_lock_are_kept_while_each_names_an_operation_of_the_contract(string pattern, bool kept)
     {
