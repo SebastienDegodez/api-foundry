@@ -3,7 +3,7 @@
 // « comparée le », and its changes under their operation with the verdict of diff.classifier v1 as Foundry kept it; or
 // « première version, rien à comparer », dated by its import; the replay pull request of each version (FR-302) and the date
 // of the last verification, « ancienne » beyond the threshold; under each breaking change its migration guide published or
-// « guide de migration non publié » (FR-304), and the address of the page in Markdown for an agent (FR-201). The page reads what the last pass of the
+// « guide de migration non publié » (FR-304), the command that lists the calls it touches in the person's .NET code (FR-505), and the address of the page in Markdown for an agent (FR-201). The page reads what the last pass of the
 // projection kept, never Microcks nor the forge, and classifies nothing. Its one write is the subscription of the caller's
 // team (FR-303): « Déclarer un abonnement » to the whole API or one operation, « Retirer l'abonnement »; the subscriptions,
 // read on their own, add the teams subscribed to the column of consumers, « checkout-team · déclarée le 2026-12-10 ». A refusal is shown by the shell; an answer is
@@ -24,6 +24,8 @@ export type ApiChangesViewModelInput = {
   onRefusal: (refusal: Refusal | null) => void;
   // Back to the catalogue.
   onBack: () => void;
+  // Writes the command where the person pastes it; the browser's clipboard by default.
+  copyText?: (text: string) => Promise<void>;
 };
 
 export type ApiChangesViewModel = {
@@ -48,16 +50,22 @@ export type ApiChangesViewModel = {
   withdraw: (operation: string | null) => void;
   // While a declaration or a withdrawal is under way.
   busy: boolean;
+  // Copies the migration command of one comparison (FR-505), as it is; copied: the key of the last one copied.
+  copy: (comparison: ComparisonBlock) => void;
+  copied: string | null;
   back: () => void;
 };
 
-export function useApiChangesViewModel({ api, name, labels, onRefusal, onBack }: ApiChangesViewModelInput): ApiChangesViewModel {
+const clipboard = (text: string) => navigator.clipboard.writeText(text);
+
+export function useApiChangesViewModel({ api, name, labels, onRefusal, onBack, copyText = clipboard }: ApiChangesViewModelInput): ApiChangesViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const reportRefusal = useEffectEvent((refusal: Refusal | null) => onRefusal(refusal));
   const [changes, setChanges] = useState<ApiChanges | null>(null);
   const [subscriptions, setSubscriptions] = useState<ApiSubscriptions | null>(null);
   const [chosen, choose] = useState('');
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
   // The reading of one API through one gateway: another API, a new gateway, or the end of the screen, closes it.
   const reading = useRef(0);
 
@@ -65,6 +73,7 @@ export function useApiChangesViewModel({ api, name, labels, onRefusal, onBack }:
     const thisReading = ++reading.current;
     setChanges(null);
     setSubscriptions(null);
+    setCopied(null);
     api.apiChanges(name).then(read => {
       if (thisReading === reading.current) {
         setChanges(read);
@@ -93,12 +102,19 @@ export function useApiChangesViewModel({ api, name, labels, onRefusal, onBack }:
     }, error => thisReading === reading.current && reportRefusal(refusalOf(error)))
       .finally(() => setBusy(false));
   };
+  const copy = ({ key, migration }: ComparisonBlock) => {
+    if (migration?.command) {
+      const thisReading = reading.current;
+      copyText(migration.command).then(() => thisReading === reading.current && setCopied(key),
+        error => thisReading === reading.current && onRefusal(refusalOf(error)));
+    }
+  };
   const subscription = changes && subscriptions && subscriptionBlock(labels, subscriptions, changes.comparisons);
 
   return {
     label,
     name,
-    comparisons: changes && comparisonBlocks(labels, changes.comparisons, subscriptions),
+    comparisons: changes && comparisonBlocks(labels, name, changes.comparisons, subscriptions),
     empty: changes && withoutComparison(labels, changes),
     verification: changes && verificationText(labels, changes),
     contextUrl: changesContextUrl(api, name),
@@ -108,6 +124,8 @@ export function useApiChangesViewModel({ api, name, labels, onRefusal, onBack }:
     declare: () => change(api.declareSubscription(name, subscription?.choices.find(choice => choice.value === chosen)?.operation ?? null)),
     withdraw: operation => change(api.withdrawSubscription(name, operation)),
     busy,
+    copy,
+    copied,
     back: onBack
   };
 }

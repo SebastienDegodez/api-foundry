@@ -59,6 +59,7 @@ const ZONES: Record<string, Zone[]> = {
     inTab('sdk', 'sdkChecked', 'sdk-checked-title'),
     tab('changesTab', 'changes'), inTab('changes', 'subscription', 'subscription-title'),
     inTab('changes', 'comparison', 'changes-comparison-0'), inTab('changes', 'impact', 'changes-impact-0'),
+    inTab('changes', 'migrate', 'changes-migration-0'),
     inTab('changes', 'calendar', 'api-calendar-title'), inTab('changes', 'migrations', 'api-calendar-migrations'),
     inTab('changes', 'guides', 'migration-guides-title'),
     tab('qualityTab', 'quality'), inTab('quality', 'audit', 'quality-audit'), inTab('quality', 'divergences', 'quality-divergences'),

@@ -21,7 +21,8 @@ const comparison = {
       { key: '0', text: 'PARTIALLY_REFUNDED ajoutée à l\'énumération status de la réponse', verdict: 'risky', label: 'risqué pour les clients', guide: null, unpublished: null }],
       consumers: 'aucun consommateur vu dans le trafic', seen: false, samples: 'pas de trafic observé', impact: 'compatible · 2026-12-11 10:42' }
   ],
-  replay: null
+  replay: null,
+  migration: null
 };
 
 const replay = {
@@ -42,6 +43,8 @@ const viewModel = (overrides: Partial<ApiChangesViewModel> = {}): ApiChangesView
   declare: vi.fn(),
   withdraw: vi.fn(),
   busy: false,
+  copy: vi.fn(),
+  copied: null,
   back: vi.fn(),
   ...overrides
 });
@@ -82,6 +85,18 @@ const changeCell = (text: string) => screen.getAllByRole('cell').find(cell => ce
 afterEach(cleanup);
 
 describe('ApiChangesView', () => {
+  it('puts the migration panel of each comparison that breaks something, and copies its own command (FR-505)', () => {
+    const migration = { command: 'foundry migrate acme-payments --to 3.0.0', does: '', client: { text: '', command: '' }, tools: '' };
+    const older = { ...comparison, key: 'other', versions: 'v2.4.0 → v2.4.1' };
+    const vm = viewModel({ comparisons: [{ ...comparison, migration }, { ...older, migration }, { ...older, key: 'none' }], copied: 'other' });
+    render(<ApiChangesView viewModel={vm} />);
+    const panels = screen.getAllByRole('region', { name: /^\[ui\.changes\.migration\.title\]/ });
+    expect(panels.map(panel => within(panel).getByRole('status').textContent)).toEqual(['', '[ui.changes.migration.copied]']);
+    const second = screen.getByRole('region', { name: '[ui.changes.migration.title] v2.4.0 → v2.4.1' });
+    fireEvent.click(within(second).getByRole('button', { name: '[ui.changes.migration.copy]' }));
+    expect(vm.copy).toHaveBeenCalledWith(vm.comparisons![1]);
+  });
+
   it('writes the versions, the pull request, the date and each change under its operation with its verdict as rendered', () => {
     const { container } = render(<ApiChangesView viewModel={viewModel()} />);
     expect(container.querySelector('section#changes h2#changes-title')?.textContent).toBe('acme-payments');
