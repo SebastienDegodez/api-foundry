@@ -1,0 +1,80 @@
+@scope (#partner-masks) {
+  :scope {
+    margin-top: 1.4em;
+    padding-top: 0.4em;
+    border-top: 1px solid var(--line);
+  }
+  h3 {
+    margin: 0.6em 0 0.3em;
+    font-size: 1em;
+  }
+  .intro,
+  .none {
+    max-width: 60em;
+    margin: 0 0 0.8em;
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  h3:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  output {
+    display: block;
+    margin: 0 0 0.8em;
+    color: var(--ink);
+    font-size: 0.9em;
+  }
+  output:empty {
+    margin: 0;
+  }
+  .withheld {
+    max-width: 60em;
+    margin: 0 0 1em;
+    font-size: 0.9em;
+  }
+  ul {
+    list-style: none;
+    margin: 0 0 1em;
+    padding: 0;
+  }
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.4em 1.2em;
+    padding: 0.45em 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .masked {
+    color: var(--ink);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  li button {
+    text-align: left;
+  }
+  .note {
+    flex-basis: 100%;
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  form {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 30em);
+    align-items: center;
+    gap: 0.6em 1em;
+  }
+  label {
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  select {
+    width: 100%;
+  }
+  form button {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

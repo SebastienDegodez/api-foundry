@@ -112,6 +112,9 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
     public Task<IReadOnlyList<ImportedExampleRequest>> ExampleRequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         Task.FromResult(requests.GetValueOrDefault(api) ?? []);
 
+    public Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<CatalogueAnswer>>([]);
+
     public Task<CatalogueOperationDescription?> ReadAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         Task.FromResult(operations.GetValueOrDefault(api));
 

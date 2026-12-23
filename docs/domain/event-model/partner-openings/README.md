@@ -22,7 +22,7 @@ timeline
     ListTeamPartnerDecisions : the openings and closings of the APIs of a team space, in its decision journal
     ReadPartnerCatalogue : the « Portail partenaires » of the caller's company
     ReadPartnerApi : one API open to that company, PageNotFound otherwise
-    SearchPartnerCatalogue : the APIs of that view whose name each word typed starts
+    SearchPartnerCatalogue : the APIs, operations and fields of that view a term names
   section Read Model
     PartnerDecisions : the journal of the openings, the last decision about an API and a company decides
     PartnerCatalogue : the view of one company, its APIs open by name with their version and the date of the pass
@@ -113,7 +113,8 @@ Context: Catalogue. Trigger: `GET /api/portal/apis/{name}/partners`, a person of
 | Outcome | Read Model | `PartnerOpeningsViewModel` (new) | `Api`, `Changeable: bool` (the caller is of the owner team), `Companies` (`Company`, `Name`, `Open`), `Decisions` (`By`, `At`, `Company`, `CompanyName`, `Kind`), the most recent first |
 
 An API the caller does not see in the catalogue, private to another team (A5.2) or absent from it, answers as one that
-does not exist: every company closed, no decision.
+does not exist: every company closed, no decision. The tab also shows what is masked from the partners
+([Masks on an API for its partners](../partner-masks/README.md)), whose decisions its journal holds among the openings.
 
 ## Read the openings in the journal of the team
 
@@ -142,6 +143,8 @@ Rules:
 - **Merged by time.** The Overview merges both journals, the most recent first; a decision on a proposal whose time is
   unknown keeps its place. The log keeps its four latest lines.
 
+The masks of the APIs of the team ([Masks on an API for its partners](../partner-masks/README.md)) come with them.
+
 Observed: in the « Journal des décisions » of the Overview, « **Inès** a ouvert acme-payments à Lumen Bank · 2026-12-10 »,
 then « **Inès** a refermé acme-payments à Lumen Bank · 2026-12-12 », the day in the person's time zone.
 
@@ -155,7 +158,7 @@ a person of a partner company alone (`NotAPartner`, 403, for anyone else).
 | Trigger | Query | `ReadPartnerCatalogue`, `ReadPartnerApi`, `SearchPartnerCatalogue` (new) | none; `Api: text`; `Text: text` |
 | Reads | Port | `IUserAuthorization.PartnerCompany` (new) | the company of the caller |
 | Reads | Gateway | `IKeptPartnerCataloguesGateway.Read` (new) | the view of that company, none before the first pass |
-| Outcome | Read Model | `PartnerCatalogueViewModel` (new), `PartnerApiViewModel` (new), `PartnerSearchViewModel` (new) | `Company`, `Name`, `Apis` (`Name`, `Version`, `VerifiedAt`); one API; `Results` |
+| Outcome | Read Model | `PartnerCatalogueViewModel` (new), `PartnerApiViewModel` (new), `PartnerSearchViewModel` (new) | `Company`, `Name`, `Apis` (`Name`, `Version`, `VerifiedAt`); one API; `Results`, `Total` ([Search the partner portal](../partner-masks/README.md#search-the-partner-portal)) |
 | Refusal | Exception | `PageNotFound` (404) | no parameter: an API not open to the company, exactly as one that exists nowhere (Q5) |
 
 Rules:

@@ -2597,7 +2597,7 @@ paths:
   /api/portal/apis/{name}/partners:
     get:
       operationId: "CatalogueResource_partners"
-      description: "FR-601 (P6.1, principle 7): the « Partenaires » tab of the page of an API, for a person of the company: each partner company the platform declares and whether the API is open to it (internal by default), whether the caller, of its owner team, may open or close it, and the journal of its decisions, the most recent first: who, when, which company (its name, its slug when no longer declared), opening or closing. 403 NotAnInternalUser for a person of a partner company."
+      description: "FR-601 (P6.1, principle 7): the « Partenaires » tab of the page of an API, for a person of the company: each partner company the platform declares and whether the API is open to it (internal by default), whether the caller, of its owner team, may open or close it, and the journal of its decisions, the most recent first: who, when, which company (its name, its slug when no longer declared), opening or closing. FR-602: what is masked from every partner, the journal of the masks, and, for the owner team alone, the operations that may still be masked and how many texts no partner reads because they name what is masked. 403 NotAnInternalUser for a person of a partner company."
       parameters:
         - name: "name"
           in: "path"
@@ -2710,10 +2710,140 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/apis/{name}/partner-masks:
+    get:
+      operationId: "CatalogueResource_maskableParts"
+      description: "FR-602: what a member of the team that owns the API may still mask from the partners in one operation of the contract in force: its fields, of the request and of each response, and its examples, but those masked already; a field a request requires is named, and cannot be masked. One operation at a time: a large contract has thousands of fields. 400 MalformedRequest without operation; 403 PartnerOpeningReservedToOwnerTeam, also for an API the catalogue does not hold; 403 without a body for a person of a partner company; 404 PartnerMaskTargetUnknown for an operation the contract in force does not hold, or masked whole."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "operation"
+          in: "query"
+          required: true
+          description: "Its verb and path, as the contract writes them."
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MaskableParts"
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+        "403":
+          description: "PartnerOpeningReservedToOwnerTeam"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerOpeningReservedToOwnerTeam"]
+        "404":
+          description: "PartnerMaskTargetUnknown"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerMaskTargetUnknown"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+    put:
+      operationId: "CatalogueResource_maskFromPartners"
+      description: "FR-602 (NFR-07, Q1, Q2, Q3): a member of the team that owns the API masks an operation of the contract in force, one of its fields or one of its examples from every partner company, or lifts the mask (masked false), by a decision traced with the name of the caller, who and when; neither a field nor an example: the whole operation. A masked field masks what it holds. A decision that changes nothing traces nothing. The views the partners read are written again at once, without what is masked; answers the tab as it now is. 400 MalformedRequest without operation nor masked, or with a field and an example; 403 PartnerOpeningReservedToOwnerTeam, also for an API the catalogue does not hold; 403 without a body for a person of a partner company; 404 PartnerMaskTargetUnknown when the contract in force does not hold it (a mask is lifted whatever the contract holds); 422 PartnerMaskRequiredField for a field a request requires."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PartnerMaskDecisionRequest"
+      responses:
+        "200":
+          description: "OK: the tab as it now is"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerOpenings"
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+        "403":
+          description: "PartnerOpeningReservedToOwnerTeam"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerOpeningReservedToOwnerTeam"]
+        "404":
+          description: "PartnerMaskTargetUnknown"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerMaskTargetUnknown"]
+        "422":
+          description: "PartnerMaskRequiredField"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerMaskRequiredField"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/partner-decisions:
     get:
       operationId: "CatalogueResource_teamPartnerDecisions"
-      description: "FR-601 (P6.1, AC-02 and AC-05 of #593): the openings and the closings to partner companies of the APIs the team space of the request owns, the most recent first, for its decision journal: the API, who, when, which company (its name, its slug when no longer declared), opening or closing; an API of another team never shows. 403 NotATeamSpaceMember, 403 NotAnInternalUser for a person of a partner company."
+      description: "FR-601 (P6.1, AC-02 and AC-05 of #593): the openings and the closings to partner companies of the APIs the team space of the request owns, the most recent first, for its decision journal: the API, who, when, which company (its name, its slug when no longer declared), opening or closing; and what was masked from the partners in them, or shown again (FR-602); an API of another team never shows. 403 NotATeamSpaceMember, 403 NotAnInternalUser for a person of a partner company."
       responses:
         "200":
           description: "OK"
@@ -2983,7 +3113,7 @@ paths:
   /api/partner/search:
     get:
       operationId: "PartnerResource_search"
-      description: "FR-601 (principle 7): the APIs of the view of the caller's company whose name each word typed starts, by name; nothing found for an API not open to it as for one that exists nowhere. 403 NotAPartner for anyone else."
+      description: "FR-601, FR-602 (principle 7, NFR-07): the APIs, the operations and the fields of the view of the caller's company of whose name each word typed starts a word, 50 at most, and how many there are; nothing found for an API not open to it, nor for what its owner team masked, as for what exists nowhere. 403 NotAPartner for anyone else."
       parameters:
         - name: "q"
           in: "query"
@@ -5476,7 +5606,7 @@ components:
     PartnerOpenings:
       type: "object"
       description: "FR-601: the « Partenaires » tab of an API: the companies the platform declares and whether the API is open to each, whether the caller may change it, and the journal of its decisions, the most recent first."
-      required: ["api", "changeable", "companies", "decisions"]
+      required: ["api", "changeable", "companies", "decisions", "masks", "maskDecisions", "maskable", "withheld"]
       properties:
         api:
           type: "string"
@@ -5512,11 +5642,126 @@ components:
               kind:
                 type: "string"
                 enum: ["opening", "closing"]
+        masks:
+          type: "array"
+          description: "FR-602: what no partner sees, in the order it was masked: hiding, also where a field went in the request or in the responses; absent when the operation no longer holds it; required when a request now needs the field."
+          items:
+            type: "object"
+            required: ["mask", "standing"]
+            properties:
+              mask:
+                $ref: "#/components/schemas/PartnerMask"
+              standing:
+                type: "string"
+                enum: ["hiding", "absent", "required"]
+        maskDecisions:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/PartnerMaskDecision"
+        maskable:
+          type: "array"
+          description: "FR-602: the operations the owner team may still mask, whole or in part; empty for anyone else."
+          items:
+            type: "object"
+            required: ["operation", "name"]
+            properties:
+              operation:
+                type: "string"
+              name:
+                type: "string"
+        withheld:
+          type: "integer"
+          description: "FR-602: how many texts of the contract, descriptions, groups and names of examples, no partner reads because they name what is masked; 0 for anyone but the owner team."
+    MaskableParts:
+      type: "object"
+      description: "FR-602: what the owner team may still mask in an operation. A field a request requires is named, and cannot be masked."
+      required: ["operation", "fields", "examples"]
+      properties:
+        operation:
+          type: "string"
+        fields:
+          type: "array"
+          items:
+            type: "object"
+            required: ["field", "required"]
+            properties:
+              field:
+                $ref: "#/components/schemas/PartnerMaskedField"
+              required:
+                type: "boolean"
+        examples:
+          type: "array"
+          items:
+            type: "string"
+    PartnerMask:
+      type: "object"
+      description: "FR-602: what a mask hides: the operation, by its verb and path and by its name; one of its fields, or one of its examples; neither for the whole operation."
+      required: ["operation", "name", "field", "example"]
+      properties:
+        operation:
+          type: "string"
+        name:
+          type: "string"
+        field:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/PartnerMaskedField"
+        example:
+          type: "string"
+          nullable: true
+    PartnerMaskedField:
+      type: "object"
+      description: "FR-602: a field at one place of its operation, by its path (customer.email, lines[].sku); the status for a response alone."
+      required: ["place", "path"]
+      properties:
+        place:
+          type: "string"
+          enum: ["path", "query", "header", "cookie", "body", "response"]
+        status:
+          type: "string"
+          nullable: true
+        path:
+          type: "string"
+    PartnerMaskDecision:
+      type: "object"
+      required: ["api", "by", "at", "kind", "mask"]
+      properties:
+        api:
+          type: "string"
+        by:
+          type: "string"
+        at:
+          type: "string"
+          format: "date-time"
+        kind:
+          type: "string"
+          enum: ["masking", "lifting"]
+        mask:
+          $ref: "#/components/schemas/PartnerMask"
+    PartnerMaskDecisionRequest:
+      type: "object"
+      required: ["operation", "masked"]
+      properties:
+        operation:
+          type: "string"
+          description: "Its verb and path, as the contract writes them."
+        field:
+          $ref: "#/components/schemas/PartnerMaskedField"
+        example:
+          type: "string"
+        masked:
+          type: "boolean"
+          description: "True masks it from every partner; false lifts the mask."
     TeamPartnerDecisions:
       type: "object"
       description: "FR-601: the openings and the closings of the APIs of a team space to partner companies, the most recent first, as its decision journal shows them."
-      required: ["decisions"]
+      required: ["decisions", "masks"]
       properties:
+        masks:
+          type: "array"
+          description: "FR-602: what the team masked from the partners, or showed them again, the most recent first."
+          items:
+            $ref: "#/components/schemas/PartnerMaskDecision"
         decisions:
           type: "array"
           items:
@@ -5760,13 +6005,34 @@ components:
                 nullable: true
     PartnerSearch:
       type: "object"
-      description: "FR-601: the APIs of the view of the caller's company that the words typed find, by name."
-      required: ["results"]
+      description: "FR-601, FR-602: what the words typed find in the view of the caller's company: the APIs, then the operations, then the fields, and how many there are."
+      required: ["results", "total"]
       properties:
         results:
           type: "array"
           items:
-            $ref: "#/components/schemas/PartnerApi"
+            type: "object"
+            required: ["kind", "name", "version", "verifiedAt", "operation", "field"]
+            properties:
+              kind:
+                type: "string"
+                enum: ["api", "operation", "field"]
+              name:
+                type: "string"
+              version:
+                type: "string"
+              verifiedAt:
+                type: "string"
+                format: "date-time"
+              operation:
+                type: "string"
+                nullable: true
+              field:
+                type: "string"
+                nullable: true
+        total:
+          type: "integer"
+          format: "int32"
     TeamMigrations:
       type: "object"
       description: "EP-003-S11: the teams migrated to the new version of an API over the teams seen calling either version, dated by the pass that counted the calls; the teams remaining and the teams subscribed without traffic named for the owner team only (null for anyone else)."

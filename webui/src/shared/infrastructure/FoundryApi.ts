@@ -44,6 +44,7 @@ import type {
   HarReport,
   ImportedApi,
   ItemKey,
+  MaskableParts,
   Messages,
   MockAnswer,
   MicrocksConnection,
@@ -56,9 +57,11 @@ import type {
   PartnerCatalogue,
   PartnerCompanies,
   PartnerCompanyDeclaration,
+  PartnerMaskMove,
   PartnerOpenings,
   PartnerOperation,
   PartnerPortalAddress,
+  PartnerSearch,
   TeamPartnerDecisions,
   PublishedMigrationGuides,
   OpenProposals,
@@ -211,8 +214,14 @@ export interface FoundryApi {
   partnerOpenings(name: string): Promise<PartnerOpenings>;
   openToPartner(name: string, company: string): Promise<PartnerOpenings>;
   closeToPartner(name: string, company: string): Promise<PartnerOpenings>;
+  // Masks an operation, a field or an example of it from every partner, or lifts the mask (FR-602).
+  maskFromPartners(name: string, move: PartnerMaskMove): Promise<PartnerOpenings>;
+  // What may still be masked in one of its operations, named by its verb and path.
+  maskableParts(name: string, operation: string): Promise<MaskableParts>;
   // The « Portail partenaires » (FR-601): the APIs open to the company of the person, refused to anyone else (NotAPartner).
   partnerCatalogue(): Promise<PartnerCatalogue>;
+  // What a term finds in that view, and nowhere else.
+  searchPartnerCatalogue(text: string): Promise<PartnerSearch>;
   // The portal at the address of a partner company (FR-603): its sign-in for a person signed out, the portal of one's own
   // company, PageNotFound for any other address.
   partnerPortal(company: string): Promise<PartnerPortalAddress>;

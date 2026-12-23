@@ -212,5 +212,8 @@ public sealed class PrivateApiSteps : IDisposable
 
         public Task<IReadOnlyList<ImportedExampleRequest>> ExampleRequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ImportedExampleRequest>>([]);
+
+        public Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<CatalogueAnswer>>([]);
     }
 }

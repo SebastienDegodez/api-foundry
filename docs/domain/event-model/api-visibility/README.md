@@ -70,7 +70,8 @@ Context: Catalogue. Trigger: the page of the API (`GET /api/portal/apis/{name}/v
 
 Context: Catalogue. Trigger: the end of each pass of the projection, as a step of its own (it runs even when the pass
 failed, from the internal view kept), and each decision on a visibility, right after it (the entry point runs it), so
-that a decision is read without signing in at once, not at the next pass.
+that a decision is read without signing in at once, not at the next pass. The pass of the views of the partner companies
+writes it too, after them ([Masks on an API for its partners](../partner-masks/README.md)).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -82,7 +83,8 @@ that a decision is read without signing in at once, not at the next pass.
 
 Rules:
 
-- **One document per audience.** The public view is written, never the internal one filtered at reading time.
+- **One document per audience.** The public view is written, never the internal one filtered at reading time; what the
+  owner team masks from its partners is not written in it either ([Masks on an API for its partners](../partner-masks/README.md)).
 - **Nothing of a team.** No owner, no traffic, no divergence, no audit, no example, no mock address.
 - **Internal and private never.** Only an API whose visibility in force is public is written.
 

@@ -267,6 +267,9 @@ public sealed class ApiOperationsProjectionTest
         public Task<IReadOnlyList<ImportedExampleRequest>> ExampleRequestsOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ImportedExampleRequest>>([]);
 
+        public Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<CatalogueAnswer>>([]);
+
         public ValueTask<IReadOnlyList<ObservedApiTraffic>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
             ValueTask.FromResult<IReadOnlyList<ObservedApiTraffic>>([]);
     }

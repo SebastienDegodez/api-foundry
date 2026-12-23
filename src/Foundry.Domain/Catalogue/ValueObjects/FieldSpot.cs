@@ -1,4 +1,26 @@
 namespace Foundry.Domain.Catalogue;
 
-/// <summary>Where a field of a proposed contract sits: its place (<c>request</c>, <c>response 201</c>) and its path (<c>customer.email</c>).</summary>
-public sealed record FieldSpot(string Place, string Path);
+/// <summary>
+/// Where a field of a contract sits: its place (<c>request</c>, <c>response 201</c> in a proposed contract; <c>body</c>,
+/// <c>query</c>, <c>path</c>, <c>header</c>, <c>cookie</c> or <c>response 200</c> in the contract of an API) and its path
+/// (<c>customer.email</c>, <c>lines[].sku</c>).
+/// </summary>
+public sealed record FieldSpot(string Place, string Path)
+{
+    /// <summary>Its own name, the last of its path: <c>email</c> for <c>customer.email</c>, <c>tags[]</c> for the items of <c>tags</c>.</summary>
+    internal string Name() => Path[(Path.LastIndexOf('.') + 1)..];
+
+    /// <summary>Whether the other field is this one, or sits under it: a property of it, or of its items.</summary>
+    internal bool Holds(FieldSpot other) => Place == other.Place && (Path == other.Path || IsUnder(other.Path));
+
+    /// <summary>
+    /// Whether this field, no longer in its place, may now be the other one: in the request still, or in a response still, by the
+    /// same path, or by one that ends with it: <c>note</c> of the body, then <c>note</c> of the query or <c>details.note</c>.
+    /// </summary>
+    internal bool MayHaveMovedTo(FieldSpot other) =>
+        (MaskableField.StatusOf(Place) is null) == (MaskableField.StatusOf(other.Place) is null)
+        && (Path == other.Path || Path.EndsWith("." + other.Path, StringComparison.Ordinal) || other.Path.EndsWith("." + Path, StringComparison.Ordinal));
+
+    private bool IsUnder(string path) =>
+        path.StartsWith(Path + ".", StringComparison.Ordinal) || path.StartsWith(Path + "[]", StringComparison.Ordinal);
+}

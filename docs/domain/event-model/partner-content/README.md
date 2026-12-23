@@ -52,6 +52,8 @@ Rules:
   change until it reads them again: a view written during that pass holds them.
 - **By a white list (Q4).** The document of a company is written from stored records that name each field it holds; the
   test of non-leakage reads every member of the document, in a file and in the database, against that list.
+- **Without what is masked.** What the owner team masks from the partners, an operation, a field or an example, is not
+  written, nor any text that names it ([Masks on an API for its partners](../partner-masks/README.md)).
 - **An older document.** A view written before the open part lists the APIs open to the company with no operation, and
   their operations answer « Page introuvable », until the next pass writes it again.
 

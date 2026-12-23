@@ -43,6 +43,35 @@ public sealed class PartnerStoresTest : IDisposable
 
     [Theory]
     [MemberData(nameof(Modes))]
+    public async Task Openings_and_masks_share_one_journal_and_each_reads_back_as_traced(string mode)
+    {
+        var journal = JournalOf(mode);
+        var opened = Decision("acme-payments", PartnerDecisionKind.Opening, Pass);
+        var key = new OperationKey("POST /refunds");
+        PartnerMaskDecision[] masks =
+        [
+            Masked(new MaskedOperation(key), "refunds.create", PartnerMaskKind.Masking), Masked(new MaskedField(key, new FieldSpot("response 200", "a[].b")), null, PartnerMaskKind.Masking),
+            Masked(new MaskedExample(key, "422 « refusé »"), "refunds.create", PartnerMaskKind.Masking), Masked(new MaskedOperation(key), "refunds.create", PartnerMaskKind.Lifting),
+        ];
+        var id = new PartnerDecisionId(Guid.NewGuid());
+        Assert.Empty(await journal.ReadMasksAsync(Token));
+
+        await journal.RecordAsync(id, masks[0], Token);
+        await journal.RecordAsync(new PartnerDecisionId(Guid.NewGuid()), opened, Token);
+        foreach (var mask in masks[1..])
+        {
+            await journal.RecordAsync(new PartnerDecisionId(Guid.NewGuid()), mask, Token);
+        }
+
+        await journal.RecordAsync(id, masks[3], Token);
+
+        Assert.Equal([opened], await journal.ReadAsync(Token));
+        Assert.Equal(masks, await journal.ReadMasksAsync(Token));
+        Assert.Empty(skipped);
+    }
+
+    [Theory]
+    [MemberData(nameof(Modes))]
     public async Task A_view_reads_back_as_written_one_per_company_and_the_next_pass_replaces_it(string mode)
     {
         var store = StoreOf(mode);
@@ -76,6 +105,41 @@ public sealed class PartnerStoresTest : IDisposable
         Assert.Equal(6, skipped.Count);
     }
 
+    [Fact]
+    public async Task An_opening_is_written_as_before_the_masks_and_a_mask_beside_it()
+    {
+        var journal = new FilePartnerDecisionJournal(folder, skipped.Add);
+        var id = new PartnerDecisionId(Guid.Parse("00000000-0000-0000-0000-000000000001"));
+        await journal.RecordAsync(id, Decision("acme-payments", PartnerDecisionKind.Opening, Pass), Token);
+        await journal.RecordAsync(new PartnerDecisionId(Guid.Parse("00000000-0000-0000-0000-000000000002")),
+            Masked(new MaskedField(new OperationKey("POST /refunds"), new FieldSpot("body", "note")), "refunds.create", PartnerMaskKind.Masking), Token);
+
+        var lines = (await File.ReadAllTextAsync(JournalFile, Token)).Split('\n');
+
+        Assert.Equal("""{"id":"00000000000000000000000000000001","api":"acme-payments","company":"lumen-bank","kind":"opening","by":"In\u00E8s","at":"2026-12-10T09:00:00Z"}""", lines[0]);
+        Assert.Equal("""{"id":"00000000000000000000000000000002","api":"acme-payments","kind":"masking","by":"In\u00E8s","at":"2026-12-10T09:00:00Z","operation":"POST /refunds","operationId":"refunds.create","place":"body","field":"note"}""", lines[1]);
+        Assert.Equal(string.Empty, lines[2]);
+    }
+
+    [Fact]
+    public async Task A_mask_it_cannot_read_is_skipped_and_told_and_a_decision_after_a_torn_line_is_kept()
+    {
+        var journal = new FilePartnerDecisionJournal(folder, skipped.Add);
+        Directory.CreateDirectory(Path.Combine(folder, ".catalogue"));
+        await File.WriteAllTextAsync(JournalFile, string.Join('\n',
+            """{"id":"1","api":"acme-payments","kind":"masking","by":"Inès","at":"2026-12-10T10:00:00Z"}""",
+            """{"id":"2","api":"acme-payments","operation":"POST /refunds","field":"note","kind":"masking","by":"Inès","at":"2026-12-10T10:00:00Z"}""",
+            """{"id":"3","api":"acme-payments","operation":"POST /refunds","kind":"masking","by":" ","at":"2026-12-10T10:00:00Z"}""",
+            """{"id":"4","api":"acme-payments","operation":"POST /ref"""), Token);
+        var mask = Masked(new MaskedOperation(new OperationKey("POST /refunds")), "refunds.create", PartnerMaskKind.Masking);
+
+        await journal.RecordAsync(new PartnerDecisionId(Guid.NewGuid()), mask, Token);
+        skipped.Clear();
+
+        Assert.Equal([mask], await journal.ReadMasksAsync(Token));
+        Assert.Equal(4, skipped.Count);
+    }
+
     [Theory]
     [InlineData("{ not json")]
     [InlineData("""{"company":"orion-credit","apis":[]}""")]
@@ -105,6 +169,11 @@ public sealed class PartnerStoresTest : IDisposable
     private IPartnerCatalogueStoreGateway StoreOf(string mode) => mode == "file"
         ? new FilePartnerCatalogueStore(folder, skipped.Add)
         : new DatabasePartnerCatalogueStore(new SqliteStateDatabase(SqliteSchema.AppliedIn(folder)), skipped.Add);
+
+    private string JournalFile => Path.Combine(folder, ".catalogue", "partner-decisions.jsonl");
+
+    private static PartnerMaskDecision Masked(MaskedPart part, string? id, PartnerMaskKind kind) =>
+        new(new PartnerMaskMove(new ApiMask(new ApiName("acme-payments"), new PartnerMask(part, id is null ? null : new OperationId(id))), kind), new PartnerDecisionTrace(new PartnerDecider("Inès"), Pass));
 
     private static PartnerDecision Decision(string api, PartnerDecisionKind kind, DateTimeOffset at) =>
         new(new PartnerMove(new PartnerOpening(new ApiName(api), Lumen), kind), new PartnerDecisionTrace(new PartnerDecider("Inès"), at));

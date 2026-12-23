@@ -351,5 +351,65 @@ public sealed class YamlContractDescriptionsTests
             Assert.Throws<ContractNotReadableException>(() => descriptions.Operations(contract)).Reason);
     }
 
+    [Fact]
+    public void The_fields_of_each_response_are_at_the_place_of_its_status_apart_from_those_of_the_request()
+    {
+        var operation = Single(Head + """
+            paths:
+              /payments/{id}:
+                get:
+                  parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+                  responses:
+                    '200':
+                      content:
+                        application/json: {schema: {$ref: '#/components/schemas/Payment'}}
+                        application/xml: {schema: {properties: {ignored: {type: string}}}}
+                    '204': {description: nothing}
+                    x-note: {content: {application/json: {schema: {properties: {ignored: {type: string}}}}}}
+                    default: {$ref: '#/components/responses/Refused'}
+            components:
+              responses:
+                Refused: {content: {application/json: {schema: {properties: {code: {type: string}}}}}}
+              schemas:
+                Payment:
+                  required: [score]
+                  properties:
+                    score: {type: number}
+                    lines: {type: array, items: {properties: {sku: {type: string}}}}
+                    parent: {$ref: '#/components/schemas/Payment'}
+            """);
+
+        Assert.Equal(["id"], operation.Fields.Select(field => field.Name));
+        Assert.Equal(
+            [("score", "response 200", true), ("lines", "response 200", false), ("lines[].sku", "response 200", false), ("parent", "response 200", false), ("code", "response default", false)],
+            operation.ResponseFields.Select(field => (field.Name, field.Place, field.Required)));
+    }
+
+    [Fact]
+    public void Responses_nested_too_deep_or_with_too_many_fields_have_none_and_never_refuse_the_contract()
+    {
+        var levels = string.Concat(Enumerable.Range(0, 20).Select(level =>
+            $"    L{level}: {{properties: {{a: {{$ref: '#/components/schemas/L{level + 1}'}}, b: {{$ref: '#/components/schemas/L{level + 1}'}}}}}}\n"));
+        var chain = string.Concat(Enumerable.Range(0, 70).Select(level => $"    N{level}: {{properties: {{a: {{$ref: '#/components/schemas/N{level + 1}'}}}}}}\n"));
+
+        var described = descriptions.Operations(Head + """
+            paths:
+              /deep:
+                get: {responses: {'200': {content: {application/json: {schema: {$ref: '#/components/schemas/N0'}}}}}}
+              /small:
+                get: {responses: {'200': {content: {application/json: {schema: {$ref: '#/components/schemas/N69'}}}}}}
+              /wide:
+                get: {responses: {'200': {content: {application/json: {schema: {$ref: '#/components/schemas/L0'}}}}}}
+              /written:
+                post: {requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/N69'}}}}}
+            components:
+              schemas:
+
+            """ + levels + "    L20: {type: string}\n" + chain + "    N70: {type: string}\n");
+
+        Assert.Equal([0, 1, 0, 0], described.Operations.Select(operation => operation.ResponseFields.Count));
+        Assert.Equal("a", Assert.Single(described.Operations[3].Fields).Name);
+    }
+
     private DescribedOperation Single(string contract) => Assert.Single(descriptions.Operations(contract).Operations);
 }

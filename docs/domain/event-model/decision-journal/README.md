@@ -25,6 +25,7 @@ timeline
 - **Contract changes.** The pull request a person opens to correct or update one contract file belongs to no proposal, so it is not a decision: it has its own journal and its own event, `ContractChangeDelivered` ([Record a contract change](#record-a-contract-change)).
 - **Openings to partner companies.** The opening or the closing of an API to a partner company is not a decision on a
   proposal: it keeps its own journal ([Openings of an API to partner companies](../partner-openings/README.md#read-the-openings-in-the-journal-of-the-team)),
+  with the masks put on what those companies see ([Masks on an API for its partners](../partner-masks/README.md)),
   which the decision log of the overview reads beside this one, both merged by time.
 - **When.** The time of a decision comes from the `IDecisionClock` gateway, read by the handler: the domain reads no clock.
 - **What is journaled.** One entry per decision taken through `AcceptItem`, `RejectItem` or `CorrectItem`, appended before the proposal is committed: a decision the journal could not keep is not committed either. A refused decision (`ProposalNotFound`, `ReviewItemNotFound`, `ProposalAlreadyApproved`, `CorrectedValueNotTraced`, `CorrectedPathNotWritable`) changes nothing and appends nothing.

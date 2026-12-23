@@ -3,6 +3,7 @@ using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design.Published;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
+using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Infrastructure.Catalogue;
@@ -51,10 +52,23 @@ internal sealed class PublishedContractTexts(IDesignImportedContractTexts texts,
     }
 
     private static CatalogueOperationDescription Described(ContractDescription described) =>
-        new([.. described.Operations.Select(Operation)]) { Description = described.Description };
+        new([.. described.Operations.Select(Operation)])
+        {
+            Description = described.Description,
+            Answers = [.. described.Operations.SelectMany(AnswersOf)],
+        };
+
+    /// <summary>The names of the fields of each response of the operation, the place <c>response 200</c> read back as its status (FR-602).</summary>
+    private static IEnumerable<CatalogueAnswer> AnswersOf(DescribedOperation operation) =>
+        operation.ResponseFields.GroupBy(field => MaskableField.StatusOf(field.Place)!, field => field.Name)
+            .Select(answer => new CatalogueAnswer(operation.Key, answer.Key, [.. answer]));
 
     private static CatalogueOperation Operation(DescribedOperation operation) =>
-        new(operation.Key, operation.Id, operation.Group, [.. operation.Fields.Select(Field)]) { Description = operation.Description, Responses = operation.Responses };
+        new(operation.Key, operation.Id, operation.Group, [.. operation.Fields.Select(Field)])
+        {
+            Description = operation.Description,
+            Responses = operation.Responses,
+        };
 
     private static CatalogueField Field(DescribedField field) =>
         new(field.Name, field.Place, Type(field.Type), field.Required, Rules(field.Rules));

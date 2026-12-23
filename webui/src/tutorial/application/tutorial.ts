@@ -63,7 +63,7 @@ const ZONES: Record<string, Zone[]> = {
     inTab('changes', 'guides', 'migration-guides-title'),
     tab('qualityTab', 'quality'), inTab('quality', 'audit', 'quality-audit'), inTab('quality', 'divergences', 'quality-divergences'),
     tab('partnersTab', 'partners'), inTab('partners', 'partners', 'api-partners-title'),
-    inTab('partners', 'journal', 'api-partners-journal')],
+    inTab('partners', 'masks', 'partner-masks-title'), inTab('partners', 'journal', 'api-partners-journal')],
   generate: [ABOUT, { key: 'contract', target: 'step-contract' }, { key: 'filter', target: 'microcks-filter', action: 'change' },
     { key: 'api', target: 'microcks-api', action: 'change' }, { key: 'needs', target: 'generation-needs-title' },
     { key: 'protocols', target: 'protocols-title' }, { key: 'techniques', target: 'techniques', action: 'change' },
