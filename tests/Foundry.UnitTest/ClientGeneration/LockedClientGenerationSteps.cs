@@ -84,6 +84,13 @@ public sealed class LockedClientGenerationSteps : IDisposable
         Assert.True(File.Exists(Path.Combine(Contracts, "acme-payments-2.4.0.yaml")));
     }
 
+    [Given(@"^une fusion a laissé des marques de conflit dans le verrou du dépôt checkout$")]
+    public void AMergeLeftTheLockInConflict()
+    {
+        TheLockNames("../AcmePayments-2.3.0.openapi.yaml", "/payments/{paymentId}/refunds#POST");
+        File.WriteAllText(LockPath(), "<<<<<<< HEAD\n" + File.ReadAllText(LockPath()) + "\n=======\n{}\n>>>>>>> main\n");
+    }
+
     private void WriteLock(string location, string filter, string? excluded, string kiota)
     {
         // The lock as Kiota writes it: Foundry reads its contract location and its filters, nothing else.
@@ -188,6 +195,14 @@ public sealed class LockedClientGenerationSteps : IDisposable
     [Then(@"^la préparation est refusée : le verrou « ([^»]+) » ne désigne pas un contrat servi par Foundry$")]
     public void RefusedLockNotFromFoundry(string lockFile) =>
         Assert.Equal(lockFile, Assert.IsType<ClientLockNotFromFoundryException>(refusal).Lock);
+
+    [Then(@"^la préparation est refusée : le verrou « ([^»]+) » est illisible$")]
+    public void RefusedLockUnreadable(string lockFile) =>
+        Assert.Equal(lockFile, Assert.IsType<ClientLockUnreadableException>(refusal).Lock);
+
+    [Then(@"^la préparation est refusée : le contrat n'a plus « ([^»]+) », que garde le verrou$")]
+    public void RefusedNamingTheLockedOperations(string filter) =>
+        Assert.Equal([filter], Assert.IsType<LockedOperationsNotInContractException>(refusal).Filters);
 
     private async Task PlanAsync(PlanApiClientQuery query)
     {

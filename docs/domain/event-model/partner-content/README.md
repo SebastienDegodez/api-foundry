@@ -48,6 +48,8 @@ Rules:
   automatic example, one never reviewed, or one whose last replay failed never does.
 - **Nothing of the traffic.** An example the observed traffic gave (technique `traffic`) never goes out, verified or not:
   its values come from the calls of the teams, and a partner sees nothing of the traffic (FR-607, principle 7).
+- **Never without its examples meanwhile.** The pass of the catalogue keeps the examples of an API whose version did not
+  change until it reads them again: a view written during that pass holds them.
 - **By a white list (Q4).** The document of a company is written from stored records that name each field it holds; the
   test of non-leakage reads every member of the document, in a file and in the database, against that list.
 - **An older document.** A view written before the open part lists the APIs open to the company with no operation, and
@@ -84,7 +86,7 @@ Rules:
 
 - **An operation without operationId.** It is named by its verb and path (« GET /refunds »), its « / » escaped in the
   segment of the address (« GET%20%2Frefunds.md »), as on the internal portal.
-- **The same as the page.** The Markdown writes what the page shows, with the words of the page; the index points only
+- **The same as the page.** The Markdown writes what the page shows, with the words of the page, its days in UTC in both; the index points only
   to the Markdown of the operations open to the company.
 - **Reviewed by the owner team.** An example reads « relu par l'équipe propriétaire le 2027-01-05 », never the name of
   the person.

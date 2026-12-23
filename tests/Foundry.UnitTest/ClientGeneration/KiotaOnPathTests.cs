@@ -45,6 +45,17 @@ public sealed class KiotaOnPathTests : IDisposable
     }
 
     [Fact]
+    public async Task The_log_of_the_run_of_Kiota_is_removed_and_nothing_else_it_wrote()
+    {
+        SkipOnWindows();
+        FakeKiota(exitCode: 0, "echo 'a new version of Kiota is available' > src/Generated/AcmePayments/.kiota.log");
+
+        await GenerateAsync(Plan([], []));
+
+        Assert.Equal(["kiota-lock.json"], Directory.EnumerateFiles(Path.Combine(repository.FullName, "src", "Generated", "AcmePayments")).Select(Path.GetFileName));
+    }
+
+    [Fact]
     public async Task Kiota_runs_in_the_invariant_culture_whatever_the_language_of_the_machine()
     {
         SkipOnWindows();

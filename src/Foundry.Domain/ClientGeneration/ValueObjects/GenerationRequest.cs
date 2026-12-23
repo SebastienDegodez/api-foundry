@@ -17,11 +17,16 @@ public sealed record GenerationRequest(OperationSelection? Selection, bool Updat
 
     /// <summary>
     /// The filters of the generation: those of the operations asked, which replace the ones of the lock (Q2), else the
-    /// lock's own, passed to Kiota again as they are (Q4), else none, the whole client.
+    /// lock's own, passed to Kiota again as they are (Q4) once the contract holds what they name
+    /// (<see cref="ClientOperations.Holding"/>), else none, the whole client.
     /// </summary>
     public GenerationFilters FiltersFrom(ClientOperations operations, ClientLock? locked)
     {
         ArgumentNullException.ThrowIfNull(operations);
-        return Selection is null ? locked?.Filters ?? GenerationFilters.None : operations.FiltersOf(Selection);
+        if (Selection is not null)
+        {
+            return operations.FiltersOf(Selection);
+        }
+        return locked is null ? GenerationFilters.None : operations.Holding(locked.Filters);
     }
 }

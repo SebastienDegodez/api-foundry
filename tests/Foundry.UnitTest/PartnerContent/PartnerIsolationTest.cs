@@ -79,7 +79,9 @@ public sealed class PartnerIsolationTest : IDisposable
         var members = Members(JsonDocument.Parse(document).RootElement, string.Empty).ToHashSet();
         Assert.Empty(members.Except(WhiteList));
         Assert.Contains("apis[].operations[].examples[].reviewedAt", members);
-        Assert.All(Landmarks, landmark => Assert.DoesNotContain(landmark, document, StringComparison.Ordinal));
+        var written = Written(document);
+        Assert.Contains("Remboursements d'un paiement.", written, StringComparison.Ordinal);
+        Assert.All(Landmarks, landmark => Assert.DoesNotContain(landmark, written, StringComparison.Ordinal));
         Assert.Empty(skipped);
     }
 
@@ -101,7 +103,7 @@ public sealed class PartnerIsolationTest : IDisposable
             Assert.All(Landmarks, landmark => Assert.DoesNotContain(landmark, markdown + index, StringComparison.Ordinal));
         }
 
-        var shown = JsonSerializer.Serialize(page) + JsonSerializer.Serialize(api);
+        var shown = Written(JsonSerializer.Serialize(page)) + Written(JsonSerializer.Serialize(api));
         Assert.All(Landmarks, landmark => Assert.DoesNotContain(landmark, shown, StringComparison.Ordinal));
         Assert.Equal(["remboursement-partiel-25-eur", "devise-inconnue"], page.Examples.Select(example => example.Example));
         Assert.Equal(new PartnerExampleViewModel("devise-inconnue", "error", "422", "declared-error", Reviewed), page.Examples[1]);
@@ -171,6 +173,20 @@ public sealed class PartnerIsolationTest : IDisposable
             Members(member.Value, path.Length == 0 ? member.Name : path + "." + member.Name).Prepend(path.Length == 0 ? member.Name : path + "." + member.Name)),
         JsonValueKind.Array => element.EnumerateArray().SelectMany(item => Members(item, path + "[]").Prepend(path + "[]")),
         _ => [],
+    };
+
+    /// <summary>Every name and value of this JSON, one per line, as a reader sees them: « Inès », never <c>In\u00E8s</c>.</summary>
+    private static string Written(string json)
+    {
+        using var read = JsonDocument.Parse(json);
+        return string.Join('\n', Texts(read.RootElement));
+    }
+
+    private static IEnumerable<string> Texts(JsonElement element) => element.ValueKind switch
+    {
+        JsonValueKind.Object => element.EnumerateObject().SelectMany(member => Texts(member.Value).Prepend(member.Name)),
+        JsonValueKind.Array => element.EnumerateArray().SelectMany(Texts),
+        _ => [element.ToString()],
     };
 
     private async Task<string> DocumentAsync(string mode)

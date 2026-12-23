@@ -91,14 +91,36 @@ public sealed class ClientLockRulesTests : IDisposable
     [InlineData("""{ "descriptionLocation": "../AcmePayments-2.3.0.openapi.yaml", "includePatterns": ["--output=/home/karim"] }""")]
     [InlineData("""{ "descriptionLocation": "../AcmePayments-2.3.0.openapi.yaml", "excludePatterns": ["-o"] }""")]
     [InlineData("""{ "descriptionLocation": "../AcmePayments-2.3.0.openapi.yaml", "excludePatterns": ["@/tmp/options.rsp"] }""")]
-    public async Task A_lock_that_is_not_one_Kiota_wrote_names_no_contract_Foundry_served(string content)
+    public async Task A_lock_that_is_not_one_Kiota_wrote_is_unreadable(string content)
     {
         WriteLock(content);
 
-        var refused = await Assert.ThrowsAsync<ClientLockNotFromFoundryException>(() =>
+        var refused = await Assert.ThrowsAsync<ClientLockUnreadableException>(() =>
             new KiotaLockFiles(repository.FullName).LockOfAsync(AcmePayments, TestContext.Current.CancellationToken));
 
         Assert.Equal("src/Generated/AcmePayments/kiota-lock.json", refused.Lock);
+    }
+
+    // A pattern as Kiota reads it, an operation without operationId included; a contract whose operations are unknown refuses nothing.
+    [Theory]
+    [InlineData("/payments/**", true)]
+    [InlineData("/payments/*/refunds", true)]
+    [InlineData("/health#GET", true)]
+    [InlineData("/health#POST", false)]
+    public void The_filters_of_a_lock_are_kept_while_each_names_an_operation_of_the_contract(string pattern, bool kept)
+    {
+        var operations = new ClientOperations(
+        [
+            new ClientOperation(new ClientOperationId("refunds.create"), new OperationAddress("/payments/{paymentId}/refunds", "POST")),
+            new ClientOperation(null, new OperationAddress("/health", "GET")),
+        ]);
+        var locked = Locked(null) with { Filters = new GenerationFilters(new OperationFilters([new OperationFilter("/payments/{paymentId}/refunds#POST"), new OperationFilter(pattern)]), OperationFilters.None) };
+        var request = new GenerationRequest(null, true);
+
+        var refused = Record.Exception(() => Assert.Same(locked.Filters, request.FiltersFrom(operations, locked)));
+
+        Assert.Equal(kept ? null : [pattern], (refused as LockedOperationsNotInContractException)?.Filters);
+        Assert.Same(locked.Filters, request.FiltersFrom(new ClientOperations([]), locked));
     }
 
     [Fact]

@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// Adapter of <see cref="IClientContractsGateway"/>: asks the Foundry instance, with the person's identity, for the
 /// contract its catalogue serves to them, in force or at the version a lock fixes
 /// (<c>GET /api/portal/apis/{name}/client-contract[?version=]</c>, EP-004-S02 Q6, EP-004-S04 Q1), and reads its operations
-/// with the published reader of Contract governance: each one that has an <c>operationId</c>, with its path and method
+/// with the published reader of Contract governance: each one with its <c>operationId</c>, if any, its path and its method
 /// (EP-004-S04 Q3). The instance no longer serving that version is <see cref="LockedVersionNotServedException"/>; any other
 /// refusal passes as it is (<see cref="FoundryRefusedException"/>), in the person's language.
 /// </summary>
@@ -37,12 +37,10 @@ internal sealed class PortalClientContracts(FoundryInstance foundry, IContractOp
     }
 
     /// <summary>
-    /// The operations of a contract text that carry an <c>operationId</c>, each with its path and method, read from its key
+    /// The operations of a contract text, each with its <c>operationId</c>, if any, and its path and method, read from its key
     /// (<c>POST /payments/{paymentId}/refunds</c>); none when the text is not an OpenAPI 3.x contract.
     /// </summary>
     internal static ClientOperations OperationsOf(IContractOperations reader, string content) =>
         new((reader.Operations(content)?.Operations ?? [])
-            .Where(operation => operation.Id is not null)
-            .Select(operation => (Id: operation.Id!, Key: operation.Key.Split(' ', 2)))
-            .Select(operation => ClientOperation.Of(operation.Id, operation.Key[1], operation.Key[0])));
+            .Select(operation => new ClientOperation(operation.Id is { } id ? new ClientOperationId(id) : null, OperationAddress.Of(operation.Key))));
 }

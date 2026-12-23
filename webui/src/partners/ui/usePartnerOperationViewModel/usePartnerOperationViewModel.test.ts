@@ -56,6 +56,20 @@ describe('usePartnerOperationViewModel', () => {
     hook.unmount();
   });
 
+  it('drops the Markdown once the page changes language, until it is asked again in that one', async () => {
+    const partnerOperationContext = vi.fn(async () => 'relu par l\'équipe propriétaire');
+    const hook = setup(async () => refunds, partnerOperationContext);
+    await waitFor(() => expect(hook.result.current.page).not.toBeNull());
+    act(() => hook.result.current.readContext());
+    await waitFor(() => expect(hook.result.current.context).not.toBeNull());
+    partnerOperationContext.mockResolvedValue('reviewed by the owner team');
+    hook.rerender({ labels: { ...labels, 'ui.partnerPortal.markdown': 'Markdown for an agent' } });
+    expect(hook.result.current.context).toBeNull();
+    act(() => hook.result.current.readContext());
+    await waitFor(() => expect(hook.result.current.context?.text).toBe('reviewed by the owner team'));
+    hook.unmount();
+  });
+
   it('hands a refusal of the Markdown to the shell, and drops a Markdown that arrives once another operation is asked', async () => {
     const refused = setup(async () => refunds, async () => { throw new FoundryRefusal('Réservé', 'NotAPartner'); });
     await waitFor(() => expect(refused.result.current.page).not.toBeNull());

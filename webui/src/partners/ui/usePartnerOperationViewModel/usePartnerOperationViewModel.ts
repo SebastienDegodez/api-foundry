@@ -32,7 +32,7 @@ export type PartnerOperationViewModel = {
 };
 
 type Read = { name: string; operation: string; found: PartnerOperation | null };
-type Context = { name: string; operation: string; text: string };
+type Context = { name: string; operation: string; labels: Labels; text: string };
 
 export function usePartnerOperationViewModel({ api, name, operation, labels, onRefusal }: PartnerOperationViewModelInput): PartnerOperationViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
@@ -64,16 +64,16 @@ export function usePartnerOperationViewModel({ api, name, operation, labels, onR
 
   const found = read?.name === name && read.operation === operation ? read.found : null;
   const notFound = read?.name === name && read.operation === operation && read.found === null;
-  const shown = found && context?.name === name && context.operation === operation ? context.text : null;
+  const shown = found && context?.name === name && context.operation === operation && context.labels === labels ? context.text : null;
   return {
     label,
     page: found ? partnerOperationPage(labels, found) : null,
     notFound,
     back: found ? { href: apiHash(found.api), text: label('ui.partnerPortal.backToApi', found.api) } : { href: '#partners', text: label('ui.partnerPortal.back') },
     context: found && shown !== null ? { title: label('ui.partnerPortal.markdown'), text: shown, file: partnerContextFile(labels, found.operation, shown) } : null,
-    // A Markdown kept for the operation it was asked for: shown only while that operation is.
+    // A Markdown kept for the operation and the language it was asked in: shown only while they are the ones of the page.
     readContext: () => {
-      readPartnerOperationContext(api, name, operation).then(text => setContext({ name, operation, text }), error => onRefusal(refusalOf(error)));
+      readPartnerOperationContext(api, name, operation).then(text => setContext({ name, operation, labels, text }), error => onRefusal(refusalOf(error)));
     }
   };
 }
