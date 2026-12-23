@@ -3,7 +3,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Domain.Catalogue;
 
 /// <summary>Where the request of a verified example goes: its path, its parameters in place, and its query parameters, each a text.</summary>
-public sealed record CallAddress(string Path, ValueList<CallMember> Query)
+public sealed record CallAddress(CallPath Path, ValueList<CallMember> Query)
 {
     /// <summary>The query string, each parameter escaped, one of several values repeated (<c>status=OPEN&amp;tag=a&amp;tag=b</c>); empty when none is set.</summary>
     internal string QueryText() =>

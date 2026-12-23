@@ -7,8 +7,8 @@ public sealed record OperationCall(CallRequest Request, ValueList<CallMember> He
 {
     /// <summary>The call on this mock; refused with <see cref="CallArgumentRefusedException"/> when a value would lead out of it.</summary>
     public MockCall On(MockAddress mock) =>
-        MockCall.Of(mock, Request.Address.Path, Request.Address.QueryText())
-            ?? throw new CallArgumentRefusedException(CallArgumentFlaw.NotSendable, Request.Address.Path);
+        MockCall.Of(mock, Request.Address.Path.Text, Request.Address.QueryText())
+            ?? throw new CallArgumentRefusedException(CallArgumentFlaw.NotSendable, Request.Address.Path.Text);
 
     /// <summary>The headers as text; refused when one holds what a header cannot carry (a line break, a letter out of ASCII).</summary>
     public IReadOnlyDictionary<string, string> HeaderTexts() =>

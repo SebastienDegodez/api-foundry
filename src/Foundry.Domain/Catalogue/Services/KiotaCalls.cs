@@ -5,8 +5,8 @@ namespace Foundry.Domain.Catalogue;
 /// <summary>
 /// The template of a call in C# of a migration guide (FR-304, FR-410, Q2): the call the .NET client Kiota generates names for
 /// an operation, filled with the values of the request of a verified example. Each segment of the path of the operation is a
-/// property (<c>.Payments</c>), a segment that is only a path parameter an indexer holding the example's value
-/// (<c>["pay-7731"]</c>), then the HTTP method followed by <c>Async</c>; the body a target-typed object initializer, the
+/// property (<c>.Payments</c>), a segment that is only a path parameter an indexer holding the example's value as the
+/// contract types it (<c>["pay-7731"]</c>, <c>[42]</c>, <c>[Guid.Parse("…")]</c>), then the HTTP method followed by <c>Async</c>; the body a target-typed object initializer, the
 /// query parameters set in the request configuration. Not compiled, and independent of the generator of EP-004.
 /// </summary>
 internal static class KiotaCalls
@@ -23,16 +23,16 @@ internal static class KiotaCalls
     }
 
     /// <summary>The properties and indexers of the path: <c>.Payments["pay-7731"].Refunds</c>.</summary>
-    private static string Chain(string template, string path)
+    private static string Chain(string template, CallPath path)
     {
         var segments = Segments(template);
-        var values = Segments(path);
-        return string.Concat(segments.Select((segment, rank) => Step(segment, values.Count == segments.Count ? values[rank] : Unknown)));
+        var values = Segments(path.Text);
+        return string.Concat(segments.Select((segment, rank) => Step(path, segment, values.Count == segments.Count ? values[rank] : Unknown)));
     }
 
-    private static string Step(string segment, string value) =>
+    private static string Step(CallPath path, string segment, string value) =>
         segment.StartsWith('{') && segment.EndsWith('}')
-            ? "[" + CallText.Quoted(Uri.UnescapeDataString(value)) + "]"
+            ? "[" + path.Index(segment[1..^1], Uri.UnescapeDataString(value)) + "]"
             : "." + KiotaNames.Property(segment);
 
     private static List<string> Segments(string path) => [.. path.Split('/', StringSplitOptions.RemoveEmptyEntries)];

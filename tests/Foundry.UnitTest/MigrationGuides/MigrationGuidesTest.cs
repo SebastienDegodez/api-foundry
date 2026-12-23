@@ -65,6 +65,39 @@ public sealed class MigrationGuidesTest
         Assert.Equal((Example, "await client.Payments[\"pay-7731\"].Refunds.GetAsync();", null), (guide.Calls?.Example, guide.Calls?.Before, guide.Calls?.After));
     }
 
+    [Theory]
+    [InlineData("integer", null, "42", "42")]
+    [InlineData("string", "date", "2026-12-21", "new global::Microsoft.Kiota.Abstractions.Date(2026, 12, 21)")]
+    [InlineData("string", null, "caf%C3%A9", "\"café\"")]
+    [InlineData("integer", null, "pay-7731", "\"pay-7731\"")]
+    [InlineData("string", "date-time", "2026-12-21T10:05:00Z", "\"2026-12-21T10:05:00Z\"")]
+    public async Task An_identifier_of_the_path_is_written_as_the_type_of_the_contract_and_as_a_text_when_it_is_not_of_that_type(
+        string kind, string? format, string segment, string index)
+    {
+        requests.Type(ListRefunds, "paymentId", kind, format);
+
+        Assert.Equal($"await client.Payments[{index}].Refunds.GetAsync();", await CallOfTheRemovedAsync("/payments/" + segment + "/refunds"));
+    }
+
+    [Theory]
+    [InlineData(CreateRefund, "paymentId", "path")]
+    [InlineData(ListRefunds, "paymentId", "query")]
+    [InlineData(ListRefunds, "refundId", "path")]
+    public async Task The_type_of_another_operation_another_place_or_another_parameter_leaves_the_identifier_a_text(string operation, string parameter, string place)
+    {
+        requests.Type(operation, parameter, "integer", null, place);
+
+        Assert.Equal("await client.Payments[\"42\"].Refunds.GetAsync();", await CallOfTheRemovedAsync("/payments/42/refunds"));
+    }
+
+    [Fact]
+    public async Task A_path_of_the_example_that_does_not_follow_the_operation_leaves_the_identifier_unknown()
+    {
+        requests.Type(ListRefunds, "paymentId", "integer", null);
+
+        Assert.Equal("await client.Payments[\"…\"].Refunds.GetAsync();", await CallOfTheRemovedAsync("/v2/payments/42/refunds"));
+    }
+
     [Fact]
     public async Task A_member_of_the_body_removed_is_in_the_call_before_and_not_in_the_call_after()
     {
@@ -159,13 +192,17 @@ public sealed class MigrationGuidesTest
 
     /// <summary>The guides of payments-team's review, the example of this operation kept with this request.</summary>
     private async Task<IReadOnlyList<MigrationGuideViewModel>> GuidesAsync(
-        string operation, OperationChange change, ReplayOutcome replay, string query = "", string body = "")
+        string operation, OperationChange change, ReplayOutcome replay, string query = "", string body = "", string path = Path)
     {
-        requests.Keep(new ImportedExampleRequest(operation, Example, operation.Split(' ')[0], Path, query, new Dictionary<string, string>(), body));
+        requests.Keep(new ImportedExampleRequest(operation, Example, operation.Split(' ')[0], path, query, new Dictionary<string, string>(), body));
         var review = await new ReviewMigrationGuidesUseCase(Catalogue(operation, change, replay), requests, reviews, SignedInUser.MemberOf(PaymentsTeam.Value))
             .HandleAsync(new ReviewMigrationGuidesQuery(AcmePayments), CancellationToken.None);
         return review.Guides;
     }
+
+    /// <summary>The call before of the guide of refunds.list removed, its verified example sent to this path.</summary>
+    private async Task<string?> CallOfTheRemovedAsync(string path) =>
+        Assert.Single(await GuidesAsync(ListRefunds, Change("operation", string.Empty, "operation", "removed"), ReplayOutcome.Passed, path: path)).Calls?.Before;
 
     /// <summary>The call of refunds.create with a body of these lines, one member per line.</summary>
     private static string Call(params string[] members) =>

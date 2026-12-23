@@ -100,6 +100,15 @@ public sealed partial class MigrationGuidesSteps
                 new ComparisonFindings(ComparisonState.ProposedAt(At(day, time)), ChangedOperations.Of(operations))));
     }
 
+    [Given(@"^le contrat en vigueur donne à (\S+) de (\S+) le type ([^,]+), et l'exemple vérifié « ([^»]+) » la valeur (\S+)$")]
+    public void TheContractTypesTheIdentifier(string parameter, string operation, string type, string example, string value)
+    {
+        var key = KeyOf(operation).Value;
+        var declared = type.Split(' ');
+        requests.Type(key, parameter, declared[0], declared.ElementAtOrDefault(1));
+        requests.Move(example, key.Split(' ')[1].Replace("{" + parameter + "}", value, StringComparison.Ordinal));
+    }
+
     [Given(@"^payments-team a ouvert sa revue de la nouvelle version d'acme-payments$")]
     [When(@"^payments-team ouvre sa revue de la nouvelle version d'acme-payments$")]
     public async Task PaymentsTeamOpensItsReview() => review = await ReviewOf(PaymentsTeam);
@@ -163,6 +172,14 @@ public sealed partial class MigrationGuidesSteps
         var calls = GuideOf(review!, "refunds.create", "reason").Calls!;
         Assert.DoesNotContain("Reason", calls.Before, StringComparison.Ordinal);
         Assert.Contains("MerchantReference = \"CHK-20931\"", calls.Before, StringComparison.Ordinal);
+    }
+
+    [Then(@"^les appels avant et après du guide de « ([^»]+) » de (\S+) commencent par (.+)$")]
+    public void TheCallsBeforeAndAfterStartWith(string field, string operation, string call)
+    {
+        var calls = GuideOf(review!, operation, field).Calls!;
+        Assert.StartsWith(call, calls.Before, StringComparison.Ordinal);
+        Assert.StartsWith(call, calls.After, StringComparison.Ordinal);
     }
 
     [Then(@"^aucune valeur du trafic de recette n'y figure$")]

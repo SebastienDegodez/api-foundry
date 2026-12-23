@@ -19,7 +19,7 @@ public sealed record CallableOperation(OperationName Name, CallableContract Cont
         var path = new CallablePath(Parts()[1]).Filled(arguments.Values);
         Contract.Fields.Require(arguments);
         return new OperationCall(
-            new CallRequest(new CallAddress(path, Contract.Fields.Filled(CallPlace.Query, arguments)), Contract.Fields.Body(arguments)),
+            new CallRequest(new CallAddress(new CallPath(path, []), Contract.Fields.Filled(CallPlace.Query, arguments)), Contract.Fields.Body(arguments)),
             Contract.Fields.Filled(CallPlace.Header, arguments));
     }
 
