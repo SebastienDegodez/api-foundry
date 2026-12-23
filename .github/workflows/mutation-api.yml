@@ -71,17 +71,22 @@ jobs:
         run: |
           bash scripts/mutation/memory.sh load StrykerOutput/main mutation-api
           base="$(cat StrykerOutput/main/sha.txt 2>/dev/null || true)"
+          read -r day complete < <(cat StrykerOutput/main/complete.txt 2>/dev/null) || true # of the last complete run
+          code=(src tests/Foundry.IntegrationTest Directory.Packages.props)
           if [ "$(cat StrykerOutput/main/target.txt 2>/dev/null)" != api ] || [ ! -f StrykerOutput/main/mutation-report.json.gz ] \
             || ! git merge-base --is-ancestor "$base" HEAD 2>/dev/null; then
             base=""
             run=true
-          elif [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] \
-            && git diff --quiet "$base" HEAD -- src tests/Foundry.IntegrationTest Directory.Packages.props; then
-            run=false
-          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] \
-            || [ "$(cat StrykerOutput/main/complete.txt 2>/dev/null)" != "$(date -u +%F)" ]; then
-            base="" # the first run of the week, or by hand, everything: --since does not see what changed in Infrastructure or in the packages
+          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            base=""
             run=true
+          elif [ -n "$complete" ] && git diff --quiet "$complete" HEAD -- "${code[@]}"; then
+            run=false
+          elif [ "$day" != "$(date -u +%F)" ]; then
+            base="" # the first run of the week, everything: --since does not see what changed in Infrastructure or in the packages
+            run=true
+          elif git diff --quiet "$base" HEAD -- "${code[@]}"; then
+            run=false
           else
             run=true
           fi

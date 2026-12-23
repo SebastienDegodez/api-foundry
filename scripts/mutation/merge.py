@@ -3,8 +3,8 @@
 Stryker.NET 5.2.0 cannot do it (its --with-baseline gives no result back for the files left unchanged), so: a source
 file the pull request changed takes the result of the pull request; in a file left unchanged, a mutant the --since run
 tested again (a changed test covers it) replaces the mutant of main with the same mutator, replacement and location,
-and the others keep the result of main; a file deleted by the pull request disappears. The report of main must be the
-one of the pull request's base: the workflow checks it.
+and the others keep the result of main; a file deleted by the pull request disappears. The report of main must be
+the one of the pull request's base: scripts/mutation/adopt.py brings it there.
 File paths are made relative to the repository (from `src/` or `tests/`), so the two runs can come from different
 folders. Test files are united: they only tell `summary.py` which killers are Gherkin scenarios.
 """

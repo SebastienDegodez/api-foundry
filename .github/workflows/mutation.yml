@@ -66,10 +66,10 @@ defaults:
   run:
     shell: bash # -eo pipefail: a failure piped into tee still fails the step
 
-# A new push cancels the run of a pull request; on main the runs queue, so that each one ends and saves; one
-# dropped from the queue is caught up by the next, which starts from the commit of the report.
+# A new push cancels the run of a pull request; on main the adoptions queue, and one dropped from the queue
+# is caught up by the next, which starts from the commit of the report. The complete run queues apart: no push drops it.
 concurrency:
-  group: mutation-${{ github.ref }}
+  group: mutation-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -96,7 +96,7 @@ jobs:
           bash scripts/mutation/memory.sh load StrykerOutput/main
           last="$(cat StrykerOutput/main/complete.txt 2>/dev/null || true)"
           if [ "$GITHUB_EVENT_NAME" = schedule ] && [ -n "$last" ] && git merge-base --is-ancestor "$last" HEAD \
-            && git diff --quiet "$last" HEAD -- src/Foundry.Domain src/Foundry.Application tests/Foundry.UnitTest \
+            && git diff --quiet "$last" HEAD -- src tests/Foundry.UnitTest tests/Resources \
               Directory.Build.props Directory.Packages.props global.json .config/dotnet-tools.json stryker-config.json; then
             run=false
           else
@@ -158,6 +158,10 @@ jobs:
       # Per-test coverage capture: each test host's heap grows until the runner (16 GB) is nearly full, and the two hosts
       # (concurrency 2) starve it ("lost communication", "shutdown signal"). 0x14 (hexadecimal) = 20 % of the memory per .NET process.
       DOTNET_GCHeapHardLimitPercent: '0x14'
+    permissions:
+      contents: read
+      actions: read # the reports of the pull requests merged since the report of main
+      pull-requests: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -180,8 +184,10 @@ jobs:
       - name: Changed files of the pull request
         id: changed
         # HEAD is the merge of the pull request into main, its first parent is main: the change of the pull request alone.
-        # The report of main serves when it is of an earlier commit of main; the unit tests changed on main since that
-        # commit, unknown to it, run too. Without a usable report: every test, and no complete score.
+        # The report of main serves when it is of an earlier commit of main, once it has the results merged since: it lags
+        # during the complete run of Sunday. Without a usable report: every test, and no complete score.
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           base="$(git rev-parse HEAD^1)"
           git -c core.quotePath=false diff --name-only --no-renames "$base" HEAD > StrykerOutput/changed.txt # a rename = deleted + added; an accented path unquoted
@@ -193,7 +199,10 @@ jobs:
           tested="$(cat StrykerOutput/main/sha.txt 2>/dev/null || true)"
           if [ -n "$tested" ] && [ -f StrykerOutput/main/mutation-report.json ] && git merge-base --is-ancestor "$tested" "$base"; then
             merge=true
-            git -c core.quotePath=false diff --name-only --no-renames "$tested" "$base" -- tests/Foundry.UnitTest >> StrykerOutput/changed.txt
+            if [ "$mutate" = true ] && [ "$tested" != "$base" ]; then
+              python3 scripts/mutation/adopt.py --main StrykerOutput/main/mutation-report.json --since "$tested" --to "$base" \
+                --repository "$GITHUB_REPOSITORY" --output StrykerOutput/main/mutation-report.json
+            fi
           else
             merge=false
             echo "No usable report of main: every test runs, no complete score."
