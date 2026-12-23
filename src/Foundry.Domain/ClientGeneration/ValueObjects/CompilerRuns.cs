@@ -8,8 +8,8 @@ public sealed record CompilerRuns(CompilerRun Before, CompilerRun After)
         .GroupBy(finding => finding.Line)
         .OrderBy(line => line.Key.File.Value, StringComparer.Ordinal).ThenBy(line => line.Key.Number);
 
-    /// <summary>The projects either compilation did not read to the end, by path.</summary>
-    internal IReadOnlyList<RepositoryPath> Unread() => [.. Before.Unread.Union(After.Unread).OrderBy(project => project.Value, StringComparer.Ordinal)];
+    /// <summary>What either compilation did not read to the end, by path.</summary>
+    internal IReadOnlyList<UnreadPlace> Unread() => [.. Before.Unread.Union(After.Unread).OrderBy(place => place.Path.Value, StringComparer.Ordinal).ThenBy(place => place.Framework, StringComparer.Ordinal)];
 
     /// <summary>How many lines did not compile before the migration.</summary>
     internal int AlreadyFailing() => Before.Findings.Select(finding => finding.Line).Distinct().Count();

@@ -105,7 +105,7 @@ set +e
 document="$(cd "$(mktemp -d)" && LC_ALL= LANG=en_US.UTF-8 "$cli" migrate acme-orders --to 3.0.0 --json --foundry-url http://127.0.0.1:9 2>&1)"
 code=$?
 set -e
-[[ "$code" -eq 1 && "$document" == '{"schemaVersion":1,"outcome":"unavailable","api":"acme-orders","from":null,"to":"3.0.0","touchedCalls":null,"calls":null,"toCheck":null,"unexplained":null,"alreadyFailing":null,"unreadProjects":null,"refusal":{"reason":"Client'* ]] \
+[[ "$code" -eq 1 && "$document" == '{"schemaVersion":1,"outcome":"unavailable","api":"acme-orders","from":null,"to":"3.0.0","touchedCalls":null,"calls":null,"toCheck":null,"unexplained":null,"alreadyFailing":null,"unread":null,"refusal":{"reason":"Client'* ]] \
   || { echo "Unexpected document of foundry migrate --json (exit code $code): $document"; exit 1; }
 echo "Native foundry migrate: JSON document written"
 

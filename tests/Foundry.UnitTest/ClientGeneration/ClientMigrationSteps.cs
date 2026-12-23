@@ -79,7 +79,10 @@ public sealed class ClientMigrationSteps : IDisposable
     public void TheCompilerRefusesNothing() => compiler.After.Clear();
 
     [Given(@"^le compilateur n'a pas lu jusqu'au bout « ([^»]+) »$")]
-    public void TheCompilerDidNotRead(string project) => compiler.Unread.Add(new RepositoryPath(project));
+    public void TheCompilerDidNotRead(string project) => compiler.Unread.Add(UnreadPlace.Whole(new RepositoryPath(project)));
+
+    [Given(@"^le compilateur n'a pas lu « ([^»]+) » pour « ([^»]+) »$")]
+    public void TheCompilerDidNotReadAFramework(string project, string framework) => compiler.Unread.Add(new UnreadPlace(new RepositoryPath(project), framework));
 
     [Given(@"^le client du dépôt checkout a été écrit par Kiota ([0-9.]+)$")]
     public void AnotherKiotaWroteTheClient(string version) => WriteLock(version);
@@ -138,7 +141,10 @@ public sealed class ClientMigrationSteps : IDisposable
     public void ToCheck(string place) => Assert.Equal(place, string.Join('/', Assert.Single(Analysed().ToCheck).Place.Part.Location));
 
     [Then(@"^« ([^»]+) » est annoncé comme non lu$")]
-    public void Unread(string project) => Assert.Equal(project, Assert.Single(Analysed().UnreadProjects).Value);
+    public void Unread(string project) => Assert.Equal(new UnreadPlace(new RepositoryPath(project), string.Empty), Assert.Single(Analysed().Unread));
+
+    [Then(@"^« ([^»]+) » est annoncé comme non lu pour « ([^»]+) »$")]
+    public void UnreadFramework(string project, string framework) => Assert.Equal(new UnreadPlace(new RepositoryPath(project), framework), Assert.Single(Analysed().Unread));
 
     [Then(@"^l'analyse est refusée : « ([^»]+) »$")]
     public void Refused(string reason) => Assert.Equal((reason, null), (refusal?.Message, analysed));
@@ -213,7 +219,7 @@ public sealed class ClientMigrationSteps : IDisposable
 
         public List<CompilerFinding> After { get; } = [];
 
-        public List<RepositoryPath> Unread { get; } = [];
+        public List<UnreadPlace> Unread { get; } = [];
 
         public ClassifiedChanges? Asked { get; private set; }
 
@@ -227,7 +233,7 @@ public sealed class ClientMigrationSteps : IDisposable
                 new ChangeTraces(breaking.Select(change => new ChangeTrace(change, SymbolsOf(change))))));
         }
 
-        private static ValueList<RepositoryPath> ValueList() => new([]);
+        private static ValueList<UnreadPlace> ValueList() => new([]);
 
         private static ValueList<ClientSymbol> SymbolsOf(ClassifiedChange change) =>
             Symbols.TryGetValue(string.Join('/', change.Place.Part.Location), out var symbol) ? [symbol] : [];

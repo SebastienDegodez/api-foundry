@@ -2,9 +2,9 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/SebastienDegodez/api-foundry/schemas/migration-calls.v1.json",
   "title": "List of foundry migrate --json",
-  "description": "The lines of a repository that the breaking changes of a version of an API touch, or why there is no list. A list that could not be made is a refusal, never an empty list. Every key is always there, null when it has nothing to say. A key is never removed nor renamed without a new schemaVersion; a later document of the same version may add keys, and values to outcome, part, kind, sign and reason: treat an unknown value as such.",
+  "description": "The lines of a repository that the breaking changes of a version of an API touch, or why there is no list. A list that may miss calls says what was not read, in unread; one that could not be made is a refusal, never an empty list. Every key is always there, null when it has nothing to say. A key is never removed nor renamed without a new schemaVersion; a later document of the same version may add keys, and values to outcome, part, kind, sign and reason: treat an unknown value as such.",
   "type": "object",
-  "required": ["schemaVersion", "outcome", "api", "from", "to", "touchedCalls", "calls", "toCheck", "unexplained", "alreadyFailing", "unreadProjects", "refusal"],
+  "required": ["schemaVersion", "outcome", "api", "from", "to", "touchedCalls", "calls", "toCheck", "unexplained", "alreadyFailing", "unread", "refusal"],
   "properties": {
     "schemaVersion": { "const": 1 },
     "outcome": {
@@ -47,10 +47,17 @@
       }
     },
     "alreadyFailing": { "type": ["integer", "null"], "description": "The number of lines that did not compile before the migration; in no count. Null without a list." },
-    "unreadProjects": {
+    "unread": {
       "type": ["array", "null"],
-      "items": { "type": "string" },
-      "description": "The projects the compiler did not read to the end: calls of theirs may be missing from the list. Null without a list."
+      "description": "What the compiler did not read to the end: calls may be missing from the list. Null without a list.",
+      "items": {
+        "type": "object",
+        "required": ["path", "framework"],
+        "properties": {
+          "path": { "type": "string", "description": "A project, a file or a folder, from the folder the command runs in, with forward slashes; its full path when it is out of the repository." },
+          "framework": { "type": ["string", "null"], "description": "The framework of the project that was not read (netstandard2.0), when the others were; null for the whole." }
+        }
+      }
     },
     "refusal": {
       "type": ["object", "null"],

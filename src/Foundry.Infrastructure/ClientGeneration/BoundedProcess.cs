@@ -4,7 +4,7 @@ namespace Foundry.Infrastructure.ClientGeneration;
 
 /// <summary>
 /// A tool of the person's machine (Kiota, dotnet), run to its end within a time, its outputs read. It inherits the variables of
-/// Foundry but the person's token: what a contract or a project makes these tools do never reads it.
+/// Foundry but the person's token: it is not passed to what a contract or a project makes these tools do.
 /// </summary>
 internal static class BoundedProcess
 {

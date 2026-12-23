@@ -99,8 +99,8 @@ public sealed class KiotaMigrationTests : IDisposable
         var (migration, breaking) = await MigratedAsync(Before, target);
         var files = migration.Files(breaking);
 
-        Assert.Contains("[global::System.Obsolete(\"" + KiotaMigration.Absent + "\")]", files[Path.Combine("Models", "Address.cs")], StringComparison.Ordinal);
-        Assert.DoesNotContain("Obsolete", files[Path.Combine("Models", "Owner.cs")], StringComparison.Ordinal);
+        Assert.Contains("[global::System.Diagnostics.CodeAnalysis.Experimental(\"" + KiotaMigration.Absent + "\")]", files[Path.Combine("Models", "Address.cs")], StringComparison.Ordinal);
+        Assert.DoesNotContain("Experimental", files[Path.Combine("Models", "Owner.cs")], StringComparison.Ordinal);
         Assert.DoesNotContain("required", files[Path.Combine("Models", "Owner.cs")], StringComparison.Ordinal);
         var required = files[Path.Combine("Models", "NewOwner.cs")];
         Assert.Matches(@"public required string\?? EMail \{ get; set; \}", required);

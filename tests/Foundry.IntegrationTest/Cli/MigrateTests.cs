@@ -84,7 +84,7 @@ public sealed class MigrateTests(CheckoutRepository checkout) : IClassFixture<Ch
             1 line did not compile before the migration: it is not counted.
 
             """.ReplaceLineEndings("\n"), run.Output);
-        Assert.Equal((8, 8, 1, 0), (document.GetProperty("touchedCalls").GetInt32(), document.GetProperty("calls").GetArrayLength(), document.GetProperty("alreadyFailing").GetInt32(), document.GetProperty("unreadProjects").GetArrayLength()));
+        Assert.Equal((8, 8, 1, 0), (document.GetProperty("touchedCalls").GetInt32(), document.GetProperty("calls").GetArrayLength(), document.GetProperty("alreadyFailing").GetInt32(), document.GetProperty("unread").GetArrayLength()));
         Assert.Equal(
             """{"file":"src/OrderView.cs","line":42,"changes":[{"operation":"orders.get","key":"GET /orders/{orderId}","part":"200","location":["body","status"],"kind":"enum-value","sign":"removed","value":"PENDING"}]}""",
             document.GetProperty("calls")[7].GetRawText());
@@ -92,24 +92,26 @@ public sealed class MigrateTests(CheckoutRepository checkout) : IClassFixture<Ch
         Assert.Equal(before, CheckoutRepository.Fingerprint(repository));
     }
 
-    // What the operation alone led to is gone with it: its request and its answer, the builder of its path.
+    // What the operation alone led to is gone with it: its request and its answer, the builder of its path; obsolete code uses it too.
     [Theory]
     [InlineData("  /orders:\n", "  /orders/{orderId}:\n",
         """
-        acme-orders 2.4.1 → 3.0.0 · 5 appels touchés
+        acme-orders 2.4.1 → 3.0.0 · 6 appels touchés
         src/Api.cs:98 opération retirée · orders.create
         src/Api.cs:118 opération retirée · orders.create
         src/Api.cs:131 opération retirée · orders.create
         src/Api.cs:140 opération retirée · orders.create
+        src/Old.cs:7 opération retirée · orders.create
         src/OrderView.cs:42 status PENDING retiré · orders.get, réponse 200
 
         """)]
     [InlineData("  /orders/{orderId}:\n", "components:\n",
         """
-        acme-orders 2.4.1 → 3.0.0 · 6 appels touchés
+        acme-orders 2.4.1 → 3.0.0 · 7 appels touchés
         src/Api.cs:73 opération retirée · orders.get
         src/Api.cs:118 customerId requis · orders.create, requête
         src/Api.cs:131 customerId requis · orders.create, requête
+        src/Old.cs:6 opération retirée · orders.get
         src/OrderView.cs:7 opération retirée · orders.get
         src/OrderView.cs:16 opération retirée · orders.get
         src/OrderView.cs:42 opération retirée · orders.get
@@ -120,53 +122,123 @@ public sealed class MigrateTests(CheckoutRepository checkout) : IClassFixture<Ch
         var contract = OrdersPortal.Contract("3.0.0").ReplaceLineEndings("\n");
         var target = contract[..contract.IndexOf(from, StringComparison.Ordinal)] + contract[contract.IndexOf(to, StringComparison.Ordinal)..];
         using var portal = OrdersPortal.Serving(target, await OrdersPortal.ChangesTo(target));
+        var repository = checkout.Cloned();
+        await WriteAsync(repository, "src/Old.cs", """
+            namespace Checkout;
 
-        var run = await MigrateAsync(checkout.Cloned(), portal, "fr_FR.UTF-8");
+            [Obsolete("Use the new checkout")]
+            public static class Old
+            {
+                public static bool Read(AcmeOrders.Models.Order? order) => order is null;
+                public static bool Sent(AcmeOrders.Models.OrderRequest? request) => request is null;
+            }
+            """);
+
+        var run = await MigrateAsync(repository, portal, "fr_FR.UTF-8");
 
         Assert.Equal((0, string.Empty), (run.ExitCode, run.Errors));
         Assert.Equal(expected.ReplaceLineEndings("\n"), run.Output);
     }
 
-    // The command runs in a folder of a larger repository: what its build reads above is there, and the project beside it that
-    // references it is read too, its lines given from where the command runs.
+    // The command runs in a folder of a larger repository, whose build is less simple: a setting read above it, a project beside
+    // it that references it through properties, one the solution gives, a framework older than « required » with its own attributes for it, code
+    // generated before the build, a folder that is a link out of the repository. What it cannot read is named: the framework no
+    // project below compiled any more, the files out of the repository.
     [Fact]
-    public async Task A_project_that_references_the_one_of_the_client_is_read_too()
+    public async Task What_the_build_of_a_larger_repository_compiles_is_read_or_told()
     {
         var folder = checkout.Cloned();
         var repository = Path.GetDirectoryName(folder)!;
+        var outside = Directory.CreateDirectory(Path.Combine(repository + "-outside", "linked")).Parent!.FullName;
         Directory.Move(Path.Combine(folder, ".git"), Path.Combine(repository, ".git"));
-        await WriteAsync(repository, "Directory.Build.props", "<Project><PropertyGroup><TreatWarningsAsErrors>true</TreatWarningsAsErrors><ReportFramework>net10.0</ReportFramework></PropertyGroup></Project>");
-        await WriteAsync(repository, "report/report.csproj", """
-            <Project Sdk="Microsoft.NET.Sdk">
-              <PropertyGroup><TargetFramework>$(ReportFramework)</TargetFramework></PropertyGroup>
-              <ItemGroup><ProjectReference Include="../checkout/checkout.csproj" /></ItemGroup>
+        await WriteAsync(repository, "Directory.Build.props", """
+            <Project>
+              <PropertyGroup>
+                <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+                <NoWarn>NU1903</NoWarn>
+                <CheckoutFolder>checkout</CheckoutFolder>
+                <TargetFrameworks>net10.0;netstandard2.0</TargetFrameworks>
+                <LangVersion>latest</LangVersion>
+              </PropertyGroup>
             </Project>
             """);
-        await WriteAsync(repository, "report/Paid.cs", """
-            public static class Paid
-            {
-                public static bool Is(AcmeOrders.Models.Order order) => order.Status == AcmeOrders.Models.Order_status.PAID;
-            }
+        await WriteAsync(repository, "all.slnx", "<Solution />");
+        await WriteAsync(folder, "checkout.csproj", """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+              <ItemGroup>
+                <PackageReference Include="Microsoft.Kiota.Bundle" Version="2.2.0" />
+                <Compile Remove="src/Api.cs" Condition="'$(TargetFramework)' == 'netstandard2.0'" />
+              </ItemGroup>
+              <Target Name="Generate" BeforeTargets="BeforeBuild">
+                <WriteLinesToFile File="$(IntermediateOutputPath)Version.cs" Lines="internal static class Version { public static int Number = 1%3B }" Overwrite="true" />
+                <ItemGroup><Compile Include="$(IntermediateOutputPath)Version.cs" /></ItemGroup>
+              </Target>
+            </Project>
             """);
+        await WriteAsync(folder, "src/Older #1%20.cs", """
+            #if NETSTANDARD2_0
+            namespace System.Runtime.CompilerServices { internal sealed class RequiredMemberAttribute : Attribute { } }
+            public static class Older { public static bool Is(AcmeOrders.Models.Order order) => order.Status == AcmeOrders.Models.Order_status.PAID && Version.Number == 1; }
+            #endif
+            """);
+        await WriteAsync(repository, "report/report.csproj", """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <ItemGroup>
+                <ProjectReference Include="$(SolutionDir)$(CheckoutFolder)/checkout.csproj" />
+                <Compile Include="../../*-outside/*.cs" />
+              </ItemGroup>
+            </Project>
+            """);
+        await WriteAsync(repository, "report/Paid.cs", Paid("Paid"));
+        await WriteAsync(outside, "Shared.cs", Paid("Shared"));
+        await WriteAsync(outside, "linked/Linked.cs", Paid("Linked"));
+        Directory.CreateSymbolicLink(Path.Combine(repository, "report", "linked"), Path.Combine(outside, "linked"));
         var target = Replaced(OrdersPortal.Contract("2.4.1"), ("version: \"2.4.1\"", "version: \"3.0.0\""), ("\"PENDING\", \"PAID\", ", "\"PENDING\", "));
         using var portal = OrdersPortal.Serving(target, await OrdersPortal.ChangesTo(target));
         var before = CheckoutRepository.Fingerprint(repository);
 
         var run = await MigrateAsync(folder, portal, "fr_FR.UTF-8");
 
-        Assert.Equal((0, "acme-orders 2.4.1 → 3.0.0 · 1 appel touché\n../report/Paid.cs:3 status PAID retiré · orders.get, réponse 200\n"), (run.ExitCode, run.Described));
+        Assert.Equal((0, string.Empty), (run.ExitCode, run.Errors));
+        Assert.Equal($"""
+            acme-orders 2.4.1 → 3.0.0 · 3 appels touchés
+            ../report/Paid.cs:3 status PAID retiré · orders.get, réponse 200
+            ../report/linked/Linked.cs:3 status PAID retiré · orders.get, réponse 200
+            src/Older #1%20.cs:3 status PAID retiré · orders.get, réponse 200
+            Pas lus jusqu'au bout par le compilateur, des appels manquent peut-être à cette liste :
+              ../report/report.csproj (netstandard2.0)
+              {outside}/Shared.cs
+
+            """.ReplaceLineEndings("\n"), run.Output);
         Assert.Equal(before, CheckoutRepository.Fingerprint(repository));
+    }
+
+    // A command a build runs may write anywhere: the list is then not given as if the repository had only been read.
+    [Fact]
+    public async Task A_build_that_writes_in_the_repository_is_told()
+    {
+        var repository = checkout.Cloned();
+        await WriteAsync(repository, "Directory.Build.targets", "<Project><Target Name=\"Write\" BeforeTargets=\"BeforeBuild\"><WriteLinesToFile File=\"" + repository + "/obj/written.txt\" Lines=\"x\" /></Target></Project>");
+        var target = OrdersPortal.Contract("3.0.0");
+        using var portal = OrdersPortal.Serving(target, await OrdersPortal.ChangesTo(target));
+
+        var run = await MigrateAsync(repository, portal, "en_US.UTF-8");
+
+        Assert.Equal((1, string.Empty), (run.ExitCode, run.Output));
+        Assert.StartsWith("these files of your repository changed during the analysis: obj/written.txt. ", run.Errors, StringComparison.Ordinal);
     }
 
     // A failure is never « nothing touched »: a project that does not build, and one the compiler stops reading.
     [Theory]
     [InlineData("checkout.csproj", "<Project>", "ConsumerBuildFailed", "checkout.csproj")]
     [InlineData("src/Broken.cs", "namespace Checkout; public class Broken : Missing { }", "ConsumerNotRead", "checkout.csproj")]
+    [InlineData("Directory.Build.props", "<Project><PropertyGroup><BaseIntermediateOutputPath>{repository}/obj/</BaseIntermediateOutputPath></PropertyGroup></Project>", "ConsumerBuildLeavesCopy", "checkout.csproj")]
     [InlineData("checkout.csproj", null, "ConsumerProjectMissing", "src/Generated/AcmeOrders/")]
     public async Task What_the_compiler_could_not_read_is_a_refusal(string file, string? text, string reason, string named)
     {
         var repository = checkout.Cloned();
-        await WriteAsync(repository, file, text);
+        await WriteAsync(repository, file, text?.Replace("{repository}", repository, StringComparison.Ordinal));
         var target = OrdersPortal.Contract("3.0.0");
         using var portal = OrdersPortal.Serving(target, await OrdersPortal.ChangesTo(target));
         var before = CheckoutRepository.Fingerprint(repository);
@@ -179,6 +251,13 @@ public sealed class MigrateTests(CheckoutRepository checkout) : IClassFixture<Ch
         Assert.Contains(named, document.GetProperty("refusal").GetProperty("message").GetString(), StringComparison.Ordinal);
         Assert.Equal(before, CheckoutRepository.Fingerprint(repository));
     }
+
+    private static string Paid(string name) => $$"""
+        public static class {{name}}
+        {
+            public static bool Is(AcmeOrders.Models.Order order) => order.Status == AcmeOrders.Models.Order_status.PAID;
+        }
+        """;
 
     private static string Replaced(string text, params (string Old, string New)[] changes) => changes.Aggregate(text, (changed, change) =>
     {

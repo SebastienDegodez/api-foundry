@@ -34,7 +34,7 @@ public sealed class ListTouchedCallsUseCase(
         return new TouchedCallsViewModel(migration, compiled.TouchedCalls(), compiled.ChangesToCheck())
         {
             Unexplained = compiled.UnexplainedLines(),
-            UnreadProjects = compiled.UnreadProjects(),
+            Unread = compiled.Unread(),
             AlreadyFailing = compiled.AlreadyFailing(),
         };
     }

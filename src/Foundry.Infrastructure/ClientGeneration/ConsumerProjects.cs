@@ -1,64 +1,62 @@
-using System.Xml;
-using System.Xml.Linq;
+using Foundry.Application.ClientGeneration;
 
 namespace Foundry.Infrastructure.ClientGeneration;
 
 /// <summary>
-/// The C# projects of a repository a client matters to (FR-505): those that compile it, as they are in a folder above it or
-/// name it in a <c>Compile</c> item, then those that reference them, near or far. The others are not built: they may need
-/// tools the person does not have, and hold no call of the client.
+/// The .NET projects of the copy of a repository, as MSBuild describes them (FR-505, <c>FoundryDescribe</c>), and those a client
+/// matters to: the ones that compile it, then those that reference them, near or far. The others are not built: they may need
+/// tools the person does not have, and hold no call of the client. One MSBuild could not evaluate, or that lacks a part, is told
+/// (<see cref="Unread"/>): it may use the client too.
 /// </summary>
-internal static class ConsumerProjects
+internal sealed class ConsumerProjects
 {
-    /// <summary>The projects, by full path, each after those it references.</summary>
-    public static IReadOnlyList<string> Of(string repository, string client)
+    private static readonly string[] Languages = ["*.csproj", "*.fsproj", "*.vbproj"];
+
+    private readonly string copy;
+    private readonly string repository;
+    private readonly List<ConsumerProject> projects;
+
+    /// <summary>The projects described in this folder, those of the <paramref name="copy"/> of this <paramref name="repository"/>.</summary>
+    public ConsumerProjects(string descriptions, string copy, string repository)
     {
-        var projects = Directory.EnumerateFiles(repository, "*.csproj", SearchOption.AllDirectories).Order(StringComparer.Ordinal).Select(Read).ToList();
-        var chosen = projects.Where(project => MigrationWorkspace.IsIn(client, project.Folder) || project.Compiled.Any(place => Meet(place, client))).ToList();
-        for (var added = chosen; added.Count > 0;)
+        (this.copy, this.repository) = (copy, repository);
+        var described = Directory.EnumerateFiles(descriptions).Select(BuildFacts.Of).ToLookup(facts => facts.Project);
+        projects = [.. Languages.SelectMany(language => Directory.EnumerateFiles(copy, language, SearchOption.AllDirectories)).Order(StringComparer.Ordinal)
+            .Select(file => new ConsumerProject(file, [.. described[file]]))];
+    }
+
+    /// <summary>Every project of the copy, by path.</summary>
+    public IReadOnlyList<ConsumerProject> All => projects;
+
+    /// <summary>The projects that use this client, each after one it references.</summary>
+    public IReadOnlyList<ConsumerProject> Using(string client) => Followed(projects.Where(project => project.Compiles(client)), (project, known) => project.Uses(known));
+
+    /// <summary>The projects of which it is not known whether they use the client.</summary>
+    public IEnumerable<ConsumerProject> Unread() => projects.Where(project => !project.IsEvaluated || project.LacksAPart(copy, repository));
+
+    /// <summary>
+    /// Refuses with <see cref="ConsumerBuildLeavesCopyException"/> to build these projects when one of them, or one they
+    /// reference, would write out of the copy: in the repository perhaps.
+    /// </summary>
+    public void RequireInCopy(IEnumerable<ConsumerProject> built, string folder)
+    {
+        foreach (var project in Followed(built, (project, known) => known.Uses(project)))
         {
-            added = [.. projects.Where(project => !chosen.Contains(project) && project.References.Any(reference => added.Any(known => known.File == reference)))];
-            chosen.AddRange(added);
+            if (project.OutOf(copy, repository) is { } place)
+            {
+                throw new ConsumerBuildLeavesCopyException(Path.GetRelativePath(folder, project.File).Replace('\\', '/'), place.Written);
+            }
         }
-        return [.. chosen.Select(project => project.File)];
     }
 
-    private static bool Meet(string place, string client) => MigrationWorkspace.IsIn(client, place) || MigrationWorkspace.IsIn(place, client);
-
-    private static Project Read(string file)
+    /// <summary>These projects, then those this link leads to from one of them, near or far.</summary>
+    private List<ConsumerProject> Followed(IEnumerable<ConsumerProject> from, Func<ConsumerProject, ConsumerProject, bool> leads)
     {
-        var folder = Path.GetDirectoryName(file)!;
-        var items = ItemsOf(file);
-        return new Project(file, folder, Included(items, "Compile", folder), Included(items, "ProjectReference", folder));
-    }
-
-    /// <summary>The elements of the project; none when it is not XML, which its build then tells.</summary>
-    private static List<XElement> ItemsOf(string file)
-    {
-        try
+        var known = from.ToList();
+        for (var added = known.ToList(); added.Count > 0; known.AddRange(added))
         {
-            using var reader = XmlReader.Create(file, new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore });
-            return [.. XDocument.Load(reader).Descendants()];
+            added = [.. projects.Where(project => !known.Contains(project) && added.Any(last => leads(project, last)))];
         }
-        catch (XmlException)
-        {
-            return [];
-        }
+        return known;
     }
-
-    /// <summary>The full paths these items include, each up to its first wildcard; one another property composes is left out.</summary>
-    private static List<string> Included(List<XElement> items, string name, string folder) => [.. items
-        .Where(item => item.Name.LocalName == name)
-        .SelectMany(item => (item.Attribute("Include")?.Value ?? string.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        .Select(place => place.Replace("$(MSBuildThisFileDirectory)", string.Empty, StringComparison.OrdinalIgnoreCase).Replace("$(MSBuildProjectDirectory)", ".", StringComparison.OrdinalIgnoreCase))
-        .Where(place => !place.Contains("$(", StringComparison.Ordinal))
-        .Select(place => Path.GetFullPath(Fixed(place.Replace('\\', '/')), folder))];
-
-    private static string Fixed(string place)
-    {
-        var wildcard = place.IndexOfAny(['*', '?']);
-        return wildcard < 0 ? place : place[..(place.LastIndexOf('/', wildcard) + 1)] + ".";
-    }
-
-    private sealed record Project(string File, string Folder, IReadOnlyList<string> Compiled, IReadOnlyList<string> References);
 }

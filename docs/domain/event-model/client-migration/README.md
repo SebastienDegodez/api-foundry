@@ -28,7 +28,7 @@ Context: ClientGeneration. Trigger: a person, or their agent, runs `foundry migr
 | Decides | Value object | `ClassifiedChanges.Breaking` | the breaking changes of the operations of the lock |
 | Reads | Gateway | `IConsumerCompilationsGateway` | what the compiler refuses against the client of the repository, then against the new one, and what each change touches of the client (`ChangeTraces`) |
 | Decides | Value object | `MigrationCompilation` | the touched calls, the lines no change explains, the changes to check by hand |
-| Outcome | View model | `TouchedCallsViewModel` | the calls and their changes, the changes to check, the unexplained lines, how many already failed, the projects not read |
+| Outcome | View model | `TouchedCallsViewModel` | the calls and their changes, the changes to check, the unexplained lines, how many already failed, what was not read |
 
 Rules:
 
@@ -54,18 +54,39 @@ src/OrderView.cs:42 status PENDING retiré · orders.get, réponse 200
 | --- | --- | --- |
 | `0` | `listed` | the list, even with touched calls, even empty |
 | `1` | `unavailable` | no list could be made |
-| `64` | `usage-error` | no version, or no address of an instance that can be called |
+| `64` | `usage-error` | an empty API or version, or no address of an instance that can be called |
 
 ## The repository is only read
 
-- **A copy is compiled**, in the person's own data folder, readable by them alone, removed when the command ends however it ends. `bin` and `obj` are written there. A link that leads out of the repository is not followed for a folder.
-- **What runs** is what a build of the consumer runs up to the compiler: the evaluation of their projects, their source generators, the targets hooked before the compiler, and the whole build of the projects they reference. What they compile is never run, nor what follows the compiler in the project analysed.
-- **The person's token** goes to the Foundry instance alone: Kiota and dotnet are started without it.
-- **Each tool has a time limit**, and is stopped with everything it started at the end of it, or when the person interrupts.
+- **A copy is compiled**, in the person's own data folder, readable by them alone, removed when the command ends, on Ctrl+C and SIGTERM too. What a run killed outright left is removed by the next one, once the system says no run holds it. `bin` and `obj` are written in the copy. A link is copied as what it leads to, also out of the repository.
+- **A build that would leave the copy is refused before it starts** (`ConsumerBuildLeavesCopy`): a project that gives an absolute place for what it writes, or for a project it references.
+- **The repository is compared before and after.** A command that a build runs can write anywhere, and Foundry cannot prevent it: a file created, changed or removed meanwhile refuses the list and is named (`RepositoryChanged`), whoever wrote it. The folders of the editors (`.vs`, `.idea`) and the inside of `.git`, but its hooks and its settings, are not compared.
+- **What runs.** MSBuild evaluates every .NET project of the copy, which runs its property functions and its initial targets. The projects that use the client then run what their own build runs up to the compiler: pre-build events, targets hooked before the compiler, source generators. The projects they reference are built whole, their post-build events included, also when they are analysed themselves. Last, MSBuild evaluates the projects that use the client where they are, which runs no target. What is compiled is never run.
+- **The person's token** goes to the Foundry instance alone: it is not passed to Kiota nor to dotnet.
+- **Each tool has a time limit**, and is stopped with everything it started at the end of it, or when the command is interrupted.
+
+## What is not read
+
+`unread`, in the lines and in the document, names each project, framework, file or folder that may hold a call and was not read; when it leaves nothing to list, the command refuses (`ConsumerNotRead`). It names:
+
+- a project MSBuild cannot evaluate, or that references a project the copy does not hold;
+- a project the compiler did not read to the end, or its framework alone when the others were read. A project that references a broken one is among them;
+- a file a project compiles and that the copy does not hold, as one a pattern finds out of the repository;
+- a project in F# or Visual Basic that uses the client;
+- a folder the person cannot list.
+
+What it does not name, the limits of this analysis:
+
+- Only the project references are followed: neither a `Reference` to a built file nor a package made of the client. A project that adds the client to what it compiles from one of its targets is not seen as using it.
+- `node_modules`, `.git` and `.vs` are not looked in, nor `bin` and `obj` beside a project.
+- Each project is compiled in its default configuration: the code under `#if RELEASE` is not read. It is compiled with the last version of C#, or `preview` when it asks for it.
+- The settings above the repository (`Directory.Build.props`, `nuget.config`) are not in the copy. `$(SolutionDir)` is known when one folder alone holds the solutions.
+- A generic `new()` on a type that has a field now required is told among the lines no change explains.
+- A lock that does not say which Kiota wrote it is read as written by the pinned one.
 
 ## The JSON document
 
-`--json` writes one document on one line of ASCII, alone, for a list as for a refusal. Its schema is published: [`schemas/migration-calls.v1.json`](../../../../schemas/migration-calls.v1.json). It follows the rules of the [document of a call](../operation-call/README.md#the-json-document).
+`--json` writes one document on one line of ASCII, alone, for a list as for a refusal. Only a command line Foundry cannot read (no `--to`, an option without its value) prints its usage on the error output, with exit code `64` and no document; an interruption writes none either. Its schema is published: [`schemas/migration-calls.v1.json`](../../../../schemas/migration-calls.v1.json). It follows the rules of the [document of a call](../operation-call/README.md#the-json-document).
 
 ## Traceability
 

@@ -15,10 +15,13 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// method; and <c>required</c> on each property the contract now requires, which Kiota writes as optional
 /// (<c>string? CustomerId</c>), so that a call which does not give it no longer compiles.
 /// </summary>
-internal sealed partial class KiotaMigration(KiotaCode before, KiotaCode after)
+internal sealed class KiotaMigration(KiotaCode before, KiotaCode after)
 {
-    /// <summary>What the compiler says of a type gone from the client, wherever the consumer's code names it.</summary>
-    public const string Absent = "not in the client of the version aimed at";
+    /// <summary>
+    /// The rule under which the compiler reports a type gone from the client, wherever the consumer's code names it: that of
+    /// <c>[Experimental]</c>, which C# reports in obsolete code too, unlike <c>[Obsolete]</c>.
+    /// </summary>
+    public const string Absent = "FoundryAbsent";
 
     private const string Generated = "[global::System.CodeDom.Compiler.GeneratedCode(";
     private const string Items = "[]";
@@ -41,8 +44,8 @@ internal sealed partial class KiotaMigration(KiotaCode before, KiotaCode after)
         return files;
     }
 
-    /// <summary>The file with each of its types marked, once: the mark Kiota puts on some itself is taken off.</summary>
-    private static string Marked(string text) => Deprecated().Replace(text, string.Empty).Replace(Generated, "[global::System.Obsolete(\"" + Absent + "\")]" + Generated, StringComparison.Ordinal);
+    /// <summary>The file with each of its types marked.</summary>
+    private static string Marked(string text) => text.Replace(Generated, "[global::System.Diagnostics.CodeAnalysis.Experimental(\"" + Absent + "\")]" + Generated, StringComparison.Ordinal);
 
     /// <summary>
     /// The file with these properties of the type required, and each construction of the type by Kiota giving them, so that only
@@ -143,7 +146,4 @@ internal sealed partial class KiotaMigration(KiotaCode before, KiotaCode after)
 
     /// <summary>The verb as Kiota writes it: <c>POST</c> is <c>Post</c>.</summary>
     private static string VerbOf(OperationAddress address) => address.Method.Length == 0 ? string.Empty : address.Method[..1].ToUpperInvariant() + address.Method[1..].ToLowerInvariant();
-
-    [GeneratedRegex(@"^\s*\[(?:global::System\.)?Obsolete\(.*\)\]\s*$", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
-    private static partial Regex Deprecated();
 }

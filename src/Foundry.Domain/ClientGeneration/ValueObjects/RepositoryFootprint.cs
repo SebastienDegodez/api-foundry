@@ -22,16 +22,19 @@ public sealed class RepositoryFootprint
     /// </summary>
     public void RequireUnchangedOutside(RepositoryFootprint after, RepositoryPath folder)
     {
-        ArgumentNullException.ThrowIfNull(after);
         ArgumentNullException.ThrowIfNull(folder);
-        var touched = marks.Keys.Union(after.marks.Keys)
-            .Where(path => !path.IsIn(folder) && MarkOf(path) != after.MarkOf(path))
-            .OrderBy(path => path.Value, StringComparer.Ordinal)
-            .ToList();
+        var touched = ChangedIn(after).Where(path => !path.IsIn(folder)).ToList();
         if (touched.Count > 0)
         {
             throw new ClientWrittenOutsideItsFolderException(folder, touched);
         }
+    }
+
+    /// <summary>The files created, changed or removed between this footprint and <paramref name="after"/>, in ordinal order.</summary>
+    public IReadOnlyList<RepositoryPath> ChangedIn(RepositoryFootprint after)
+    {
+        ArgumentNullException.ThrowIfNull(after);
+        return [.. marks.Keys.Union(after.marks.Keys).Where(path => MarkOf(path) != after.MarkOf(path)).OrderBy(path => path.Value, StringComparer.Ordinal)];
     }
 
     private FileMark? MarkOf(RepositoryPath path) => marks.GetValueOrDefault(path);

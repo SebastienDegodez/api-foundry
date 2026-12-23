@@ -1,0 +1,13 @@
+// foundry migrate (FR-505): added by Foundry to the copy it compiles, never to the repository.
+internal static class FoundryMigrationWitness
+{
+    private static object Read()
+    {
+        return new Absent();
+    }
+
+    [global::System.Diagnostics.CodeAnalysis.Experimental("FoundryAbsent")]
+    private sealed class Absent
+    {
+    }
+}

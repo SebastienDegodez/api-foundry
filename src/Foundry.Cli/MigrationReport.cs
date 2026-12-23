@@ -29,8 +29,8 @@ internal sealed record MigrationReport(string Outcome, string Api, string? From,
     /// <summary>How many lines did not compile before the migration, which are not counted.</summary>
     public int? AlreadyFailing { get; init; }
 
-    /// <summary>The projects the compiler did not read to the end: calls may be missing from the list.</summary>
-    public IReadOnlyList<string>? UnreadProjects { get; init; }
+    /// <summary>What the compiler did not read to the end: calls may be missing from the list.</summary>
+    public IReadOnlyList<UnreadPlaceReport>? Unread { get; init; }
 
     public CallRefusalReport? Refusal { get; init; }
 
@@ -42,7 +42,7 @@ internal sealed record MigrationReport(string Outcome, string Api, string? From,
             ToCheck = [.. touched.ToCheck.Select(BreakingChangeReport.Of)],
             Unexplained = [.. touched.Unexplained.Select(line => new UnexplainedLineReport(line.Line.File.Value, line.Line.Number, line.Message))],
             AlreadyFailing = touched.AlreadyFailing,
-            UnreadProjects = [.. touched.UnreadProjects.Select(project => project.Value)],
+            Unread = [.. touched.Unread.Select(UnreadPlaceReport.Of)],
         };
 
     /// <summary>The document, on one line of ASCII, as the one of <see cref="CallReport"/>.</summary>
@@ -70,6 +70,14 @@ internal sealed record BreakingChangeReport(string Operation, string Key, string
 
 /// <summary>A line that no longer compiles and that no breaking change explains, with what the compiler says of it, in English.</summary>
 internal sealed record UnexplainedLineReport(string File, int Line, string Message);
+
+/// <summary>A project, a file or a folder not read to the end, from the folder the command runs in; its framework when only that one was not.</summary>
+internal sealed record UnreadPlaceReport(string Path, string? Framework)
+{
+    public static UnreadPlaceReport Of(UnreadPlace place) => new(place.Path.Value, place.Framework.Length > 0 ? place.Framework : null);
+
+    public override string ToString() => Path + (Framework is null ? string.Empty : " (" + Framework + ")");
+}
 
 /// <summary>The JSON of the list, generated at build time (Native AOT, no reflection): camel-case names, null written.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]

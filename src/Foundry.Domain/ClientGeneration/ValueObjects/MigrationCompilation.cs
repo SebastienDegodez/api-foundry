@@ -26,10 +26,10 @@ public sealed record MigrationCompilation(CompilerRuns Runs, ChangeTraces Traces
     public IReadOnlyList<ClassifiedChange> ChangesToCheck() => Traces.Except(TouchedCalls().SelectMany(call => call.Changes));
 
     /// <summary>
-    /// The projects not read to the end, whose lines may be missing from the list. When they leave nothing to list, the
+    /// What was not read to the end, whose lines may be missing from the list. When it leaves nothing to list, the
     /// analysis is refused with <see cref="ConsumerNotReadException"/>: « nothing touched » would be a guess.
     /// </summary>
-    public IReadOnlyList<RepositoryPath> UnreadProjects()
+    public IReadOnlyList<UnreadPlace> Unread()
     {
         var unread = Runs.Unread();
         return unread.Count > 0 && !Runs.Broken().Any() ? throw new ConsumerNotReadException(unread) : unread;

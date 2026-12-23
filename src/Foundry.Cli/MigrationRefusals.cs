@@ -31,7 +31,9 @@ internal sealed class MigrationRefusals(MessageBundle messages)
         DotnetMissingException => Told(DotnetMissingException.Reason),
         ConsumerProjectMissingException missing => Told(ConsumerProjectMissingException.Reason, missing.Folder),
         ConsumerBuildFailedException failed => Told(ConsumerBuildFailedException.Reason, failed.Output),
-        ConsumerNotReadException unread => Told(ConsumerNotReadException.Reason, string.Join(", ", unread.Projects.Select(project => project.Value))),
+        ConsumerBuildLeavesCopyException leaving => Told(ConsumerBuildLeavesCopyException.Reason, leaving.Project, leaving.Place),
+        RepositoryChangedException changed => Told(RepositoryChangedException.Reason, string.Join(", ", changed.Files.Select(file => file.Value))),
+        ConsumerNotReadException unread => Told(ConsumerNotReadException.Reason, string.Join(", ", unread.Places.Select(UnreadPlaceReport.Of))),
         _ => Otherwise(refusal),
     };
 

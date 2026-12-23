@@ -141,3 +141,10 @@ Feature: Lister les appels .NET que touche une nouvelle version
     And le compilateur n'a pas lu jusqu'au bout « checkout.csproj »
     When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
     Then l'analyse est refusée : « ConsumerNotRead »
+
+  @error-path
+  Scenario: S16_Un projet non compilé pour l'une de ses versions de .NET est nommé avec elle
+    Given le compilateur n'a pas lu « app/app.csproj » pour « netstandard2.0 »
+    When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
+    Then 3 appels touchés sont annoncés
+    And « app/app.csproj » est annoncé comme non lu pour « netstandard2.0 »

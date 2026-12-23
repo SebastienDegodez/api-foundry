@@ -118,6 +118,8 @@ public sealed class MigrateCommandLineTests : IDisposable
     public async Task A_command_it_does_not_accept_ends_with_64()
     {
         Assert.Equal("usage.foundry-url-insecure", (await RefusedAsync(64, "http://foundry.example.com", "acme-orders", "--to", "3.0.0")).Reason);
+        Assert.Equal("usage.migrate", (await RefusedAsync(64, "http://127.0.0.1:9", "acme-orders", "--to", "")).Reason);
+        Assert.Equal("usage.migrate", (await RefusedAsync(64, "http://127.0.0.1:9", "", "--to", "3.0.0")).Reason);
 
         var run = await CliRun.Of("migrate", "acme-orders");
 
@@ -138,7 +140,7 @@ public sealed class MigrateCommandLineTests : IDisposable
             ToCheck = [change with { Kind = "new-kind" + Escape }],
             Unexplained = [new UnexplainedLineReport("b.cs", 2, "it's" + Escape)],
             AlreadyFailing = 2,
-            UnreadProjects = ["c" + Escape + ".csproj"],
+            Unread = [new UnreadPlaceReport("c" + Escape + ".csproj", null), new UnreadPlaceReport("d.csproj", "net8.0" + Escape)],
         };
 
         var lines = new MigrationLines(MessageBundle.ForCommandLine(Language.English)).Of(report).ToList();
@@ -156,6 +158,7 @@ public sealed class MigrateCommandLineTests : IDisposable
             "2 lines did not compile before the migration: they are not counted.",
             "Not read to the end by the compiler, calls may be missing from this list:",
             "  c" + Shown + ".csproj",
+            "  d.csproj (net8.0" + Shown + ")",
         ], lines);
         Assert.Equal(["one", "two" + Shown], refused);
     }

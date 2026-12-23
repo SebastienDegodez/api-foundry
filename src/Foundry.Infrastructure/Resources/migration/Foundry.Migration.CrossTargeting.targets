@@ -1,10 +1,22 @@
 <Project>
 
-  <!-- foundry migrate (FR-505): a project of several frameworks is compiled for each, one failing never hiding the others. -->
-  <Target Name="FoundryMigration">
+  <!-- foundry migrate (FR-505): a project of several frameworks is described and compiled for each, one failing never hiding the others. -->
+  <Target Name="FoundryFrameworks">
     <ItemGroup>
       <FoundryFramework Include="$(TargetFrameworks)" />
     </ItemGroup>
+  </Target>
+
+  <Target Name="FoundryDescribe" DependsOnTargets="FoundryFrameworks">
+    <ItemGroup>
+      <FoundryFact Include="project" Value="$(MSBuildProjectFullPath)" />
+      <FoundryFact Include="framework" Value="%(FoundryFramework.Identity)" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(FoundryDescriptions)/$([System.Guid]::NewGuid()).txt" Lines="@(FoundryFact->'%(Identity)=%(Value)')" Overwrite="true" />
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="FoundryDescribe" Properties="TargetFramework=%(FoundryFramework.Identity)" ContinueOnError="ErrorAndContinue" />
+  </Target>
+
+  <Target Name="FoundryMigration" DependsOnTargets="FoundryFrameworks">
     <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="FoundryMigration" Properties="TargetFramework=%(FoundryFramework.Identity)" ContinueOnError="ErrorAndContinue" />
   </Target>
 

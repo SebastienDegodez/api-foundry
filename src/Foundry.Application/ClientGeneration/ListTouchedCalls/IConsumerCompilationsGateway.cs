@@ -10,7 +10,8 @@ public interface IConsumerCompilationsGateway
 {
     /// <summary>
     /// What each compilation refuses, and what each of these breaking changes touches of the client. Refused with
-    /// <see cref="DotnetMissingException"/>, <see cref="ConsumerProjectMissingException"/> or <see cref="ConsumerBuildFailedException"/>.
+    /// <see cref="DotnetMissingException"/>, <see cref="ConsumerProjectMissingException"/>, <see cref="ConsumerBuildFailedException"/>,
+    /// <see cref="ConsumerBuildLeavesCopyException"/> or <see cref="RepositoryChangedException"/>.
     /// </summary>
     Task<MigrationCompilation> CompileAsync(ApiClientPlanViewModel plan, ClassifiedChanges breaking, CancellationToken cancellationToken);
 }

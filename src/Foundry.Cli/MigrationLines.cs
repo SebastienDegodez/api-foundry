@@ -5,8 +5,8 @@ namespace Foundry.Cli;
 /// <summary>
 /// The list of <c>foundry migrate</c> as lines (FR-505): the migration and the count of the touched calls, then one line per call,
 /// <c>src/OrderView.cs:42 status PENDING retiré · orders.get, réponse 200</c>; then, each under its title and never counted, the
-/// breaking changes to check by hand, the lines no breaking change explains, those that already failed and the projects not read
-/// to the end. The names of the contract, the paths and the words of the compiler are untrusted: <see cref="TerminalText"/>.
+/// breaking changes to check by hand, the lines no breaking change explains, those that already failed and what was not read to the
+/// end. The names of the contract, the paths and the words of the compiler are untrusted: <see cref="TerminalText"/>.
 /// </summary>
 internal sealed class MigrationLines(MessageBundle messages)
 {
@@ -23,7 +23,7 @@ internal sealed class MigrationLines(MessageBundle messages)
             .. Titled("migrate.toCheck", report.ToCheck!.GroupBy(Headline).Select(same => Told([.. same]))),
             .. Titled("migrate.unexplained", report.Unexplained!.Select(line => TerminalText.Of(line.File + ":" + Number(line.Line) + " " + line.Message))),
             .. report.AlreadyFailing > 0 ? [messages.Text("migrate.alreadyFailing", report.AlreadyFailing)] : Array.Empty<string>(),
-            .. Titled("migrate.unread", report.UnreadProjects!.Select(TerminalText.Of)),
+            .. Titled("migrate.unread", report.Unread!.Select(place => TerminalText.Of(place.ToString()))),
         ];
 
     private static string Number(int line) => line.ToString(System.Globalization.CultureInfo.InvariantCulture);

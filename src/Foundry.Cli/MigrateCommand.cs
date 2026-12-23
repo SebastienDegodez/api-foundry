@@ -36,6 +36,10 @@ internal sealed class MigrateCommand(MigrateCommand.Outputs outputs, CliEnvironm
         var (api, version) = (scan.Argument!, scan.Value(model.MigrateTo)!);
         try
         {
+            if (string.IsNullOrWhiteSpace(api) || string.IsNullOrWhiteSpace(version))
+            {
+                throw new UsageRefusedException("usage.migrate");
+            }
             using var foundry = FoundryConnection.Connected(environment, model, scan, outputs.Files);
             var migrating = ClientGenerationModule.Migrating(foundry, environment.Value(null, "PATH"), workingDirectory);
             return (ExitCode.Valid, MigrationReport.Of(await migrating.HandleAsync(new ListTouchedCallsQuery(new ApiName(api), new ApiVersion(version)), cancellation)));
