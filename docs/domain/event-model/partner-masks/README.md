@@ -19,7 +19,8 @@ timeline
     ProjectPartnerCatalogues : the view of each company, written without what is masked
     ProjectPublicCatalogue : the « public » view, written without what is masked
   section Query
-    ReadPartnerOpenings : what is masked, what may still be, and the journal, in the « Partenaires » tab
+    ReadPartnerOpenings : what is masked, the operations that may still be, and the journal, in the « Partenaires » tab
+    ReadMaskableParts : the fields and the examples of one operation that may still be masked
     ListTeamPartnerDecisions : the masks in the decision journal of the team
     SearchPartnerCatalogue : the names a partner may find
   section Read Model
@@ -36,7 +37,7 @@ of an API (`PUT /api/portal/apis/{name}/partner-masks`, `{ operation, field: { p
 | --- | --- | --- | --- |
 | Trigger | Command | `DecidePartnerMask` | `Id: PartnerDecisionId`, `Api: ApiName`, `Part: MaskedPart` (`MaskedOperation`, `MaskedField` (`Field: FieldSpot`) or `MaskedExample`, each with its `Operation: OperationKey`), `Kind: PartnerMaskKind` (masking or lifting), `By: PartnerDecider` |
 | Reads | Port | `IUserAuthorization.TeamSpaces` | the teams of the caller |
-| Reads | Gateway | `IKeptCatalogueGateway.Read`, `IKeptApiOperationsGateway.Read` | the owner of the API, its examples and its operations: `MaskableContract` |
+| Reads | Gateway | `IKeptCatalogueGateway.Read`, `IKeptApiOperationsGateway.Read` and `AnswersOf` | the owner of the API, its examples, its operations and the fields of their responses: `MaskableContract` |
 | Reads | Gateway | `IPartnerDecisionJournalGateway.ReadMasks` | `PartnerMaskDecisions` |
 | Reads | Clock | `TimeProvider` | the instant of the decision |
 | State change | Journal | `IPartnerDecisionJournalGateway.Record` | `PartnerMaskDecision`: the move, the mask (`PartnerMask`: the part and the `operationId` of its operation) and its `PartnerDecisionTrace`; one line `masking` or `lifting` beside the lines `opening` and `closing`, in the same file or the same table |
@@ -59,29 +60,63 @@ Rules:
   of the path, or by its `operationId`. Its standing on the contract in force is told to the company alone: it hides its
   part; it is `absent`, its part being gone, and hides nothing; or it is `required`, a new version requiring the field in a
   request: the field stays masked, and the partners are told nothing.
-- **At once (Q4).** The entry point writes the views again before it answers; each later pass writes them again without
-  what is masked, so that the bound of five minutes holds even if that writing fails.
+- **It follows its field.** A masked field no longer in its place is masked where the same operation now holds it, in the
+  request or in the responses as before: by the same path (`note` of the body, then of the query), or by one that ends
+  with it (`note`, then `details.note`). A field renamed is not followed: its mask is `absent`, and the tab asks for the
+  new name.
+- **At once (Q4).** The entry point writes the views again before it answers, by the pass the host also runs.
+- **The owner team is told what it costs.** The tab counts the texts withheld because they name what is masked: a name
+  that is a common word (`reason`, `refund`) withholds many.
+
+## Read what may be masked in an operation
+
+Context: Catalogue. Trigger: a person of the owner team chooses an operation in the « Partenaires » tab
+(`GET /api/portal/apis/{name}/partner-masks?operation=`). One operation at a time: a large contract has thousands of
+fields, and the tab, given again at each mask, holds the names of its operations alone.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ReadMaskableParts` | `Api: ApiName`, `Operation: OperationKey` |
+| Reads | Gateway | `IKeptCatalogueGateway.Read`, `IKeptApiOperationsGateway.Read` and `AnswersOf`, `IKeptPartnerDecisionsGateway.ReadMasks` | the contract in force and its masks |
+| Outcome | Read Model | `MaskablePartsViewModel` | `Operation`, `Fields` (each with whether a request requires it), `Examples`: those no mask hides yet |
+| Refusal | Exception | `PartnerOpeningReservedToOwnerTeam` (403) | `[api]` |
+| Refusal | Exception | `PartnerMaskTargetUnknown` (404) | `[operation]`: the contract holds no such operation, or it is masked whole |
 
 ## Write the views without what is masked
 
-Context: Catalogue. Trigger: each pass of `ProjectPartnerCatalogues` and of `ProjectPublicCatalogue`, and each decision.
+Context: Catalogue. Trigger: each pass of `ProjectPartnerCatalogues`, followed by
+`ProjectPublicCatalogue`, and each decision.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Reads | Gateway | `IKeptPartnerDecisionsGateway.ReadMasks` | `PartnerMasks`: those of the API in force |
-| Domain | Value object | `MaskedNames` | the names of the operations and of the fields hidden, but those a partner still reads |
+| Domain | Value object | `MaskedNames` | the names of the operations, of the fields and of the examples hidden, but those a partner still reads |
 | State change | Read Model | `PartnerView`, `PublicCatalogueView` | the operations, the fields and the examples left, and the texts that tell nothing hidden |
 
 Rules:
 
 - **Written without, never filtered at the reading.** The document of a company holds nothing of what is masked; the page,
   the Markdown, the index and the search read nothing else.
+- **One writing for both views, one at a time.** The same pass writes the views of the companies, then the « public » one,
+  each whatever became of the other: at its interval (a minute by default, five at most) and after each decision. In a
+  process, a pass waits for the one before it, from what it reads to what it writes: a pass that read before a mask never
+  writes after the one that read it. Between replicas nothing waits: a pass already running on another one when a mask is
+  put may write the former view after it, until the next pass of any replica. A masked part is therefore read by no
+  partner after the interval and the duration of a pass, unless every writing fails, or the interval is zero.
 - **A text that names it is left out whole.** The description of the API or of an operation, a group, or an example whose
-  name writes the name of a masked operation (its `operationId`, its verb and path, its path), of a masked field or of a
-  field only a masked operation holds, is not shown: cutting a part of it would tell that something was. A name still
-  visible to the partner in that place tells nothing. The meaning of a prose that names nothing is not judged.
-- **Nothing of a response, nor of a payload.** The fields of the responses are kept so that they can be masked, never
-  written in a view for the partners; no payload of an example is either. A story that shows one to a partner removes
+  name writes the name of a masked operation (its `operationId`, its path, its channel), of a masked field, of a field only
+  a masked operation holds, or of a masked example, is not shown: cutting a part of it would tell that something was. A name
+  still visible to the partner in that place tells nothing.
+- **In any usual form; when in doubt, left out.** A name is read by its letters and its digits alone, whatever their case,
+  what separates its words, and what escapes them in an address, in HTML or in Markdown: `internalNote`, `internal_note`,
+  `Internal notes`. A path is read by its segments, after any prefix, whatever stands for its parameters:
+  `https://api.acme.example/v1/methods/42`. A path a visible operation has too tells the masked one only beside its verb. A
+  longer visible name or path that holds a masked one tells nothing: `refunds` in `refunds.create`.
+- **What it does not read.** The meaning of a prose that names nothing, a name with an HTML tag inside it, a path followed
+  by an extension (`/refunds.json`).
+- **Nothing of a response, nor of a payload.** The fields of the responses are kept so that they can be masked, last in the
+  document of the operations, where only a mask reads them (`CatalogueAnswer`); they are never written in a view for the
+  partners; no payload of an example is either. A story that shows one to a partner removes
   each masked member from it, and does not show an example it cannot read.
 - **The « public » view too (A5.2).** A person of a partner company who is not signed in reads it as anyone does.
 
@@ -108,11 +143,12 @@ Context: Catalogue. Trigger: a person of a partner company types in the search o
 | Outcome | Read Model | `PartnerSearchViewModel` | `Results` (the API, the operation and the field, the most 50), `Total` |
 
 Rule: a term that names only what is masked, or what is not open, finds nothing, with the same answer as a term that names
-nothing: « Aucun résultat pour « methods.delete » ».
+nothing: « Aucun résultat pour « methods.delete » ». The page asks once the person stops typing.
 
 Observed: in the « Partenaires » tab, « Masqué aux partenaires » lists each mask, « internalRiskScore de payments.get
 (réponse 200) », with « Lever le masque de … »; « Opération » and « Élément à masquer » choose the next one, a field a
-request requires being named and not offered. The « Journal des décisions » holds « Inès · masque methods.delete ·
+request requires being named and not offered; what was masked or lifted is announced, and the focus stays in the section.
+Once texts are withheld, it says how many. The « Journal des décisions » holds « Inès · masque methods.delete ·
 2026-12-14 10:05 » among the openings, the Overview « **Inès** a masqué methods.delete aux partenaires (acme-payments) ·
 2026-12-14 ».
 
@@ -121,5 +157,6 @@ request requires being named and not offered. The « Journal des décisions » h
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Mask a part of an API, or lift the mask | #595 AC-01; Q1, Q2, Q3, Q4 |
+| Read what may be masked in an operation | #595 AC-01; Q2 |
 | Write the views without what is masked | #595 AC-02, AC-04, AC-05; Q4, Q5 |
 | Search the partner portal | #595 AC-03, AC-05; Q5 |

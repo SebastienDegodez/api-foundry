@@ -70,7 +70,8 @@ Context: Catalogue. Trigger: the page of the API (`GET /api/portal/apis/{name}/v
 
 Context: Catalogue. Trigger: the end of each pass of the projection, as a step of its own (it runs even when the pass
 failed, from the internal view kept), and each decision on a visibility, right after it (the entry point runs it), so
-that a decision is read without signing in at once, not at the next pass.
+that a decision is read without signing in at once, not at the next pass. The pass of the views of the partner companies
+writes it too, after them ([Masks on an API for its partners](../partner-masks/README.md)).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

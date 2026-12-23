@@ -92,7 +92,7 @@ Rules:
 
 - **The fields of the request.** The parameters of the path, the query and the headers (those of the path item, then those of the operation, the operation's replacing the path item's of the same place and name), then the properties of the body of its first media type, a property of a property written `parent.child`, one of the items of an array `parent[].child`.
 - **The fields of the responses.** The properties of the first media type of each response are described the same way, by
-  status, within a budget of their own, so that a team can mask one from the partners
+  status, within a budget of their own (100,000 fields for a contract, the next ones left out), so that a team can mask one from the partners
   ([Masks on an API for its partners](../partner-masks/README.md)); the page does not show them, and responses that cannot
   be read leave none.
 - **The type as the contract declares it.** `type` (the first one that is not `null` when it lists several), the type of the items of an array, `format`, and the unit of the extension `x-unit`: OpenAPI has no keyword for a unit. A schema without `type` that has properties is an object.
