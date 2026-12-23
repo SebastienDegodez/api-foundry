@@ -20,7 +20,10 @@ internal sealed class KeptRequests : IKeptApiOperationsGateway
     /// <summary>The contract types this parameter of this operation: its place, its type and its format.</summary>
     public void Type(string operation, string parameter, string? kind, string? format, string place = "path", bool combined = false) =>
         described.Add(new CatalogueOperation(operation, null, null,
-            [new CatalogueField(parameter, place, new CatalogueFieldType(kind, null, format, null) { Combined = combined }, true, new CatalogueFieldRules([], null, null, null, null, null, null, null))]));
+            [new CatalogueField(parameter, place, new CatalogueFieldType(kind, null, format, null), true, new CatalogueFieldRules([], null, null, null, null, null, null, null))])
+        {
+            CombinedIdentifiers = combined ? [parameter] : null,
+        });
 
     /// <summary>The request of this example goes to this path.</summary>
     public void Move(string example, string path)

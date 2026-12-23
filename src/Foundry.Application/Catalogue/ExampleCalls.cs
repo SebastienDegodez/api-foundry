@@ -20,8 +20,7 @@ internal static class ExampleCalls
 
     private static ValueList<PathParameter> Parameters(string operation, CatalogueOperationDescription? described) =>
         [.. (described?.Operations ?? []).Where(candidate => candidate.Key == operation)
-            .SelectMany(candidate => candidate.Fields)
-            .Where(field => field.Place == PathPlace && !field.Type.Combined)
+            .SelectMany(candidate => candidate.Fields.Where(field => field.Place == PathPlace && candidate.CombinedIdentifiers?.Contains(field.Name) != true))
             .Select(field => PathParameter.Typed(field.Name, field.Type.Kind, field.Type.Format))];
 
     private static ValueList<CallMember> Query(string query) =>

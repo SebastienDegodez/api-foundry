@@ -54,12 +54,20 @@ internal sealed class PublishedContractTexts(IDesignImportedContractTexts texts,
         new([.. described.Operations.Select(Operation)]) { Description = described.Description };
 
     private static CatalogueOperation Operation(DescribedOperation operation) =>
-        new(operation.Key, operation.Id, operation.Group, [.. operation.Fields.Select(Field)]) { Description = operation.Description, Responses = operation.Responses };
+        new(operation.Key, operation.Id, operation.Group, [.. operation.Fields.Select(Field)])
+        {
+            Description = operation.Description,
+            Responses = operation.Responses,
+            CombinedIdentifiers = CombinedIdentifiers(operation.Fields),
+        };
+
+    private static List<string>? CombinedIdentifiers(IReadOnlyList<DescribedField> fields) =>
+        fields.Where(field => field.Place == "path" && field.Type.Combined).Select(field => field.Name).ToList() is { Count: > 0 } combined ? combined : null;
 
     private static CatalogueField Field(DescribedField field) =>
         new(field.Name, field.Place, Type(field.Type), field.Required, Rules(field.Rules));
 
-    private static CatalogueFieldType Type(DescribedType type) => new(type.Kind, type.Items, type.Format, type.Unit) { Combined = type.Combined };
+    private static CatalogueFieldType Type(DescribedType type) => new(type.Kind, type.Items, type.Format, type.Unit);
 
     private static CatalogueFieldRules Rules(DescribedRules rules) => new(
         rules.Values, Bound(rules.Minimum), Bound(rules.Maximum), rules.MinLength, rules.MaxLength, rules.Pattern, rules.MinItems, rules.MaxItems);
