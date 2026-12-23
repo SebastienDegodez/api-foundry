@@ -164,7 +164,8 @@ public sealed class MergeAutomaticallyUseCase : IDomainEventHandler<ProposalPull
 
     private async Task TryMergeAsync(AutomaticMerge merge, DomainProposal proposal, CancellationToken cancellationToken)
     {
-        if (merge.AwaitedLongerThan(sources.MaximumAge, journal.Now()))
+        // Once asked, the forge may be completing it: its word comes first, whatever the age.
+        if (!merge.MergeRequested() && merge.AwaitedLongerThan(sources.MaximumAge, journal.Now()))
         {
             await StopAsync(merge, proposal, MergeStopCause.Expired, DurationText(sources.MaximumAge), cancellationToken);
             return;

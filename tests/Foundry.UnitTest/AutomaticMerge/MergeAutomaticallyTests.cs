@@ -1,4 +1,6 @@
 using Foundry.Application.Proposal;
+using Foundry.Infrastructure.Proposals;
+using Microsoft.Extensions.Configuration;
 
 namespace Foundry.UnitTest.AutomaticMerge;
 
@@ -122,6 +124,23 @@ public sealed class MergeAutomaticallyTests
         merge.TheJournalKeeps(Team, Example, "automatically_merged", "team rule", "11:02", ScriptedForge.Address + " · 9f8e7d6");
         Assert.Empty(merge.LeftToTheNextRetry);
     }
+
+    [Fact]
+    public async Task AMergeTheForgeCompletesPastTheAgeIsMergedNotExpired()
+    {
+        AutomaticMergeSteps merge = await AwaitingTheForge(TimeSpan.FromHours(1));
+        merge.TheForgeWillSayReadyThenAnswer("a1b2c3d", ForgeMergeOutcome.Pending);
+        await merge.FoundryRetries();
+        await merge.TheMergeIs("merging");
+        merge.TheTimeIs("12:03");
+        merge.TheForgeWillSayMerged("9f8e7d6", "a1b2c3d");
+        await merge.FoundryRetries();
+        await merge.TheMergeIs("merged");
+    }
+
+    [Fact]
+    public void AMergeAwaitsSevenDaysUnlessSet() =>
+        Assert.Equal(TimeSpan.FromDays(7), AutomaticMergeAge.Of(new ConfigurationBuilder().Build()));
 
     // Taken at 11:02: at its very age the merge still awaits, a minute later it is given up, with the age as the reason.
     [Theory]
