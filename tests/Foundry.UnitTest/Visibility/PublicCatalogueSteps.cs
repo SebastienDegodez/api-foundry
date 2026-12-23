@@ -124,7 +124,7 @@ public sealed class PublicCatalogueSteps : IDisposable
     public async Task TheMarkdownIsRefusedAsNonexistent(string name) => Assert.Equal(ApiNotInCatalogueException.Reason, await RefusalOf(name));
 
     private Task Project() =>
-        new ProjectPublicCatalogueUseCase(catalogue, operations, Journal(), Store()).HandleAsync(new ProjectPublicCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
+        new ProjectPublicCatalogueUseCase(catalogue, operations, Journal(), new FilePartnerDecisionJournal(directory), Store()).HandleAsync(new ProjectPublicCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
 
     private async Task<string> MarkdownOf(string name)
     {

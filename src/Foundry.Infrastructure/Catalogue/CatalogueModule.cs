@@ -215,6 +215,8 @@ public static class CatalogueModule
         services.TryAddSingleton<IPartnerCatalogueStoreGateway>(_ => new FilePartnerCatalogueStore(StoresModule.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IKeptPartnerCataloguesGateway>(provider => provider.GetRequiredService<IPartnerCatalogueStoreGateway>());
         services.TryAddSingleton<DecidePartnerOpeningUseCase>();
+        // EP-006-S03 (FR-602): what the owner team masks from every partner, in the same journal.
+        services.TryAddSingleton<DecidePartnerMaskUseCase>();
         services.TryAddSingleton<ReadPartnerOpeningsUseCase>();
         services.TryAddSingleton<ListTeamPartnerDecisionsUseCase>();
         services.TryAddSingleton<ProjectPartnerCataloguesUseCase>();

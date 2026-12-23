@@ -54,6 +54,8 @@ PUT /api/portal/apis/{name}/visibility
 GET /api/portal/apis/{name}/partners
 PUT /api/portal/apis/{name}/partners/{company}
 DELETE /api/portal/apis/{name}/partners/{company}
+# EP-006-S03 (FR-602): what the owner team masks from the partners, an operation, a field or an example, or shows them again.
+PUT /api/portal/apis/{name}/partner-masks
 # FR-601 (#593 AC-02, AC-05): the openings of the APIs of payments-team for its decision journal, none on the parity host.
 GET /api/partner-decisions
 GET /api/partner/catalogue

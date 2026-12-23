@@ -8,7 +8,9 @@ namespace Foundry.Application.Catalogue;
 /// company the platform declares, its document (<see cref="PartnerView"/>): the APIs of the internal view the last pass kept
 /// that the journal of the openings opens to it (<see cref="PartnerCatalogue.Project"/>), each dated by that pass, but never
 /// an API private to its owner team (A5.2), which exists for no one else; and the open part of each of them, the operations
-/// the pass kept of its contract and its verified examples (<see cref="PartnerExamples.VerifiedIn"/>), nothing of a team.
+/// the pass kept of its contract and its verified examples (<see cref="PartnerExamples.VerifiedIn"/>), nothing of a team, and
+/// nothing of what the owner team masked from the partners (FR-602, <see cref="MaskedDescription"/>): it is left out here,
+/// where the document is written, never where it is read.
 /// An empty view before the first pass. A document per company, never the internal view filtered at the reading. Run at an
 /// interval of at most five minutes, so that a decision reaches the « Portail partenaires » within five minutes (Q4).
 /// </summary>
@@ -26,7 +28,8 @@ public sealed class ProjectPartnerCataloguesUseCase(
         var kept = await SeenCatalogue.ReadAsync(catalogue, [], cancellationToken);
         var decisions = await journal.ReadAsync(cancellationToken);
         var views = declared.Select(company => PartnerCatalogue.Project(company.Declared.Id, kept, decisions)).ToList();
-        var contents = await ContentsAsync(kept, [.. views.SelectMany(view => view.Apis).Select(api => api.Name).Distinct()], cancellationToken);
+        var masks = await journal.ReadMasksAsync(cancellationToken);
+        var contents = await ContentsAsync(kept, masks, [.. views.SelectMany(view => view.Apis).Select(api => api.Name).Distinct()], cancellationToken);
         foreach (var view in views)
         {
             await store.WriteAsync(new PartnerView(view, [.. contents.Where(content => view.Find(content.Api) is not null)]), cancellationToken);
@@ -34,14 +37,16 @@ public sealed class ProjectPartnerCataloguesUseCase(
     }
 
     /// <summary>The open part of each API open to at least one company, read once whatever the number of companies.</summary>
-    private async Task<List<PartnerApiContent>> ContentsAsync(InternalCatalogue? kept, IReadOnlyList<ApiName> open, CancellationToken cancellationToken)
+    private async Task<List<PartnerApiContent>> ContentsAsync(
+        InternalCatalogue? kept, PartnerMaskDecisions masks, IReadOnlyList<ApiName> open, CancellationToken cancellationToken)
     {
         List<PartnerApiContent> contents = [];
         foreach (var name in open)
         {
             var entry = kept!.Entries.Named(name)!;
             var described = await operations.ReadAsync(entry.Api.Identity, cancellationToken) ?? new CatalogueOperationDescription([]);
-            contents.Add(new PartnerApiContent(name, described, PartnerExamples.VerifiedIn(entry.Examples)));
+            var masked = new MaskedDescription(described, entry.Examples, masks.InForce(name));
+            contents.Add(new PartnerApiContent(name, masked.Shown(), masked.Shown(PartnerExamples.VerifiedIn(entry.Examples))));
         }
 
         return contents;

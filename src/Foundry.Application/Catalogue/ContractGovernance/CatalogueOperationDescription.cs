@@ -33,6 +33,14 @@ public sealed record CatalogueOperation(string Key, string? Id, string? Group, I
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<string>? Responses { get; init; }
+
+    /// <summary>
+    /// The fields of its responses, each at the place <c>response 200</c> of its status (FR-602), kept so that the owner team can
+    /// mask one from the partners; no page shows them. None when nothing says them: a document kept before they were, an
+    /// operation of an Events API, a contract too large.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<CatalogueField>? ResponseFields { get; init; }
 }
 
 /// <summary>

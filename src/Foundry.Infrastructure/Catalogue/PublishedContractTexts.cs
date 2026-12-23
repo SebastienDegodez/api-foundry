@@ -54,7 +54,12 @@ internal sealed class PublishedContractTexts(IDesignImportedContractTexts texts,
         new([.. described.Operations.Select(Operation)]) { Description = described.Description };
 
     private static CatalogueOperation Operation(DescribedOperation operation) =>
-        new(operation.Key, operation.Id, operation.Group, [.. operation.Fields.Select(Field)]) { Description = operation.Description, Responses = operation.Responses };
+        new(operation.Key, operation.Id, operation.Group, [.. operation.Fields.Select(Field)])
+        {
+            Description = operation.Description,
+            Responses = operation.Responses,
+            ResponseFields = operation.ResponseFields.Count == 0 ? null : [.. operation.ResponseFields.Select(Field)],
+        };
 
     private static CatalogueField Field(DescribedField field) =>
         new(field.Name, field.Place, Type(field.Type), field.Required, Rules(field.Rules));

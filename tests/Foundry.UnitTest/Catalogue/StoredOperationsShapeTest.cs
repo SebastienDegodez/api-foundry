@@ -121,6 +121,21 @@ public sealed class StoredOperationsShapeTest : IDisposable
     }
 
     [Fact]
+    public async Task The_fields_of_the_responses_are_kept_apart_and_read_back()
+    {
+        var store = new FileApiOperationsStore(directory, skipped.Add);
+        var refunds = Described.Operations[0];
+        var answered = refunds with { ResponseFields = [refunds.Fields[0] with { Place = "response 201" }] };
+
+        await store.WriteAsync(Payments, new CatalogueOperationDescription([answered]), Counted, Requested, TestContext.Current.CancellationToken);
+
+        var read = Assert.Single((await store.ReadAsync(Payments, TestContext.Current.CancellationToken))!.Operations);
+        Assert.Equal(4, read.Fields.Count);
+        Assert.Equal(("amount", "response 201"), (Assert.Single(read.ResponseFields!).Name, read.ResponseFields![0].Place));
+        Assert.Empty(skipped);
+    }
+
+    [Fact]
     public async Task A_document_written_before_the_callers_were_counted_reads_every_call_as_of_no_named_caller()
     {
         var folder = Path.Combine(directory, ".catalogue", "operations");

@@ -20,7 +20,7 @@ internal sealed record CatalogueSearchView(IReadOnlyList<CatalogueSearchResultVi
                 : null))],
             found.Total);
 
-    private static string KindOf(CatalogueSearchResultKind kind) => kind switch
+    internal static string KindOf(CatalogueSearchResultKind kind) => kind switch
     {
         CatalogueSearchResultKind.Operation => "operation",
         CatalogueSearchResultKind.Field => "field",

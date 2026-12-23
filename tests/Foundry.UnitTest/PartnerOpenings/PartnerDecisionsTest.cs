@@ -88,20 +88,6 @@ public sealed class PartnerDecisionsTest
     }
 
     [Theory]
-    [InlineData("pay", new[] { "acme-payments" })]
-    [InlineData("acme", new[] { "Acme-Billing", "acme-payments" })]
-    [InlineData("acme bill", new[] { "Acme-Billing" })]
-    [InlineData("ments", new string[0])]
-    [InlineData("ledger", new string[0])]
-    [InlineData("  ", new string[0])]
-    public void The_search_finds_the_APIs_of_the_view_whose_name_each_word_typed_starts(string typed, string[] found)
-    {
-        var view = PartnerCatalogue.Of(Lumen, [new PartnerApi(ApiIdentity.Of("acme-payments", "2.3.0"), Pass), new PartnerApi(ApiIdentity.Of("Acme-Billing", "1.0.0"), Pass)]);
-
-        Assert.Equal(found, view.Found(SearchWords.Of(typed)).Select(api => api.Name.Value));
-    }
-
-    [Theory]
     [InlineData("")]
     [InlineData("   ")]
     public void A_decision_names_who_made_it_and_a_company_its_name(string blank)

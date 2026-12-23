@@ -584,6 +584,45 @@ operations:
               company: lumen-bank
               companyName: Lumen Bank
               kind: opening
+          masks:
+            - mask:
+                operation: GET /payments/{id}
+                name: payments.get
+                field: { place: response, status: "200", path: internalRiskScore }
+                example: null
+              standing: hiding
+          maskDecisions:
+            - api: Foundry HTTP API
+              by: Inès
+              at: "2026-12-14T10:05:00Z"
+              kind: masking
+              mask:
+                operation: GET /payments/{id}
+                name: payments.get
+                field: { place: response, status: "200", path: internalRiskScore }
+                example: null
+          maskable: []
+  # FR-602: a mask refused to Karim, payments-team not owning the HTTP API contract.
+  PUT /api/portal/apis/{name}/partner-masks:
+    notOwner:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+        body:
+          operation: GET /llms.txt
+          masked: true
+      response:
+        status: 403
+        mediaType: application/problem+json
+        body:
+          title: Forbidden
+          status: 403
+          detail: "reserved to the owner team: only a member of the team that owns Foundry HTTP API decides what the partners see of it"
+          reason: PartnerOpeningReservedToOwnerTeam
+          parameters: [Foundry HTTP API]
   PUT /api/portal/apis/{name}/partners/{company}:
     notOwner:
       request:
@@ -598,7 +637,7 @@ operations:
         body:
           title: Forbidden
           status: 403
-          detail: "reserved to the owner team: only a member of the team that owns Foundry HTTP API opens it to a partner company or closes it"
+          detail: "reserved to the owner team: only a member of the team that owns Foundry HTTP API decides what the partners see of it"
           reason: PartnerOpeningReservedToOwnerTeam
           parameters: [Foundry HTTP API]
   DELETE /api/portal/apis/{name}/partners/{company}:
@@ -615,7 +654,7 @@ operations:
         body:
           title: Forbidden
           status: 403
-          detail: "reserved to the owner team: only a member of the team that owns Foundry HTTP API opens it to a partner company or closes it"
+          detail: "reserved to the owner team: only a member of the team that owns Foundry HTTP API decides what the partners see of it"
           reason: PartnerOpeningReservedToOwnerTeam
           parameters: [Foundry HTTP API]
   # FR-601: the « Portail partenaires », refused to Karim, a person of the company.
@@ -1700,6 +1739,7 @@ operations:
         mediaType: application/json
         body:
           decisions: []
+          masks: []
   GET /api/contract-changes:
     none:
       request:

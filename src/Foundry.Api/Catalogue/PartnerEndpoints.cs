@@ -12,16 +12,19 @@ namespace Foundry.Api.Catalogue;
 /// is open to each, whether the caller of its owner team may change it, and the journal of its decisions.
 /// <c>PUT …/partners/{company}</c> opens the API to the company and <c>DELETE …/partners/{company}</c> closes it again, by a
 /// decision traced with the name of the caller (<c>preferred_username</c>), and answer the tab as it now is; refused with
-/// <c>PartnerOpeningReservedToOwnerTeam</c> (403) and <c>PartnerCompanyUnknown</c> (404). The « Portail partenaires », under
+/// <c>PartnerOpeningReservedToOwnerTeam</c> (403) and <c>PartnerCompanyUnknown</c> (404). <c>PUT /api/portal/apis/{name}/partner-masks</c>
+/// (FR-602) masks an operation, a field or an example from every partner, or lifts the mask, by a decision traced alike, writes
+/// the views the partners read again at once and answers the same tab; refused with <c>MalformedRequest</c> (400),
+/// <c>PartnerOpeningReservedToOwnerTeam</c> (403), <c>PartnerMaskTargetUnknown</c> (404) and <c>PartnerMaskRequiredField</c> (422). The « Portail partenaires », under
 /// <c>/api/partner</c>, for a person of a partner company alone (<c>NotAPartner</c>, 403): <c>GET /api/partner/catalogue</c>,
 /// the view of their company; <c>GET /api/partner/apis/{name}</c>, the page of an API open to it, an API not open answering
-/// <c>PageNotFound</c> (404) exactly as one that exists nowhere; <c>GET /api/partner/search?q=</c>, the APIs of that view whose
-/// name each word typed starts; <c>GET /api/partner/apis/{name}/operations/{operation}</c>, the page of an operation of an API
+/// <c>PageNotFound</c> (404) exactly as one that exists nowhere; <c>GET /api/partner/search?q=</c>, the APIs, operations
+/// and fields of that view of whose name each word typed starts a word; <c>GET /api/partner/apis/{name}/operations/{operation}</c>, the page of an operation of an API
 /// open to it, its fields and its verified examples, <c>PageNotFound</c> as above for an operation its contract does not
 /// describe; <c>GET …/operations/{operation}.md</c>, that page in Markdown (<c>text/markdown</c>); <c>GET /api/partner/llms.txt</c>,
 /// the index of the portal for an agent (<c>text/plain</c>). Nothing of a team in any of them (FR-607, NFR-02).
 /// <c>GET /api/partner-decisions</c>, for a member of the team space of the request: the
-/// openings and the closings of the APIs it owns, for its decision journal.
+/// openings, the closings and the masks of the APIs it owns, for its decision journal.
 /// </summary>
 internal static class PartnerEndpoints
 {
@@ -34,6 +37,8 @@ internal static class PartnerEndpoints
             IHostApplicationLifetime lifetime) => DecideAsync(name, company, PartnerDecisionKind.Opening, context, decide, read, lifetime));
         partners.MapDelete("/{company}", (string name, string company, HttpContext context, DecidePartnerOpeningUseCase decide, ReadPartnerOpeningsUseCase read,
             IHostApplicationLifetime lifetime) => DecideAsync(name, company, PartnerDecisionKind.Closing, context, decide, read, lifetime));
+        // EP-006-S03 (FR-602): what the owner team masks from every partner, or shows them again.
+        api.MapPut("/portal/apis/{name}/partner-masks", MaskAsync);
         api.MapGet("/partner-decisions", async (HttpContext context, CallerTeamSpace caller, ListTeamPartnerDecisionsUseCase list, CancellationToken cancellationToken) =>
             TeamPartnerDecisionsView.Of(await list.HandleAsync(new ListTeamPartnerDecisionsQuery(caller.Of(context)), cancellationToken)));
         return api;
@@ -59,7 +64,7 @@ internal static class PartnerEndpoints
         partner.MapGet("/llms.txt", async (HttpRequest request, WritePartnerIndexUseCase write, CancellationToken cancellationToken) =>
             Results.Text(await write.HandleAsync(new WritePartnerIndexQuery(RequestLanguage.Of(request)), cancellationToken), "text/plain; charset=utf-8"));
         partner.MapGet("/search", async (string? q, SearchPartnerCatalogueUseCase search, CancellationToken cancellationToken) =>
-            await search.HandleAsync(new SearchPartnerCatalogueQuery(q ?? string.Empty), cancellationToken));
+            PartnerSearchView.Of(await search.HandleAsync(new SearchPartnerCatalogueQuery(q ?? string.Empty), cancellationToken)));
         return partner;
     }
 
@@ -73,27 +78,20 @@ internal static class PartnerEndpoints
         await decide.HandleAsync(new DecidePartnerOpeningCommand(new PartnerDecisionId(Guid.NewGuid()), move, new PartnerDecider(CallerName.Of(context).Name)), lifetime.ApplicationStopping);
         return PartnerOpeningsView.Of(await read.HandleAsync(new ReadPartnerOpeningsQuery(api), context.RequestAborted));
     }
+
+    /// <summary>
+    /// Masks a part of the API from the partners, or lifts the mask, then writes at once the views they read, those of the
+    /// companies and the « public » one, so that they never wait for the next pass; answers the tab as it now is.
+    /// </summary>
+    private static async Task<PartnerOpeningsView> MaskAsync(string name, PartnerMaskBody? body, HttpContext context, DecidePartnerMaskUseCase decide,
+        ProjectPartnerCataloguesUseCase project, ProjectPublicCatalogueUseCase publish, ReadPartnerOpeningsUseCase read, IHostApplicationLifetime lifetime)
+    {
+        var api = new ApiName(name);
+        var (part, kind) = (PartnerMaskBody.PartOf(body), PartnerMaskBody.KindOf(body));
+        await decide.HandleAsync(new DecidePartnerMaskCommand(
+            new PartnerDecisionId(Guid.NewGuid()), api, part, kind, new PartnerDecider(CallerName.Of(context).Name)), lifetime.ApplicationStopping);
+        await project.HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), lifetime.ApplicationStopping);
+        await publish.HandleAsync(new ProjectPublicCatalogueCommand(PassId.New()), lifetime.ApplicationStopping);
+        return PartnerOpeningsView.Of(await read.HandleAsync(new ReadPartnerOpeningsQuery(api), context.RequestAborted));
+    }
 }
-
-/// <summary>The « Partenaires » tab of the page of an API, each decision's kind written <c>opening</c> or <c>closing</c>.</summary>
-internal sealed record PartnerOpeningsView(string Api, bool Changeable, IReadOnlyList<PartnerCompanyOpeningViewModel> Companies, IReadOnlyList<PartnerDecisionView> Decisions)
-{
-    public static PartnerOpeningsView Of(PartnerOpeningsViewModel openings) => new(
-        openings.Api.Value, openings.Changeable, openings.Companies,
-        [.. openings.Decisions.Select(decision => new PartnerDecisionView(decision.By, decision.At, decision.Company, decision.CompanyName,
-            decision.Kind == PartnerDecisionKind.Opening ? "opening" : "closing"))]);
-}
-
-/// <summary>One decision of the journal of an API: who, when, which company, <c>opening</c> or <c>closing</c>.</summary>
-internal sealed record PartnerDecisionView(string By, DateTimeOffset At, string Company, string CompanyName, string Kind);
-
-/// <summary>The openings and the closings of the APIs of a team space, for its decision journal, each kind written <c>opening</c> or <c>closing</c>.</summary>
-internal sealed record TeamPartnerDecisionsView(IReadOnlyList<TeamPartnerDecisionView> Decisions)
-{
-    public static TeamPartnerDecisionsView Of(TeamPartnerDecisionsViewModel decisions) =>
-        new([.. decisions.Decisions.Select(decision => new TeamPartnerDecisionView(decision.Api.Value, decision.By, decision.At, decision.Company, decision.CompanyName,
-            decision.Kind == PartnerDecisionKind.Opening ? "opening" : "closing"))]);
-}
-
-/// <summary>One of them: the API, who, when, which company, <c>opening</c> or <c>closing</c>.</summary>
-internal sealed record TeamPartnerDecisionView(string Api, string By, DateTimeOffset At, string Company, string CompanyName, string Kind);
