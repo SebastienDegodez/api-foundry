@@ -23,7 +23,8 @@ namespace Foundry.Application.Proposal;
 /// not keep yet; a person's otherwise, which stops it. Once asked, only the repository stops it before the forge is
 /// read: a cancellation or a rule changed while the forge completes the merge waits for the forge's word. A forge not
 /// ready yet, out of reach, or completing the merge later leaves it awaiting; a rule no longer met, a pull request
-/// closed, in conflict, moved, or a merge the forge refuses stop it for good. Every merge and every stop is journaled for
+/// closed, in conflict, moved, or a merge the forge refuses stop it for good. A merge whose proposal is no longer kept is
+/// forgotten. Every merge and every stop is journaled for
 /// every item in the name of the rule, before the merge changes. Nothing here ever fails the opening of a pull request.
 /// </para>
 /// </summary>
@@ -149,6 +150,7 @@ public sealed class MergeAutomaticallyUseCase : IDomainEventHandler<ProposalPull
     {
         if (await proposals.FindAsync(merge.ProposalId(), merge.TeamSpaceId(), cancellationToken) is not { } proposal)
         {
+            await merges.ForgetAsync(merge, cancellationToken);
             return;
         }
 
@@ -209,6 +211,7 @@ public sealed class MergeAutomaticallyUseCase : IDomainEventHandler<ProposalPull
     {
         if (await proposals.FindAsync(merge.ProposalId(), merge.TeamSpaceId(), cancellationToken) is not { } proposal)
         {
+            await merges.ForgetAsync(merge, cancellationToken);
             return;
         }
 

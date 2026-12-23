@@ -49,7 +49,7 @@ public static class StateStorageModule
             services.TryAddSingleton<IProposedContractRepository>(provider => provider.GetRequiredService<SqliteProposedContractStore>());
             services.TryAddSingleton<IProposedContractSpacesGateway>(provider => provider.GetRequiredService<SqliteProposedContractStore>());
             services.TryAddSingleton<IDecisionJournalGateway>(provider => new SqliteDecisionJournal(provider.GetRequiredService<SqliteStateDatabase>()));
-            services.TryAddSingleton<IAutomaticMergesGateway>(provider => new DatabaseAutomaticMerges(provider.GetRequiredService<SqliteStateDatabase>()));
+            services.TryAddSingleton<IAutomaticMergeRepository>(provider => new DatabaseAutomaticMerges(provider.GetRequiredService<SqliteStateDatabase>()));
             AddSqliteCatalogueAndTraffic(services);
             return services;
         }
@@ -65,7 +65,7 @@ public static class StateStorageModule
             services.TryAddSingleton<IProposedContractRepository>(provider => provider.GetRequiredService<PostgresProposedContractStore>());
             services.TryAddSingleton<IProposedContractSpacesGateway>(provider => provider.GetRequiredService<PostgresProposedContractStore>());
             services.TryAddSingleton<IDecisionJournalGateway>(provider => new PostgresDecisionJournal(provider.GetRequiredService<PostgresStateDatabase>()));
-            services.TryAddSingleton<IAutomaticMergesGateway>(provider => new DatabaseAutomaticMerges(provider.GetRequiredService<PostgresStateDatabase>()));
+            services.TryAddSingleton<IAutomaticMergeRepository>(provider => new DatabaseAutomaticMerges(provider.GetRequiredService<PostgresStateDatabase>()));
             services.TryAddSingleton<ProposalLocks>(provider => new PostgresProposalLocks(provider.GetRequiredService<PostgresStateDatabase>()));
             AddPostgresCatalogueAndTraffic(services, configuration);
             return services;
@@ -84,7 +84,7 @@ public static class StateStorageModule
         // One decisions.jsonl per team space in the same folder, appended.
         services.TryAddSingleton<IDecisionJournalGateway>(_ => new FileDecisionJournal(directory, reason => Console.Error.WriteLine("decision skipped: " + reason)));
         // The automatic merges (E4.3), one JSON document each beside the proposals, and the lock of a proposal between replicas.
-        services.TryAddSingleton<IAutomaticMergesGateway>(_ => new FileAutomaticMerges(directory));
+        services.TryAddSingleton<IAutomaticMergeRepository>(_ => new FileAutomaticMerges(directory));
         services.TryAddSingleton<ProposalLocks>(_ => new FileProposalLocks(directory));
         AddFileCatalogueAndTraffic(services, directory);
         return services;

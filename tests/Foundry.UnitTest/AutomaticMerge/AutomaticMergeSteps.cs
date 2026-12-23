@@ -260,6 +260,10 @@ public sealed class AutomaticMergeSteps
         withdrawal = await withdrawals.HandleAsync(new RetrieveWithdrawalQuery(team!, withdrawalId), TestContext.Current.CancellationToken);
     }
 
+    internal void TheProposalIsPastItsRetention() => proposals.Forget(Proposal, team!);
+
+    internal bool AMergeIsKept => merges.Find(Proposal, team!) is not null;
+
     /// <summary>Whether the state the replicas share does not answer when a proposal is held.</summary>
     internal bool TheStateDoesNotAnswer { set => locks.Unreachable = value; }
 
@@ -445,7 +449,7 @@ public sealed class AutomaticMergeSteps
     /// The automatic merges, in memory: it keeps the merge objects, and the status each had when it was last saved, so
     /// that a scenario reads only a status that was saved.
     /// </summary>
-    private sealed class Merges : IAutomaticMergesGateway
+    private sealed class Merges : IAutomaticMergeRepository
     {
         private readonly List<Foundry.Domain.Proposal.AutomaticMerge> kept = [];
         private readonly Dictionary<(ProposalId, TeamSpaceId), MergeStatus> saved = [];
@@ -468,6 +472,12 @@ public sealed class AutomaticMergeSteps
         {
             cancellationToken.ThrowIfCancellationRequested();
             Save(merge);
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask ForgetAsync(Foundry.Domain.Proposal.AutomaticMerge merge, CancellationToken cancellationToken)
+        {
+            kept.RemoveAll(other => other.IsFor(merge.ProposalId(), merge.TeamSpaceId()));
             return ValueTask.CompletedTask;
         }
 

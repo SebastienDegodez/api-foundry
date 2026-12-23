@@ -60,7 +60,10 @@ internal sealed record StoredMergeStatus(string State, string Words, string? Cau
         new(status.State.ToString(), status.Outcome.Words, status.Outcome.Cause?.ToString());
 
     internal MergeStatus Status() =>
-        new(Enum.Parse<MergeState>(State), new MergeOutcome(Cause is null ? null : Enum.Parse<MergeStopCause>(Cause), Words));
+        new(Named<MergeState>(State), new MergeOutcome(Cause is null ? null : Named<MergeStopCause>(Cause), Words));
+
+    private static T Named<T>(string text) where T : struct, Enum =>
+        Enum.TryParse(text, out T value) && Enum.IsDefined(value) ? value : throw new FormatException(typeof(T).Name + " " + text);
 }
 
 /// <summary>The JSON of an automatic merge, generated at build time (Native AOT, no reflection): camel-case names, nulls left out.</summary>

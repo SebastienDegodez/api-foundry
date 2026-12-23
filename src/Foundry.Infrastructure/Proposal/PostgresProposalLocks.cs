@@ -18,7 +18,7 @@ internal sealed class PostgresProposalLocks(PostgresStateDatabase database) : Pr
         try
         {
             var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-            await PostgresStateDatabase.LockAsync(transaction, PostgresLockKinds.AutomaticMerges, teamSpace.Value + "\n" + proposal.Value, cancellationToken).ConfigureAwait(false);
+            await PostgresStateDatabase.LockAsync(transaction, PostgresLockKinds.AutomaticMerges, teamSpace.Value + "\n" + proposal.Value, cancellationToken, ReplicaPatience).ConfigureAwait(false);
             return new Held(connection, transaction);
         }
         catch

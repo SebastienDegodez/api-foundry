@@ -7,7 +7,7 @@ namespace Foundry.AotCheck;
 /// <summary>An automatic merge written, listed and read back natively by the adapter of a storage mode: its JSON is generated at build time.</summary>
 internal static class AutomaticMergeChecks
 {
-    public static async Task KeptByAsync(IAutomaticMergesGateway merges, TeamSpaceId team)
+    public static async Task KeptByAsync(IAutomaticMergeRepository merges, TeamSpaceId team)
     {
         var merge = AutomaticMerge.Awaiting(new ProposalId("proposal-1"), team,
             new PullRequestLocation(new PullRequestBranches(RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "main"), new BranchName("foundry/7f3a9c2e")),

@@ -175,7 +175,7 @@ public static class ProposalModule
         services.TryAddSingleton<IMergeSources, MergeSourcesReader>();
         services.TryAddSingleton<IDecisionJournals>(provider => new DecisionJournals(provider.GetRequiredService<IDecisionJournalGateway>(),
             provider.GetRequiredService<IDecisionClock>(), provider.GetService<IAutomaticMergeLog>() ?? new NoAutomaticMergeLog()));
-        services.TryAddSingleton<IMergesOnForge>(provider => new MergesOnForge(provider.GetRequiredService<IAutomaticMergesGateway>(),
+        services.TryAddSingleton<IMergesOnForge>(provider => new MergesOnForge(provider.GetRequiredService<IAutomaticMergeRepository>(),
             provider.GetRequiredService<IPullRequestMergesGateway>()));
         services.TryAddSingleton(provider => new MergeAutomaticallyUseCase(
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IMergesOnForge>(), provider.GetRequiredService<IMergeSources>(),
@@ -198,8 +198,6 @@ public static class ProposalModule
         services.TryAddSingleton<EditPullRequestDescriptionUseCase>();
         services.TryAddSingleton<PreviewDeliveryUseCase>();
         services.TryAddSingleton<CheckDeliveryUseCase>();
-        // One store, one instance per process: the read port is the same instance as the gateway.
-        services.TryAddSingleton<IKeptAutomaticMergesGateway>(provider => provider.GetRequiredService<IAutomaticMergesGateway>());
         services.TryAddSingleton<RetrieveAutomaticMergeUseCase>();
     }
 

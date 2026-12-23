@@ -114,10 +114,19 @@ internal sealed class PostgresStateDatabase : IStateDatabase, IDisposable, IAsyn
 
     /// <summary>
     /// Holds, until the transaction ends, the lock of the rows of that kind of that team space (design D4): a reading that
-    /// decides a writing in the same transaction never sees a row another replica is changing meanwhile.
+    /// decides a writing in the same transaction never sees a row another replica is changing meanwhile. It waits for
+    /// the timeout of a command, or for the patience given.
     /// </summary>
-    internal static async Task LockAsync(NpgsqlTransaction transaction, int lockKind, string teamSpace, CancellationToken token) =>
-        await ExecuteInTransactionAsync(transaction, LockQuery, token, ("@kind", lockKind), ("@team", teamSpace)).ConfigureAwait(false);
+    internal static async Task LockAsync(NpgsqlTransaction transaction, int lockKind, string teamSpace, CancellationToken token, TimeSpan? patience = null)
+    {
+        await using var command = Command(transaction.Connection!, transaction, LockQuery, [("@kind", lockKind), ("@team", teamSpace)]);
+        if (patience is { } longer)
+        {
+            command.CommandTimeout = (int)longer.TotalSeconds;
+        }
+
+        await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+    }
 
     /// <summary>
     /// Runs one statement of a transaction with its named parameters. Through Npgsql itself: Dapper.AOT does not intercept

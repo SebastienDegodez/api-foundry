@@ -18,6 +18,6 @@ internal sealed class FileProposalLocks(string directory) : ProposalLocks
     {
         var file = AutomaticMergeFiles.LockOf(directory, teamSpace, proposal);
         AutomaticMergeFiles.Prepare(file);
-        return await StoreFiles.OpenAsync(file, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, cancellationToken).ConfigureAwait(false);
+        return await StoreFiles.OpenAsync(file, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, cancellationToken, ReplicaPatience).ConfigureAwait(false);
     }
 }

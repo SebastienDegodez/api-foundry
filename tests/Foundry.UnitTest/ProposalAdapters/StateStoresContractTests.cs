@@ -389,6 +389,20 @@ public abstract class StateStoresContractTests : IDisposable
     }
 
     [Fact]
+    public async Task An_automatic_merge_forgotten_leaves_the_others()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var stores = Start();
+        await stores.Merges.SaveAsync(Merge("gone"), token);
+        await stores.Merges.SaveAsync(Merge("kept"), token);
+
+        await stores.Merges.ForgetAsync(Merge("gone"), token);
+        await stores.Merges.ForgetAsync(Merge("never"), token);
+
+        Assert.Equal(["kept"], (await stores.Merges.AwaitingAsync(token)).Select(merge => merge.ProposalId().Value));
+    }
+
+    [Fact]
     public async Task An_automatic_merge_is_forgotten_with_its_proposal_only()
     {
         var token = TestContext.Current.CancellationToken;
@@ -438,7 +452,7 @@ public abstract class StateStoresContractTests : IDisposable
         var provider = Provider();
         return new Stores(provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IKeptProposalsGateway>(),
             provider.GetRequiredService<IProposedContractRepository>(), provider.GetRequiredService<IProposedContractSpacesGateway>(),
-            provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IAutomaticMergesGateway>());
+            provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IAutomaticMergeRepository>());
     }
 
     private ServiceProvider Provider() => new ServiceCollection().AddSingleton<TimeProvider>(clock)
@@ -506,7 +520,7 @@ public abstract class StateStoresContractTests : IDisposable
             new Ruling(verdict, new DecisionStamp(new Reviewer("Inès"), at)));
 
     private sealed record Stores(IProposalRepository Proposals, IKeptProposalsGateway Kept, IProposedContractRepository ProposedContracts,
-        IProposedContractSpacesGateway Spaces, IDecisionJournalGateway Journal, IAutomaticMergesGateway Merges);
+        IProposedContractSpacesGateway Spaces, IDecisionJournalGateway Journal, IAutomaticMergeRepository Merges);
 
     /// <summary>A repository holding that proposal whatever is asked, to read it through the use case.</summary>
     private sealed class OneProposal(Aggregate proposal) : IProposalRepository

@@ -33,6 +33,15 @@ internal static class AutomaticMergeFiles
         return StoreFiles.IsLink(file) || StoreFiles.IsLink(merges) || StoreFiles.IsLink(Path.GetDirectoryName(merges)!);
     }
 
+    /// <summary>Deletes the document of a merge if there is one, never through a link.</summary>
+    internal static void Forget(string document)
+    {
+        if (File.Exists(document) && !IsLinked(document))
+        {
+            File.Delete(document);
+        }
+    }
+
     /// <summary>Creates the folder of a file about to be written, refusing a link.</summary>
     internal static void Prepare(string file)
     {

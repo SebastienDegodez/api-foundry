@@ -21,6 +21,9 @@ internal sealed class InMemoryProposalRepository : IProposalRepository, IUnitOfW
         proposals.Add(Copy(proposal));
     }
 
+    /// <summary>The proposal past its retention, as the purge leaves the store.</summary>
+    public void Forget(ProposalId id, TeamSpaceId teamSpaceId) => proposals.RemoveAll(stored => stored.IsIdentifiedBy(id, teamSpaceId));
+
     public IReadOnlyList<Foundry.Domain.Proposal.Proposal> AllIn(TeamSpaceId teamSpaceId) =>
         [.. proposals.Where(proposal => proposal.BelongsTo(teamSpaceId)).Select(Copy)];
 

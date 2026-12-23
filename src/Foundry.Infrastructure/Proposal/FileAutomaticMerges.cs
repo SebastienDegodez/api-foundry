@@ -1,4 +1,4 @@
-using Foundry.Application.Proposal;
+using Foundry.Application.Shared;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Stores;
@@ -11,7 +11,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// <see cref="ProposalLocks"/>, which <see cref="FileProposalLocks"/> extends to every replica. A document that cannot be read
 /// is skipped and told. <see cref="FileProposalStore"/> forgets a merge with its proposal.
 /// </summary>
-internal sealed class FileAutomaticMerges(string directory, Action<string>? skipped = null) : IAutomaticMergesGateway
+internal sealed class FileAutomaticMerges(string directory, Action<string>? skipped = null) : IAutomaticMergeRepository
 {
     private readonly string directory = Path.GetFullPath(directory);
     private readonly Action<string> skipped = skipped ?? StoreFiles.Warn;
@@ -22,6 +22,14 @@ internal sealed class FileAutomaticMerges(string directory, Action<string>? skip
         var document = AutomaticMergeFiles.DocumentOf(directory, merge.TeamSpaceId(), merge.ProposalId());
         AutomaticMergeFiles.Prepare(document);
         await StoreFiles.ReplaceAsync(document, System.Text.Encoding.UTF8.GetBytes(StoredAutomaticMerge.TextOf(merge)), cancellationToken).ConfigureAwait(false);
+    }
+
+    public ValueTask ForgetAsync(AutomaticMerge merge, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(merge);
+        cancellationToken.ThrowIfCancellationRequested();
+        AutomaticMergeFiles.Forget(AutomaticMergeFiles.DocumentOf(directory, merge.TeamSpaceId(), merge.ProposalId()));
+        return ValueTask.CompletedTask;
     }
 
     public async ValueTask<AutomaticMerge?> FindAsync(ProposalId proposal, TeamSpaceId teamSpace, CancellationToken cancellationToken)
@@ -36,7 +44,7 @@ internal sealed class FileAutomaticMerges(string directory, Action<string>? skip
         var awaiting = new List<AutomaticMerge>();
         foreach (var document in Documents())
         {
-            if (await ReadAsync(document, cancellationToken).ConfigureAwait(false) is { } merge && merge.IsAwaiting())
+            if (await ReadOrSkipAsync(document, cancellationToken).ConfigureAwait(false) is { } merge && merge.IsAwaiting())
             {
                 awaiting.Add(merge);
             }
@@ -49,6 +57,20 @@ internal sealed class FileAutomaticMerges(string directory, Action<string>? skip
         ? []
         : [.. Directory.EnumerateDirectories(directory).Select(AutomaticMergeFiles.FolderOf).Where(Directory.Exists)
             .SelectMany(merges => Directory.EnumerateFiles(merges, "*" + AutomaticMergeFiles.Suffix)).Order(StringComparer.Ordinal)];
+
+    /// <summary>One document the system does not give keeps no other merge from its retry.</summary>
+    private async Task<AutomaticMerge?> ReadOrSkipAsync(string document, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await ReadAsync(document, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+        {
+            skipped(Printable.Of("Skipped an automatic merge that could not be read: " + refused.Message));
+            return null;
+        }
+    }
 
     private async Task<AutomaticMerge?> ReadAsync(string document, CancellationToken cancellationToken)
     {

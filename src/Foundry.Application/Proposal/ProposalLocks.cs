@@ -19,6 +19,12 @@ namespace Foundry.Application.Proposal;
 public class ProposalLocks
 {
     /// <summary>
+    /// How long a work waits for another replica, whose work may ask the forge several times: longer than such a work takes,
+    /// bounded so that a storage that fails is told.
+    /// </summary>
+    protected static readonly TimeSpan ReplicaPatience = TimeSpan.FromMinutes(2);
+
+    /// <summary>
     /// The proposals the current flow of execution holds the lock of in this instance, which it takes again without
     /// waiting: per instance, as the locks are, so that two instances never share a reentrancy.
     /// </summary>

@@ -70,6 +70,18 @@ public sealed class MergeAutomaticallyTests
     }
 
     [Fact]
+    public async Task AMergeWhoseProposalIsNoLongerKeptIsForgottenAtTheNextRetry()
+    {
+        AutomaticMergeSteps merge = await AwaitingTheForge();
+        merge.TheForgeWillSayReady("a1b2c3d");
+        Assert.True(merge.AMergeIsKept);
+        merge.TheProposalIsPastItsRetention();
+        await merge.FoundryRetries();
+        Assert.False(merge.AMergeIsKept);
+        Assert.Empty(merge.LeftToTheNextRetry);
+    }
+
+    [Fact]
     public async Task AMergeThatCannotBeHeldIsLeftToTheNextRetryAndFailsNoRound()
     {
         AutomaticMergeSteps merge = await AwaitingTheForge();
