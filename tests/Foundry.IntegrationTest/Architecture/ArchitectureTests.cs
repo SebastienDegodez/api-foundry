@@ -162,7 +162,7 @@ public sealed class ArchitectureTests
     private static readonly HashSet<string> TechnicalInfrastructureFolders = new(StringComparer.Ordinal)
     {
         "Ai", "ApiExamples", "ApiMetadata", "Archive", "AzureDevOps", "DomainEvents", "Draws", "ExampleCorrection", "Forges", "FoundryInstances",
-        "GeneratedDocuments", "GitHub", "JsonTrees", "Messages", "Microcks", "OpenApi", "Plugin", "Rejections", "Security", "Settings", "Stores", "Yaml",
+        "GeneratedDocuments", "GitHub", "Http", "JsonTrees", "Messages", "Microcks", "OpenApi", "Plugin", "Rejections", "Security", "Settings", "Stores", "Yaml",
     };
 
     /// <summary>The Infrastructure folders of a context, by the context of Application they serve.</summary>

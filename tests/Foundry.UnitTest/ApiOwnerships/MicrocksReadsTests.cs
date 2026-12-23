@@ -346,6 +346,18 @@ public sealed class MicrocksReadsTests
         Assert.InRange(started.Elapsed, SilentServer.Timeout / 2, SilentServer.Patience);
     }
 
+    [Fact]
+    public async Task A_read_survives_one_passing_failure_of_Microcks()
+    {
+        var asked = 0;
+        using var microcks = new Answers((_, _) => Interlocked.Increment(ref asked) == 1 ? new Answer(503, [], []) : Json("[]"));
+        var reads = new MicrocksReads(microcks.Uri, TimeSpan.FromSeconds(20), MicrocksServiceAccount.Anonymous());
+
+        await reads.GetAsync("/api/services", TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, asked);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
