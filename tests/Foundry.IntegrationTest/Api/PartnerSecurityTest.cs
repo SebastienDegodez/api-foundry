@@ -332,9 +332,12 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
         Assert.Equal((HttpStatusCode.ServiceUnavailable, HttpStatusCode.OK), (during, await StatusAsync(marc, Catalogue)));
     }
 
-    // A replica that never read the provider's discovery document cannot send her there: she leaves Foundry all the same.
-    [Fact]
-    public async Task She_signs_out_of_foundry_while_her_provider_is_down()
+    // A replica that never read the provider's discovery document cannot send her there, nor to a provider that names no
+    // sign-out: she leaves Foundry all the same.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task She_signs_out_of_foundry_when_her_provider_is_down_or_has_no_sign_out(bool down)
     {
         using var host = Host();
         using var browser = Browser(host);
@@ -342,7 +345,7 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
         using var user = await browser.SendAsync(Asked("/bff/user", null), Token);
         var logoutUrl = (await user.Content.ReadFromJsonAsync<JsonElement>(Token)).GetProperty("logoutUrl").GetString()!;
 
-        acme.Down = true;
+        acme.Down = down;
         host.Services.GetRequiredService<IOptionsMonitorCache<OpenIdConnectOptions>>().TryRemove(BrowserSession.SignInScheme);
         using var signedOut = await browser.PostAsync(logoutUrl, null, Token);
 

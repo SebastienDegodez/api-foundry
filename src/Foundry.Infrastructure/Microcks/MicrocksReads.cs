@@ -2,6 +2,7 @@ using Foundry.Application.Design.Published;
 using System.Net.Http.Headers;
 using System.Text;
 using Foundry.Application.Design;
+using Foundry.Infrastructure.Http;
 using Foundry.Infrastructure.JsonTrees;
 
 namespace Foundry.Infrastructure.Microcks;
@@ -9,7 +10,8 @@ namespace Foundry.Infrastructure.Microcks;
 /// <summary>
 /// The reads Foundry sends to Microcks: <c>GET</c> requests only, as the read-only service account. With a token endpoint,
 /// it takes a token with the client-credentials grant and keeps it until shortly before it expires. Each exchange, body
-/// included, is bounded by the timeout; no lock is held while waiting, so an unreachable Microcks or Keycloak never queues
+/// included, is bounded by the timeout, within which a read that meets a passing failure is asked once more
+/// (<see cref="ReadRetry"/>); no lock is held while waiting, so an unreachable Microcks or Keycloak never queues
 /// the requests behind one another. No answer within the timeout, an error status or a refused token is
 /// <see cref="MicrocksUnavailableException"/>; a read that may find nothing takes <c>404 Not Found</c> as none.
 /// </summary>
@@ -18,7 +20,7 @@ internal sealed class MicrocksReads
     private static readonly TimeSpan ExpiryMargin = TimeSpan.FromSeconds(30);
 
     /// <summary>Redirects are not followed: a 3xx answer is an error status.</summary>
-    private static readonly HttpClient Client = new(new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
+    private static readonly HttpClient Client = new(new ReadRetry(new SocketsHttpHandler { AllowAutoRedirect = false }, TimeProvider.System)) { Timeout = Timeout.InfiniteTimeSpan };
 
     private readonly MicrocksAddress microcks;
     private readonly TimeSpan timeout;

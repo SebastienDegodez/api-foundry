@@ -5,12 +5,14 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Foundry.Infrastructure.Http;
 
 namespace Foundry.Infrastructure.Forges;
 
 /// <summary>
 /// The HTTP exchanges of a forge gateway: no redirect followed, the connection and each exchange, body included, bounded
-/// by the timeout, no lock held while waiting; the answer read in the charset of its <c>Content-Type</c> (UTF-8 when it
+/// by the timeout, no lock held while waiting; a read that meets a
+/// passing failure is asked once more within that timeout (<see cref="ReadRetry"/>); the answer read in the charset of its <c>Content-Type</c> (UTF-8 when it
 /// names none or an unknown one). A JSON body is sent compact, non-ASCII text unescaped, with
 /// <c>Content-Type: application/json</c>. Native AOT: the body is written from a <see cref="JsonNode"/>, no reflection.
 /// </summary>
@@ -20,7 +22,7 @@ internal sealed class ForgeHttp
     /// Redirects are not followed: a token is never sent elsewhere. Shared by every gateway: the connection, like the
     /// whole exchange, is bounded by the timeout of each <see cref="SendAsync"/>.
     /// </summary>
-    private static readonly HttpClient Client = new(new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
+    private static readonly HttpClient Client = new(new ReadRetry(new SocketsHttpHandler { AllowAutoRedirect = false }, TimeProvider.System)) { Timeout = Timeout.InfiniteTimeSpan };
 
     private readonly TimeSpan timeout;
 
