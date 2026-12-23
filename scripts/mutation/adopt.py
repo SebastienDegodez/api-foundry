@@ -7,9 +7,8 @@ have changed the file in between. A changed file left without a result leaves th
 keeping one that no longer matches the source: the next pull request that changes it, or the complete run of Sunday,
 brings it back.
 
-    python3 scripts/mutation/adopt.py --main <report> --since <commit> [--to <commit>] \
-        --repository <owner/name> --output <report>
-        needs `git` with the history of main, and `gh` with a token that reads the pull requests and the artifacts.
+    python3 scripts/mutation/adopt.py --main <report> --since <commit> [--to <commit>] --output <report>
+        needs `git` with the history of main, and `gh`, in the repository, with a token that reads the pull requests and the artifacts.
 """
 import argparse
 import json
@@ -31,13 +30,13 @@ MUTATED = ("src/Foundry.Domain/", "src/Foundry.Application/")
 MEASURED = (*MUTATED, "tests/Foundry.UnitTest/")
 
 
-def output_of(*command):
-    return subprocess.run(command, capture_output=True, check=True).stdout
+def output_of(*command, given=""):
+    return subprocess.run(command, input=given.encode(), capture_output=True, check=True).stdout
 
 
 def commits_after(commit, last):
     """The commits of main after this one up to the last, the oldest first."""
-    return output_of("git", "rev-list", "--first-parent", "--reverse", f"{commit}..{last}").decode().split()
+    return output_of("git", "rev-list", "--first-parent", "--reverse", "--stdin", given=f"{last}\n^{commit}\n").decode().split()
 
 
 def changed_by(commit):
@@ -57,10 +56,10 @@ def reports_in(archive):
         return [json.loads(content.read(name)) for name in content.namelist() if REPORT.search(name)]
 
 
-def reports_of_pull_request(repository, commit):
+def reports_of_pull_request(commit):
     """The reports of the last run on the pull request this commit merged; none without a pull request or a run."""
     def ask(path):
-        return json.loads(output_of("gh", "api", f"repos/{repository}/{path}"))
+        return json.loads(output_of("gh", "api", "repos/{owner}/{repo}/" + path))
 
     heads = set()
     for wait in WAITS:  # GitHub may need a moment to link a new commit to its pull request
@@ -71,7 +70,7 @@ def reports_of_pull_request(repository, commit):
     for run in (run for head in heads for run in ask(f"actions/workflows/mutation.yml/runs?event=pull_request&head_sha={head}")["workflow_runs"]):
         for artifact in ask(f"actions/runs/{run['id']}/artifacts")["artifacts"]:
             if artifact["name"] == ARTIFACT and not artifact["expired"]:
-                reports = reports_in(output_of("gh", "api", f"repos/{repository}/actions/artifacts/{artifact['id']}/zip"))
+                reports = reports_in(output_of("gh", "api", f"repos/{{owner}}/{{repo}}/actions/artifacts/{artifact['id']}/zip"))
                 if reports:
                     return reports
     return []
@@ -100,7 +99,7 @@ def adopt(report, commits, changed_by, reports_of, source_at):
 
 
 def matching(pattern):
-    """An argparse type: a text of exactly this form, as it goes to a command."""
+    """An argparse type: a text of exactly this form, as git reads it."""
     def check(text):
         if not re.fullmatch(pattern, text):
             raise argparse.ArgumentTypeError(f"{text} is not of the form {pattern}")
@@ -113,13 +112,11 @@ def main(argv=None):
     parser.add_argument("--main", required=True, type=repository_path, help="report of main")
     parser.add_argument("--since", required=True, type=matching(COMMIT), help="the commit of that report")
     parser.add_argument("--to", default="HEAD", type=matching(f"HEAD|{COMMIT}"), help="the last commit to adopt (HEAD)")
-    parser.add_argument("--repository", required=True, type=matching(r"[\w-]+/[\w.-]+"), help="owner/name on GitHub")
     parser.add_argument("--output", required=True, type=repository_path)
     arguments = parser.parse_args(argv)
     with open(inside(arguments.main), encoding="utf-8") as source:
         report = json.load(source)
-    adopted = adopt(report, commits_after(arguments.since, arguments.to), changed_by,
-                    lambda commit: reports_of_pull_request(arguments.repository, commit), source_at)
+    adopted = adopt(report, commits_after(arguments.since, arguments.to), changed_by, reports_of_pull_request, source_at)
     with open(inside(arguments.output), "w", encoding="utf-8") as target:
         json.dump(adopted, target)
     return 0

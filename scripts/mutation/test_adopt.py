@@ -56,10 +56,10 @@ class AdoptTest(unittest.TestCase):
         files = adopted(self.main, [([ORDER], [before_the_other_merge])])
         self.assertEqual({PRICE: [mutant("Survived")]}, {path: content["mutants"] for path, content in files.items()})
 
-    def test_only_a_commit_and_a_repository_reach_the_commands(self):
-        for pattern, text in ((adopt.COMMIT, "--output=/tmp/x"), (adopt.COMMIT, "main"), (r"[\w-]+/[\w.-]+", "a/b/../c")):
+    def test_only_a_commit_reaches_git(self):
+        for text in ("--output=/tmp/x", "main", "a" * 39):
             with self.subTest(text), self.assertRaises(argparse.ArgumentTypeError):
-                adopt.matching(pattern)(text)
+                adopt.matching(adopt.COMMIT)(text)
 
     def test_a_commit_outside_the_measured_code_asks_for_no_report(self):
         def never(*_):

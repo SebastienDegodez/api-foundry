@@ -201,7 +201,7 @@ jobs:
             merge=true
             if [ "$mutate" = true ] && [ "$tested" != "$base" ]; then
               python3 scripts/mutation/adopt.py --main StrykerOutput/main/mutation-report.json --since "$tested" --to "$base" \
-                --repository "$GITHUB_REPOSITORY" --output StrykerOutput/main/mutation-report.json
+                --output StrykerOutput/main/mutation-report.json
             fi
           else
             merge=false
@@ -289,7 +289,7 @@ jobs:
         run: |
           mkdir -p StrykerOutput/memory
           python3 scripts/mutation/adopt.py --main StrykerOutput/main/mutation-report.json --since "$TESTED" \
-            --repository "$GITHUB_REPOSITORY" --output StrykerOutput/report.json
+            --output StrykerOutput/report.json
           rescued=()
           bash scripts/mutation/memory.sh load StrykerOutput/api mutation-api
           if [ -f StrykerOutput/api/rescued.json ]; then rescued=(--rescued StrykerOutput/api/rescued.json); fi
