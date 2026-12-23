@@ -1186,16 +1186,44 @@ export type AgentConnection = {
 export type PartnerCompanyOpening = { company: string; name: string; open: boolean };
 export type PartnerDecisionKind = 'opening' | 'closing';
 export type PartnerDecision = { by: string; at: string; company: string; companyName: string; kind: PartnerDecisionKind };
-export type PartnerOpenings = { api: string; changeable: boolean; companies: PartnerCompanyOpening[]; decisions: PartnerDecision[] };
-// GET /api/partner-decisions (FR-601): the openings and the closings of the APIs of the team space, the most recent first.
+// What the owner team masks from every partner (FR-602): an operation, by its verb and path and its name; one of its fields, at
+// its place in the request or in a response, with its status; or one of its examples. Neither a field nor an example: the whole
+// operation. A mask hides its part, hides nothing any longer (absent from the contract in force), or hides a field a request
+// now requires.
+export type PartnerMaskedField = { place: string; status: string | null; path: string };
+export type PartnerMask = { operation: string; name: string; field: PartnerMaskedField | null; example: string | null };
+export type PartnerMaskStanding = 'hiding' | 'absent' | 'required';
+export type PartnerMaskInForce = { mask: PartnerMask; standing: PartnerMaskStanding };
+export type PartnerMaskKind = 'masking' | 'lifting';
+export type PartnerMaskDecision = { api: string; by: string; at: string; kind: PartnerMaskKind; mask: PartnerMask };
+// What may still be masked, an operation at a time; a field a request requires is named, and cannot be.
+export type MaskableField = { field: PartnerMaskedField; required: boolean };
+export type MaskableOperation = { operation: string; name: string; fields: MaskableField[]; examples: string[] };
+// PUT /api/portal/apis/{name}/partner-masks: masks this part, or lifts its mask.
+export type PartnerMaskMove = { operation: string; field?: PartnerMaskedField; example?: string; masked: boolean };
+export type PartnerOpenings = {
+  api: string;
+  changeable: boolean;
+  companies: PartnerCompanyOpening[];
+  decisions: PartnerDecision[];
+  masks: PartnerMaskInForce[];
+  maskDecisions: PartnerMaskDecision[];
+  maskable: MaskableOperation[];
+};
+// GET /api/partner-decisions (FR-601, FR-602): the openings, the closings and the masks of the APIs of the team space, the most
+// recent first.
 export type TeamPartnerDecision = PartnerDecision & { api: string };
-export type TeamPartnerDecisions = { decisions: TeamPartnerDecision[] };
+export type TeamPartnerDecisions = { decisions: TeamPartnerDecision[]; masks: PartnerMaskDecision[] };
 
 // The « Portail partenaires » (FR-601, principle 7), GET /api/partner/catalogue, for a person of a partner company alone: their
 // company and the APIs open to it, by name, each with its version and the date the projection verified it; nothing else.
 export type PartnerApi = { name: string; version: string; verifiedAt: string };
 // Whether the person is the administrator declared for their company (FR-603); absent from an older Foundry.
 export type PartnerCatalogue = { company: string; name: string; apis: PartnerApi[]; administrator?: boolean };
+
+// GET /api/partner/search (FR-106, FR-602): the APIs, the operations and the fields of that view a term finds, and how many.
+export type PartnerSearchResult = PartnerApi & { kind: 'api' | 'operation' | 'field'; operation: string | null; field: string | null };
+export type PartnerSearch = { results: PartnerSearchResult[]; total: number };
 
 // The portal at the address of a partner company (FR-603), GET /api/partner/portals/{company}: the company, and the address of
 // the sign-in at its identity provider while no one is signed in; null once a person of that company is. Any other address is

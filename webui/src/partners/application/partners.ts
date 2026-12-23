@@ -1,7 +1,7 @@
 // The openings of an API to named partner companies (FR-601, principle 7) and the « Portail partenaires » of a person of
 // such a company, as use cases and pure functions. Foundry decides who may open an API and what a partner sees; the page
 // only writes what it answers.
-import type { PartnerApi, PartnerApiPage, PartnerCatalogue, PartnerExample, PartnerOpenings, PartnerOperation } from '../../shared/kernel/foundry';
+import type { PartnerApi, PartnerApiPage, PartnerCatalogue, PartnerExample, PartnerOpenings, PartnerOperation, PartnerSearch } from '../../shared/kernel/foundry';
 import { fieldTypeText, ruleText } from '../../shared/kernel/fields';
 import { labelOf, type Label, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { dayAndTime } from '../../shared/kernel/written';
@@ -50,6 +50,29 @@ export function readPartnerOperation(gateway: PartnerPortalGateway, name: string
 // read with the session of the page, as a plain link could not (the session cookie asks for X-CSRF).
 export function readPartnerOperationContext(gateway: PartnerPortalGateway, name: string, operation: string): Promise<string> {
   return gateway.partnerOperationContext(name, operation);
+}
+
+// What a term finds among the APIs open to the company of the person: nothing else exists for them (NFR-07).
+export function searchPartnerCatalogue(gateway: PartnerPortalGateway, text: string): Promise<PartnerSearch> {
+  return gateway.searchPartnerCatalogue(text);
+}
+
+// A name found, a link to the page that shows it, with what it is, « Champ », and what holds it, « refunds.create · acme-payments »;
+// nothing holds an API.
+export type PartnerFinding = { key: string; text: string; href: string; kind: string; within: string };
+
+export function partnerFindings(labels: Labels, search: PartnerSearch): PartnerFinding[] {
+  return search.results.map(({ kind, name, operation, field }) => {
+    // What holds it, the closest first: the operation of a field, then the API.
+    const path = [field, operation, name].filter(part => part !== null);
+    return {
+      key: [kind, ...path].join(' '),
+      text: path[0] ?? name,
+      href: operation === null ? apiHash(name) : operationHash(name, operation),
+      kind: labelOf(labels, `ui.search.kind.${kind}`),
+      within: path.slice(1).join(' · ')
+    };
+  });
 }
 
 // Each company the platform declares, whether the API is open to it, and what the owner team may do.

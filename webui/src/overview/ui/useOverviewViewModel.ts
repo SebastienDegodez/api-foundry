@@ -20,6 +20,7 @@ import {
   type OverviewData
 } from '../application/overview';
 import { dayAndTime } from '../../shared/kernel/written';
+import { maskText } from '../../shared/kernel/partnerMasks';
 import { forgeName } from '../../shared/application/forge';
 import { decidable, fieldText, operationCount, proposedOn, stateText, withDecided } from '../application/proposedContracts';
 import { consumerNoticeLines } from '../application/consumerNotices';
@@ -445,7 +446,9 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
         ? {
             key,
             who: line.decision.by,
-            what: label(`ui.overview.log.partner_${line.decision.kind}`, line.decision.api, line.decision.companyName),
+            what: 'mask' in line.decision
+              ? label(`ui.overview.log.partner_${line.decision.kind}`, maskText(label, line.decision.mask), line.decision.api)
+              : label(`ui.overview.log.partner_${line.decision.kind}`, line.decision.api, line.decision.companyName),
             when: dayAndTime(line.decision.at)?.[0] ?? line.decision.at,
             day: dayAndTime(line.decision.at)?.[0]
           }

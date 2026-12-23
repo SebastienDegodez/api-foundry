@@ -20,7 +20,7 @@ export type PartnerPortalScreenProps = {
 // the company.
 export const PartnerPortalScreen = ({ api, catalogue, labels, opened, onRefusal }: PartnerPortalScreenProps) => {
   if (opened === null) {
-    return <PartnerCatalogueScreen catalogue={catalogue} labels={labels} />;
+    return <PartnerCatalogueScreen api={api} catalogue={catalogue} labels={labels} />;
   }
   return opened.operation === null
     ? <PartnerApiScreen key={opened.api} api={api} name={opened.api} labels={labels} onRefusal={onRefusal} />

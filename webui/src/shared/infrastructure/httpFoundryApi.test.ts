@@ -377,6 +377,14 @@ describe('the Review resources of the HTTP adapter', () => {
       .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments/partners/lumen-bank', method: 'DELETE', json: undefined });
   });
 
+  it('masks a part of an API from the partners with a PUT, and searches the view of a partner with a GET (FR-602)', async () => {
+    const move = { operation: 'POST /refunds', field: { place: 'body', status: null, path: 'note' }, masked: true };
+    expect(await asked(api => api.maskFromPartners('acme payments', move)))
+      .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments/partner-masks', method: 'PUT', json: move });
+    expect(await asked(api => api.searchPartnerCatalogue('GET /refunds')))
+      .toMatchObject({ url: 'http://foundry/api/partner/search?q=GET%20%2Frefunds', method: undefined });
+  });
+
   it("reads the openings of the team space's APIs to partner companies, for its journal, with a GET", async () => {
     expect(await asked(api => api.partnerDecisions())).toMatchObject({ url: 'http://foundry/api/partner-decisions', method: undefined, body: undefined });
   });

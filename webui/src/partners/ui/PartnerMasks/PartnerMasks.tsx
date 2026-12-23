@@ -1,0 +1,56 @@
+// « Masqué aux partenaires » (FR-602), in the « Partenaires » tab of an API: what no partner sees, for its owner team « Lever le
+// masque de methods.delete », and the choice of an operation, then of the whole of it, one of its fields or one of its
+// examples, to « Masquer aux partenaires ». Every expression is a field of the ViewModel.
+import type { FormEvent } from 'react';
+import type { PartnerOpeningsViewModel } from '../usePartnerOpeningsViewModel/usePartnerOpeningsViewModel';
+import './PartnerMasks.css';
+
+export type PartnerMasksProps = { viewModel: PartnerOpeningsViewModel };
+
+export const PartnerMasks = ({ viewModel: vm }: PartnerMasksProps) => {
+  const { label, masking } = vm;
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    masking.mask();
+  };
+  return (
+    <section id="partner-masks" aria-labelledby="partner-masks-title">
+      <h3 id="partner-masks-title">{label('ui.partners.masks')}</h3>
+      <p className="intro">{label('ui.partners.masks.intro')}</p>
+      {vm.masks.length === 0 ? <p className="none">{label('ui.partners.masks.none')}</p> : (
+        <ul aria-labelledby="partner-masks-title">
+          {vm.masks.map(mask => (
+            <li key={mask.key}>
+              <span className="masked">{mask.text}</span>
+              {vm.changeable ? (
+                <button type="button" className="secondary small" disabled={vm.busy} onClick={() => vm.lift(mask)}>{mask.action}</button>
+              ) : null}
+              {mask.note ? <span className="note">{mask.note}</span> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      {vm.changeable && masking.operations.length === 0 ? <p className="none">{label('ui.partners.mask.nothing')}</p> : null}
+      {vm.changeable && masking.operations.length > 0 ? (
+        <form aria-labelledby="partner-masks-title" onSubmit={submit}>
+          <label htmlFor="partner-mask-operation">{label('ui.partners.mask.operation')}</label>
+          <select id="partner-mask-operation" className="foundry-select" value={masking.operation} disabled={vm.busy}
+            onChange={event => masking.chooseOperation(event.target.value)}>
+            {masking.operations.map(operation => <option key={operation.value} value={operation.value}>{operation.text}</option>)}
+          </select>
+          <label htmlFor="partner-mask-part">{label('ui.partners.mask.part')}</label>
+          <select id="partner-mask-part" className="foundry-select" value={masking.part} disabled={vm.busy}
+            onChange={event => masking.choosePart(event.target.value)}>
+            <option value="operation">{label('ui.partners.mask.part.operation')}</option>
+            {masking.groups.map(group => (
+              <optgroup key={group.name} label={group.name}>
+                {group.parts.map(part => <option key={part.value} value={part.value} disabled={part.disabled}>{part.text}</option>)}
+              </optgroup>
+            ))}
+          </select>
+          <button type="submit" className="primary small" disabled={vm.busy}>{label('ui.partners.mask.submit')}</button>
+        </form>
+      ) : null}
+    </section>
+  );
+};

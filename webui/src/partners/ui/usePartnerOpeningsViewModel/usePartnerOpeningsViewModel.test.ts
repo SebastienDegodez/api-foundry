@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { FoundryRefusal, type PartnerOpenings } from '../../../shared/kernel/foundry';
+import { FoundryRefusal, type PartnerMask, type PartnerOpenings } from '../../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../../testing/fakeFoundryApi';
 import { usePartnerOpeningsViewModel, type PartnerOpeningsViewModelInput } from './usePartnerOpeningsViewModel';
 
@@ -8,14 +8,31 @@ import { usePartnerOpeningsViewModel, type PartnerOpeningsViewModelInput } from 
 
 const labels = {
   'ui.partners.state.open': 'ouverte', 'ui.partners.state.internal': 'non ouverte', 'ui.partners.open': 'Ouvrir à {0}', 'ui.partners.close': 'Refermer à {0}',
-  'ui.partners.decision': '{0} · {1} · {2} · {3}', 'ui.partners.decision.opening': 'ouverture', 'ui.partners.decision.closing': 'fermeture'
+  'ui.partners.decision': '{0} · {1} · {2} · {3}', 'ui.partners.decision.opening': 'ouverture', 'ui.partners.decision.closing': 'fermeture',
+  'ui.partners.mask.lift': 'Lever le masque de {0}', 'ui.partners.mask.decision.masking': '{0} · masque {1} · {2}'
 };
 
-const internal: PartnerOpenings = { api: 'acme-payments', changeable: true, companies: [{ company: 'lumen-bank', name: 'Lumen Bank', open: false }], decisions: [] };
+const internal: PartnerOpenings = { api: 'acme-payments', changeable: true, companies: [{ company: 'lumen-bank', name: 'Lumen Bank', open: false }], decisions: [], masks: [], maskDecisions: [], maskable: [] };
 const opened: PartnerOpenings = {
   ...internal,
   companies: [{ company: 'lumen-bank', name: 'Lumen Bank', open: true }],
   decisions: [{ by: 'Inès', at: 'now', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'opening' }]
+};
+
+const deleted: PartnerMask = { operation: 'DELETE /methods/{id}', name: 'methods.delete', field: null, example: null };
+const note = { place: 'body', status: null, path: 'note' };
+const maskable: PartnerOpenings = {
+  ...internal,
+  maskable: [
+    { operation: 'POST /refunds', name: 'refunds.create', fields: [{ field: note, required: false }], examples: ['nominal'] },
+    { operation: 'DELETE /methods/{id}', name: 'methods.delete', fields: [], examples: [] }
+  ]
+};
+const masked: PartnerOpenings = {
+  ...maskable,
+  masks: [{ mask: deleted, standing: 'hiding' }],
+  maskDecisions: [{ api: 'acme-payments', by: 'Inès', at: 'now', kind: 'masking', mask: deleted }],
+  maskable: maskable.maskable.slice(0, 1)
 };
 
 function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}) {
@@ -74,6 +91,50 @@ describe('usePartnerOpeningsViewModel', () => {
     act(() => hook.result.current.decide('lumen-bank', true));
     expect(openToPartner).not.toHaveBeenCalled();
     hook.unmount();
+  });
+
+  it('masks the operation chosen, or one of its parts, the first operation whole until chosen, then the choice starts again', async () => {
+    const maskFromPartners = vi.fn(async () => masked);
+    const hook = setup({ partnerOpenings: async () => maskable, maskFromPartners });
+    await waitFor(() => expect(hook.result.current.shown).toBe(true));
+    const masking = () => hook.result.current.masking;
+    expect([masking().operations.map(choice => choice.value), masking().operation, masking().part]).toEqual([['POST /refunds', 'DELETE /methods/{id}'], 'POST /refunds', 'operation']);
+    act(() => masking().choosePart('field 0'));
+    expect([masking().operation, masking().part]).toEqual(['POST /refunds', 'field 0']);
+    act(() => masking().chooseOperation('DELETE /methods/{id}'));
+    expect([masking().operation, masking().part, masking().groups]).toEqual(['DELETE /methods/{id}', 'operation', []]);
+    act(() => masking().mask());
+    expect(maskFromPartners).toHaveBeenLastCalledWith('acme-payments', { operation: 'DELETE /methods/{id}', field: undefined, example: undefined, masked: true });
+    await waitFor(() => expect(hook.result.current.masks.map(line => line.text)).toEqual(['methods.delete']));
+    expect(hook.result.current.journal.map(line => line.text)).toEqual(['Inès · masque methods.delete · now']);
+    // The operation masked is no longer a choice: the first one left is.
+    expect([masking().operation, masking().part, hook.result.current.busy]).toEqual(['POST /refunds', 'operation', false]);
+    act(() => masking().choosePart('field 0'));
+    act(() => masking().mask());
+    expect(maskFromPartners).toHaveBeenLastCalledWith('acme-payments', { operation: 'POST /refunds', field: note, example: undefined, masked: true });
+    await waitFor(() => expect(masking().part).toBe('operation'));
+    hook.unmount();
+  });
+
+  it('lifts a mask, and does nothing when there is nothing to mask or for a person outside the owner team', async () => {
+    const maskFromPartners = vi.fn(async () => maskable);
+    const hook = setup({ partnerOpenings: async () => masked, maskFromPartners });
+    await waitFor(() => expect(hook.result.current.masks).toHaveLength(1));
+    act(() => hook.result.current.lift(hook.result.current.masks[0]!));
+    await waitFor(() => expect(hook.result.current.masks).toEqual([]));
+    expect(maskFromPartners).toHaveBeenCalledWith('acme-payments', { operation: 'DELETE /methods/{id}', field: undefined, example: undefined, masked: false });
+    hook.unmount();
+    const none = vi.fn(async () => internal);
+    const empty = setup({ maskFromPartners: none });
+    await waitFor(() => expect(empty.result.current.shown).toBe(true));
+    expect([empty.result.current.masking.operations, empty.result.current.masking.operation, empty.result.current.masking.groups]).toEqual([[], '', []]);
+    act(() => empty.result.current.masking.mask());
+    empty.unmount();
+    const karim = setup({ partnerOpenings: async () => ({ ...masked, changeable: false }), maskFromPartners: none });
+    await waitFor(() => expect(karim.result.current.masks).toHaveLength(1));
+    act(() => karim.result.current.lift(karim.result.current.masks[0]!));
+    expect(none).not.toHaveBeenCalled();
+    karim.unmount();
   });
 
   it('hands the refusal of a reading and of a move to the shell, the moves free again', async () => {

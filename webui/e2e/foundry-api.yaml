@@ -1325,6 +1325,8 @@ paths:
                       "ui.overview.log.mergeRuleSummary": "auto-merged {0} pull requests",
                       "ui.overview.log.none": "No decision yet",
                       "ui.overview.log.partner_closing": "closed {0} to {1}",
+                      "ui.overview.log.partner_lifting": "lifted the mask of {0} ({1})",
+                      "ui.overview.log.partner_masking": "masked {0} from the partners ({1})",
                       "ui.overview.log.partner_opening": "opened {0} to {1}",
                       "ui.overview.log.pull_request_opened": "opened the pull request of {0}",
                       "ui.overview.log.rejected": "rejected {0}",
@@ -1389,6 +1391,9 @@ paths:
                       "ui.partnerPortal.operations": "Operations",
                       "ui.partnerPortal.operations.none": "No operation open for this version.",
                       "ui.partnerPortal.role.administrator": "role: administrator",
+                      "ui.partnerPortal.search": "Search an API, an operation or a field",
+                      "ui.partnerPortal.search.failed": "The search did not answer. Change the term to try again.",
+                      "ui.partnerPortal.search.results": "Search results",
                       "ui.partnerPortal.signIn": "Sign in with {0}",
                       "ui.partnerPortal.signIn.intro": "Identify yourself at {0}: Foundry asks you for no account and no password.",
                       "ui.partnerPortal.signIn.refused": "The sign-in with {0} did not complete. Try again.",
@@ -1412,6 +1417,27 @@ paths:
                       "ui.partners.intro": "Internal by default: only the owner team opens this API to a named partner company, by a traced decision.",
                       "ui.partners.journal": "Decision journal",
                       "ui.partners.journal.empty": "No decision yet: the API is internal.",
+                      "ui.partners.mask.absent": "absent from the contract in force: this mask no longer hides anything",
+                      "ui.partners.mask.decision.lifting": "{0} · lifts the mask of {1} · {2}",
+                      "ui.partners.mask.decision.masking": "{0} · masks {1} · {2}",
+                      "ui.partners.mask.example": "the example {0} of {1}",
+                      "ui.partners.mask.lift": "Lift the mask of {0}",
+                      "ui.partners.mask.nothing": "No operation to mask: the contract in force describes none, or all are masked.",
+                      "ui.partners.mask.operation": "Operation",
+                      "ui.partners.mask.part": "Part to mask",
+                      "ui.partners.mask.part.examples": "Examples",
+                      "ui.partners.mask.part.operation": "The whole operation",
+                      "ui.partners.mask.part.placed": "{0} ({1})",
+                      "ui.partners.mask.part.request": "Fields of the request",
+                      "ui.partners.mask.part.required": "{0}, required: cannot be masked",
+                      "ui.partners.mask.part.response": "Fields of the response {0}",
+                      "ui.partners.mask.request": "{0} of {1} (request)",
+                      "ui.partners.mask.required": "now required in the request: the field stays masked, a partner can no longer call {0} without knowing it",
+                      "ui.partners.mask.response": "{0} of {1} (response {2})",
+                      "ui.partners.mask.submit": "Mask from the partners",
+                      "ui.partners.masks": "Masked from the partners",
+                      "ui.partners.masks.intro": "A mask holds for every partner company. What is masked no longer exists for them: no page, no Markdown, no search result. A description of the contract that names it is no longer shown to them either.",
+                      "ui.partners.masks.none": "Nothing is masked: a partner sees the whole open part of the API.",
                       "ui.partners.none": "No partner company is declared.",
                       "ui.partners.open": "Open to {0}",
                       "ui.partners.state": "State",
@@ -1509,7 +1535,9 @@ paths:
                       "ui.refusal.PartnerIssuerReserved": "This issuer is reserved for internal use",
                       "ui.refusal.PartnerIssuerTaken": "This issuer is already the one of {0}",
                       "ui.refusal.PartnerIssuerUnreadable": "The issuer is an https address, without credentials, parameters or fragment",
-                      "ui.refusal.PartnerOpeningReservedToOwnerTeam": "Reserved to the owner team: only a member of the team that owns {0} opens it to a partner company or closes it",
+                      "ui.refusal.PartnerMaskRequiredField": "A request of {1} requires the field {0}: without it, a partner could no longer call the operation. Mask the whole operation, or make the field optional in the contract",
+                      "ui.refusal.PartnerMaskTargetUnknown": "The contract in force has no such part of {0} to mask",
+                      "ui.refusal.PartnerOpeningReservedToOwnerTeam": "Reserved to the owner team: only a member of the team that owns {0} decides what the partners see of it",
                       "ui.refusal.RepositoryOwnedByAnotherTeam": "The repository {0} belongs to the team {1}: only its team proposes examples of its contracts and opens pull requests onto it",
                       "ui.refusal.SdkContractNotInForce": "{0} has no contract in force to initialise its SDK from: its contract is only proposed",
                       "ui.refusal.SdkContractUnreadable": "The contract in force of {0} cannot be read in Microcks now: nothing was written; try again later",
@@ -2038,8 +2066,10 @@ paths:
                       "ui.tutorial.step.api.header.title": "Name, protocol, team and version",
                       "ui.tutorial.step.api.impact.text": "This column says what really happened when the examples and the test traffic were replayed against the mock of the new version: how many fail, and how many calls they represent. A verdict says a change may break; the replay says how much.\n\nFor example, when a quarter of the examples of refunds.create fail, that is a migration to plan, not a detail.",
                       "ui.tutorial.step.api.impact.title": "Replayed impact",
-                      "ui.tutorial.step.api.journal.text": "Every opening and closing, with who decided it and when. Opening an API outside is a decision the company must be able to trace.\n\nRead it before opening the API to another company: it may have been closed for a reason.",
+                      "ui.tutorial.step.api.journal.text": "Every opening, closing and mask, with who decided it and when. Opening an API outside is a decision the company must be able to trace.\n\nRead it before opening the API to another company: it may have been closed for a reason.",
                       "ui.tutorial.step.api.journal.title": "Decision journal",
+                      "ui.tutorial.step.api.masks.text": "The owner team masks here an operation, a field or an example from every partner, and lifts the mask whenever it wants.\n\nWhat is masked no longer exists for them. A field a request requires cannot be masked: mask the whole operation instead.",
+                      "ui.tutorial.step.api.masks.title": "Masked from the partners",
                       "ui.tutorial.step.api.menu.text": "On the left, the operations of the API by group, each by its verb and its path. An Events API lists its channels by direction instead, publish or subscribe.\n\nClick an operation to read it: its fields, its consumers and its examples appear in the middle.",
                       "ui.tutorial.step.api.menu.title": "Operations",
                       "ui.tutorial.step.api.migrations.text": "How many consuming teams already call the new version, and, for the owner team, those still on the old one with their services and calls. Subscribed teams with no traffic seen are listed apart.\n\nFor example, with two teams migrated out of five, the owner team knows exactly whom to help before the end date.",
@@ -2491,7 +2521,7 @@ paths:
   /api/partner-decisions:
     get:
       operationId: partnerDecisions
-      summary: 'The openings and the closings of the APIs of the team space to partner companies, most recent first, for the decision log of the Overview (FR-601). One example, none: the journeys keep the log of the other decisions; overview.spec.ts rewrites it in the browser.'
+      summary: 'The openings, the closings and the masks of the APIs of the team space for the partner companies, most recent first, for the decision log of the Overview (FR-601, FR-602). One example, none: the journeys keep the log of the other decisions; overview.spec.ts rewrites it in the browser.'
       responses:
         '200':
           description: The openings
@@ -2499,8 +2529,12 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [decisions]
+                required: [decisions, masks]
                 properties:
+                  masks:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PartnerMaskDecision'
                   decisions:
                     type: array
                     items:
@@ -2517,6 +2551,7 @@ paths:
                 none:
                   value:
                     decisions: []
+                    masks: []
   /api/consumer-notices:
     get:
       operationId: consumerNotices
@@ -6357,7 +6392,7 @@ paths:
                 $ref: '#/components/schemas/PartnerOpenings'
               examples:
                 internal:
-                  value: {"api": "acme-payments", "changeable": true, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": false}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": []}
+                  value: {"api": "acme-payments", "changeable": true, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": false}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [], "masks": [], "maskDecisions": [], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get", "fields": [{"field": {"place": "path", "status": null, "path": "id"}, "required": true}, {"field": {"place": "response", "status": "200", "path": "id"}, "required": false}, {"field": {"place": "response", "status": "200", "path": "internalRiskScore"}, "required": false}], "examples": ["paiement-regle"]}, {"operation": "POST /refunds", "name": "refunds.create", "fields": [{"field": {"place": "body", "status": null, "path": "amount"}, "required": true}, {"field": {"place": "body", "status": null, "path": "currency"}, "required": true}, {"field": {"place": "body", "status": null, "path": "customer"}, "required": false}, {"field": {"place": "body", "status": null, "path": "customer.email"}, "required": false}, {"field": {"place": "body", "status": null, "path": "internalNote"}, "required": false}], "examples": ["remboursement-partiel-25-eur", "404 PAYMENT_NOT_FOUND", "422 AMOUNT_EXCEEDS_PAYMENT"]}, {"operation": "GET /methods", "name": "methods.list", "fields": [], "examples": []}, {"operation": "DELETE /methods/{id}", "name": "methods.delete", "fields": [{"field": {"place": "path", "status": null, "path": "id"}, "required": true}], "examples": []}]}
   /api/portal/apis/{name}/partners/{company}:
     put:
       operationId: openToPartner
@@ -6384,7 +6419,7 @@ paths:
                 $ref: '#/components/schemas/PartnerOpenings'
               examples:
                 lumen:
-                  value: {"api": "acme-payments", "changeable": true, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": true}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}]}
+                  value: {"api": "acme-payments", "changeable": true, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": true}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}], "masks": [], "maskDecisions": [], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get", "fields": [{"field": {"place": "path", "status": null, "path": "id"}, "required": true}, {"field": {"place": "response", "status": "200", "path": "id"}, "required": false}, {"field": {"place": "response", "status": "200", "path": "internalRiskScore"}, "required": false}], "examples": ["paiement-regle"]}, {"operation": "POST /refunds", "name": "refunds.create", "fields": [{"field": {"place": "body", "status": null, "path": "amount"}, "required": true}, {"field": {"place": "body", "status": null, "path": "currency"}, "required": true}, {"field": {"place": "body", "status": null, "path": "customer"}, "required": false}, {"field": {"place": "body", "status": null, "path": "customer.email"}, "required": false}, {"field": {"place": "body", "status": null, "path": "internalNote"}, "required": false}], "examples": ["remboursement-partiel-25-eur", "404 PAYMENT_NOT_FOUND", "422 AMOUNT_EXCEEDS_PAYMENT"]}, {"operation": "GET /methods", "name": "methods.list", "fields": [], "examples": []}, {"operation": "DELETE /methods/{id}", "name": "methods.delete", "fields": [{"field": {"place": "path", "status": null, "path": "id"}, "required": true}], "examples": []}]}
     delete:
       operationId: closeToPartner
       summary: 'Closes an API again to a partner company, by its owner team (FR-601), answering the tab as it now is. One example: Inès closes acme-payments to Lumen Bank on 2026-12-10 at 10:05.'
@@ -6410,7 +6445,63 @@ paths:
                 $ref: '#/components/schemas/PartnerOpenings'
               examples:
                 lumen:
-                  value: {"api": "acme-payments", "changeable": true, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": false}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:05:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "closing"}, {"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}]}
+                  value: {"api": "acme-payments", "changeable": true, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": false}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:05:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "closing"}, {"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}], "masks": [], "maskDecisions": [], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get", "fields": [{"field": {"place": "path", "status": null, "path": "id"}, "required": true}, {"field": {"place": "response", "status": "200", "path": "id"}, "required": false}, {"field": {"place": "response", "status": "200", "path": "internalRiskScore"}, "required": false}], "examples": ["paiement-regle"]}, {"operation": "POST /refunds", "name": "refunds.create", "fields": [{"field": {"place": "body", "status": null, "path": "amount"}, "required": true}, {"field": {"place": "body", "status": null, "path": "currency"}, "required": true}, {"field": {"place": "body", "status": null, "path": "customer"}, "required": false}, {"field": {"place": "body", "status": null, "path": "customer.email"}, "required": false}, {"field": {"place": "body", "status": null, "path": "internalNote"}, "required": false}], "examples": ["remboursement-partiel-25-eur", "404 PAYMENT_NOT_FOUND", "422 AMOUNT_EXCEEDS_PAYMENT"]}, {"operation": "GET /methods", "name": "methods.list", "fields": [], "examples": []}, {"operation": "DELETE /methods/{id}", "name": "methods.delete", "fields": [{"field": {"place": "path", "status": null, "path": "id"}, "required": true}], "examples": []}]}
+  /api/portal/apis/{name}/partner-masks:
+    put:
+      operationId: maskFromPartners
+      summary: 'Masks an operation, a field or an example of an API from every partner company, or lifts the mask, by its owner team (FR-602), answering the tab as it now is. One example: Inès masks methods.delete of acme-payments on 2026-12-14 at 10:05.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            methodsDelete: {value: acme-payments}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [operation, masked]
+              properties:
+                operation: {type: string}
+                field: {$ref: '#/components/schemas/PartnerMaskedField'}
+                example: {type: string}
+                masked: {type: boolean}
+            examples:
+              methodsDelete:
+                value: {"operation": "DELETE /methods/{id}", "masked": true}
+      responses:
+        '200':
+          description: The tab as it now is
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerOpenings'
+              examples:
+                methodsDelete:
+                  value: {"api": "acme-payments", "changeable": true, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": true}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}], "masks": [{"mask": {"operation": "DELETE /methods/{id}", "name": "methods.delete", "field": null, "example": null}, "standing": "hiding"}], "maskDecisions": [{"api": "acme-payments", "by": "Inès", "at": "2026-12-14T10:05:00Z", "kind": "masking", "mask": {"operation": "DELETE /methods/{id}", "name": "methods.delete", "field": null, "example": null}}], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get", "fields": [{"field": {"place": "path", "status": null, "path": "id"}, "required": true}, {"field": {"place": "response", "status": "200", "path": "id"}, "required": false}, {"field": {"place": "response", "status": "200", "path": "internalRiskScore"}, "required": false}], "examples": ["paiement-regle"]}, {"operation": "POST /refunds", "name": "refunds.create", "fields": [{"field": {"place": "body", "status": null, "path": "amount"}, "required": true}, {"field": {"place": "body", "status": null, "path": "currency"}, "required": true}, {"field": {"place": "body", "status": null, "path": "customer"}, "required": false}, {"field": {"place": "body", "status": null, "path": "customer.email"}, "required": false}, {"field": {"place": "body", "status": null, "path": "internalNote"}, "required": false}], "examples": ["remboursement-partiel-25-eur", "404 PAYMENT_NOT_FOUND", "422 AMOUNT_EXCEEDS_PAYMENT"]}, {"operation": "GET /methods", "name": "methods.list", "fields": [], "examples": []}]}
+  /api/partner/search:
+    get:
+      operationId: searchPartnerCatalogue
+      summary: 'What a term finds in the view of a partner company (FR-106, FR-602). One example: the person signed in is of the company, refused 403 NotAPartner; partners.spec.ts rewrites it in the browser for Léa of Lumen Bank.'
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: {type: string}
+          examples:
+            internal: {value: refunds}
+      responses:
+        '403':
+          description: Refused to a person of the company
+          content:
+            application/problem+json:
+              schema: {type: object}
+              examples:
+                internal:
+                  value: {"title": "Forbidden", "status": 403, "detail": "reserved to the people of a partner company: the partner portal shows the APIs open to their company", "reason": "NotAPartner", "parameters": []}
   /api/partner/catalogue:
     get:
       operationId: partnerCatalogue
@@ -8299,10 +8390,67 @@ components:
               name: {type: string}
               use: {type: string, enum: [read, review]}
         alsoAvailable: {type: array, items: {type: string}}
+    PartnerMaskedField:
+      type: object
+      required: [place, status, path]
+      properties:
+        place: {type: string, enum: [path, query, header, cookie, body, response]}
+        status: {type: [string, "null"]}
+        path: {type: string}
+    PartnerMask:
+      type: object
+      required: [operation, name, field, example]
+      properties:
+        operation: {type: string}
+        name: {type: string}
+        field:
+          oneOf:
+            - {type: "null"}
+            - $ref: '#/components/schemas/PartnerMaskedField'
+        example: {type: [string, "null"]}
+    PartnerMaskDecision:
+      type: object
+      required: [api, by, at, kind, mask]
+      properties:
+        api: {type: string}
+        by: {type: string}
+        at: {type: string, format: date-time}
+        kind: {type: string, enum: [masking, lifting]}
+        mask: {$ref: '#/components/schemas/PartnerMask'}
     PartnerOpenings:
       type: object
-      required: [api, changeable, companies, decisions]
+      required: [api, changeable, companies, decisions, masks, maskDecisions, maskable]
       properties:
+        masks:
+          type: array
+          items:
+            type: object
+            required: [mask, standing]
+            properties:
+              mask: {$ref: '#/components/schemas/PartnerMask'}
+              standing: {type: string, enum: [hiding, absent, required]}
+        maskDecisions:
+          type: array
+          items: {$ref: '#/components/schemas/PartnerMaskDecision'}
+        maskable:
+          type: array
+          items:
+            type: object
+            required: [operation, name, fields, examples]
+            properties:
+              operation: {type: string}
+              name: {type: string}
+              fields:
+                type: array
+                items:
+                  type: object
+                  required: [field, required]
+                  properties:
+                    field: {$ref: '#/components/schemas/PartnerMaskedField'}
+                    required: {type: boolean}
+              examples:
+                type: array
+                items: {type: string}
         api: {type: string}
         changeable: {type: boolean}
         companies:

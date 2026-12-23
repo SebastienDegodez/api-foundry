@@ -40,6 +40,7 @@ import {
   type PartnerOpenings,
   type PartnerOperation,
   type PartnerPortalAddress,
+  type PartnerSearch,
   type TeamMigrations,
   type ClientGenerator,
   type SdkRepositories,
@@ -289,7 +290,10 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     partnerOpenings: name => ask<PartnerOpenings>(partnersPath(name)),
     openToPartner: (name, company) => ask<PartnerOpenings>(`${partnersPath(name)}/${encodeURIComponent(company)}`, { json: {}, method: 'PUT' }),
     closeToPartner: (name, company) => ask<PartnerOpenings>(`${partnersPath(name)}/${encodeURIComponent(company)}`, 'delete'),
+    maskFromPartners: (name, move) =>
+      ask<PartnerOpenings>(`/api/portal/apis/${encodeURIComponent(name)}/partner-masks`, { json: move, method: 'PUT' }),
     partnerCatalogue: () => ask<PartnerCatalogue>('/api/partner/catalogue'),
+    searchPartnerCatalogue: text => ask<PartnerSearch>(`/api/partner/search?q=${encodeURIComponent(text)}`),
     partnerPortal: company => ask<PartnerPortalAddress>(`/api/partner/portals/${encodeURIComponent(company)}`),
     partnerApi: name => ask<PartnerApiPage>(`/api/partner/apis/${encodeURIComponent(name)}`),
     partnerOperation: (name, operation) => ask<PartnerOperation>(partnerOperationPath(name, operation)),

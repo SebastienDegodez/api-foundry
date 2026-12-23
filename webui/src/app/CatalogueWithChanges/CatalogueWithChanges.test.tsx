@@ -88,7 +88,7 @@ describe('CatalogueWithChanges', () => {
   });
 
   it('shows under « Partenaires » who the API is open to outside (FR-601)', async () => {
-    const partnerOpenings = vi.fn(async (name: string) => ({ api: name, changeable: false, companies: [{ company: 'lumen-bank', name: 'Lumen Bank', open: true }], decisions: [] }));
+    const partnerOpenings = vi.fn(async (name: string) => ({ api: name, changeable: false, companies: [{ company: 'lumen-bank', name: 'Lumen Bank', open: true }], decisions: [], masks: [], maskDecisions: [], maskable: [] }));
     const api = fakeFoundryApi({ partnerOpenings });
     render(<CatalogueWithChanges api={api} labels={{ ...labels, 'ui.api.tab.partners': 'Partenaires', 'ui.partners.title': 'Ouverture aux partenaires' }}
       onRefusal={() => {}} opening={{ name: 'acme-payments', operation: null }} />);

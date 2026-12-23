@@ -15,13 +15,15 @@ import { expect, test } from './a11ylint';
 //   @AC-03 Scenario: S3_Une API non ouverte répond « Page introuvable » comme une API inexistante
 //   @AC-05 Scenario: S5_Inès referme acme-payments à Lumen Bank et Léa ne la voit plus
 //   @AC-02 @AC-05 the opening and the closing in the decision log of the team, on the Overview
+//   #595, partner-masks.feature: S1, S3, S5, S10 and S11, what Inès masks from the partners and what Léa no longer finds
 
 const partners = (page: Page) => page.getByRole('region', { name: 'Partner openings' });
 
 const OPENED = {
   api: 'acme-payments', changeable: true,
   companies: [{ company: 'lumen-bank', name: 'Lumen Bank', open: true }, { company: 'orion-credit', name: 'Orion Credit', open: false }],
-  decisions: [{ by: 'Inès', at: '2026-12-10T10:00:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'opening' }]
+  decisions: [{ by: 'Inès', at: '2026-12-10T10:00:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'opening' }],
+  masks: [], maskDecisions: [], maskable: []
 };
 const PAYMENTS = { name: 'acme-payments', version: '2.3.0', verifiedAt: '2026-12-10T10:01:00Z' };
 
@@ -81,7 +83,7 @@ test.describe('the openings of an API to partner companies', () => {
       await expect(page.getByRole('navigation', { name: 'Portal' })).toHaveCount(0);
       await expect(page.getByRole('navigation', { name: 'Screens' })).toHaveCount(0);
       await expect(page.getByRole('navigation')).toHaveCount(1);
-      await expect(page.getByRole('search')).toHaveCount(0);
+      await expect(bar.getByRole('search')).toHaveCount(0);
       const apis = page.getByRole('list', { name: 'APIs open to Lumen Bank' });
       await expect(apis.getByRole('listitem')).toHaveCount(1);
       await expect(apis.getByRole('listitem')).toContainText(['acme-paymentsversion 2.3.0verified on 2026-12-10']);
@@ -98,7 +100,7 @@ test.describe('the openings of an API to partner companies', () => {
       await page.route('**/api/partner-decisions', route => route.fulfill({ json: { decisions: [
         { api: 'acme-payments', by: 'Inès', at: '2026-12-12T10:00:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'closing' },
         { api: 'acme-payments', by: 'Inès', at: '2026-12-10T10:00:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'opening' }
-      ] } }));
+      ], masks: [] } }));
       await page.goto('/');
       const log = page.getByRole('region', { name: 'Decision log', exact: true });
       const lines = log.getByRole('listitem');
@@ -207,4 +209,86 @@ test.describe('the openings of an API to partner companies', () => {
     await expect(page.getByText('No API is open to Lumen Bank yet.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'acme-payments' })).toHaveCount(0);
   });
+
+  // #595, tests/Foundry.UnitTest/PartnerMasks/partner-masks.feature: Inès masks a part of acme-payments from every partner,
+  // the journal keeps the decision; Léa finds and reads nothing of it, as of what exists nowhere.
+  const masks = (page: Page) => partners(page).getByRole('region', { name: 'Masked from the partners' });
+
+  for (const { theme, name } of THEMES) {
+    test(`S1_Inès masque methods.delete au clavier, la décision tracée (${name})`, async ({ page }) => {
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+      await openPartnersOfPayments(page);
+      await expect(masks(page).getByText('Nothing is masked: a partner sees the whole open part of the API.')).toBeVisible();
+      const operation = masks(page).getByRole('combobox', { name: 'Operation' });
+      const part = masks(page).getByRole('combobox', { name: 'Part to mask' });
+      // A field a request requires is named, and cannot be chosen.
+      await operation.selectOption({ label: 'refunds.create · POST /refunds' });
+      await expect(part.getByRole('option', { name: 'amount, required: cannot be masked' })).toBeDisabled();
+      await part.selectOption({ label: 'internalNote' });
+      await page.screenshot({ path: `e2e-captures/partners-masks-choice-${name}.png`, fullPage: true });
+
+      await operation.focus();
+      await page.keyboard.type('methods.delete');
+      await expect(operation).toHaveValue('DELETE /methods/{id}');
+      await expect(part).toHaveValue('operation');
+      const masking = page.waitForRequest(request => request.method() === 'PUT' && request.url().endsWith('/api/portal/apis/acme-payments/partner-masks'));
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      expect((await masking).postDataJSON()).toEqual({ operation: 'DELETE /methods/{id}', masked: true });
+      await expect(masks(page).getByRole('listitem')).toHaveText(['methods.deleteLift the mask of methods.delete']);
+      await expect(operation.getByRole('option', { name: /methods\.delete/ })).toHaveCount(0);
+      await expect(partners(page).getByRole('list', { name: 'Decision journal' }).getByRole('listitem'))
+        .toHaveText(['Inès · masks methods.delete · 2026-12-14 10:05', 'Inès · 2026-12-10 · Lumen Bank · opening']);
+      await page.screenshot({ path: `e2e-captures/partners-masks-${name}.png`, fullPage: true });
+    });
+
+    test(`S3_S5_Léa ne trouve rien de ce qui est masqué, et « Page not found » à son adresse (${name})`, async ({ page }) => {
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+      await signInAsLea(page, [PAYMENTS]);
+      await page.route('**/api/partner/search?q=*', route => route.fulfill({ json: route.request().url().endsWith('q=refunds')
+        ? { results: [{ kind: 'operation', ...PAYMENTS, operation: 'refunds.create', field: null }], total: 1 } : { results: [], total: 0 } }));
+      await page.route('**/api/partner/apis/acme-payments/operations/methods.delete', route => route.fulfill({
+        status: 404, contentType: 'application/problem+json',
+        json: { title: 'Not Found', status: 404, detail: 'Page not found', reason: 'PageNotFound', parameters: [] }
+      }));
+      await page.goto('/');
+      const field = page.getByRole('searchbox', { name: 'Search an API, an operation or a field' });
+      await field.fill('refunds');
+      await expect(page.getByRole('list', { name: 'Search results' }).getByRole('listitem')).toHaveText(['refunds.createOperationacme-payments']);
+      await page.screenshot({ path: `e2e-captures/partners-search-${name}.png`, fullPage: true });
+      await field.fill('methods.delete');
+      await expect(page.getByRole('search').getByRole('status')).toHaveText('No result for "methods.delete"');
+      await expect(page.getByRole('list', { name: 'Search results' })).toHaveCount(0);
+      await page.screenshot({ path: `e2e-captures/partners-search-none-${name}.png`, fullPage: true });
+      await page.goto('/#partners/acme-payments/methods.delete');
+      await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+      await expect(page.getByText('methods.delete')).toHaveCount(0);
+    });
+
+    test(`S10_S11_Inès lit le masque d'un champ désormais requis et celui d'une opération disparue, et lève un masque (${name})`, async ({ page }) => {
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+      const note = { operation: 'POST /refunds', name: 'refunds.create', field: { place: 'body', status: null, path: 'internalNote' }, example: null };
+      const gone = { operation: 'DELETE /methods/{id}', name: 'methods.delete', field: null, example: null };
+      const score = { operation: 'GET /payments/{id}', name: 'payments.get', field: { place: 'response', status: '200', path: 'internalRiskScore' }, example: null };
+      const traced = [note, gone, score].map(mask => ({ api: 'acme-payments', by: 'Inès', at: '2026-12-14T10:05:00Z', kind: 'masking', mask }));
+      const tab = { ...OPENED, masks: [{ mask: note, standing: 'required' }, { mask: gone, standing: 'absent' }, { mask: score, standing: 'hiding' }], maskDecisions: traced };
+      await page.route('**/api/portal/apis/acme-payments/partners', route => route.fulfill({ json: tab }));
+      await page.route('**/api/portal/apis/acme-payments/partner-masks', route => route.fulfill({ json: {
+        ...tab, masks: [tab.masks[0], tab.masks[2]], maskDecisions: [{ api: 'acme-payments', by: 'Inès', at: '2026-12-15T09:00:00Z', kind: 'lifting', mask: gone }, ...traced]
+      } }));
+      await openPartnersOfPayments(page);
+      await expect(masks(page).getByRole('listitem').nth(0)).toContainText('now required in the request');
+      await expect(masks(page).getByRole('listitem').nth(1)).toContainText('absent from the contract in force');
+      await expect(masks(page).getByText('internalRiskScore of payments.get (response 200)', { exact: true })).toBeVisible();
+      await expect(masks(page).getByText(/^No operation to mask/)).toBeVisible();
+      await page.screenshot({ path: `e2e-captures/partners-masks-standings-${name}.png`, fullPage: true });
+      const lifting = page.waitForRequest(request => request.method() === 'PUT' && request.url().endsWith('/partner-masks'));
+      await masks(page).getByRole('button', { name: 'Lift the mask of methods.delete' }).click();
+      expect((await lifting).postDataJSON()).toEqual({ operation: 'DELETE /methods/{id}', masked: false });
+      await expect(masks(page).getByRole('listitem')).toHaveCount(2);
+      await expect(partners(page).getByRole('list', { name: 'Decision journal' }).getByRole('listitem').first())
+        .toHaveText('Inès · lifts the mask of methods.delete · 2026-12-15 09:00');
+    });
+  }
 });

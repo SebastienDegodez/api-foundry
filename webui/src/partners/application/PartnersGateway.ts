@@ -1,4 +1,4 @@
-import type { PartnerApiPage, PartnerOpenings, PartnerOperation, PartnerPortalAddress } from '../../shared/kernel/foundry';
+import type { PartnerApiPage, PartnerMaskMove, PartnerOpenings, PartnerOperation, PartnerPortalAddress, PartnerSearch } from '../../shared/kernel/foundry';
 
 // What the « Partenaires » tab of an API and the « Portail partenaires » ask of Foundry, and nothing more: app/ hands them
 // the HTTP adapter.
@@ -8,6 +8,8 @@ export interface PartnerOpeningsGateway {
   // Opens or closes the API to the company, by a decision Foundry traces: answers the tab as it now is.
   openToPartner(name: string, company: string): Promise<PartnerOpenings>;
   closeToPartner(name: string, company: string): Promise<PartnerOpenings>;
+  // Masks an operation, a field or an example from every partner, or lifts the mask, by a decision Foundry traces (FR-602).
+  maskFromPartners(name: string, move: PartnerMaskMove): Promise<PartnerOpenings>;
 }
 
 export interface PartnerPortalAddressGateway {
@@ -17,6 +19,8 @@ export interface PartnerPortalAddressGateway {
 }
 
 export interface PartnerPortalGateway {
+  // What a term finds among the APIs open to the company of the person; nothing for what is not open or is masked.
+  searchPartnerCatalogue(text: string): Promise<PartnerSearch>;
   // One API open to the company of the person; PageNotFound for an API not open as for one that exists nowhere.
   partnerApi(name: string): Promise<PartnerApiPage>;
   // One operation of such an API, its fields and its verified examples; PageNotFound for an operation unknown or of an API
