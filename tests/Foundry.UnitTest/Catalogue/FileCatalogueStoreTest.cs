@@ -284,6 +284,33 @@ public sealed class FileCatalogueStoreTest : IDisposable
         Assert.Equal(calls.ToList(), read.ToList());
     }
 
+    /// <summary>FR-405: the versions the passes saw in force are read back; a document written before them has none.</summary>
+    [Fact]
+    public async Task The_versions_seen_in_force_are_read_back()
+    {
+        var first = InternalCatalogue.Of(CatalogueEntries.Of([Entry("acme-payments", "2.3.0", ApiOwner.Common(), null)], []), new CataloguePass(PassedAt, VersionComparisons.None));
+        var next = InternalCatalogue.Of(CatalogueEntries.Of([Entry("acme-payments", "2.4.0", ApiOwner.Common(), null)], []), new CataloguePass(PassedAt, VersionComparisons.None));
+        await Store().WriteAsync(first, TestContext.Current.CancellationToken);
+        Assert.Empty((await Store().ReadAsync(TestContext.Current.CancellationToken))!.InForce);
+
+        await Store().WriteAsync(next.RememberingInForce(await Store().ReadAsync(TestContext.Current.CancellationToken)), TestContext.Current.CancellationToken);
+
+        Assert.Equal([ApiIdentity.Of("acme-payments", "2.3.0"), ApiIdentity.Of("acme-payments", "2.4.0")], (await Store().ReadAsync(TestContext.Current.CancellationToken))!.InForce);
+    }
+
+    [Fact]
+    public async Task The_versions_set_apart_as_only_proposed_are_read_back()
+    {
+        var comparisons = VersionComparisons.Of([Foundry.UnitTest.ReleaseCalendar.ReleaseCalendarComparisons.Proposing("2.4.1", "3.0.0")]);
+        var held = InternalCatalogue.Of(CatalogueEntries.Of([Entry("acme-payments", "3.0.0", ApiOwner.Common(), null)], []), new CataloguePass(PassedAt, comparisons));
+
+        await Store().WriteAsync(held.RememberingInForce(null), TestContext.Current.CancellationToken);
+
+        var read = (await Store().ReadAsync(TestContext.Current.CancellationToken))!.InForce;
+        Assert.Empty(read);
+        Assert.Equal([ApiIdentity.Of("acme-payments", "3.0.0")], read.OnlyProposed);
+    }
+
     [Fact]
     public async Task Before_the_first_pass_there_is_no_catalogue()
     {

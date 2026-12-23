@@ -166,3 +166,11 @@ Feature: Générer seulement les opérations utilisées, fixées par le verrou k
     When Karim met à jour le client « acme-payments » en « csharp »
     Then Kiota reçoit le contrat 2.4.0 d'acme-payments, avec refundReference
     And Kiota ne génère que « /payments/{id}/refunds#POST »
+
+  @Q1 @happy-path
+  Scenario: S20_Une version qui a été en vigueur reste servie, même si une pull request encore ouverte porte son numéro
+    Given le verrou du dépôt checkout désigne « ../AcmePayments-2.3.0.openapi.yaml » avec le filtre « /payments/{paymentId}/refunds#POST »
+    And une pull request ouverte et oubliée propose encore acme-payments en version 2.3.0
+    And le contrat en vigueur d'acme-payments est passé en version 2.4.0, qui ajoute refundReference à refunds.create
+    When Sofia prépare le client « acme-payments » en « csharp »
+    Then Kiota reçoit le contrat 2.3.0 d'acme-payments, sans refundReference

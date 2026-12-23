@@ -95,6 +95,61 @@ public sealed class ProposedVersionPassTests
         Assert.Empty(Assert.Single((await KeptAsync()).Entries).Examples.All);
     }
 
+    // FR-405: the version a client is locked to stays served once another one is in force, whatever a forgotten pull request proposes.
+    [Fact]
+    public async Task A_version_a_pass_saw_in_force_stays_known_as_such_while_an_open_pull_request_proposes_its_number_again()
+    {
+        var locked = ApiIdentity.Of(PaymentsApi, "2.4.1");
+        Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
+        await Pass(FirstPass);
+        Import(PaymentsApi, "3.0.0", Reference(PaymentsApi, "3.0.0"));
+        sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "2.4.1"));
+
+        await Pass(NextPass);
+        await Pass(NextPass);
+
+        var kept = await KeptAsync();
+        Assert.True(kept.Comparisons.OnlyPropose(locked));
+        Assert.True(kept.HasBeenInForce(locked));
+        Assert.Equal([locked, ApiIdentity.Of(PaymentsApi, "3.0.0")], kept.InForce);
+    }
+
+    // FR-405, FR-302: Microcks holds the version of an open pull request for its replays; it is never remembered as in force.
+    [Fact]
+    public async Task A_version_Microcks_holds_only_for_the_replays_of_an_open_pull_request_is_never_remembered_as_in_force()
+    {
+        var proposed = ApiIdentity.Of(PaymentsApi, "3.0.0");
+        Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
+        sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
+        await Pass(FirstPass);
+        Import(PaymentsApi, "3.0.0", Reference(PaymentsApi, "3.0.0"));
+        await Pass(NextPass);
+        await Pass(NextPass);
+        Assert.Empty((await KeptAsync()).Comparisons);
+        Import(PaymentsApi, "4.0.0", Reference(PaymentsApi, "2.4.1"));
+
+        await Pass(NextPass);
+
+        var kept = await KeptAsync();
+        Assert.False(kept.HasBeenInForce(proposed));
+        Assert.Equal([ApiIdentity.Of(PaymentsApi, "2.4.1"), ApiIdentity.Of(PaymentsApi, "4.0.0")], kept.InForce);
+    }
+
+    [Fact]
+    public async Task A_version_whose_pull_request_is_merged_is_remembered_as_in_force()
+    {
+        Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
+        sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
+        await Pass(FirstPass);
+        sources.End(42, new PullRequestOutcome(PullRequestState.Merged, NextPass));
+        Import(PaymentsApi, "3.0.0", Reference(PaymentsApi, "3.0.0"));
+
+        await Pass(NextPass);
+
+        Assert.Equal([ApiIdentity.Of(PaymentsApi, "2.4.1"), ApiIdentity.Of(PaymentsApi, "3.0.0")], (await KeptAsync()).InForce);
+        Assert.Empty((await KeptAsync()).InForce.OnlyProposed);
+    }
+
     private async Task<InternalCatalogue> KeptAsync() => (await sources.ReadAsync(TestContext.Current.CancellationToken))!;
 
     [Fact]
