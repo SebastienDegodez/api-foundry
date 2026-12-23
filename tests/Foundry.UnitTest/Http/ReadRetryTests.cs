@@ -58,6 +58,22 @@ public sealed class ReadRetryTests : IDisposable
         Assert.Equal((1, 2, HttpStatusCode.OK), (askedTooSoon, server.Asked, answer.StatusCode));
     }
 
+    [Fact]
+    public async Task A_server_that_asks_for_no_wait_still_gets_a_short_one()
+    {
+        server.Answers(503, new RetryConditionHeaderValue(TimeSpan.Zero));
+        server.Answers(200, null);
+        using var client = Client();
+
+        var asking = client.GetAsync(Address, TestContext.Current.CancellationToken);
+        clock.Advance(TimeSpan.FromMilliseconds(99));
+        var askedTooSoon = server.Asked;
+        clock.Advance(TimeSpan.FromMilliseconds(201));
+        using var answer = await asking;
+
+        Assert.Equal((1, 2), (askedTooSoon, server.Asked));
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(-60)]

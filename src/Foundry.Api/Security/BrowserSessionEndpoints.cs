@@ -63,16 +63,16 @@ internal static class BrowserSessionEndpoints
     }
 
     /// <summary>
-    /// Foundry and the provider of <paramref name="scheme"/>; Foundry alone when that provider cannot be read for now, so that a
-    /// person leaves whatever its state.
+    /// Foundry and the provider of <paramref name="scheme"/>; Foundry alone when that provider cannot be read for now or
+    /// has no sign-out of its own, so that a person leaves whatever its state.
     /// </summary>
     private static async Task<string[]> SignedOutOfAsync(HttpContext context, string scheme)
     {
         var provider = context.RequestServices.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(scheme);
         try
         {
-            await IdentityProviderExchange.AskAsync(() => provider.ConfigurationManager!.GetConfigurationAsync(context.RequestAborted), context.RequestAborted);
-            return [BrowserSession.CookieScheme, scheme];
+            var known = await IdentityProviderExchange.AskAsync(() => provider.ConfigurationManager!.GetConfigurationAsync(context.RequestAborted), context.RequestAborted);
+            return string.IsNullOrEmpty(known.EndSessionEndpoint) ? [BrowserSession.CookieScheme] : [BrowserSession.CookieScheme, scheme];
         }
         catch (IdentityProviderUnavailableException)
         {

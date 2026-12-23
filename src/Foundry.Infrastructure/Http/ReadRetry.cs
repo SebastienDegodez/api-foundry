@@ -4,8 +4,8 @@ namespace Foundry.Infrastructure.Http;
 
 /// <summary>
 /// Asks a read (<c>GET</c>) once more when the first attempt met a passing failure: a connection that fails, a 408, a server
-/// error, or a 429 that says when to come back. It waits what <c>Retry-After</c> says, else a short random time so that
-/// replicas do not come back together; an answer that asks for more than <see cref="LongestWait"/> is given as it is, never
+/// error, or a 429 that says when to come back. It waits what <c>Retry-After</c> says, and at least a short random time so
+/// that replicas do not come back together; an answer that asks for more than <see cref="LongestWait"/> is given as it is, never
 /// asked again sooner. The caller's token bounds both attempts and the wait. Any other method goes through once: the first
 /// attempt may have been carried out.
 /// </summary>
@@ -58,18 +58,17 @@ internal sealed class ReadRetry(HttpMessageHandler inner, TimeProvider clock) : 
 
         if (AskedWait(answer) is { } asked)
         {
-            return asked <= LongestWait ? asked : null;
+            return asked <= LongestWait ? Longer(asked, Pause()) : null;
         }
 
         return answer.StatusCode == HttpStatusCode.TooManyRequests ? null : Pause();
     }
 
     /// <summary>The wait <c>Retry-After</c> asks for, in seconds or until a date; none when the answer names none.</summary>
-    private TimeSpan? AskedWait(HttpResponseMessage answer)
-    {
-        var asked = answer.Headers.RetryAfter?.Delta ?? (answer.Headers.RetryAfter?.Date - clock.GetUtcNow());
-        return asked < TimeSpan.Zero ? TimeSpan.Zero : asked;
-    }
+    private TimeSpan? AskedWait(HttpResponseMessage answer) =>
+        answer.Headers.RetryAfter?.Delta ?? (answer.Headers.RetryAfter?.Date - clock.GetUtcNow());
+
+    private static TimeSpan Longer(TimeSpan one, TimeSpan other) => one > other ? one : other;
 
     private static TimeSpan Pause() =>
         TimeSpan.FromMilliseconds(Random.Shared.Next(ShortestPauseMilliseconds, LongestPauseMilliseconds));
