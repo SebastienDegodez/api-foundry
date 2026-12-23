@@ -63,6 +63,11 @@ public sealed class AutomaticMergeSteps
     private ProposalId? withdrawal;
 
     public AutomaticMergeSteps()
+        : this(TimeSpan.FromDays(7))
+    {
+    }
+
+    internal AutomaticMergeSteps(TimeSpan maximumAge)
     {
         gate = DeliveryGates.Sources(filter, checks);
         var configured = new TeamContextAcceptanceRules(new TeamSpaceAutomaticRules(new ConfigurationTexts(configurations)));
@@ -74,7 +79,7 @@ public sealed class AutomaticMergeSteps
         owners = new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new InstanceBindings(() => new RepositoryOwners(bindings))));
         mergeJournal = new FlakyJournal(journal);
         mergeAutomatically = new MergeAutomaticallyUseCase(proposals, new MergesOnForge(merges, forge),
-            new MergeSourcesReader(rules, gate, reads, owners), new DecisionJournals(mergeJournal, clock, retryLog), locks);
+            new MergeSourcesReader(rules, gate, reads, owners, maximumAge), new DecisionJournals(mergeJournal, clock, retryLog), locks);
         cancel = new CancelAutomaticAcceptanceUseCase(proposals, proposals,
             new DecisionJournals(journal, clock, new NoAutomaticMergeLog()), filter, locks);
         withdrawals = new RetrieveWithdrawalUseCase(proposals);

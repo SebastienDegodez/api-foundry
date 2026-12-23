@@ -123,6 +123,22 @@ public sealed class MergeAutomaticallyTests
         Assert.Empty(merge.LeftToTheNextRetry);
     }
 
+    // Taken at 11:02: at its very age the merge still awaits, a minute later it is given up, with the age as the reason.
+    [Theory]
+    [InlineData(90, "12:32", "12:33", "PT1H30M")]
+    [InlineData(120, "13:02", "13:03", "PT2H")]
+    public async Task AMergeIsGivenUpPastTheAgeTheInstanceSets(int minutes, string atItsAge, string past, string reason)
+    {
+        AutomaticMergeSteps merge = await AwaitingTheForge(TimeSpan.FromMinutes(minutes));
+        merge.TheTimeIs(atItsAge);
+        await merge.FoundryRetries();
+        await merge.TheMergeIs("awaiting");
+        merge.TheTimeIs(past);
+        await merge.FoundryRetries();
+        await merge.TheMergeIs("stopped");
+        merge.TheJournalKeeps(Team, Example, "automatic_merge_stopped", "team rule", past, "expired · " + reason);
+    }
+
     [Fact]
     public async Task AnExpiredMergeStopsWithoutAskingTheForge()
     {
@@ -182,9 +198,9 @@ public sealed class MergeAutomaticallyTests
     }
 
     /// <summary>A merge Foundry took for the pull request it opened, which waits for the forge's required checks.</summary>
-    private static async Task<AutomaticMergeSteps> AwaitingTheForge()
+    private static async Task<AutomaticMergeSteps> AwaitingTheForge(TimeSpan? maximumAge = null)
     {
-        AutomaticMergeSteps merge = new();
+        AutomaticMergeSteps merge = new(maximumAge ?? TimeSpan.FromDays(7));
         merge.TheTimeIs("11:02");
         merge.TheAdministratorBinds(Repository, Team);
         merge.TheTeamWrites(Team, Allowed);

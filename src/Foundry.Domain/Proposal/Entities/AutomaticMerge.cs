@@ -64,7 +64,7 @@ public sealed class AutomaticMerge
 
     public bool AwaitedLongerThan(TimeSpan age, DateTimeOffset now)
     {
-        return subject.Target.Since + age < now;
+        return now - subject.Target.Since > age;
     }
 
     [MethodImpl(MethodImplOptions.Synchronized)]
