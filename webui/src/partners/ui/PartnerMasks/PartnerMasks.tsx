@@ -1,6 +1,7 @@
 // « Masqué aux partenaires » (FR-602), in the « Partenaires » tab of an API: what no partner sees, for its owner team « Lever le
 // masque de methods.delete », and the choice of an operation, then of the whole of it, one of its fields or one of its
-// examples, to « Masquer aux partenaires ». Every expression is a field of the ViewModel.
+// examples, to « Masquer aux partenaires ». A button is not disabled while a move is sent, so that it keeps the focus: the
+// ViewModel ignores it, and the status says when the move is done. Every expression is a field of the ViewModel.
 import type { FormEvent } from 'react';
 import type { PartnerOpeningsViewModel } from '../usePartnerOpeningsViewModel/usePartnerOpeningsViewModel';
 import './PartnerMasks.css';
@@ -15,21 +16,23 @@ export const PartnerMasks = ({ viewModel: vm }: PartnerMasksProps) => {
   };
   return (
     <section id="partner-masks" aria-labelledby="partner-masks-title">
-      <h3 id="partner-masks-title">{label('ui.partners.masks')}</h3>
+      <h3 id="partner-masks-title" ref={vm.headingNode} tabIndex={-1}>{label('ui.partners.masks')}</h3>
       <p className="intro">{label('ui.partners.masks.intro')}</p>
+      <output>{vm.status}</output>
       {vm.masks.length === 0 ? <p className="none">{label('ui.partners.masks.none')}</p> : (
         <ul aria-labelledby="partner-masks-title">
           {vm.masks.map(mask => (
             <li key={mask.key}>
               <span className="masked">{mask.text}</span>
               {vm.changeable ? (
-                <button type="button" className="secondary small" disabled={vm.busy} onClick={() => vm.lift(mask)}>{mask.action}</button>
+                <button type="button" className="secondary small" aria-disabled={vm.busy} onClick={() => vm.lift(mask)}>{mask.action}</button>
               ) : null}
               {mask.note ? <span className="note">{mask.note}</span> : null}
             </li>
           ))}
         </ul>
       )}
+      {vm.withheld ? <p className="withheld">{vm.withheld}</p> : null}
       {vm.changeable && masking.operations.length === 0 ? <p className="none">{label('ui.partners.mask.nothing')}</p> : null}
       {vm.changeable && masking.operations.length > 0 ? (
         <form aria-labelledby="partner-masks-title" onSubmit={submit}>
@@ -48,7 +51,7 @@ export const PartnerMasks = ({ viewModel: vm }: PartnerMasksProps) => {
               </optgroup>
             ))}
           </select>
-          <button type="submit" className="primary small" disabled={vm.busy}>{label('ui.partners.mask.submit')}</button>
+          <button type="submit" className="primary small" ref={masking.submitNode} aria-disabled={vm.busy}>{label('ui.partners.mask.submit')}</button>
         </form>
       ) : null}
     </section>

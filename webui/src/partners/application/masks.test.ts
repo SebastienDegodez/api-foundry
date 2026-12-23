@@ -1,21 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { MaskableOperation, PartnerMask, PartnerOpenings } from '../../shared/kernel/foundry';
+import type { MaskableOperation, MaskableParts, PartnerMask, PartnerOpenings } from '../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../testing/fakeFoundryApi';
-import { decidePartnerMask, journalLines, maskLines, maskMove, operationChoices, partGroups, WHOLE } from './masks';
+import { decidePartnerMask, decisionText, journalLines, maskDecision, maskLines, operationChoices, partGroups, readMaskableParts, WHOLE, withheldText } from './masks';
 
 const labels = {
   'ui.partners.decision': '{0} · {1} · {2} · {3}', 'ui.partners.decision.opening': 'ouverture',
   'ui.partners.mask.request': '{0} de {1} (requête)', 'ui.partners.mask.example': 'l\'exemple {0} de {1}', 'ui.partners.mask.lift': 'Lever le masque de {0}',
   'ui.partners.mask.absent': 'absent du contrat', 'ui.partners.mask.required': 'désormais requis par {0}',
   'ui.partners.mask.decision.masking': '{0} · masque {1} · {2}', 'ui.partners.mask.decision.lifting': '{0} · lève le masque de {1} · {2}',
+  'ui.partners.mask.done.masking': 'Masqué : {0}', 'ui.partners.mask.done.lifting': 'Levé : {0}', 'ui.partners.masks.withheld': 'Textes retirés : {0}',
   'ui.partners.mask.part.request': 'Champs de la requête', 'ui.partners.mask.part.response': 'Champs de la réponse {0}', 'ui.partners.mask.part.examples': 'Exemples',
   'ui.partners.mask.part.placed': '{0} ({1})', 'ui.partners.mask.part.required': '{0}, requis', 'ui.operations.place.query': 'requête'
 };
 const whole: PartnerMask = { operation: 'POST /refunds', name: 'refunds.create', field: null, example: null };
 const note = { place: 'body', status: null, path: 'note' };
-const openings: PartnerOpenings = { api: 'acme-payments', changeable: true, companies: [], decisions: [], masks: [], maskDecisions: [], maskable: [] };
-const refunds: MaskableOperation = {
-  operation: 'POST /refunds', name: 'refunds.create',
+const openings: PartnerOpenings = { api: 'acme-payments', changeable: true, companies: [], decisions: [], masks: [], maskDecisions: [], maskable: [], withheld: 0 };
+const refunds: MaskableOperation = { operation: 'POST /refunds', name: 'refunds.create' };
+const parts: MaskableParts = {
+  operation: 'POST /refunds',
   fields: [
     { field: { place: 'query', status: null, path: 'dryRun' }, required: false }, { field: { place: 'body', status: null, path: 'amount' }, required: true },
     { field: note, required: false }, { field: { place: 'response', status: '200', path: 'id' }, required: false }, { field: { place: 'response', status: '422', path: 'code' }, required: false }
@@ -31,15 +33,25 @@ describe('the masks of an API', () => {
     expect(maskFromPartners).toHaveBeenCalledWith('acme-payments', move);
   });
 
+  it('reads the parts of one operation through its gateway', async () => {
+    const maskableParts = vi.fn(async () => parts);
+    expect(await readMaskableParts(fakeFoundryApi({ maskableParts }), 'acme-payments', 'POST /refunds')).toBe(parts);
+    expect(maskableParts).toHaveBeenCalledWith('acme-payments', 'POST /refunds');
+  });
+
+  it('tells how many texts name what is masked, nothing when none does', () => {
+    expect([withheldText(labels, openings), withheldText(labels, { ...openings, withheld: 3 })]).toEqual([null, 'Textes retirés : 3']);
+  });
+
   it('writes each mask, what the owner team must know of it, and the move that lifts it', () => {
     expect(maskLines(labels, { ...openings, masks: [
       { mask: whole, standing: 'hiding' }, { mask: { ...whole, field: note }, standing: 'required' }, { mask: { ...whole, example: 'nominal' }, standing: 'absent' }
     ] })).toEqual([
-      { key: 'POST /refunds    ', text: 'refunds.create', note: null, action: 'Lever le masque de refunds.create', lift: { operation: 'POST /refunds', masked: false } },
+      { key: 'POST /refunds    ', text: 'refunds.create', note: null, action: 'Lever le masque de refunds.create', lift: { mask: whole, move: { operation: 'POST /refunds', masked: false } } },
       { key: 'POST /refunds body  note ', text: 'note de refunds.create (requête)', note: 'désormais requis par refunds.create', action: 'Lever le masque de note de refunds.create (requête)',
-        lift: { operation: 'POST /refunds', field: note, masked: false } },
+        lift: { mask: { ...whole, field: note }, move: { operation: 'POST /refunds', field: note, masked: false } } },
       { key: 'POST /refunds    nominal', text: 'l\'exemple nominal de refunds.create', note: 'absent du contrat', action: 'Lever le masque de l\'exemple nominal de refunds.create',
-        lift: { operation: 'POST /refunds', example: 'nominal', masked: false } }
+        lift: { mask: { ...whole, example: 'nominal' }, move: { operation: 'POST /refunds', example: 'nominal', masked: false } } }
     ]);
   });
 
@@ -69,7 +81,7 @@ describe('the masks of an API', () => {
   });
 
   it('offers the fields of the request, those of each response, then the examples; a required field cannot be chosen', () => {
-    expect(partGroups(labels, refunds)).toEqual([
+    expect(partGroups(labels, parts)).toEqual([
       { name: 'Champs de la requête', parts: [
         { value: 'field 0', text: 'dryRun (requête)', disabled: false }, { value: 'field 1', text: 'amount, requis', disabled: true }, { value: 'field 2', text: 'note', disabled: false }
       ] },
@@ -77,12 +89,16 @@ describe('the masks of an API', () => {
       { name: 'Champs de la réponse 422', parts: [{ value: 'field 4', text: 'code', disabled: false }] },
       { name: 'Exemples', parts: [{ value: 'example 0', text: 'nominal', disabled: false }, { value: 'example 1', text: '422 AMOUNT', disabled: false }] }
     ]);
-    expect(partGroups(labels, { ...refunds, fields: [], examples: [] })).toEqual([]);
+    expect(partGroups(labels, { ...parts, fields: [], examples: [] })).toEqual([]);
   });
 
-  it('makes the move of the part chosen', () => {
-    expect(maskMove(refunds, WHOLE)).toEqual({ operation: 'POST /refunds', masked: true });
-    expect(maskMove(refunds, 'field 3')).toEqual({ operation: 'POST /refunds', field: { place: 'response', status: '200', path: 'id' }, masked: true });
-    expect(maskMove(refunds, 'example 1')).toEqual({ operation: 'POST /refunds', example: '422 AMOUNT', masked: true });
+  it('decides of the part chosen, the whole operation until its parts are read, and says it once done', () => {
+    const id = { place: 'response', status: '200', path: 'id' };
+    expect(maskDecision(refunds, null, WHOLE)).toEqual({ mask: whole, move: { operation: 'POST /refunds', masked: true } });
+    expect(maskDecision(refunds, parts, 'field 3')).toEqual({ mask: { ...whole, field: id }, move: { operation: 'POST /refunds', field: id, masked: true } });
+    expect(maskDecision(refunds, parts, 'example 1')).toEqual({ mask: { ...whole, example: '422 AMOUNT' }, move: { operation: 'POST /refunds', example: '422 AMOUNT', masked: true } });
+    const decision = maskDecision(refunds, parts, 'field 2');
+    expect(decisionText(labels, decision)).toBe('Masqué : note de refunds.create (requête)');
+    expect(decisionText(labels, { ...decision, move: { ...decision.move, masked: false } })).toBe('Levé : note de refunds.create (requête)');
   });
 });

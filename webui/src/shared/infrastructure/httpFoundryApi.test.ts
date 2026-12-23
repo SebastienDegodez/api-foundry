@@ -381,6 +381,8 @@ describe('the Review resources of the HTTP adapter', () => {
     const move = { operation: 'POST /refunds', field: { place: 'body', status: null, path: 'note' }, masked: true };
     expect(await asked(api => api.maskFromPartners('acme payments', move)))
       .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments/partner-masks', method: 'PUT', json: move });
+    expect(await asked(api => api.maskableParts('acme payments', 'POST /refunds')))
+      .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments/partner-masks?operation=POST%20%2Frefunds', method: undefined });
     expect(await asked(api => api.searchPartnerCatalogue('GET /refunds')))
       .toMatchObject({ url: 'http://foundry/api/partner/search?q=GET%20%2Frefunds', method: undefined });
   });

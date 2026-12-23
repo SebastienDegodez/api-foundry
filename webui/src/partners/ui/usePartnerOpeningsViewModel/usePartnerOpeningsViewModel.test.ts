@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { FoundryRefusal, type PartnerMask, type PartnerOpenings } from '../../../shared/kernel/foundry';
+import { FoundryRefusal, type MaskableParts, type PartnerMask, type PartnerOpenings } from '../../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../../testing/fakeFoundryApi';
 import { usePartnerOpeningsViewModel, type PartnerOpeningsViewModelInput } from './usePartnerOpeningsViewModel';
 
@@ -9,10 +9,12 @@ import { usePartnerOpeningsViewModel, type PartnerOpeningsViewModelInput } from 
 const labels = {
   'ui.partners.state.open': 'ouverte', 'ui.partners.state.internal': 'non ouverte', 'ui.partners.open': 'Ouvrir à {0}', 'ui.partners.close': 'Refermer à {0}',
   'ui.partners.decision': '{0} · {1} · {2} · {3}', 'ui.partners.decision.opening': 'ouverture', 'ui.partners.decision.closing': 'fermeture',
+  'ui.partners.mask.done.masking': 'Masqué : {0}', 'ui.partners.mask.done.lifting': 'Levé : {0}', 'ui.partners.masks.withheld': 'Textes retirés : {0}',
+  'ui.partners.mask.request': '{0} de {1}', 'ui.partners.mask.part.request': 'Requête', 'ui.partners.mask.part.examples': 'Exemples',
   'ui.partners.mask.lift': 'Lever le masque de {0}', 'ui.partners.mask.decision.masking': '{0} · masque {1} · {2}'
 };
 
-const internal: PartnerOpenings = { api: 'acme-payments', changeable: true, companies: [{ company: 'lumen-bank', name: 'Lumen Bank', open: false }], decisions: [], masks: [], maskDecisions: [], maskable: [] };
+const internal: PartnerOpenings = { api: 'acme-payments', changeable: true, companies: [{ company: 'lumen-bank', name: 'Lumen Bank', open: false }], decisions: [], masks: [], maskDecisions: [], maskable: [], withheld: 0 };
 const opened: PartnerOpenings = {
   ...internal,
   companies: [{ company: 'lumen-bank', name: 'Lumen Bank', open: true }],
@@ -23,21 +25,21 @@ const deleted: PartnerMask = { operation: 'DELETE /methods/{id}', name: 'methods
 const note = { place: 'body', status: null, path: 'note' };
 const maskable: PartnerOpenings = {
   ...internal,
-  maskable: [
-    { operation: 'POST /refunds', name: 'refunds.create', fields: [{ field: note, required: false }], examples: ['nominal'] },
-    { operation: 'DELETE /methods/{id}', name: 'methods.delete', fields: [], examples: [] }
-  ]
+  maskable: [{ operation: 'POST /refunds', name: 'refunds.create' }, { operation: 'DELETE /methods/{id}', name: 'methods.delete' }]
 };
+const maskableParts = async (_: string, operation: string) => operation === 'POST /refunds'
+  ? { operation, fields: [{ field: note, required: false }], examples: ['nominal'] } : { operation, fields: [], examples: [] };
 const masked: PartnerOpenings = {
   ...maskable,
   masks: [{ mask: deleted, standing: 'hiding' }],
   maskDecisions: [{ api: 'acme-payments', by: 'Inès', at: 'now', kind: 'masking', mask: deleted }],
-  maskable: maskable.maskable.slice(0, 1)
+  maskable: maskable.maskable.slice(0, 1),
+  withheld: 2
 };
 
 function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}) {
   const onRefusal = vi.fn();
-  const api = fakeFoundryApi({ partnerOpenings: async () => internal, ...overrides });
+  const api = fakeFoundryApi({ partnerOpenings: async () => internal, maskableParts, ...overrides });
   const hook = renderHook((props: Partial<PartnerOpeningsViewModelInput>) =>
     usePartnerOpeningsViewModel({ api, name: 'acme-payments', labels, onRefusal, ...props }), { initialProps: {} });
   return { ...hook, api, onRefusal };
@@ -99,18 +101,23 @@ describe('usePartnerOpeningsViewModel', () => {
     await waitFor(() => expect(hook.result.current.shown).toBe(true));
     const masking = () => hook.result.current.masking;
     expect([masking().operations.map(choice => choice.value), masking().operation, masking().part]).toEqual([['POST /refunds', 'DELETE /methods/{id}'], 'POST /refunds', 'operation']);
+    await waitFor(() => expect(masking().groups.map(group => group.name)).toEqual(['Requête', 'Exemples']));
     act(() => masking().choosePart('field 0'));
-    expect([masking().operation, masking().part]).toEqual(['POST /refunds', 'field 0']);
+    expect([masking().operation, masking().part, hook.result.current.status, hook.result.current.withheld]).toEqual(['POST /refunds', 'field 0', '', null]);
     act(() => masking().chooseOperation('DELETE /methods/{id}'));
     expect([masking().operation, masking().part, masking().groups]).toEqual(['DELETE /methods/{id}', 'operation', []]);
     act(() => masking().mask());
     expect(maskFromPartners).toHaveBeenLastCalledWith('acme-payments', { operation: 'DELETE /methods/{id}', field: undefined, example: undefined, masked: true });
     await waitFor(() => expect(hook.result.current.masks.map(line => line.text)).toEqual(['methods.delete']));
     expect(hook.result.current.journal.map(line => line.text)).toEqual(['Inès · masque methods.delete · now']);
+    expect([hook.result.current.status, hook.result.current.withheld]).toEqual(['Masqué : methods.delete', 'Textes retirés : 2']);
     // The operation masked is no longer a choice: the first one left is.
     expect([masking().operation, masking().part, hook.result.current.busy]).toEqual(['POST /refunds', 'operation', false]);
+    await waitFor(() => expect(masking().groups).toHaveLength(2));
     act(() => masking().choosePart('field 0'));
     act(() => masking().mask());
+    // What was said of the former move is not said of this one before it is done.
+    expect(hook.result.current.status).toBe('');
     expect(maskFromPartners).toHaveBeenLastCalledWith('acme-payments', { operation: 'POST /refunds', field: note, example: undefined, masked: true });
     await waitFor(() => expect(masking().part).toBe('operation'));
     hook.unmount();
@@ -122,6 +129,7 @@ describe('usePartnerOpeningsViewModel', () => {
     await waitFor(() => expect(hook.result.current.masks).toHaveLength(1));
     act(() => hook.result.current.lift(hook.result.current.masks[0]!));
     await waitFor(() => expect(hook.result.current.masks).toEqual([]));
+    expect(hook.result.current.status).toBe('Levé : methods.delete');
     expect(maskFromPartners).toHaveBeenCalledWith('acme-payments', { operation: 'DELETE /methods/{id}', field: undefined, example: undefined, masked: false });
     hook.unmount();
     const none = vi.fn(async () => internal);
@@ -135,6 +143,25 @@ describe('usePartnerOpeningsViewModel', () => {
     act(() => karim.result.current.lift(karim.result.current.masks[0]!));
     expect(none).not.toHaveBeenCalled();
     karim.unmount();
+  });
+
+  it('reads the parts of the operation chosen alone, again after a move, and drops those of an operation no longer chosen', async () => {
+    const answers: ((parts: MaskableParts) => void)[] = [];
+    const read = vi.fn((_: string, __: string) => new Promise<MaskableParts>(resolve => { answers.push(resolve); }));
+    const hook = setup({ partnerOpenings: async () => maskable, maskableParts: read, maskFromPartners: async () => ({ ...maskable }) });
+    await waitFor(() => expect(read).toHaveBeenCalledWith('acme-payments', 'POST /refunds'));
+    act(() => hook.result.current.masking.chooseOperation('DELETE /methods/{id}'));
+    await waitFor(() => expect(read).toHaveBeenLastCalledWith('acme-payments', 'DELETE /methods/{id}'));
+    await act(async () => answers[0]!({ operation: 'POST /refunds', fields: [], examples: ['nominal'] }));
+    expect(hook.result.current.masking.groups).toEqual([]);
+    await act(async () => answers[1]!({ operation: 'DELETE /methods/{id}', fields: [], examples: ['efface'] }));
+    expect(hook.result.current.masking.groups).toHaveLength(1);
+    await act(async () => hook.result.current.masking.mask());
+    expect([read.mock.calls.length, hook.result.current.masking.groups]).toEqual([3, []]);
+    hook.unmount();
+    const refused = setup({ partnerOpenings: async () => maskable, maskableParts: async () => { throw new FoundryRefusal('Réservé', 'PartnerOpeningReservedToOwnerTeam'); } });
+    await waitFor(() => expect(refused.onRefusal).toHaveBeenCalledWith(expect.objectContaining({ reason: 'PartnerOpeningReservedToOwnerTeam' })));
+    refused.unmount();
   });
 
   it('hands the refusal of a reading and of a move to the shell, the moves free again', async () => {

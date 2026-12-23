@@ -1196,9 +1196,12 @@ export type PartnerMaskStanding = 'hiding' | 'absent' | 'required';
 export type PartnerMaskInForce = { mask: PartnerMask; standing: PartnerMaskStanding };
 export type PartnerMaskKind = 'masking' | 'lifting';
 export type PartnerMaskDecision = { api: string; by: string; at: string; kind: PartnerMaskKind; mask: PartnerMask };
-// What may still be masked, an operation at a time; a field a request requires is named, and cannot be.
+// The operations that may still be masked, whole or in part.
+export type MaskableOperation = { operation: string; name: string };
+// GET /api/portal/apis/{name}/partner-masks?operation=: what may still be masked in one of them, for the owner team alone; a
+// field a request requires is named, and cannot be.
 export type MaskableField = { field: PartnerMaskedField; required: boolean };
-export type MaskableOperation = { operation: string; name: string; fields: MaskableField[]; examples: string[] };
+export type MaskableParts = { operation: string; fields: MaskableField[]; examples: string[] };
 // PUT /api/portal/apis/{name}/partner-masks: masks this part, or lifts its mask.
 export type PartnerMaskMove = { operation: string; field?: PartnerMaskedField; example?: string; masked: boolean };
 export type PartnerOpenings = {
@@ -1209,6 +1212,8 @@ export type PartnerOpenings = {
   masks: PartnerMaskInForce[];
   maskDecisions: PartnerMaskDecision[];
   maskable: MaskableOperation[];
+  // How many texts of the contract no partner reads because they name what is masked, for the owner team alone.
+  withheld: number;
 };
 // GET /api/partner-decisions (FR-601, FR-602): the openings, the closings and the masks of the APIs of the team space, the most
 // recent first.

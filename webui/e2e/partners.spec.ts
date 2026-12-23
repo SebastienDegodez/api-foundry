@@ -23,7 +23,7 @@ const OPENED = {
   api: 'acme-payments', changeable: true,
   companies: [{ company: 'lumen-bank', name: 'Lumen Bank', open: true }, { company: 'orion-credit', name: 'Orion Credit', open: false }],
   decisions: [{ by: 'Inès', at: '2026-12-10T10:00:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'opening' }],
-  masks: [], maskDecisions: [], maskable: []
+  masks: [], maskDecisions: [], maskable: [], withheld: 0
 };
 const PAYMENTS = { name: 'acme-payments', version: '2.3.0', verifiedAt: '2026-12-10T10:01:00Z' };
 
@@ -236,10 +236,17 @@ test.describe('the openings of an API to partner companies', () => {
       await page.keyboard.press('Tab');
       await page.keyboard.press('Enter');
       expect((await masking).postDataJSON()).toEqual({ operation: 'DELETE /methods/{id}', masked: true });
+      // What was done is said, and the focus stays where the next mask is put.
+      await expect(masks(page).getByRole('status')).toHaveText('Masked from the partners: methods.delete');
+      await expect(masks(page).getByRole('button', { name: 'Mask from the partners' })).toBeFocused();
+      await expect(masks(page).getByText('Texts the partners no longer read, because they name what is masked: 1')).toBeVisible();
       await expect(masks(page).getByRole('listitem')).toHaveText(['methods.deleteLift the mask of methods.delete']);
       await expect(operation.getByRole('option', { name: /methods\.delete/ })).toHaveCount(0);
       await expect(partners(page).getByRole('list', { name: 'Decision journal' }).getByRole('listitem'))
         .toHaveText(['Inès · masks methods.delete · 2026-12-14 10:05', 'Inès · 2026-12-10 · Lumen Bank · opening']);
+      // The parts of the operation now chosen are read, and nothing was refused.
+      await expect(part.getByRole('option', { name: 'id (path), required: cannot be masked' })).toBeAttached();
+      await expect(page.getByText('Bad Request')).toHaveCount(0);
       await page.screenshot({ path: `e2e-captures/partners-masks-${name}.png`, fullPage: true });
     });
 
@@ -256,6 +263,7 @@ test.describe('the openings of an API to partner companies', () => {
       const field = page.getByRole('searchbox', { name: 'Search an API, an operation or a field' });
       await field.fill('refunds');
       await expect(page.getByRole('list', { name: 'Search results' }).getByRole('listitem')).toHaveText(['refunds.createOperationacme-payments']);
+      await expect(page.getByRole('search').getByRole('status')).toHaveText('Results: 1');
       await page.screenshot({ path: `e2e-captures/partners-search-${name}.png`, fullPage: true });
       await field.fill('methods.delete');
       await expect(page.getByRole('search').getByRole('status')).toHaveText('No result for "methods.delete"');
@@ -287,6 +295,9 @@ test.describe('the openings of an API to partner companies', () => {
       await masks(page).getByRole('button', { name: 'Lift the mask of methods.delete' }).click();
       expect((await lifting).postDataJSON()).toEqual({ operation: 'DELETE /methods/{id}', masked: false });
       await expect(masks(page).getByRole('listitem')).toHaveCount(2);
+      // The button pressed is gone: the focus goes to the heading, and what was done is said.
+      await expect(masks(page).getByRole('heading', { name: 'Masked from the partners' })).toBeFocused();
+      await expect(masks(page).getByRole('status')).toHaveText('Mask lifted: methods.delete');
       await expect(partners(page).getByRole('list', { name: 'Decision journal' }).getByRole('listitem').first())
         .toHaveText('Inès · lifts the mask of methods.delete · 2026-12-15 09:00');
     });

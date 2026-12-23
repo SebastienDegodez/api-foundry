@@ -1,7 +1,7 @@
 // What the owner team of an API masks from every partner company (FR-602), as pure functions: the words of a mask, the
 // journal that holds the masks beside the openings, and the choice of what may still be masked. Foundry decides what may be
 // masked and writes what the partners see; the page only writes what it answers.
-import type { MaskableField, MaskableOperation, PartnerMask, PartnerMaskMove, PartnerOpenings } from '../../shared/kernel/foundry';
+import type { MaskableField, MaskableOperation, MaskableParts, PartnerMask, PartnerMaskMove, PartnerOpenings } from '../../shared/kernel/foundry';
 import { labelOf, type Label, type Labels } from '../../shared/kernel/labels';
 import { maskText } from '../../shared/kernel/partnerMasks';
 import { dayAndTime } from '../../shared/kernel/written';
@@ -13,6 +13,11 @@ export function decidePartnerMask(gateway: PartnerOpeningsGateway, name: string,
   return gateway.maskFromPartners(name, move);
 }
 
+// The fields and the examples that may still be masked in one operation of the API.
+export function readMaskableParts(gateway: PartnerOpeningsGateway, name: string, operation: string): Promise<MaskableParts> {
+  return gateway.maskableParts(name, operation);
+}
+
 export type MaskLine = {
   key: string;
   // « internalRiskScore de payments.get (réponse 200) ».
@@ -21,8 +26,22 @@ export type MaskLine = {
   note: string | null;
   // « Lever le masque de internalRiskScore de payments.get (réponse 200) », and the move it makes.
   action: string;
-  lift: PartnerMaskMove;
+  lift: MaskDecision;
 };
+
+// What a person decides of a part of the API, the mask it is about and the move it makes: enough to say it once it is done.
+export type MaskDecision = { mask: PartnerMask; move: PartnerMaskMove };
+
+// « methods.delete est masqué aux partenaires. », « Le masque de methods.delete est levé. ».
+export function decisionText(labels: Labels, { mask, move }: MaskDecision): string {
+  const label: Label = (key, ...parameters) => labelOf(labels, key, ...parameters);
+  return label(move.masked ? 'ui.partners.mask.done.masking' : 'ui.partners.mask.done.lifting', maskText(label, mask));
+}
+
+// « Textes que les partenaires ne lisent plus, parce qu'ils nomment ce qui est masqué : 3 »; none when they read them all.
+export function withheldText(labels: Labels, { withheld }: PartnerOpenings): string | null {
+  return withheld === 0 ? null : labelOf(labels, 'ui.partners.masks.withheld', withheld);
+}
 
 // The masks in force, in the order they were put.
 export function maskLines(labels: Labels, openings: PartnerOpenings): MaskLine[] {
@@ -34,7 +53,7 @@ export function maskLines(labels: Labels, openings: PartnerOpenings): MaskLine[]
       text,
       note: standing === 'hiding' ? null : label(`ui.partners.mask.${standing}`, mask.name),
       action: label('ui.partners.mask.lift', text),
-      lift: { operation: mask.operation, field: mask.field ?? undefined, example: mask.example ?? undefined, masked: false }
+      lift: { mask, move: { operation: mask.operation, field: mask.field ?? undefined, example: mask.example ?? undefined, masked: false } }
     };
   });
 }
@@ -58,7 +77,8 @@ export function journalLines(labels: Labels, openings: PartnerOpenings): Decisio
     ...decisionLines(labels, openings).map((line, index) => ({ line, at: openings.decisions[index]!.at })),
     ...maskDecisionLines(labels, openings).map((line, index) => ({ line, at: openings.maskDecisions[index]!.at }))
   ];
-  return dated.sort((one, other) => Date.parse(other.at) - Date.parse(one.at)).map(({ line }) => line);
+  dated.sort((one, other) => Date.parse(other.at) - Date.parse(one.at));
+  return dated.map(({ line }) => line);
 }
 
 export type MaskChoice = { value: string; text: string };
@@ -74,7 +94,7 @@ export function operationChoices(openings: PartnerOpenings): MaskChoice[] {
 }
 
 // The fields of the request, those of each response by its status, then the examples of an operation, a group for each that has any.
-export function partGroups(labels: Labels, operation: MaskableOperation): MaskPartGroup[] {
+export function partGroups(labels: Labels, operation: MaskableParts): MaskPartGroup[] {
   const label: Label = (key, ...parameters) => labelOf(labels, key, ...parameters);
   const fields = operation.fields.map((entry, index) => ({ entry, index }));
   const statuses = [...new Set(operation.fields.map(({ field }) => field.status))];
@@ -96,13 +116,10 @@ function fieldPart(label: Label, { field, required }: MaskableField, index: numb
   return { value: `field ${index}`, text: required ? label('ui.partners.mask.part.required', placed) : placed, disabled: required };
 }
 
-// The move that masks the part chosen of an operation.
-export function maskMove(operation: MaskableOperation, part: string): PartnerMaskMove {
+// The decision that masks the part chosen of an operation: the whole of it until its parts are read.
+export function maskDecision({ operation, name }: MaskableOperation, parts: MaskableParts | null, part: string): MaskDecision {
   const [kind, index] = part.split(' ');
-  return {
-    operation: operation.operation,
-    field: kind === 'field' ? operation.fields[Number(index)]?.field : undefined,
-    example: kind === 'example' ? operation.examples[Number(index)] : undefined,
-    masked: true
-  };
+  const field = kind === 'field' ? parts?.fields[Number(index)]?.field : undefined;
+  const example = kind === 'example' ? parts?.examples[Number(index)] : undefined;
+  return { mask: { operation, name, field: field ?? null, example: example ?? null }, move: { operation, field, example, masked: true } };
 }

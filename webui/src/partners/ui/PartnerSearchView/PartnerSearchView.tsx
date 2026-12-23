@@ -9,7 +9,7 @@ export const PartnerSearchView = ({ viewModel: vm }: PartnerSearchViewProps) => 
   <div id="partner-search" role="search">
     <label htmlFor="partner-search-text">{vm.label('ui.partnerPortal.search')}</label>
     <input id="partner-search-text" type="search" autoComplete="off" value={vm.text} onChange={event => vm.type(event.target.value)} />
-    <p role="status">{vm.status}</p>
+    <output>{vm.status}</output>
     {vm.findings.length === 0 ? null : (
       <ul aria-label={vm.label('ui.partnerPortal.search.results')}>
         {vm.findings.map(finding => (

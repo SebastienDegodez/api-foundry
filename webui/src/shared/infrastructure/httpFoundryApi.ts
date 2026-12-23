@@ -56,6 +56,7 @@ import {
   type ItemKey,
   type MicrocksConnection,
   type StorageConnection,
+  type MaskableParts,
   type Messages,
   type MockAnswer,
   type OpenedPullRequest,
@@ -292,6 +293,8 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     closeToPartner: (name, company) => ask<PartnerOpenings>(`${partnersPath(name)}/${encodeURIComponent(company)}`, 'delete'),
     maskFromPartners: (name, move) =>
       ask<PartnerOpenings>(`/api/portal/apis/${encodeURIComponent(name)}/partner-masks`, { json: move, method: 'PUT' }),
+    maskableParts: (name, operation) =>
+      ask<MaskableParts>(`/api/portal/apis/${encodeURIComponent(name)}/partner-masks?operation=${encodeURIComponent(operation)}`),
     partnerCatalogue: () => ask<PartnerCatalogue>('/api/partner/catalogue'),
     searchPartnerCatalogue: text => ask<PartnerSearch>(`/api/partner/search?q=${encodeURIComponent(text)}`),
     partnerPortal: company => ask<PartnerPortalAddress>(`/api/partner/portals/${encodeURIComponent(company)}`),

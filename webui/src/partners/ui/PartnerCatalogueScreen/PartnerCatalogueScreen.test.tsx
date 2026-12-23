@@ -1,20 +1,20 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { PartnerSearch } from '../../../shared/kernel/foundry';
+import { FoundryRefusal, type PartnerSearch } from '../../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../../testing/fakeFoundryApi';
 import { PartnerCatalogueScreen } from './PartnerCatalogueScreen';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const labels = {
-  'ui.partnerPortal.search': 'Chercher', 'ui.partnerPortal.search.results': 'Résultats', 'ui.partnerPortal.search.failed': 'La recherche n\'a pas répondu.',
+  'ui.partnerPortal.search': 'Chercher', 'ui.partnerPortal.search.results': 'Résultats', 'ui.partnerPortal.search.found': 'Résultats : {0}',
   'ui.search.noneFor': 'Aucun résultat pour « {0} »', 'ui.search.more': '{0} résultats sur {1}', 'ui.search.kind.operation': 'Opération', 'ui.partnerPortal.apis': 'API ouvertes à {0}'
 };
 const catalogue = { company: 'lumen-bank', name: 'Lumen Bank', apis: [{ name: 'acme-payments', version: '2.3.0', verifiedAt: '2026-12-10T09:00:00Z' }] };
 const refunds = { kind: 'operation' as const, ...catalogue.apis[0]!, operation: 'refunds.create', field: null };
 
-function open(searchPartnerCatalogue: (text: string) => Promise<PartnerSearch>) {
-  render(<PartnerCatalogueScreen api={fakeFoundryApi({ searchPartnerCatalogue })} catalogue={catalogue} labels={labels} />);
+function open(searchPartnerCatalogue: (text: string) => Promise<PartnerSearch>, onRefusal = vi.fn()) {
+  render(<PartnerCatalogueScreen api={fakeFoundryApi({ searchPartnerCatalogue })} catalogue={catalogue} labels={labels} onRefusal={onRefusal} />);
   return (text: string) => fireEvent.change(screen.getByRole('searchbox', { name: 'Chercher' }), { target: { value: text } });
 }
 
@@ -30,7 +30,7 @@ describe('the search of the « Portail partenaires »', () => {
     expect(searched).toHaveBeenCalledWith('refunds');
     expect(within(item).getByRole('link', { name: 'refunds.create' }).getAttribute('href')).toBe('#partners/acme-payments/refunds.create');
     expect(item.textContent).toBe('refunds.createOpérationacme-payments');
-    expect(screen.getByRole('status').textContent).toBe('');
+    expect(screen.getByRole('status').textContent).toBe('Résultats : 1');
     expect(screen.getByRole('list', { name: 'API ouvertes à Lumen Bank' })).not.toBeNull();
     type('  ');
     expect(screen.queryByRole('list', { name: 'Résultats' })).toBeNull();
@@ -46,28 +46,48 @@ describe('the search of the « Portail partenaires »', () => {
     expect(screen.queryByRole('list', { name: 'Résultats' })).toBeNull();
   });
 
-  it('says how many it found when it shows fewer, and that Foundry did not answer', async () => {
-    const type = open(text => text === 'a' ? Promise.resolve({ results: [refunds], total: 60 }) : Promise.reject(new Error('down')));
+  it('says how many it found when it shows fewer', async () => {
+    const type = open(async () => ({ results: [refunds], total: 60 }));
     type('a');
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('1 résultats sur 60'));
+  });
+
+  it('asks Foundry once the person stops typing, not at each key', async () => {
+    const searched = vi.fn(async () => ({ results: [refunds], total: 1 }));
+    const type = open(searched);
+    ['r', 're', 'ref', 'refunds'].forEach(type);
+    await screen.findByRole('list', { name: 'Résultats' });
+    expect(searched.mock.calls).toEqual([['refunds']]);
+  });
+
+  it('hands a refusal to the shell as the other pages do, a session that ended among them, and clears it at the next search', async () => {
+    const onRefusal = vi.fn();
+    const type = open(text => text === 'a' ? Promise.reject(new FoundryRefusal('Unauthorized')) : Promise.resolve({ results: [], total: 0 }), onRefusal);
+    type('a');
+    await waitFor(() => expect(onRefusal).toHaveBeenLastCalledWith(expect.objectContaining({ message: 'Unauthorized' })));
+    expect([screen.getByRole('status').textContent, screen.queryByRole('list', { name: 'Résultats' })]).toEqual(['', null]);
     type('b');
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('La recherche n\'a pas répondu.'));
-    expect(screen.queryByRole('list', { name: 'Résultats' })).toBeNull();
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Aucun résultat pour « b »'));
+    expect(onRefusal).toHaveBeenLastCalledWith(null);
   });
 
   it('drops an answer that comes after the text changed, and after the end of the screen', async () => {
     const answers: Record<string, (found: PartnerSearch) => void> = {};
     const fail: Record<string, (error: Error) => void> = {};
-    const type = open(text => new Promise((resolve, reject) => { answers[text] = resolve; fail[text] = reject; }));
+    const onRefusal = vi.fn();
+    const type = open(text => new Promise((resolve, reject) => { answers[text] = resolve; fail[text] = reject; }), onRefusal);
     type('a');
+    await waitFor(() => expect(answers.a).toBeDefined());
     type('b');
+    await waitFor(() => expect(answers.b).toBeDefined());
     await act(async () => answers.b!({ results: [], total: 0 }));
     await act(async () => answers.a!({ results: [refunds], total: 1 }));
     expect(screen.queryByRole('link', { name: 'refunds.create' })).toBeNull();
     expect(screen.getByRole('status').textContent).toBe('Aucun résultat pour « b »');
     type('c');
+    await waitFor(() => expect(answers.c).toBeDefined());
     cleanup();
     await act(async () => fail.c!(new Error('down')));
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(onRefusal).not.toHaveBeenCalledWith(expect.objectContaining({ message: 'down' }));
   });
 });
