@@ -86,7 +86,7 @@ afterEach(cleanup);
 
 describe('ApiChangesView', () => {
   it('puts the migration panel of each comparison that breaks something, and copies its own command (FR-505)', () => {
-    const migration = { command: 'foundry migrate acme-payments --to 3.0.0', does: '', client: { text: '', command: '' }, tools: '' };
+    const migration = { command: 'foundry migrate acme-payments --to 3.0.0', does: '', client: { text: '', command: '', lock: 'sans verrou' }, tools: '' };
     const older = { ...comparison, key: 'other', versions: 'v2.4.0 → v2.4.1' };
     const vm = viewModel({ comparisons: [{ ...comparison, migration }, { ...older, migration }, { ...older, key: 'none' }], copied: 'other' });
     render(<ApiChangesView viewModel={vm} />);

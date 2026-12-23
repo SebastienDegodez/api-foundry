@@ -105,6 +105,8 @@ export function useApiChangesViewModel({ api, name, labels, onRefusal, onBack, c
   const copy = ({ key, migration }: ComparisonBlock) => {
     if (migration?.command) {
       const thisReading = reading.current;
+      // « Commande copiée » is of this copy alone: gone if it fails, announced again if it succeeds.
+      setCopied(null);
       copyText(migration.command).then(() => thisReading === reading.current && setCopied(key),
         error => thisReading === reading.current && onRefusal(refusalOf(error)));
     }

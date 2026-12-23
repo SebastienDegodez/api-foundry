@@ -229,6 +229,26 @@ describe('useApiChangesViewModel', () => {
       hook.unmount();
     });
 
+    // The live region empties before each copy: a second one that succeeds is announced, one that fails is not told copied.
+    it('forgets the last copy as soon as another is asked', async () => {
+      const second = deferred<void>();
+      const copies = [Promise.resolve(), second.promise, Promise.resolve()];
+      const hook = setup({ apiChanges: async () => two });
+      hook.rerender({ copyText: () => copies.shift()! });
+      await waitFor(() => expect(hook.result.current.comparisons).not.toBeNull());
+      const copy = () => hook.result.current.copy(hook.result.current.comparisons![0]!);
+      await act(async () => copy());
+      expect(hook.result.current.copied).toBe('acme/payments-contracts 42');
+      act(copy);
+      expect(hook.result.current.copied).toBeNull();
+      await act(async () => second.reject(new Error('denied')));
+      expect(hook.result.current.copied).toBeNull();
+      expect(hook.onRefusal).toHaveBeenCalledWith(expect.objectContaining({ message: 'denied' }));
+      await act(async () => copy());
+      expect(hook.result.current.copied).toBe('acme/payments-contracts 42');
+      hook.unmount();
+    });
+
     it('says nothing of a copy that ends after the page of another API is open', async () => {
       const late = [deferred<void>(), deferred<void>()];
       const copies = [...late];

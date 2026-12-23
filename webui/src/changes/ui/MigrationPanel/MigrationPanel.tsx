@@ -26,7 +26,10 @@ export const MigrationPanel = ({ id, comparisonId, migration, copied, label, onC
         <p>{migration.does}</p>
         <p id={`${id}-needs`}>{label('ui.changes.migration.needs')}</p>
         <ul aria-labelledby={`${id}-needs`}>
-          <li>{migration.client.text} <code>{migration.client.command}</code></li>
+          <li>
+            {migration.client.text} <code>{migration.client.command}</code>
+            <p>{migration.client.lock}</p>
+          </li>
           <li>{migration.tools}</li>
         </ul>
       </>
