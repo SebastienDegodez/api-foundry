@@ -6,6 +6,12 @@ on:
     branches:
       - main
 
+# A new push of a pull request stops the run of the previous one: the runners are shared, 20 jobs at a time. On main, the
+# run of each push goes to its end.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -62,7 +68,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [unit, containers, cli, others]
+        part: [unit, containers, others]
     permissions:
       contents: read
     steps:

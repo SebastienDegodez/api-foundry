@@ -26,16 +26,16 @@ namespaces() {
 
 expect "the unit part runs the unit tests, unfiltered" "" "$(arguments unit | grep -e --filter || true)"
 expect "the last part leaves out what the listed parts run, nothing else" \
-  "$( (namespaces containers --filter-namespace; namespaces cli --filter-namespace) | sort)" "$(namespaces others --filter-not-namespace)"
+  "$(namespaces containers --filter-namespace)" "$(namespaces others --filter-not-namespace)"
 expect "the options go to dotnet test" "--coverage" "$(arguments unit --coverage | tail -1)"
-for part in containers cli others; do
+for part in containers others; do
   expect "$part leaves the proofs of Kiota out" $'Category=KiotaHostileProof\nCategory=KiotaProof' \
     "$(arguments "$part" | grep '^Category' | sort)"
 done
 expect "every test project of the solution is in a part" \
   "$(cd "$scripts/../.." && grep -l '<IsTestProject>true' tests/*/*.csproj | xargs dirname | sort)" \
   "$( (arguments unit; arguments others) | grep '^tests/' | sort)"
-expect "ci.yml runs every part" "unit containers cli others" \
+expect "ci.yml runs every part" "unit containers others" \
   "$(sed -n 's/^ *part: \[\(.*\)\]$/\1/p' "$scripts/../workflows/ci.yml" | tr -d ,)"
 expect "an unknown part fails" "2" "$(arguments nothing > /dev/null 2>&1 && echo 0 || echo $?)"
 
