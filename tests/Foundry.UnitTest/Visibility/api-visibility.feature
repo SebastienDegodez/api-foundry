@@ -43,6 +43,13 @@ Feature: Inès choisit qui peut consulter acme-payments, par une décision trac�
     Then le changement est refusé avec « réservé à l'équipe propriétaire »
     And la visibilité affichée est « Interne »
 
+  @error-case
+  Scenario: Un Lecteur de l'équipe propriétaire voit la visibilité et ne la change pas
+    When Karim, Lecteur de payments-team, tente de rendre acme-payments privée le 2026-12-20
+    Then le changement est refusé avec « réservé à l'équipe propriétaire »
+    And Karim, Lecteur de payments-team, ne peut pas changer la visibilité d'acme-payments
+    And la visibilité affichée est « Interne »
+
   @Q1 @error-case
   Scenario: S6_Inès, sans être administratrice, ne peut pas rendre acme-payments publique
     When Inès, de payments-team, tente de rendre acme-payments publique le 2026-12-20

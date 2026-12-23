@@ -234,15 +234,15 @@ public sealed partial class MigrationGuidesSteps
         Assert.Equal(MigrationGuideViewModel.Accepted, GuideOf(await PublishedAsync(), "refunds.create", "reason").State);
     }
 
-    [Then(@"^Karim, de checkout-team, ne peut relire aucun guide d'acme-payments$")]
-    public async Task KarimCanReviewNoGuide()
+    [Then(@"^Karim, (?:de )?((?:Lecteur de )?\S+), ne peut relire aucun guide d'acme-payments$")]
+    public async Task KarimCanReviewNoGuide(string team)
     {
         foreach (var guide in (await ReviewOf(PaymentsTeam)).Guides)
         {
             var id = new MigrationGuideId(guide.Id);
-            await Assert.ThrowsAsync<MigrationGuideNotFoundException>(() => new AcceptMigrationGuideUseCase(Catalogue(), requests, reviews, clock, SignedInUser.MemberOf(CheckoutTeam.Value))
+            await Assert.ThrowsAsync<MigrationGuideNotFoundException>(() => new AcceptMigrationGuideUseCase(Catalogue(), requests, reviews, clock, SignedInUser.Described(team))
                 .HandleAsync(new AcceptMigrationGuideCommand(AcmePayments, id, new GuideExplanation("Karim l'accepte.")), CancellationToken.None));
-            await Assert.ThrowsAsync<MigrationGuideNotFoundException>(() => new RejectMigrationGuideUseCase(Catalogue(), requests, reviews, clock, SignedInUser.MemberOf(CheckoutTeam.Value))
+            await Assert.ThrowsAsync<MigrationGuideNotFoundException>(() => new RejectMigrationGuideUseCase(Catalogue(), requests, reviews, clock, SignedInUser.Described(team))
                 .HandleAsync(new RejectMigrationGuideCommand(AcmePayments, id), CancellationToken.None));
         }
     }

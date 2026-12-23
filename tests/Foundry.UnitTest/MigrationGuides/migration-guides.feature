@@ -48,6 +48,7 @@ Feature: Inès relit, corrige puis accepte ou rejette le guide de migration prop
     And le changement reste « guide de migration non publié » dans la revue de payments-team
     And Karim, de checkout-team, ne voit aucun guide sur la suppression de refunds.cancel
     And Karim, de checkout-team, ne peut relire aucun guide d'acme-payments
+    And Karim, Lecteur de payments-team, ne peut relire aucun guide d'acme-payments
 
   @AC-05 @edge-case
   Scenario: S5_le guide de refunds.create ne reprend jamais l'IBAN réel du trafic de recette, ni proposé ni publié

@@ -86,12 +86,14 @@ flowchart LR
 Rules:
 
 - **Two barriers.** The API refuses to a reader every route that writes in the team space they work in, unless the route says
-  it leaves that space as it is; the use cases that generate and review examples ask the same right themselves.
+  it leaves that space as it is; the use cases that generate and review examples or subscribe the team ask the same right themselves.
 - **Three use cases rely on the API alone:** `CorrectItem`, `OpenPullRequest` and `CancelAutomaticAcceptance` do not ask the
   right yet, nor do the ones `UseCaseKnownGaps.NotCheckingTheUser` lists.
 - **An API is changed by its owner.** Its visibility, its partners, the end of a version, its migration guides and its SDK
   repository are decided by a person who may change the team space that owns it; a reader of that space is answered as anyone
-  outside the owner team.
+  outside the owner team, and the pages offer them no change.
+- **A role in a second team space asks the person to choose.** A request that names no team space is refused with
+  `TeamSpaceNotChosen` (400) when the person belongs to several, and the web page does not name one yet.
 - **The administrators' group of the instance is never a team space**, whatever its role.
 - **A journal of the roles that cannot be read fails every request that asks a right in a team space** (500): no right is
-  guessed. The Settings screen still says that the database does not answer.
+  guessed. The roles are awaited five seconds at most. The Settings screen still says that the database does not answer.

@@ -11,6 +11,9 @@ namespace Foundry.Api.Security;
 /// </summary>
 internal sealed class RolesOfTheRequest
 {
+    /// <summary>The time the read may take: past it the roles are unread, so that a database that hangs does not hold every request.</summary>
+    private static readonly TimeSpan LongestRead = TimeSpan.FromSeconds(5);
+
     private readonly InstanceRoles? read;
     private readonly ExceptionDispatchInfo? failure;
 
@@ -40,11 +43,13 @@ internal sealed class RolesOfTheRequest
 
     private static async Task<RolesOfTheRequest> ReadAsync(IKeptRolesGateway kept, CancellationToken cancellationToken)
     {
+        using var bounded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        bounded.CancelAfter(LongestRead);
         try
         {
-            return Read(await kept.ReadAllAsync(cancellationToken));
+            return Read(await kept.ReadAllAsync(bounded.Token));
         }
-        catch (Exception unread) when (unread is not OperationCanceledException)
+        catch (Exception unread) when (!cancellationToken.IsCancellationRequested)
         {
             return new RolesOfTheRequest(null, ExceptionDispatchInfo.Capture(unread));
         }
