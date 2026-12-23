@@ -14,6 +14,7 @@ timeline
     .NET SDK : the code of the repository, compiled in a copy
   section Display
     Terminal : a line per call, or one JSON document, and an exit code
+    Portal, « Changements » page : the command to copy, what it does, what it needs
 ```
 
 ## List the calls a version touches
@@ -38,6 +39,7 @@ Rules:
 - **A field that becomes required is a compile error.** Kiota writes every field as optional. In the copy it compiles, and there only, Foundry marks the field `required`: each construction of the object without it is listed, also one that gives the field on a later line.
 - **A breaking change that no line shows is « à vérifier à la main »**: a header, a nullable that no longer is, a call the compiler accepts. It is not counted.
 - **Only a merged version is a target.** One a pull request proposes may still change: `MigrationOnlyProposed`. The portal keeps the last comparison of an API, with the version before it: another pair is `MigrationNotCompared`.
+- **The repository is looked at first.** Without .NET code Foundry generated for the API (no lock of its client, or that of a client in another language), the command refuses (`ClientNotGenerated`) before Kiota, dotnet or the portal is asked anything, and writes nothing.
 - **A failure is never « aucun appel touché ».** A project that does not restore (`ConsumerBuildFailed`), one the compiler stops reading without a touched call to show (`ConsumerNotRead`), no project at all (`ConsumerProjectMissing`), an answer that is not the portal's (`MigrationSourceUnreadable`): each is a refusal. When some calls are found but a project was not read to the end, the project is named under the list.
 - **The client is the pinned Kiota's.** A lock another version wrote is refused (`ClientLockOfOtherGenerator`), as the difference between the two generators would be blamed on the API.
 
@@ -55,6 +57,30 @@ src/OrderView.cs:42 status PENDING retiré · orders.get, réponse 200
 | `0` | `listed` | the list, even with touched calls, even empty |
 | `1` | `unavailable` | no list could be made |
 | `64` | `usage-error` | an empty API or version, or no address of an instance that can be called |
+
+## Explain what to do without generated .NET code
+
+A repository that calls the API by hand, or that generated the client of another API only, holds nothing to migrate. The refusal names the API and the command that generates its code, then the folder looked in, as the command may have been run out of the root of the repository. Exit code `1`, `outcome` `unavailable`, reason `ClientNotGenerated`.
+
+```text
+aucun code .NET généré par foundry pour acme-orders dans ce dépôt : générez d'abord le code avec foundry client generate acme-orders --lang csharp
+Cherché dans src/Generated/AcmeOrders/, depuis le dossier où vous lancez la commande : lancez-la à la racine du dépôt.
+```
+
+- **The lock decides.** The client of an API is in `src/Generated/<Name>/`, its `kiota-lock.json` beside it. A client written elsewhere, by Kiota alone, is not seen.
+- **A client in another language** (the `language` of its lock: Python, Java) gets the same refusal, whose second line says that only the .NET migration exists, and that the command would replace that client: both take the same folder.
+
+## Give the command on the « Changements » page
+
+Trigger: a person reads the comparison of two versions of an API that holds a breaking change. The panel « Migrer depuis votre poste » is under the table of the changes, one per comparison; the page alone writes it, from the answer it already reads.
+
+| The comparison | The panel |
+| --- | --- |
+| merged, with a breaking change | `foundry migrate acme-orders --to 3.0.0` and its copy button, what the command does and what it needs |
+| only proposed, with a breaking change | no command, and why: `foundry migrate` refuses it (`MigrationOnlyProposed`) |
+| without a breaking change, or that could not be classified | no panel |
+
+The version is the one the comparison leads to. The panel names the version the client must have been generated at, as the portal compares no other pair.
 
 ## The repository is only read
 
@@ -94,3 +120,5 @@ What it does not name, the limits of this analysis:
 | --- | --- |
 | List the calls a version touches | #590 AC-01 (the three calls and their count), AC-03 (neither an optional field nor an operation the client does not hold) |
 | The repository is only read | #590 AC-02 (same bytes, no file added) |
+| Explain what to do without generated .NET code | #591 AC-01 (no generated code), AC-02 (another API alone) |
+| Give the command on the « Changements » page | #591 AC-03 (the command to copy), AC-04 (what it does and needs) |

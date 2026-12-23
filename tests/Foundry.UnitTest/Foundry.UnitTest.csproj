@@ -82,10 +82,10 @@
     <None Include="../Resources/reference/kiota-client/*.yaml"
           Link="ClientGeneration/reference/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
-  <!-- FR-505: checkout, the .NET repository whose calls acme-orders 3.0.0 touches. -->
+  <!-- FR-505: checkout, the .NET repository whose calls acme-orders 3.0.0 touches; those without .NET code of acme-orders. -->
   <ItemGroup>
-    <None Include="../Resources/reference/client-migration/checkout/**/*"
-          Link="ClientGeneration/client-migration/checkout/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/reference/client-migration/**/*"
+          Link="ClientGeneration/client-migration/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- EP-003-S03: the 64 examples of acme-payments 2.4.1 whose verified ones the replay of v3.0.0 writes again. -->
   <ItemGroup>

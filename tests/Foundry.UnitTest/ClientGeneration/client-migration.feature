@@ -36,7 +36,7 @@ Feature: Lister les appels .NET que touche une nouvelle version
   Scenario: S2_L'analyse ne modifie rien dans le dépôt de Karim
     When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
     Then 3 appels touchés sont annoncés
-    And chaque fichier du dépôt checkout est identique à l'octet près, et aucun n'est ajouté
+    And chaque fichier du dépôt est identique à l'octet près, et aucun n'est ajouté
 
   @AC-03 @edge-case
   Scenario: S3_Ni un changement compatible ni celui d'une opération que Karim n'utilise pas n'apparaissent
@@ -121,12 +121,13 @@ Feature: Lister les appels .NET que touche une nouvelle version
     Then l'analyse est refusée : « ClientGeneratorMissing »
     And rien n'est compilé
 
-  @error-path
-  Scenario: S13_Sans client généré dans le dépôt, il n'y a rien d'où migrer
-    Given le dépôt checkout ne tient aucun client d'acme-orders
+  @refusal-AC-01 @error-path
+  Scenario: S13_Un dépôt sans code .NET généré reçoit un refus qui explique quoi faire
+    Given Karim travaille dans le dépôt ledger-tools, sans client d'acme-orders ni verrou de Kiota
     When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
-    Then l'analyse est refusée : « ClientNotGenerated »
-    And rien n'est compilé
+    Then l'analyse est refusée : aucun code .NET n'est généré pour « acme-orders »
+    And ni Kiota ni le compilateur ne sont sollicités
+    And chaque fichier du dépôt est identique à l'octet près, et aucun n'est ajouté
 
   @error-path
   Scenario: S14_Un projet que le compilateur n'a pas lu jusqu'au bout est nommé, la liste gardée
@@ -148,3 +149,35 @@ Feature: Lister les appels .NET que touche une nouvelle version
     When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
     Then 3 appels touchés sont annoncés
     And « app/app.csproj » est annoncé comme non lu pour « netstandard2.0 »
+
+  @refusal-AC-02 @edge-case
+  Scenario: S17_Un dépôt qui n'a généré qu'une autre API reçoit le même refus
+    Given Karim travaille dans un dépôt checkout dont le verrou de Kiota ne fixe qu'acme-payments 2.3.0
+    When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
+    Then l'analyse est refusée : aucun code .NET n'est généré pour « acme-orders »
+    And ni Kiota ni le compilateur ne sont sollicités
+    And chaque fichier du dépôt est identique à l'octet près, et aucun n'est ajouté
+
+  @refusal-Q3 @edge-case
+  Scenario Outline: S18_Un client d'acme-orders généré dans un autre langage reçoit le même refus, qui le nomme
+    Given le client d'acme-orders du dépôt checkout est généré en <langage>
+    When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
+    Then l'analyse est refusée : aucun code .NET n'est généré pour « acme-orders », le client trouvé est en <langage>
+    And ni Kiota ni le compilateur ne sont sollicités
+    And chaque fichier du dépôt est identique à l'octet près, et aucun n'est ajouté
+
+    Examples:
+      | langage |
+      | Python  |
+      | Java    |
+
+  @refusal-Q3 @edge-case
+  Scenario Outline: S19_Un client en C# est analysé, quelle que soit la casse du verrou
+    Given le client d'acme-orders du dépôt checkout est généré en <langage>
+    When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
+    Then 3 appels touchés sont annoncés
+
+    Examples:
+      | langage |
+      | CSharp  |
+      | csharp  |

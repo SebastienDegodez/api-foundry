@@ -19,7 +19,8 @@ namespace Foundry.UnitTest.ClientGeneration;
 [SuppressMessage("Performance", "CA1822", Justification = "Reqnroll binds instance methods")]
 public sealed class ClientMigrationSteps : IDisposable
 {
-    private static readonly string Reference = Path.Combine(AppContext.BaseDirectory, "ClientGeneration", "client-migration", "checkout");
+    private static readonly string Repositories = Path.Combine(AppContext.BaseDirectory, "ClientGeneration", "client-migration");
+    private static readonly string Reference = Path.Combine(Repositories, "checkout");
 
     /// <summary>What Kiota names of each change, as its real code does (MigrateTests).</summary>
     private static readonly Dictionary<string, ClientSymbol> Symbols = new()
@@ -43,14 +44,18 @@ public sealed class ClientMigrationSteps : IDisposable
     [Given(@"^le dépôt checkout tient un client d'acme-orders 2\.4\.1 pour orders\.get et orders\.create, écrit par la version de Kiota épinglée$")]
     public void TheRepositoryHoldsAClient()
     {
-        foreach (var file in Directory.EnumerateFiles(Reference, "*", SearchOption.AllDirectories))
-        {
-            var copy = Path.Combine(repository.FullName, Path.GetRelativePath(Reference, file));
-            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
-            File.Copy(file, copy);
-        }
+        Holds("checkout");
         WriteLock(Pinned().Value);
     }
+
+    [Given(@"^Karim travaille dans le dépôt ledger-tools, sans client d'acme-orders ni verrou de Kiota$")]
+    public void ARepositoryWithoutAnyClient() => Holds("ledger-tools");
+
+    [Given(@"^Karim travaille dans un dépôt checkout dont le verrou de Kiota ne fixe qu'acme-payments 2\.3\.0$")]
+    public void ARepositoryWithTheClientOfAnotherApi() => Holds("checkout-payments");
+
+    [Given(@"^le client d'acme-orders du dépôt checkout est généré en (\w+)$")]
+    public void AClientInThisLanguage(string language) => WriteLock(Pinned().Value, language);
 
     [Given(@"^le portail a comparé acme-orders 2\.4\.1 à la version 3\.0\.0, fusionnée$")]
     public void ThePortalComparedAMergedVersion() => standing = ComparisonStanding.Merged;
@@ -90,9 +95,6 @@ public sealed class ClientMigrationSteps : IDisposable
     [Given(@"^Kiota ([0-9.]+) est installé sur le poste de Karim$")]
     public void AnotherKiotaIsInstalled(string version) => installed.Version = GeneratorVersion.Of(version);
 
-    [Given(@"^le dépôt checkout ne tient aucun client d'acme-orders$")]
-    public void NoClient() => File.Delete(LockPath());
-
     [When(@"^Karim analyse la migration d'« ([^»]+) » vers « ([^»]+) »$")]
     public async Task Analyses(string api, string version)
     {
@@ -117,7 +119,7 @@ public sealed class ClientMigrationSteps : IDisposable
     [Then(@"^(\d+) appels touchés sont annoncés$")]
     public void TheNumberOfTouchedCallsIs(int count) => Assert.Equal(count, Analysed().Calls.Count);
 
-    [Then(@"^chaque fichier du dépôt checkout est identique à l'octet près, et aucun n'est ajouté$")]
+    [Then(@"^chaque fichier du dépôt est identique à l'octet près, et aucun n'est ajouté$")]
     public void TheRepositoryIsUnchanged() => Assert.Equal(footprint, Footprint());
 
     [Then(@"^ni « ([^»]+) » ni « ([^»]+) » n'apparaissent, à aucun titre$")]
@@ -149,8 +151,24 @@ public sealed class ClientMigrationSteps : IDisposable
     [Then(@"^l'analyse est refusée : « ([^»]+) »$")]
     public void Refused(string reason) => Assert.Equal((reason, null), (refusal?.Message, analysed));
 
+    [Then(@"^l'analyse est refusée : aucun code \.NET n'est généré pour « ([^»]+) »$")]
+    public void NoDotNetCodeGenerated(string api) => RefusedWithout(api, null);
+
+    [Then(@"^l'analyse est refusée : aucun code \.NET n'est généré pour « ([^»]+) », le client trouvé est en (\w+)$")]
+    public void NoDotNetCodeButAnotherLanguage(string api, string language) => RefusedWithout(api, language);
+
+    [Then(@"^ni Kiota ni le compilateur ne sont sollicités$")]
+    public void NeitherKiotaNorTheCompilerIsAsked() => Assert.Equal((0, null), (installed.Asked, compiler.Asked));
+
     [Then(@"^rien n'est compilé$")]
     public void NothingIsCompiled() => Assert.Null(compiler.Asked);
+
+    private void RefusedWithout(string api, string? found)
+    {
+        var absent = Assert.IsType<ClientNotGeneratedException>(refusal);
+        Assert.Equal((api, "src/Generated/AcmeOrders", found), (absent.Api.Value, absent.Folder, absent.Found?.Value));
+        Assert.Null(analysed);
+    }
 
     private TouchedCallsViewModel Analysed() => analysed ?? throw new InvalidOperationException("not analysed: " + refusal);
 
@@ -184,13 +202,26 @@ public sealed class ClientMigrationSteps : IDisposable
 
     private string LockPath() => Path.Combine(repository.FullName, "src", "Generated", "AcmeOrders", "kiota-lock.json");
 
-    private void WriteLock(string kiota)
+    /// <summary>The repository holds this one of the reference, and nothing else.</summary>
+    private void Holds(string name)
+    {
+        repository.Delete(recursive: true);
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(Repositories, name), "*", SearchOption.AllDirectories))
+        {
+            var copy = Path.Combine(repository.FullName, Path.GetRelativePath(Path.Combine(Repositories, name), file));
+            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+            File.Copy(file, copy);
+        }
+    }
+
+    private void WriteLock(string kiota, string language = "CSharp")
     {
         Directory.CreateDirectory(Path.GetDirectoryName(LockPath())!);
         File.WriteAllText(LockPath(), $$"""
             {
               "descriptionLocation": "../AcmeOrders-2.4.1.openapi.yaml",
               "kiotaVersion": "{{kiota}}",
+              "language": "{{language}}",
               "includePatterns": ["/orders/{orderId}#GET", "/orders#POST"],
               "excludePatterns": []
             }
@@ -201,7 +232,13 @@ public sealed class ClientMigrationSteps : IDisposable
     {
         public GeneratorVersion? Version { get; set; }
 
-        public Task<GeneratorVersion?> VersionAsync(CancellationToken cancellationToken) => Task.FromResult(Version);
+        public int Asked { get; private set; }
+
+        public Task<GeneratorVersion?> VersionAsync(CancellationToken cancellationToken)
+        {
+            Asked++;
+            return Task.FromResult(Version);
+        }
     }
 
     private sealed class Portal(IReadOnlyList<MigrationComparison> comparisons) : IClientMigrationSources
