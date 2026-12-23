@@ -62,7 +62,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [unit, containers, others]
+        part: [unit, containers, cli, others]
     permissions:
       contents: read
     steps:
@@ -125,6 +125,7 @@ jobs:
       # The global floor: 80 % of the lines of the production assemblies, read from the merged report. The gate on the
       # new code is the quality gate of SonarQube Cloud (job sonar).
       - name: Code coverage, gate 80 %
+        shell: bash # with pipefail: the exit code of the check, not the one of tee
         run: |
           python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import sys, xml.etree.ElementTree as e
@@ -139,9 +140,9 @@ jobs:
           path: coverage/coverage.xml
       - name: Keep it as the report of main (memory branch), for the pushes that do not touch .NET
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          mkdir -p coverage/memory && gzip -c coverage/coverage.xml > coverage/memory/coverage.xml.gz
-          bash scripts/mutation/memory.sh save coverage/memory "$GITHUB_SHA" coverage-dotnet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/keep-coverage.sh coverage/coverage.xml coverage-dotnet
       - name: Test the mutation scripts
         run: python3 -m unittest discover -s scripts/mutation
 
@@ -195,9 +196,9 @@ jobs:
       - name: Keep it as the report of main (memory branch), for the pushes that do not touch the web UI
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         working-directory: .
-        run: |
-          mkdir -p webui/coverage/memory && gzip -c webui/coverage/lcov.info > webui/coverage/memory/lcov.info.gz
-          bash scripts/mutation/memory.sh save webui/coverage/memory "$GITHUB_SHA" coverage-webui
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/keep-coverage.sh webui/coverage/lcov.info coverage-webui
       - name: Test the scripts
         working-directory: .
         run: node --test "scripts/*.test.mjs"
@@ -218,25 +219,42 @@ jobs:
     needs: changes
     if: needs.changes.outputs.tested-run != ''
     runs-on: ubuntu-latest
+    outputs:
+      dotnet: ${{ steps.reports.outputs.dotnet }}
+      webui: ${{ steps.reports.outputs.webui }}
     permissions:
       contents: write # the memory branch
       actions: read # the artifacts of the pull request run
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Save its coverage reports as those of main
+      - name: Take its coverage reports, and keep them as those of main
+        id: reports
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ needs.changes.outputs.tested-run }}
         run: |
           names="$(gh api "repos/{owner}/{repo}/actions/runs/$RUN/artifacts?per_page=100" --jq '.artifacts[].name')"
-          for name in coverage-dotnet coverage-webui; do
+          for zone in dotnet webui; do
             # No report: the pull request did not change this zone, and main keeps the one it has.
-            if ! grep -qx "$name" <<< "$names"; then echo "$name: unchanged"; continue; fi
-            gh run download "$RUN" --name "$name" --dir "reports/$name"
-            gzip "reports/$name"/*
-            bash scripts/mutation/memory.sh save "reports/$name" "$GITHUB_SHA" "$name"
+            if ! grep -qx "coverage-$zone" <<< "$names"; then echo "$zone: unchanged"; continue; fi
+            gh run download "$RUN" --name "coverage-$zone" --dir "reports/$zone"
+            bash .github/scripts/keep-coverage.sh reports/$zone/* "coverage-$zone"
+            echo "$zone=true" >> "$GITHUB_OUTPUT"
           done
+      # Given to the SonarQube Cloud job as the reports of this run: a close push may already have changed the memory branch.
+      - name: Coverage report of the .NET solution
+        if: steps.reports.outputs.dotnet == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-dotnet
+          path: reports/dotnet
+      - name: Coverage report of the web UI
+        if: steps.reports.outputs.webui == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-webui
+          path: reports/webui
 
   sonar:
     name: SonarQube Cloud (quality gate)
@@ -278,13 +296,13 @@ jobs:
       # One step per report: download-artifact extracts a lone match of a pattern straight into its path, without the
       # folder named after the artifact, so a pull request that changes only one zone lost its coverage report.
       - name: Coverage report of the .NET solution in this run
-        if: needs.coverage.result == 'success'
+        if: needs.coverage.result == 'success' || needs.tested-coverage.outputs.dotnet == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: coverage-dotnet
           path: sonar/coverage-dotnet
       - name: Coverage report of the web UI in this run
-        if: needs.webui.result == 'success'
+        if: needs.webui.result == 'success' || needs.tested-coverage.outputs.webui == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: coverage-webui
@@ -442,8 +460,9 @@ jobs:
           done
       - name: The files this pull request tested
         # The tree of the merge commit: main skips the same work when it receives exactly these files (tested-run.sh).
+        # Only against main: the zones of a stacked pull request leave out what its base changed.
         id: tree
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        if: github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

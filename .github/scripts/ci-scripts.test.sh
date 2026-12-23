@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests of test-part.sh and tested-run.sh, with stand-ins for dotnet and gh.
+# Tests of test-part.sh, tested-run.sh and keep-coverage.sh, with stand-ins for dotnet and gh.
 # Usage: bash .github/scripts/ci-scripts.test.sh
 set -euo pipefail
 scripts="$(cd "$(dirname "$0")" && pwd)"
@@ -23,12 +23,17 @@ namespaces() { arguments "$1" | grep -A1 -xe "$2" | grep '^Foundry' | sort; }
 
 expect "the unit part runs the unit tests, unfiltered" "" "$(arguments unit | grep -e --filter || true)"
 expect "the last part leaves out what the listed parts run, nothing else" \
-  "$(namespaces containers --filter-namespace)" "$(namespaces others --filter-not-namespace)"
+  "$( (namespaces containers --filter-namespace; namespaces cli --filter-namespace) | sort)" "$(namespaces others --filter-not-namespace)"
 expect "the options go to dotnet test" "--coverage" "$(arguments unit --coverage | tail -1)"
-for part in containers others; do
+for part in containers cli others; do
   expect "$part leaves the proofs of Kiota out" $'Category=KiotaHostileProof\nCategory=KiotaProof' \
     "$(arguments "$part" | grep '^Category' | sort)"
 done
+expect "every test project of the solution is in a part" \
+  "$(cd "$scripts/../.." && grep -l '<IsTestProject>true' tests/*/*.csproj | xargs dirname | sort)" \
+  "$( (arguments unit; arguments others) | grep '^tests/' | sort)"
+expect "ci.yml runs every part" "unit containers cli others" \
+  "$(sed -n 's/^ *part: \[\(.*\)\]$/\1/p' "$scripts/../workflows/ci.yml" | tr -d ,)"
 expect "an unknown part fails" "2" "$(arguments nothing > /dev/null 2>&1 && echo 0 || echo $?)"
 
 # --- tested-run.sh: only a green pull request run of ci.yml, of this repository, counts
@@ -58,5 +63,20 @@ artifact false 2;                     expect "a fork does not count" "" "$(teste
 artifact true 1;                      expect "an expired artifact does not count" "" "$(tested)"
 echo '{"artifacts":[]}' > "$stubs/artifacts.json"; expect "no artifact, no run" "" "$(tested)"
 rm "$stubs/artifacts.json";           expect "GitHub not answering, no run" "" "$(tested)"
+
+# --- keep-coverage.sh: a later report stays
+cat > "$stubs/memory.sh" <<'STUB'
+case "$1" in
+  load) mkdir -p "$2"; if [[ -n "${KEPT:-}" ]]; then echo "$KEPT" > "$2/sha.txt"; fi ;;
+  save) echo "saved $4 at $(cat "$2/sha.txt"): $(ls "$2" | paste -sd ' ' -)" ;;
+esac
+STUB
+printf '#!/usr/bin/env bash\necho "$POSITION"\n' > "$stubs/gh"
+echo report > "$stubs/coverage.xml"
+keep() { KEPT="$1" POSITION="$2" GITHUB_SHA=new MEMORY_SCRIPT="$stubs/memory.sh" bash "$scripts/keep-coverage.sh" "$stubs/coverage.xml" coverage-dotnet; }
+saved="saved coverage-dotnet at new: coverage.xml.gz sha.txt"
+expect "a first report is kept" "$saved" "$(keep "" "")"
+expect "a report replaces an earlier one" "$saved" "$(keep old ahead)"
+expect "a report never replaces a later one" "coverage-dotnet: main already has the report of a later commit (later)." "$(keep later behind)"
 
 exit "$((failures > 0))"
