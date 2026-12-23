@@ -44,7 +44,7 @@ public sealed class LockedClientGenerationSteps : IDisposable
     public LockedClientGenerationSteps()
     {
         instance = new CatalogueInstance(() => new ReadClientContractUseCase(
-            new KeptCatalogue(Pass(inForce).RememberingInForce(Pass("2.3.0").RememberingInForce(null))),
+            new KeptCatalogue(Pass(inForce, proposals).RememberingInForce(Pass("2.3.0", []).RememberingInForce(null))),
             new MicrocksTexts(), new YamlMockServedContracts(), Mocks, SignedInUser.MemberOf()));
     }
 
@@ -79,9 +79,9 @@ public sealed class LockedClientGenerationSteps : IDisposable
     [Given(@"^une pull request ouverte et oubliée propose encore acme-payments en version 2\.3\.0$")]
     public void AForgottenPullRequestStillProposes230() => Propose("2.2.0", "2.3.0");
 
-    /// <summary>The catalogue a pass kept, this version in force.</summary>
-    private InternalCatalogue Pass(string version) =>
-        InternalCatalogue.Of(CatalogueEntries.Of([Entry(version)], []), new CataloguePass(PassedAt, VersionComparisons.Of(proposals)));
+    /// <summary>The catalogue a pass kept, this version in force, these versions proposed; 2.3.0 was in force before any pull request.</summary>
+    private static InternalCatalogue Pass(string version, IEnumerable<VersionComparison> proposed) =>
+        InternalCatalogue.Of(CatalogueEntries.Of([Entry(version)], []), new CataloguePass(PassedAt, VersionComparisons.Of(proposed)));
 
     private void Propose(string current, string proposed)
     {

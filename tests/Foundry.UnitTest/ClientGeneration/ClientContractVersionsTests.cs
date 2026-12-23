@@ -53,7 +53,7 @@ public sealed class ClientContractVersionsTests
         var api = new ServedApi(ApiIdentity.Of("acme-ledger", "1.0.0"), ApiProtocol.Rest);
         var proposed = CatalogueEntry.WithoutContract(api, ApiOwner.Common(), new ContractProposal(new Foundry.Domain.Catalogue.ProposalReview(ProposalReviewState.InReview, new ReviewDates(PassedAt, null)), new ProposedShape([])));
 
-        Assert.Empty(VersionsInForce.None.With(CatalogueEntries.Of([proposed], [])));
+        Assert.Empty(VersionsInForce.None.SeenIn(CatalogueEntries.Of([proposed], []), VersionComparisons.None));
     }
 
     [Fact]

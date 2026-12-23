@@ -134,9 +134,15 @@ public sealed class InternalCatalogue
     public InternalCatalogue WithExamplesOf(InternalCatalogue? previous) =>
         previous is null ? this : WithEach(entry => previous.Entries.Named(entry.Name()) is { } kept && kept.Version() == entry.Version() ? entry.ExaminedAs(kept.Examples) : entry);
 
-    /// <summary>The same catalogue, which remembers the versions <paramref name="previous"/> remembered and those it has in force itself (FR-405).</summary>
+    /// <summary>
+    /// The same catalogue, which remembers the versions <paramref name="previous"/> remembered, those it had in force, which a
+    /// document written before this memory does not name, and those in force at this pass (FR-405).
+    /// </summary>
     public InternalCatalogue RememberingInForce(InternalCatalogue? previous) =>
-        new(Entries, pass with { Timeline = pass.Timeline with { InForce = (previous?.InForce ?? VersionsInForce.None).With(Entries) } });
+        new(Entries, pass with
+        {
+            Timeline = pass.Timeline with { InForce = (previous?.InForce.SeenIn(previous.Entries, previous.Comparisons) ?? VersionsInForce.None).SeenIn(Entries, Comparisons) },
+        });
 
     /// <summary>The catalogue of these entries, as this pass read them.</summary>
     public static InternalCatalogue Of(CatalogueEntries entries, CataloguePass pass) => new(entries, pass);

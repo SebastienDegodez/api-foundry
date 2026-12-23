@@ -293,9 +293,22 @@ public sealed class FileCatalogueStoreTest : IDisposable
         await Store().WriteAsync(first, TestContext.Current.CancellationToken);
         Assert.Empty((await Store().ReadAsync(TestContext.Current.CancellationToken))!.InForce);
 
-        await Store().WriteAsync(next.RememberingInForce(first.RememberingInForce(null)), TestContext.Current.CancellationToken);
+        await Store().WriteAsync(next.RememberingInForce(await Store().ReadAsync(TestContext.Current.CancellationToken)), TestContext.Current.CancellationToken);
 
         Assert.Equal([ApiIdentity.Of("acme-payments", "2.3.0"), ApiIdentity.Of("acme-payments", "2.4.0")], (await Store().ReadAsync(TestContext.Current.CancellationToken))!.InForce);
+    }
+
+    [Fact]
+    public async Task The_versions_set_apart_as_only_proposed_are_read_back()
+    {
+        var comparisons = VersionComparisons.Of([Foundry.UnitTest.ReleaseCalendar.ReleaseCalendarComparisons.Proposing("2.4.1", "3.0.0")]);
+        var held = InternalCatalogue.Of(CatalogueEntries.Of([Entry("acme-payments", "3.0.0", ApiOwner.Common(), null)], []), new CataloguePass(PassedAt, comparisons));
+
+        await Store().WriteAsync(held.RememberingInForce(null), TestContext.Current.CancellationToken);
+
+        var read = (await Store().ReadAsync(TestContext.Current.CancellationToken))!.InForce;
+        Assert.Empty(read);
+        Assert.Equal([ApiIdentity.Of("acme-payments", "3.0.0")], read.OnlyProposed);
     }
 
     [Fact]

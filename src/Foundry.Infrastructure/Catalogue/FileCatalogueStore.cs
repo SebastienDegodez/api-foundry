@@ -157,14 +157,16 @@ internal sealed record StoredCatalogue(
     List<StoredReplay>? Replays = null,
     List<StoredAvailability>? Availabilities = null,
     StoredVersionCalls? Calls = null,
-    List<StoredVersionInForce>? InForce = null)
+    List<StoredVersion>? InForce = null,
+    List<StoredVersion>? OnlyProposed = null)
 {
     internal static StoredCatalogue Of(InternalCatalogue catalogue) =>
         new(StoreFiles.InstantText(catalogue.ProjectedAt), [.. catalogue.Entries.Select(entry => StoredCatalogueApi.Of(entry, catalogue.Entries))],
             [.. catalogue.Comparisons.Select(StoredComparison.Of)], catalogue.Replays.Any() ? [.. catalogue.Replays.Select(StoredReplay.Of)] : null,
             catalogue.Availabilities.Any() ? [.. catalogue.Availabilities.Select(StoredAvailability.Of)] : null,
             StoredVersionCalls.Of(catalogue.VersionCalls),
-            catalogue.InForce.Any() ? [.. catalogue.InForce.Select(StoredVersionInForce.Of)] : null);
+            catalogue.InForce.Any() ? [.. catalogue.InForce.Select(StoredVersion.Of)] : null,
+            catalogue.InForce.OnlyProposed.Count == 0 ? null : [.. catalogue.InForce.OnlyProposed.Select(StoredVersion.Of)]);
 
     /// <summary>The document of the catalogue, as a row of a database keeps it: typed, as Dapper.AOT does not see the JSON source generator's types.</summary>
     internal static string TextOf(InternalCatalogue catalogue) => JsonSerializer.Serialize(Of(catalogue), StoredCatalogueJson.Default.StoredCatalogue);
@@ -174,7 +176,9 @@ internal sealed record StoredCatalogue(
 
     internal InternalCatalogue Catalogue() => InternalCatalogue.Of(
         CatalogueEntries.Of(Apis.Select(api => api.Entry()), Apis.Where(api => api.FirstVersion).Select(api => new ApiName(api.Name))),
-        new CataloguePass(new CatalogueTimeline(StoreFiles.Instant(ProjectedAt), VersionsInForce.Of((InForce ?? []).Select(version => version.Version()))), new ProposedVersions(
+        new CataloguePass(new CatalogueTimeline(
+            StoreFiles.Instant(ProjectedAt),
+            VersionsInForce.Of((InForce ?? []).Select(version => version.Version()), (OnlyProposed ?? []).Select(version => version.Version()))), new ProposedVersions(
             VersionComparisons.Of((Comparisons ?? []).Select(comparison => comparison.Comparison())),
             new ProposedFollowUps(
                 VersionReplays.Of((Replays ?? []).Select(replay => replay.Replay(Comparisons ?? []))),
@@ -183,10 +187,10 @@ internal sealed record StoredCatalogue(
                     Calls?.VersionCalls() ?? VersionCalls.None)))));
 }
 
-/// <summary>A version of an API a pass saw in force (FR-405).</summary>
-internal sealed record StoredVersionInForce(string Api, string Number)
+/// <summary>A version of an API a pass saw in force, or set apart as only proposed (FR-405).</summary>
+internal sealed record StoredVersion(string Api, string Number)
 {
-    internal static StoredVersionInForce Of(ApiIdentity version) => new(version.Name.Value, version.Version.Value);
+    internal static StoredVersion Of(ApiIdentity version) => new(version.Name.Value, version.Version.Value);
 
     internal ApiIdentity Version() => ApiIdentity.Of(Api, Number);
 }
