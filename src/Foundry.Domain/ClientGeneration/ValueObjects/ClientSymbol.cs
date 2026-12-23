@@ -16,6 +16,10 @@ public sealed record ClientSymbol(string Type, string Member)
         {
             return words.Hold(Type) ? Likely : 0;
         }
-        return !words.Hold(Member) ? 0 : words.Name(Member) && words.Name(Type) ? Sure : Likely;
+        if (!words.Hold(Member))
+        {
+            return 0;
+        }
+        return words.Name(Member) && words.Name(Type) ? Sure : Likely;
     }
 }

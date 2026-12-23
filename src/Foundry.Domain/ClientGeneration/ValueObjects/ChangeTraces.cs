@@ -8,7 +8,6 @@ public sealed class ChangeTraces(IEnumerable<ChangeTrace> traces)
     /// <summary>The changes these findings of one line are about: for each finding, those it names the most surely; none when it names none.</summary>
     public IReadOnlyList<ClassifiedChange> TouchedBy(IEnumerable<CompilerFinding> findings)
     {
-        ArgumentNullException.ThrowIfNull(findings);
         var named = findings.SelectMany(finding => Surest(finding.Words)).ToHashSet();
         return [.. traces.Select(trace => trace.Change).Where(named.Contains)];
     }

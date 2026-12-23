@@ -10,7 +10,6 @@ public sealed record ClientMigration
 {
     public ClientMigration(ApiIdentity from, ApiVersion to)
     {
-        ArgumentNullException.ThrowIfNull(from);
         From = from.Version == to ? throw new ClientAlreadyAtVersionException(from) : from;
         To = to;
     }

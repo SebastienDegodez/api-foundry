@@ -56,7 +56,7 @@ internal sealed class KiotaMigration(KiotaCode before, KiotaCode after)
         var given = " { " + string.Join(", ", properties.Select(property => property + " = default!")) + " }";
         var written = after.Derived(type).Aggregate(text, (code, built) => code.Replace("new global::" + built.Name + "()", "new global::" + built.Name + "()" + given, StringComparison.Ordinal));
         return written.Contains("class " + type.Simple + " ", StringComparison.Ordinal) && written.Contains("namespace " + type.Name[..^(type.Simple.Length + 1)], StringComparison.Ordinal)
-            ? properties.Aggregate(written, (code, property) => Regex.Replace(code, @"^(\s*public )(?!required )([^(\r\n]+ " + Regex.Escape(property) + @" \{ get; set; \})", "$1required $2", RegexOptions.Multiline | RegexOptions.CultureInvariant))
+            ? properties.Aggregate(written, (code, property) => Regex.Replace(code, @"^(\s*public )(?!required )([^(\r\n]+ " + Regex.Escape(property) + @" \{ get; set; \})", "$1required $2", RegexOptions.Multiline | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(10)))
             : written;
     }
 

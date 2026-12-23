@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// </summary>
 internal sealed partial class KiotaCode
 {
-    private const RegexOptions Lines = RegexOptions.Multiline | RegexOptions.CultureInvariant;
+    private const RegexOptions Lines = RegexOptions.Multiline | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking;
 
     private readonly Dictionary<string, KiotaType> types;
 

@@ -16,6 +16,9 @@ public sealed class ClientMigrationRulesTests
     [InlineData("/orders/{orderId}#get, delete", "DELETE /orders/{orderId}", true)]
     [InlineData("/orders", "POST /orders", true)]
     [InlineData("/orders", "GET /orders/{orderId}", false)]
+    [InlineData("/orders", "GET /v2/orders", false)]
+    [InlineData("/orders#GET", "/orders", false)]
+    [InlineData("/orders", "/orders", true)]
     [InlineData("/orders/*", "GET /orders/{orderId}", true)]
     [InlineData("/orders/*", "GET /orders/{orderId}/lines", false)]
     [InlineData("/orders/**", "GET /orders/{orderId}/lines", true)]
@@ -63,9 +66,33 @@ public sealed class ClientMigrationRulesTests
         string[] symbols = ["Order.Id", "Receipt.Id", "Address."];
         var traces = new ChangeTraces(symbols.Select(symbol => new ChangeTrace(Change(symbol), new[] { new ClientSymbol(symbol.Split('.')[0], symbol.Split('.')[1]) }.ToValueList())));
 
-        var touched = traces.TouchedBy([new CompilerFinding(new SourceLine(new RepositoryPath("a.cs"), 1), new CompilerWords(message, code))]);
+        var touched = traces.TouchedBy([Finding(message, code)]);
 
         Assert.Equal(blamed, touched.Select(change => change.Place.Operation.Name));
+    }
+
+    // A field removed from two types: a line about either is about the change.
+    [Fact]
+    public void A_change_of_several_symbols_is_blamed_when_one_of_them_is_named()
+    {
+        var change = Change("Order.Id");
+        var traces = new ChangeTraces([new ChangeTrace(change, new[] { new ClientSymbol("Receipt", "Id"), new ClientSymbol("Order", "Total") }.ToValueList())]);
+
+        Assert.Equal([change], traces.TouchedBy([Finding("'Order' does not contain a definition for 'Total'", "order.Total")]));
+    }
+
+    // Nothing touched is an answer only when everything was read; what was not is told by path.
+    [Fact]
+    public void Nothing_touched_is_told_only_when_all_was_read()
+    {
+        UnreadPlace[] places = [UnreadPlace.Whole(new RepositoryPath("lib/b.csproj")), UnreadPlace.Whole(new RepositoryPath("app/a.csproj"))];
+        var clean = new CompilerRun(new List<CompilerFinding>().ToValueList(), new List<UnreadPlace>().ToValueList());
+        var partial = clean with { Unread = places.ToValueList() };
+        var broken = partial with { Findings = new[] { Finding("; expected", string.Empty) }.ToValueList() };
+
+        Assert.Empty(new MigrationCompilation(new CompilerRuns(clean, clean), new ChangeTraces([])).Unread());
+        Assert.Throws<ConsumerNotReadException>(() => new MigrationCompilation(new CompilerRuns(clean, partial), new ChangeTraces([])).Unread());
+        Assert.Equal([places[1], places[0]], new MigrationCompilation(new CompilerRuns(clean, broken), new ChangeTraces([])).Unread());
     }
 
     // Only a field the request now needs is marked required in the client compiled.
@@ -79,6 +106,8 @@ public sealed class ClientMigrationRulesTests
     public void A_field_is_required_when_the_request_now_needs_it(string part, string kind, string sign, string verdict, bool required) =>
         Assert.Equal(required, new ClassifiedChange(new ChangedPlace(new MigratedOperation("o", OperationAddress.Of("POST /o")), new ChangedPart(part, "body/f".Split('/').ToValueList())),
             new ClassifiedFact(new ChangedFact(kind, string.Empty), new ChangeRuling(sign, verdict))).RequiresAField());
+
+    private static CompilerFinding Finding(string message, string code) => new(new SourceLine(new RepositoryPath("a.cs"), 1), new CompilerWords(message, code));
 
     private static ClientMigration Migration(string from) => new(ApiIdentity.Of("acme-orders", from), new ApiVersion("3.0.0"));
 

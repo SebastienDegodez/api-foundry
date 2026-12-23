@@ -10,7 +10,7 @@ namespace Foundry.IntegrationTest.Cli;
 /// </summary>
 internal sealed class LocalAnswers : IDisposable
 {
-    private readonly HttpListener listener = new();
+    private readonly HttpListener listener;
     private readonly ConcurrentQueue<Received> received = new();
     private readonly Func<string, (int Status, string Body)> answers;
     private readonly string mediaType;
@@ -24,9 +24,7 @@ internal sealed class LocalAnswers : IDisposable
     public LocalAnswers(Func<string, (int Status, string Body)> answers, string mediaType = "application/json")
     {
         (this.answers, this.mediaType) = (answers, mediaType);
-        Address = "http://127.0.0.1:" + ClientGenerateTests.FreePort();
-        listener.Prefixes.Add(Address + "/");
-        listener.Start();
+        (listener, Address) = Listening();
         _ = ServeAsync();
     }
 
@@ -36,6 +34,26 @@ internal sealed class LocalAnswers : IDisposable
     public IReadOnlyList<Received> Requests => [.. received];
 
     public void Dispose() => listener.Close();
+
+    /// <summary>A listener on a free port: another one when a test running at the same time takes the port before it.</summary>
+    private static (HttpListener Listener, string Address) Listening()
+    {
+        for (var attempts = 1; ; attempts++)
+        {
+            var address = "http://127.0.0.1:" + ClientGenerateTests.FreePort();
+            var listener = new HttpListener();
+            listener.Prefixes.Add(address + "/");
+            try
+            {
+                listener.Start();
+                return (listener, address);
+            }
+            catch (HttpListenerException) when (attempts < 10)
+            {
+                listener.Close();
+            }
+        }
+    }
 
     private async Task ServeAsync()
     {

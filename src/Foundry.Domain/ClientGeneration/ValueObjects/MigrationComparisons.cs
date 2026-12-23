@@ -12,7 +12,6 @@ public sealed class MigrationComparisons(IEnumerable<MigrationComparison> compar
     /// </summary>
     public ClassifiedChanges Of(ClientMigration migration)
     {
-        ArgumentNullException.ThrowIfNull(migration);
         var compared = comparisons.Where(comparison => comparison.Compares(migration)).OrderByDescending(comparison => comparison.IsMerged()).FirstOrDefault()
             ?? comparisons.FirstOrDefault(comparison => comparison.OnlyProposes(migration));
         return compared?.Changes() ?? throw new MigrationNotComparedException(migration);

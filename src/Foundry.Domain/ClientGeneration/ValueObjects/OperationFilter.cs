@@ -36,7 +36,7 @@ public sealed partial record OperationFilter
 
     /// <summary>The pattern of the path; never backtracking, as a lock is a file anyone may write.</summary>
     private static Regex Path(string pattern) =>
-        new(@"\A" + Wildcard().Replace(Regex.Escape(pattern), wildcard => Meaning(wildcard.Value)) + @"\z", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+        new(@"\A" + Wildcard().Replace(Regex.Escape(pattern), wildcard => Meaning(wildcard.Value)) + @"\z", RegexOptions.NonBacktracking);
 
     private static string Meaning(string wildcard) => wildcard switch
     {
