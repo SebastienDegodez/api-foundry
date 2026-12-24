@@ -1104,6 +1104,7 @@ paths:
                       "ui.generate.trafficContract.gives": "A consolidated OpenAPI with named parameters",
                       "ui.generate.valueSources": "Value sources, in order",
                       "ui.generate.valueSources.order": "contract → Gherkin Examples → dictionary → memory → generators → AI",
+                      "ui.manage.missing": "The right « API: Manage » is missing in {0}. An administrator can give it to you.",
                       "ui.microcks.api": "API imported in Microcks",
                       "ui.microcks.choose": "Choose an API",
                       "ui.microcks.unavailable": "Microcks unavailable",
@@ -1528,6 +1529,7 @@ paths:
                       "ui.public.version": "version {0}",
                       "ui.reader.missing": "Missing right: « API: Modify ». An administrator can give it to you.",
                       "ui.reader.title": "You are a Reader of {0}: you see everything, you change nothing.",
+                      "ui.refusal.ApiManagementMissing": "You do not manage the APIs of {0}: the right « API: Manage » is missing, an administrator can give it to you",
                       "ui.refusal.ApiNotInCatalogue": "No API of this name in the catalogue",
                       "ui.refusal.ClientFolderLinked": "{0} is a link: Kiota would write the client where it leads; nothing was written",
                       "ui.refusal.ClientGenerationFailed": "Kiota stopped with the exit code {0}: nothing was written",
@@ -1669,10 +1671,11 @@ paths:
                       "ui.rights.noRole": "none",
                       "ui.rights.noSpace": "No team space yet: bind a repository to a team in the settings of Foundry.",
                       "ui.rights.permission.context": "Change the team context",
-                      "ui.rights.permission.manage": "Manage an API: visibility, partners, end of service",
+                      "ui.rights.permission.manage": "Choose who may read an API, announce the end of a version",
                       "ui.rights.permission.see": "See the proposals, the traffic and the context",
+                      "ui.rights.permission.share": "Open an API to partners, review its migration guides, initialise its SDK",
                       "ui.rights.permission.work": "Generate, review, approve, open a PR",
-                      "ui.rights.permissions.intro": "For now, a Space administrator may do the same as a Contributor.",
+                      "ui.rights.permissions.intro": "Only a Space administrator manages the APIs.",
                       "ui.rights.permissions.title": "What each role allows",
                       "ui.rights.role": "Role",
                       "ui.rights.role.administrator": "Space administrator",
@@ -2382,7 +2385,7 @@ paths:
                       "ui.visibility.help.internal": "Internal: every signed-in person of the company. Without signing in, neither a person nor an agent (LLM) can read it.",
                       "ui.visibility.help.private": "Private: the owner team alone. For the other teams, the API does not exist; without signing in, neither a person nor an agent (LLM) can read it.",
                       "ui.visibility.help.public": "Public: everyone, freely, without signing in, a person as well as an agent (LLM), in the public catalogue, the Markdown of the API and /llms.txt.",
-                      "ui.visibility.help.publicAdmin": "Making an API public exposes it to the whole Internet: only an administrator of the instance, member of the owner team, does it.",
+                      "ui.visibility.help.publicAdmin": "Making an API public exposes it to the whole Internet: only an administrator of the instance who also manages the API does it.",
                       "ui.visibility.internal": "Internal",
                       "ui.visibility.journal": "Visibility journal",
                       "ui.visibility.level": "Visibility: {0}",
@@ -6793,9 +6796,9 @@ paths:
                 $ref: '#/components/schemas/ApiVisibility'
               examples:
                 payments:
-                  value: {"visibility": "internal", "team": "payments-team", "decisions": []}
+                  value: {"visibility": "internal", "team": "payments-team", "missingRightIn": null, "decisions": []}
                 orders:
-                  value: {"visibility": "internal", "team": null, "decisions": []}
+                  value: {"visibility": "internal", "team": null, "missingRightIn": null, "decisions": []}
     put:
       operationId: chooseVisibility
       summary: 'Chooses the visibility of an API, by an administrator of its owner team for public (A5.2, Q1), answering the visibility as it now is. One example: Inès makes acme-payments public on 2026-12-20 at 09:00.'
@@ -6827,7 +6830,7 @@ paths:
                 $ref: '#/components/schemas/ApiVisibility'
               examples:
                 public:
-                  value: {"visibility": "public", "team": "payments-team", "decisions": [{"person": "Inès", "team": "payments-team", "at": "2026-12-20T09:00:00Z", "from": "internal", "to": "public"}]}
+                  value: {"visibility": "public", "team": "payments-team", "missingRightIn": null, "decisions": [{"person": "Inès", "team": "payments-team", "at": "2026-12-20T09:00:00Z", "from": "internal", "to": "public"}]}
   /api/portal/apis/{name}/calendar:
     get:
       operationId: apiCalendar
@@ -6848,7 +6851,7 @@ paths:
                 $ref: '#/components/schemas/ApiCalendar'
               examples:
                 payments:
-                  value: {"team": "payments-team", "newVersion": {"version": "3.0.0", "availableSince": null}, "oldVersion": {"version": "2.4.1", "servedUntil": "2027-07-31", "changedBy": "payments-team", "changedAt": "2027-03-02T09:00:00Z"}, "verifiedAt": "2027-03-02T09:00:00Z", "stale": false}
+                  value: {"team": "payments-team", "missingRightIn": null, "newVersion": {"version": "3.0.0", "availableSince": null}, "oldVersion": {"version": "2.4.1", "servedUntil": "2027-07-31", "changedBy": "payments-team", "changedAt": "2027-03-02T09:00:00Z"}, "verifiedAt": "2027-03-02T09:00:00Z", "stale": false}
   /api/portal/apis/{name}/calendar/service-end:
     post:
       operationId: announceServiceEnd
@@ -6882,7 +6885,7 @@ paths:
                 $ref: '#/components/schemas/ApiCalendar'
               examples:
                 moved:
-                  value: {"team": "payments-team", "newVersion": {"version": "3.0.0", "availableSince": null}, "oldVersion": {"version": "2.4.1", "servedUntil": "2027-08-31", "changedBy": "payments-team", "changedAt": "2027-03-02T10:00:00Z"}, "verifiedAt": "2027-03-02T09:00:00Z", "stale": false}
+                  value: {"team": "payments-team", "missingRightIn": null, "newVersion": {"version": "3.0.0", "availableSince": null}, "oldVersion": {"version": "2.4.1", "servedUntil": "2027-08-31", "changedBy": "payments-team", "changedAt": "2027-03-02T10:00:00Z"}, "verifiedAt": "2027-03-02T09:00:00Z", "stale": false}
   /api/portal/apis/{name}/calendar/migrations:
     get:
       operationId: teamMigrations
@@ -8756,10 +8759,11 @@ components:
               reviewedAt: {type: [string, "null"], format: date-time}
     ApiVisibility:
       type: object
-      required: [visibility, team, decisions]
+      required: [visibility, team, missingRightIn, decisions]
       properties:
         visibility: {type: string, enum: [public, internal, private]}
         team: {type: [string, "null"]}
+        missingRightIn: {type: [string, 'null']}
         decisions:
           type: array
           items:
@@ -8773,9 +8777,10 @@ components:
               to: {type: string, enum: [public, internal, private]}
     ApiCalendar:
       type: object
-      required: [team, newVersion, oldVersion, verifiedAt, stale]
+      required: [team, missingRightIn, newVersion, oldVersion, verifiedAt, stale]
       properties:
         team: {type: [string, 'null']}
+        missingRightIn: {type: [string, 'null']}
         newVersion:
           type: [object, 'null']
           required: [version, availableSince]

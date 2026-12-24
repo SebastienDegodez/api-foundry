@@ -54,6 +54,19 @@ test.describe('the calendar of a new version', () => {
   });
 
   for (const { theme, name } of THEMES) {
+    test(`Lucas, Contributeur, lit la date de fin de service ; la changer est désactivé, avec le droit qui lui manque (${name})`, async ({ page }) => {
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+      await answered(page, { team: null, missingRightIn: 'payments-team' });
+      await openChangesOfPayments(page);
+      const save = calendar(page).getByRole('button', { name: 'Save the date' });
+      await expect(calendar(page).locator('.service-end dd')).toContainText('v2.4.1 served until 2027-07-31');
+      await expect(save).toBeDisabled();
+      await expect(save).toHaveAccessibleDescription('The right « API: Manage » is missing in payments-team. An administrator can give it to you.');
+      await calendar(page).screenshot({ path: `e2e-captures/calendar-missing-right-${name}.png` });
+    });
+  }
+
+  for (const { theme, name } of THEMES) {
     test(`S1_payments-team lit le calendrier de acme-payments et y trouve la date à déplacer (${name})`, async ({ page }) => {
       await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
       await openChangesOfPayments(page);

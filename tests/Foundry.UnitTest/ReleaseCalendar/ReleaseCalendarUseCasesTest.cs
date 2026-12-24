@@ -82,6 +82,16 @@ public sealed class ReleaseCalendarUseCasesTest : IDisposable
     }
 
     [Fact]
+    public async Task An_API_of_two_teams_is_managed_for_the_one_whose_space_the_person_administers()
+    {
+        var person = new SignedInUser([new TeamSpaceId("checkout-team"), PaymentsTeam], administrator: false) { ManagedOnly = PaymentsTeam };
+
+        var panel = await Read(Catalogue(ApiOwner.Of([new TeamSpaceId("checkout-team"), PaymentsTeam])), person);
+
+        Assert.Equal(("payments-team", null), (panel.Team, panel.MissingRightIn));
+    }
+
+    [Fact]
     public async Task The_panel_offers_a_reader_of_the_owner_team_no_date_to_change()
     {
         var reader = await new ReadApiCalendarUseCase(new Kept(Catalogue(ApiOwner.Of([PaymentsTeam]))), Journal(), new StalenessThreshold(TimeSpan.FromDays(7)), clock,
@@ -91,13 +101,15 @@ public sealed class ReleaseCalendarUseCasesTest : IDisposable
     }
 
     private Task Announce(string version, string until, InternalCatalogue? catalogue = null) =>
-        new AnnounceServiceEndUseCase(new Kept(catalogue ?? Catalogue(ApiOwner.Of([PaymentsTeam]))), Journal(), clock, SignedInUser.MemberOf(PaymentsTeam.Value)).HandleAsync(
+        new AnnounceServiceEndUseCase(new Kept(catalogue ?? Catalogue(ApiOwner.Of([PaymentsTeam]))), Journal(), clock, SignedInUser.ManagerOf(PaymentsTeam.Value)).HandleAsync(
             new AnnounceServiceEndCommand(new AnnouncementId(Guid.NewGuid()), AcmePayments,
                 new ServiceEnd(new ApiVersion(version), DateOnly.Parse(until, System.Globalization.CultureInfo.InvariantCulture))),
             TestContext.Current.CancellationToken);
 
-    private Task<ApiCalendarViewModel> Read(InternalCatalogue catalogue, TeamSpaceId team) =>
-        new ReadApiCalendarUseCase(new Kept(catalogue), Journal(), new StalenessThreshold(TimeSpan.FromDays(7)), clock, SignedInUser.MemberOf(team.Value))
+    private Task<ApiCalendarViewModel> Read(InternalCatalogue catalogue, TeamSpaceId team) => Read(catalogue, SignedInUser.ManagerOf(team.Value));
+
+    private Task<ApiCalendarViewModel> Read(InternalCatalogue catalogue, SignedInUser person) =>
+        new ReadApiCalendarUseCase(new Kept(catalogue), Journal(), new StalenessThreshold(TimeSpan.FromDays(7)), clock, person)
             .HandleAsync(new ReadApiCalendarQuery(AcmePayments), TestContext.Current.CancellationToken);
 
     private FileServiceEndJournal Journal() => new(folder);

@@ -31,11 +31,14 @@ export const ApiVisibilityView = ({ viewModel: vm }: ApiVisibilityViewProps) => 
           {form ? (
             <form className="choose" onSubmit={event => { event.preventDefault(); vm.save(); }}>
               <label htmlFor="api-visibility-choice">{label('ui.visibility.choose')}</label>
-              <select id="api-visibility-choice" className="foundry-select" value={form.chosen} disabled={form.busy}
+              <select id="api-visibility-choice" className="foundry-select" value={form.chosen} disabled={form.busy || form.missingRight !== null}
+                aria-describedby={form.missingRight ? 'api-visibility-missing-right' : undefined}
                 onChange={event => vm.choose(event.target.value as typeof form.chosen)}>
                 {form.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
               </select>
-              <button type="submit" className="primary small" disabled={!form.canSave}>{label('ui.visibility.change')}</button>
+              <button type="submit" className="primary small" disabled={!form.canSave}
+                aria-describedby={form.missingRight ? 'api-visibility-missing-right' : undefined}>{label('ui.visibility.change')}</button>
+              {form.missingRight ? <p id="api-visibility-missing-right" className="missing-right">{form.missingRight}</p> : null}
             </form>
           ) : null}
           {vm.journal.length > 0 ? (

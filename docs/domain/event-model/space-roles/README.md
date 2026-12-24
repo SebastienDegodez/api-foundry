@@ -89,17 +89,20 @@ person.
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Reads | Gateway | `IKeptRolesGateway.ReadAll` (new) | `InstanceRoles` (new): the roles decided in every team space, once per request |
-| Decision | Domain | `InstanceRoles.HeldBy` (new) | the groups and the verified address of the person give `UserRoles` (new): the team spaces they belong to, those they may change |
+| Decision | Domain | `InstanceRoles.HeldBy` (new) | the groups and the verified address of the person give `UserRoles` (new): the team spaces they belong to, those they may change, those whose APIs they manage |
 | Reads | Port | `IUserAuthorization.RequireChange` (new), `ChangeableTeamSpaces` (new) | asked by the use cases that change something |
+| Reads | Port | `IUserAuthorization.ManageableTeamSpaces` (new) | asked by the use cases that manage an API: the team spaces the person administers |
 | Refusal | Exception | `NotATeamSpaceMember` (403) | neither the person nor their groups have a role in the team space |
 | Refusal | Exception | `ReaderMayNotChange` (403, new) | the person only reads the team space: the right « API: Modify » is missing |
+| Refusal | Exception | `ApiManagementMissing` (403, new) | the person belongs to the team that owns the API without administering its space: the right « API: Manage » is missing |
 
 ```mermaid
 flowchart LR
   P[Groups and verified address of the person] --> H{Strongest role in the space}
   H -- none --> N[Not a member: 403]
   H -- reader --> R[Reads; a change is refused: 403]
-  H -- contributor or administrator --> C[Reads and changes]
+  H -- contributor --> C[Reads and changes]
+  H -- administrator of the space --> M[Reads, changes and manages the APIs]
 ```
 
 Rules:
@@ -108,7 +111,11 @@ Rules:
   it leaves that space as it is; the use cases that generate and review examples or subscribe the team ask the same right themselves.
 - **Three use cases rely on the API alone:** `CorrectItem`, `OpenPullRequest` and `CancelAutomaticAcceptance` do not ask the
   right yet, nor do the ones `UseCaseKnownGaps.NotCheckingTheUser` lists.
-- **An API is changed by its owner.** Its visibility, its partners, the end of a version, its migration guides and its SDK
+- **An API is managed by an administrator of the space that owns it.** Its visibility and the end of a version ask the right
+  « API: Manage », which adds to the ownership of the API and never replaces it: administering another space, or the
+  instance, does not give it, and making an API public asks for an administrator of the instance too. A member of the owner
+  team without the right reads both, and the pages show the action disabled with the right missing.
+- **The rest of an API is changed by its owner.** Its partners, its migration guides and its SDK
   repository are decided by a person who may change the team space that owns it; a reader of that space is answered as anyone
   outside the owner team, and the pages offer them no change.
 - **A role in a second team space asks the person to choose.** A request that names no team space is refused with

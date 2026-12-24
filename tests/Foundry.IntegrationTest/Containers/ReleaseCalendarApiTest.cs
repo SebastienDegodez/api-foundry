@@ -47,6 +47,7 @@ public sealed class ReleaseCalendarApiTest(SharedInfrastructure infrastructure) 
             using var client = host.CreateClient();
             await OnceComparedAsync(client, token);
 
+            await SpaceAdministrators.NameAsync(client, "payments-team");
             using var fixedResponse = await AnnounceAsync(client, "2027-06-30", token);
             using var movedResponse = await AnnounceAsync(client, "2027-07-31", token);
             var panel = await ContractApiTest.Body(movedResponse);

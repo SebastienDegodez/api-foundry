@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiCalendarViewModel } from '../useApiCalendarViewModel/useApiCalendarViewModel';
 import { ApiCalendarView } from './ApiCalendarView';
@@ -21,7 +21,7 @@ const viewModel = (overrides: Partial<ApiCalendarViewModel> = {}): ApiCalendarVi
   ...overrides
 });
 
-const form = { owner: 'Seule payments-team fixe cette date.', day: '2027-07-31', min: '2027-03-02', canSave: true, busy: false };
+const form = { owner: 'Seule payments-team fixe cette date.', day: '2027-07-31', min: '2027-03-02', canSave: true, busy: false, missingRight: null };
 
 afterEach(cleanup);
 
@@ -51,6 +51,12 @@ describe('ApiCalendarView', () => {
     fireEvent.click(getByText('[ui.calendar.save]'));
     expect([(vm.edit as ReturnType<typeof vi.fn>).mock.calls, (vm.save as ReturnType<typeof vi.fn>).mock.calls]).toEqual([[['2027-08-31']], [[]]]);
     expect(getByText('Seule payments-team fixe cette date.')).toBeTruthy();
+  });
+
+  it('shows a member who does not manage the API the day and the action, disabled and described by the right missing (#876, AC-02)', () => {
+    render(<ApiCalendarView viewModel={viewModel({ form: { ...form, canSave: false, missingRight: 'Il vous manque « API : Gérer »' } })} />);
+    const described = [screen.getByLabelText('[ui.calendar.date]'), screen.getByRole('button', { name: '[ui.calendar.save]', description: 'Il vous manque « API : Gérer »' })];
+    expect(described.map(control => (control as HTMLInputElement | HTMLButtonElement).disabled)).toEqual([true, true]);
   });
 
   it('cannot save a day that cannot be announced', () => {

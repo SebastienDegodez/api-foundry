@@ -1,7 +1,7 @@
 # API visibility
 
 Who may read an API: everyone, without signing in, person or agent (public); every signed-in person of the company
-(internal, the level of an API no decision changed); or its owner team alone (private). The owner team chooses it on the
+(internal, the level of an API no decision changed); or its owner team alone (private). A person who manages the API for its owner team chooses it on the
 page of the API, and each change is a decision of the journal of the visibility: who, for which team, when, the visibility
 replaced and the new one (A5.2, principle 7 of the access PRD). Opening an API to chosen partners is another dimension,
 not a level: a private API cannot be opened to partners (A5.4).
@@ -14,7 +14,7 @@ NFR-A02.
 timeline
   title API visibility
   section Command
-    ChooseApiVisibility : the owner team chooses public, internal or private, an administrator of it for public
+    ChooseApiVisibility : an administrator of the owner team's space chooses public, internal or private, for public one who also administers the instance
     ProjectPublicCatalogue : at each pass and after each decision, the « public » view, the public APIs alone
   section Query
     ReadApiVisibility : the visibility in force, the owner team of the caller and the journal of the decisions
@@ -28,27 +28,29 @@ timeline
 
 ## Choose the visibility of an API
 
-Context: Catalogue. Trigger: a person of the owner team chooses it on the page of the API
+Context: Catalogue. Trigger: a person who manages the APIs of the owner team chooses it on the page of the API
 (`PUT /api/portal/apis/{name}/visibility`, body `{ "visibility": "public" }`); the teams of their identity are read, no
 team space is asked; their name is the one of their identity.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `ChooseApiVisibility` (new) | `Id: VisibilityDecisionId` (new, given by the entry point), `Api: ApiName`, `Visibility: ApiVisibility` (new: `Internal`, `Public`, `Private`), `Person: text` |
-| Reads | Gateway | `IKeptCatalogueGateway.Read` | the owner team of the API among the caller's teams |
+| Reads | Gateway | `IKeptCatalogueGateway.Read` | the owner team of the API among the team spaces the caller administers (`IUserAuthorization.ManageableTeamSpaces`) |
 | Reads | Port | `IUserAuthorization.RequireAdministrator` | for public only: the caller administers the instance |
 | Reads | Gateway | `IApiVisibilityJournalGateway.Read` (new) | `VisibilityDecisions` (new): the decisions of the API |
 | Reads | Clock | `TimeProvider` | the instant of the decision |
 | State change | Journal | `IApiVisibilityJournalGateway.Record` (new) | `VisibilityDecision` (new): `VisibilityChange` (the visibility replaced and the new one) and `VisibilityTrace` (the person and the owner team, `VisibilityDecider`, and the instant). `<foundry.decisions.directory>/.catalogue/visibilities.jsonl`, one line per decision, appended; or one row of `api_visibility_decisions` in the database of the state (SQLite or PostgreSQL), the same line; never rewritten |
 | Refusal | Exception | `MalformedRequest` (400) | `visibility` missing or none of `public`, `internal`, `private` |
 | Refusal | Exception | `VisibilityReservedToOwnerTeam` (403) | `[api]`: « réservé à l'équipe propriétaire »; the caller belongs to no team that owns the API, or the API has none |
+| Refusal | Exception | `ApiManagementMissing` (403) | `[team space]`: the caller belongs to the owner team without the right « API: Manage » |
 | Refusal | Exception | `NotAnAdministrator` (403) | making it public: the caller does not administer the instance |
 
 Rules:
 
 - **Internal by default.** An API no decision changed is internal, as every API was before this feature.
-- **The owner team alone.** The first owner team of the API the caller belongs to decides; any other team is refused, the
-  visibility unchanged.
+- **The owner team alone, by who manages its APIs.** The first owner team whose space the caller administers decides (the
+  right « API: Manage », [roles in a team space](../space-roles/README.md)); a reader or a contributor of the owner team, and
+  any other team, are refused, the visibility unchanged.
 - **Public is for an administrator.** Making an API public exposes it to the whole Internet: the caller must also
   administer the instance (reversible, open question Q1 of the story).
 - **Traced.** Each change is an entry of the journal, appended, never rewritten; the visibility in force again records
@@ -63,7 +65,7 @@ Context: Catalogue. Trigger: the page of the API (`GET /api/portal/apis/{name}/v
 | Trigger | Query | `ReadApiVisibility` (new) | `Api: ApiName` |
 | Reads | Gateway | `IKeptCatalogueGateway.Read` | whether the catalogue holds the API, and the owner team of the caller |
 | Reads | Gateway | `IKeptVisibilitiesGateway.Read` (new) | the decisions of the API |
-| Answer | Read Model | `ApiVisibilityViewModel` (new) | `Visibility`, `Team` (the owner team of the caller, none for anyone else), `Decisions` (person, team, instant, from, to; the most recent first) |
+| Answer | Read Model | `ApiVisibilityViewModel` (new) | `Visibility`, `Team` (the owner team the caller manages the API for, none for anyone else), `MissingRightIn` (the owner team they belong to without the right, none otherwise), `Decisions` (person, team, instant, from, to; the most recent first) |
 | Refusal | Exception | `ApiNotInCatalogue` (404) | the catalogue holds no API of that name, or it is private to a team the caller is not of |
 
 ## Write the « public » view
@@ -122,7 +124,8 @@ contract of the typed client, visibility) all go through it. The passes of the p
 Context: entry point (webui). Beside the name of the API, its level, « Visibilité : Interne », and the ⓘ icon, a button that
 opens who may read the API at each level, the level in force marked: unless public, neither a person nor an agent (LLM)
 reads it without signing in. Below, the journal of the decisions and, for the owner team only (`team` of
-`ReadApiVisibility`), the new level and « Changer la visibilité » (`PUT /api/portal/apis/{name}/visibility`). A refusal is
+`ReadApiVisibility`), the new level and « Changer la visibilité » (`PUT /api/portal/apis/{name}/visibility`); a member of the owner
+team who does not manage its APIs (`missingRightIn`) sees them disabled, with the right missing. A refusal is
 the shell's; a failed reading hides the zone and leaves the page shown.
 
 ## Traceability
@@ -133,3 +136,4 @@ the shell's; a failed reading hides the zone and leaves the page shown.
 | #810 | AC-01, AC-02, AC-04, AC-06 (read without signing in) | Write the « public » view, Read the public APIs without signing in |
 | #810 | AC-03 (hidden from the other teams), AC-06 (back to internal) | Hide a private API from the other teams |
 | #810 | AC-01 (the help), AC-02, AC-06 (the level and the journal on the page) | Show the visibility on the page of an API |
+| #876 | AC-01, AC-03, AC-04 (who manages the API), AC-02 (a contributor reads it) | Choose the visibility of an API, Read the visibility of an API, Show the visibility on the page of an API |

@@ -86,16 +86,16 @@ public sealed class ApiVisibilitySteps : IDisposable
         await project.HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
     }
 
-    [Given(@"^Inès, administratrice et membre de (\S+), rend (\S+) (publique|interne|privée) le (\d{4}-\d{2}-\d{2})$")]
-    [When(@"^Inès, administratrice et membre de (\S+), rend (\S+) (publique|interne|privée) le (\d{4}-\d{2}-\d{2})$")]
+    [Given(@"^Inès, Administratrice d'espace de (\S+) et administratrice de l'instance, rend (\S+) (publique|interne|privée) le (\d{4}-\d{2}-\d{2})$")]
+    [When(@"^Inès, Administratrice d'espace de (\S+) et administratrice de l'instance, rend (\S+) (publique|interne|privée) le (\d{4}-\d{2}-\d{2})$")]
     public Task InesTheAdministratorChooses(string team, string name, string visibility, string day) =>
-        Choose(new SignedInUser([new TeamSpaceId(team)], administrator: true), name, visibility, day);
+        Choose(new SignedInUser([new TeamSpaceId(team)], administrator: true) { Manages = true }, name, visibility, day);
 
-    [When(@"^Inès, de (\S+), rend (\S+) (publique|interne|privée) le (\d{4}-\d{2}-\d{2})$")]
+    [When(@"^Inès, Administratrice d'espace de (\S+), rend (\S+) (publique|interne|privée) le (\d{4}-\d{2}-\d{2})$")]
     public Task InesChooses(string team, string name, string visibility, string day) =>
-        Choose(SignedInUser.MemberOf(team), name, visibility, day);
+        Choose(SignedInUser.ManagerOf(team), name, visibility, day);
 
-    [When(@"^(Inès|Karim), (?:de )?((?:Lecteur de )?\S+), tente de rendre (\S+) (publique|interne|privée) le (\d{4}-\d{2}-\d{2})$")]
+    [When(@"^(Inès|Karim), (?:de )?((?:Lecteur de |Administratrice d'espace de )?\S+), tente de rendre (\S+) (publique|interne|privée) le (\d{4}-\d{2}-\d{2})$")]
     public async Task SomeoneTriesToChoose(string person, string team, string name, string visibility, string day)
     {
         try
@@ -105,6 +105,10 @@ public sealed class ApiVisibilitySteps : IDisposable
         catch (VisibilityReservedToOwnerTeamException refused)
         {
             refusal = French.Text(VisibilityReservedToOwnerTeamException.Reason, refused.Api.Value);
+        }
+        catch (ApiManagementMissingException refused)
+        {
+            refusal = French.Text(ApiManagementMissingException.Reason, refused.TeamSpace);
         }
         catch (NotAnAdministratorException)
         {
@@ -125,11 +129,17 @@ public sealed class ApiVisibilitySteps : IDisposable
         }
     }
 
-    [Then(@"^(?:Inès|Karim), de (\S+), peut changer la visibilité d'(\S+) pour (\S+)$")]
+    [Then(@"^(?:Inès|Karim), (Administratrice d'espace de \S+), peut changer la visibilité d'(\S+) pour (\S+)$")]
     public async Task SomeoneMayChange(string team, string name, string owner) => Assert.Equal(owner, (await VisibilityOf(name, team)).Team);
 
-    [Then(@"^(?:Inès|Karim), (?:de )?((?:Lecteur de )?\S+), ne peut pas changer la visibilité d'(\S+)$")]
+    [Then(@"^(?:Inès|Karim), (?:de )?((?:Lecteur de |Administratrice d'espace de )?\S+), ne peut pas changer la visibilité d'(\S+)$")]
     public async Task SomeoneMayNotChange(string team, string name) => Assert.Null((await VisibilityOf(name, team)).Team);
+
+    [Then(@"^la page dit à Karim, (?:de )?((?:Lecteur de )?\S+), qu'il lui manque « API : Gérer » dans (\S+)$")]
+    public async Task ThePageNamesTheMissingRight(string person, string team) => Assert.Equal(team, (await VisibilityOf("acme-payments", person)).MissingRightIn);
+
+    [Then(@"^la page ne dit à Karim, (.+), aucun droit manquant$")]
+    public async Task ThePageNamesNoMissingRight(string person) => Assert.Null((await VisibilityOf("acme-payments", person)).MissingRightIn);
 
     [Then(@"^la lecture est refusée avec « (.+) »$")]
     public void TheReadingIsRefusedWith(string reason) => Assert.Equal(reason, refusal ?? "lue");

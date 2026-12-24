@@ -187,6 +187,7 @@ public sealed class DiscoveryTests
         public async Task MakePrivateAsync(string api, string team)
         {
             using var client = new HttpClient();
+            await SpaceAdministrators.NameAsync(client, team, Address);
             using var choice = ContractApiTest.Request(HttpMethod.Put, Address + "api/portal/apis/" + api + "/visibility", team);
             choice.Content = JsonContent.Create(new Dictionary<string, string> { ["visibility"] = "private" });
             using var chosen = await client.SendAsync(choice, TestContext.Current.CancellationToken);

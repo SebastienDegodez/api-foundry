@@ -172,6 +172,7 @@ internal static class Refusals
     {
         // Entry point: the caller's team space and rights.
         NotATeamSpaceMemberException refusal => (403, NotATeamSpaceMemberException.Reason, [refusal.TeamSpace]),
+        ApiManagementMissingException refusal => (403, ApiManagementMissingException.Reason, [refusal.TeamSpace]),
         ReaderMayNotChangeException refusal => (403, ReaderMayNotChangeException.Reason, [refusal.TeamSpace]),
         NotAnAdministratorException => (403, NotAnAdministratorException.Reason, []),
         NotAnInternalUserException => (403, NotAnInternalUserException.Reason, []),
