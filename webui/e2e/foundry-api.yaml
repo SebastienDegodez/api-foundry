@@ -1688,7 +1688,7 @@ paths:
                       "ui.rights.noRole": "none",
                       "ui.rights.noSpace": "No team space yet: bind a repository to a team in the settings of Foundry.",
                       "ui.rights.permission.context": "Change the team context",
-                      "ui.rights.permission.manage": "Manage an API: visibility, partners, end of service",
+                      "ui.rights.permission.manage": "Manage an API: visibility, partners, recette, end of service",
                       "ui.rights.permission.see": "See the proposals, the traffic and the context",
                       "ui.rights.permission.work": "Generate, review, approve, open a PR",
                       "ui.rights.permissions.intro": "For now, a Space administrator may do the same as a Contributor.",

@@ -262,7 +262,7 @@ paths:
   /api/my-team-spaces:
     get:
       operationId: "SpaceRoleResource_mine"
-      description: "A2.2: the team spaces where the caller has a role, by name, and whether they may change each or only read it; none without a role."
+      description: "A2.2: the team spaces where the caller has a role, by name, and whether they may change each or only read it; none without a role. 403 NotAnInternalUser for a person of a partner company."
       responses:
         "200":
           description: "OK"
@@ -282,6 +282,17 @@ paths:
                           type: "string"
                         changeable:
                           type: "boolean"
+        "403":
+          description: "NotAnInternalUser"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnInternalUser"]
       tags:
         - "access"
   /api/admin/team-spaces:

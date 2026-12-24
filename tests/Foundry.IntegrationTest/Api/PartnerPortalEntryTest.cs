@@ -123,6 +123,7 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
     [InlineData("PUT", LumenBank)]
     [InlineData("GET", "/api/portal/apis/acme-payments/partner-masks?operation=POST%20%2Frefunds")]
     [InlineData("GET", "/api/team-space")]
+    [InlineData("GET", "/api/my-team-spaces")]
     [InlineData("GET", "/api/partner-decisions")]
     [InlineData("GET", "/api/admin/ai-providers")]
     [InlineData("GET", "/api/portal/apis/acme-payments/context.md")]

@@ -11,6 +11,7 @@ import { expect, test } from './a11ylint';
 //   @recette-address @AC-01 Scenario: S2_Inès retire l'adresse, et le journal garde ses décisions
 //   @recette-address @AC-01 Scenario: S3_Une autre équipe lit l'adresse d'acme-orders sans pouvoir la changer
 //   @recette-address @AC-01 Scenario: S4_L'adresse d'une équipe qui ne possède plus l'API ne sert plus, et la page le dit
+//   @recette-address @AC-01 Scenario: Un Lecteur de l'équipe propriétaire voit l'adresse et ne la déclare, ne la change ni ne la retire
 
 const DECLARED = 'https://recette.acme-payments.example/v2';
 const recette = (page: Page) => page.getByRole('region', { name: 'Recette' });
@@ -71,6 +72,20 @@ test.describe('the recette address of an API', () => {
   test('S3_une autre équipe lit l’adresse d’acme-orders sans pouvoir la changer', async ({ page }) => {
     await openPageOf(page, 'acme-orders');
     await expect(recette(page).getByText('https://recette.acme-orders.example', { exact: true })).toBeVisible();
+    await expect(recette(page).getByRole('textbox')).toHaveCount(0);
+    await expect(recette(page).getByRole('button')).toHaveCount(0);
+  });
+
+  test('un Lecteur de l’équipe propriétaire voit l’adresse et ne peut rien y changer', async ({ page }) => {
+    // Foundry answers a reader as anyone outside the owner team: the address, and no team that may change it.
+    await page.route('**/api/my-team-spaces', route => route.fulfill({ json: { spaces: [{ name: 'payments-team', changeable: false }] } }));
+    await page.route('**/api/portal/apis/acme-payments/recette', route => route.fulfill({ json: {
+      address: DECLARED, team: null, lapsed: null,
+      decisions: [{ person: 'Inès', team: 'payments-team', at: '2026-12-20T09:00:00Z', from: null, to: DECLARED }]
+    } }));
+    await openPageOf(page, 'acme-payments');
+    await expect(page.getByText('You are a Reader of payments-team', { exact: false })).toBeVisible();
+    await expect(recette(page).getByText(DECLARED, { exact: true })).toBeVisible();
     await expect(recette(page).getByRole('textbox')).toHaveCount(0);
     await expect(recette(page).getByRole('button')).toHaveCount(0);
   });
