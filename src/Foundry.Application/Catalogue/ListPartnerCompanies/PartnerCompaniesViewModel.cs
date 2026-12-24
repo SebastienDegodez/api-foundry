@@ -26,10 +26,10 @@ public sealed record PartnerCompanyViewModel(string Company, string Name, string
     /// <summary>The last decision made about it, which a change or a withdrawal gives back; none for a company the settings seed, neither changed nor withdrawn here.</summary>
     public string? Revision { get; init; }
 
-    /// <summary>How many APIs its people see on their portal, and lose with it.</summary>
-    public int OpenApis { get; init; }
+    /// <summary>How many APIs its people see on their portal, and lose with it; none when that cannot be told for now.</summary>
+    public int? OpenApis { get; init; }
 
-    internal static PartnerCompanyViewModel Of(PartnerCompanies companies, PartnerDeclaration declaration, int openApis)
+    internal static PartnerCompanyViewModel Of(PartnerCompanies companies, PartnerDeclaration declaration, int? openApis)
     {
         var (company, federation) = declaration.Declared;
         var last = companies.Journal.LastAbout(company.Id);

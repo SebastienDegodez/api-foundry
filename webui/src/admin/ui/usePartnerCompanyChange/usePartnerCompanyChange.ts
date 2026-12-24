@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { PartnerCompanies, PartnerCompany } from '../../../shared/kernel/foundry';
 import { refusalText, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
+import { refusedField } from '../../application/admin';
 import type { AdminGateway } from '../../application/AdminGateway';
 
 type Typed = { name: string; address: string; issuer: string; administrator: string };
@@ -10,6 +11,8 @@ export type PartnerCompanyChangeField = {
   label: string;
   type: 'text' | 'url' | 'email';
   hint: string | null;
+  // Whether the refusal shown is about it.
+  refused: boolean;
   value: string;
   write: (value: string) => void;
 };
@@ -31,8 +34,11 @@ const FIELDS = [
   { key: 'name', type: 'text', hint: null },
   { key: 'address', type: 'text', hint: 'ui.admin.partners.change.address.hint' },
   { key: 'issuer', type: 'url', hint: 'ui.admin.partners.change.issuer.hint' },
-  { key: 'administrator', type: 'email', hint: null }
+  { key: 'administrator', type: 'email', hint: 'ui.admin.partners.change.administrator.hint' }
 ] as const;
+
+// What the form holds of a company, before anything is typed.
+const held = ({ name, address, issuer, administrator }: PartnerCompany): Typed => ({ name, address, issuer, administrator: administrator ?? '' });
 
 export type Asked = { ask: Promise<PartnerCompanies>; done: (answer: PartnerCompanies) => void; refused: (refusal: Refusal) => void };
 
@@ -47,19 +53,19 @@ export type PartnerCompanyChangeInput = {
 };
 
 // The form that changes a declared company (« Modifier », FR-603), filled with what Nadia read, and sent with the revision she
-// read: a decision another administrator made meanwhile is told, never overwritten. A refusal leaves what she typed.
+// read: a decision another administrator made meanwhile is told, never overwritten. A refusal leaves what she typed, and so does
+// « Modifier » on another company: `unsaved` names the company whose change is neither saved nor cancelled.
 export function usePartnerCompanyChange({ api, labels, label, decide, onClosed }: PartnerCompanyChangeInput) {
   const [open, setOpen] = useState<{ company: PartnerCompany; revision: string; typed: Typed } | null>(null);
   const [saving, setSaving] = useState(false);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const start = (company: PartnerCompany, revision: string) => {
-    const { name, address, issuer, administrator } = company;
-    setOpen({ company, revision, typed: { name, address, issuer, administrator: administrator ?? '' } });
+    setOpen({ company, revision, typed: held(company) });
     setRefusal(null);
     setSaving(false);
   };
   if (!open) {
-    return { start, form: null };
+    return { start, form: null, unsaved: null };
   }
   const { company, revision, typed } = open;
   const close = () => {
@@ -90,7 +96,8 @@ export function usePartnerCompanyChange({ api, labels, label, decide, onClosed }
       key,
       type,
       label: label(`ui.admin.partners.field.${key}`),
-      hint: hint && label(hint),
+      hint: hint && label(hint, `partner:${company.company}`),
+      refused: refusedField(refusal?.reason) === key,
       value: typed[key],
       write: value => setOpen(before => before && { ...before, typed: { ...before.typed, [key]: value } })
     })),
@@ -102,5 +109,6 @@ export function usePartnerCompanyChange({ api, labels, label, decide, onClosed }
     save,
     cancel: close
   };
-  return { start, form };
+  const before = held(company);
+  return { start, form, unsaved: FIELDS.some(({ key }) => typed[key] !== before[key]) ? company.name : null };
 }

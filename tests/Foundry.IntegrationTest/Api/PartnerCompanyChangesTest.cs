@@ -99,6 +99,38 @@ public sealed class PartnerCompanyChangesTest : IAsyncLifetime
         Assert.Equal((HttpStatusCode.OK, 1), (await StatusAsync(lea, Portals + "lumen-bank"), sso.Exchanges));
     }
 
+    // AC-02: over is over. An issuer left because it was not safe any more gives back, once put back, neither the sessions nor the
+    // tokens of before, whether this replica saw the other issuer or not.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_issuer_put_back_gives_back_neither_a_session_nor_a_token_of_before(bool readMeanwhile)
+    {
+        var (first, second) = (Host(), Host());
+        await DeclareAsync(first, login.Issuer);
+        using var marc = await SignedInAsync(second);
+        using var idle = await SignedInAsync(second);
+        using var agent = Bearer(second, login.Bearer());
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (await StatusAsync(marc, Catalogue), await StatusAsync(agent, Catalogue)));
+
+        clock.Advance(TimeSpan.FromSeconds(10));
+        await ChangedAsync(first, form => form with { Issuer = sso.Issuer });
+        if (readMeanwhile)
+        {
+            clock.Advance(TimeSpan.FromMinutes(1));
+            Assert.Equal((HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized), (await StatusAsync(marc, Catalogue), await StatusAsync(agent, Catalogue)));
+        }
+
+        clock.Advance(TimeSpan.FromSeconds(10));
+        await ChangedAsync(first, form => form with { Issuer = login.Issuer });
+        clock.Advance(TimeSpan.FromMinutes(1));
+
+        Assert.Equal((HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized), (await StatusAsync(idle, Catalogue), await StatusAsync(agent, Catalogue)));
+        using var again = await SignedInAsync(second);
+        using var after = Bearer(second, login.Bearer());
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (await StatusAsync(again, Catalogue), await StatusAsync(after, Catalogue)));
+    }
+
     // AC-04, NFR-07: sessions and tokens over within a minute, the address and the former one those of a company nobody knows.
     [Fact]
     public async Task A_withdrawn_company_has_neither_session_nor_token_within_a_minute_and_answers_as_an_unknown_one()

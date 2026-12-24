@@ -45,9 +45,12 @@ public sealed class PartnerCompanies : IEnumerable<PartnerDeclaration>
             ? declarations.Where(declaration => declaration.Declared.Portal.Addresses.Contains(read)).MaxBy(declaration => declaration.IsSeeded)
             : null;
 
-    /// <summary>The address the portal of this company answers at now: the first of its own no company seeded since has taken.</summary>
+    /// <summary>
+    /// The address the portal of this company answers at now: the first of its own no company seeded since has taken; the present
+    /// one all the same when others have them all, so that a company can always be shown, and withdrawn.
+    /// </summary>
     public PortalAddress AddressOf(FederatedCompany company) =>
-        company.Portal.Addresses.First(address => At(address.Value)?.Declared.Id == company.Id);
+        company.Portal.Addresses.FirstOrDefault(address => At(address.Value)?.Declared.Id == company.Id) ?? company.Portal.Addresses.Current;
 
     /// <summary>
     /// The name of a company (« Lumen Bank »), the last one it had when it was withdrawn since; its slug for a company the
@@ -57,11 +60,34 @@ public sealed class PartnerCompanies : IEnumerable<PartnerDeclaration>
         (Find(company)?.Declared ?? Journal.LastAbout(company)?.Change.Known)?.Company.Name ?? company.Value;
 
     /// <summary>
-    /// The instant this partnership began, for a company that had been withdrawn: nothing issued before is of it. None for the
-    /// first partnership under its slug, whose people may have been signed in before it was told.
+    /// The instant the issuer of this company began to federate it, when it had another one before, or had been withdrawn: no
+    /// session nor token of before is of it, so that an issuer put back gives none back. None for the first declaration under a
+    /// slug whose issuer never changed: its people may have been signed in before it was told.
     /// </summary>
-    public DateTimeOffset? BeginningOf(PartnerCompanyId company) =>
-        company.After is null ? null : Find(company)?.Trace?.At ?? Journal.LastWithdrawalOf(company)?.By.Trace.At;
+    public DateTimeOffset? BeginningOf(PartnerCompanyId company) => Find(company) switch
+    {
+        null => null,
+        { IsSeeded: true } => company.After is null ? null : Journal.LastWithdrawalOf(company)?.By.Trace.At,
+        _ => Journal.LastFederationOf(company)?.By.Trace.At,
+    };
+
+    /// <summary>
+    /// The company an administrator changes or withdraws: one the platform knows, else <see cref="PartnerCompanyUnknownException"/>;
+    /// one an administrator declared, else <see cref="PartnerCompanySeededException"/>; and one no decision was made about since
+    /// they read it, else <see cref="PartnerCompanyChangedException"/>.
+    /// </summary>
+    public FederatedCompany Decidable(PartnerCompanyRead read)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        var named = PartnerCompanyId.IsPartnerCompany(read.Company) ? WithSlugOf(new PartnerCompanyId(read.Company)) : null;
+        var (company, _) = named ?? throw new PartnerCompanyUnknownException(read.Company);
+        if (named.IsSeeded)
+        {
+            throw new PartnerCompanySeededException(company.Company.Name);
+        }
+
+        return Journal.LastAbout(company.Id)?.By.Id.Text == read.Revision ? company : throw new PartnerCompanyChangedException(company.Company.Name);
+    }
 
     /// <summary>
     /// Admits what this change makes of a company, beside the others: refused with
@@ -93,6 +119,13 @@ public sealed class PartnerCompanies : IEnumerable<PartnerDeclaration>
         var others = declarations.Where(declaration => declaration.Declared.Id != change.Id);
         return new PartnerCompanies(change.To is { } company ? others.Append(new PartnerDeclaration(company, trace)) : others, Journal.Then(decision));
     }
+
+    /// <summary>
+    /// These companies, the one of this slug closed by a decision about it that cannot be applied, which this identifies: an
+    /// access that cannot be told is no access. Declared again, it is another partnership, as after a withdrawal.
+    /// </summary>
+    public PartnerCompanies Closed(PartnerCompanyId company, Guid end) =>
+        new(declarations.Where(declaration => declaration.Declared.Id.Value != company.Value), Journal.Closing(company, end));
 
     /// <summary>
     /// These companies beside those the settings seed: a company seeded wins over one declared under the same slug or by the

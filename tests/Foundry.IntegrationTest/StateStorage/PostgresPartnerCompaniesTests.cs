@@ -108,15 +108,23 @@ public sealed class PostgresPartnerCompaniesTests(PostgresServer postgres) : ICl
         Assert.Equal("3", await postgres.ExecuteAsync(database, "SELECT count(*) FROM partner_companies"));
     }
 
+    // What a row that cannot be applied was, a withdrawal perhaps, nobody can tell: its company is closed until it is declared
+    // again, on every replica alike; a row that names none fails the reading.
     [Fact]
-    public async Task A_row_that_cannot_be_read_keeps_no_declaration_out()
+    public async Task A_row_that_cannot_be_applied_closes_its_company_until_it_is_declared_again()
     {
-        await postgres.ExecuteAsync(database, "INSERT INTO partner_companies (id, company, issuer, line) VALUES ('1', 'lumen-bank', 'https://a.example', '{ torn')");
         var lumen = Declaration("Lumen Bank", "https://login.lumenbank.example");
+        Assert.Null(await RefusalOf(Replica(), lumen));
+        await postgres.ExecuteAsync(database, "INSERT INTO partner_companies (id, line) VALUES ('1', '{\"kind\":\"suspension\",\"company\":\"lumen-bank\"}')");
+        Assert.Empty(await Replica().ReadAsync(Token));
 
         Assert.Null(await RefusalOf(Replica(), lumen));
+        var (first, second) = (Assert.Single(await Replica().ReadAsync(Token)), Assert.Single(await Replica().ReadAsync(Token)));
+        await postgres.ExecuteAsync(database, "INSERT INTO partner_companies (id, line) VALUES ('2', '{ torn')");
 
-        Assert.Equal([lumen], await Replica().ReadAsync(Token));
+        Assert.Equal(first, second);
+        Assert.NotNull(first.Declared.Id.After);
+        await Assert.ThrowsAsync<PartnerCompaniesUnavailableException>(() => Replica().ReadAsync(Token));
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;

@@ -11,7 +11,8 @@ namespace Foundry.UnitTest.DeclaredPartners;
 /// <summary>
 /// The partner companies an administrator declared (FR-603), in the folder the replicas share and in the SQLite database of
 /// the instance's state: each declaration reads back as made, with who and when; one identifier, one company and one issuer
-/// are kept once, whoever declares first; a line it cannot read is skipped and told; a company the settings seed wins.
+/// are kept once, whoever declares first; a line that cannot be applied closes the company it names, or fails the reading; a
+/// company the settings seed wins.
 /// </summary>
 public sealed class PartnerCompanyStoresTest : IDisposable
 {
@@ -19,6 +20,7 @@ public sealed class PartnerCompanyStoresTest : IDisposable
 
     private readonly string folder = Directory.CreateTempSubdirectory("foundry-partner-companies-").FullName;
     private readonly List<string> skipped = [];
+    private string? database;
 
     public static TheoryData<string> Modes => ["file", "sqlite"];
 
@@ -124,74 +126,151 @@ public sealed class PartnerCompanyStoresTest : IDisposable
         Assert.Equal(3, (await journal.ReadAsync(Token)).Journal.Count());
     }
 
-    [Fact]
-    public async Task A_change_or_a_withdrawal_of_no_company_there_is_and_a_kind_it_does_not_know_are_skipped_and_told()
+    // An access that cannot be told is no access: whatever the line that cannot be applied was, a withdrawal, a change or a kind of
+    // a later version, the company it names is closed, and no other.
+    [Theory]
+    [MemberData(nameof(LinesNothingCanApply))]
+    public async Task A_line_that_cannot_be_applied_closes_the_company_it_names_and_no_other(string mode, string line)
     {
-        Directory.CreateDirectory(Path.Combine(folder, ".catalogue"));
-        const string Rest = "\"name\":\"Lumen Bank\",\"issuer\":\"https://login.lumenbank.example\",\"administrator\":\"marc.roy@lumenbank.example\",\"by\":\"Nadia\",\"at\":\"2027-01-06T10:00:00Z\"}";
-        await File.WriteAllTextAsync(Path.Combine(folder, ".catalogue", "partner-companies.jsonl"), string.Join('\n',
-            "{\"id\":\"00000000000000000000000000000001\",\"kind\":\"change\",\"company\":\"lumen-bank\",\"address\":\"lumen-bank\"," + Rest,
-            "{\"id\":\"00000000000000000000000000000002\",\"kind\":\"withdrawal\",\"company\":\"lumen-bank\",\"by\":\"Nadia\",\"at\":\"2027-01-06T10:00:00Z\"}",
-            "{\"id\":\"00000000000000000000000000000003\",\"company\":\"lumen-bank\"," + Rest,
-            "{\"id\":\"00000000000000000000000000000004\",\"company\":\"lumen-bank\"," + Rest,
-            "{\"id\":\"00000000000000000000000000000005\",\"kind\":\"merge\",\"company\":\"lumen-bank\"," + Rest,
-            "{\"id\":\"00000000000000000000000000000006\",\"kind\":\"change\",\"company\":\"lumen-bank\",\"address\":\"Lumen Bank\"," + Rest) + "\n", Token);
+        await KeepAsync(mode, DeclarationLine(1, "lumen-bank", "Lumen Bank", "https://old.lumenbank.example"), DeclarationLine(2, "norda-bank", "Norda Bank", "https://id.nordabank.example"), line);
 
-        var known = await JournalOf("file").ReadAsync(Token);
+        var known = await JournalOf(mode).ReadAsync(Token);
 
-        Assert.Equal([Declaration("Lumen Bank", "https://login.lumenbank.example")], known);
-        Assert.Single(known.Journal);
-        Assert.Equal(5, skipped.Count);
+        Assert.Equal([Declaration("Norda Bank", "https://id.nordabank.example")], known);
+        Assert.Contains("lumen-bank", Assert.Single(skipped), StringComparison.Ordinal);
+        Assert.Equal("Lumen Bank", known.NameOf(new PartnerCompanyId("lumen-bank")));
     }
 
-    // A crash tore the last line: the next decision is a line of its own, and is read.
-    [Fact]
-    public async Task A_decision_after_a_torn_line_starts_its_own_line()
+    // Closed, the company stays so for the lines about it that follow; a new declaration is another partnership, which has neither
+    // the issuer, nor the administrator, nor the openings of the one before.
+    [Theory]
+    [MemberData(nameof(LinesNothingCanApply))]
+    public async Task A_company_closed_stays_so_until_it_is_declared_again_and_is_then_another_partnership(string mode, string line)
     {
-        Directory.CreateDirectory(Path.Combine(folder, ".catalogue"));
-        await File.WriteAllTextAsync(Path.Combine(folder, ".catalogue", "partner-companies.jsonl"), "{\"id\":\"0000", Token);
-        var lumen = Declaration("Lumen Bank", "https://login.lumenbank.example");
+        await KeepAsync(mode, DeclarationLine(1, "lumen-bank", "Lumen Bank", "https://old.lumenbank.example"), line,
+            ChangeLine(8, "lumen-bank", "https://other.lumenbank.example"));
+        var closed = await JournalOf(mode).ReadAsync(Token);
+        var lumen = Declaration("Lumen Bank", "https://new.lumenbank.example");
 
-        await JournalOf("file").RecordAsync(new PartnerDeclarationId(Guid.NewGuid()), lumen, Token);
+        await JournalOf(mode).RecordAsync(new PartnerDeclarationId(Guid.NewGuid()), lumen, Token);
+        var (first, again) = (Assert.Single(await JournalOf(mode).ReadAsync(Token)), Assert.Single(await JournalOf(mode).ReadAsync(Token)));
 
-        Assert.Equal([lumen], await JournalOf("file").ReadAsync(Token));
+        Assert.Empty(closed);
+        Assert.Equal(("lumen-bank", "https://new.lumenbank.example"), (again.Declared.Id.Value, again.Declared.Issuer.Value));
+        Assert.NotNull(again.Declared.Id.After);
+        Assert.Equal(first, again);
     }
 
-    [Fact]
-    public async Task A_line_it_cannot_read_is_skipped_and_told()
+    // The same damaged line twice is two ends: the partnership declared between them does not come back after the second one.
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task Two_closings_by_the_same_line_never_give_a_partnership_back(string mode)
     {
-        Directory.CreateDirectory(Path.Combine(folder, ".catalogue"));
-        await File.WriteAllTextAsync(Path.Combine(folder, ".catalogue", "partner-companies.jsonl"), string.Join('\n',
-            "{ not json",
-            "null",
-            """{"company":"lumen-bank","name":"Lumen Bank","issuer":"https://a.example","administrator":"a@b.example","by":"Nadia","at":"2027-01-06T10:00:00Z"}""",
-            """{"id":"00000000000000000000000000000001","company":"Lumen Bank","name":"Lumen Bank","issuer":"https://a.example","administrator":"a@b.example","by":"Nadia","at":"2027-01-06T10:00:00Z"}""",
-            """{"id":"00000000000000000000000000000002","company":"lumen-bank","name":" ","issuer":"https://a.example","administrator":"a@b.example","by":"Nadia","at":"2027-01-06T10:00:00Z"}""",
-            """{"id":"00000000000000000000000000000003","company":"lumen-bank","name":"Lumen Bank","issuer":"a.example","administrator":"a@b.example","by":"Nadia","at":"2027-01-06T10:00:00Z"}""",
-            """{"id":"00000000000000000000000000000004","company":"lumen-bank","name":"Lumen Bank","issuer":"https://a.example","administrator":"a","by":"Nadia","at":"2027-01-06T10:00:00Z"}""",
-            """{"id":"00000000000000000000000000000005","company":"lumen-bank","name":"Lumen Bank","issuer":"https://a.example","administrator":"a@b.example","by":" ","at":"2027-01-06T10:00:00Z"}""",
-            """{"id":"00000000000000000000000000000006","company":"lumen-bank","name":"Lumen Bank","issuer":"https://a.example","administrator":"a@b.example","by":"Nadia","at":"06/01/2027"}""",
-            """{"id":"00000000000000000000000000000007","company":"lumen-bank","name":"Lumen Bank","issuer":"https://a.example","administrator":"a@b.example","by":"Nadia"}""",
-            """{"id":"6f1c2c4c8d5a4b0c9e7f3a2b1c0d9e8f","company":"norda-bank","name":"Norda Bank","issuer":"https://id.nordabank.example","administrator":"marc.roy@lumenbank.example","by":"Nadia","at":"2027-01-06T10:00:00Z"}""") + "\n", Token);
+        const string Damaged = """{"id":"00000000000000000000000000000009","kind":"merge","company":"lumen-bank"}""";
+        await KeepAsync(mode, Damaged, DeclarationLine(1, "lumen-bank", "Lumen Bank", "https://a.example"));
+        var between = Assert.Single(await JournalOf(mode).ReadAsync(Token)).Declared.Id;
+        await KeepAsync(mode, Damaged, DeclarationLine(2, "lumen-bank", "Lumen Bank", "https://a.example"));
 
-        Assert.Equal([Declaration("Norda Bank", "https://id.nordabank.example")], await JournalOf("file").ReadAsync(Token));
-        Assert.Equal(10, skipped.Count);
+        Assert.NotEqual(between, Assert.Single(await JournalOf(mode).ReadAsync(Token)).Declared.Id);
     }
 
-    // A row the database cannot read is told, and keeps out no company: only the lines that can be read decide.
-    [Fact]
-    public async Task A_row_the_database_cannot_read_is_told_and_keeps_no_declaration_out()
+    // A company that took the former address of the one closed keeps it, and each of the companies has an address to show: the
+    // administrator still reads the list, and withdraws.
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task An_address_taken_after_a_withdrawal_that_cannot_be_read_leaves_the_administrator_the_list_and_the_withdrawal(string mode)
     {
-        var database = SqliteSchema.AppliedIn(folder);
-        SqliteSchema.Execute(database, "INSERT INTO partner_companies (id, company, issuer, line) VALUES ('1', 'lumen-bank', 'https://a.example', '{ torn')");
-        var journal = new DatabasePartnerCompanyJournal(new SqliteStateDatabase(database), skipped.Add);
+        await KeepAsync(mode, DeclarationLine(1, "lumen-bank", "Lumen Bank", "https://a.example"), Withdrawal(2, "lumen-bank", "06/01/2027"),
+            DeclarationLine(3, "norda-bank", "Norda Bank", "https://id.nordabank.example"), ChangeLine(4, "norda-bank", "https://id.nordabank.example", "lumen-bank"));
+        var known = await JournalOf(mode).ReadAsync(Token);
 
-        var lumen = Declaration("Lumen Bank", "https://login.lumenbank.example");
+        var norda = Assert.Single(known).Declared;
+        await JournalOf(mode).RecordAsync(Decided(PartnerCompanyChange.Withdrawing(norda), 9), Token);
 
-        await journal.RecordAsync(new PartnerDeclarationId(Guid.NewGuid()), lumen, Token);
+        Assert.Equal(("norda-bank", "lumen-bank"), (norda.Id.Value, known.AddressOf(norda).Value));
+        Assert.Empty(await JournalOf(mode).ReadAsync(Token));
+    }
 
-        Assert.Equal([lumen], await journal.ReadAsync(Token));
+    // Two companies never have one issuer or one address, whatever a hand wrote in the journal: the later line closes its company.
+    [Theory]
+    [InlineData("file", "https://login.lumenbank.example", "norda-bank")]
+    [InlineData("sqlite", "https://id.nordabank.example", "lumen-bank")]
+    public async Task A_line_that_gives_a_company_what_another_one_has_closes_it(string mode, string issuer, string address)
+    {
+        await KeepAsync(mode, DeclarationLine(1, "lumen-bank", "Lumen Bank", "https://login.lumenbank.example"), DeclarationLine(2, "norda-bank", "Norda Bank", "https://id.nordabank.example"),
+            ChangeLine(3, "norda-bank", issuer, address));
+
+        Assert.Equal([Declaration("Lumen Bank", "https://login.lumenbank.example")], await JournalOf(mode).ReadAsync(Token));
+    }
+
+    // A change written twice would undo the one made in between.
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task A_line_of_an_identifier_already_kept_closes_its_company(string mode)
+    {
+        await KeepAsync(mode, DeclarationLine(1, "lumen-bank", "Lumen Bank", "https://a.example"), ChangeLine(2, "lumen-bank", "https://b.example"));
+        Assert.Equal("https://b.example", Assert.Single(await JournalOf(mode).ReadAsync(Token)).Declared.Issuer.Value);
+
+        await KeepAsync(mode, ChangeLine(3, "lumen-bank", "https://c.example"), ChangeLine(2, "lumen-bank", "https://b.example").Replace("{", "{ ", StringComparison.Ordinal));
+
+        Assert.Empty(await JournalOf(mode).ReadAsync(Token));
+    }
+
+    // Whom it is about cannot be told: no company may be answered for, nor any decision be made.
+    [Theory]
+    [MemberData(nameof(LinesThatNameNoCompany))]
+    public async Task A_line_that_names_no_company_fails_the_reading_and_the_decisions(string mode, string line)
+    {
+        await KeepAsync(mode, DeclarationLine(1, "lumen-bank", "Lumen Bank", "https://a.example"), line, DeclarationLine(2, "norda-bank", "Norda Bank", "https://id.nordabank.example"));
+
+        await Assert.ThrowsAsync<PartnerCompaniesUnavailableException>(() => JournalOf(mode).ReadAsync(Token));
+        await Assert.ThrowsAsync<PartnerCompaniesUnavailableException>(() =>
+            JournalOf(mode).RecordAsync(new PartnerDeclarationId(Guid.NewGuid()), Declaration("Orion Credit", "https://sso.orion.example"), Token));
+
         Assert.Equal(2, skipped.Count);
+    }
+
+    // A crash tore the last line, whose decision was never acknowledged: it is skipped, whatever it was, and the next decision
+    // takes its place.
+    [Theory]
+    [InlineData("{\"id\":\"0000")]
+    [InlineData("{\"id\":\"00000000000000000000000000000002\",\"kind\":\"withdrawal\",\"company\":\"lumen-bank\",\"by\":\"Na")]
+    public async Task A_line_torn_by_a_crash_is_skipped_and_the_next_decision_takes_its_place(string torn)
+    {
+        await KeepAsync("file", DeclarationLine(1, "lumen-bank", "Lumen Bank", "https://login.lumenbank.example"));
+        await File.AppendAllTextAsync(JournalFile, torn, Token);
+        var (lumen, norda) = (Declaration("Lumen Bank", "https://login.lumenbank.example"), Declaration("Norda Bank", "https://id.nordabank.example"));
+        var read = await JournalOf("file").ReadAsync(Token);
+
+        await JournalOf("file").RecordAsync(new PartnerDeclarationId(Guid.NewGuid()), norda, Token);
+
+        Assert.Equal([lumen], read);
+        Assert.Equal([lumen, norda], await JournalOf("file").ReadAsync(Token));
+        Assert.Equal(2, (await File.ReadAllLinesAsync(JournalFile, Token)).Length);
+        Assert.Equal(2, skipped.Count);
+    }
+
+    // Only the line break is missing: the decision is whole, and the next one starts a line of its own.
+    [Fact]
+    public async Task A_last_line_whole_without_its_line_break_is_read_and_kept()
+    {
+        var (lumen, norda) = (Declaration("Lumen Bank", "https://login.lumenbank.example"), Declaration("Norda Bank", "https://id.nordabank.example"));
+        await KeepAsync("file");
+        await File.WriteAllTextAsync(JournalFile, DeclarationLine(1, "lumen-bank", "Lumen Bank", "https://login.lumenbank.example"), Token);
+
+        await JournalOf("file").RecordAsync(new PartnerDeclarationId(Guid.NewGuid()), norda, Token);
+
+        Assert.Equal([lumen, norda], await JournalOf("file").ReadAsync(Token));
+        Assert.Empty(skipped);
+    }
+
+    // A database keeps a row whole or not at all: none is torn.
+    [Fact]
+    public async Task A_row_that_is_no_json_fails_the_reading_even_the_last_one()
+    {
+        await KeepAsync("sqlite", "{ torn");
+
+        await Assert.ThrowsAsync<PartnerCompaniesUnavailableException>(() => JournalOf("sqlite").ReadAsync(Token));
     }
 
     // A file read once is only ever appended to: gone, its volume is, and the companies it held are not « none ».
@@ -356,9 +435,76 @@ public sealed class PartnerCompanyStoresTest : IDisposable
         Directory.Delete(folder, recursive: true);
     }
 
+    private const string Rest = "\"by\":\"Nadia\",\"at\":\"2027-01-06T10:00:00Z\"";
+
+    /// <summary>The one database of the test, its schema applied when it is first asked for.</summary>
+    private string Database => database ??= SqliteSchema.AppliedIn(folder);
+
+    private string JournalFile => Path.Combine(folder, ".catalogue", "partner-companies.jsonl");
+
+    /// <summary>What may be damaged in a line, or come of a later version: each names Lumen Bank, none can be applied.</summary>
+    public static TheoryData<string, string> LinesNothingCanApply() => Both(
+        Withdrawal(7, "lumen-bank", "06/01/2027"),
+        Withdrawal(1, "lumen-bank", "2027-02-10T10:00:00Z"),
+        """{"kind":"withdrawal","company":"lumen-bank","by":"Nadia","at":"2027-02-10T10:00:00Z"}""",
+        """{"id":"7","kind":"withdrawal","company":"lumen-bank","by":"Nadia","at":"2027-02-10T10:00:00Z"}""",
+        """{"id":"00000000000000000000000000000007","kind":"withdrawal","company":"lumen-bank","by":{"name":"Nadia"},"at":"2027-02-10T10:00:00Z"}""",
+        """{"id":"00000000000000000000000000000007","kind":"withdrawal","company":"lumen-bank","by":" ","at":"2027-02-10T10:00:00Z"}""",
+        """{"id":"00000000000000000000000000000007","kind":"withdrawal","company":"lumen-bank","by":"Nadia"}""",
+        """{"id":"00000000000000000000000000000007","kind":"suspension","company":"lumen-bank",""" + Rest + "}",
+        ChangeLine(7, "lumen-bank", "no issuer"),
+        ChangeLine(7, "lumen-bank", "https://new.example", "Lumen Bank"),
+        ChangeLine(7, "lumen-bank", "https://new.example").Replace("marc.roy@lumenbank.example", "marc", StringComparison.Ordinal),
+        ChangeLine(7, "lumen-bank", "https://new.example").Replace("A new name", "…", StringComparison.Ordinal),
+        DeclarationLine(7, "lumen-bank", "Lumen Bank", "https://new.example"),
+        DeclarationLine(7, "lumen-bank", " ", "https://new.example"));
+
+    public static TheoryData<string, string> LinesThatNameNoCompany() => Both(
+        "{ not json", "null", "[]", "\"lumen-bank\"",
+        """{"id":"00000000000000000000000000000007","kind":"withdrawal",""" + Rest + "}",
+        """{"id":"00000000000000000000000000000007","kind":"withdrawal","company":5,""" + Rest + "}",
+        Withdrawal(7, "Lumen Bank", "2027-02-10T10:00:00Z"));
+
+    private static TheoryData<string, string> Both(params string[] lines)
+    {
+        var rows = new TheoryData<string, string>();
+        foreach (var line in lines)
+        {
+            rows.Add("file", line);
+            rows.Add("sqlite", line);
+        }
+
+        return rows;
+    }
+
+    private static string DeclarationLine(int id, string company, string name, string issuer) =>
+        $"{{\"id\":\"{id:D32}\",\"company\":\"{company}\",{Rest},\"name\":\"{name}\",\"issuer\":\"{issuer}\",\"administrator\":\"marc.roy@lumenbank.example\"}}";
+
+    private static string ChangeLine(int id, string company, string issuer, string address = "lumen-group") =>
+        $"{{\"id\":\"{id:D32}\",\"kind\":\"change\",\"company\":\"{company}\",{Rest},\"name\":\"A new name\",\"address\":\"{address}\",\"issuer\":\"{issuer}\",\"administrator\":\"marc.roy@lumenbank.example\"}}";
+
+    private static string Withdrawal(int id, string company, string at) =>
+        $"{{\"id\":\"{id:D32}\",\"kind\":\"withdrawal\",\"company\":\"{company}\",\"by\":\"Nadia\",\"at\":\"{at}\"}}";
+
+    /// <summary>Adds these lines to the journal, whole, as they are.</summary>
+    private async Task KeepAsync(string mode, params string[] lines)
+    {
+        if (mode == "file")
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(JournalFile)!);
+            await File.AppendAllLinesAsync(JournalFile, lines, Token);
+            return;
+        }
+
+        foreach (var line in lines)
+        {
+            SqliteSchema.Execute(Database, $"INSERT INTO partner_companies (id, line) VALUES ('{Guid.NewGuid():N}', '{line.Replace("'", "''", StringComparison.Ordinal)}')");
+        }
+    }
+
     private IPartnerCompanyJournalGateway JournalOf(string mode) => mode == "file"
         ? new FilePartnerCompanyJournal(folder, skipped.Add)
-        : new DatabasePartnerCompanyJournal(new SqliteStateDatabase(SqliteSchema.AppliedIn(folder)), skipped.Add);
+        : new DatabasePartnerCompanyJournal(new SqliteStateDatabase(Database), skipped.Add);
 
     private static PartnerDeclaration Declaration(string name, string issuer) => new(
         new FederatedCompany(PartnerCompany.Named(name), new PartnerFederation(PartnerIssuer.Of(issuer), PartnerAdministrator.Of("marc.roy@lumenbank.example"))),

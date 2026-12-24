@@ -301,8 +301,6 @@ CREATE TABLE sdk_repositories (
 CREATE TABLE partner_companies (
   position INTEGER NOT NULL PRIMARY KEY,
   id TEXT NOT NULL UNIQUE,
-  company TEXT NOT NULL,
-  issuer TEXT NOT NULL,
   line TEXT NOT NULL
 );
 

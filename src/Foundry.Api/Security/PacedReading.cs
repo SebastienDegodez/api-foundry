@@ -48,10 +48,13 @@ internal sealed class PacedReading(Func<CancellationToken, Task> read, TimeProvi
     {
         while (!isAnswered())
         {
-            // Waited for before the turn is taken, so that whoever holds it is reading.
-            await Task.Delay(UntilDue(), clock, cancellationToken);
+            // The reading under way first, which may be the answer as soon as it ends; the pace is that of the next one alone.
             await one.WaitAsync(cancellationToken);
             await ReadThenReleaseAsync(() => !isAnswered() && IsDue(), cancellationToken);
+            if (!isAnswered())
+            {
+                await Task.Delay(UntilDue(), clock, cancellationToken);
+            }
         }
     }
 

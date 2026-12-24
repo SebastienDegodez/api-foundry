@@ -100,7 +100,7 @@ internal sealed partial class PartnerProviders : IDisposable
         }
         else
         {
-            await RequireFreshAsync(cancellationToken);
+            await RequireFreshAsync(reading.UntilAsync, cancellationToken);
         }
     }
 
@@ -110,29 +110,12 @@ internal sealed partial class PartnerProviders : IDisposable
     /// answers them all, a hundred names at once at most, the first reading included. A list that cannot be read tells nothing:
     /// the request fails (503), as it does for the names past a hundred.
     /// </summary>
-    public async Task<PartnerProvider?> FindAsync(string? company, CancellationToken cancellationToken)
-    {
-        if (!PartnerCompanyId.IsPartnerCompany(company))
-        {
-            return null;
-        }
+    public async Task<PartnerProvider?> FindAsync(string? company, CancellationToken cancellationToken) =>
+        PartnerCompanyId.IsPartnerCompany(company) ? await FindAsync(company!, reading.UntilUnlessCrowdedAsync, cancellationToken) : null;
 
-        var asked = clock.GetTimestamp();
-        if (known is not null)
-        {
-            await RequireFreshAsync(cancellationToken);
-        }
-
-        if (Of(company) is { } provider)
-        {
-            return provider;
-        }
-
-        await reading.UntilUnlessCrowdedAsync(() => Of(company) is not null || reading.AnsweredSince(asked), cancellationToken);
-        // The failure first: a reading that succeeds in between forgets it once the companies are known, never before.
-        var failure = unread;
-        return Of(company) ?? (failure is null ? null : throw new PartnerCompaniesUnavailableException(failure));
-    }
+    /// <summary>The provider of the company a session is of, as <see cref="FindAsync(string?, CancellationToken)"/>: Foundry gave that session, so however many wait, none is refused.</summary>
+    public Task<PartnerProvider?> OfSessionAsync(PartnerCompanyId company, CancellationToken cancellationToken) =>
+        FindAsync(company.Value, reading.UntilAsync, cancellationToken);
 
     /// <summary>Reads the partner companies again, a new one having been declared here.</summary>
     public Task RefreshAsync(CancellationToken cancellationToken) => reading.NowAsync(cancellationToken);
@@ -146,15 +129,37 @@ internal sealed partial class PartnerProviders : IDisposable
         }
     }
 
-    /// <summary>
-    /// Has the partner companies, read once already, read again when they were read a minute ago or more, those who ask
-    /// meanwhile waiting for that reading, a hundred at most: a company changed or withdrawn on another replica is never answered
-    /// for on a list older than that. One that cannot be read fails the request (503), which ends no session.
-    /// </summary>
-    private async Task RequireFreshAsync(CancellationToken cancellationToken)
+    /// <summary>How a request waits for the next reading: among a hundred at most, or however many they are.</summary>
+    private delegate Task Waiting(Func<bool> isAnswered, CancellationToken cancellationToken);
+
+    private async Task<PartnerProvider?> FindAsync(string company, Waiting wait, CancellationToken cancellationToken)
     {
         var asked = clock.GetTimestamp();
-        await reading.UntilUnlessCrowdedAsync(() => IsFresh() || reading.AnsweredSince(asked), cancellationToken);
+        if (known is not null)
+        {
+            await RequireFreshAsync(wait, cancellationToken);
+        }
+
+        if (Of(company) is { } provider)
+        {
+            return provider;
+        }
+
+        await wait(() => Of(company) is not null || reading.AnsweredSince(asked), cancellationToken);
+        // The failure first: a reading that succeeds in between forgets it once the companies are known, never before.
+        var failure = unread;
+        return Of(company) ?? (failure is null ? null : throw new PartnerCompaniesUnavailableException(failure));
+    }
+
+    /// <summary>
+    /// Has the partner companies, read once already, read again when they were read a minute ago or more, those who ask
+    /// meanwhile waiting for that one reading: a company changed or withdrawn on another replica is never answered
+    /// for on a list older than that. One that cannot be read fails the request (503), which ends no session.
+    /// </summary>
+    private async Task RequireFreshAsync(Waiting wait, CancellationToken cancellationToken)
+    {
+        var asked = clock.GetTimestamp();
+        await wait(() => IsFresh() || reading.AnsweredSince(asked), cancellationToken);
         if (!IsFresh())
         {
             throw new PartnerCompaniesUnavailableException(unread);
@@ -190,13 +195,13 @@ internal sealed partial class PartnerProviders : IDisposable
         }
     }
 
-    /// <summary>The provider of a company, then its schemes, which need it: added once for one issuer, anew for another.</summary>
+    /// <summary>The provider of a company, then its schemes, which need it: added once for one issuer, anew for another, or for the same one put back.</summary>
     private void Welcome(PartnerDeclaration partner, DateTimeOffset? since)
     {
         var company = partner.Declared.Id;
         if (providers.GetValueOrDefault(company) is { } provider)
         {
-            if (provider.Company.Issuer == partner.Declared.Issuer)
+            if (provider.Company.Issuer == partner.Declared.Issuer && provider.Since == since)
             {
                 return;
             }

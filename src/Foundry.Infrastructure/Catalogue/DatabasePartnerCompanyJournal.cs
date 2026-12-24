@@ -12,7 +12,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// </summary>
 internal sealed class DatabasePartnerCompanyJournal(IStateDatabase database, Action<string>? skipped = null) : IPartnerCompanyJournalGateway
 {
-    private const string Insert = "INSERT INTO partner_companies (id, company, issuer, line) VALUES (@id, @company, @issuer, @line)";
+    private const string Insert = "INSERT INTO partner_companies (id, line) VALUES (@id, @line)";
     private const string Select = "SELECT line FROM partner_companies ORDER BY position";
 
     private readonly Action<string> skipped = skipped ?? StoreFiles.Warn;
@@ -26,7 +26,6 @@ internal sealed class DatabasePartnerCompanyJournal(IStateDatabase database, Act
     public async Task RecordAsync(PartnerCompanyDecision decision, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(decision);
-        var change = decision.Change;
         await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         await database.HoldAsync(transaction, PostgresLockKinds.PartnerCompanies, string.Empty, cancellationToken).ConfigureAwait(false);
@@ -36,8 +35,7 @@ internal sealed class DatabasePartnerCompanyJournal(IStateDatabase database, Act
         }
 
         await StateCommands.ExecuteAsync(connection, transaction, Insert, cancellationToken,
-            ("@id", decision.By.Id.Text), ("@company", change.Id.Value), ("@issuer", (change.To ?? change.Known).Issuer.Value),
-            ("@line", PartnerCompanyLines.LineOf(decision))).ConfigureAwait(false);
+            ("@id", decision.By.Id.Text), ("@line", PartnerCompanyLines.LineOf(decision))).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 }

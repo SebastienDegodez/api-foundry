@@ -6,7 +6,7 @@ namespace Foundry.Application.Catalogue;
 /// <summary>
 /// Handles <see cref="ChangePartnerCompanyCommand"/> (FR-603): for an administrator of the instance alone
 /// (<see cref="IUserAuthorization.RequireAdministrator"/>). The company is one an administrator declared, not decided on since it
-/// was read (<see cref="DecidedPartnerCompany"/>); what changes follows the rules of the declaration: another issuer must be
+/// was read (<see cref="PartnerCompanies.Decidable"/>); what changes follows the rules of the declaration: another issuer must be
 /// one that may federate a partner (<see cref="PartnerIssuerRules.Admit"/>), and the name, the address and the issuer be no other
 /// company's (<see cref="PartnerCompanies.Admit"/>). The change is appended to the journal; a form that changes nothing traces
 /// nothing. Its identifier stays, so do the APIs open to it; its people stay signed in, unless their issuer is another one.
@@ -20,7 +20,7 @@ public sealed class ChangePartnerCompanyUseCase(
         authorization.RequireAdministrator();
         var (id, read, form, by) = command;
         var known = await companies.ReadAsync(cancellationToken);
-        var company = DecidedPartnerCompany.In(known, read);
+        var company = known.Decidable(read);
         var change = PartnerCompanyChange.Changing(company, company.Become(company.Portal.Renamed(form.Name).MovedTo(form.Address), form.Federation));
         if (change.ChangesNothing)
         {

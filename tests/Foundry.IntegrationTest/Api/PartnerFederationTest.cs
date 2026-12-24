@@ -184,7 +184,8 @@ public sealed class PartnerFederationTest(SharedInfrastructure infrastructure) :
     public async Task A_company_that_moves_to_another_realm_then_is_withdrawn_takes_the_sessions_and_the_tokens_of_each_with_it()
     {
         var shared = Directory.CreateTempSubdirectory("foundry-partner-federation-moved-").FullName;
-        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        // Behind the clock of Keycloak whatever it advances by: a token issued before the issuer federates the company is refused.
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow.AddMinutes(-5));
         using var first = await HostAsync(shared, clock: clock);
         using var second = await HostAsync(shared, clock: clock);
         using var administrator = await BearerOf(first, "foundry", "administrator");

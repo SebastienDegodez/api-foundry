@@ -42,6 +42,7 @@ public sealed class PartnerCompanyChangesSteps : IDisposable
     private PartnerCompanyViewModel? form;
     private PartnerCompanyId? former;
     private string? refusal;
+    private string? unreadable;
 
     public PartnerCompanyChangesSteps()
     {
@@ -153,6 +154,12 @@ public sealed class PartnerCompanyChangesSteps : IDisposable
     [Then(@"^la ligne de (.+) garde l'émetteur (\S+)$")]
     public async Task TheRowKeepsTheIssuer(string name, string issuer) => Assert.Equal(issuer, (await RowAsync(name)).Issuer);
 
+    [Given(@"^(les API du catalogue|les choix d'ouverture) ne peuvent pas être lus$")]
+    public void CannotBeRead(string source) => unreadable = source;
+
+    [Then(@"^la ligne de (.+) ne dit pas combien d'API elle perd$")]
+    public async Task TheRowDoesNotTellTheLoss(string name) => Assert.Null((await RowAsync(name)).OpenApis);
+
     [Given(@"^la ligne de (.+) annonce (\d+) API perdue au retrait$")]
     public async Task TheRowTellsTheLoss(string name, int apis) => Assert.Equal(apis, (await RowAsync(name)).OpenApis);
 
@@ -174,6 +181,14 @@ public sealed class PartnerCompanyChangesSteps : IDisposable
         var person = Partner(email, issuer);
         Assert.StartsWith("Lumen Bank", await AnswerAsync(address, person), StringComparison.Ordinal);
         Assert.Equal((true, role), ((await PortalAsync(person)).Administrator, French.Text("ui.partnerPortal.role.administrator")));
+    }
+
+    [Then(@"^(\S+@\S+), authentifié chez (\S+) avec le groupe « (\S+) », arrive au portail « (\S+) » sans « rôle : administrateur »$")]
+    public async Task ArrivesMember(string email, string issuer, string group, string address)
+    {
+        var person = Partner(email, issuer, group);
+        Assert.Equal("Lumen Bank", await AnswerAsync(address, person));
+        Assert.False((await PortalAsync(person)).Administrator);
     }
 
     [Then(@"^(\S+@\S+), authentifié chez (\S+), voit au portail « (\S+) » la page « (.+) »$")]
@@ -295,7 +310,8 @@ public sealed class PartnerCompanyChangesSteps : IDisposable
     }
 
     private async Task<PartnerCompaniesViewModel> ListedAsync() =>
-        await new ListPartnerCompaniesUseCase(Rights(Nadia), Companies(), catalogue, openings).HandleAsync(new ListPartnerCompaniesQuery(), Token);
+        await new ListPartnerCompaniesUseCase(Rights(Nadia), Companies(),
+            unreadable == "les API du catalogue" ? new Unreadable() : catalogue, unreadable == "les choix d'ouverture" ? new Unreadable() : openings).HandleAsync(new ListPartnerCompaniesQuery(), Token);
 
     private async Task<PartnerCompanyViewModel> RowAsync(string name) => Assert.Single((await ListedAsync()).Companies, company => company.Name == name);
 
@@ -364,4 +380,14 @@ public sealed class PartnerCompanyChangesSteps : IDisposable
     private static string DayOf(DateTimeOffset at) => at.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private static DateTimeOffset At(string day) => DateTimeOffset.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
+
+    /// <summary>What decides how many APIs a company sees, when its storage cannot be read.</summary>
+    private sealed class Unreadable : IKeptCatalogueGateway, IKeptPartnerDecisionsGateway
+    {
+        Task<InternalCatalogue?> IKeptCatalogueGateway.ReadAsync(CancellationToken cancellationToken) => throw new IOException("The catalogue is gone");
+
+        Task<PartnerDecisions> IKeptPartnerDecisionsGateway.ReadAsync(CancellationToken cancellationToken) => throw new IOException("The openings are gone");
+
+        Task<PartnerMaskDecisions> IKeptPartnerDecisionsGateway.ReadMasksAsync(CancellationToken cancellationToken) => throw new IOException("The masks are gone");
+    }
 }

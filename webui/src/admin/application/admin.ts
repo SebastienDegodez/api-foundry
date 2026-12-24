@@ -115,8 +115,24 @@ export function partnerCompanyJournal(label: Label, decisions: PartnerCompanyDec
   });
 }
 
-// What a company loses when it is withdrawn, as Foundry counted it: « Lumen Bank perd l'accès à 1 API ».
+// What a company loses when it is withdrawn, as Foundry counted it: « Lumen Bank perd l'accès à 1 API »; or that it could not be
+// counted, which keeps no one from withdrawing it.
 export function lossOf(label: Label, { name, openApis }: PartnerCompany): string {
-  const many = openApis === 1 ? 'one' : 'many';
-  return label(`ui.admin.partners.withdraw.loss.${openApis === 0 ? 'none' : many}`, name, openApis);
+  const counted = openApis === 1 ? 'one' : 'many';
+  const lost = openApis === 0 ? 'none' : counted;
+  return label(`ui.admin.partners.withdraw.loss.${openApis === null ? 'unknown' : lost}`, name, openApis);
 }
+
+// The field of a partner company each refusal is about; none for one about the whole company (« a changé depuis que vous l'avez lue »).
+const REFUSED_FIELDS: Record<string, 'name' | 'address' | 'issuer' | 'administrator'> = {
+  PartnerCompanyAlreadyDeclared: 'name',
+  PartnerCompanyNameUnreadable: 'name',
+  PartnerPortalAddressTaken: 'address',
+  PartnerPortalAddressUnreadable: 'address',
+  PartnerIssuerTaken: 'issuer',
+  PartnerIssuerReserved: 'issuer',
+  PartnerIssuerUnreadable: 'issuer',
+  PartnerAdministratorUnreadable: 'administrator'
+};
+
+export const refusedField = (reason: string | undefined) => REFUSED_FIELDS[reason ?? ''];

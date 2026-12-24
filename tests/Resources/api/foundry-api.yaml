@@ -6905,6 +6905,7 @@ components:
                 nullable: true
               openApis:
                 type: "integer"
+                nullable: true
         decisions:
           type: "array"
           items:

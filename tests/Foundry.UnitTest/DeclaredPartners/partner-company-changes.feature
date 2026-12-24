@@ -147,3 +147,22 @@ Feature: Nadia modifie ou retire Lumen Bank et l'accès suit, sans rien qui revi
     Then l'adresse « orion-credit » propose « Se connecter avec Orion Credit »
     And l'adresse « lumen-bank » mène à l'adresse « lumen-bank »
     And marc.roy@lumenbank.example voit au portail de Lumen Bank le seul acme-payments
+
+  # Foundry ne tient aucune liste des personnes d'une entreprise : seul son fournisseur en écarte une (les comptes sont à part).
+  @AC-01 @edge-case
+  Scenario: S16_L'ancien administrateur que son fournisseur garde dans le groupe de l'entreprise en reste membre, sans le rôle
+    When Nadia change le 2027-02-03 l'administrateur de Lumen Bank en lea.martin@lumenbank.example
+    Then marc.roy@lumenbank.example, authentifié chez https://login.lumenbank.example avec le groupe « partner:lumen-bank », arrive au portail « lumen-bank » sans « rôle : administrateur »
+    And marc.roy@lumenbank.example, authentifié chez https://login.lumenbank.example, voit au portail « lumen-bank » la page « Page introuvable »
+
+  @AC-04 @security @error-case
+  Scenario Outline: S17_Nadia retire Lumen Bank même quand ce qu'elle perd ne peut pas être compté
+    Given <source> ne peuvent pas être lus
+    Then la ligne de Lumen Bank ne dit pas combien d'API elle perd
+    When Nadia retire le 2027-02-10 Lumen Bank
+    Then la liste des entreprises partenaires est « Norda Bank »
+
+    Examples:
+      | source                  |
+      | les API du catalogue    |
+      | les choix d'ouverture   |

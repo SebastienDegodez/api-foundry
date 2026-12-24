@@ -15,6 +15,9 @@ const labels = {
   'ui.admin.partners.field.address': 'Adresse du portail', 'ui.admin.partners.actions': 'Actions', 'ui.admin.partners.change': 'Modifier',
   'ui.admin.partners.changed': 'modifiée par {0} le {1}', 'ui.admin.partners.change.title': 'Modifier {0}', 'ui.admin.partners.save': 'Enregistrer',
   'ui.admin.partners.change.address.hint': 'L\'ancienne adresse continue de mener à la nouvelle.', 'ui.admin.partners.cancel': 'Annuler',
+  'ui.admin.partners.change.administrator.hint': 'L\'ancien administrateur entre encore si son fournisseur lui donne le groupe {0}.',
+  'ui.admin.partners.change.issuer.hint': 'Un autre émetteur met fin aux sessions.', 'ui.admin.partners.change.unsaved': 'La modification de {0} n\'est pas enregistrée',
+  'ui.admin.partners.withdraw.loss.unknown': '{0} perd son portail et des API, dont le nombre ne peut pas être lu',
   'ui.admin.partners.withdraw': 'Retirer', 'ui.admin.partners.withdraw.title': 'Retirer {0}', 'ui.admin.partners.withdraw.loss.none': '{0} perd son portail ; aucune API ne lui est ouverte',
   'ui.admin.partners.withdraw.loss.one': '{0} perd l\'accès à 1 API', 'ui.admin.partners.withdraw.loss.many': '{0} perd l\'accès à {1} API',
   'ui.admin.partners.journal': 'Journal des entreprises partenaires', 'ui.admin.partners.journal.line': '{0} · {1} · {2}',
@@ -144,7 +147,10 @@ describe('a partner company changed or withdrawn (#867)', () => {
     fireEvent.change(form.getByRole('textbox', { name: 'Adresse de l\'émetteur' }), { target: { value: 'https://login.acme.example' } });
     fireEvent.click(form.getByRole('button', { name: 'Enregistrer' }));
     expect((await form.findByRole('alert')).textContent).toBe('Cet émetteur est réservé à l\'interne');
-    expect(form.getByRole('textbox', { name: 'Adresse de l\'émetteur' })).toHaveProperty('value', 'https://login.acme.example');
+    // The refusal is that of the issuer: read with its field, and with no other.
+    const issuer = form.getByRole('textbox', { name: 'Adresse de l\'émetteur', description: 'Un autre émetteur met fin aux sessions. Cet émetteur est réservé à l\'interne' });
+    expect(issuer).toHaveProperty('value', 'https://login.acme.example');
+    expect(form.getAllByRole('textbox').filter(field => field.getAttribute('aria-invalid') === 'true')).toEqual([issuer]);
     expect(form.getByRole('button', { name: 'Enregistrer' }).getAttribute('aria-disabled')).toBe('false');
     fireEvent.keyDown(await offered(/^Lumen Bank/, 'Retirer'), { key: 'Escape' });
     expect(screen.queryByRole('form', { name: 'Modifier Lumen Bank' })).not.toBeNull();
@@ -153,6 +159,41 @@ describe('a partner company changed or withdrawn (#867)', () => {
     fireEvent.keyDown(form.getByRole('button', { name: 'Annuler' }), { key: 'Escape' });
     expect(screen.queryByRole('form', { name: 'Modifier Lumen Bank' })).toBeNull();
     expect(document.activeElement).toBe(await offered(/^Lumen Bank/, 'Modifier'));
+  });
+
+  it('says under the administrator that the former one keeps the access their provider still gives', async () => {
+    mount(fakeFoundryApi({ partnerCompanies: async () => ({ companies: [lumen], decisions: [] }) }));
+    fireEvent.click(await offered(/^Lumen Bank/, 'Modifier'));
+    const form = within(await screen.findByRole('form', { name: 'Modifier Lumen Bank' }));
+    expect(form.getByRole('textbox', {
+      name: 'E-mail de l\'administrateur', description: 'L\'ancien administrateur entre encore si son fournisseur lui donne le groupe partner:lumen-bank.'
+    })).not.toBeNull();
+  });
+
+  it('keeps what was typed when « Modifier » is chosen on another company, says it, and opens that one once it is given up', async () => {
+    const orion: PartnerCompany = { ...lumen, company: 'orion', name: 'Orion Credit', address: 'orion', revision: 'o1' };
+    mount(fakeFoundryApi({ partnerCompanies: async () => ({ companies: [lumen, orion], decisions: [] }) }));
+    fireEvent.click(await offered(/^Orion Credit/, 'Modifier'));
+    await screen.findByRole('form', { name: 'Modifier Orion Credit' });
+    fireEvent.click(await offered(/^Lumen Bank/, 'Modifier'));
+    const form = within(await screen.findByRole('form', { name: 'Modifier Lumen Bank' }));
+    fireEvent.change(form.getByRole('textbox', { name: 'Nom de l\'entreprise' }), { target: { value: 'Lumen Group' } });
+    fireEvent.click(await offered(/^Orion Credit/, 'Modifier'));
+    expect(within(await zone()).getByRole('alert').textContent).toBe('La modification de Lumen Bank n\'est pas enregistrée');
+    expect(form.getByRole('textbox', { name: 'Nom de l\'entreprise' })).toHaveProperty('value', 'Lumen Group');
+    fireEvent.click(form.getByRole('button', { name: 'Annuler' }));
+    expect(within(await zone()).queryByRole('alert')).toBeNull();
+    fireEvent.click(await offered(/^Orion Credit/, 'Modifier'));
+    expect(await screen.findByRole('form', { name: 'Modifier Orion Credit' })).not.toBeNull();
+  });
+
+  it('withdraws a company whose number of APIs cannot be read, and says so', async () => {
+    const withdrawPartnerCompany = vi.fn(async (): Promise<PartnerCompanies> => ({ companies: [], decisions: [decided('2027-02-10', 'withdrawal')] }));
+    mount(fakeFoundryApi({ partnerCompanies: async () => ({ companies: [{ ...lumen, openApis: null }], decisions: [] }), withdrawPartnerCompany }));
+    fireEvent.click(await offered(/^Lumen Bank/, 'Retirer'));
+    const confirmation = await screen.findByRole('dialog', { description: 'Lumen Bank perd son portail et des API, dont le nombre ne peut pas être lu' });
+    fireEvent.click(within(confirmation).getByRole('button', { name: 'Retirer Lumen Bank' }));
+    await vi.waitFor(() => expect(withdrawPartnerCompany).toHaveBeenCalledExactlyOnceWith('lumen-bank', 'd1'));
   });
 
   it('AC-04: « Retirer » says in a window what is lost, counted again, and the company leaves the list once confirmed', async () => {

@@ -28,7 +28,10 @@ internal sealed class PartnerProvider : IDisposable
 
     public FederatedCompany Company { get; }
 
-    /// <summary>The instant this partnership began, for a company that had been withdrawn; none for the first one under its slug.</summary>
+    /// <summary>
+    /// The instant its issuer began to federate the company (<see cref="PartnerCompanies.BeginningOf"/>): no session nor token of
+    /// before is of it; none for a company declared once whose issuer never changed.
+    /// </summary>
     public DateTimeOffset? Since { get; init; }
 
     public HttpClient Channel { get; }

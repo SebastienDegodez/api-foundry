@@ -1264,7 +1264,8 @@ export type PartnerCompany = {
   changedBy: string | null;
   changedAt: string | null;
   revision: string | null;
-  openApis: number;
+  // None when Foundry cannot count them for now.
+  openApis: number | null;
 };
 export type PartnerCompanyDecision = {
   by: string;

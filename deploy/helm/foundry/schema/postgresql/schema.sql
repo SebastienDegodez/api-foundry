@@ -311,8 +311,6 @@ CREATE TABLE sdk_repositories (
 CREATE TABLE partner_companies (
   position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   id text NOT NULL UNIQUE,
-  company text NOT NULL,
-  issuer text NOT NULL,
   line text NOT NULL
 );
 

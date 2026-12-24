@@ -41,8 +41,10 @@ paths:
                       "ui.admin.partners.cancel": "Cancel",
                       "ui.admin.partners.change": "Change",
                       "ui.admin.partners.change.address.hint": "The former address keeps leading to the new one.",
+                      "ui.admin.partners.change.administrator.hint": "The role passes to this person within a minute. The former administrator still enters the portal if the provider of the company gives them the group {0}: only that provider takes a person off.",
                       "ui.admin.partners.change.issuer.hint": "Another issuer ends the sessions of the people of the company within a minute.",
                       "ui.admin.partners.change.title": "Change {0}",
+                      "ui.admin.partners.change.unsaved": "The change of {0} is not saved: save it or cancel it first",
                       "ui.admin.partners.changed": "changed by {0} on {1}",
                       "ui.admin.partners.company": "Company",
                       "ui.admin.partners.declaration": "Declaration",
@@ -73,6 +75,7 @@ paths:
                       "ui.admin.partners.withdraw.loss.many": "{0} loses access to {1} APIs",
                       "ui.admin.partners.withdraw.loss.none": "{0} loses its portal; no API is open to it",
                       "ui.admin.partners.withdraw.loss.one": "{0} loses access to 1 API",
+                      "ui.admin.partners.withdraw.loss.unknown": "{0} loses its portal and the APIs open to it, whose number cannot be read for now",
                       "ui.admin.partners.withdraw.title": "Withdraw {0}",
                       "ui.admin.providers": "Providers",
                       "ui.admin.providers.allSpaces": "All spaces",
@@ -1572,6 +1575,7 @@ paths:
                       "ui.recette.withdrawn": "Recette address withdrawn",
                       "ui.refusal.ApiManagementMissing": "You do not manage the APIs of {0}: the right « API: Manage » is missing, an administrator can give it to you",
                       "ui.refusal.ApiNotInCatalogue": "No API of this name in the catalogue",
+                      "ui.refusal.ApiNotOwnedBySpace": "{0} is not an API of {1}, or Foundry does not know it: a right on a single API is given in the team space that owns it",
                       "ui.refusal.ClientFolderLinked": "{0} is a link: Kiota would write the client where it leads; nothing was written",
                       "ui.refusal.ClientGenerationFailed": "Kiota stopped with the exit code {0}: nothing was written",
                       "ui.refusal.ClientGeneratorMissing": "Kiota {0} is not installed beside Foundry: nothing was written",
@@ -5926,7 +5930,7 @@ paths:
                         changedBy: {type: string, nullable: true}
                         changedAt: {type: string, nullable: true}
                         revision: {type: string, nullable: true}
-                        openApis: {type: integer}
+                        openApis: {type: integer, nullable: true}
                   decisions:
                     type: array
                     items:
@@ -5989,7 +5993,7 @@ paths:
                         changedBy: {type: string, nullable: true}
                         changedAt: {type: string, nullable: true}
                         revision: {type: string, nullable: true}
-                        openApis: {type: integer}
+                        openApis: {type: integer, nullable: true}
                   decisions:
                     type: array
                     items:
@@ -6063,7 +6067,7 @@ paths:
                         changedBy: {type: string, nullable: true}
                         changedAt: {type: string, nullable: true}
                         revision: {type: string, nullable: true}
-                        openApis: {type: integer}
+                        openApis: {type: integer, nullable: true}
                   decisions:
                     type: array
                     items:
@@ -6129,7 +6133,7 @@ paths:
                         changedBy: {type: string, nullable: true}
                         changedAt: {type: string, nullable: true}
                         revision: {type: string, nullable: true}
-                        openApis: {type: integer}
+                        openApis: {type: integer, nullable: true}
                   decisions:
                     type: array
                     items:

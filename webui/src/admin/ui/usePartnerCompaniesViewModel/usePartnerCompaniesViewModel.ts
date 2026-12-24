@@ -26,7 +26,7 @@ export type PartnerCompaniesViewModel = {
   form: PartnerCompanyChangeViewModel | null;
   // The window that confirms a withdrawal, while it is open.
   confirmation: PartnerCompanyWithdrawalViewModel | null;
-  // What was refused before a form or a window was there to say it.
+  // What was refused before a form or a window was there to say it, or that a change under way is to be saved or cancelled first.
   unread: string | null;
   nodeOf: (...keys: string[]) => FocusNode;
   empty: string | null;
@@ -51,6 +51,8 @@ export function usePartnerCompaniesViewModel({ api, labels }: PartnerCompaniesVi
   const [declaring, setDeclaring] = useState(false);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const [unread, setUnread] = useState<Refusal | null>(null);
+  // Whether « Modifier » was chosen while the form open holds what was typed: it stays, and that is said until it closes.
+  const [held, setHeld] = useState(false);
   const { nodeOf, focusOn } = useFocus();
   // The zone of one API: a new API, or the end of the screen, closes it.
   const scope = useRef(0);
@@ -100,6 +102,13 @@ export function usePartnerCompaniesViewModel({ api, labels }: PartnerCompaniesVi
       refused: setUnread
     });
   };
+  const { unsaved } = changing;
+  const change = (slug: string) => {
+    setHeld(unsaved !== null);
+    if (unsaved === null) {
+      reading(changing.start)(slug);
+    }
+  };
   const declare = (event: FormEvent) => {
     event.preventDefault();
     setDeclaring(true);
@@ -120,11 +129,11 @@ export function usePartnerCompaniesViewModel({ api, labels }: PartnerCompaniesVi
     label,
     rows: partnerCompanyRows(label, companies.companies),
     journal: partnerCompanyJournal(label, companies.decisions),
-    change: reading(changing.start),
+    change,
     withdraw: reading(withdrawing.start),
     form: changing.form,
     confirmation: withdrawing.confirmation,
-    unread: unread && refusalText(labels, unread),
+    unread: held && unsaved ? label('ui.admin.partners.change.unsaved', unsaved) : unread && refusalText(labels, unread),
     nodeOf,
     empty: companies.companies.length === 0 ? label('ui.admin.partners.none') : null,
     fields: FIELDS.map(field => ({

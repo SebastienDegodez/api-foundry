@@ -17,7 +17,7 @@ internal sealed record BearerRules(string Audience, IReadOnlyCollection<string> 
     /// bearer token a browser sends is refused, unless the page that embeds the element (Microcks) sends it from its own origin.
     /// </summary>
     /// <remarks>The identity is marked as one of <paramref name="partner"/>, the company whose scheme checked it; as an internal one without.</remarks>
-    /// <param name="since">The instant the partnership began, for a company that had been withdrawn: a token issued before is not of it.</param>
+    /// <param name="since">The instant the issuer began to federate the company (<see cref="PartnerProvider.Since"/>): a token issued before is not of it.</param>
     public void Apply(JwtBearerOptions options, PartnerCompanyId? partner, DateTimeOffset? since = null)
     {
         options.MapInboundClaims = false;
@@ -39,7 +39,7 @@ internal sealed record BearerRules(string Audience, IReadOnlyCollection<string> 
             {
                 if (since is { } beginning && !IsIssuedSince(context.SecurityToken, beginning))
                 {
-                    context.Fail("The token is of before the company was declared again");
+                    context.Fail("The token is of before its issuer began to federate the company");
                 }
 
                 UserAuthorizationModule.MarkPartner(context.Principal!, partner);
@@ -145,7 +145,7 @@ internal sealed class PartnerSignInOptions(PartnerProviders partners, BrowserSes
         var named = options.Events.OnTicketReceived;
         options.Events.OnTicketReceived = context =>
         {
-            PartnerSession.Mark(context.Properties!, company);
+            PartnerSession.Mark(context.Properties!, provider);
             return named(context);
         };
         // A refusal (the person's or the provider's) brings the person back to the address of their portal, which says so.

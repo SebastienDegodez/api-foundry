@@ -125,7 +125,10 @@ test.describe('a partner company changed or withdrawn', () => {
     await form.getByRole('textbox', { name: 'Address of the issuer' }).fill('https://id.nordabank.example');
     await form.getByRole('button', { name: 'Save' }).click();
     await expect(form.getByRole('alert')).toHaveText('This issuer is already the one of Norda Bank');
-    await expect(form.getByRole('textbox', { name: 'Address of the issuer' })).toHaveValue('https://id.nordabank.example');
+    const issuer = form.getByRole('textbox', { name: 'Address of the issuer' });
+    await expect(issuer).toHaveValue('https://id.nordabank.example');
+    await expect(issuer).toHaveAccessibleDescription(/This issuer is already the one of Norda Bank$/);
+    await expect(form.getByRole('textbox', { name: 'E-mail of the administrator' })).toHaveAccessibleDescription(/the group partner:lumen-bank/);
     await page.keyboard.press('Escape');
     await expect(form).toHaveCount(0);
     await expect(row(page, /Lumen Bank/)).toContainText('https://login.lumenbank.example');
