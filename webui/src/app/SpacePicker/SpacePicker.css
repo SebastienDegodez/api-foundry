@@ -1,0 +1,10 @@
+@scope (.foundry .space-picker) {
+  :scope {
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+  }
+  select.foundry-select {
+    font-weight: 600;
+  }
+}

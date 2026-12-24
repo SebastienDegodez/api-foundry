@@ -29,6 +29,7 @@ export async function bearerToken(
 
 // The bearer token when there is one; otherwise Foundry reads its session cookie, which signs a call in only when it
 // carries X-CSRF: a page of another origin sends the cookie but cannot add the header.
-export function authorization(token: string | null): Record<string, string> {
-  return token ? { Authorization: `Bearer ${token}` } : { 'X-CSRF': '1' };
+// A person who belongs to several team spaces names the one they work in; anyone else leaves it out.
+export function authorization(token: string | null, teamSpace?: string): Record<string, string> {
+  return { ...(token ? { Authorization: `Bearer ${token}` } : { 'X-CSRF': '1' }), ...(teamSpace ? { 'Foundry-Team-Space': teamSpace } : {}) };
 }

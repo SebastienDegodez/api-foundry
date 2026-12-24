@@ -1,3 +1,4 @@
+import { ChangeButton } from '../../../../shared/ChangeButton/ChangeButton';
 import type { ContextViewModel } from '../../useContextViewModel';
 
 export type ThresholdSliderProps = {
@@ -17,7 +18,7 @@ export const ThresholdSlider = ({ label, threshold }: ThresholdSliderProps) => (
     </div>
     {threshold.invalid ? <p className="refused" role="alert">{threshold.invalid}</p> : null}
     <p className="hint">{label('ui.context.thresholdHint')}</p>
-    <button type="button" className="primary" disabled={threshold.disabled} onClick={threshold.preview}>{label('ui.context.previewPullRequest')}</button>
+    <ChangeButton className="primary" disabled={threshold.disabled} onClick={threshold.preview}>{label('ui.context.previewPullRequest')}</ChangeButton>
     {threshold.refused ? <p className="refused" role="alert">{threshold.refused}</p> : null}
   </section>
 );

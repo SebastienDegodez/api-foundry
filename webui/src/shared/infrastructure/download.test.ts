@@ -19,7 +19,7 @@ describe('a download inside a host page (E5.6)', () => {
       blob: async () => new Blob(['zip']),
       headers: new Map([['Content-Disposition', 'attachment; filename="api-pastry-2.0-examples.zip"']])
     }));
-    await saveWithSession('https://foundry.test/api/proposals/p/archive', 'token-of-claire', page, fetchFile);
+    await saveWithSession('https://foundry.test/api/proposals/p/archive', 'token-of-claire', undefined, page, fetchFile);
     expect(fetchFile).toHaveBeenCalledWith('https://foundry.test/api/proposals/p/archive',
       { headers: { Authorization: 'Bearer token-of-claire' } });
     expect(clicked).toHaveLength(1);
@@ -27,9 +27,15 @@ describe('a download inside a host page (E5.6)', () => {
     expect(clicked[0]?.href).toMatch(/^blob:/);
   });
 
+  it('names the team space the person works in', async () => {
+    const fetchFile = vi.fn(async () => ({ ok: true, statusText: 'OK', blob: async () => new Blob(['zip']), headers: new Map() }));
+    await saveWithSession('https://foundry.test/a', 't', 'checkout-team', { createElement: () => ({ href: '', download: '', click() {} }) }, fetchFile);
+    expect(fetchFile).toHaveBeenCalledWith('https://foundry.test/a', { headers: { Authorization: 'Bearer t', 'Foundry-Team-Space': 'checkout-team' } });
+  });
+
   it('refuses a file Foundry refuses', async () => {
     const fetchFile = async () => ({ ok: false, statusText: 'Unauthorized', blob: async () => new Blob([]), headers: new Map() });
-    await expect(saveWithSession('/x', 't', { createElement: () => ({ href: '', download: '', click() {} }) }, fetchFile))
+    await expect(saveWithSession('/x', 't', 'checkout-team', { createElement: () => ({ href: '', download: '', click() {} }) }, fetchFile))
       .rejects.toThrow('Unauthorized');
   });
 

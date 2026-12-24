@@ -18,6 +18,9 @@ public sealed class RepositoryOwners
 
     public static RepositoryOwners None() => new([]);
 
+    /// <summary>The team spaces a binding names, each once.</summary>
+    public IReadOnlyList<TeamSpaceId> TeamSpaces => [.. bindings.Select(binding => binding.TeamSpace).Distinct()];
+
     /// <summary>The owner of this repository: common when no binding covers it.</summary>
     public ApiOwner OwnerOf(RepositoryName repository)
     {

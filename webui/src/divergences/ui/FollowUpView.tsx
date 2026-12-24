@@ -1,3 +1,4 @@
+import { ChangeButton } from '../../shared/ChangeButton/ChangeButton';
 import { MicrocksTest } from './MicrocksTest/MicrocksTest';
 import type { FollowUpViewModel } from './useFollowUpViewModel';
 
@@ -34,8 +35,8 @@ export const FollowUpView = ({ viewModel: vm }: FollowUpViewProps) => {
         ))}
       </fieldset>
       <div className="actions">
-        <button type="button" className="primary" disabled={vm.follow.disabled} onClick={vm.follow.run}>{vm.follow.text}</button>
-        {' '}<button type="button" className="secondary" disabled={vm.ignore.disabled} onClick={vm.ignore.run}>{vm.ignore.text}</button>
+        <ChangeButton className="primary" disabled={vm.follow.disabled} onClick={vm.follow.run}>{vm.follow.text}</ChangeButton>
+        {' '}<ChangeButton className="secondary" disabled={vm.ignore.disabled} onClick={vm.ignore.run}>{vm.ignore.text}</ChangeButton>
       </div>
       {vm.decided ? <p className="decided" role="status">{vm.decided}</p> : null}
       {proposal ? <MicrocksTest proposal={proposal} /> : null}

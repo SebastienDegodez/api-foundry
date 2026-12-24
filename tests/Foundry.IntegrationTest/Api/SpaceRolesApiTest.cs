@@ -40,6 +40,17 @@ public sealed class SpaceRolesApiTest(FoundryHost host) : IClassFixture<FoundryH
         Assert.Equal("""{"kind":"person","name":"karim@acme.example","role":"reader"}""", roles.GetProperty("roles")[1].GetRawText());
     }
 
+    [Fact]
+    public async Task An_administrator_chooses_among_the_team_spaces_known_to_Foundry()
+    {
+        await Send(HttpMethod.Put, "/api/admin/team-spaces/listed-team/roles", Administrator, new { kind = "group", name = "acme/auditors", role = "reader" });
+
+        var (status, spaces) = await Send(HttpMethod.Get, "/api/admin/team-spaces", Administrator);
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Contains("listed-team", spaces.GetProperty("spaces").EnumerateArray().Select(space => space.GetString()));
+    }
+
     [Theory]
     [InlineData("payments-team", "", "reader")]
     [InlineData("payments-team", "acme/auditors", "owner")]

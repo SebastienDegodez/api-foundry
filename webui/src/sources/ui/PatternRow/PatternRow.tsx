@@ -1,3 +1,4 @@
+import { ChangeButton } from '../../../shared/ChangeButton/ChangeButton';
 import type { PathPatternsViewModel } from '../usePathPatternsViewModel';
 
 type Row = NonNullable<PathPatternsViewModel['table']>['rows'][number];
@@ -25,16 +26,16 @@ export const PatternRow = ({ label, row }: PatternRowProps) => (
     <td><span className={`status ${row.status.kind}`}>{row.status.text}</span></td>
     <td className="actions">
       {row.confirm ? (
-        <button type="button" className="secondary small" disabled={row.confirm.disabled}
+        <ChangeButton className="secondary small" disabled={row.confirm.disabled}
           aria-label={row.confirm.ariaLabel} ref={row.confirm.node} onClick={row.confirm.run}>
           {row.confirm.text}
-        </button>
+        </ChangeButton>
       ) : null}
       {' '}{row.correct ? (
-        <button type="button" className="link" disabled={row.correct.disabled}
+        <ChangeButton className="link" disabled={row.correct.disabled}
           aria-label={row.correct.ariaLabel} ref={row.correct.node} onClick={row.correct.run}>
           {row.correct.text}
-        </button>
+        </ChangeButton>
       ) : null}
     </td>
   </tr>

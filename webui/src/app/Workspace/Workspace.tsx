@@ -13,6 +13,7 @@ import { OnboardingScreen } from '../../onboarding/ui/OnboardingScreen';
 import { OverviewScreen } from '../../overview/ui/OverviewScreen';
 import { PreviewScreen } from '../../preview/ui/PreviewScreen';
 import { ReviewScreen } from '../../review/ui/ReviewScreen';
+import { RightsScreen } from '../../rights/ui/RightsScreen/RightsScreen';
 import { SearchScreen } from '../../search/ui/SearchScreen';
 import { SettingsScreen } from '../../settings/ui/SettingsScreen';
 import { TutorialLauncherScreen } from '../../tutorial/ui/TutorialLauncherScreen/TutorialLauncherScreen';
@@ -22,13 +23,15 @@ import { WorkflowsScreen } from '../../workflows/ui/WorkflowsScreen';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import type { Regeneration } from '../../shared/application/aiRegeneration';
 import { labelOf, refusalText, type Refusal } from '../../shared/kernel/labels';
-import { HOME, openingScreen, portalEntries, portalPage } from '../../shared/application/navigation';
+import { HOME, linkedScreen, openingScreen, portalEntries, portalPage } from '../../shared/application/navigation';
 import { clamped, holderOf, reachable, tourOf } from '../../tutorial/application/tutorial';
 import { showsWithoutMicrocks } from '../../onboarding/application/setup';
 import { AuditWithCorrection } from '../AuditWithCorrection/AuditWithCorrection';
 import { CatalogueWithChanges } from '../CatalogueWithChanges/CatalogueWithChanges';
 import { DivergencesWithCorrection } from '../DivergencesWithCorrection/DivergencesWithCorrection';
 import { PortalNavigation } from '../PortalNavigation/PortalNavigation';
+import { ReaderNotice } from '../ReaderNotice/ReaderNotice';
+import { SpacePicker } from '../SpacePicker/SpacePicker';
 import { TeamSpaceLine } from '../TeamSpaceLine/TeamSpaceLine';
 import { TopBar } from '../TopBar/TopBar';
 import { useAuditCount } from '../useAuditCount';
@@ -39,32 +42,38 @@ import { useMessages } from '../useMessages';
 import { useOpenProposals } from '../useOpenProposals';
 import { useRepositories } from '../useRepositories';
 import { useTeamSpace } from '../useTeamSpace';
+import type { WorkingSpace } from '../useWorkingSpace/useWorkingSpace';
 import { WithoutMicrocksBanner } from '../WithoutMicrocksBanner/WithoutMicrocksBanner';
+
+// The screens about the instance, not about the team space the person works in: a reader of it is told nothing there.
+const ADMINISTRATION = ['admin', 'rights'];
 
 export type WorkspaceProps = {
   api: FoundryApi;
   host: string;
   language: string;
   session?: Session | undefined;
-  // « #admin »: the Administration screen of the AI providers (E4.5) alone.
+  // « #admin » (the AI providers, E4.5) or « #rights » (the roles of a team space, A2.2): that Administration screen alone.
   administration: boolean;
+  // The team spaces of the person and the one they work in (A2.2): another one opens a new workspace.
+  space: WorkingSpace;
 };
 
 // The workspace of a person of the company: loads the labels and the team space, holds the screen shown (the catalogue,
 // the page for agents, the one of the command line, the Overview, Generate, the Review or its Preview, the Workflows, the Contract vs traffic, the Audit,
 // the Sources, the Context, the Settings, the Administration) and the proposal under review, which Generate creates.
-export const Workspace = ({ api, host, language, session, administration }: WorkspaceProps) => {
+export const Workspace = ({ api, host, language, session, administration, space }: WorkspaceProps) => {
   const speech = useMessages(api, language);
   const label = (key: string, ...parameters: unknown[]) => labelOf(speech.labels, key, ...parameters);
   const standalone = host !== 'microcks';
   // A review link « ?proposal=<id>#<operation item> » (the link of a breaking change in a pull request description)
   // opens that proposal on the Review, with that item selected.
   const [linked] = useState(() => new URLSearchParams(window.location.search).get('proposal') ?? undefined);
-  // « #admin » opens the Administration screen of the AI providers (E4.5) alone: an administrator may belong to no team
+  // « #admin » and « #rights » open their Administration screen alone: an administrator may belong to no team
   // space, so no navigation is shown and nothing it counts is read.
   const [screen, setScreen] = useState(() => {
     if (administration) {
-      return 'admin';
+      return linkedScreen(window.location.hash);
     }
     return linked ? 'review' : openingScreen(window.location.hash, standalone);
   });
@@ -129,7 +138,16 @@ export const Workspace = ({ api, host, language, session, administration }: Work
   const [unreadable, setUnreadable] = useState<Refusal | null>(null);
   useOnChange([api], () => setUnreadable(null));
   const { settings, reread } = useTeamSpace(api, administration, setRefusal);
-  const frame = useDownloadLinks<HTMLDivElement>(host, session, setRefusal);
+  const frame = useDownloadLinks<HTMLDivElement>(host, session, space.spaces.length > 1 ? space.chosen : undefined, setRefusal);
+
+  // Another space opens a new workspace. The proposal a review link opened stays in the space left; one that could not be read
+  // here is asked again there, since the link does not name its space.
+  const chooseSpace = (chosen: string) => {
+    if (proposalId) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+    space.choose(chosen);
+  };
 
   // The tutorial, on demand: the tour the person chose (the tour of a page or a main journey) and its step, null while it
   // is closed. Each step shows its screen, unless that screen waits for a proposal.
@@ -171,7 +189,8 @@ export const Workspace = ({ api, host, language, session, administration }: Work
 
   return (
     <div ref={frame} className={`foundry${standalone ? ' standalone' : ''}${sidebar ? '' : ' without-navigation'}${portal ? ' portal' : ''}`} lang={speech.language}>
-      <TopBar standalone={standalone} label={label} teamSpace={settings?.teamSpace} onHome={() => setScreen(HOME)}
+      <TopBar standalone={standalone} label={label} teamSpace={settings?.teamSpace}
+        picker={space.spaces.length > 1 ? <SpacePicker label={label} spaces={space.spaces} chosen={space.chosen} onSpace={chooseSpace} /> : null} onHome={() => setScreen(HOME)}
         portal={portal ? <PortalNavigation label={label} entries={portalEntries(label, screen)} onEntry={openPortalPage} /> : null}>
         {navigation ? (
           <TutorialLauncherScreen labels={speech.labels} screen={shown} standalone={standalone} onStart={id => goToStep(id, 0)} />
@@ -208,6 +227,7 @@ export const Workspace = ({ api, host, language, session, administration }: Work
         </div>
       ) : null}
       <main>
+        {space.readOnly && space.chosen && !ADMINISTRATION.includes(screen) ? <ReaderNotice label={label} teamSpace={space.chosen} /> : null}
         {showsWithoutMicrocks(connections.setup, screen) ? (
           <WithoutMicrocksBanner label={label} onConnect={() => setScreen('onboarding')} />
         ) : null}
@@ -325,6 +345,9 @@ export const Workspace = ({ api, host, language, session, administration }: Work
             onBack={() => setScreen('context')}
             onRefusal={setRefusal}
           />
+        ) : null}
+        {screen === 'rights' ? (
+          <RightsScreen api={api} labels={speech.labels} teamSpace={space.chosen} onRefusal={setRefusal} />
         ) : null}
         {screen === 'catalogue' || screen === 'changes' ? (
           <CatalogueWithChanges key={`${screen} ${visit} ${found?.round ?? 0}`} api={api} labels={speech.labels} onRefusal={setRefusal}

@@ -14,6 +14,9 @@ internal sealed class SignedInUser(IReadOnlyList<TeamSpaceId> teamSpaces, bool a
     /// <summary>Nadia, who administers the instance and belongs to no team space.</summary>
     public static SignedInUser Administrator() => new([], administrator: true);
 
+    /// <summary>An administrator of the instance who also belongs to these team spaces.</summary>
+    public static SignedInUser AdministratorAndMemberOf(params string[] teamSpaces) => new([.. teamSpaces.Select(space => new TeamSpaceId(space))], administrator: true);
+
     /// <summary>A member of the named team spaces, who does not administer the instance.</summary>
     public static SignedInUser MemberOf(params string[] teamSpaces) => new([.. teamSpaces.Select(space => new TeamSpaceId(space))], administrator: false);
 

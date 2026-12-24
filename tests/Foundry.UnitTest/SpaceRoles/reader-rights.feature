@@ -45,6 +45,13 @@ Fonctionnalité: Un Lecteur voit l'espace et n'y change rien
       | à la vérification inconnue  | karim@acme.example | la demande est refusée car Karim n'est pas membre de payments-team   |
       | vérifiée                    | nora@acme.example  | la demande est refusée car Karim n'est pas membre de payments-team   |
 
+  Scénario: Une personne choisit parmi ses espaces et sait où elle ne fait que lire
+    Étant donné que GRP-SEC-AUDIT est Lecteur de payments-team
+    Quand Karim, des groupes GRP-SEC-AUDIT et checkout-team, ouvre ses espaces
+    Alors ses espaces sont « checkout-team : lire et modifier, payments-team : lire »
+    Quand Nora, du groupe GRP-SEC-OTHER, ouvre ses espaces
+    Alors aucun espace ne lui est proposé
+
   Scénario: Le groupe des administrateurs de l'instance n'est jamais un espace
     Étant donné que foundry-admins est Contributeur de payments-team
     Quand Thomas, du groupe foundry-admins, accepte l'exemple proposé

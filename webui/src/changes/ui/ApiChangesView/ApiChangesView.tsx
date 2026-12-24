@@ -7,6 +7,7 @@
 // under the link, the subscription of the caller's team (FR-303): each one with « Retirer l'abonnement », and « Déclarer un
 // abonnement » to the whole API or one operation. Every expression is a row of the ViewModel: the view classifies and
 // reclassifies nothing.
+import { ChangeButton } from '../../../shared/ChangeButton/ChangeButton';
 import { MigrationPanel } from '../MigrationPanel/MigrationPanel';
 import type { ApiChangesViewModel } from '../useApiChangesViewModel/useApiChangesViewModel';
 
@@ -35,9 +36,9 @@ export const ApiChangesView = ({ viewModel: vm }: ApiChangesViewProps) => {
               {vm.subscription.mine.map(line => (
                 <li key={line.key}>
                   <span>{line.text}</span>
-                  <button type="button" className="secondary small" aria-label={line.withdraw} disabled={vm.busy} onClick={() => vm.withdraw(line.operation)}>
+                  <ChangeButton className="secondary small" aria-label={line.withdraw} disabled={vm.busy} onClick={() => vm.withdraw(line.operation)}>
                     {label('ui.changes.subscription.withdraw')}
-                  </button>
+                  </ChangeButton>
                 </li>
               ))}
             </ul>
@@ -48,7 +49,7 @@ export const ApiChangesView = ({ viewModel: vm }: ApiChangesViewProps) => {
               <select id="subscription-subject" value={vm.chosen} onChange={event => vm.choose(event.target.value)}>
                 {vm.subscription.choices.map(choice => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
               </select>
-              <button type="submit" className="primary small" disabled={vm.busy}>{label('ui.changes.subscription.declare')}</button>
+              <ChangeButton type="submit" className="primary small" disabled={vm.busy}>{label('ui.changes.subscription.declare')}</ChangeButton>
             </form>
           ) : null}
         </section>

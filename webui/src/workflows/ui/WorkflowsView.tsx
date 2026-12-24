@@ -29,7 +29,7 @@ export const WorkflowsView = ({ viewModel: vm }: WorkflowsViewProps) => {
 
       {arazzo ? (
         <SourceCard id="arazzo-sources" title={label('ui.workflows.fromArazzo')} intro={label('ui.workflows.arazzo.intro')}
-          action={{ id: 'complete-examples', text: label('ui.workflows.arazzo.complete'), ...arazzo.complete }}>
+          action={{ id: 'complete-examples', text: label('ui.workflows.arazzo.complete'), changes: true, ...arazzo.complete }}>
           <SourceFile id="arazzo-contract" text={label('ui.workflows.contract')} accept={CONTRACT} disabled={arazzo.contract.disabled}
             label={label} onChoose={files => arazzo.contract.choose(files[0] ?? null)} />
           <SourceFile id="arazzo-document" text={label('ui.workflows.arazzo.file')} accept={CONTRACT} disabled={arazzo.document.disabled}
