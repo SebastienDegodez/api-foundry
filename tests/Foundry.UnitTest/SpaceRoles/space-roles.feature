@@ -19,6 +19,14 @@ Fonctionnalité: Donner un rôle à un groupe dans un espace
     Quand Thomas, administrateur, nomme le groupe GRP-SEC-AUDIT Lecteur de payments-team le 2026-12-22
     Alors les rôles affichés sont « payments-team : Contributeur, GRP-SEC-AUDIT : Lecteur, GRP-SEC-LEADS : Administrateur d'espace »
 
+  Scénario: Un administrateur donne un rôle à une personne par son e-mail, puis le retire
+    Étant donné que Thomas, administrateur, a nommé Karim@acme.example Lecteur de payments-team le 2026-12-21
+    Quand Thomas, administrateur, nomme le groupe zz-audit Lecteur de payments-team le 2026-12-22
+    Alors les rôles affichés sont « payments-team : Contributeur, zz-audit : Lecteur, karim@acme.example : Lecteur »
+    Quand Thomas, administrateur, retire son rôle à karim@acme.example dans payments-team le 2026-12-23
+    Alors les rôles affichés sont « payments-team : Contributeur, zz-audit : Lecteur »
+    Et le journal des rôles de payments-team affiche « Thomas · 2026-12-23 · karim@acme.example : Lecteur → aucun »
+
   Scénario: Le rôle de l'équipe elle-même se change
     Quand Thomas, administrateur, nomme le groupe payments-team Lecteur de payments-team le 2026-12-23
     Alors les rôles affichés sont « payments-team : Lecteur »

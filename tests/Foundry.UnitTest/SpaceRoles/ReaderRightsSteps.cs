@@ -60,10 +60,17 @@ public sealed class ReaderRightsSteps : IDisposable
     public Task Withdrawn(string group) => DecideAsync(group, null);
 
     [When(@"^\S+, (?:du groupe|des groupes) (.+?), (?:tente d'accepter|accepte) l'exemple proposé$")]
-    public async Task Accept(string groups)
+    public Task Accept(string groups) => AcceptAsync([.. groups.Split(" et ").Select(group => new Claim(ClaimsUserAuthorization.GroupsClaim, group))]);
+
+    [When(@"^\S+, connecté·e avec l'adresse (vérifiée|non vérifiée|à la vérification inconnue) (\S+), (?:tente d'accepter|accepte) l'exemple proposé$")]
+    public Task AcceptAs(string verified, string address) => AcceptAsync([
+        new Claim(ClaimsUserAuthorization.EmailClaim, address),
+        .. verified == "à la vérification inconnue" ? Array.Empty<Claim>() : [new Claim(ClaimsUserAuthorization.EmailVerifiedClaim, verified == "vérifiée" ? "true" : "false")]]);
+
+    private async Task AcceptAsync(Claim[] claims)
     {
         var roles = await journal.ReadAllAsync(Token);
-        var identity = new ClaimsPrincipal(new ClaimsIdentity([.. groups.Split(" et ").Select(group => new Claim(ClaimsUserAuthorization.GroupsClaim, group))], "test"));
+        var identity = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
         person = new ClaimsUserAuthorization(() => identity, AdministratorsGroup, () => PartnerCompanies.None, () => roles);
         var accept = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock(), person);
         refusal = await Record.ExceptionAsync(() => accept.HandleAsync(new AcceptItemCommand(AcmePayments, Payments, Example, new Reviewer("reviewer")), Token));
@@ -94,7 +101,7 @@ public sealed class ReaderRightsSteps : IDisposable
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private Task DecideAsync(string group, SpaceRole? role) => new DecideSpaceRoleUseCase(journal, TimeProvider.System, SignedInUser.Administrator())
-        .HandleAsync(new DecideSpaceRoleCommand(new RoleDecisionId(Guid.NewGuid()), Payments, new GroupRoleChoice(GroupName.Named(group)!, role), "Thomas"), Token);
+        .HandleAsync(new DecideSpaceRoleCommand(new RoleDecisionId(Guid.NewGuid()), Payments, new RoleChoice((RoleHolder?)PersonEmail.Named(group) ?? GroupName.Named(group)!, role), "Thomas"), Token);
 
     private async Task<bool> DecidedAsync() =>
         (await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(AcmePayments, Payments), Token)).Items.Single().Decision == Decision.Accepted;

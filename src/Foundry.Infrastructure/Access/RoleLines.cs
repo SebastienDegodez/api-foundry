@@ -8,15 +8,15 @@ namespace Foundry.Infrastructure.Access;
 
 /// <summary>
 /// A decision on a role as one JSON line (A2.2), the same in the file and in the database of the state: its identifier, the
-/// team space, the group, the role replaced and the new one (<c>reader</c>, <c>contributor</c>, <c>administrator</c>, absent for
+/// team space, the group or the address of the person, the role replaced and the new one (<c>reader</c>, <c>contributor</c>, <c>administrator</c>, absent for
 /// none), the person and the instant.
 /// </summary>
 internal static class RoleLines
 {
     /// <summary>The line of this decision on a role of this team space.</summary>
     internal static string LineOf(TeamSpaceId space, RoleDecisionId id, RoleDecision decision) => JsonSerializer.Serialize(
-        new RoleLine(id.Text, space.Value, decision.Change.Group.Value, TextOf(decision.Change.Role.From), TextOf(decision.Change.Role.To),
-            decision.Trace.Person, StoreFiles.InstantText(decision.Trace.At)),
+        new RoleLine(id.Text, space.Value, (decision.Change.Holder as GroupName)?.Value, TextOf(decision.Change.Role.From), TextOf(decision.Change.Role.To),
+            decision.Trace.Person, StoreFiles.InstantText(decision.Trace.At), (decision.Change.Holder as PersonEmail)?.Value),
         RoleLineJson.Default.RoleLine);
 
     /// <summary>The identifier of the decision of a line.</summary>
@@ -42,7 +42,7 @@ internal static class RoleLines
         try
         {
             return JsonSerializer.Deserialize(line, RoleLineJson.Default.RoleLine) is { Id: not null, Space: not null, Person: not null, At: not null } read
-                && GroupName.Named(read.Group) is not null
+                && HolderOf(read) is not null
                 ? read
                 : throw Unreadable(null);
         }
@@ -57,13 +57,21 @@ internal static class RoleLines
         try
         {
             return new RoleDecision(
-                new RoleChange(GroupName.Named(line.Group)!, new RoleReplacement(RoleOf(line.From), RoleOf(line.To))), new RoleTrace(line.Person, StoreFiles.Instant(line.At)));
+                new RoleChange(HolderOf(line)!, new RoleReplacement(RoleOf(line.From), RoleOf(line.To))), new RoleTrace(line.Person, StoreFiles.Instant(line.At)));
         }
         catch (FormatException error)
         {
             throw Unreadable(error);
         }
     }
+
+    /// <summary>The group or the person of a line; none when it names neither, or both.</summary>
+    private static RoleHolder? HolderOf(RoleLine line) => (line.Group, line.Email) switch
+    {
+        ({ } group, null) => GroupName.Named(group),
+        (null, { } email) => PersonEmail.Named(email),
+        _ => null,
+    };
 
     private static InvalidDataException Unreadable(Exception? cause) => new("a decision on a role of a team space cannot be read", cause);
 
@@ -86,7 +94,7 @@ internal static class RoleLines
 }
 
 /// <summary>One decision as a line. Additions only.</summary>
-internal sealed record RoleLine(string Id, string Space, string Group, string? From, string? To, string Person, string At);
+internal sealed record RoleLine(string Id, string Space, string? Group, string? From, string? To, string Person, string At, string? Email);
 
 /// <summary>The JSON of a line, generated at build time (Native AOT, no reflection): camel-case names, no role left out.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]

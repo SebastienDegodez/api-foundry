@@ -150,6 +150,7 @@ internal static partial class GitHubSignIn
         if (emails.RootElement.EnumerateArray().FirstOrDefault(email => IsTrue(email, "primary") && IsTrue(email, "verified")) is { ValueKind: JsonValueKind.Object } primary)
         {
             claims.Add(new Claim("email", Text(primary, "email")));
+            claims.Add(new Claim("email_verified", "true"));
         }
 
         claims.AddRange(teams.RootElement.EnumerateArray()

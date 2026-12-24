@@ -9,10 +9,10 @@ namespace Foundry.Api.Access;
 /// <summary>
 /// The roles of a team space in the Administration (A2.2, A2.3, principle 7), for an administrator of the instance only
 /// (<c>NotAnAdministrator</c>, 403, the use cases checking it too). <c>GET /api/admin/team-spaces/{space}/roles</c>: each group
-/// that has a role, and the journal of the decisions, the most recent first. <c>PUT …/roles</c>, body
-/// <c>{ "group": "GRP-SEC-AUDIT", "role": "reader" }</c> (<c>reader</c>, <c>contributor</c> or <c>administrator</c>), gives a group
-/// a role; <c>DELETE …/roles?group=acme/payments</c> withdraws the one it has, the name of the group outside the path
-/// because it may hold a <c>/</c>. Both answer the roles as they now are; a space, a group or a role that cannot be read is
+/// and each person that has a role, and the journal of the decisions, the most recent first. <c>PUT …/roles</c>, body
+/// <c>{ "kind": "group", "name": "GRP-SEC-AUDIT", "role": "reader" }</c> (<c>reader</c>, <c>contributor</c> or <c>administrator</c>),
+/// gives a group a role, or a person named by their address with the kind <c>person</c>; <c>DELETE …/roles?kind=group&amp;name=acme/payments</c>
+/// withdraws the one they have, the name outside the path because it may hold a <c>/</c>. Both answer the roles as they now are; a space, a kind, a name or a role that cannot be read is
 /// refused with <c>MalformedRequest</c> (400).
 /// </summary>
 internal static class SpaceRoleEndpoints
@@ -25,25 +25,30 @@ internal static class SpaceRoleEndpoints
         roles.MapPut("", async (string space, SpaceRoleBody? body, HttpContext context, DecideSpaceRoleUseCase decide, ListSpaceRolesUseCase list,
             IHostApplicationLifetime lifetime) =>
         {
-            await decide.HandleAsync(DecisionOf(context, space, new GroupRoleChoice(GroupOf(body?.Group), RoleOf(body))), lifetime.ApplicationStopping);
+            await decide.HandleAsync(DecisionOf(context, space, new RoleChoice(HolderOf(body?.Kind, body?.Name), RoleOf(body))), lifetime.ApplicationStopping);
             return await list.HandleAsync(new ListSpaceRolesQuery(SpaceOf(space)), context.RequestAborted);
         });
-        roles.MapDelete("", async (string space, string? group, HttpContext context, DecideSpaceRoleUseCase decide, ListSpaceRolesUseCase list,
+        roles.MapDelete("", async (string space, string? kind, string? name, HttpContext context, DecideSpaceRoleUseCase decide, ListSpaceRolesUseCase list,
             IHostApplicationLifetime lifetime) =>
         {
-            await decide.HandleAsync(DecisionOf(context, space, new GroupRoleChoice(GroupOf(group), null)), lifetime.ApplicationStopping);
+            await decide.HandleAsync(DecisionOf(context, space, new RoleChoice(HolderOf(kind, name), null)), lifetime.ApplicationStopping);
             return await list.HandleAsync(new ListSpaceRolesQuery(SpaceOf(space)), context.RequestAborted);
         });
         return api;
     }
 
-    private static DecideSpaceRoleCommand DecisionOf(HttpContext context, string space, GroupRoleChoice choice) =>
+    private static DecideSpaceRoleCommand DecisionOf(HttpContext context, string space, RoleChoice choice) =>
         new(new RoleDecisionId(Guid.NewGuid()), SpaceOf(space), choice, CallerName.Of(context).Name);
 
     private static TeamSpaceId SpaceOf(string space) =>
         TeamSpaceId.IsTeamSpace(space) ? new TeamSpaceId(space) : throw new MalformedRequestException("space");
 
-    private static GroupName GroupOf(string? group) => GroupName.Named(group) ?? throw new MalformedRequestException("group");
+    private static RoleHolder HolderOf(string? kind, string? name) => kind switch
+    {
+        "group" => GroupName.Named(name) ?? throw new MalformedRequestException("name"),
+        "person" => PersonEmail.Named(name) ?? throw new MalformedRequestException("name"),
+        _ => throw new MalformedRequestException("kind"),
+    };
 
     private static SpaceRole RoleOf(SpaceRoleBody? body) => body?.Role switch
     {
@@ -54,5 +59,5 @@ internal static class SpaceRoleEndpoints
     };
 }
 
-/// <summary>The body of a role given: the group, as the identity provider names it, and <c>reader</c>, <c>contributor</c> or <c>administrator</c>.</summary>
-internal sealed record SpaceRoleBody(string? Group, string? Role);
+/// <summary>The body of a role given: <c>group</c> and its name at the identity provider, or <c>person</c> and their address; and <c>reader</c>, <c>contributor</c> or <c>administrator</c>.</summary>
+internal sealed record SpaceRoleBody(string? Kind, string? Name, string? Role);

@@ -13,9 +13,9 @@ public sealed class DecideSpaceRoleUseCase(IRoleJournalGateway journal, TimeProv
     public async Task HandleAsync(DecideSpaceRoleCommand command, CancellationToken cancellationToken)
     {
         authorization.RequireAdministrator();
-        var (id, space, (group, role), person) = command;
+        var (id, space, (holder, role), person) = command;
         var roles = await journal.ReadAsync(space, cancellationToken);
-        if (roles.Decide(group, role, new RoleTrace(person, clock.GetUtcNow())) is not { } decision)
+        if (roles.Decide(holder, role, new RoleTrace(person, clock.GetUtcNow())) is not { } decision)
         {
             return;
         }

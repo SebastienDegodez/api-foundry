@@ -21,12 +21,12 @@ public sealed class InstanceRoles
     /// <summary>The roles of these team spaces, each named once.</summary>
     public static InstanceRoles Of(IEnumerable<SpaceRoles> decided) => new(decided);
 
-    /// <summary>What a person who belongs to these groups may do, in each team space where one of them has a role.</summary>
-    public UserRoles HeldBy(IReadOnlyList<GroupName> groups) =>
-        UserRoles.Of(SpacesNamedBy(groups).Concat(decided).DistinctBy(roles => roles.Space).Select(roles => (roles.Space, roles.StrongestOf(groups))));
+    /// <summary>What a person who is all of these, their groups and their address, may do in each team space where one of them has a role.</summary>
+    public UserRoles HeldBy(IReadOnlyList<RoleHolder> person) =>
+        UserRoles.Of(SpacesNamedBy(person.OfType<GroupName>()).Concat(decided).DistinctBy(roles => roles.Space).Select(roles => (roles.Space, roles.StrongestOf(person))));
 
     /// <summary>The team spaces that take their name from one of these groups, with the roles decided there.</summary>
-    private IEnumerable<SpaceRoles> SpacesNamedBy(IReadOnlyList<GroupName> groups) =>
+    private IEnumerable<SpaceRoles> SpacesNamedBy(IEnumerable<GroupName> groups) =>
         groups.Where(group => TeamSpaceId.IsTeamSpace(group.Value)).Select(group => RolesIn(new TeamSpaceId(group.Value)));
 
     private SpaceRoles RolesIn(TeamSpaceId space) => decided.FirstOrDefault(roles => roles.Space == space) ?? SpaceRoles.Of(space, []);

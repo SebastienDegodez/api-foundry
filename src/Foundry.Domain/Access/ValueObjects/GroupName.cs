@@ -7,16 +7,14 @@ namespace Foundry.Domain.Access;
 /// Foundry imposes no name (principle 1 of the access PRD): only a blank one, a too long one or one holding a control
 /// character is none.
 /// </summary>
-public sealed record GroupName
+public sealed record GroupName : RoleHolder
 {
     private const int LongestName = 256;
 
     private GroupName(string value)
+        : base(value)
     {
-        Value = value;
     }
-
-    public string Value { get; }
 
     /// <summary>The group this text names, without the spaces around it; none when it names no group.</summary>
     public static GroupName? Named(string? text) => IsGroup(text?.Trim()) ? new GroupName(text!.Trim()) : null;

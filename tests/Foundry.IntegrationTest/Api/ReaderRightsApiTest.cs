@@ -65,7 +65,7 @@ public sealed class ReaderRightsApiTest(FoundryHost host) : IClassFixture<Foundr
         await GiveAsync("reader");
         var (before, _) = await Send(HttpMethod.Get, $"/api/proposals/{id}");
 
-        var (withdrawn, _) = await Send(HttpMethod.Delete, Roles + "?group=acme%2Fauditors", groups: "foundry-admins");
+        var (withdrawn, _) = await Send(HttpMethod.Delete, Roles + "?kind=group&name=acme%2Fauditors", groups: "foundry-admins");
         var (after, refusal) = await Send(HttpMethod.Get, $"/api/proposals/{id}", space: Proposals.TeamSpace);
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.Forbidden), (before, withdrawn, after));
@@ -76,7 +76,7 @@ public sealed class ReaderRightsApiTest(FoundryHost host) : IClassFixture<Foundr
 
     private async Task GiveAsync(string role)
     {
-        var (status, _) = await Send(HttpMethod.Put, Roles, new { group = Auditors, role }, "foundry-admins");
+        var (status, _) = await Send(HttpMethod.Put, Roles, new { kind = "group", name = Auditors, role }, "foundry-admins");
         Assert.Equal(HttpStatusCode.OK, status);
     }
 

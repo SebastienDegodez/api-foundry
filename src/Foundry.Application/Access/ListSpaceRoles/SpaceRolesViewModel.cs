@@ -2,22 +2,22 @@ using Foundry.Domain.Access;
 
 namespace Foundry.Application.Access;
 
-/// <summary>The roles of a team space as the Administration shows them: each group that has one, then the decisions, the most recent first.</summary>
-public sealed record SpaceRolesViewModel(string Space, IReadOnlyList<GroupRoleViewModel> Roles, IReadOnlyList<RoleDecisionViewModel> Decisions)
+/// <summary>The roles of a team space as the Administration shows them: each group and each person that has one, then the decisions, the most recent first.</summary>
+public sealed record SpaceRolesViewModel(string Space, IReadOnlyList<HeldRoleViewModel> Roles, IReadOnlyList<RoleDecisionViewModel> Decisions)
 {
     internal static SpaceRolesViewModel Of(string space, SpaceRoles roles) =>
-        new(space, [.. roles.Given().Select(GroupRoleViewModel.Of)], [.. roles.Journal().Select(RoleDecisionViewModel.Of)]);
+        new(space, [.. roles.Given().Select(HeldRoleViewModel.Of)], [.. roles.Journal().Select(RoleDecisionViewModel.Of)]);
 }
 
-/// <summary>A group and the role its members have.</summary>
-public sealed record GroupRoleViewModel(string Group, SpaceRole Role)
+/// <summary>A group, by its name, or a person, by their address, and their role.</summary>
+public sealed record HeldRoleViewModel(RoleHolderKind Kind, string Name, SpaceRole Role)
 {
-    internal static GroupRoleViewModel Of(GroupRole given) => new(given.Group.Value, given.Role);
+    internal static HeldRoleViewModel Of(HeldRole given) => new(RoleHolderKinds.Of(given.Holder), given.Holder.Value, given.Role);
 }
 
-/// <summary>One decision: who, when, about which group, the role replaced and the new one, none for no role.</summary>
-public sealed record RoleDecisionViewModel(string Person, DateTimeOffset At, string Group, SpaceRole? From, SpaceRole? To)
+/// <summary>One decision: who, when, about whom, the role replaced and the new one, none for no role.</summary>
+public sealed record RoleDecisionViewModel(string Person, DateTimeOffset At, RoleHolderKind Kind, string Name, SpaceRole? From, SpaceRole? To)
 {
     internal static RoleDecisionViewModel Of(RoleDecision decision) =>
-        new(decision.Trace.Person, decision.Trace.At, decision.Change.Group.Value, decision.Change.Role.From, decision.Change.Role.To);
+        new(decision.Trace.Person, decision.Trace.At, RoleHolderKinds.Of(decision.Change.Holder), decision.Change.Holder.Value, decision.Change.Role.From, decision.Change.Role.To);
 }
