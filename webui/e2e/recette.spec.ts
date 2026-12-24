@@ -11,9 +11,14 @@ import { expect, test } from './a11ylint';
 //   @recette-address @AC-01 Scenario: S2_Inès retire l'adresse, et le journal garde ses décisions
 //   @recette-address @AC-01 Scenario: S3_Une autre équipe lit l'adresse d'acme-orders sans pouvoir la changer
 //   @recette-address @AC-01 Scenario: S4_L'adresse d'une équipe qui ne possède plus l'API ne sert plus, et la page le dit
-//   @recette-address @AC-01 Scenario: Un Lecteur de l'équipe propriétaire voit l'adresse et ne la déclare, ne la change ni ne la retire
+//   @recette-address @AC-01 Scenario Outline: Un membre de l'équipe propriétaire qui ne gère pas ses API voit l'adresse et ne la déclare, ne la change ni ne la retire
 
 const DECLARED = 'https://recette.acme-payments.example/v2';
+// What Foundry answers a member of the owner team who does not manage its APIs.
+const MISSING_RIGHT = {
+  address: DECLARED, team: null, missingRightIn: 'payments-team', lapsed: null,
+  decisions: [{ person: 'Inès', team: 'payments-team', at: '2026-12-20T09:00:00Z', from: null, to: DECLARED }]
+};
 const recette = (page: Page) => page.getByRole('region', { name: 'Recette' });
 
 async function openPageOf(page: Page, name: string) {
@@ -60,7 +65,7 @@ test.describe('the recette address of an API', () => {
   test('S4_l’API a changé de propriétaire : l’adresse de l’ancienne équipe ne sert plus, et la page le dit', async ({ page }) => {
     // The mock keeps one reading per API: the one of an API that changed owner is answered here.
     await page.route('**/api/portal/apis/acme-payments/recette', route => route.fulfill({ json: {
-      address: null, team: 'payments-team', lapsed: 'billing-team',
+      address: null, team: 'payments-team', missingRightIn: null, lapsed: 'billing-team',
       decisions: [{ person: 'Omar', team: 'billing-team', at: '2026-12-18T09:00:00Z', from: null, to: DECLARED }]
     } }));
     await openPageOf(page, 'acme-payments');
@@ -76,17 +81,30 @@ test.describe('the recette address of an API', () => {
     await expect(recette(page).getByRole('button')).toHaveCount(0);
   });
 
-  test('un Lecteur de l’équipe propriétaire voit l’adresse et ne peut rien y changer', async ({ page }) => {
-    // Foundry answers a reader as anyone outside the owner team: the address, and no team that may change it.
+  for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const) {
+    test(`Lucas, Contributeur, lit l’adresse ; la changer ou la retirer est désactivé, avec le droit qui lui manque (${name})`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 1200 });
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+      await page.route('**/api/portal/apis/acme-payments/recette', route => route.fulfill({ json: MISSING_RIGHT }));
+      await openPageOf(page, 'acme-payments');
+      await expect(recette(page).getByText(DECLARED, { exact: true })).toBeVisible();
+      await expect(recette(page).getByRole('textbox', { name: 'Recette address' })).toBeDisabled();
+      for (const action of ['Save the address', 'Withdraw the address']) {
+        const button = recette(page).getByRole('button', { name: action });
+        await expect(button).toBeDisabled();
+        await expect(button).toHaveAccessibleDescription('The right « API: Manage » is missing in payments-team. An administrator can give it to you.');
+      }
+      await recette(page).screenshot({ path: `e2e-captures/recette-missing-right-${name}.png` });
+    });
+  }
+
+  test('un Lecteur de l’équipe propriétaire voit l’adresse et le droit qui lui manque', async ({ page }) => {
     await page.route('**/api/my-team-spaces', route => route.fulfill({ json: { spaces: [{ name: 'payments-team', changeable: false }] } }));
-    await page.route('**/api/portal/apis/acme-payments/recette', route => route.fulfill({ json: {
-      address: DECLARED, team: null, lapsed: null,
-      decisions: [{ person: 'Inès', team: 'payments-team', at: '2026-12-20T09:00:00Z', from: null, to: DECLARED }]
-    } }));
+    await page.route('**/api/portal/apis/acme-payments/recette', route => route.fulfill({ json: MISSING_RIGHT }));
     await openPageOf(page, 'acme-payments');
     await expect(page.getByText('You are a Reader of payments-team', { exact: false })).toBeVisible();
     await expect(recette(page).getByText(DECLARED, { exact: true })).toBeVisible();
-    await expect(recette(page).getByRole('textbox')).toHaveCount(0);
-    await expect(recette(page).getByRole('button')).toHaveCount(0);
+    await expect(recette(page).getByText('The right « API: Manage » is missing in payments-team.', { exact: false })).toBeVisible();
+    await expect(recette(page).getByRole('button', { name: 'Withdraw the address' })).toBeDisabled();
   });
 });

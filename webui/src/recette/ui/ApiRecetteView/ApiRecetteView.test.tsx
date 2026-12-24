@@ -4,7 +4,7 @@ import type { ApiRecetteViewModel } from '../useApiRecetteViewModel/useApiRecett
 import { ApiRecetteView } from './ApiRecetteView';
 
 const address = 'https://recette.acme-payments.example/v2';
-const form = { typed: '', canSave: false, canWithdraw: false, busy: false };
+const form = { typed: '', canSave: false, canWithdraw: false, busy: false, missingRight: null };
 const viewModel = (overrides: Partial<ApiRecetteViewModel> = {}): ApiRecetteViewModel => ({
   label: key => `[${key}]`,
   shown: true, address: null, none: 'aucune recette',
@@ -54,6 +54,17 @@ describe('ApiRecetteView', () => {
     fireEvent.click(screen.getByRole('button', { name: '[ui.recette.save]' }));
     expect(vm.save).toHaveBeenCalledOnce();
     expect(screen.queryByRole('button', { name: '[ui.recette.withdraw]' })).toBeNull();
+  });
+
+  it('shows a member who does not manage the API the field and the actions, disabled and described by the right missing', () => {
+    const missingRight = 'Il vous manque « API : Gérer »';
+    render(<ApiRecetteView viewModel={viewModel({ address, form: { ...form, typed: address, missingRight } })} />);
+    const described = [
+      screen.getByRole('textbox', { name: '[ui.recette.address]', description: `[ui.recette.address.hint] ${missingRight}` }),
+      screen.getByRole('button', { name: '[ui.recette.save]', description: missingRight }),
+      screen.getByRole('button', { name: '[ui.recette.withdraw]', description: missingRight })
+    ];
+    expect(described.map(control => (control as HTMLInputElement | HTMLButtonElement).disabled)).toEqual([true, true, true]);
   });
 
   it('withdraws the address and leaves the focus in the field, the button leaving the page', () => {

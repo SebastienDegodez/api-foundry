@@ -48,7 +48,7 @@ GET /api/portal/apis/{name}/calendar/migrations
 # A5.2: the visibility of an API, and its choice by the owner team.
 GET /api/portal/apis/{name}/visibility
 PUT /api/portal/apis/{name}/visibility
-# FR-502: the recette address of an API, declared, changed and withdrawn by the owner team.
+# FR-502: the recette address of an API, declared, changed and withdrawn by who manages the API for its owner team.
 GET /api/portal/apis/{name}/recette
 PUT /api/portal/apis/{name}/recette
 DELETE /api/portal/apis/{name}/recette

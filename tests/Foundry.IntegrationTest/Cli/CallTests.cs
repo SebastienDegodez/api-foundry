@@ -124,6 +124,7 @@ public sealed class CallTests(SharedInfrastructure infrastructure) : IClassFixtu
 
         var before = await CliProcess.In(variables, call);
         using var client = new HttpClient();
+        await SpaceAdministrators.NameAsync(client, "payments-team", host.Address);
         using var declaration = ContractApiTest.Request(HttpMethod.Put, host.Address + "api/portal/apis/acme-payments/recette", "payments-team");
         declaration.Content = JsonContent.Create(new Dictionary<string, string> { ["address"] = recette.Address });
         using var declared = await client.SendAsync(declaration, TestContext.Current.CancellationToken);

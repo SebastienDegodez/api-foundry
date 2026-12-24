@@ -2775,6 +2775,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiVisibility"
+        "404":
+          description: "ApiNotInCatalogue"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiNotInCatalogue"]
         default:
           description: "Error answered by the host"
       tags:
@@ -2824,7 +2835,7 @@ paths:
   /api/portal/apis/{name}/recette:
     get:
       operationId: "CatalogueResource_recette"
-      description: "FR-502: the recette address of an API, where foundry call --target recette sends its calls, for a person of the company alone; no other view of the API holds it, and Foundry never calls it: null when its owner team declared none, the owner team for which the caller may change it (null for anyone else, a reader of that team included), the former owner team whose address is no longer in force until the new one declares it, and the journal of its decisions, the most recent first, each with the person, the owner team, the instant, the address replaced and the new one. 403 NotAnInternalUser for a person of a partner company, 404 ApiNotInCatalogue for an API the catalogue does not hold or that is private to another team."
+      description: "FR-502: the recette address of an API, where foundry call --target recette sends its calls, for a person of the company alone; no other view of the API holds it, and Foundry never calls it: null when its owner team declared none, the owner team the caller manages the API for, that may change it (null for anyone else), the owner team where they miss the right « API: Manage » (null otherwise), the former owner team whose address is no longer in force until the new one declares it, and the journal of its decisions, the most recent first, each with the person, the owner team, the instant, the address replaced and the new one. 403 NotAnInternalUser for a person of a partner company, 404 ApiNotInCatalogue for an API the catalogue does not hold or that is private to another team."
       parameters:
         - name: "name"
           in: "path"
@@ -2866,7 +2877,7 @@ paths:
         - "catalogue"
     put:
       operationId: "CatalogueResource_declareRecette"
-      description: "FR-502: the owner team declares or changes the recette address of its API: an absolute https address, without credentials, parameters nor fragment, of visible ASCII characters. Each change is a decision of the journal, by the name of the person; the address in force again records nothing. Answers the address as it now is. 400 MalformedRequest, 403 RecetteReservedToOwnerTeam (« réservé à l'équipe propriétaire »), 422 RecetteAddressRefused, which never repeats the address."
+      description: "FR-502: the owner team declares or changes the recette address of its API: an absolute https address, without credentials, parameters nor fragment, of visible ASCII characters. Each change is a decision of the journal, by the name of the person; the address in force again records nothing. Answers the address as it now is. 400 MalformedRequest, 403 RecetteReservedToOwnerTeam (« réservé à l'équipe propriétaire »), 403 ApiManagementMissing (a member of the owner team without « API: Manage »), 422 RecetteAddressRefused, which never repeats the address."
       parameters:
         - name: "name"
           in: "path"
@@ -2902,7 +2913,7 @@ paths:
                       reason:
                         enum: ["MalformedRequest"]
         "403":
-          description: "RecetteReservedToOwnerTeam"
+          description: "RecetteReservedToOwnerTeam, ApiManagementMissing"
           content:
             application/problem+json:
               schema:
@@ -2911,7 +2922,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["RecetteReservedToOwnerTeam"]
+                        enum: ["RecetteReservedToOwnerTeam", "ApiManagementMissing"]
         "422":
           description: "RecetteAddressRefused"
           content:
@@ -2929,7 +2940,7 @@ paths:
         - "catalogue"
     delete:
       operationId: "CatalogueResource_withdrawRecette"
-      description: "FR-502: the owner team withdraws the recette address of its API: a decision of the journal, by the name of the person; nothing is recorded when none is declared. Answers that there is none. 403 RecetteReservedToOwnerTeam."
+      description: "FR-502: the owner team withdraws the recette address of its API: a decision of the journal, by the name of the person; nothing is recorded when none is declared. Answers that there is none. 403 RecetteReservedToOwnerTeam, ApiManagementMissing."
       parameters:
         - name: "name"
           in: "path"
@@ -2944,7 +2955,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiRecette"
         "403":
-          description: "RecetteReservedToOwnerTeam"
+          description: "RecetteReservedToOwnerTeam, ApiManagementMissing"
           content:
             application/problem+json:
               schema:
@@ -2953,7 +2964,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["RecetteReservedToOwnerTeam"]
+                        enum: ["RecetteReservedToOwnerTeam", "ApiManagementMissing"]
         default:
           description: "Error answered by the host"
       tags:
@@ -2975,6 +2986,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PartnerOpenings"
+        "403":
+          description: "NotAnInternalUser"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnInternalUser"]
         default:
           description: "Error answered by the host"
       tags:
@@ -3215,6 +3237,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TeamPartnerDecisions"
+        "403":
+          description: "NotATeamSpaceMember, NotAnInternalUser"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotATeamSpaceMember", "NotAnInternalUser"]
         default:
           description: "Error answered by the host"
       tags:
@@ -3599,6 +3632,17 @@ paths:
                   operation:
                     description: "Always null on the page of an API: no operation is asked. Declared without a type: Microcks refuses a null where a type is declared at this level, nullable or not."
                     nullable: true
+        "404":
+          description: "ApiNotInCatalogue"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiNotInCatalogue"]
         default:
           description: "Error answered by the host"
       tags:
@@ -3976,6 +4020,17 @@ paths:
                                   type: "integer"
                                   format: "int32"
                                   nullable: true
+        "404":
+          description: "ApiNotInCatalogue, OperationNotFound"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiNotInCatalogue", "OperationNotFound"]
         default:
           description: "Error answered by the host"
       tags:
@@ -4016,6 +4071,17 @@ paths:
             text/markdown:
               schema:
                 type: "string"
+        "404":
+          description: "ApiNotInCatalogue"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiNotInCatalogue"]
   /api/portal/apis/{name}/operations/{operation}/context.md:
     get:
       operationId: "CatalogueResource_operationContext"
@@ -4038,6 +4104,17 @@ paths:
             text/markdown:
               schema:
                 type: "string"
+        "404":
+          description: "ApiNotInCatalogue, OperationNotFound"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiNotInCatalogue", "OperationNotFound"]
   /api/portal/apis/{name}/operations/{operation}/examples/{example}/try:
     post:
       operationId: "CatalogueResource_tryExample"
@@ -5902,8 +5979,8 @@ components:
   schemas:
     ApiRecette:
       type: "object"
-      description: "FR-502: the recette address of an API (null when none is declared), the owner team of the caller (null for anyone else), the former owner team whose address is no longer in force (null without one), and the decisions, the most recent first."
-      required: ["address", "team", "lapsed", "decisions"]
+      description: "FR-502: the recette address of an API (null when none is declared), the owner team the caller manages the API for (null for anyone else), the former owner team whose address is no longer in force (null without one), and the decisions, the most recent first."
+      required: ["address", "team", "missingRightIn", "lapsed", "decisions"]
       properties:
         address:
           type: "string"
@@ -5911,6 +5988,10 @@ components:
         team:
           type: "string"
           nullable: true
+        missingRightIn:
+          type: "string"
+          nullable: true
+          description: "the owner team the caller belongs to without the right « API: Manage »; null otherwise"
         lapsed:
           type: "string"
           nullable: true

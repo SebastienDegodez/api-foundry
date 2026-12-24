@@ -8,12 +8,12 @@ namespace Foundry.Api.Catalogue;
 
 /// <summary>
 /// The recette address of an API on its page (FR-502), signed in, no team space asked: the use cases read the teams of the
-/// user. <c>GET /api/portal/apis/{name}/recette</c>: the address in force, <c>null</c> when none is declared, the owner team for
-/// which the caller may change it, and the journal of its decisions, the most recent first; the page of the API and
+/// user. <c>GET /api/portal/apis/{name}/recette</c>: the address in force, <c>null</c> when none is declared, the owner team the
+/// caller manages the API for, who may change it, and the journal of its decisions, the most recent first; the page of the API and
 /// <c>foundry call --target recette</c> read it, and no other view of the API holds it. <c>PUT …/recette</c>, body
 /// <c>{ "address": "https://…" }</c>, declares or changes it, <c>DELETE …/recette</c> withdraws it, each for the owner team, by
 /// the name of the person, answering the address as it now is; refused with <c>MalformedRequest</c> (400),
-/// <c>RecetteReservedToOwnerTeam</c> (403, a reader of the owner team included) and <c>RecetteAddressRefused</c> (422). Foundry never calls the address.
+/// <c>ApiManagementMissing</c> (403, a member of the owner team without « API: Manage »), <c>RecetteReservedToOwnerTeam</c> (403) and <c>RecetteAddressRefused</c> (422). Foundry never calls the address.
 /// </summary>
 internal static class RecetteEndpoints
 {

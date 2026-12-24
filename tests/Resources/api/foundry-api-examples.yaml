@@ -1698,6 +1698,7 @@ operations:
         body:
           address: null
           team: null
+          missingRightIn: null
           lapsed: null
           decisions: []
   PUT /api/portal/apis/{name}/recette:

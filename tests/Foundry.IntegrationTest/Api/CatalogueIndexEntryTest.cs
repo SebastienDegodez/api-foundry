@@ -160,6 +160,7 @@ public sealed partial class CatalogueIndexEntryTest
         using var host = new IndexHost();
         await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
+        await SpaceAdministrators.NameAsync(client, "payments-team");
         const string page = "/api/portal/apis/acme-payments/recette";
         async Task<(HttpStatusCode, string)> Decide(HttpMethod method, string groups, object? body)
         {
@@ -204,15 +205,17 @@ public sealed partial class CatalogueIndexEntryTest
         Assert.StartsWith("{\"address\":null", none, StringComparison.Ordinal);
     }
 
-    // #588, A2.2: the use case decides from the team that owns the API, whatever team space the person works in: a reader of the owner
-    // team is answered as anyone outside it, and a contributor of the owner team may declare while working in a space they only read
+    // #588, « API: Manage » (A2.2): the use case decides from the team that owns the API, whatever team space the person works in: an
+    // administrator of the owner team declares while working in a space they only read; a contributor and a reader of the owner team read
+    // the address and are told the right they miss; the administrator of the instance alone is answered as anyone outside the owner team
     [Fact]
-    public async Task A_reader_of_the_owner_team_reads_the_recette_address_and_neither_declares_nor_withdraws_it()
+    public async Task Only_who_manages_the_API_for_its_owner_team_declares_or_withdraws_its_recette_address()
     {
         using var host = new IndexHost();
         await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
         const string page = "/api/portal/apis/acme-payments/recette";
+        const string leads = "acme/payments-leads";
         const string auditors = "acme/auditors";
         var declaration = new Dictionary<string, string> { ["address"] = "https://recette.acme-payments.example/v2" };
         async Task<(HttpStatusCode Status, System.Text.Json.JsonElement Body)> Send(HttpMethod method, string route, string groups, object? body = null, string? space = null)
@@ -226,22 +229,31 @@ public sealed partial class CatalogueIndexEntryTest
             return await Proposals.SendAsync(client, request);
         }
 
-        foreach (var space in new[] { "payments-team", "team-1" })
+        foreach (var (space, name, role) in new[] { ("payments-team", leads, "administrator"), ("team-1", leads, "reader"), ("payments-team", auditors, "reader") })
         {
-            var (given, _) = await Send(HttpMethod.Put, $"/api/admin/team-spaces/{space}/roles", "foundry-admins", new { kind = "group", name = auditors, role = "reader" });
+            var (given, _) = await Send(HttpMethod.Put, $"/api/admin/team-spaces/{space}/roles", "foundry-admins", new { kind = "group", name, role });
             Assert.Equal(HttpStatusCode.OK, given);
         }
 
-        var (declared, _) = await Send(HttpMethod.Put, page, "payments-team," + auditors, declaration, space: "team-1");
-        var (changed, change) = await Send(HttpMethod.Put, page, auditors, new Dictionary<string, string> { ["address"] = "https://pirate.example" }, space: "payments-team");
-        var (withdrawn, withdrawal) = await Send(HttpMethod.Delete, page, auditors, space: "payments-team");
-        var (read, recette) = await Send(HttpMethod.Get, page, auditors);
+        var (declared, _) = await Send(HttpMethod.Put, page, leads, declaration, space: "team-1");
+        Assert.Equal(HttpStatusCode.OK, declared);
 
-        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Forbidden, HttpStatusCode.Forbidden, HttpStatusCode.OK), (declared, changed, withdrawn, read));
-        Assert.Equal(("RecetteReservedToOwnerTeam", "RecetteReservedToOwnerTeam"), (Proposals.Refusal(change), Proposals.Refusal(withdrawal)));
-        Assert.Equal(declaration["address"], recette.GetProperty("address").GetString());
-        Assert.Equal(System.Text.Json.JsonValueKind.Null, recette.GetProperty("team").ValueKind);
-        Assert.Equal(1, recette.GetProperty("decisions").GetArrayLength());
+        foreach (var (groups, space, reason, missing) in new[]
+        {
+            ("payments-team", "payments-team", "ApiManagementMissing", "payments-team"),
+            (auditors, "payments-team", "ApiManagementMissing", "payments-team"),
+            ("foundry-admins", null, "RecetteReservedToOwnerTeam", (string?)null),
+        })
+        {
+            var (changed, change) = await Send(HttpMethod.Put, page, groups, new Dictionary<string, string> { ["address"] = "https://pirate.example" }, space);
+            var (withdrawn, withdrawal) = await Send(HttpMethod.Delete, page, groups, space: space);
+            var (read, recette) = await Send(HttpMethod.Get, page, groups);
+
+            Assert.Equal((HttpStatusCode.Forbidden, HttpStatusCode.Forbidden, HttpStatusCode.OK), (changed, withdrawn, read));
+            Assert.Equal((reason, reason), (Proposals.Refusal(change), Proposals.Refusal(withdrawal)));
+            Assert.Equal((declaration["address"], null, missing), (recette.GetProperty("address").GetString(), recette.GetProperty("team").GetString(), recette.GetProperty("missingRightIn").GetString()));
+            Assert.Equal(1, recette.GetProperty("decisions").GetArrayLength());
+        }
     }
 
     // #810 AC-03: once acme-payments is private to payments-team, a person of another team finds it nowhere: its page answers

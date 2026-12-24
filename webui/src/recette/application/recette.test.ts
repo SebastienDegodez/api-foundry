@@ -6,7 +6,7 @@ const address = 'https://recette.acme-payments.example/v2';
 
 describe('the recette address of an API', () => {
   it('reads it, and sends the declaration and the withdrawal of the owner team through the gateway', async () => {
-    const none = { address: null, team: 'payments-team', lapsed: null, decisions: [] };
+    const none = { address: null, team: 'payments-team', missingRightIn: null, lapsed: null, decisions: [] };
     const gateway = { apiRecette: vi.fn(async () => none), declareRecette: vi.fn(async () => ({ ...none, address })), withdrawRecette: vi.fn(async () => none) };
 
     expect(await readApiRecette(gateway, 'acme-payments')).toBe(none);

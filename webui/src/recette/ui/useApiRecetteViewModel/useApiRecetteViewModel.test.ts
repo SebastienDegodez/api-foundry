@@ -7,6 +7,7 @@ import { useApiRecetteViewModel, type ApiRecetteViewModelInput } from './useApiR
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const labels = {
+  'ui.manage.missing': 'Il vous manque « API : Gérer » dans {0}',
   'ui.recette.command': 'foundry call {0} … --target recette',
   'ui.recette.secret': 'secret : {0}',
   'ui.recette.lead': 'avec --target recette',
@@ -19,8 +20,8 @@ const labels = {
 };
 const address = 'https://recette.acme-payments.example/v2';
 const declaration = { person: 'Inès', team: 'payments-team', at: '2026-12-20T09:00:00Z', from: null, to: address };
-const none: ApiRecette = { address: null, team: 'payments-team', lapsed: null, decisions: [] };
-const declared: ApiRecette = { address, team: 'payments-team', lapsed: null, decisions: [declaration] };
+const none: ApiRecette = { address: null, team: 'payments-team', missingRightIn: null, lapsed: null, decisions: [] };
+const declared: ApiRecette = { address, team: 'payments-team', missingRightIn: null, lapsed: null, decisions: [declaration] };
 
 function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}) {
   const onRefusal = vi.fn();
@@ -42,7 +43,7 @@ describe('useApiRecetteViewModel', () => {
     failed.unmount();
   });
 
-  it('gives another team, or a reader of the owner team, the address, the command and the variable of the secret, and no form', async () => {
+  it('gives another team the address, the command and the variable of the secret, and no form', async () => {
     const hook = setup({ apiRecette: async () => ({ ...declared, team: null }) });
     await waitFor(() => expect(hook.result.current.shown).toBe(true));
     expect(hook.result.current).toMatchObject({
@@ -71,7 +72,7 @@ describe('useApiRecetteViewModel', () => {
     const withdrawRecette = vi.fn(async () => none);
     const hook = setup({ declareRecette, withdrawRecette });
     await waitFor(() => expect(hook.result.current.shown).toBe(true));
-    expect(hook.result.current.form).toEqual({ typed: '', canSave: false, canWithdraw: false, busy: false });
+    expect(hook.result.current.form).toEqual({ typed: '', canSave: false, canWithdraw: false, busy: false, missingRight: null });
     act(() => hook.result.current.save());
     act(() => hook.result.current.withdraw());
     act(() => hook.result.current.type('  '));
@@ -90,6 +91,22 @@ describe('useApiRecetteViewModel', () => {
     await waitFor(() => expect(hook.result.current.done).toBe('retirée'));
     expect(withdrawRecette).toHaveBeenCalledExactlyOnceWith('acme-payments');
     expect(hook.result.current).toMatchObject({ address: null, form: { typed: '', canWithdraw: false } });
+    hook.unmount();
+  });
+
+  it('names the right missing to a member of the owner team who does not manage its APIs, and sends nothing', async () => {
+    const declareRecette = vi.fn(async () => declared);
+    const withdrawRecette = vi.fn(async () => none);
+    const hook = setup({ apiRecette: async () => ({ ...declared, team: null, missingRightIn: 'payments-team' }), declareRecette, withdrawRecette });
+    await waitFor(() => expect(hook.result.current.form).toEqual({
+      typed: address, canSave: false, canWithdraw: false, busy: false, missingRight: 'Il vous manque « API : Gérer » dans payments-team'
+    }));
+    act(() => hook.result.current.type('https://autre.example'));
+    expect(hook.result.current.form?.canSave).toBe(false);
+    act(() => hook.result.current.save());
+    act(() => hook.result.current.withdraw());
+    expect(declareRecette).not.toHaveBeenCalled();
+    expect(withdrawRecette).not.toHaveBeenCalled();
     hook.unmount();
   });
 

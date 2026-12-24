@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Foundry.Application.Catalogue;
+using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
@@ -22,6 +23,7 @@ public sealed class RecetteAddressSteps : IDisposable
 {
     private const string Day = "yyyy-MM-dd";
     private const string Owner = "payments-team";
+    private const string Manager = "Administratrice d'espace de ";
 
     private static readonly MessageBundle French = MessageBundle.For(Language.French);
     private static readonly ApiName Payments = new("acme-payments");
@@ -40,13 +42,18 @@ public sealed class RecetteAddressSteps : IDisposable
     [Given(@"^acme-payments est privée à payments-team$")]
     public void TheApiIsPrivate() => catalogue.MakePrivate(Payments, Owner);
 
-    [Given(@"^(Inès|Omar), de (\S+), déclare « (.+) » le (\S+)$")]
-    [When(@"^(Inès|Omar), de (\S+), déclare « (.+) » le (\S+)$")]
+    [Given(@"^(Inès|Omar), (Administratrice d'espace de \S+), déclare « (.+) » le (\S+)$")]
+    [When(@"^(Inès|Omar), (Administratrice d'espace de \S+), déclare « (.+) » le (\S+)$")]
     public Task TheOwnerDeclares(string person, string team, string address, string day) => DecideAsync(person, team, address, day);
 
-    [When(@"^(Inès|Omar), de (\S+), retire l'adresse le (\S+)$")]
+    [When(@"^(Inès|Omar), (Administratrice d'espace de \S+), retire l'adresse le (\S+)$")]
     public Task TheOwnerWithdraws(string person, string team, string day) => DecideAsync(person, team, null, day);
 
+    [When(@"^Inès, de (\S+) et Administratrice d'espace de (\S+), déclare « (.+) » le (\S+)$")]
+    public Task AMemberOfTwoTeamsDeclares(string member, string managed, string address, string day) => DecideAsync(
+        "Inès", new SignedInUser([new TeamSpaceId(member), new TeamSpaceId(managed)], administrator: false) { ManagedOnly = new TeamSpaceId(managed) }, address, day);
+
+    [Given(@"^acme-payments passe à (.+)$")]
     [When(@"^acme-payments passe à (.+)$")]
     public void TheApiMoves(string teams)
     {
@@ -58,47 +65,53 @@ public sealed class RecetteAddressSteps : IDisposable
     [When(@"^acme-payments n'a plus de propriétaire connu$")]
     public void NobodyKnowsTheOwner() => catalogue.Give(Payments, ApiOwner.Unknown());
 
-    [When(@"^(Inès|Karim), (?:de )?((?:Lecteur de )?\S+), tente de déclarer « (.+) » le (\S+)$")]
+    [When(@"^(Inès|Karim), (?:de )?((?:Lecteur de |Administratrice d'espace de )?\S+|administrateur de l'instance), tente de déclarer « (.+) » le (\S+)$")]
     public async Task SomeoneTriesToDeclare(string person, string team, string address, string day) =>
         refusal = await RefusalOf(() => DecideAsync(person, team, address, day));
 
-    [When(@"^Karim, (?:de )?((?:Lecteur de )?\S+), tente de retirer l'adresse le (\S+)$")]
+    [When(@"^Karim, (?:de )?((?:Lecteur de |Administratrice d'espace de )?\S+|administrateur de l'instance), tente de retirer l'adresse le (\S+)$")]
     public async Task KarimTriesToWithdraw(string team, string day) => refusal = await RefusalOf(() => DecideAsync("Karim", team, null, day));
 
     [When(@"^Karim, de (\S+), ouvre la recette d'acme-payments$")]
     public async Task KarimOpens(string team) => refusal = await RefusalOf(() => ReadAsync(team));
 
-    [Then(@"^Karim, (?:de )?((?:Lecteur de )?\S+), lit l'adresse de recette « (.+) » sans pouvoir la changer$")]
+    [Then(@"^Karim, (?:de )?((?:Lecteur de |Administratrice d'espace de )?\S+|administrateur de l'instance), lit l'adresse de recette « (.+) » sans pouvoir la changer$")]
     public async Task KarimReads(string team, string address)
     {
         var read = await ReadAsync(team);
         Assert.Equal((address, null, null), (read.Address, read.Team, read.Lapsed));
     }
 
+    [Then(@"^la page dit à Karim, (?:de )?((?:Lecteur de )?\S+), qu'il lui manque « API : Gérer » dans (\S+)$")]
+    public async Task ThePageNamesTheMissingRight(string person, string team) => Assert.Equal(team, (await ReadAsync(person)).MissingRightIn);
+
+    [Then(@"^la page ne dit à Karim, (.+), aucun droit manquant$")]
+    public async Task ThePageNamesNoMissingRight(string person) => Assert.Null((await ReadAsync(person)).MissingRightIn);
+
     [Then(@"^acme-payments n'a pas d'adresse de recette$")]
     public async Task NoAddress()
     {
-        var read = await ReadAsync(owner);
+        var read = await ReadAsync(Manager + owner);
         Assert.Equal((null, owner, null), (read.Address, read.Team, read.Lapsed));
     }
 
     [Then(@"^acme-payments n'a plus d'adresse de recette, celle de (\S+) ne valant plus$")]
     public async Task TheAddressLapsed(string team)
     {
-        var read = await ReadAsync(owner);
+        var read = await ReadAsync(Manager + owner);
         Assert.Equal((null, team), (read.Address, read.Lapsed));
     }
 
     [Then(@"^le journal de la recette affiche « (.+) »$")]
     public async Task TheJournalShows(string line)
     {
-        var decision = (await ReadAsync(owner)).Decisions[0];
+        var decision = (await ReadAsync(Manager + owner)).Decisions[0];
         Assert.Equal(owner, decision.Team);
         Assert.Equal(line, French.Text("ui.recette.decision", decision.Person, decision.At.ToString(Day, CultureInfo.InvariantCulture), Shown(decision.From), Shown(decision.To)));
     }
 
     [Then(@"^le journal de la recette compte (\d+) décisions$")]
-    public async Task TheJournalCounts(int count) => Assert.Equal(count, (await ReadAsync(owner)).Decisions.Count);
+    public async Task TheJournalCounts(int count) => Assert.Equal(count, (await ReadAsync(Manager + owner)).Decisions.Count);
 
     [Then(@"^la (?:déclaration|lecture) est refusée avec « (.+) »$")]
     public void Refused(string reason) => Assert.StartsWith(reason, refusal ?? "acceptée");
@@ -124,15 +137,19 @@ public sealed class RecetteAddressSteps : IDisposable
             .HandleAsync(new ListTeamPartnerDecisionsQuery(new TeamSpaceId(team)), TestContext.Current.CancellationToken)).Recettes;
     }
 
-    private Task DecideAsync(string person, string team, string? address, string day)
+    private Task DecideAsync(string person, string team, string? address, string day) => DecideAsync(person, Described(team), address, day);
+
+    private Task DecideAsync(string person, SignedInUser user, string? address, string day)
     {
         clock.Now = At(day);
-        return new DecideApiRecetteUseCase(catalogue, Journal(), clock, SignedInUser.Described(team)).HandleAsync(
+        return new DecideApiRecetteUseCase(catalogue, Journal(), clock, user).HandleAsync(
             new DecideApiRecetteCommand(new RecetteDecisionId(Guid.NewGuid()), Payments, address, person), TestContext.Current.CancellationToken);
     }
 
     private Task<ApiRecetteViewModel> ReadAsync(string team) =>
-        new ReadApiRecetteUseCase(catalogue, Journal(), SignedInUser.Described(team)).HandleAsync(new ReadApiRecetteQuery(Payments), TestContext.Current.CancellationToken);
+        new ReadApiRecetteUseCase(catalogue, Journal(), Described(team)).HandleAsync(new ReadApiRecetteQuery(Payments), TestContext.Current.CancellationToken);
+
+    private static SignedInUser Described(string person) => person == "administrateur de l'instance" ? SignedInUser.Administrator() : SignedInUser.Described(person);
 
     private FileRecetteJournal Journal() => new(directory);
 
@@ -147,6 +164,10 @@ public sealed class RecetteAddressSteps : IDisposable
         catch (Exception refused) when (refused is RecetteReservedToOwnerTeamException or RecetteAddressRefusedException or ApiNotInCatalogueException)
         {
             return French.Text(refused.Message, Payments.Value);
+        }
+        catch (ApiManagementMissingException refused)
+        {
+            return French.Text(refused.Message, refused.TeamSpace);
         }
     }
 

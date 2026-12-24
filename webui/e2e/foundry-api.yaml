@@ -1690,7 +1690,7 @@ paths:
                       "ui.rights.noRole": "none",
                       "ui.rights.noSpace": "No team space yet: bind a repository to a team in the settings of Foundry.",
                       "ui.rights.permission.context": "Change the team context",
-                      "ui.rights.permission.manage": "Choose who may read an API, announce the end of a version",
+                      "ui.rights.permission.manage": "Choose who may read an API, declare its recette, announce the end of a version",
                       "ui.rights.permission.see": "See the proposals, the traffic and the context",
                       "ui.rights.permission.share": "Open an API to partners, review its migration guides, initialise its SDK",
                       "ui.rights.permission.work": "Generate, review, approve, open a PR",
@@ -2164,7 +2164,7 @@ paths:
                       "ui.tutorial.step.api.partnersTab.title": "The Partners tab",
                       "ui.tutorial.step.api.qualityTab.text": "This tab says how far you can trust the contract: the dated summary of its audit and its divergences with the real traffic.\n\nClick the tab to open it.",
                       "ui.tutorial.step.api.qualityTab.title": "The Quality tab",
-                      "ui.tutorial.step.api.recette.text": "This is the address of the test environment of the API, declared by its owner team. With --target recette, foundry call sends its calls there instead of the mock, with the access secret of the person who calls.\n\nThe owner team declares, changes or withdraws the address here, and each decision is kept in a journal. No other address can be called.",
+                      "ui.tutorial.step.api.recette.text": "This is the address of the test environment of the API, declared by its owner team. With --target recette, foundry call sends its calls there instead of the mock, with the access secret of the person who calls.\n\nIn the owner team, an administrator of the space declares, changes or withdraws the address here, and each decision is kept in a journal. No other address can be called.",
                       "ui.tutorial.step.api.recette.title": "Recette",
                       "ui.tutorial.step.api.sdk.text": "Choose a language, then copy the command that generates the client in your repository, and the packages to add. The snippet shows a first call, aimed at the mock by default.\n\nThe client is generated on demand in your repository, never shipped by hand.",
                       "ui.tutorial.step.api.sdk.title": "SDK",
@@ -6884,9 +6884,9 @@ paths:
                 $ref: '#/components/schemas/ApiRecette'
               examples:
                 payments:
-                  value: {"address": null, "team": "payments-team", "lapsed": null, "decisions": []}
+                  value: {"address": null, "team": "payments-team", "missingRightIn": null, "lapsed": null, "decisions": []}
                 orders:
-                  value: {"address": "https://recette.acme-orders.example", "team": null, "lapsed": null, "decisions": []}
+                  value: {"address": "https://recette.acme-orders.example", "team": null, "missingRightIn": null, "lapsed": null, "decisions": []}
     put:
       operationId: declareRecette
       summary: 'Declares or changes the recette address of an API, by its owner team, answering the address as it now is. One example: Inès declares that of acme-payments on 2026-12-20 at 09:00.'
@@ -6918,7 +6918,7 @@ paths:
                 $ref: '#/components/schemas/ApiRecette'
               examples:
                 declared:
-                  value: {"address": "https://recette.acme-payments.example/v2", "team": "payments-team", "lapsed": null, "decisions": [{"person": "Inès", "team": "payments-team", "at": "2026-12-20T09:00:00Z", "from": null, "to": "https://recette.acme-payments.example/v2"}]}
+                  value: {"address": "https://recette.acme-payments.example/v2", "team": "payments-team", "missingRightIn": null, "lapsed": null, "decisions": [{"person": "Inès", "team": "payments-team", "at": "2026-12-20T09:00:00Z", "from": null, "to": "https://recette.acme-payments.example/v2"}]}
     delete:
       operationId: withdrawRecette
       summary: 'Withdraws the recette address of an API, by its owner team, answering that none is declared. One example: Inès withdraws that of acme-payments on 2026-12-20 at 10:00.'
@@ -6938,7 +6938,7 @@ paths:
                 $ref: '#/components/schemas/ApiRecette'
               examples:
                 withdrawn:
-                  value: {"address": null, "team": "payments-team", "lapsed": null, "decisions": [{"person": "Inès", "team": "payments-team", "at": "2026-12-20T10:00:00Z", "from": "https://recette.acme-payments.example/v2", "to": null}, {"person": "Inès", "team": "payments-team", "at": "2026-12-20T09:00:00Z", "from": null, "to": "https://recette.acme-payments.example/v2"}]}
+                  value: {"address": null, "team": "payments-team", "missingRightIn": null, "lapsed": null, "decisions": [{"person": "Inès", "team": "payments-team", "at": "2026-12-20T10:00:00Z", "from": "https://recette.acme-payments.example/v2", "to": null}, {"person": "Inès", "team": "payments-team", "at": "2026-12-20T09:00:00Z", "from": null, "to": "https://recette.acme-payments.example/v2"}]}
   /api/portal/apis/{name}/calendar:
     get:
       operationId: apiCalendar
@@ -8885,10 +8885,11 @@ components:
               to: {type: string, enum: [public, internal, private]}
     ApiRecette:
       type: object
-      required: [address, team, lapsed, decisions]
+      required: [address, team, missingRightIn, lapsed, decisions]
       properties:
         address: {type: [string, "null"]}
         team: {type: [string, "null"]}
+        missingRightIn: {type: [string, "null"]}
         lapsed: {type: [string, "null"]}
         decisions:
           type: array

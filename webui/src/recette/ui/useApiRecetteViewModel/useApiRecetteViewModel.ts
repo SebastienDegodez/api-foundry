@@ -1,6 +1,7 @@
 // The ViewModel of the recette address of an API (FR-502), a card of its page: the address its owner team declared, or that
 // there is none; the command that calls it and the variable of the secret; the journal of its decisions; and, for the owner team
-// only, the form that declares, changes or withdraws it. Foundry refuses anyone else, and an address no secret may be sent to, a
+// only, the form that declares, changes or withdraws it, disabled with the right missing for a member who does not manage its
+// APIs. Foundry refuses anyone else, and an address no secret may be sent to, a
 // refusal the shell shows, the text typed kept so that it can be mended; a failed reading leaves the card hidden and the rest of
 // the page shown; an answer is dropped when it is no longer the one asked for (another API, a new gateway, or the end of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -23,6 +24,8 @@ export type RecetteForm = {
   canSave: boolean;
   canWithdraw: boolean;
   busy: boolean;
+  // Why a member of the owner team who does not manage its APIs cannot change it; null when they may.
+  missingRight: string | null;
 };
 
 export type ApiRecetteViewModel = {
@@ -40,7 +43,7 @@ export type ApiRecetteViewModel = {
   lead: SentencePart[];
   // The decisions, the most recent first, each known by its instant.
   journal: { at: string; line: string }[];
-  // For the owner team only.
+  // For the owner team only; disabled for a member who does not manage its APIs.
   form: RecetteForm | null;
   // What the last action did, told to a screen reader too; empty before one.
   done: string;
@@ -79,8 +82,15 @@ export function useApiRecetteViewModel({ api, name, labels, onRefusal }: ApiRece
   const variable = secretVariable(name);
   const cut = (key: string, ...parameters: unknown[]) => cutCode(label(key, ...parameters), variable);
   const typed = draft ?? address ?? '';
-  const form = read?.team
-    ? { typed, canSave: !busy && typed.trim() !== '' && typed.trim() !== address, canWithdraw: !busy && address !== null, busy }
+  const allowed = read !== null && read.team !== null && !busy;
+  const form = read && (read.team ?? read.missingRightIn) !== null
+    ? {
+      typed,
+      canSave: allowed && typed.trim() !== '' && typed.trim() !== address,
+      canWithdraw: allowed && address !== null,
+      busy,
+      missingRight: read.missingRightIn && label('ui.manage.missing', read.missingRightIn)
+    }
     : null;
 
   const decide = (asked: Promise<ApiRecette>, outcome: 'saved' | 'withdrawn') => {

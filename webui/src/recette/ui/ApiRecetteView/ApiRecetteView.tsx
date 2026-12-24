@@ -1,6 +1,6 @@
 // The recette address of an API, a card beside its operations (FR-502): the address its owner team declared, the command that
 // calls it and the variable of the secret, or why there is none; for the owner team only, the field that declares or changes
-// it and « Retirer l'adresse »; the journal of the decisions. Every expression is a field of the ViewModel.
+// it and « Retirer l'adresse », disabled and described by the right missing for a member who does not manage its APIs; the journal of the decisions. Every expression is a field of the ViewModel.
 import { useRef } from 'react';
 import type { SentencePart } from '../../application/recette';
 import type { ApiRecetteViewModel } from '../useApiRecetteViewModel/useApiRecetteViewModel';
@@ -37,14 +37,17 @@ export const ApiRecetteView = ({ viewModel: vm }: ApiRecetteViewProps) => {
         <form onSubmit={event => { event.preventDefault(); decide(vm.save); }}>
           <label htmlFor="api-recette-address">{label('ui.recette.address')}</label>
           <input ref={field} id="api-recette-address" type="text" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false}
-            aria-describedby="api-recette-hint" readOnly={form.busy} value={form.typed} onChange={event => vm.type(event.target.value)} />
+            aria-describedby={form.missingRight ? 'api-recette-hint api-recette-missing-right' : 'api-recette-hint'} disabled={form.missingRight !== null} readOnly={form.busy} value={form.typed} onChange={event => vm.type(event.target.value)} />
           <p id="api-recette-hint" className="note">{label('ui.recette.address.hint')}</p>
           <div className="actions">
-            <button type="submit" className="primary small" disabled={!form.canSave}>{label('ui.recette.save')}</button>
+            <button type="submit" className="primary small" disabled={!form.canSave}
+              aria-describedby={form.missingRight ? 'api-recette-missing-right' : undefined}>{label('ui.recette.save')}</button>
             {vm.address ? (
-              <button type="button" className="secondary small" disabled={!form.canWithdraw} onClick={() => decide(vm.withdraw)}>{label('ui.recette.withdraw')}</button>
+              <button type="button" className="secondary small" disabled={!form.canWithdraw}
+                aria-describedby={form.missingRight ? 'api-recette-missing-right' : undefined} onClick={() => decide(vm.withdraw)}>{label('ui.recette.withdraw')}</button>
             ) : null}
           </div>
+          {form.missingRight ? <p id="api-recette-missing-right" className="missing-right">{form.missingRight}</p> : null}
           <p className="done" role="status">{vm.done}</p>
         </form>
       ) : null}
