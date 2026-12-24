@@ -43,6 +43,6 @@ internal static class ExitCode
     /// <summary>The command line is not one the command line understands (sysexits EX_USAGE).</summary>
     public const int Usage = 64;
 
-    /// <summary>The run was interrupted by Ctrl+C (SIGINT): 128 plus the signal number, the shell's convention.</summary>
+    /// <summary>The run was interrupted by Ctrl+C (SIGINT) or SIGTERM: 128 plus the number of SIGINT, the shell's convention.</summary>
     public const int Interrupted = 130;
 }

@@ -1,7 +1,5 @@
 using System.Collections.Concurrent;
 using System.Net;
-using System.Security.Cryptography;
-using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server.Features;
@@ -19,24 +17,14 @@ namespace Foundry.IntegrationTest.Cli;
 internal sealed class RecetteServer : IAsyncDisposable
 {
     private readonly ConcurrentQueue<Received> received = new();
+    private readonly RecetteCertificate certificate = new();
     private readonly WebApplication server;
 
     private RecetteServer(Func<HttpContext, Task> answer)
     {
-        using var key = RSA.Create(2048);
-        var request = new CertificateRequest("CN=localhost", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
-        var names = new SubjectAlternativeNameBuilder();
-        names.AddDnsName("localhost");
-        request.CertificateExtensions.Add(names.Build());
-        request.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
-        using var issued = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
-        var certificate = X509CertificateLoader.LoadPkcs12(issued.Export(X509ContentType.Pfx), null);
-        CertificateFile = Path.GetTempFileName();
-        File.WriteAllText(CertificateFile, issued.ExportCertificatePem());
-
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
-        builder.WebHost.UseKestrelHttpsConfiguration().ConfigureKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, 0, listen => listen.UseHttps(certificate)));
+        builder.WebHost.UseKestrelHttpsConfiguration().ConfigureKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, 0, listen => listen.UseHttps(certificate.Served)));
         server = builder.Build();
         server.Run(async context =>
         {
@@ -50,7 +38,7 @@ internal sealed class RecetteServer : IAsyncDisposable
     }
 
     /// <summary>The certificate to trust, in PEM.</summary>
-    public string CertificateFile { get; }
+    public string CertificateFile => certificate.File;
 
     /// <summary>The address its team declares: <c>https://localhost:{port}/v2</c>.</summary>
     public string Address => "https://localhost:" + new Uri(server.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First()).Port + "/v2";
@@ -73,7 +61,7 @@ internal sealed class RecetteServer : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await server.DisposeAsync();
-        File.Delete(CertificateFile);
+        certificate.Dispose();
     }
 
     /// <summary>A request the recette received.</summary>

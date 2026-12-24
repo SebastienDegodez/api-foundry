@@ -4,6 +4,7 @@ using Foundry.Application.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.IntegrationTest.Api;
 using Foundry.IntegrationTest.Containers;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Foundry.IntegrationTest.Cli;
@@ -117,7 +118,11 @@ public sealed class CallTests(SharedInfrastructure infrastructure) : IClassFixtu
     [Fact]
     public async Task Karim_reads_a_refund_on_the_recette_Ines_declared_in_the_catalogue()
     {
-        await using var recette = await RecetteServer.Answering(200, """{"refundId":"rf_7Hk2Qa","status":"ACCEPTED"}""");
+        await using var recette = await RecetteServer.Answering(context =>
+        {
+            context.Response.StatusCode = context.Request.Method == "POST" ? 201 : 200;
+            return context.Response.WriteAsJsonAsync(new { refundId = "rf_7Hk2Qa", status = "ACCEPTED" });
+        });
         using var host = await StartedAsync(owned: true);
         var variables = new Dictionary<string, string>(Variables(host)) { ["FOUNDRY_RECETTE_SECRET_ACME_PAYMENTS"] = "rct_9Xp2Lm7Q", ["SSL_CERT_FILE"] = recette.CertificateFile };
         string[] call = ["call", "acme-payments", "refunds.get", "rf_7Hk2Qa", "--target", "recette"];
@@ -140,7 +145,8 @@ public sealed class CallTests(SharedInfrastructure infrastructure) : IClassFixtu
         var refused = await CliProcess.In(variables, create);
         Assert.Equal((1, "Writing disabled outside the mock: add --allow-write to write on the recette\n"), (refused.ExitCode, refused.Errors));
         Assert.Single(recette.Requests);
-        await CliProcess.In(variables, [.. create, "--allow-write"]);
+        var allowed = await CliProcess.In(variables, [.. create, "--allow-write"]);
+        Assert.Equal((0, "201 · refundId rf_7Hk2Qa · status ACCEPTED (recette)\n", string.Empty), (allowed.ExitCode, allowed.Output, allowed.Errors));
         Assert.Equal(("POST /v2/payments/pay_31Fz9c/refunds", """{"amount":2500,"currency":"EUR","reason":"CUSTOMER_REQUEST"}"""), (recette.Requests[^1].Line, recette.Requests[^1].Body));
         Assert.Equal(2, recette.Requests.Count);
     }

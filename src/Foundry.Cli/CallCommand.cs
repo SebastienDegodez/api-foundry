@@ -39,7 +39,7 @@ internal sealed class CallCommand(TextWriter output, TextWriter errors, CliEnvir
 
     private string LineOf(CallReport report) => report.Refusal is { } refusal ? TerminalText.Of(refusal.Message) : AnswerLine.Of(report, Messages);
 
-    /// <summary>What became of the call, whatever stopped it, but the person who interrupts it.</summary>
+    /// <summary>What became of the call, whatever stopped it; the person who interrupts it is told only of a write that may have been done.</summary>
     private async Task<(int Code, CallReport Report)> ReportOf(CallOperationQuery query, CancellationToken cancellation)
     {
         var target = CallReport.NoTarget;
@@ -49,7 +49,7 @@ internal sealed class CallCommand(TextWriter output, TextWriter errors, CliEnvir
             return await (target == CallTargetOption.Recette ? OnRecetteAsync(query, cancellation) : OnMockAsync(query, cancellation));
         }
 #pragma warning disable CA1031 // Whatever stopped the call is told in its report, with its exit code.
-        catch (Exception refusal) when (!cancellation.IsCancellationRequested)
+        catch (Exception refusal) when (!cancellation.IsCancellationRequested || refusal is RecetteWriteUnconfirmedException)
 #pragma warning restore CA1031
         {
             var (code, reason, message) = new CallRefusals(Messages, target == CallTargetOption.Recette ? "RecetteCallFailed" : "CallFailed").Of(refusal);

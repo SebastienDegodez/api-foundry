@@ -135,8 +135,8 @@ public sealed class RecetteCallTests
             variables.Remove(Variable);
         }
 
-        var line = await CliProcess.In(variables, OnRecette);
-        var json = await CliProcess.In(variables, [.. OnRecette, "--json"]);
+        var line = await CliRun.In(variables, OnRecette);
+        var json = await CliRun.In(variables, [.. OnRecette, "--json"]);
 
         Assert.Equal((1, string.Empty, refusal + "\n"), (line.ExitCode, line.Output, line.Errors));
         var document = await PublishedAsync(json.Output);

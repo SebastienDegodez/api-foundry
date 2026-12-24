@@ -84,23 +84,8 @@ public sealed class RecetteValuesTest
         Assert.True(offered.Usable().IsRepeatedIn("rct_"));
     }
 
-    [Theory]
-    [InlineData("GET /refunds", false)]
-    [InlineData("HEAD /refunds", false)]
-    [InlineData("POST /refunds/search", true)]
-    [InlineData("PUT /refunds", true)]
-    [InlineData("PATCH /refunds", true)]
-    [InlineData("DELETE /refunds", true)]
-    [InlineData("OPTIONS /refunds", true)]
-    public void Every_verb_but_GET_and_HEAD_writes_and_needs_to_be_allowed(string key, bool writes)
-    {
-        var name = new OperationName(new OperationKey(key), new OperationId("refunds.any"));
-        var operation = new CallableOperation(name, new CallableContract(new CallableFields([]), new DeclaredStatuses(["200"])));
-
-        Assert.Equal(writes, name.Writes());
-        Assert.Equal(writes, Record.Exception(() => operation.RequireWriteAllowed(false)) is WriteOnRecetteRefusedException);
-        Assert.Null(Record.Exception(() => operation.RequireWriteAllowed(true)));
-    }
+    [Fact]
+    public void A_secret_of_eight_characters_is_long_enough() => Assert.True(RecetteSecret.Of("12345678").IsRepeatedIn("5678"));
 
     [Theory]
     [InlineData("", false)]

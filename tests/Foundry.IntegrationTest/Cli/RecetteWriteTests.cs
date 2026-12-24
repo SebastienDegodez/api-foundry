@@ -4,12 +4,13 @@ using Foundry.Cli;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Messages;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using static Foundry.IntegrationTest.Cli.RecetteCallTests;
 
 namespace Foundry.IntegrationTest.Cli;
 
 /// <summary>
-/// <c>--allow-write</c> of <c>foundry call</c> (FR-506), run in a process of its own: without it, no operation the contract
+/// <c>--allow-write</c> of <c>foundry call</c> (FR-506), run in a process of its own when a recette is to be trusted: without it, no operation the contract
 /// declares otherwise than in GET or HEAD reaches the recette, a real HTTPS server that counts what it receives; with it, a write
 /// is sent once, and one whose answer does not come whole is never told as not done.
 /// </summary>
@@ -41,9 +42,9 @@ public sealed class RecetteWriteTests
         using var foundry = Instance(recette.Address, operation: operation);
         string[] call = ["call", "acme-payments", .. typed.Split(' '), "--target", "recette"];
 
-        var line = await CliProcess.In(Variables(foundry, recette), call);
-        var french = await CliProcess.In(new Dictionary<string, string>(Variables(foundry, recette)) { ["LANG"] = "fr_FR.UTF-8" }, call);
-        var json = await CliProcess.In(Variables(foundry, recette), [.. call, "--json"]);
+        var line = await CliRun.In(Variables(foundry, recette), call);
+        var french = await CliRun.In(new Dictionary<string, string>(Variables(foundry, recette)) { ["LANG"] = "fr_FR.UTF-8" }, call);
+        var json = await CliRun.In(Variables(foundry, recette), [.. call, "--json"]);
 
         Assert.Equal((1, string.Empty, Disabled), (line.ExitCode, line.Output, line.Errors));
         Assert.Equal((1, string.Empty, "Écriture désactivée hors mock : ajoutez --allow-write pour écrire sur la recette\n"), (french.ExitCode, french.Output, french.Errors));
@@ -61,8 +62,8 @@ public sealed class RecetteWriteTests
         var variables = Variables(foundry, null);
         variables.Remove(Variable);
 
-        var refused = await CliProcess.In(variables, RefundOnRecette);
-        var allowed = await CliProcess.In(variables, Allowed);
+        var refused = await CliRun.In(variables, RefundOnRecette);
+        var allowed = await CliRun.In(variables, Allowed);
 
         Assert.Equal((1, Disabled), (refused.ExitCode, refused.Errors));
         Assert.Equal((1, Variable + " is not set: put your access secret to the recette of acme-payments in this environment variable; nothing was sent\n"), (allowed.ExitCode, allowed.Errors));
@@ -102,12 +103,10 @@ public sealed class RecetteWriteTests
     }
 
     [Theory]
-    [InlineData(Creating, "refunds.create pay_7Hk2 --amount 2500", 201, "", 0, "201 (recette)\n")]
     [InlineData(Deleting, "refunds.delete rf_1", 204, "", 0, "204 (recette)\n")]
     [InlineData(Creating, "refunds.create pay_7Hk2 --amount 2500", 422, """{"code":"AMOUNT_EXCEEDS_PAYMENT","message":"too much"}""", 2, "422 AMOUNT_EXCEEDS_PAYMENT · too much (recette)\n")]
     [InlineData(Creating, "refunds.create pay_7Hk2 --amount 2500", 503, "", 3, "response the contract does not declare · 503 (recette)\n")]
-    [InlineData(Creating, "refunds.create pay_7Hk2 --amount 2500", 201, """{"refundId":"rf_1","by":"rct_9Xp2Lm7Q"}""", 0, "each *** hides a value or a name that repeats 4 characters in a row of the secret, perhaps by chance · 201 · refundId rf_1 · by *** (recette)\n")]
-    public async Task What_the_recette_answers_to_a_write_is_told_as_for_a_reading_and_the_write_is_never_sent_again(string operation, string typed, int status, string body, int code, string expected)
+    public async Task The_answer_to_a_write_has_the_exit_code_of_a_reading_and_the_write_is_never_sent_again(string operation, string typed, int status, string body, int code, string expected)
     {
         await using var recette = await RecetteServer.Answering(async context =>
         {
@@ -147,6 +146,134 @@ public sealed class RecetteWriteTests
         Assert.Equal((3, "response the contract does not declare · " + status + " (recette)\n"), (run.ExitCode, run.Output));
         Assert.Single(recette.Requests);
         Assert.Empty(elsewhere.Requests);
+    }
+
+    // A closed connection makes .NET send again, by itself, a request it has begun to send no content for: a write must not be one.
+    [Theory]
+    [InlineData(Deleting, "refunds.delete rf_1", "DELETE /v2/refunds/rf_1 HTTP/1.1", false)]
+    [InlineData(Searching, "payments.search", "POST /v2/payments/search HTTP/1.1", false)]
+    [InlineData(Creating, "refunds.create pay_7Hk2 --amount 2500", "POST /v2/payments/pay_7Hk2/refunds HTTP/1.1", false)]
+    [InlineData(Deleting, "refunds.delete rf_1", "DELETE /v2/refunds/rf_1 HTTP/1.1", true)]
+    [InlineData(Searching, "payments.search", "POST /v2/payments/search HTTP/1.1", true)]
+    public async Task A_write_the_recette_closes_on_leaves_once_with_or_without_a_body_or_a_proxy(string operation, string typed, string line, bool proxied)
+    {
+        using var recette = new ClosingRecette();
+        using var foundry = Instance(recette.Address, operation: operation);
+        var variables = new Dictionary<string, string>(Variables(foundry, null)) { ["SSL_CERT_FILE"] = recette.CertificateFile };
+        if (proxied)
+        {
+            variables["HTTPS_PROXY"] = recette.ProxyAddress;
+        }
+
+        var run = await CliProcess.In(variables, ["call", "acme-payments", .. typed.Split(' '), "--target", "recette", "--allow-write"]);
+
+        Assert.StartsWith(line + "\r\n", Assert.Single(recette.Requests), StringComparison.Ordinal);
+        Assert.Equal(proxied ? 1 : 0, recette.Tunnels);
+        Assert.Equal((3, string.Empty, "the exchange with the recette was cut before the end of its answer: the write may have been done, check on the recette before you send it again\n"),
+            (run.ExitCode, run.Output, run.Errors));
+    }
+
+    // What keeps it from leaving twice is no body: a server that takes none on a DELETE answers it.
+    [Fact]
+    public async Task A_write_without_a_field_has_no_body_for_the_recette()
+    {
+        await using var recette = await RecetteServer.Answering(context =>
+        {
+            context.Response.StatusCode = context.Features.Get<IHttpRequestBodyDetectionFeature>()!.CanHaveBody || context.Request.ContentType is not null ? 400 : 204;
+            return Task.CompletedTask;
+        });
+        using var foundry = Instance(recette.Address, operation: Deleting);
+
+        var run = await CliProcess.In(Variables(foundry, recette), "call", "acme-payments", "refunds.delete", "rf_1", "--target", "recette", "--allow-write");
+
+        Assert.Equal((0, "204 (recette)\n"), (run.ExitCode, run.Output));
+        var headers = Assert.Single(recette.Requests).Headers;
+        Assert.Equal("0", headers["Content-Length"]);
+        Assert.DoesNotContain("Content-Type", headers.Keys);
+        Assert.DoesNotContain("Transfer-Encoding", headers.Keys);
+    }
+
+    // Nobody listens: nothing was sent, and nothing says that it may have been done.
+    [Fact]
+    public async Task A_write_to_an_address_nobody_answers_at_was_not_done()
+    {
+        using var foundry = Instance("https://localhost:" + ClientGenerateTests.FreePort() + "/v2", operation: Deleting);
+
+        var run = await CliRun.In(Variables(foundry, null), "call", "acme-payments", "refunds.delete", "rf_1", "--target", "recette", "--allow-write");
+
+        Assert.Equal((3, string.Empty, "the recette does not answer: its address may be wrong or out of reach from this machine\n"), (run.ExitCode, run.Output, run.Errors));
+    }
+
+    // --allow-write=$ALLOW with ALLOW not set: an empty value allows nothing, on any target, and nobody is asked anything.
+    [Theory]
+    [InlineData("--target=recette", "")]
+    [InlineData("--target=mock", "")]
+    [InlineData("--target=recette", "no")]
+    public async Task A_value_of_the_option_that_is_not_true_or_false_is_a_usage_error(string target, string value)
+    {
+        await using var recette = await RecetteServer.Answering(200, "{}");
+        using var foundry = Instance(recette.Address, operation: Creating);
+
+        var run = await CliRun.In(Variables(foundry, recette), [.. Refund, target, "--allow-write=" + value]);
+
+        Assert.Equal((1, string.Empty), (run.ExitCode, run.Output));
+        Assert.StartsWith("Invalid value for option '--allow-write': '" + value + "' is not a boolean\nUsage: foundry call ", run.Errors, StringComparison.Ordinal);
+        Assert.Empty(foundry.Requests);
+        Assert.Empty(recette.Requests);
+    }
+
+    // Ctrl+C, or SIGTERM at the time limit of a pipeline, while the recette handles the write: the run still ends with 130, and says what may be done.
+    [Theory]
+    [InlineData("INT")]
+    [InlineData("TERM")]
+    public async Task A_write_interrupted_once_sent_is_told_as_perhaps_done(string signal)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "signals");
+        const string expected = "the command was interrupted before the end of the answer of the recette: the write may have been done, check on the recette before you send it again";
+
+        var line = await InterruptedAsync(Deleting, signal, "en_US.UTF-8", "refunds.delete", "rf_1", "--allow-write");
+        var json = await InterruptedAsync(Deleting, signal, "en_US.UTF-8", "refunds.delete", "rf_1", "--allow-write", "--json");
+
+        Assert.Equal((130, string.Empty, expected + "\n"), (line.ExitCode, line.Output, line.Errors));
+        Assert.Equal((130, string.Empty), (json.ExitCode, json.Errors));
+        var document = await PublishedAsync(json.Output);
+        Assert.Equal(("unavailable", "RecetteWriteUnconfirmed.Stopped", expected), (document.GetProperty("outcome").GetString(),
+            document.GetProperty("refusal").GetProperty("reason").GetString(), document.GetProperty("refusal").GetProperty("message").GetString()));
+    }
+
+    [Fact]
+    public async Task In_french_too_an_interrupted_write_is_told_and_an_interrupted_reading_says_nothing()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "signals");
+
+        var write = await InterruptedAsync(Deleting, "TERM", "fr_FR.UTF-8", "refunds.delete", "rf_1", "--allow-write");
+        var reading = await InterruptedAsync(Reading, "TERM", "fr_FR.UTF-8", "refunds.get", "rf_1");
+
+        Assert.Equal((130, "la commande a été interrompue avant la fin de la réponse de la recette : l'écriture a peut-être été faite, vérifiez sur la recette avant de la renvoyer\n"), (write.ExitCode, write.Errors));
+        Assert.Equal((130, string.Empty, string.Empty), (reading.ExitCode, reading.Output, reading.Errors));
+    }
+
+    /// <summary>A call on a recette that holds its answer, which receives this signal once the recette has the request.</summary>
+    private static async Task<CliProcess> InterruptedAsync(string operation, string signal, string locale, params string[] typed)
+    {
+        var reached = new TaskCompletionSource();
+        var over = new TaskCompletionSource();
+        await using var recette = await RecetteServer.Answering(context =>
+        {
+            reached.TrySetResult();
+            return over.Task;
+        });
+        using var foundry = Instance(recette.Address, operation: operation);
+        try
+        {
+            var run = await CliProcess.Stopped(new Dictionary<string, string>(Variables(foundry, recette)) { ["LANG"] = locale }, signal, reached.Task, ["call", "acme-payments", .. typed, "--target", "recette"]);
+            Assert.Single(recette.Requests);
+            return run;
+        }
+        finally
+        {
+            over.SetResult();
+        }
     }
 
     // The recette received the write and gave no whole answer: it may be done, so it is not sent again and the message says to look first.

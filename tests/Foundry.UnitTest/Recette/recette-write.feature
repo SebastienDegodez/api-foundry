@@ -83,18 +83,17 @@ Feature: Karim n'écrit sur la recette que s'il le demande, par une option expli
   @AC-02 @error-case
   Scenario Outline: S9_--allow-write ne lève aucun autre refus
     Given <manque>
-    When Karim appelle « paymentMethods.delete » en recette avec « <argument> » et --allow-write
+    When Karim appelle « paymentMethods.delete » en recette avec « pm_1 » et --allow-write
     Then l'appel en recette est refusé : « <refus> »
     And la recette n'a rien reçu
 
     Examples:
-      | manque                                                                | argument | refus               |
-      | Karim n'a pas de secret d'accès                                       | pm_1     | RecetteSecretRefused |
-      | payments-team n'a pas déclaré de recette                              | pm_1     | RecetteNotDeclared  |
-      | le contrat déclare l'accès « http basic »                             | pm_1     | RecetteAccessUnsupported |
-      | acme-payments n'a plus de propriétaire, sa recette restant déclarée   | pm_1     | ApiWithoutOwner     |
-      | le catalogue que voit Karim tient aussi « acme.payments »             | pm_1     | RecetteSecretShared |
-      | la recette répond 204 sans corps                                      | ..       | CallArgumentRefused |
+      | manque                                                                | refus                    |
+      | Karim n'a pas de secret d'accès                                       | RecetteSecretRefused     |
+      | payments-team n'a pas déclaré de recette                              | RecetteNotDeclared       |
+      | le contrat déclare l'accès « http basic »                             | RecetteAccessUnsupported |
+      | acme-payments n'a plus de propriétaire, sa recette restant déclarée   | ApiWithoutOwner          |
+      | le catalogue que voit Karim tient aussi « acme.payments »             | RecetteSecretShared      |
 
   @AC-02 @happy-path
   Scenario Outline: S10_Une écriture réussie sans corps est un succès
@@ -133,3 +132,22 @@ Feature: Karim n'écrit sur la recette que s'il le demande, par une option expli
     Given la recette ne donne pas de réponse : « TooSlow »
     When Karim appelle « refunds.get » en recette avec « ref_91Qz »
     Then l'appel en recette est refusé : « RecetteUnreachable », cause « TooSlow »
+
+  @AC-02 @error-case
+  Scenario: S14_Un argument que l'adresse ne prend pas est refusé, --allow-write compris
+    When Karim appelle « paymentMethods.delete » en recette avec « .. » et --allow-write
+    Then l'appel en recette est refusé : « CallArgumentRefused »
+    And la recette n'a rien reçu
+
+  @AC-02 @error-case
+  Scenario: S15_Une écriture partie, puis interrompue par Karim, est dite peut-être faite
+    Given Karim interrompt la commande pendant que la recette traite l'appel
+    When Karim appelle « paymentMethods.delete » en recette avec « pm_1 » et --allow-write
+    Then l'appel en recette est refusé : « RecetteWriteUnconfirmed », cause « Stopped »
+    And la recette a été appelée une seule fois
+
+  @AC-03 @edge-case
+  Scenario: S16_Une lecture interrompue par Karim s'arrête sans rien dire : elle n'a rien pu écrire
+    Given Karim interrompt la commande pendant que la recette traite l'appel
+    When Karim appelle « refunds.get » en recette avec « ref_91Qz »
+    Then l'appel en recette s'arrête, sans autre refus

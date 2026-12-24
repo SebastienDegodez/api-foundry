@@ -37,7 +37,7 @@ internal sealed class CallRefusals(MessageBundle messages, string failed)
         RecetteSecretSharedException shared => Told(ExitCode.CallUsage, RecetteSecretSharedException.Reason, shared.Api.Value, string.Join(", ", shared.Others.Select(other => other.Value)), shared.Variable.Name),
         RecetteNotDeclaredException undeclared => Told(ExitCode.CallUnexpected, RecetteNotDeclaredException.Reason, undeclared.Api.Value),
         RecetteUnreachableException silent => Told(ExitCode.CallUnexpected, RecetteUnreachableException.Reason + "." + silent.Failure),
-        RecetteWriteUnconfirmedException unconfirmed => Told(ExitCode.CallUnexpected, RecetteWriteUnconfirmedException.Reason + "." + unconfirmed.Failure),
+        RecetteWriteUnconfirmedException unconfirmed => Told(unconfirmed.Failure == RecetteFailure.Stopped ? ExitCode.Interrupted : ExitCode.CallUnexpected, RecetteWriteUnconfirmedException.Reason + "." + unconfirmed.Failure),
         MockAddressUnknownException => Told(ExitCode.CallUnexpected, MockAddressUnknownException.Reason),
         MockUnreachableException => Told(ExitCode.CallUnexpected, MockUnreachableException.Reason),
         FoundryUnreachableException unreachable => Told(ExitCode.CallUnexpected, "FoundryUnreachable", unreachable.Address),

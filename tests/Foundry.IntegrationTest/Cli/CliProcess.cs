@@ -13,7 +13,16 @@ internal sealed record CliProcess(int ExitCode, string Output, string Errors, st
 
     public string Described => Errors + Output + Files;
 
-    public static async Task<CliProcess> In(IReadOnlyDictionary<string, string> variables, params string[] arguments)
+    public static Task<CliProcess> In(IReadOnlyDictionary<string, string> variables, params string[] arguments) => Running(variables, _ => Task.CompletedTask, arguments);
+
+    /// <summary>One run, that receives this signal (<c>INT</c>, <c>TERM</c>) once <paramref name="reached"/> is over.</summary>
+    public static Task<CliProcess> Stopped(IReadOnlyDictionary<string, string> variables, string signal, Task reached, params string[] arguments) => Running(variables, async process =>
+    {
+        await reached.WaitAsync(Patience, TestContext.Current.CancellationToken);
+        using var kill = Process.Start("kill", ["-" + signal, process.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)])!;
+    }, arguments);
+
+    private static async Task<CliProcess> Running(IReadOnlyDictionary<string, string> variables, Func<Process, Task> meanwhile, string[] arguments)
     {
         var folder = Directory.CreateTempSubdirectory("foundry-cli-process-").FullName;
         try
@@ -22,6 +31,7 @@ internal sealed record CliProcess(int ExitCode, string Output, string Errors, st
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
             deadline.CancelAfter(Patience);
             var (output, errors) = (process.StandardOutput.ReadToEndAsync(deadline.Token), process.StandardError.ReadToEndAsync(deadline.Token));
+            await meanwhile(process);
             await process.WaitForExitAsync(deadline.Token);
             return new CliProcess(process.ExitCode, await output, await errors, string.Concat(Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Select(File.ReadAllText)));
         }

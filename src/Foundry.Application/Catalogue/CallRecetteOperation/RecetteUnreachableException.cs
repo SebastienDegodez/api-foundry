@@ -21,7 +21,7 @@ public enum RecetteFailure
     /// <summary>The recette was reached, and the exchange was cut, or gave no HTTP answer, before the end of the answer.</summary>
     Interrupted,
 
-    /// <summary>The recette did not answer in time.</summary>
+    /// <summary>No whole answer in time, even when the time went by before the connection was made.</summary>
     TooSlow,
 
     /// <summary>No TLS connection this machine trusts: nothing was sent, the secret neither.</summary>
@@ -29,4 +29,7 @@ public enum RecetteFailure
 
     /// <summary>The answer is longer than the command line reads.</summary>
     TooLarge,
+
+    /// <summary>The person, or their pipeline, stopped the command before the end of the answer: told of a write alone (<see cref="RecetteWriteUnconfirmedException"/>).</summary>
+    Stopped,
 }

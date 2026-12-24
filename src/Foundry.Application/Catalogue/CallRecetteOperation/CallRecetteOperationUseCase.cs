@@ -51,5 +51,9 @@ public sealed class CallRecetteOperationUseCase(
         {
             throw new RecetteWriteUnconfirmedException(silent.Failure);
         }
+        catch (OperationCanceledException) when (operation.Name.Writes())
+        {
+            throw new RecetteWriteUnconfirmedException(RecetteFailure.Stopped);
+        }
     }
 }

@@ -298,7 +298,7 @@ internal sealed class ArgumentScan
 
     /// <summary>
     /// The flags a token holds: each leading <c>h</c> or <c>V</c> of a short cluster (the rest is left unmatched, which a help
-    /// or a version request ignores), or the flag with its boolean value.
+    /// or a version request ignores), or the flag with its boolean value, an empty one read as true unless the flag allows something (<see cref="OptionModel.Allows"/>).
     /// </summary>
     private string? Flags(string token)
     {
@@ -308,7 +308,7 @@ internal sealed class ArgumentScan
         {
             var option = Named(node, token[..equals]);
             var value = token[(equals + 1)..];
-            var truth = value.Length == 0 || value.Equals("true", StringComparison.OrdinalIgnoreCase);
+            var truth = (value.Length == 0 && !option.Allows) || value.Equals("true", StringComparison.OrdinalIgnoreCase);
             return !truth && !value.Equals("false", StringComparison.OrdinalIgnoreCase)
                 ? "Invalid value for option '" + option.Name + "': '" + value + "' is not a boolean"
                 : Flag(option, truth);

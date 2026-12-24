@@ -52,6 +52,9 @@ public sealed class RecetteCallSteps
     [Given(@"^la recette ne donne pas de réponse : « (\S+) »$")]
     public void NoAnswer(string failure) => recettes.Failure = Enum.Parse<RecetteFailure>(failure);
 
+    [Given(@"^Karim interrompt la commande pendant que la recette traite l'appel$")]
+    public void KarimInterrupts() => recettes.Interrupted = true;
+
     [Given(@"^le contrat déclare l'accès « (.+) »$")]
     public void TheContractDeclares(string accesses) =>
         instance.Accesses = DeclaredAccesses.Of(accesses == "aucun" ? [] : [.. accesses.Split(" ; ")]);
@@ -185,6 +188,9 @@ public sealed class RecetteCallSteps
         Assert.Equal(Enum.Parse<RecetteFailure>(failure), refusal is RecetteWriteUnconfirmedException unconfirmed ? unconfirmed.Failure : ((RecetteUnreachableException)refusal!).Failure);
     }
 
+    [Then(@"^l'appel en recette s'arrête, sans autre refus$")]
+    public void TheCallStops() => Assert.IsType<OperationCanceledException>(refusal);
+
     [Then(@"^la recette a été appelée une seule fois$")]
     public void CalledOnce() => Assert.Single(recettes.Received);
 
@@ -212,6 +218,9 @@ public sealed class RecetteCallSteps
 
         public RecetteFailure? Failure { get; set; }
 
+        /// <summary>Whether the person stops the command while the recette holds the request.</summary>
+        public bool Interrupted { get; set; }
+
         public List<(string Line, IReadOnlyDictionary<string, string> Headers, string Body)> Received { get; } = [];
 
         public Task<RecetteAddress?> AddressOfAsync(ApiName api, CancellationToken cancellationToken) => Task.FromResult(Address);
@@ -219,7 +228,7 @@ public sealed class RecetteCallSteps
         public Task<MockAnswer> SendAsync(RecetteCall call, MockRequest request, CancellationToken cancellationToken)
         {
             Received.Add((request.Method + " " + call.Address.AbsoluteUri, request.Headers, request.Body));
-            return Failure is { } failure ? throw new RecetteUnreachableException(failure) : Task.FromResult(Answer!);
+            return Interrupted ? throw new OperationCanceledException() : Failure is { } failure ? throw new RecetteUnreachableException(failure) : Task.FromResult(Answer!);
         }
     }
 
