@@ -42,6 +42,8 @@ export type PreviewViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
   // The preview and the description are read once; a failed first reading shows the screen without them.
   status: 'loading' | 'ready' | 'failed';
+  // The API of the proposal, empty until it is read.
+  apiName: string;
   back: () => void;
   // The examples archive once approved, else the approval.
   delivery: { kind: 'download'; href: string } | { kind: 'approve'; disabled: boolean; approve: () => void };
@@ -316,6 +318,7 @@ export const usePreviewViewModel = ({
   return {
     label,
     status,
+    apiName: proposal?.apiName ?? '',
     back: () => notify.current.onBack(),
     delivery: proposal?.approved
       ? { kind: 'download', href: api.archiveUrl(proposalId) }

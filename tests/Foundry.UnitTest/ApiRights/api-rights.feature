@@ -51,6 +51,24 @@ Fonctionnalité: Confier une seule API à une personne
     Quand karim@acme.example accepte l'exemple proposé pour acme-payments
     Alors l'exemple d'acme-payments est accepté
 
+  Scénario: Un Lecteur sait quelles API il peut modifier
+    Étant donné que Thomas a donné « API : Modifier » sur acme-refunds à karim@acme.example le 2026-12-22
+    Et que Thomas a donné « API : Gérer » sur acme-payments à karim@acme.example le 2026-12-23
+    Et que karim@acme.example est Lecteur de checkout-team
+    Quand karim@acme.example ouvre ses espaces
+    Alors ses espaces sont
+      | espace        | droit    | API à modifier              |
+      | checkout-team | Lire     |                             |
+      | payments-team | Lire     | acme-payments, acme-refunds |
+
+  Scénario: Qui modifie tout l'espace n'a pas de liste d'API
+    Étant donné que ines@acme.example est Contributeur de payments-team
+    Et que Thomas a donné « API : Gérer » sur acme-payments à ines@acme.example le 2026-12-23
+    Quand ines@acme.example ouvre ses espaces
+    Alors ses espaces sont
+      | espace        | droit    | API à modifier |
+      | payments-team | Modifier |                |
+
   Plan du Scénario: Un Lecteur ne change quelque chose que là où une API lui est confiée
     Étant donné que karim@acme.example est Lecteur de checkout-team
     Et que Thomas a donné « API : <droit> » sur acme-payments à karim@acme.example le 2026-12-23

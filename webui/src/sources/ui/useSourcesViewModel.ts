@@ -50,6 +50,7 @@ export type SourcesViewModel = {
     rows: {
       key: string;
       api: string;
+      apiName: string;
       count: string;
       ownership: { tone: 'common' | 'other'; title: string; chip: string } | null;
       open: { title: string; ariaLabel: string; disabled: boolean; run: () => void };
@@ -230,6 +231,7 @@ export const useSourcesViewModel = ({ api, labels, onOpened, onRefusal }: Source
         return {
           key: name,
           api: name,
+          apiName: candidate.apiName,
           count: candidatesText(label, candidate),
           ownership: owned.chip
             ? { tone: owned.kind === 'common' ? 'common' : 'other', title: owned.title, chip: owned.chip }

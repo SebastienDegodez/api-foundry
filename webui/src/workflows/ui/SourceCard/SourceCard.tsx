@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
 import { ChangeButton } from '../../../shared/ChangeButton/ChangeButton';
+import { OfOneApi } from '../../../shared/OfOneApi/OfOneApi';
 
 export type SourceCardProps = {
   id: string;
   title: string;
   intro: string;
-  // An action that changes the team space (a proposal opened) is refused to its readers; the others only build a file.
+  // An action that opens a proposal is refused to a reader, unless they were given the API of its contract file; the others
+  // only build a file.
   action: { id: string; text: string; disabled: boolean; run: () => void; changes?: boolean };
   // The files the way builds from, each a SourceFile.
   children: ReactNode;
@@ -19,7 +21,9 @@ export const SourceCard = ({ id, title, intro, action, children }: SourceCardPro
     {children}
     <p>
       {action.changes ? (
-        <ChangeButton id={action.id} className="primary" disabled={action.disabled} onClick={action.run}>{action.text}</ChangeButton>
+        <OfOneApi api={null}>
+          <ChangeButton id={action.id} className="primary" disabled={action.disabled} onClick={action.run}>{action.text}</ChangeButton>
+        </OfOneApi>
       ) : (
         <button type="button" id={action.id} className="primary" disabled={action.disabled} onClick={action.run}>{action.text}</button>
       )}

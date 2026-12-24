@@ -1303,5 +1303,6 @@ export type ApiRights = { space: string; apis: string[]; given: GivenApiRight[];
 export type ExplainedApiRight = RoleHolder & { role: SpaceRole | null; right: ApiRight; given: { person: string; at: string } | null };
 export type ExplainedApiRights = { space: string; api: string; rights: ExplainedApiRight[] };
 // The team spaces where the person has a role, by name: they change a changeable one and only read the others.
-export type MyTeamSpace = { name: string; changeable: boolean };
+// « changeableApis »: the APIs that a reader of the space was given and may change all the same (A2.2).
+export type MyTeamSpace = { name: string; changeable: boolean; changeableApis: string[] };
 export type MyTeamSpaces = { spaces: MyTeamSpace[] };

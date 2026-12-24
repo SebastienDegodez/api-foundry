@@ -1530,7 +1530,9 @@ paths:
                       "ui.proposedContract.version": "Version",
                       "ui.public.version": "version {0}",
                       "ui.reader.missing": "Missing right: « API: Modify ». An administrator can give it to you.",
+                      "ui.reader.missingElsewhere": "Right missing on the rest: « API: Modify ». An administrator can give it to you.",
                       "ui.reader.title": "You are a Reader of {0}: you see everything, you change nothing.",
+                      "ui.reader.titleExcept": "You are a Reader of {0}: you see everything, you change only {1}.",
                       "ui.recette.address": "Recette address",
                       "ui.recette.address.hint": "An https address, without credentials or parameters. Every signed-in person of the company who sees the API can read it; the partners and the public cannot.",
                       "ui.recette.command": "foundry call {0} … --target recette",
@@ -5797,13 +5799,14 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [name, changeable]
+                      required: [name, changeable, changeableApis]
                       properties:
                         name: {type: string}
                         changeable: {type: boolean}
+                        changeableApis: {type: array, items: {type: string}}
               examples:
                 only:
-                  value: {"spaces": [{"name": "payments-team", "changeable": true}]}
+                  value: {"spaces": [{"name": "payments-team", "changeable": true, "changeableApis": []}]}
   /api/admin/team-spaces:
     get:
       operationId: teamSpaces

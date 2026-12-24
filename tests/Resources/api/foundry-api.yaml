@@ -262,7 +262,7 @@ paths:
   /api/my-team-spaces:
     get:
       operationId: "SpaceRoleResource_mine"
-      description: "A2.2: the team spaces where the caller has a role, by name, and whether they may change each or only read it; none without a role. 403 NotAnInternalUser for a person of a partner company."
+      description: "A2.2: the team spaces where the caller has a role, by name, and whether they may change each or only read it, then the APIs they were given and may change all the same; none without a role. 403 NotAnInternalUser for a person of a partner company."
       responses:
         "200":
           description: "OK"
@@ -276,12 +276,17 @@ paths:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["name", "changeable"]
+                      required: ["name", "changeable", "changeableApis"]
                       properties:
                         name:
                           type: "string"
                         changeable:
                           type: "boolean"
+                        changeableApis:
+                          type: "array"
+                          description: "The APIs of this team space the caller only reads as a whole but was given to change, by name; empty when changeable."
+                          items:
+                            type: "string"
         "403":
           description: "NotAnInternalUser"
           content:

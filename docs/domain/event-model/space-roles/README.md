@@ -16,7 +16,7 @@ timeline
   section Command
     DecideSpaceRole : an administrator of the instance gives a group or a person a role, or withdraws it
   section Query
-    ListMyTeamSpaces : the team spaces of a person, and those they may change
+    ListMyTeamSpaces : the team spaces of a person, those they may change, and the single APIs given to them
     ListTeamSpaces : the team spaces known to Foundry
     ListSpaceRoles : who has a role and the journal of the decisions
   section Policy

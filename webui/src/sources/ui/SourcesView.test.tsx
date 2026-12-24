@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readerGiven } from '../../testing/readerGiven';
 import { SourcesView } from './SourcesView';
 import type { SourcesViewModel } from './useSourcesViewModel';
 
@@ -18,9 +19,9 @@ const viewModel = (overrides: Partial<SourcesViewModel> = {}): SourcesViewModel 
   candidates: {
     filter: 'mine', setFilter: noop, options: [{ value: 'mine', text: 'My APIs' }, { value: 'all', text: 'All APIs' }],
     rows: [
-      { key: 'Acme Payments API 1.0.0', api: 'Acme Payments API 1.0.0', count: '12 candidates on 1 operation', ownership: null,
+      { key: 'Acme Payments API 1.0.0', api: 'Acme Payments API 1.0.0', apiName: 'Acme Payments API', count: '12 candidates on 1 operation', ownership: null,
         open: { title: '', ariaLabel: 'Open the candidates of Acme Payments API 1.0.0', disabled: false, run: noop } },
-      { key: 'Other Team API 1.1.0', api: 'Other Team API 1.1.0', count: '1 candidates on 1 operation',
+      { key: 'Other Team API 1.1.0', api: 'Other Team API 1.1.0', apiName: 'Other Team API', count: '1 candidates on 1 operation',
         ownership: { tone: 'other', title: 'belongs to other-team', chip: 'belongs to other-team' },
         open: { title: 'belongs to other-team', ariaLabel: 'Open the candidates of Other Team API 1.1.0', disabled: true, run: noop } }
     ],
@@ -131,5 +132,14 @@ describe('SourcesView', () => {
     expect(draw({ repositories: [] }).container.querySelector('#repositories td.empty')?.getAttribute('colspan')).toBe('3');
     cleanup();
     expect(draw({ repositories: null }).container.querySelector('#repositories table')).toBeNull();
+  });
+
+  it('lets a reader open the candidates of the API they were given, and of no other', () => {
+    const { candidates } = viewModel();
+    const rows = candidates!.rows.map(row => ({ ...row, open: { ...row.open, disabled: false } }));
+    const view = render(<SourcesView viewModel={viewModel({ candidates: { ...candidates!, rows } })} contracts={null} patterns={null} />,
+      { wrapper: readerGiven('Acme Payments API') });
+    expect(view.getByRole('button', { name: 'Open the candidates of Acme Payments API 1.0.0' })).toHaveProperty('disabled', false);
+    expect(view.getByRole('button', { name: 'Open the candidates of Other Team API 1.1.0' })).toHaveProperty('disabled', true);
   });
 });

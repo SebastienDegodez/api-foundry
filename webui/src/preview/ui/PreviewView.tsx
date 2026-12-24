@@ -1,3 +1,4 @@
+import { OfOneApi } from '../../shared/OfOneApi/OfOneApi';
 import { ChangedFiles } from './ChangedFiles/ChangedFiles';
 import { ChecksTable } from './ChecksTable/ChecksTable';
 import { Crumbs } from './Crumbs/Crumbs';
@@ -16,31 +17,33 @@ const BANNER_CLASS = { refused: 'refused', unavailable: 'hint', blocked: 'blocke
 export const PreviewView = ({ viewModel: vm }: PreviewViewProps) => {
   const { label, delivery, pullRequest, banner, target, description } = vm;
   return (
-    <section id="preview" className="preview" aria-labelledby="preview-heading" aria-busy={vm.status === 'loading' ? 'true' : undefined}>
-      <Crumbs label={label('ui.preview.crumbs')} back={label('ui.tab.review')} current={label('ui.preview.proposed')} onBack={vm.back} />
-      <PreviewHeading label={label} back={vm.back} delivery={delivery} pullRequest={pullRequest} />
-      {vm.opened ? (
-        <p id="pull-request-opened" className="opened" role="status">
-          {label('ui.preview.opened')} <a href={vm.opened.address} target="_blank" rel="noopener">{vm.opened.address}</a>
-        </p>
-      ) : null}
-      {vm.refused ? <p id="pull-request-refused" className="refused" role="alert">{vm.refused}</p> : null}
-      {banner ? (
-        <p id={banner.id} className={BANNER_CLASS[banner.reason]} role={banner.alert ? 'alert' : undefined}>{banner.text}</p>
-      ) : null}
-      {vm.status === 'ready' ? (
-        <>
-          <PreviewChips label={label} chips={vm.chips} target={target} />
-          <div className="top">
-            <ChangedFiles heading={vm.files.heading} rows={vm.files.rows} />
-            <DiffCard diff={vm.diff} changes={vm.changes} />
-          </div>
-          <div className="bottom">
-            <PullRequestText label={label} description={description} />
-            <ChecksTable label={label} checks={vm.checks} />
-          </div>
-        </>
-      ) : null}
-    </section>
+    <OfOneApi api={vm.apiName}>
+      <section id="preview" className="preview" aria-labelledby="preview-heading" aria-busy={vm.status === 'loading' ? 'true' : undefined}>
+        <Crumbs label={label('ui.preview.crumbs')} back={label('ui.tab.review')} current={label('ui.preview.proposed')} onBack={vm.back} />
+        <PreviewHeading label={label} back={vm.back} delivery={delivery} pullRequest={pullRequest} />
+        {vm.opened ? (
+          <p id="pull-request-opened" className="opened" role="status">
+            {label('ui.preview.opened')} <a href={vm.opened.address} target="_blank" rel="noopener">{vm.opened.address}</a>
+          </p>
+        ) : null}
+        {vm.refused ? <p id="pull-request-refused" className="refused" role="alert">{vm.refused}</p> : null}
+        {banner ? (
+          <p id={banner.id} className={BANNER_CLASS[banner.reason]} role={banner.alert ? 'alert' : undefined}>{banner.text}</p>
+        ) : null}
+        {vm.status === 'ready' ? (
+          <>
+            <PreviewChips label={label} chips={vm.chips} target={target} />
+            <div className="top">
+              <ChangedFiles heading={vm.files.heading} rows={vm.files.rows} />
+              <DiffCard diff={vm.diff} changes={vm.changes} />
+            </div>
+            <div className="bottom">
+              <PullRequestText label={label} description={description} />
+              <ChecksTable label={label} checks={vm.checks} />
+            </div>
+          </>
+        ) : null}
+      </section>
+    </OfOneApi>
   );
 };

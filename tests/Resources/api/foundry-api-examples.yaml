@@ -1055,6 +1055,7 @@ operations:
           spaces:
             - name: payments-team
               changeable: true
+              changeableApis: []
   # A2.2: the team spaces an administrator chooses among: none is bound nor decided on this instance.
   GET /api/admin/team-spaces:
     administrator:
