@@ -318,6 +318,25 @@ public sealed class PartnerCompanyStoresTest : IDisposable
 
     // A file read once is only ever appended to: gone, its volume is, and the companies it held are not « none ».
     [Fact]
+    public async Task A_reading_while_the_first_company_is_declared_never_takes_the_file_for_lost()
+    {
+        for (var instance = 0; instance < 100; instance++)
+        {
+            var journal = new FilePartnerCompanyJournal(Path.Combine(folder, $"instance-{instance}"), skipped.Add);
+            var readings = Enumerable.Range(0, 4).Select(_ => Task.Run(async () =>
+            {
+                while (!(await journal.ReadAsync(Token)).Any())
+                {
+                }
+            }, Token)).ToList();
+
+            await journal.RecordAsync(new PartnerDeclarationId(Guid.NewGuid()), Declaration("Lumen Bank", "https://login.lumenbank.example"), Token);
+
+            await Task.WhenAll(readings);
+        }
+    }
+
+    [Fact]
     public async Task A_file_gone_after_it_was_read_is_an_error_never_an_empty_list_and_an_emptied_one_is_empty()
     {
         var file = Path.Combine(folder, ".catalogue", "partner-companies.jsonl");
