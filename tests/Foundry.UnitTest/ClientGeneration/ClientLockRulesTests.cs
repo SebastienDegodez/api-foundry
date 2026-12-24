@@ -43,6 +43,30 @@ public sealed class ClientLockRulesTests : IDisposable
     public void Only_the_place_of_a_contract_Foundry_handed_to_Kiota_names_a_version(string location, string? version) =>
         Assert.Equal(version, ContractFile.VersionIn(AcmePayments, new ContractPlace(location))?.Value);
 
+    // The name of the API itself, so that « Acme Payments » and « acme-payments », one package, are two contracts.
+    [Theory]
+    [InlineData("acme-payments", "src/generated/acme-payments-2.3.0.openapi.yaml")]
+    [InlineData("Acme Payments", "src/generated/Acme%20Payments-2.3.0.openapi.yaml")]
+    [InlineData("acme/payments", "src/generated/acme%2Fpayments-2.3.0.openapi.yaml")]
+    public void The_file_of_the_contract_of_a_Python_client_is_named_by_its_API_and_read_back(string api, string file)
+    {
+        var client = ClientName.Of(new ApiName(api), ClientLanguage.Python);
+        var contract = new ContractFile(client, new ApiVersion("2.3.0"));
+
+        Assert.Equal((file, "src/generated/acme_payments"), (contract.RepositoryPath, client.Folder));
+        Assert.Equal("2.3.0", ContractFile.VersionIn(client, new ContractPlace("../" + contract.Name))?.Value);
+    }
+
+    [Theory]
+    [InlineData("../acme-payments-2.3.0.openapi.yaml", false)]
+    [InlineData("../Acme%20Payments-2.3.0.openapi.yaml", true)]
+    [InlineData("../.openapi.yaml", false)]
+    [InlineData("../tmp/openapi.openapi.yaml", false)]
+    [InlineData("../../../../tmp/foundry-client-x1/openapi.yaml", false)]
+    [InlineData("Acme%20Payments-2.3.0.openapi.yaml", false)]
+    public void Only_a_contract_Foundry_handed_to_Kiota_for_another_API_is_of_another(string location, bool another) =>
+        Assert.Equal(another, ContractFile.IsOfAnother(ClientName.Of(new ApiName("acme-payments"), ClientLanguage.Python), new ContractPlace(location)));
+
     [Theory]
     [InlineData("../2.3.0")]
     [InlineData("2.3.0\\..")]
@@ -60,6 +84,12 @@ public sealed class ClientLockRulesTests : IDisposable
         Assert.Throws<ArgumentNullException>(() => new ContractFile(AcmePayments, null!));
         Assert.Throws<ArgumentNullException>(() => ContractFile.VersionIn(null!, new ContractPlace("../AcmePayments-2.3.0.openapi.yaml")));
         Assert.Throws<ArgumentNullException>(() => ContractFile.VersionIn(AcmePayments, null!));
+        Assert.Throws<ArgumentNullException>(() => ContractFile.IsOfAnother(null!, new ContractPlace("../AcmePayments-2.3.0.openapi.yaml")));
+        Assert.Throws<ArgumentNullException>(() => ContractFile.IsOfAnother(AcmePayments, null!));
+        Assert.Throws<ArgumentNullException>(() => Locked(null).RequireHeldBy(null!));
+        Assert.Throws<ArgumentNullException>(() => LockedLanguage.DotNet.Is(null!));
+        Assert.Throws<ArgumentNullException>(() => ClientName.Of(null!, ClientLanguage.Python));
+        Assert.Throws<ArgumentNullException>(() => ClientName.Of(new ApiName("acme-payments"), null!));
         Assert.Throws<ArgumentNullException>(() => new ContractPlace(null!));
         Assert.Throws<ArgumentNullException>(() => new OperationFilter(null!));
         Assert.Throws<ArgumentNullException>(() => Locked(null).VersionOf(null!));
@@ -169,6 +199,18 @@ public sealed class ClientLockRulesTests : IDisposable
         Assert.Equal((language, dotNet), (read!.Code.Language.Value, read.Code.Language.IsDotNet()));
     }
 
+    [Fact]
+    public async Task A_lock_that_does_not_say_its_language_is_of_the_one_of_its_folder()
+    {
+        WriteLock("""{ "descriptionLocation": "../acme-payments-2.3.0.openapi.yaml" }""", "generated/acme_payments");
+        var client = ClientName.Of(new ApiName("acme-payments"), ClientLanguage.Python);
+
+        var read = await new KiotaLockFiles(repository.FullName).LockOfAsync(client, TestContext.Current.CancellationToken);
+
+        Assert.True(read!.Code.Language.Is(ClientLanguage.Python));
+        read.RequireHeldBy(client);
+    }
+
     [Theory]
     [InlineData("1.39.0", "1.39.0")]
     [InlineData("1.40.0", null)]
@@ -179,9 +221,9 @@ public sealed class ClientLockRulesTests : IDisposable
     private static ClientLock Locked(string? generator) =>
         new(new LockedOrigin(new ContractPlace("../AcmePayments-2.3.0.openapi.yaml"), generator is null ? null : GeneratorVersion.Of(generator)), new LockedCode(LockedLanguage.DotNet, GenerationFilters.None));
 
-    private void WriteLock(string content)
+    private void WriteLock(string content, string client = "Generated/AcmePayments")
     {
-        var folder = Directory.CreateDirectory(Path.Combine(repository.FullName, "src", "Generated", "AcmePayments"));
+        var folder = Directory.CreateDirectory(Path.Combine(repository.FullName, "src", client));
         File.WriteAllText(Path.Combine(folder.FullName, "kiota-lock.json"), content);
     }
 }

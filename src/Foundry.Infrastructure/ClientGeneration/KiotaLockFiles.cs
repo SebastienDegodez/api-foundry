@@ -27,7 +27,7 @@ internal sealed class KiotaLockFiles(string repository) : IClientLocksGateway
             var root = read.RootElement;
             return new ClientLock(
                 new LockedOrigin(new ContractPlace(root.GetProperty("descriptionLocation").GetString() ?? string.Empty), Generator(root)),
-                new LockedCode(Language(root), new GenerationFilters(Patterns(root, "includePatterns"), Patterns(root, "excludePatterns"))));
+                new LockedCode(Language(root, client), new GenerationFilters(Patterns(root, "includePatterns"), Patterns(root, "excludePatterns"))));
         }
         catch (Exception unreadable) when (unreadable is JsonException or KeyNotFoundException or InvalidOperationException or ArgumentException)
         {
@@ -39,9 +39,9 @@ internal sealed class KiotaLockFiles(string repository) : IClientLocksGateway
     private static GeneratorVersion? Generator(JsonElement root) =>
         root.TryGetProperty("kiotaVersion", out var version) && !string.IsNullOrWhiteSpace(version.GetString()) ? GeneratorVersion.Of(version.GetString()!) : null;
 
-    /// <summary>The language of the client; .NET, the one Foundry generates, when the lock does not say.</summary>
-    private static LockedLanguage Language(JsonElement root) =>
-        root.TryGetProperty("language", out var language) && language.GetString() is { } written && !string.IsNullOrWhiteSpace(written) ? new(written.Trim()) : LockedLanguage.DotNet;
+    /// <summary>The language of the client; the one Foundry generates in that folder, when the lock does not say.</summary>
+    private static LockedLanguage Language(JsonElement root, ClientName client) =>
+        root.TryGetProperty("language", out var language) && language.GetString() is { } written && !string.IsNullOrWhiteSpace(written) ? new(written.Trim()) : LockedLanguage.Of(client.Language);
 
     /// <summary>The patterns of that array, none when the lock has none; a null one is refused as any pattern that is not one.</summary>
     private static OperationFilters Patterns(JsonElement root, string name) =>

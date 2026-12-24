@@ -26,7 +26,7 @@ internal static class SdkRepositoryEndpoints
         administration.MapPut("/sdk-repositories/{name}/{language}", async (HttpContext context, string name, string language, SdkRepositoryGift? gift,
             GiveSdkRepositoryUseCase give, ListSdkRepositoriesUseCase list, IHostApplicationLifetime lifetime) =>
         {
-            var target = new SdkTarget(new ApiName(name), ClientLanguage.Of(language));
+            var target = new SdkTarget(new ApiName(name), ClientLanguage.OfSdk(language));
             var repository = new RepositoryName(Forge.Named(gift?.Forge ?? Forge.GitHub.Identifier), gift?.Repository!);
             await give.HandleAsync(new GiveSdkRepositoryCommand(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(target, repository)), lifetime.ApplicationStopping);
             return new SdkRepositoriesView(await list.HandleAsync(new ListSdkRepositoriesQuery(), context.RequestAborted));
@@ -37,7 +37,7 @@ internal static class SdkRepositoryEndpoints
         api.MapPost("/portal/apis/{name}/sdk-repositories/{language}/initialisation", async (HttpContext context, string name, string language,
             InitialiseSdkRepositoryUseCase initialise, ReadApiSdkRepositoriesUseCase read, IHostApplicationLifetime lifetime) =>
         {
-            var target = new SdkTarget(new ApiName(name), ClientLanguage.Of(language));
+            var target = new SdkTarget(new ApiName(name), ClientLanguage.OfSdk(language));
             await initialise.HandleAsync(new InitialiseSdkRepositoryCommand(new SdkInitialisationId(Guid.NewGuid()), target), lifetime.ApplicationStopping);
             return new SdkRepositoriesView(await read.HandleAsync(new ReadApiSdkRepositoriesQuery(target.Api), context.RequestAborted));
         });

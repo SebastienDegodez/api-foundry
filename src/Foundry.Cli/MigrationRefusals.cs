@@ -43,7 +43,7 @@ internal sealed class MigrationRefusals(MessageBundle messages)
     {
         var refused = Told(ClientNotGeneratedException.Reason, absent.Api.Value, ShellWord.Of(absent.Api.Value));
         var found = absent.Found is { } language
-            ? messages.Text(ClientNotGeneratedException.Reason + ".otherLanguage", absent.Folder, language.Value)
+            ? messages.Text(ClientNotGeneratedException.Reason + (absent.FoundApart ? ".apart" : ".otherLanguage"), absent.Folder, language.Value)
             : messages.Text(ClientNotGeneratedException.Reason + ".lookedFor", absent.Folder);
         return refused with { Message = refused.Message + "\n" + found };
     }

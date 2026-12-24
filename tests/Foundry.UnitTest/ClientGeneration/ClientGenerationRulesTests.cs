@@ -15,6 +15,20 @@ public sealed class ClientGenerationRulesTests
     public void A_language_is_refused_without_a_text() =>
         Assert.Throws<ArgumentNullException>(() => ClientLanguage.Of(null!));
 
+    // A client is generated in Python, an SDK repository (EP-007) is not: .NET alone is.
+    [Theory]
+    [InlineData("python", true, false)]
+    [InlineData(" CSharp ", true, true)]
+    [InlineData("java", false, false)]
+    public void An_SDK_repository_is_not_given_in_every_language_a_client_is_generated_in(string language, bool client, bool sdk)
+    {
+        Assert.Equal(client ? null : ["csharp", "python"], DeliveredInstead(() => ClientLanguage.Of(language)));
+        Assert.Equal(sdk ? null : ["csharp"], DeliveredInstead(() => ClientLanguage.OfSdk(language)));
+    }
+
+    private static string[]? DeliveredInstead(Func<ClientLanguage> asked) =>
+        (Record.Exception(() => { asked(); }) as ClientLanguageNotAvailableException)?.Delivered.Select(language => language.Value).ToArray();
+
     [Theory]
     [InlineData("---")]
     [InlineData("« »")]

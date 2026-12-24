@@ -39,8 +39,8 @@ Feature: Générer par une commande, avec Kiota, le client .NET typé d'une API
   @Q1 @error-path
   Scenario: S4_Un langage qui n'est pas encore livré est refusé
     Given Kiota est installé à la version épinglée par Foundry
-    When Karim prépare le client « acme-payments » en « python »
-    Then la préparation est refusée : le langage « python » n'est pas encore disponible
+    When Karim prépare le client « acme-payments » en « java »
+    Then la préparation est refusée : le langage « java » n'est pas encore disponible, seuls « csharp, python » sont livrés
     And le contrat d'acme-payments n'est pas demandé au catalogue
 
   @Q3 @error-path
@@ -58,3 +58,18 @@ Feature: Générer par une commande, avec Kiota, le client .NET typé d'une API
       | acme-payments  | AcmePaymentsClient   | AcmePayments  |
       | Order API      | OrderAPIClient       | OrderAPI      |
       | 3d-secure      | Api3dSecureClient    | Api3dSecure   |
+
+  @Q5 @happy-path
+  Scenario Outline: S7_Le nom du client Python est un paquet que Python sait importer
+    Then le client Python de l'API « <api> » s'appelle « <classe> » dans le paquet « <paquet> »
+
+    Examples:
+      | api            | classe               | paquet         |
+      | acme-payments  | AcmePaymentsClient   | acme_payments  |
+      | Order API      | OrderApiClient       | order_api      |
+      | 3d-secure      | Api3dSecureClient    | api_3d_secure  |
+      | class          | ApiClassClient       | api_class      |
+      | Import         | ApiImportClient      | api_import     |
+      | None           | ApiNoneClient        | api_none       |
+      | list           | ApiListClient        | api_list       |
+      | class-registry | ClassRegistryClient  | class_registry |

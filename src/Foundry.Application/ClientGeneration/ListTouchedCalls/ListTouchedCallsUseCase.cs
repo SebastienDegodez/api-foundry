@@ -1,4 +1,5 @@
 using Foundry.Domain.ClientGeneration;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.ClientGeneration;
 
@@ -23,7 +24,7 @@ public sealed class ListTouchedCallsUseCase(
     {
         var client = ClientName.Of(query.Api);
         // The repository first: one without .NET code to migrate is refused before Kiota, dotnet or the portal is asked anything.
-        var locked = await locks.LockOfAsync(client, cancellationToken) ?? throw new ClientNotGeneratedException(query.Api, null);
+        var locked = await locks.LockOfAsync(client, cancellationToken) ?? throw await AbsentAsync(query.Api, cancellationToken);
         locked.RequireDotNet(query.Api);
         var generator = pinned.Generator();
         generator.Require(await installed.VersionAsync(cancellationToken));
@@ -39,5 +40,18 @@ public sealed class ListTouchedCallsUseCase(
             Unread = compiled.Unread(),
             AlreadyFailing = compiled.AlreadyFailing(),
         };
+    }
+
+    /// <summary>The refusal of a repository without a .NET client of this API, naming the one Foundry generated there in another language.</summary>
+    private async Task<ClientNotGeneratedException> AbsentAsync(ApiName api, CancellationToken cancellationToken)
+    {
+        foreach (var client in ClientLanguage.Delivered.Where(language => language != ClientLanguage.CSharp).Select(language => ClientName.Of(api, language)))
+        {
+            if (await locks.LockOfAsync(client, cancellationToken) is { } locked)
+            {
+                return new ClientNotGeneratedException(client, locked.Code.Language);
+            }
+        }
+        return new ClientNotGeneratedException(api, null);
     }
 }

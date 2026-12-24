@@ -12,9 +12,9 @@ public sealed record RepositoryPath
     public string Value { get; }
 
     /// <summary>Whether this path is inside that folder: <c>src/Generated/HostileApiV2</c> is not in <c>src/Generated/HostileApi</c>.</summary>
-    public bool IsIn(RepositoryPath folder)
+    public bool IsIn(RepositoryPath folder, StringComparison paths = StringComparison.Ordinal)
     {
         ArgumentNullException.ThrowIfNull(folder);
-        return Value.StartsWith(folder.Value + "/", StringComparison.Ordinal);
+        return Value.StartsWith(folder.Value + "/", paths);
     }
 }

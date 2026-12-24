@@ -11,7 +11,7 @@ public interface IClientContractsGateway
 {
     /// <summary>
     /// The contract in force, or the one of <paramref name="version"/> when one is given, the version a lock fixes
-    /// (EP-004-S04); a version the catalogue no longer serves is refused with <see cref="LockedVersionNotServedException"/>.
+    /// (EP-004-S04); none for a version the catalogue no longer serves.
     /// </summary>
-    Task<ServedClientContract> ServedAsync(ApiName api, ApiVersion? version, CancellationToken cancellationToken);
+    Task<ServedClientContract?> ServedAsync(ApiName api, ApiVersion? version, CancellationToken cancellationToken);
 }

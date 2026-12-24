@@ -137,14 +137,20 @@ public sealed class LockedClientGenerateTests(SharedInfrastructure infrastructur
         Assert.Equal(before, Checksums(karim));
     }
 
-    private void ImportLocked(string version)
+    private void ImportLocked(string version) => ImportPaymentsAs(infrastructure, Locked, version);
+
+    /// <summary>
+    /// Imports acme-payments at this version under a name of its own, so that its version in force can move without changing the
+    /// acme-payments the other tests read.
+    /// </summary>
+    internal static void ImportPaymentsAs(SharedInfrastructure infrastructure, string name, string version)
     {
         var named = Directory.CreateTempSubdirectory("acme-payments-lock-");
         try
         {
-            var contract = Path.Combine(named.FullName, Locked + "-" + version + ".yaml");
+            var contract = Path.Combine(named.FullName, name + "-" + version + ".yaml");
             var text = File.ReadAllText(SharedInfrastructure.Simulation("reference/kiota-client/acme-payments-" + version + ".yaml"));
-            File.WriteAllText(contract, text.Replace("title: acme-payments\n", "title: " + Locked + "\n", StringComparison.Ordinal));
+            File.WriteAllText(contract, text.Replace("title: acme-payments\n", "title: " + name + "\n", StringComparison.Ordinal));
             infrastructure.ImportAsMainArtifact(contract, Path.GetFileName(contract));
         }
         finally
@@ -156,7 +162,10 @@ public sealed class LockedClientGenerateTests(SharedInfrastructure infrastructur
     private static Task<CliRun> Generate(DirectoryInfo repository, ClientGenerateTests.ClientHost host, string api, params string[] options) =>
         CliRun.In(repository.FullName, ClientGenerateTests.Variables(host.Address, ClientGenerateTests.MachinePath()), ["client", "generate", api, "--lang", "csharp", .. options]);
 
-    private async Task<ClientGenerateTests.ClientHost> StartedAsync(CancellationToken token)
+    private Task<ClientGenerateTests.ClientHost> StartedAsync(CancellationToken token) => StartedAsync(infrastructure, token);
+
+    /// <summary>The Foundry host the command line asks, its catalogue read from the shared Microcks.</summary>
+    internal static async Task<ClientGenerateTests.ClientHost> StartedAsync(SharedInfrastructure infrastructure, CancellationToken token)
     {
         var host = new ClientGenerateTests.ClientHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'));
         host.UseKestrel(0);
@@ -166,7 +175,7 @@ public sealed class LockedClientGenerateTests(SharedInfrastructure infrastructur
     }
 
     /// <summary>What the lock of Kiota says: the place of the contract, the paths included (one per line), the version of Kiota.</summary>
-    private static async Task<(string?, string, string?)> LockOf(string generated, CancellationToken token)
+    internal static async Task<(string?, string, string?)> LockOf(string generated, CancellationToken token)
     {
         using var read = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(generated, "kiota-lock.json"), token));
         var root = read.RootElement;
@@ -178,7 +187,7 @@ public sealed class LockedClientGenerateTests(SharedInfrastructure infrastructur
     /// <summary>
     /// The SHA-256 of every file of the repository by its path, as a diff of git would compare them, none left out.
     /// </summary>
-    private static SortedDictionary<string, string> Checksums(DirectoryInfo repository) =>
+    internal static SortedDictionary<string, string> Checksums(DirectoryInfo repository) =>
         new(Directory.EnumerateFiles(repository.FullName, "*", SearchOption.AllDirectories)
             .ToDictionary(file => Relative(repository, file), file => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file)))), StringComparer.Ordinal);
 

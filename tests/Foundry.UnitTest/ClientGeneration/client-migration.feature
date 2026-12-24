@@ -159,6 +159,14 @@ Feature: Lister les appels .NET que touche une nouvelle version
     And chaque fichier du dépôt est identique à l'octet près, et aucun n'est ajouté
 
   @refusal-Q3 @edge-case
+  Scenario: S18a_Un client Python d'acme-orders, dans son propre dossier, reçoit le même refus, qui le nomme
+    Given le dépôt checkout ne tient que le client Python d'acme-orders
+    When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
+    Then l'analyse est refusée : aucun code .NET n'est généré pour « acme-orders », le client trouvé dans « src/generated/acme_orders » est en Python
+    And ni Kiota ni le compilateur ne sont sollicités
+    And chaque fichier du dépôt est identique à l'octet près, et aucun n'est ajouté
+
+  @refusal-Q3 @edge-case
   Scenario: S18_Un client d'acme-orders généré dans un autre langage reçoit le même refus, qui le nomme
     Given le client d'acme-orders du dépôt checkout est généré en Python
     When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
