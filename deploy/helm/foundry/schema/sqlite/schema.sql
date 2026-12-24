@@ -285,7 +285,7 @@ CREATE TABLE sdk_repositories (
 
 -- The contracts Foundry imported for the SDK repositories (EP-007): one per row, in the order it saw them in force, the JSON
 -- line the file mode appends (the identifier, the API, the language, the version, the repository, the path and the commit of
--- the contract, and when), never rewritten.
+-- the contract, the identifier the forge gives the SDK repository, and when), never rewritten.
 CREATE TABLE sdk_contracts (
   position INTEGER NOT NULL PRIMARY KEY,
   id TEXT NOT NULL UNIQUE,

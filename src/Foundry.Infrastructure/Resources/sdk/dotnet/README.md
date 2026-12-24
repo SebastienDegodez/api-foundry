@@ -48,6 +48,9 @@ night that no start was lost. It opens one pull request, or updates the one stil
 generated code, the contract and `.foundry/manifest.json` change, nothing else, and the CI runs on it. A pull request you close
 without merging is not opened again by the nightly check for the same version.
 
+The workflow runs what the default branch holds, its versions of .NET and of Kiota included, never the branch of the pull
+request. A run that failed or was stopped is made good by the next one: start it again by hand, or wait for the night.
+
 The workflow proves who it is with the OIDC token GitHub signs for it: no secret to keep. It needs two things of the settings of
 the repository:
 

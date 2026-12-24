@@ -177,6 +177,11 @@ spec:
             {{- end }}
             - name: FOUNDRY_GITHUB_URL
               value: {{ .Values.githubApp.apiUrl | quote }}
+            {{- with .Values.githubApp.actionsIssuer }}
+            # The issuer of the tokens of GitHub Actions, when githubApp.apiUrl does not tell it.
+            - name: FOUNDRY_GITHUB_ACTIONS_ISSUER
+              value: {{ . | quote }}
+            {{- end }}
             {{- with .Values.githubApp.installUrl }}
             # First launch (E5.6): the link of « Install GitHub App »; unset, the page asks for the administrator.
             - name: FOUNDRY_GITHUB_APP_INSTALL_URL

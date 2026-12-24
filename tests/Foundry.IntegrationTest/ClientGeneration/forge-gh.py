@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The gh of the runs of SdkRegenerationRun: the REST calls of regenerate.yml, kept in the files of FORGE_STATE."""
+"""The gh of the runs of SdkRegenerationRun: the REST calls of regenerate.yml, kept in the files of FORGE_STATE; the call the file
+interrupted names (its method and the end of its path) fails once, as an answer 502 or the end of the job there would."""
 import json, os, re, subprocess, sys
 
 state = os.environ["FORGE_STATE"]
@@ -33,8 +34,19 @@ for argument in rest:
         path = argument
 path, _, query = path.partition("?")
 asked = dict(pair.split("=", 1) for pair in query.split("&") if pair)
+interrupted = os.path.join(state, "interrupted")
+if os.path.exists(interrupted) and (method + " " + path).startswith(open(interrupted).read().split(" ")[0] + " ") and open(interrupted).read().split(" ")[1] in path:
+    os.remove(interrupted)
+    sys.exit("gh: Bad Gateway (HTTP 502)")
 repository = "repos/payments-team/acme-payments-sdk-dotnet"
 pulls = kept("pulls.json")
+
+
+def head_of(branch):
+    origin = os.path.join(state, "..", "origin.git")
+    return subprocess.run(["git", "-C", origin, "rev-parse", branch], text=True, capture_output=True, check=True).stdout.strip()
+
+
 if (method, path) == ("GET", repository):
     answer = {"default_branch": "main"}
 elif (method, path) == ("GET", repository + "/pulls"):
@@ -46,13 +58,19 @@ elif (method, path) == ("POST", repository + "/pulls"):
         sys.exit("gh: A pull request already exists (HTTP 422)")
     answer = {"number": len(pulls) + 1, "state": "open", "merged_at": None, **fields}
     keep("pulls.json", [*pulls, answer])
+    # The workflows of a pull request opened by the token of a workflow wait for an approval.
+    keep("runs.json", [*kept("runs.json"), {"head_sha": head_of(fields["head"]), "event": "pull_request", "status": "completed", "conclusion": "action_required"}])
 elif method == "PATCH" and re.fullmatch(re.escape(repository) + r"/pulls/\d+", path):
     answer = pulls[int(path.rsplit("/", 1)[1]) - 1]
     answer.update(fields)
     keep("pulls.json", pulls)
 elif method == "POST" and path == repository + "/actions/workflows/ci.yml/dispatches":
     keep("started.json", [*kept("started.json"), "ci.yml " + fields["ref"]])
+    keep("runs.json", [*kept("runs.json"), {"head_sha": head_of(fields["ref"]), "event": "workflow_dispatch", "status": "queued", "conclusion": None}])
     answer = None
+elif (method, path) == ("GET", repository + "/actions/workflows/ci.yml/runs"):
+    runs = [run for run in kept("runs.json") if run["head_sha"] == asked["head_sha"]]
+    answer = {"total_count": len(runs), "workflow_runs": runs}
 else:
     sys.exit("gh: unexpected " + method + " " + path)
 if answer is not None:

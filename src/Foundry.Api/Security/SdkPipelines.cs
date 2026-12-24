@@ -13,7 +13,7 @@ namespace Foundry.Api.Security;
 /// <summary>
 /// The identity of the CI of an SDK repository (EP-007, Q3): the OIDC token its forge signs for one run of a workflow, sent as
 /// it is, without any secret kept in the repository nor a token of Foundry. Its scheme checks the signature by the keys the
-/// issuer publishes (RS256 alone; a key it changed is read again, the former one no longer accepted), the issuer, the audience,
+/// issuer publishes (RS256 alone; <see cref="IssuerKeys"/>, which reads them again for a key not known yet), the issuer, the audience,
 /// the public address of Foundry, and its time; keys that cannot be read are a temporary failure
 /// (<see cref="IdentityProviderUnavailableException"/>), never an acceptance. It keeps of the token the repository, the reference
 /// and the event, which the use cases decide on (<c>SdkContractReaders</c>). No default scheme leads to it: only the two routes
@@ -33,11 +33,8 @@ internal static class SdkPipelines
 
     private const string ReaderScheme = "SdkContractReader";
 
-    /// <summary>How long Foundry waits for the keys of the issuer, and the most it reads of an answer.</summary>
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
-
-    private const int ReadAgainAttempts = 20;
-    private static readonly TimeSpan ReadAgainPause = TimeSpan.FromMilliseconds(100);
+    /// <summary>How long Foundry waits for the keys of the issuer, its two answers together, and the most it reads of one.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
 
     private const long LargestAnswer = 1024 * 1024;
 
@@ -46,7 +43,8 @@ internal static class SdkPipelines
         var workflows = ForgesModule.SdkPipelineTokensOf(configuration);
         if (workflows is { } signed)
         {
-            authentication.AddJwtBearer(Scheme, options => Check(options, signed.Issuer, signed.Audience));
+            authentication.AddJwtBearer(Scheme, _ => { });
+            authentication.Services.AddOptions<JwtBearerOptions>(Scheme).Configure<TimeProvider>((options, clock) => Check(options, signed.Issuer, signed.Audience, clock));
         }
 
         authentication.AddPolicyScheme(ReaderScheme, ReaderScheme, options => options.ForwardDefaultSelector = context =>
@@ -66,20 +64,12 @@ internal static class SdkPipelines
 
     private static string ValueOf(ClaimsIdentity run, string claim) => run.FindFirst(claim)?.Value ?? string.Empty;
 
-    private static void Check(JwtBearerOptions options, string issuer, string audience)
+    private static void Check(JwtBearerOptions options, string issuer, string audience, TimeProvider clock)
     {
-        var plainHttp = issuer.StartsWith("http:", StringComparison.Ordinal);
         options.MapInboundClaims = false;
         options.SaveToken = false;
         options.Backchannel = new HttpClient { Timeout = Patience, MaxResponseContentBufferSize = LargestAnswer };
-        options.ConfigurationManager = new ConfigurationManager<OpenIdConnectConfiguration>(
-            issuer + "/.well-known/openid-configuration",
-            new OpenIdConnectConfigurationRetriever(),
-            new HttpDocumentRetriever(options.Backchannel) { RequireHttps = !plainHttp })
-        {
-            // A key the issuer withdrew signs nothing any more.
-            UseLastKnownGoodConfiguration = false,
-        };
+        options.ConfigurationManager = new IssuerKeys(ReaderOf(issuer, options.Backchannel), clock);
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidIssuer = issuer,
@@ -102,36 +92,29 @@ internal static class SdkPipelines
         };
     }
 
+    /// <summary>Reads what this issuer publishes, its keys included; an answer that names another issuer is a failure.</summary>
+    private static Func<Task<OpenIdConnectConfiguration>> ReaderOf(string issuer, HttpClient channel)
+    {
+        var documents = new HttpDocumentRetriever(channel) { RequireHttps = !issuer.StartsWith("http:", StringComparison.Ordinal) };
+        return async () =>
+        {
+            using var patience = new CancellationTokenSource(Patience);
+            var published = await OpenIdConnectConfigurationRetriever.GetAsync(issuer + "/.well-known/openid-configuration", documents, patience.Token);
+            return published.Issuer == issuer ? published : throw new InvalidOperationException("The issuer " + issuer + " names another one");
+        };
+    }
+
+    /// <summary>The keys are known before the scheme checks the signature; keys that cannot be read are no refusal of the token.</summary>
     private static async Task RequireKeysAsync(MessageReceivedContext context)
     {
         try
         {
-            var keys = (ConfigurationManager<OpenIdConnectConfiguration>)context.Options.ConfigurationManager!;
-            var known = await keys.GetConfigurationAsync(context.HttpContext.RequestAborted);
-            if (FoundrySecurity.BearerOf(context.Request)?.Kid is { Length: > 0 } key && !Holds(known, key))
-            {
-                await ReadAgainAsync(keys, key, context.HttpContext.RequestAborted);
-            }
+            await ((IssuerKeys)context.Options.ConfigurationManager!).KnowingAsync(
+                FoundrySecurity.BearerOf(context.Request)?.Kid is { Length: > 0 } key ? key : null, context.HttpContext.RequestAborted);
         }
-        catch (Exception unread) when (unread is not OperationCanceledException || !context.HttpContext.RequestAborted.IsCancellationRequested)
+        catch (InvalidOperationException unread)
         {
             throw new IdentityProviderUnavailableException(unread);
         }
     }
-
-    /// <summary>
-    /// Has the keys read again for a token signed by one not known yet, which the issuer may just have changed to, and waits for
-    /// them a moment: they are read apart from the request, and at most once in a while (<c>RefreshInterval</c>), whatever the
-    /// tokens sent. The scheme then decides, with the keys known by then.
-    /// </summary>
-    private static async Task ReadAgainAsync(ConfigurationManager<OpenIdConnectConfiguration> keys, string key, CancellationToken cancellationToken)
-    {
-        keys.RequestRefresh();
-        for (var attempt = 0; attempt < ReadAgainAttempts && !Holds(await keys.GetConfigurationAsync(cancellationToken), key); attempt++)
-        {
-            await Task.Delay(ReadAgainPause, cancellationToken);
-        }
-    }
-
-    private static bool Holds(OpenIdConnectConfiguration known, string key) => known.SigningKeys.Any(held => held.KeyId == key);
 }

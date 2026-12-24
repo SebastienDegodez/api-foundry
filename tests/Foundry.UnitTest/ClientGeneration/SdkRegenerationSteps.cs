@@ -43,8 +43,7 @@ public sealed class SdkRegenerationSteps : IDisposable
 
     private static readonly DateTimeOffset PassedAt = new(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);
     private static readonly Uri Mocks = new("http://microcks.acme.internal:8080");
-    private static readonly SdkRepositoryIdentity Identity = new("812734", "main");
-    private static readonly PipelineRun Ci = new(Identity.Id, new PipelineTrigger("refs/heads/main", "repository_dispatch"));
+    private static readonly PipelineRun Ci = new("812734", new PipelineTrigger("refs/heads/main", "repository_dispatch"));
     private static readonly ApiName AcmePayments = new("acme-payments");
 
     private readonly string folder = Directory.CreateTempSubdirectory("foundry-sdk-regeneration-").FullName;
@@ -55,17 +54,25 @@ public sealed class SdkRegenerationSteps : IDisposable
     private readonly ImportedApis apis = new();
     private readonly List<ApiClientPlanViewModel> kiota = [];
     private readonly ServiceProvider services;
+    private readonly ManualTime clock = new(PassedAt);
+    private readonly List<string> told = [];
+    private readonly SdkContractSearches searches;
     private Exception? refusal;
+    private bool stopsOnceJournaled;
     private SdkContractViewModel? described;
     private byte[]? received;
     private SdkRegenerationPlanViewModel? plan;
     private Dictionary<string, string> before = [];
 
-    public SdkRegenerationSteps() => services = new ServiceCollection()
-        .AddSingleton(typeof(ILogger<>), typeof(NullLogger<>))
-        .AddDomainEventsModule()
-        .AddScoped<IDomainEventHandler<SdkContractImported>>(_ => new RequestSdkRegenerationHandler(Repositories, states, Regenerations))
-        .BuildServiceProvider();
+    public SdkRegenerationSteps()
+    {
+        searches = new SdkContractSearches(clock, told.Add);
+        services = new ServiceCollection()
+            .AddSingleton(typeof(ILogger<>), typeof(NullLogger<>))
+            .AddDomainEventsModule()
+            .AddScoped<IDomainEventHandler<SdkContractImported>>(_ => new RequestSdkRegenerationHandler(Repositories, states, Regenerations))
+            .BuildServiceProvider();
+    }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -149,9 +156,47 @@ public sealed class SdkRegenerationSteps : IDisposable
     public async Task PassAsync()
     {
         await using var scope = services.CreateAsyncScope();
-        var follow = new FollowSdkContractsUseCase(Repositories, InForce, Origins, Journal, scope.ServiceProvider.GetRequiredService<IDomainEventPublisher>());
-        refusal = await Record.ExceptionAsync(() => follow.HandleAsync(new FollowSdkContractsCommand(PassId.New()), Token));
+        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        var follow = new FollowSdkContractsUseCase(
+            Repositories, new SdkContractSourcesOfAPass(InForce, Origins, Identities, searches), new StoppingJournal(Journal, stopsOnceJournaled ? stopping : null), scope.ServiceProvider.GetRequiredService<IDomainEventPublisher>());
+        refusal = await Record.ExceptionAsync(() => follow.HandleAsync(new FollowSdkContractsCommand(PassId.New()), stopping.Token));
     }
+
+    [When(@"^6 heures passent et Foundry relit les APIs importées$")]
+    public Task SixHoursLater()
+    {
+        clock.Now += TimeSpan.FromHours(6);
+        return PassAsync();
+    }
+
+    [Given(@"^payments-team/acme-payments-sdk-dotnet est supprimé, puis recréé sous le même nom$")]
+    public void TheSdkRepositoryIsAnother() => forge.SdkId = "990001";
+
+    [Given(@"^Foundry s'arrête dès qu'il a noté une version$")]
+    public void ItStopsOnceJournaled() => stopsOnceJournaled = true;
+
+    [When(@"^la CI du nouveau dépôt demande la dernière version importée d'acme-payments$")]
+    public Task TheOtherRepositoryAsks() => AsksAsync(Ci with { RepositoryId = "990001" }, "acme-payments");
+
+    [Then(@"^Foundry signale que payments-team/acme-payments-sdk-dotnet n'est plus le dépôt qu'il connaissait$")]
+    public void ToldAsReplaced() => Assert.Equal(Sdk, Assert.IsType<SdkRepositoryReplacedException>(Assert.Single(Assert.IsType<AggregateException>(refusal).InnerExceptions)).Repository.Value);
+
+    [Then(@"^Foundry a signalé une fois qu'acme-payments 2\.4\.0 n'est pas suivie$")]
+    public void ToldOnce()
+    {
+        Assert.Null(refusal);
+        Assert.Contains("acme-payments: version 2.4.0", Assert.Single(told), StringComparison.Ordinal);
+    }
+
+    [Then(@"^Foundry n'a cherché son commit qu'une fois$")]
+    public void LookedForOnce() => Assert.Equal(1, forge.Listed - 1); // the first one was that of 2.3.0
+
+    [When(@"^un partenaire de globex demande la dernière version importée d'acme-payments$")]
+    public async Task APartnerAsks() =>
+        refusal = await Record.ExceptionAsync(async () => described = await DescribeAsync(PartnerUser.Of("globex"), new ReadSdkContractQuery(Target("acme-payments"), null)));
+
+    [Then(@"^Foundry refuse : le contrat d'un SDK n'est pas lu par une entreprise partenaire$")]
+    public void RefusedToAPartner() => Assert.IsType<NotAnInternalUserException>(refusal);
 
     [When(@"^payments-team/acme-payments-api répond de nouveau et Foundry relit les APIs importées$")]
     public async Task TheContractRepositoryAnswers()
@@ -172,7 +217,7 @@ public sealed class SdkRegenerationSteps : IDisposable
     [When(@"^la CI d'un fork du dépôt SDK demande la dernière version importée d'acme-payments$")]
     public Task AForkAsks() => AsksAsync(Ci with { RepositoryId = "990001" }, "acme-payments");
 
-    [When(@"^la CI du dépôt SDK, (sur une autre branche|sur un tag du nom de la branche par défaut|pour une pull request|pour une pull request vers sa branche par défaut) demande la dernière version importée d'acme-payments$")]
+    [When(@"^la CI du dépôt SDK, (sur une autre branche|sur un tag du nom de la branche par défaut|pour une pull request|pour une pull request vers sa branche par défaut|pour un commentaire) demande la dernière version importée d'acme-payments$")]
     public Task AnotherRunAsks(string run) => AsksAsync(Ci with
     {
         Trigger = run switch
@@ -180,6 +225,7 @@ public sealed class SdkRegenerationSteps : IDisposable
             "sur une autre branche" => new PipelineTrigger("refs/heads/feature", "push"),
             "sur un tag du nom de la branche par défaut" => new PipelineTrigger("refs/tags/main", "push"),
             "pour une pull request" => new PipelineTrigger("refs/pull/7/merge", "pull_request"),
+            "pour un commentaire" => new PipelineTrigger("refs/heads/main", "issue_comment"),
             _ => new PipelineTrigger("refs/heads/main", "pull_request_target"),
         },
     }, "acme-payments");
@@ -322,7 +368,7 @@ public sealed class SdkRegenerationSteps : IDisposable
         refusal = await Record.ExceptionAsync(async () => described = await DescribeAsync(SignedInUser.MemberOf(), new ReadSdkContractQuery(Target(api), running)));
     }
 
-    private Task<SdkContractViewModel> DescribeAsync(SignedInUser user, ReadSdkContractQuery query) =>
+    private Task<SdkContractViewModel> DescribeAsync(IUserAuthorization user, ReadSdkContractQuery query) =>
         new ReadSdkContractUseCase(Identities, user, new Owners(), Journal, InForce).HandleAsync(query, Token);
 
     private async Task<byte[]> FileAsync(ContractReference reference) =>
@@ -433,20 +479,30 @@ public sealed class SdkRegenerationSteps : IDisposable
 
         public bool Silent { get; set; }
 
+        /// <summary>The identifier of the repository that holds the name of the SDK repository.</summary>
+        public string SdkId { get; set; } = "812734";
+
+        /// <summary>How many times the commits of the contract were listed.</summary>
+        public int Listed { get; private set; }
+
         public void Merge(string commit, byte[] contract)
         {
             commits.Insert(0, commit);
             Files[commit] = contract;
         }
 
-        public Task<IReadOnlyList<ContractCommit>> CommitsOfAsync(ContractSource source, string? revision, CancellationToken cancellationToken) =>
-            Silent ? throw new SdkRepositoryForgeUnavailableException(Forge.GitHub)
-            : Task.FromResult<IReadOnlyList<ContractCommit>>((source.Repository.Value, source.Path.Value, revision) == (ContractRepository, ContractPath, "main") ? [.. commits.Select(commit => new ContractCommit(commit))] : []);
+        public Task<IReadOnlyList<ContractCommit>> CommitsOfAsync(ContractSource source, string? revision, CancellationToken cancellationToken)
+        {
+            Listed++;
+            return Silent ? throw new SdkRepositoryForgeUnavailableException(Forge.GitHub)
+                : Task.FromResult<IReadOnlyList<ContractCommit>>((source.Repository.Value, source.Path.Value, revision) == (ContractRepository, ContractPath, "main") ? [.. commits.Select(commit => new ContractCommit(commit))] : []);
+        }
 
         public Task<byte[]?> FileAtAsync(ContractOrigin origin, CancellationToken cancellationToken) => Task.FromResult(Files.GetValueOrDefault(origin.Commit.Value));
 
         public Task StartAsync(SdkRepository repository, ContractRevision contract, CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (Refusing)
             {
                 throw new SdkRepositoryForgeUnavailableException(Forge.GitHub);
@@ -457,7 +513,26 @@ public sealed class SdkRegenerationSteps : IDisposable
         }
 
         public Task<SdkRepositoryIdentity?> IdentityOfAsync(RepositoryName repository, CancellationToken cancellationToken) =>
-            Task.FromResult(repository.Value == Sdk ? Identity : null);
+            Task.FromResult(repository.Value == Sdk ? new SdkRepositoryIdentity(SdkId, "main") : null);
+    }
+
+    /// <summary>The journal, after whose writing Foundry is asked to stop, when a scenario says so.</summary>
+    private sealed class StoppingJournal(ISdkContractImportJournalGateway journal, CancellationTokenSource? stopping) : ISdkContractImportJournalGateway
+    {
+        public Task<SdkContractImports> ReadAsync(CancellationToken cancellationToken) => journal.ReadAsync(cancellationToken);
+
+        public async Task RecordAsync(SdkContractImportId id, SdkContractImported imported, CancellationToken cancellationToken)
+        {
+            await journal.RecordAsync(id, imported, cancellationToken);
+            await (stopping?.CancelAsync() ?? Task.CompletedTask);
+        }
+    }
+
+    private sealed class ManualTime(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = now;
+
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 
     /// <summary>The instance the command line asks, as the CI: its use cases, called without HTTP.</summary>

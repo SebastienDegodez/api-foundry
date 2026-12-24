@@ -27,6 +27,7 @@ public sealed partial class SdkContractApiTest : IAsyncLifetime
     /// <summary>A file no reader of text gives back as it is: a byte order mark, line endings of Windows, a byte that is no UTF-8.</summary>
     private static readonly byte[] Bytes = [0xEF, 0xBB, 0xBF, .. Encoding.UTF8.GetBytes("openapi: 3.0.3\r\ninfo: # été\r\n"), 0xE9, 0x0A];
 
+    private readonly ShiftedTime clock = new();
     private EnterpriseServer forge = null!;
     private SdkContractHost host = null!;
     private HttpClient client = null!;
@@ -36,7 +37,7 @@ public sealed partial class SdkContractApiTest : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         forge = await EnterpriseServer.StartAsync(Token);
-        host = await new SdkContractHost(forge).SeededAsync(Token);
+        host = await new SdkContractHost(forge, clock: clock).SeededAsync(Token);
         await host.ImportedAsync("2.3.0", Earlier, "openapi: 3.0.0\n"u8.ToArray(), Token);
         await host.ImportedAsync("2.4.0", Commit, Bytes, Token);
         client = host.CreateClient();
@@ -103,7 +104,7 @@ public sealed partial class SdkContractApiTest : IAsyncLifetime
 
     public static TheoryData<string, string?> OtherRuns => new()
     {
-        { "repository_id", "990001" }, // a fork, a repository created again under the same name
+        { "repository_id", "990001" }, // a fork
         { "repository_id", null },
         { "ref", "refs/heads/feature" },
         { "ref", "refs/tags/main" },
@@ -111,6 +112,8 @@ public sealed partial class SdkContractApiTest : IAsyncLifetime
         { "ref", null },
         { "event_name", "pull_request" },
         { "event_name", "pull_request_target" },
+        { "event_name", "issue_comment" },
+        { "event_name", "workflow_run" },
         { "event_name", null },
     };
 
@@ -126,6 +129,56 @@ public sealed partial class SdkContractApiTest : IAsyncLifetime
             var (status, refusal) = await JsonAsync(route, bearer);
             Assert.Equal((HttpStatusCode.Forbidden, "SdkContractReserved"), (status, Proposals.Refusal(refusal)));
         }
+    }
+
+    // Q3: whoever holds the name now, the identifier Foundry learnt when it followed the first contract is the one it admits.
+    [Theory]
+    [InlineData("990001")]
+    [InlineData("812734")]
+    public async Task A_repository_created_again_under_the_same_name_is_refused(string repository)
+    {
+        forge.CreateAgain(EnterpriseServer.SdkRepository);
+
+        var (status, refusal) = await JsonAsync(Contract, forge.WorkflowToken(SdkContractHost.Foundry, new Dictionary<string, object?> { ["repository_id"] = repository }));
+
+        Assert.Equal((HttpStatusCode.Forbidden, "SdkContractReserved"), (status, Proposals.Refusal(refusal)));
+    }
+
+    // Anyone may send a token no key of the issuer signed: it is told at once, whatever their number.
+    [Fact]
+    public async Task Tokens_of_unknown_keys_have_the_keys_read_once_in_a_while_and_wait_for_nothing()
+    {
+        Assert.Equal(HttpStatusCode.OK, (await AsCiAsync(Contract)).Status);
+        var before = forge.IssuerReadings;
+        using var other = RSA.Create(2048);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        for (var sent = 0; sent < 10; sent++)
+        {
+            clock.Advance(TimeSpan.FromSeconds(1));
+            await RefusedAsNoTokenAsync(forge.WorkflowToken(SdkContractHost.Foundry, credentials: EnterpriseServer.Unknown(other, "unknown-" + sent)));
+        }
+
+        Assert.InRange(forge.IssuerReadings - before, 0, 1);
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(8), "ten refusals took " + watch.Elapsed);
+    }
+
+    /// <summary>The calls of one reading the issuer answers 503 to: the library that reads it asks once more at once.</summary>
+    private const int AReading = 2;
+
+    [Fact]
+    public async Task While_the_issuer_does_not_answer_it_is_asked_once_in_a_while_whatever_the_number_of_requests()
+    {
+        forge.IssuerDown = true;
+        var bearer = forge.WorkflowToken(SdkContractHost.Foundry);
+
+        var answers = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => SendAsync(Contract, bearer)));
+
+        Assert.All(answers, answer => Assert.Equal(HttpStatusCode.ServiceUnavailable, answer.StatusCode));
+        Assert.Equal(AReading, forge.IssuerReadings);
+        clock.Advance(TimeSpan.FromSeconds(11));
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await JsonAsync(Contract, bearer)).Status);
+        Assert.Equal(2 * AReading, forge.IssuerReadings);
     }
 
     [Theory]
@@ -197,6 +250,7 @@ public sealed partial class SdkContractApiTest : IAsyncLifetime
         Assert.NotNull(answer.Headers.RetryAfter);
 
         forge.IssuerDown = false;
+        clock.Advance(TimeSpan.FromSeconds(11));
         Assert.Equal(HttpStatusCode.OK, (await AsCiAsync(Contract)).Status);
     }
 
@@ -207,6 +261,7 @@ public sealed partial class SdkContractApiTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, (await JsonAsync(Contract, former)).Status);
 
         forge.RotateKey();
+        clock.Advance(TimeSpan.FromSeconds(61));
 
         Assert.Equal(HttpStatusCode.OK, (await AsCiAsync(Contract)).Status);
         await RefusedAsNoTokenAsync(former);

@@ -27,6 +27,7 @@ internal sealed class EnterpriseServer : IAsyncDisposable
     private readonly WebApplication server;
     private readonly ConcurrentDictionary<string, byte[]> blobs = new();
     private RSA key = RSA.Create(2048);
+    private int issuerReadings;
 
     private EnterpriseServer()
     {
@@ -71,7 +72,7 @@ internal sealed class EnterpriseServer : IAsyncDisposable
                 : Json(new JsonObject { ["type"] = "file", ["encoding"] = "base64", ["content"] = Convert.ToBase64String(file, Base64FormattingOptions.InsertLineBreaks) })
                 : Folder(owner + "/" + name, @ref ?? string.Empty, path));
         server.MapGet("/api/v3/repos/{owner}/{name}/pulls", () => Results.Text("[]", "application/json"));
-        server.MapGet("/_services/token/.well-known/openid-configuration", () => IssuerDown ? Unavailable : Json(new JsonObject
+        server.MapGet("/_services/token/.well-known/openid-configuration", () => Interlocked.Increment(ref issuerReadings) > 0 && IssuerDown ? Unavailable : Json(new JsonObject
         {
             ["issuer"] = Issuer,
             ["jwks_uri"] = Issuer + "/.well-known/jwks",
@@ -117,6 +118,12 @@ internal sealed class EnterpriseServer : IAsyncDisposable
 
     /// <summary>Whether it publishes the keys of its workflows no more.</summary>
     public bool IssuerDown { get; set; }
+
+    /// <summary>How many times the description of its issuer was read, answered or not.</summary>
+    public int IssuerReadings => issuerReadings;
+
+    /// <summary>A repository of this name deleted, then created again: another one, which another identifier names.</summary>
+    public void CreateAgain(string repository) => Ids[repository] = 990001;
 
     public static async Task<EnterpriseServer> StartAsync(CancellationToken cancellationToken)
     {
@@ -164,6 +171,9 @@ internal sealed class EnterpriseServer : IAsyncDisposable
 
     /// <summary>A signature by a key this server never published, whatever identifier it claims.</summary>
     public SigningCredentials Forged(RSA other) => Credentials(other, KeyId(key));
+
+    /// <summary>A signature by a key of an identifier this server never published.</summary>
+    public static SigningCredentials Unknown(RSA other, string id) => Credentials(other, id);
 
     /// <summary>A signature by the shared secret made of its public key, the confusion of algorithms of RFC 8725.</summary>
     public SigningCredentials PublicKeyAsSecret() =>

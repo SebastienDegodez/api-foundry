@@ -176,6 +176,42 @@ public sealed class GitHubSdkContractsTests : IAsyncLifetime
         Assert.Single(server.Dispatches);
     }
 
+    // A version no commit declares costs its search once, whatever the number of passes.
+    [Fact]
+    public async Task A_version_no_commit_declares_is_looked_for_once_in_a_while()
+    {
+        using var microcks = Microcks();
+        Held(Hash, "2.3.0");
+        server.Commits[(EnterpriseServer.ContractRepository, EnterpriseServer.ContractPath, "main")] = [Hash];
+        await using var host = await new SdkContractHost(server, microcks: microcks.Address).SeededAsync(Token);
+
+        await PassAsync(host);
+        var asked = server.Tokens.Count;
+        await PassAsync(host);
+
+        Assert.Equal((2, 2), (asked, server.Tokens.Count));
+        Assert.Empty(host.Followed());
+        Assert.Empty(server.Dispatches);
+    }
+
+    // The repository that holds the name now is not the one the first contract was imported for: nothing is sent to it.
+    [Fact]
+    public async Task A_repository_created_again_under_the_same_name_receives_no_event()
+    {
+        using var microcks = Microcks();
+        Held(Hash, "2.4.0");
+        server.Commits[(EnterpriseServer.ContractRepository, EnterpriseServer.ContractPath, "main")] = [Hash];
+        await using var host = await new SdkContractHost(server, microcks: microcks.Address).SeededAsync(Token);
+        await host.ImportedAsync("2.3.0", Later, "openapi: 3.0.0\n"u8.ToArray(), Token);
+        server.CreateAgain(EnterpriseServer.SdkRepository);
+
+        var failed = await Assert.ThrowsAsync<AggregateException>(() => PassAsync(host));
+
+        Assert.Contains(EnterpriseServer.SdkRepository, Assert.IsType<SdkRepositoryReplacedException>(Assert.Single(failed.InnerExceptions)).Message, StringComparison.Ordinal);
+        Assert.Single(host.Followed());
+        Assert.Empty(server.Dispatches);
+    }
+
     private static Task PassAsync(SdkContractHost host) => ClientGenerationModule.FollowingPassOf(host.Services)(PassId.New(), Token);
 
     private static void AssertLimited(string asked, string repository, string contents)

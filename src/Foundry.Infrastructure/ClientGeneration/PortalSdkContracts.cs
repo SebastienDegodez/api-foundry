@@ -4,6 +4,7 @@ using Foundry.Domain.Catalogue;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.FoundryInstances;
+using Foundry.Infrastructure.JsonTrees;
 
 namespace Foundry.Infrastructure.ClientGeneration;
 
@@ -12,17 +13,29 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// person or the CI of the SDK repository, which contract it imported
 /// (<c>GET /api/portal/apis/{name}/sdk-repositories/{language}/contract</c>), then the bytes git holds
 /// (<c>GET …/contract/{commit}</c>), which it reads as UTF-8 and points at the mock (<c>pointedAt</c>, none when the text is no contract), as the
-/// contract of the initialisation was. A text it cannot read is <see cref="SdkContractUnreadableException"/>; a refusal of the
-/// instance passes as it is.
+/// contract of the initialisation was. A text it cannot read is <see cref="SdkContractUnreadableException"/>; no contract
+/// imported yet, <see cref="SdkContractNotImportedException"/>; any other refusal of the instance passes as it is.
 /// </summary>
 internal sealed class PortalSdkContracts(FoundryInstance foundry, Func<string, MockAddress, string?> pointedAt) : IImportedSdkContractsGateway
 {
     public async Task<SdkContractViewModel> DescribedAsync(SdkTarget target, ContractReference? reference, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(target);
-        var described = await foundry.SdkContractAsync((target.Api.Value, target.Language.Value), reference?.Repository.Value, reference?.Commit.Value, cancellationToken).ConfigureAwait(false);
+        var described = await AskedAsync(target, reference, cancellationToken).ConfigureAwait(false);
         return new SdkContractViewModel(described.Path("api").AsText(string.Empty), described.Path("version").AsText(string.Empty), described.Path("repository").AsText(string.Empty),
             described.Path("commit").AsText(string.Empty), described.Path("mock").AsText(string.Empty));
+    }
+
+    private async Task<JsonTree> AskedAsync(SdkTarget target, ContractReference? reference, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await foundry.SdkContractAsync((target.Api.Value, target.Language.Value), reference?.Repository.Value, reference?.Commit.Value, cancellationToken).ConfigureAwait(false);
+        }
+        catch (FoundryRefusedException refused) when (reference is null && refused.Reason == SdkContractNotImportedException.Reason)
+        {
+            throw new SdkContractNotImportedException(target.Api);
+        }
     }
 
     public async Task<SdkContract> ContractAsync(SdkTarget target, SdkContractViewModel described, CancellationToken cancellationToken)

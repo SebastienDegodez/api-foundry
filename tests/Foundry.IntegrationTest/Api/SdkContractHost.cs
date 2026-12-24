@@ -5,6 +5,8 @@ using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ClientGeneration;
 using Foundry.IntegrationTest.Forges;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Foundry.IntegrationTest.Api;
 
@@ -13,7 +15,7 @@ namespace Foundry.IntegrationTest.Api;
 /// acme-payments, owned by payments-team, its SDK repository given to Foundry, and the contracts Foundry imported for it, one
 /// line of the journal each.
 /// </summary>
-internal sealed class SdkContractHost(EnterpriseServer forge, string? publicAddress = SdkContractHost.Foundry, string microcks = "http://microcks.acme.example:8080") : FoundryHost
+internal sealed class SdkContractHost(EnterpriseServer forge, string? publicAddress = SdkContractHost.Foundry, string microcks = "http://microcks.acme.example:8080", TimeProvider? clock = null) : FoundryHost
 {
     /// <summary>The address of this Foundry, the audience of the tokens it accepts.</summary>
     public const string Foundry = "https://foundry.acme.example";
@@ -32,6 +34,15 @@ internal sealed class SdkContractHost(EnterpriseServer forge, string? publicAddr
         ["foundry.decisions.directory"] = decisions.FullName,
         ["foundry.catalogue.projection-interval"] = "PT0S",
     };
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        if (clock is not null)
+        {
+            builder.ConfigureTestServices(services => services.AddSingleton(clock));
+        }
+    }
 
     /// <summary>acme-payments and its SDK repository, and acme-ledger, of the same team, without one.</summary>
     public async Task<SdkContractHost> SeededAsync(CancellationToken cancellationToken)
@@ -53,7 +64,7 @@ internal sealed class SdkContractHost(EnterpriseServer forge, string? publicAddr
         forge.Files[(EnterpriseServer.ContractRepository, commit, EnterpriseServer.ContractPath)] = contract;
         var folder = decisions.CreateSubdirectory(".client-generation").FullName;
         await File.AppendAllTextAsync(Path.Combine(folder, "sdk-contracts.jsonl"),
-            $$"""{"id":"{{Guid.NewGuid():N}}","api":"acme-payments","language":"csharp","version":"{{version}}","forge":"github","repository":"{{EnterpriseServer.ContractRepository}}","path":"{{EnterpriseServer.ContractPath}}","commit":"{{commit}}","at":"2026-12-20T09:00:00Z"}""" + "\n", cancellationToken);
+            $$"""{"id":"{{Guid.NewGuid():N}}","api":"acme-payments","language":"csharp","version":"{{version}}","forge":"github","repository":"{{EnterpriseServer.ContractRepository}}","path":"{{EnterpriseServer.ContractPath}}","commit":"{{commit}}","sdkRepository":"812734","at":"2026-12-20T09:00:00Z"}""" + "\n", cancellationToken);
     }
 
     /// <summary>The lines of the journal of the contracts followed.</summary>
@@ -76,4 +87,14 @@ internal sealed class SdkContractHost(EnterpriseServer forge, string? publicAddr
             decisions.Delete(recursive: true);
         }
     }
+}
+
+/// <summary>The time of the machine, which a test moves on at once.</summary>
+internal sealed class ShiftedTime : TimeProvider
+{
+    private TimeSpan shift = TimeSpan.Zero;
+
+    public void Advance(TimeSpan by) => shift += by;
+
+    public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + shift;
 }

@@ -8,8 +8,8 @@ namespace Foundry.Infrastructure.ClientGeneration;
 
 /// <summary>
 /// The JSON line of one contract Foundry imported for an SDK repository (EP-007), the same in the file of the instance and in its
-/// database: its identifier, the API, the language, the version, where its text is in git, and the instant. A line that cannot
-/// be read is skipped and reported.
+/// database: its identifier, the API, the language, the version, where its text is in git, the identifier of the SDK repository
+/// on its forge, and the instant. A line that cannot be read is skipped and reported.
 /// </summary>
 internal static class SdkContractLines
 {
@@ -17,7 +17,7 @@ internal static class SdkContractLines
     {
         var ((source, commit), target) = (imported.Revision.Origin, imported.Target);
         return JsonSerializer.Serialize(new SdkContractLine(id.Text, target.Api.Value, target.Language.Value, imported.Revision.Version.Value,
-            source.Repository.Forge.Identifier, source.Repository.Value, source.Path.Value, commit.Value, StoreFiles.InstantText(at)), SdkContractLineJson.Default.SdkContractLine);
+            source.Repository.Forge.Identifier, source.Repository.Value, source.Path.Value, commit.Value, imported.Sdk.RepositoryId, StoreFiles.InstantText(at)), SdkContractLineJson.Default.SdkContractLine);
     }
 
     /// <summary>The identifier of the import of a line; none when the line cannot be read.</summary>
@@ -32,10 +32,10 @@ internal static class SdkContractLines
         try
         {
             if (JsonSerializer.Deserialize(line, SdkContractLineJson.Default.SdkContractLine) is
-                { Id: not null, Api: not null, Language: not null, Version: not null, Forge: not null, Repository: not null, Path: not null, Commit: not null } read)
+                { Id: not null, Api: not null, Language: not null, Version: not null, Forge: not null, Repository: not null, Path: not null, Commit: not null, SdkRepository: not null } read)
             {
                 var source = new ContractSource(new RepositoryName(Forge.Named(read.Forge), read.Repository), new RepositoryPath(read.Path));
-                return (read.Id, new SdkContractImported(new SdkTarget(new ApiName(read.Api), ClientLanguage.Of(read.Language)),
+                return (read.Id, new SdkContractImported(new KnownSdk(new SdkTarget(new ApiName(read.Api), ClientLanguage.Of(read.Language)), read.SdkRepository),
                     new ContractRevision(new ApiVersion(read.Version), new ContractOrigin(source, new ContractCommit(read.Commit)))));
             }
         }
@@ -50,7 +50,7 @@ internal static class SdkContractLines
 }
 
 /// <summary>One contract imported as a line. Additions only.</summary>
-internal sealed record SdkContractLine(string Id, string Api, string Language, string Version, string Forge, string Repository, string Path, string Commit, string At);
+internal sealed record SdkContractLine(string Id, string Api, string Language, string Version, string Forge, string Repository, string Path, string Commit, string SdkRepository, string At);
 
 /// <summary>The JSON of a line, generated at build time (Native AOT, no reflection): camel-case names.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]

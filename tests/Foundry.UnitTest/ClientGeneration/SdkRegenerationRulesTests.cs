@@ -55,6 +55,10 @@ public sealed class SdkRegenerationRulesTests : IDisposable
     [Theory]
     [InlineData("812734", "refs/heads/main", "schedule", true)]
     [InlineData("812734", "refs/heads/main", "workflow_dispatch", true)]
+    [InlineData("812734", "refs/heads/main", "repository_dispatch", true)]
+    [InlineData("812734", "refs/heads/main", "push", false)]
+    [InlineData("812734", "refs/heads/main", "issue_comment", false)]
+    [InlineData("812734", "refs/heads/main", "workflow_run", false)]
     [InlineData("812735", "refs/heads/main", "schedule", false)]
     [InlineData("", "refs/heads/main", "schedule", false)]
     [InlineData("812734", "main", "schedule", false)]
@@ -95,10 +99,11 @@ public sealed class SdkRegenerationRulesTests : IDisposable
     [InlineData("{")]
     [InlineData("{}")]
     [InlineData("null")]
-    [InlineData("""{"id":"1","api":"a","language":"cobol","version":"1","forge":"github","repository":"o/r","path":"p","commit":"3f9c2a10b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6","at":"x"}""")]
-    [InlineData("""{"id":"1","api":"a","language":"csharp","version":"1","forge":"github","repository":"o","path":"p","commit":"3f9c2a10b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6","at":"x"}""")]
-    [InlineData("""{"id":"1","api":"a","language":"csharp","version":"1","forge":"github","repository":"o/r","path":"p","commit":"main","at":"x"}""")]
-    [InlineData("""{"id":"1","api":"a","language":"csharp","version":"1","forge":"gitlab","repository":"o/r","path":"p","commit":"3f9c2a10b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6","at":"x"}""")]
+    [InlineData("""{"id":"1","api":"a","language":"cobol","version":"1","forge":"github","repository":"o/r","path":"p","commit":"3f9c2a10b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6","sdkRepository":"812734","at":"x"}""")]
+    [InlineData("""{"id":"1","api":"a","language":"csharp","version":"1","forge":"github","repository":"o","path":"p","commit":"3f9c2a10b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6","sdkRepository":"812734","at":"x"}""")]
+    [InlineData("""{"id":"1","api":"a","language":"csharp","version":"1","forge":"github","repository":"o/r","path":"p","commit":"main","sdkRepository":"812734","at":"x"}""")]
+    [InlineData("""{"id":"1","api":"a","language":"csharp","version":"1","forge":"github","repository":"o/r","path":"p","commit":"3f9c2a10b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6","at":"x"}""")]
+    [InlineData("""{"id":"1","api":"a","language":"csharp","version":"1","forge":"gitlab","repository":"o/r","path":"p","commit":"3f9c2a10b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6","sdkRepository":"812734","at":"x"}""")]
     public void A_line_that_cannot_be_read_is_skipped_and_told(string line)
     {
         var skipped = new List<string>();
@@ -136,7 +141,7 @@ public sealed class SdkRegenerationRulesTests : IDisposable
     [Fact]
     public async Task While_Microcks_does_not_answer_the_contract_is_unreadable()
     {
-        var origins = new ForgeSdkContractOrigins(new Dictionary<Forge, ISdkContractForge>(), new MicrocksImports(null), Identities());
+        var origins = new ForgeSdkContractOrigins(new Dictionary<Forge, ISdkContractForge>(), new MicrocksImports(null), Declared());
 
         Assert.Equal(Payments.Api, (await Assert.ThrowsAsync<SdkContractUnreadableException>(() => origins.OriginOfAsync(ApiIdentity.Of("acme-payments", "2.4.0"), Token))).Api);
     }
@@ -149,13 +154,104 @@ public sealed class SdkRegenerationRulesTests : IDisposable
         await repositories.RecordAsync(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(Ledger, new RepositoryName(Forge.GitHub, "payments-team/ledger-sdk")), Token);
         await repositories.RecordAsync(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(Payments, new RepositoryName(Forge.GitHub, "payments-team/payments-sdk")), Token);
         var events = new Told();
-        var follow = new FollowSdkContractsUseCase(repositories, new InForce(), new FailingFor(Ledger.Api), Journal(false), events);
+        var follow = new FollowSdkContractsUseCase(repositories, Pass(new FailingFor(Ledger.Api), new SdkContractSearches(TimeProvider.System)), Journal(false), events);
 
         var failed = await Assert.ThrowsAsync<AggregateException>(() => follow.HandleAsync(new FollowSdkContractsCommand(PassId.New()), Token));
 
         Assert.IsType<SdkRepositoryForgeUnavailableException>(Assert.Single(failed.InnerExceptions));
         Assert.Equal([Payments], events.Imported.Select(imported => imported.Target));
         Assert.Null((await Journal(false).ReadAsync(Token)).LastOf(Ledger));
+    }
+
+    [Fact]
+    public async Task A_repository_the_application_no_longer_reads_is_told_and_nothing_is_kept_of_its_version()
+    {
+        var repositories = new FileSdkRepositories(folder);
+        await repositories.RecordAsync(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(Payments, new RepositoryName(Forge.GitHub, "payments-team/payments-sdk")), Token);
+        var sources = new SdkContractSourcesOfAPass(new InForce(), new Searched(), new RepositoriesKnownBy("gone"), new SdkContractSearches(TimeProvider.System));
+
+        var failed = await Assert.ThrowsAsync<AggregateException>(() => new FollowSdkContractsUseCase(repositories, sources, Journal(false), new Told()).HandleAsync(new FollowSdkContractsCommand(PassId.New()), Token));
+
+        Assert.Equal("payments-team/payments-sdk", Assert.IsType<SdkRepositoryNotReachableException>(Assert.Single(failed.InnerExceptions)).Repository.Value);
+        Assert.Null((await Journal(false).ReadAsync(Token)).LastOf(Payments));
+    }
+
+    [Fact]
+    public void The_repository_recognised_is_the_one_of_the_first_import_of_this_SDK_alone()
+    {
+        var imports = new SdkContractImports([Imported(Ledger, "1.0.0", Hash), Imported(Payments, "2.3.0", Hash) with { Sdk = new KnownSdk(Payments, "7") }, Imported(Payments, "2.4.0", Later)]);
+
+        Assert.True(imports.Recognises(Payments, new SdkRepositoryIdentity("7", "main")));
+        Assert.False(imports.Recognises(Payments, new SdkRepositoryIdentity("812734", "main")));
+        Assert.True(imports.Recognises(Ledger, new SdkRepositoryIdentity("812734", "main")));
+        Assert.True(new SdkContractImports([]).Recognises(Payments, new SdkRepositoryIdentity("7", "main")));
+    }
+
+    // A pass looks for a bounded number of commits: the ones after are for the next passes, whichever fail.
+    [Fact]
+    public async Task A_pass_looks_for_a_bounded_number_of_commits_and_never_twice_for_one_that_stands()
+    {
+        var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider();
+        var told = new List<string>();
+        var searches = new SdkContractSearches(clock, told.Add);
+        var origins = new Searched();
+        ApiIdentity[] apis = [.. Enumerable.Range(0, 5).Select(number => ApiIdentity.Of("api-" + number, "1.0.0"))];
+
+        async Task PassAsync()
+        {
+            var pass = new SdkContractSourcesOfAPass(new InForce(), origins, new RepositoriesKnownBy("812734"), searches, most: 2);
+            foreach (var api in apis)
+            {
+                await Record.ExceptionAsync(() => pass.OriginOfAsync(api, Token));
+            }
+        }
+
+        origins.Absent.Add("api-0");
+        origins.Failing.Add("api-1");
+        await PassAsync();
+        Assert.Equal(["api-0", "api-1"], origins.Asked);
+        await PassAsync();
+        Assert.Equal(["api-0", "api-1", "api-1", "api-2"], origins.Asked);
+        origins.Failing.Clear();
+        await PassAsync();
+        await PassAsync();
+        await PassAsync();
+        Assert.Equal(["api-0", "api-1", "api-1", "api-2", "api-1", "api-3", "api-4"], origins.Asked);
+        Assert.Contains("api-0", Assert.Single(told), StringComparison.Ordinal);
+
+        clock.Advance(SdkContractSearches.Rest);
+        await PassAsync();
+        Assert.Equal(["api-0", "api-1"], origins.Asked.TakeLast(2));
+        Assert.Single(told);
+        var next = new SdkContractSourcesOfAPass(new InForce(), origins, new RepositoriesKnownBy("812734"), searches);
+        Assert.Null(await next.OriginOfAsync(ApiIdentity.Of("api-0", "2.0.0\n"), Token));
+        Assert.Equal(2, told.Count);
+        Assert.DoesNotContain('\n', told[1]);
+    }
+
+    // One reading of Microcks for all the APIs of a pass, its failure too.
+    [Fact]
+    public async Task A_pass_reads_once_what_Microcks_imports()
+    {
+        var microcks = new MicrocksImports([new PublishedContractFile(Contracts, Source.Path.Value, "main")]);
+        var origins = new ForgeSdkContractOrigins(new Dictionary<Forge, ISdkContractForge> { [Forge.GitHub] = new Commits((Hash, "2.4.0")) }, microcks, Declared());
+
+        Assert.NotNull(await origins.OriginOfAsync(ApiIdentity.Of("acme-payments", "2.4.0"), Token));
+        Assert.Null(await origins.OriginOfAsync(ApiIdentity.Of("acme-payments", "2.5.0"), Token));
+
+        Assert.Equal(1, microcks.Read);
+    }
+
+    [Fact]
+    public void The_first_repository_of_a_pass_changes_with_the_pass()
+    {
+        SdkRepository[] given = [.. Enumerable.Range(0, 3).Select(number => new SdkRepository(new SdkTarget(new ApiName("api-" + number), ClientLanguage.CSharp), new RepositoryName(Forge.GitHub, "o/r" + number)))];
+        IEnumerable<string> TurnOf(byte first) => new SdkRepositories(given).InTurnFor(new PassId(new Guid([first, .. new byte[15]]))).Select(repository => repository.Target.Api.Value);
+
+        Assert.Equal(["api-0", "api-1", "api-2"], TurnOf(3));
+        Assert.Equal(["api-1", "api-2", "api-0"], TurnOf(1));
+        Assert.Equal(["api-2", "api-0", "api-1"], TurnOf(5));
+        Assert.Empty(SdkRepositories.None.InTurnFor(PassId.New()));
     }
 
     [Fact]
@@ -191,10 +287,35 @@ public sealed class SdkRegenerationRulesTests : IDisposable
     [Theory]
     [InlineData("https://api.github.com", "https://token.actions.githubusercontent.com")]
     [InlineData("https://github.example/api/v3", "https://github.example/_services/token")]
+    [InlineData("https://api.github.com/", "https://token.actions.githubusercontent.com")]
+    [InlineData("https://API.GitHub.com", "https://token.actions.githubusercontent.com")]
+    [InlineData("https://api.octocorp.ghe.com", "https://token.actions.octocorp.ghe.com")]
     [InlineData("https://github.example:8443/api/v3/", "https://github.example:8443/_services/token")]
     [InlineData("", "https://token.actions.githubusercontent.com")]
     public void The_issuer_of_the_workflows_is_that_of_the_GitHub_Foundry_reads(string api, string issuer) =>
         Assert.Equal(new GitHubWorkflows(issuer, "https://foundry.acme.example"), GitHubWorkflows.Of(Settings(("foundry.public-url", " https://foundry.acme.example/ "), ("foundry.github.url", api), ("foundry.github-app.id", "1"))));
+
+    // The identifiers of another GitHub name other repositories: an address that is of none is never read as github.com.
+    [Theory]
+    [InlineData("https://github.example")]
+    [InlineData("https://github.example/api")]
+    [InlineData("https://proxy.example/github/api/v3")]
+    [InlineData("https://ghe.com")]
+    [InlineData("https://api.ghe.com")]
+    [InlineData("https://api.a.b.ghe.com")]
+    [InlineData("https://api.octocorp.ghe.com.evil.example")]
+    [InlineData("https://api.github.com:8443")]
+    [InlineData("https://api.github.com/v4")]
+    public void A_GitHub_whose_issuer_cannot_be_told_stops_the_start_unless_it_is_written(string api)
+    {
+        (string, string)[] settings = [("foundry.public-url", "https://foundry.acme.example"), ("foundry.github.url", api), ("foundry.github-app.id", "1")];
+
+        Assert.Contains("foundry.github.actions-issuer", Assert.Throws<ArgumentException>(() => GitHubWorkflows.Of(Settings(settings))).Message, StringComparison.Ordinal);
+        Assert.Equal("https://token.actions.githubusercontent.com/octocat-inc",
+            GitHubWorkflows.Of(Settings([.. settings, ("foundry.github.actions-issuer", "https://token.actions.githubusercontent.com/octocat-inc/")]))?.Issuer);
+        Assert.Contains("foundry.github.actions-issuer",
+            Assert.Throws<ArgumentException>(() => GitHubWorkflows.Of(Settings([.. settings, ("foundry.github.actions-issuer", "http://issuer.example")]))).Message, StringComparison.Ordinal);
+    }
 
     [Fact]
     public void Without_a_public_address_or_a_GitHub_App_no_workflow_is_known()
@@ -272,7 +393,7 @@ public sealed class SdkRegenerationRulesTests : IDisposable
     }
 
     private static SdkContractImported Imported(SdkTarget target, string version, string commit) =>
-        new(target, new ContractRevision(new ApiVersion(version), new ContractOrigin(Source, new ContractCommit(commit))));
+        new(new KnownSdk(target, "812734"), new ContractRevision(new ApiVersion(version), new ContractOrigin(Source, new ContractCommit(commit))));
 
     private ISdkContractImportJournalGateway Journal(bool database) => database
         ? new DatabaseSdkContractImports(new SqliteStateDatabase(File.Exists(Path.Combine(folder, "applied")) ? Applied() : Apply()), TimeProvider.System)
@@ -287,10 +408,13 @@ public sealed class SdkRegenerationRulesTests : IDisposable
 
     private string Applied() => File.ReadAllText(Path.Combine(folder, "applied"));
 
-    private static ContractIdentities Identities() => new(new YamlContractShapes());
+    private static ContractIdentities Declared() => new(new YamlContractShapes());
+
+    /// <summary>What a pass reads, the SDK repositories known by one identifier.</summary>
+    private static SdkContractSourcesOfAPass Pass(ISdkContractOriginsGateway origins, SdkContractSearches searches) => new(new InForce(), origins, new RepositoriesKnownBy("812734"), searches);
 
     private static ForgeSdkContractOrigins Origins(ISdkContractForge forge, IReadOnlyList<PublishedContractFile>? files = null) =>
-        new(new Dictionary<Forge, ISdkContractForge> { [Forge.GitHub] = forge }, new MicrocksImports(files ?? [new PublishedContractFile(Contracts, Source.Path.Value, "main")]), Identities());
+        new(new Dictionary<Forge, ISdkContractForge> { [Forge.GitHub] = forge }, new MicrocksImports(files ?? [new PublishedContractFile(Contracts, Source.Path.Value, "main")]), Declared());
 
     private static IConfiguration Settings(params (string Name, string Value)[] settings) =>
         new ConfigurationBuilder().AddInMemoryCollection(settings.Select(setting => KeyValuePair.Create(setting.Name.Replace('.', ':'), (string?)setting.Value))).Build();
@@ -307,10 +431,12 @@ public sealed class SdkRegenerationRulesTests : IDisposable
     /// <summary>The APIs acme-payments 2.4.0, 2.5.0 and 2.6.0 as Microcks imports them from these files; Microcks silent without any list.</summary>
     private sealed class MicrocksImports(IReadOnlyList<PublishedContractFile>? files) : IDesignOwnedApis
     {
-        public ValueTask<IReadOnlyList<PublishedOwnedApi>> ImportedAsync(CancellationToken cancellationToken) => files is null
+        public int Read { get; private set; }
+
+        public ValueTask<IReadOnlyList<PublishedOwnedApi>> ImportedAsync(CancellationToken cancellationToken) => ++Read > 0 && files is null
             ? throw new MicrocksUnavailableException()
             : ValueTask.FromResult<IReadOnlyList<PublishedOwnedApi>>([.. ((string[])["2.4.0", "2.5.0", "2.6.0"]).Select(version =>
-                new PublishedOwnedApi(ApiIdentity.Of("acme-payments", version), ApiOwner.Common(), [], PublishedApiProtocol.Rest, null, []) { ContractFiles = files })]);
+                new PublishedOwnedApi(ApiIdentity.Of("acme-payments", version), ApiOwner.Common(), [], PublishedApiProtocol.Rest, null, []) { ContractFiles = files! })]);
 
         public ValueTask<IReadOnlyList<PublishedOwnedApi>> ServedAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 
@@ -344,6 +470,31 @@ public sealed class SdkRegenerationRulesTests : IDisposable
             api.Name == failing ? throw new SdkRepositoryForgeUnavailableException(Forge.GitHub) : Task.FromResult<ContractOrigin?>(new ContractOrigin(Source, new ContractCommit(Hash)));
 
         public Task<SdkContractFile?> FileAtAsync(ContractOrigin origin, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
+    /// <summary>The commit of every API, asked in order; none for those absent, a failure for those failing.</summary>
+    private sealed class Searched : ISdkContractOriginsGateway
+    {
+        public List<string> Asked { get; } = [];
+
+        public HashSet<string> Absent { get; } = [];
+
+        public HashSet<string> Failing { get; } = [];
+
+        public Task<ContractOrigin?> OriginOfAsync(ApiIdentity api, CancellationToken cancellationToken)
+        {
+            Asked.Add(api.Name.Value);
+            return Failing.Contains(api.Name.Value) ? throw new SdkRepositoryForgeUnavailableException(Forge.GitHub)
+                : Task.FromResult<ContractOrigin?>(Absent.Contains(api.Name.Value) ? null : new ContractOrigin(Source, new ContractCommit(Hash)));
+        }
+
+        public Task<SdkContractFile?> FileAtAsync(ContractOrigin origin, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
+    /// <summary>What the forge knows every SDK repository by; nothing for « gone ».</summary>
+    private sealed class RepositoriesKnownBy(string id) : ISdkRepositoryIdentitiesGateway
+    {
+        public Task<SdkRepositoryIdentity?> ServingAsync(SdkTarget target, CancellationToken cancellationToken) => Task.FromResult(id == "gone" ? null : new SdkRepositoryIdentity(id, "main"));
     }
 
     private sealed class Told : IDomainEventPublisher

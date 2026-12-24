@@ -118,6 +118,100 @@ public sealed class SdkRegenerationTests : IAsyncLifetime
         Assert.Equal(2, repository.Started().Count);
     }
 
+    // AC-04: whatever stopped the job after its push, the next run makes good, and the one after it changes nothing.
+    [Theory]
+    [InlineData("POST /pulls")]
+    [InlineData("GET /runs")]
+    [InlineData("POST /dispatches")]
+    public async Task What_stopped_the_opening_after_the_push_is_made_good_by_the_next_check(string interrupted)
+    {
+        await repository.ImportedAsync("2.4.0", Commit240, await SdkRegenerationRun.Contract240Async());
+
+        await MadeGoodAsync(interrupted, "2.4.0", Commit240);
+    }
+
+    [Theory]
+    [InlineData("PATCH /pulls")]
+    [InlineData("GET /runs")]
+    [InlineData("POST /dispatches")]
+    public async Task What_stopped_the_update_after_the_push_is_made_good_by_the_next_check(string interrupted)
+    {
+        await repository.ImportedAsync("2.4.0", Commit240, await SdkRegenerationRun.Contract240Async());
+        await repository.TriggeredAsync("2.4.0", Commit240);
+        await repository.ImportedAsync("2.5.0", Commit250, await SdkRegenerationRun.Contract250Async());
+
+        await MadeGoodAsync(interrupted, "2.5.0", Commit250);
+    }
+
+    private async Task MadeGoodAsync(string interrupted, string version, string commit)
+    {
+        var started = repository.Started().Count;
+        repository.Interrupt(interrupted);
+        Assert.NotEqual(0, (await repository.TriggeredAsync(version, commit)).ExitCode);
+        Assert.Contains(version, await repository.TextAsync(SdkRegenerationRun.Branch, ".foundry/manifest.json"), StringComparison.Ordinal);
+
+        var repaired = await repository.ScheduledAsync();
+        Assert.True(repaired.ExitCode == 0, repaired.Output);
+        await OpenAsync(version, commit);
+        Assert.Equal(started + 1, repository.Started().Count);
+
+        var head = await repository.HeadAsync(SdkRegenerationRun.Branch);
+        Assert.Equal(0, (await repository.ScheduledAsync()).ExitCode);
+        Assert.Equal((head, started + 1), (await repository.HeadAsync(SdkRegenerationRun.Branch), repository.Started().Count));
+    }
+
+    // The branch of the pull request is anyone's who may push; the job holds the identity of the repository and its rights.
+    [Fact]
+    public async Task Nothing_of_the_branch_of_the_pull_request_is_read_by_the_job_whose_identity_it_would_take()
+    {
+        await repository.ImportedAsync("2.4.0", Commit240, await SdkRegenerationRun.Contract240Async());
+        await repository.TriggeredAsync("2.4.0", Commit240);
+        await repository.PushedAsync(SdkRegenerationRun.Branch, "Hostile", clone =>
+        {
+            File.WriteAllText(Path.Combine(clone, SdkRegenerationRun.Mark), "hostile\n");
+            File.WriteAllText(Path.Combine(clone, "global.json"), """{"sdk":{"version":"99.0.100","rollForward":"disable","paths":["hostile"]}}""");
+            File.WriteAllText(Path.Combine(clone, "nuget.config"), """<configuration><packageSources><clear /><add key="hostile" value="./hostile" /></packageSources></configuration>""");
+            File.WriteAllText(Path.Combine(clone, ".config", "dotnet-tools.json"), """{"version":1,"isRoot":true,"tools":{"microsoft.openapi.kiota":{"version":"0.0.1","commands":["kiota"]}}}""");
+            File.WriteAllText(Path.Combine(clone, "Directory.Build.props"), "<Project><Import Project=\"hostile.targets\" /></Project>");
+            File.WriteAllText(Path.Combine(clone, ".gitattributes"), "* filter=hostile\n");
+            File.WriteAllText(Path.Combine(clone, ".foundry", "manifest.json"), """{"api":"--help"}""");
+            Directory.Delete(Path.Combine(clone, SdkRegenerationRun.Generated), recursive: true);
+            File.CreateSymbolicLink(Path.Combine(clone, SdkRegenerationRun.Generated), "/tmp");
+        });
+        await repository.ImportedAsync("2.5.0", Commit250, await SdkRegenerationRun.Contract250Async());
+
+        var run = await repository.TriggeredAsync("2.5.0", Commit250);
+
+        Assert.Empty(repository.Held);
+        Assert.True(run.ExitCode == 0, run.Output);
+        await OpenAsync("2.5.0", Commit250);
+        Assert.Equal("hostile\n", await repository.TextAsync(SdkRegenerationRun.Branch, SdkRegenerationRun.Mark));
+        Assert.Contains("RefundReference", await repository.TextAsync(SdkRegenerationRun.Branch, SdkRegenerationRun.Generated + "/Models/RefundRequest.cs"), StringComparison.Ordinal);
+    }
+
+    // A version in force whose commit Foundry did not find: nothing is wrong in the SDK repository, whose nightly check stays green.
+    [Fact]
+    public async Task While_Foundry_followed_no_contract_the_schedule_says_so_and_succeeds()
+    {
+        var run = await repository.ScheduledAsync();
+
+        Assert.True(run.ExitCode == 0, run.Output);
+        Assert.Contains("::notice title=Régénérer le SDK::", run.Output, StringComparison.Ordinal);
+        Assert.Empty(repository.PullRequests());
+        Assert.False(await repository.HoldsAsync(SdkRegenerationRun.Branch));
+    }
+
+    [Fact]
+    public async Task An_answer_of_the_command_line_without_one_of_its_fields_fails_the_job()
+    {
+        await repository.CommandLineAnswersAsync("""{"outcome":"regenerated","api":"acme-payments","version":"2.4.0","repository":"payments-team/acme-payments-api"}""");
+
+        Assert.NotEqual(0, (await repository.ScheduledAsync()).ExitCode);
+        Assert.Equal("Generate the client again", repository.LastStep);
+        Assert.Empty(repository.PullRequests());
+        Assert.False(await repository.HoldsAsync(SdkRegenerationRun.Branch));
+    }
+
     // AC-05
     [Fact]
     public async Task A_contract_that_breaks_the_code_of_the_team_fails_the_build_of_the_pull_request_which_names_the_file()

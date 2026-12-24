@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
 using Foundry.SharedKernel.Events;
@@ -7,16 +8,17 @@ namespace Foundry.Application.ClientGeneration;
 /// <summary>
 /// Handles <see cref="FollowSdkContractsCommand"/> (EP-007 AC-01, AC-03): for each SDK repository given to Foundry, the version of
 /// its API now in force, never one only proposed (Q4), when it is not the last one imported (<c>SdkContractImports.ShouldImport</c>):
-/// its text is found in git, journaled with its repository and its commit, then told (<see cref="SdkContractImported"/>). It is
-/// journaled first, so that a version is told once, whatever becomes of what it starts: the scheduled check of the SDK
-/// repository catches the rest up. An API whose contract comes from no bound repository is left. A forge that does not answer
-/// for one API keeps nothing of it, so that the next pass tries again, and does not stop the others: the failures are thrown at
-/// the end, together.
+/// its text is found in git, journaled with its repository, its commit and the identifier of the SDK repository, then told
+/// (<see cref="SdkContractImported"/>), both within one <see cref="WriteBudget"/>, so that a stop of Foundry does not come between
+/// them. It is journaled first, so that a version is told once, whatever becomes of what it starts: the scheduled check of the SDK
+/// repository catches the rest up. An API whose contract comes from no bound repository is left. A repository that is no longer
+/// the one of the first import (<c>SdkContractImports.Recognises</c>) is refused with <see cref="SdkRepositoryReplacedException"/>.
+/// A forge that does not answer for one API keeps nothing of it, so that the next pass tries again, and does not stop the others:
+/// the failures are thrown at the end, together.
 /// </summary>
 public sealed class FollowSdkContractsUseCase(
     ISdkRepositoriesGateway repositories,
-    ISdkContractsInForce contracts,
-    ISdkContractOriginsGateway origins,
+    ISdkContractSources sources,
     ISdkContractImportJournalGateway journal,
     IDomainEventPublisher events)
 {
@@ -25,15 +27,16 @@ public sealed class FollowSdkContractsUseCase(
         ArgumentNullException.ThrowIfNull(command);
         var imports = await journal.ReadAsync(cancellationToken);
         var failures = new List<Exception>();
-        foreach (var target in (await repositories.ReadAsync(cancellationToken)).All.Select(repository => repository.Target))
+        foreach (var repository in (await repositories.ReadAsync(cancellationToken)).InTurnFor(command.Pass))
         {
             try
             {
-                await FollowAsync(command.Pass, target, imports, cancellationToken);
+                await FollowAsync(command.Pass, repository, imports, cancellationToken);
             }
-            catch (Exception unread) when (unread is SdkRepositoryForgeUnavailableException or SdkContractUnreadableException)
+            catch (Exception unfollowed) when (unfollowed is SdkRepositoryForgeUnavailableException or SdkContractUnreadableException
+                or SdkRepositoryNotReachableException or SdkRepositoryReplacedException)
             {
-                failures.Add(unread);
+                failures.Add(unfollowed);
             }
         }
 
@@ -43,17 +46,25 @@ public sealed class FollowSdkContractsUseCase(
         }
     }
 
-    private async Task FollowAsync(PassId pass, SdkTarget target, SdkContractImports imports, CancellationToken cancellationToken)
+    private async Task FollowAsync(PassId pass, SdkRepository repository, SdkContractImports imports, CancellationToken cancellationToken)
     {
-        if (await contracts.VersionOfAsync(target.Api, cancellationToken) is not { } version
+        var target = repository.Target;
+        if (await sources.VersionOfAsync(target.Api, cancellationToken) is not { } version
             || !imports.ShouldImport(target, version)
-            || await origins.OriginOfAsync(new ApiIdentity(target.Api, version), cancellationToken) is not { } origin)
+            || await sources.OriginOfAsync(new ApiIdentity(target.Api, version), cancellationToken) is not { } origin)
         {
             return;
         }
 
-        var imported = new SdkContractImported(target, new ContractRevision(version, origin));
-        await journal.RecordAsync(new SdkContractImportId(pass, target), imported, cancellationToken);
-        await events.PublishAsync(imported, cancellationToken);
+        var identity = await sources.IdentityOfAsync(target, cancellationToken) ?? throw new SdkRepositoryNotReachableException(repository.Repository);
+        if (!imports.Recognises(target, identity))
+        {
+            throw new SdkRepositoryReplacedException(repository.Repository);
+        }
+
+        var imported = new SdkContractImported(new KnownSdk(target, identity.Id), new ContractRevision(version, origin));
+        using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
+        await journal.RecordAsync(new SdkContractImportId(pass, target), imported, budget.Token);
+        await events.PublishAsync(imported, budget.Token);
     }
 }

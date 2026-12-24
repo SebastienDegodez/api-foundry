@@ -88,6 +88,7 @@ Feature: Régénérer le SDK par une PR de la CI du dépôt quand un nouveau con
       | la CI du dépôt SDK, sur un tag du nom de la branche par défaut |
       | la CI du dépôt SDK, pour une pull request                   |
       | la CI du dépôt SDK, pour une pull request vers sa branche par défaut |
+      | la CI du dépôt SDK, pour un commentaire                     |
 
   @Q3 @error-case
   Scenario Outline: S10_La CI d'un dépôt SDK ne lit pas le contrat d'une autre API, connue ou non
@@ -115,6 +116,8 @@ Feature: Régénérer le SDK par une PR de la CI du dépôt quand un nouveau con
     Then elle lit que la dernière version importée est 2.3.0
     When Karim, membre de checkout-team, demande la dernière version importée d'acme-payments
     Then Foundry refuse : le contrat d'acme-payments est réservé à la CI de son dépôt SDK et à son équipe
+    When un partenaire de globex demande la dernière version importée d'acme-payments
+    Then Foundry refuse : le contrat d'un SDK n'est pas lu par une entreprise partenaire
 
   @AC-01 @AC-02 @happy-path
   Scenario: S13_Le mode projet régénère Generated/, le contrat et le manifeste, et rien d'autre
@@ -130,3 +133,32 @@ Feature: Régénérer le SDK par une PR de la CI du dépôt quand un nouveau con
     Given le dépôt SDK récupéré, avec le csproj modifié par Lucas et Custom/RefundsExtensions.cs ajouté
     When la CI lance « foundry client generate acme-payments --project »
     Then le SDK est déjà sur 2.3.0 et aucun fichier n'a changé
+
+  @Q3 @error-case
+  Scenario: S15_Un dépôt SDK recréé sous le même nom ne lit rien et n'est pas déclenché
+    Given Foundry a suivi le contrat 2.4.0 de payments-team/acme-payments-api au commit 3f9c2a1
+    And payments-team/acme-payments-sdk-dotnet est supprimé, puis recréé sous le même nom
+    When la CI du nouveau dépôt demande la dernière version importée d'acme-payments
+    Then Foundry refuse : le contrat d'acme-payments est réservé à la CI de son dépôt SDK et à son équipe
+    Given le contrat 2.5.0 mergé dans payments-team/acme-payments-api au commit 4a0d3b2
+    When Foundry importe acme-payments 2.5.0
+    Then Foundry signale que payments-team/acme-payments-sdk-dotnet n'est plus le dépôt qu'il connaissait
+    And Foundry n'a déclenché la CI de payments-team/acme-payments-sdk-dotnet qu'une fois
+
+  @AC-01 @error-case
+  Scenario: S16_Une version dont le commit est introuvable est signalée une fois, puis cherchée de loin en loin
+    When Foundry importe acme-payments 2.4.0
+    And Foundry relit les APIs importées
+    Then Foundry a signalé une fois qu'acme-payments 2.4.0 n'est pas suivie
+    And Foundry n'a cherché son commit qu'une fois
+    And la dernière version importée d'acme-payments reste 2.3.0
+    Given le contrat 2.4.0 mergé dans payments-team/acme-payments-api au commit 3f9c2a1
+    When 6 heures passent et Foundry relit les APIs importées
+    Then Foundry déclenche une fois la CI de payments-team/acme-payments-sdk-dotnet pour acme-payments 2.4.0 avec « payments-team/acme-payments-api @ 3f9c2a1 »
+
+  @AC-01 @error-case
+  Scenario: S17_Foundry qui s'arrête juste après avoir noté une version la dit quand même
+    Given le contrat 2.4.0 mergé dans payments-team/acme-payments-api au commit 3f9c2a1
+    And Foundry s'arrête dès qu'il a noté une version
+    When Foundry importe acme-payments 2.4.0
+    Then Foundry déclenche une fois la CI de payments-team/acme-payments-sdk-dotnet pour acme-payments 2.4.0 avec « payments-team/acme-payments-api @ 3f9c2a1 »

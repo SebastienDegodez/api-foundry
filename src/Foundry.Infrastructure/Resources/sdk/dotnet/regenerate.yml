@@ -4,6 +4,10 @@
 # keep, no access to the repository of the contract. It then opens one pull request, or updates the one still open, which
 # changes the generated code, the contract it is generated from and the manifest, nothing else.
 #
+# Its job holds the identity of the repository and the right to write in it, so that it runs the default branch alone: the
+# versions of .NET and of Kiota, the manifest, the scripts. The branch of the pull request, which anyone who may push changes,
+# is never checked out: git adds a commit to it from the files generated on the default branch.
+#
 # It needs, in the settings of the repository (or of its organisation):
 # - Actions > General > Workflow permissions: « Allow GitHub Actions to create and approve pull requests »;
 # - Secrets and variables > Actions > Variables, when they differ from the ones written below: FOUNDRY_URL, the public address
@@ -68,22 +72,6 @@ jobs:
           sha256sum --check "$binary.sha256"
           install -m 755 "$binary" foundry
 
-      # The pull request still open is updated: its branch is taken as it is, the commits the team put on it kept. Without one,
-      # the branch starts again from the default branch, whatever a pull request merged or closed left on it.
-      - name: Take the branch of the pull request
-        id: branch
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$GITHUB_REPOSITORY_OWNER:$BRANCH" --jq '.[0].number // empty')
-          if [ -n "$open" ]; then
-            git checkout --quiet -B "$BRANCH" "refs/remotes/origin/$BRANCH"
-          else
-            git checkout --quiet -B "$BRANCH"
-          fi
-          echo "pull-request=$open" >> "$GITHUB_OUTPUT"
-
       - name: Generate the client again
         id: contract
         env:
@@ -103,7 +91,7 @@ jobs:
             exit 1
           fi
 
-          # The Kiota the repository pins, the one the check « Code généré intact » generates with.
+          # The Kiota the default branch pins, the one the check « Code généré intact » generates with.
           kiota=$(jq -er '.tools["microsoft.openapi.kiota"].version' .config/dotnet-tools.json)
           dotnet tool install microsoft.openapi.kiota --version "$kiota" --tool-path "$RUNNER_TEMP/kiota"
           export PATH="$RUNNER_TEMP/foundry-cli:$RUNNER_TEMP/kiota:$PATH"
@@ -132,15 +120,21 @@ jobs:
             exit 1
           fi
 
-          for field in outcome api version repository commit; do
-            printf '%s=%s\n' "$field" "$(jq -er --arg field "$field" '.[$field]' "$RUNNER_TEMP/regeneration.json" | tr -d '[:cntrl:]`')"
+          # The contract of the version in force may not be found in git: API Foundry tells why, this repository can do nothing.
+          fields=(outcome)
+          if ! jq -e '.outcome == "notImported"' "$RUNNER_TEMP/regeneration.json" > /dev/null; then
+            fields+=(api version repository commit)
+          fi
+          for field in "${fields[@]}"; do
+            value=$(jq -er --arg field "$field" '.[$field]' "$RUNNER_TEMP/regeneration.json" | tr -d '[:cntrl:]`')
+            printf '%s=%s\n' "$field" "$value"
           done >> "$GITHUB_OUTPUT"
 
+      # Each run compares what it finds with what must be, and does what is missing: a run stopped anywhere is made good by the next.
       - name: Open or update the pull request
         id: published
         env:
           GH_TOKEN: ${{ github.token }}
-          OPEN: ${{ steps.branch.outputs.pull-request }}
           OUTCOME: ${{ steps.contract.outputs.outcome }}
           API: ${{ steps.contract.outputs.api }}
           VERSION: ${{ steps.contract.outputs.version }}
@@ -148,34 +142,61 @@ jobs:
           CONTRACT_COMMIT: ${{ steps.contract.outputs.commit }}
         run: |
           set -euo pipefail
+          if [ "$OUTCOME" = notImported ]; then
+            echo "::notice title=Régénérer le SDK::API Foundry n'a encore suivi aucun contrat de cette API : rien à régénérer. Son journal dit pourquoi si la version en vigueur n'a pas été trouvée dans git."
+            exit 0
+          fi
+
           title="Régénérer le SDK pour $API $VERSION"
-          if [ "$OUTCOME" = upToDate ]; then
-            echo "Le SDK est déjà généré depuis $API $VERSION."
-            exit 0
+          contract="$CONTRACT_REPOSITORY @ $CONTRACT_COMMIT"
+          pulls="repos/$GITHUB_REPOSITORY/pulls"
+          open=$(gh api "$pulls?state=open&head=$GITHUB_REPOSITORY_OWNER:$BRANCH" --jq '.[0] // empty')
+          number=$(jq -r '.number' <<< "$open")
+
+          # An open pull request is only added to, the commits the team put on it kept. Without one, the branch starts again from
+          # the default branch, whatever a pull request merged or closed left on it.
+          if [ -n "$number" ]; then
+            parent=$(git rev-parse --verify "refs/remotes/origin/$BRANCH^{commit}")
+          else
+            if [ "$OUTCOME" = upToDate ]; then
+              echo "Le SDK est déjà généré depuis $API $VERSION."
+              exit 0
+            fi
+            # The nightly check opens what was lost, never again what the team closed without merging it.
+            if [ "$GITHUB_EVENT_NAME" = schedule ] \
+              && gh api "$pulls?state=closed&head=$GITHUB_REPOSITORY_OWNER:$BRANCH" \
+                | jq -e --arg title "$title" 'any(.[]; .merged_at == null and (.title | endswith($title)))' > /dev/null; then
+              echo "::notice title=Régénérer le SDK::La PR de cette version a été fermée sans être mergée : elle n'est pas rouverte. Lancez ce workflow à la main pour la rouvrir."
+              exit 0
+            fi
+            parent=$(git rev-parse HEAD)
           fi
 
-          # The nightly check opens what was lost, never again what the team closed without merging it.
-          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ -z "$OPEN" ] \
-            && gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&head=$GITHUB_REPOSITORY_OWNER:$BRANCH" \
-              | jq -e --arg title "$title" 'any(.[]; .merged_at == null and .title == $title)' > /dev/null; then
-            echo "::notice title=Régénérer le SDK::La PR de cette version a été fermée sans être mergée : elle n'est pas rouverte. Lancez ce workflow à la main pour la rouvrir."
-            exit 0
-          fi
+          # The files of the parent, those of the regeneration replaced, in an index of their own: nothing of the branch is written
+          # in the folder of this job.
+          files=("$GENERATED" "$CONTRACT" "$MANIFEST")
+          export GIT_INDEX_FILE="$RUNNER_TEMP/index"
+          git read-tree "$parent"
+          git ls-files -z -- "${files[@]}" | git update-index -z --force-remove --stdin
+          git add --force --all -- "${files[@]}"
+          tree=$(git write-tree)
+          unset GIT_INDEX_FILE
 
-          git add --force --all -- "$GENERATED" "$CONTRACT" "$MANIFEST"
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit --quiet --message "$title" --message "Contrat : $CONTRACT_REPOSITORY @ $CONTRACT_COMMIT"
-
-          # An open pull request is only added to: a commit pushed on it meanwhile refuses this one, which the next check makes again.
-          forced=()
-          if [ -z "$OPEN" ]; then
-            forced=("--force-with-lease=refs/heads/$BRANCH:$(git rev-parse --quiet --verify "refs/remotes/origin/$BRANCH" || true)")
+          head=$parent
+          if [ "$tree" != "$(git rev-parse "$parent^{tree}")" ]; then
+            head=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit-tree "$tree" -p "$parent" -m "$title" -m "Contrat : $contract")
+            # Never forced on an open pull request: a commit pushed on it meanwhile refuses this one, which the next check makes again.
+            forced=()
+            if [ -z "$number" ]; then
+              forced=("--force-with-lease=refs/heads/$BRANCH:$(git rev-parse --quiet --verify "refs/remotes/origin/$BRANCH" || true)")
+            fi
+            git -c credential.helper= -c credential.helper='!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f' \
+              push --quiet "${forced[@]}" origin "$head:refs/heads/$BRANCH"
           fi
-          git -c credential.helper= -c credential.helper='!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f' \
-            push --quiet "${forced[@]}" origin "HEAD:refs/heads/$BRANCH"
 
           {
-            echo "Le contrat \`$API\` \`$VERSION\` est en vigueur : \`$CONTRACT_REPOSITORY @ $CONTRACT_COMMIT\`."
+            echo "Le contrat \`$API\` \`$VERSION\` est en vigueur : \`$contract\`."
             echo
             echo "- \`$GENERATED/\` et \`kiota-lock.json\` : ce que Kiota écrit depuis ce contrat."
             echo "- \`$CONTRACT\` : ce contrat, pointé sur son mock. \`$MANIFEST\` : sa version, son dépôt et son commit."
@@ -183,29 +204,36 @@ jobs:
             echo
             echo "La CI est démarrée sur cette branche par le workflow qui a ouvert la PR : GitHub ne lance pas seul, sans approbation, les workflows d'une PR ouverte par le jeton d'un workflow."
           } > "$RUNNER_TEMP/body.md"
-          if [ -n "$OPEN" ]; then
-            gh api --silent --method PATCH "repos/$GITHUB_REPOSITORY/pulls/$OPEN" -f "title=$title" -F "body=@$RUNNER_TEMP/body.md"
-          else
+          if [ -z "$number" ]; then
             base=$(gh api "repos/$GITHUB_REPOSITORY" --jq '.default_branch')
-            if ! gh api --silent --method POST "repos/$GITHUB_REPOSITORY/pulls" -f "title=$title" -F "body=@$RUNNER_TEMP/body.md" -f "head=$BRANCH" -f "base=$base"; then
+            if ! gh api --silent --method POST "$pulls" -f "title=$title" -F "body=@$RUNNER_TEMP/body.md" -f "head=$BRANCH" -f "base=$base"; then
               echo "::error title=Régénérer le SDK::La branche $BRANCH est poussée, mais la PR n'a pas pu être ouverte. Autorisez GitHub Actions à créer des PR (Settings > Actions > General > Allow GitHub Actions to create and approve pull requests), puis relancez ce workflow."
               exit 1
             fi
+          # What the team wrote before the title or in the description stays while they still name this contract.
+          elif ! jq -e --arg title "$title" --arg contract "$contract" '(.title | endswith($title)) and (.body // "" | contains($contract))' <<< "$open" > /dev/null; then
+            gh api --silent --method PATCH "$pulls/$number" -f "title=$title" -F "body=@$RUNNER_TEMP/body.md"
           fi
-          echo "pushed=true" >> "$GITHUB_OUTPUT"
+          echo "head=$head" >> "$GITHUB_OUTPUT"
 
       # GitHub starts no workflow by itself, without an approval, on a pull request opened or updated with the token of a workflow:
-      # the CI is started here, on the commit just pushed, so that its result shows on the pull request.
+      # the CI is started here, unless it already ran on the last commit of the pull request, so that its result shows on it.
       - name: Start the CI on the pull request
         env:
           GH_TOKEN: ${{ github.token }}
-          PUSHED: ${{ steps.published.outputs.pushed }}
+          HEAD: ${{ steps.published.outputs.head }}
         run: |
           set -euo pipefail
-          if [ "$PUSHED" != true ]; then
+          if [ -z "$HEAD" ]; then
             exit 0
           fi
-          if ! gh api --silent --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/dispatches" -f "ref=$BRANCH"; then
+          ci="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml"
+          started=$(gh api "$ci/runs?head_sha=$HEAD&per_page=100" --jq '[.workflow_runs[] | select(.status != "action_required" and .conclusion != "action_required")] | length')
+          if [ "$started" -gt 0 ]; then
+            echo "La PR est à jour et la CI a déjà démarré sur son dernier commit."
+            exit 0
+          fi
+          if ! gh api --silent --method POST "$ci/dispatches" -f "ref=$BRANCH"; then
             echo "::error title=Régénérer le SDK::La PR est ouverte, mais la CI n'a pas pu y être démarrée : ci.yml doit porter « workflow_dispatch: » sous « on: ». Approuvez son exécution sur la PR en attendant."
             exit 1
           fi

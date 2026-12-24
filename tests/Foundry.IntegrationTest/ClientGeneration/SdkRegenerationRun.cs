@@ -40,6 +40,7 @@ internal sealed partial class SdkRegenerationRun : IAsyncDisposable
     private readonly EnterpriseServer forge;
     private readonly SdkContractHost foundry;
     private readonly string address;
+    private readonly List<string> held = [];
     private int clones;
 
     private SdkRegenerationRun(EnterpriseServer forge, SdkContractHost foundry, string address) => (this.forge, this.foundry, this.address) = (forge, foundry, address);
@@ -112,6 +113,22 @@ internal sealed partial class SdkRegenerationRun : IAsyncDisposable
 
     /// <summary>The workflows started on a branch, as <c>ci.yml foundry/regenerate-sdk-dotnet</c>.</summary>
     public IReadOnlyList<string> Started() => [.. Kept("started.json").Select(started => started!.GetValue<string>())];
+
+    /// <summary>The next call of the workflow to the forge with this method and this end of path fails, once: « PATCH /pulls ».</summary>
+    public void Interrupt(string call) => File.WriteAllText(Path.Combine(State, "interrupted"), call);
+
+    /// <summary>The command line answers this from now on, whatever it is asked.</summary>
+    public Task CommandLineAnswersAsync(string json) =>
+        File.WriteAllTextAsync(Path.Combine(folder.FullName, "tools", "foundry"), "#!/bin/sh\ncat <<'JSON'\n" + json + "\nJSON\n", Token);
+
+    /// <summary>The steps after which the folder of the job held this file, which only the branch of the pull request has.</summary>
+    public IReadOnlyList<string> Held => held;
+
+    /// <summary>The last step run: the one that failed, when one did.</summary>
+    public string? LastStep { get; private set; }
+
+    /// <summary>A file by which <see cref="Held"/> knows the branch of the pull request.</summary>
+    public const string Mark = "only-on-the-branch.txt";
 
     /// <summary>The person closes the pull request without merging it.</summary>
     public void Close(int number)
@@ -245,6 +262,7 @@ internal sealed partial class SdkRegenerationRun : IAsyncDisposable
         var (code, output) = (0, string.Empty);
         foreach (var step in Steps(clone, "regenerate.yml", "regenerate").Where(step => step.Command is not null && step.Name != Install))
         {
+            LastStep = step.Name;
             var outputs = Path.Combine(runner, "output");
             await File.WriteAllTextAsync(outputs, string.Empty, Token);
             var run = await ShellAsync(clone, step.Command!,
@@ -255,6 +273,7 @@ internal sealed partial class SdkRegenerationRun : IAsyncDisposable
                 "FORGE_STATE=" + State,
             ]);
             (code, output) = (run.ExitCode, output + run.Output);
+            held.AddRange(File.Exists(Path.Combine(clone, Mark)) ? [step.Name!] : []);
             foreach (var line in (await File.ReadAllLinesAsync(outputs, Token)).Where(line => step.Id is not null))
             {
                 known[$"steps.{step.Id}.outputs.{line[..line.IndexOf('=', StringComparison.Ordinal)]}"] = line[(line.IndexOf('=', StringComparison.Ordinal) + 1)..];

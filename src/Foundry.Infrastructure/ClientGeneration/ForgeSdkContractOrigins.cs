@@ -14,11 +14,14 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// administrator bound, told by Test design's published <see cref="IDesignOwnedApis"/>, and the commit whose text declares the
 /// name and the version Microcks holds, the most recent one, read on the forge of that repository (<see cref="ISdkContractForge"/>)
 /// and identified by Contract governance (<see cref="IContractIdentities"/>). A contract that already changed again since is
-/// thus never taken for the version in force. Microcks not answering is <see cref="SdkContractUnreadableException"/>.
+/// thus never taken for the version in force. What Microcks imports is read once by an instance, which looks for the commits of
+/// one pass. Microcks not answering is <see cref="SdkContractUnreadableException"/>.
 /// </summary>
 internal sealed class ForgeSdkContractOrigins(IReadOnlyDictionary<Forge, ISdkContractForge> forges, IDesignOwnedApis owned, IContractIdentities identities)
     : ISdkContractOriginsGateway
 {
+    private Task<IReadOnlyList<PublishedOwnedApi>>? imported;
+
     public async Task<ContractOrigin?> OriginOfAsync(ApiIdentity api, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(api);
@@ -46,7 +49,8 @@ internal sealed class ForgeSdkContractOrigins(IReadOnlyDictionary<Forge, ISdkCon
     {
         try
         {
-            return (await owned.ImportedAsync(cancellationToken).ConfigureAwait(false)).FirstOrDefault(imported => imported.Api == api)?.ContractFiles ?? [];
+            imported ??= owned.ImportedAsync(cancellationToken).AsTask();
+            return (await imported.ConfigureAwait(false)).FirstOrDefault(one => one.Api == api)?.ContractFiles ?? [];
         }
         catch (MicrocksUnavailableException)
         {

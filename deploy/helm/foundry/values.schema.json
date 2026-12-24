@@ -97,6 +97,10 @@
           "type": "string",
           "pattern": "^https://"
         },
+        "actionsIssuer": {
+          "type": "string",
+          "pattern": "^(https://.+)?$"
+        },
         "existingSecret": {
           "type": "string"
         },

@@ -90,18 +90,24 @@ public static class ClientGenerationModule
             new FileSdkContractImports(StoresModule.DecisionsDirectoryOf(configuration), provider.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<ISdkContractImportsGateway>(provider => provider.GetRequiredService<ISdkContractImportJournalGateway>());
         services.TryAddSingleton<ISdkContractsInForce>(provider => new CatalogueSdkContractsInForce(provider.GetRequiredService<IContractsInForce>()));
-        services.TryAddSingleton<ISdkContractOriginsGateway>(provider => new ForgeSdkContractOrigins(
-            ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>()),
-            provider.GetRequiredService<IDesignOwnedApis>(), provider.GetRequiredService<IContractIdentities>()));
+        services.TryAddSingleton<ISdkContractOriginsGateway>(OriginsOf);
         services.TryAddSingleton<ISdkRegenerationsGateway>(provider => new ForgeSdkRegenerations(ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>())));
         services.TryAddSingleton<ISdkRepositoryIdentitiesGateway>(provider => new ForgeSdkRepositoryIdentities(
             provider.GetRequiredService<ISdkRepositoriesGateway>(), ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>())));
         services.AddDomainEventsModule();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IDomainEventHandler<SdkContractImported>, RequestSdkRegenerationHandler>());
+        // One scope is one pass: what it reads of Microcks and the commits it looks for are counted there, what it found kept.
+        services.TryAddSingleton(provider => new SdkContractSearches(provider.GetRequiredService<TimeProvider>()));
+        services.TryAddScoped<ISdkContractSources>(provider => new SdkContractSourcesOfAPass(
+            provider.GetRequiredService<ISdkContractsInForce>(), OriginsOf(provider), provider.GetRequiredService<ISdkRepositoryIdentitiesGateway>(), provider.GetRequiredService<SdkContractSearches>()));
         services.TryAddScoped<FollowSdkContractsUseCase>();
         services.TryAddSingleton<ReadSdkContractUseCase>();
         services.TryAddSingleton<ReadSdkContractFileUseCase>();
     }
+
+    private static ForgeSdkContractOrigins OriginsOf(IServiceProvider provider) => new(
+        ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>()),
+        provider.GetRequiredService<IDesignOwnedApis>(), provider.GetRequiredService<IContractIdentities>());
 
     /// <summary>
     /// What the pass of the catalogue does for the SDK repositories, once the catalogue is kept (EP-007): follow the contracts in

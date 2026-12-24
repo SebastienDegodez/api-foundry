@@ -191,6 +191,21 @@ if grep -A1 'name: FOUNDRY_PUBLIC_URL' <<<"$output" | grep -q 'value: "https://f
 else
   fail "publicUrl does not give Foundry the audience of the tokens of the CI"
 fi
+
+# The issuer of the tokens of GitHub Actions (EP-007): told by the address of GitHub unless the enterprise has its own.
+if grep -q 'FOUNDRY_GITHUB_ACTIONS_ISSUER' <<<"$output"; then
+  fail "by default Foundry is given an issuer of GitHub Actions"
+else
+  pass "by default the issuer of GitHub Actions is left to the address of GitHub"
+fi
+output="$(render "${oidc[@]}" --set replicaCount=1 --set githubApp.actionsIssuer=https://token.actions.githubusercontent.com/acme)" \
+  || fail "an issuer of GitHub Actions: $output"
+if grep -A1 'name: FOUNDRY_GITHUB_ACTIONS_ISSUER' <<<"$output" | grep -q 'value: "https://token.actions.githubusercontent.com/acme"'; then
+  pass "githubApp.actionsIssuer gives Foundry the issuer of the tokens of GitHub Actions"
+else
+  fail "githubApp.actionsIssuer does not give Foundry the issuer of the tokens of GitHub Actions"
+fi
+refuses "a githubApp.actionsIssuer without TLS" "actionsIssuer" "${oidc[@]}" --set replicaCount=1 --set githubApp.actionsIssuer=http://issuer.example.com
 refuses "a publicUrl without TLS" "publicUrl" "${oidc[@]}" --set replicaCount=1 --set publicUrl=http://foundry.example.com
 
 # The client an ingress names (FR-603, NFR-07): believed only when the platform says that nothing but the ingress reaches the pod.

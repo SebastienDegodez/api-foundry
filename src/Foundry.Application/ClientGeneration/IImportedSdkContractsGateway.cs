@@ -8,7 +8,7 @@ namespace Foundry.Application.ClientGeneration;
 /// </summary>
 public interface IImportedSdkContractsGateway
 {
-    /// <summary>The last one, or the one of this reference.</summary>
+    /// <summary>The last one, refused with <see cref="SdkContractNotImportedException"/> before the first; or the one of this reference.</summary>
     Task<SdkContractViewModel> DescribedAsync(SdkTarget target, ContractReference? reference, CancellationToken cancellationToken);
 
     /// <summary>Its text, whose only server is its mock.</summary>

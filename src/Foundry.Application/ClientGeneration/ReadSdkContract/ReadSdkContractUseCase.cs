@@ -19,8 +19,8 @@ public sealed class ReadSdkContractUseCase(
     public async Task<SdkContractViewModel> HandleAsync(ReadSdkContractQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
-        await RequireReaderAsync(query, cancellationToken);
         var imported = await imports.ReadAsync(cancellationToken);
+        await RequireReaderAsync(query, imported, cancellationToken);
         var revision = (query.Reference is { } reference ? imported.At(query.Target, reference) : imported.LastOf(query.Target))
             ?? throw new SdkContractNotImportedException(query.Target.Api);
         var api = new ApiIdentity(query.Target.Api, revision.Version);
@@ -28,7 +28,7 @@ public sealed class ReadSdkContractUseCase(
     }
 
     /// <summary>The CI of the run, else the signed-in person.</summary>
-    private Task RequireReaderAsync(ReadSdkContractQuery query, CancellationToken cancellationToken) => query.Run is { } run
-        ? SdkContractReaders.RequireAsync(run, query.Target, identities, cancellationToken)
+    private Task RequireReaderAsync(ReadSdkContractQuery query, SdkContractImports imported, CancellationToken cancellationToken) => query.Run is { } run
+        ? SdkContractReaders.RequireAsync(run, query.Target, identities, imported, cancellationToken)
         : SdkContractReaders.RequireAsync(authorization, query.Target, owners, cancellationToken);
 }

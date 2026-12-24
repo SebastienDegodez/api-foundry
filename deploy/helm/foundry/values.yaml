@@ -84,6 +84,12 @@ githubApp:
   # GitHub REST API base URL; https only, it receives the App's tokens. A GitHub
   # Enterprise Server's is https://github.example.com/api/v3.
   apiUrl: https://api.github.com
+  # Issuer of the OIDC tokens GitHub Actions signs for the runs of the SDK repositories.
+  # Empty: the one of apiUrl (github.com, a GHE.com subdomain or a GitHub Enterprise
+  # Server). To set when the enterprise has an issuer of its own, for instance
+  # https://token.actions.githubusercontent.com/<enterprise>, or serves its API at
+  # another address.
+  actionsIssuer: ""
   # Name of the existing Secret, for instance foundry-github-app. Empty: no key.
   existingSecret: ""
   # Key of the Secret holding the PEM private key.

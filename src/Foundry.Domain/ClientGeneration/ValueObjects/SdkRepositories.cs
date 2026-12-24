@@ -19,6 +19,17 @@ public sealed class SdkRepositories
 
     public IReadOnlyList<SdkRepository> All => given;
 
+    /// <summary>
+    /// The same repositories, the first one changing with the pass: a pass that does not get to all of them is not always
+    /// stopped before the same ones.
+    /// </summary>
+    public IReadOnlyList<SdkRepository> InTurnFor(PassId pass)
+    {
+        ArgumentNullException.ThrowIfNull(pass);
+        var first = given.Count == 0 ? 0 : pass.Value.ToByteArray()[0] % given.Count;
+        return [.. given.Skip(first), .. given.Take(first)];
+    }
+
     /// <summary>The repositories of this API, one per language.</summary>
     public IReadOnlyList<SdkRepository> Of(ApiName api) => [.. given.Where(repository => repository.Target.Api == api)];
 

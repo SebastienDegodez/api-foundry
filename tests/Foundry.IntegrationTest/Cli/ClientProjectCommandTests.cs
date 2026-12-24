@@ -110,7 +110,7 @@ public sealed class ClientProjectCommandTests : IDisposable
     [Theory]
     [InlineData(401, "{}")]
     [InlineData(403, """{"reason":"SdkContractReserved","detail":"reserved to the owner team"}""")]
-    [InlineData(404, """{"reason":"SdkContractNotImported","detail":"no contract"}""")]
+    [InlineData(404, "{}")]
     [InlineData(503, "{}")]
     [InlineData(200, "{}")]
     [InlineData(200, "<html></html>")]
@@ -125,6 +125,25 @@ public sealed class ClientProjectCommandTests : IDisposable
         Assert.DoesNotContain("a-secret-token", run.Errors + run.Output, StringComparison.Ordinal);
         Assert.Equal(Manifest("2.3.0"), Text(".foundry/manifest.json"));
         Assert.True(File.Exists(Place("src/AcmePayments.Client/Generated/Gone.cs")));
+    }
+
+    // The version in force was not found in git, or none was seen yet: nothing to do in this repository, so that its CI stays green.
+    [Theory]
+    [InlineData("en_US.UTF-8")]
+    [InlineData("fr_FR.UTF-8")]
+    public async Task While_Foundry_imported_no_contract_nothing_is_written_and_the_outcome_says_so(string locale)
+    {
+        using var portal = new LocalAnswers(404, """{"reason":"SdkContractNotImported","detail":"no contract"}""");
+
+        var said = await RunAsync(portal.Address, locale, "--project");
+        var json = await RunAsync(portal.Address, locale, "--project", "--json");
+        var named = await RunAsync(portal.Address, locale, "--project", "--contract-repository", Contracts, "--commit", Commit);
+
+        Assert.True(said.ExitCode == 0, said.Described);
+        Assert.Contains("acme-payments", said.Output, StringComparison.Ordinal);
+        Assert.Equal((0, """{"outcome":"notImported","api":"acme-payments"}""" + "\n"), (json.ExitCode, json.Output));
+        Assert.Equal((1, string.Empty), (named.ExitCode, named.Output));
+        Assert.Equal(Manifest("2.3.0"), Text(".foundry/manifest.json"));
     }
 
     [Fact]
