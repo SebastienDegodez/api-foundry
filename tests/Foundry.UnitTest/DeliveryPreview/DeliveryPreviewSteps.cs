@@ -76,16 +76,16 @@ public sealed class DeliveryPreviewSteps
     {
         RecordingUnitOfWork unitOfWork = new(proposals, committed);
         submitProposal = new SubmitProposalUseCase(unitOfWork);
-        acceptItem = new AcceptItemUseCase(proposals, unitOfWork, new InMemoryDecisionJournal(), new FixedDecisionClock(), Contributor.OfTheTeam);
+        acceptItem = new AcceptItemUseCase(proposals.ToChange(), unitOfWork, new InMemoryDecisionJournal(), new FixedDecisionClock());
         // payments-team writes its pull requests in French (prLanguage: fr).
         var gate = DeliveryGates.Sources(DeliveryGates.KeepFiles, Language.French, checks);
-        approveProposal = new ApproveProposalUseCase(proposals, unitOfWork, gate, Contributor.OfTheTeam);
+        approveProposal = new ApproveProposalUseCase(proposals.ToChange(), unitOfWork, gate);
         retrieveProposal = new RetrieveProposalUseCase(proposals);
         downloadArchive = new DownloadExamplesArchiveUseCase(proposals, new RecordingArchiveWriter(packed));
         previewDelivery = new PreviewDeliveryUseCase(proposals, gate);
         checkDelivery = new CheckDeliveryUseCase(proposals, gate);
         prepareDescription = new PreparePullRequestDescriptionUseCase(proposals, DeliveryGates.Sources(new French()));
-        editDescription = new EditPullRequestDescriptionUseCase(proposals, unitOfWork, Contributor.OfTheTeam);
+        editDescription = new EditPullRequestDescriptionUseCase(proposals.ToChange(), unitOfWork);
     }
 
     // S1_Claire voit les fichiers, le diff, la raison et l'algorithme de chaque changement

@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Proposal;
 
 /// <summary>
@@ -13,6 +15,11 @@ internal sealed class ReviewedContent
     {
         this.material = material;
         this.approval = approval;
+    }
+
+    internal ApiIdentity Api()
+    {
+        return approval.Api();
     }
 
     internal int PendingCount()
@@ -125,7 +132,7 @@ internal sealed class ReviewedContent
 
     internal IReadOnlyList<DeliveredExample> DeliveredExamples(ItemReviewers reviewers)
     {
-        return material.DeliveredExamples(approval.Api(), reviewers);
+        return material.DeliveredExamples(Api(), reviewers);
     }
 
     internal DeliveryCandidate ApprovalCandidate(IRejectionFilter filter, Func<PullRequestText> generated)

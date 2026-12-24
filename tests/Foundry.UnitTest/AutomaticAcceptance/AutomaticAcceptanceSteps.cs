@@ -63,7 +63,7 @@ public sealed class AutomaticAcceptanceSteps
         var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals,
             new DecisionJournals(failing, clock, new NoAutomaticMergeLog()), gate, rules);
         submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.HandleAsync, ISubmissionLog.Silent);
-        cancel = new CancelAutomaticAcceptanceUseCase(proposals, proposals,
+        cancel = new CancelAutomaticAcceptanceUseCase(proposals.ToChange(), proposals,
             new DecisionJournals(journal, clock, new NoAutomaticMergeLog()), filter, new ProposalLocks());
         withdrawals = new RetrieveWithdrawalUseCase(proposals);
     }
@@ -122,13 +122,13 @@ public sealed class AutomaticAcceptanceSteps
     [When(@"^Karim approuve la proposition de l'Order API$")]
     public async Task KarimApproves()
     {
-        await new ApproveProposalUseCase(proposals, proposals, gate, Contributor.OfTheTeam).HandleAsync(new ApproveProposalCommand(proposal!, team!), TestContext.Current.CancellationToken);
+        await new ApproveProposalUseCase(proposals.ToChange(), proposals, gate).HandleAsync(new ApproveProposalCommand(proposal!, team!), TestContext.Current.CancellationToken);
         approvedFiles = await Files(proposal!);
     }
 
     [Given(@"^Karim accepte « ([^»]+) »$")]
     public async Task KarimAccepts(string example) =>
-        await new AcceptItemUseCase(proposals, proposals, journal, clock, Contributor.OfTheTeam)
+        await new AcceptItemUseCase(proposals.ToChange(), proposals, journal, clock)
             .HandleAsync(new AcceptItemCommand(proposal!, team!, Key(example), new Reviewer("Karim")), TestContext.Current.CancellationToken);
 
     [Given(@"^Karim annule la fusion automatique de « ([^»]+) »$")]

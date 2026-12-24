@@ -21,6 +21,13 @@ public interface IUserAuthorization
     IReadOnlyList<TeamSpaceId> ChangeableTeamSpaces();
 
     /// <summary>
+    /// The team spaces for which the user may change what is about this API, each once (the right « API: Modify », A2.2): those of
+    /// <see cref="ChangeableTeamSpaces()"/>, and those they only read where they were given this very API. As
+    /// <see cref="ManageableTeamSpaces"/>, it does not say that the space owns the API.
+    /// </summary>
+    IReadOnlyList<TeamSpaceId> ChangeableTeamSpaces(ApiName api);
+
+    /// <summary>
     /// The team spaces for which the user manages this API, each once (the right « API: Manage », A2.2): those of
     /// <see cref="TeamSpaces"/> they administer, and those where they were given the right on this very API. It does not say that
     /// the space owns the API: the use case looks for the owner among them. Administering the instance does not give it.
@@ -37,11 +44,23 @@ public interface IUserAuthorization
     void RequireTeamMember(TeamSpaceId teamSpaceId);
 
     /// <summary>
-    /// Refuses a user who may not change <paramref name="teamSpaceId"/> (the right « API: Modify », A2.2): with
+    /// Refuses a user who may not change <paramref name="teamSpaceId"/> as a whole (the right « API: Modify » of a role, A2.2): with
     /// <see cref="NotATeamSpaceMemberException"/> when they do not belong to it, with <see cref="ReaderMayNotChangeException"/>
     /// when they only read it.
     /// </summary>
     void RequireChange(TeamSpaceId teamSpaceId);
+
+    /// <summary>
+    /// Refuses, as <see cref="RequireChange(TeamSpaceId)"/>, a user who may not change what the team space holds about this API: one
+    /// who only reads the team space may, when they were given this very API.
+    /// </summary>
+    void RequireChange(TeamSpaceId teamSpaceId, ApiName api);
+
+    /// <summary>
+    /// Refuses, as <see cref="RequireChange(TeamSpaceId)"/>, a user who may change nothing of the team space, not even one API: the
+    /// barrier of an entry point that does not know the API yet, never the check of a use case.
+    /// </summary>
+    void RequireChangeOfAnApi(TeamSpaceId teamSpaceId);
 
     /// <summary>Refuses, with <see cref="NotAnAdministratorException"/>, a user who does not administer the instance.</summary>
     void RequireAdministrator();

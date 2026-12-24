@@ -86,8 +86,8 @@ public sealed class GitHubRepositoriesSteps
         inspectContract = new InspectContractUseCase(contractReader);
         generateExamples = ContractExampleProposals.Of(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader, new DisplayNameWriter(),
             AlgorithmCatalog.Of([]), new SeededDrawSource());
-        acceptItem = new AcceptItemUseCase(proposals, proposals, journal, new FixedDecisionClock(), Contributor.OfTheTeam);
-        editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals, Contributor.OfTheTeam);
+        acceptItem = new AcceptItemUseCase(proposals.ToChange(), proposals, journal, new FixedDecisionClock());
+        editDescription = new EditPullRequestDescriptionUseCase(proposals.ToChange(), proposals);
         TeamSpaceRepositoryOwners owners = new(new ListedBindings(bindings));
         openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(owners),
             TraceDoubles.Journals(journal, new FixedDecisionClock()));

@@ -55,6 +55,12 @@ public sealed class Proposal
         return identity.BelongsTo(teamSpaceId);
     }
 
+    /// <summary>The API the proposal is about, which never changes.</summary>
+    public ApiIdentity Api()
+    {
+        return reviewed.Api();
+    }
+
     public bool SharesIdentityWith(Proposal other)
     {
         return identity.Equals(other.identity);

@@ -13,7 +13,8 @@ flowchart LR
   S -- none --> N[Nothing, whatever they were given]
   S -- administrator --> M[Manages every API of the space]
   S -- reader or contributor --> G{Given this API?}
-  G -- yes --> A[Manages this API]
+  G -- modify --> C[Works on the examples and proposals of this API]
+  G -- manage --> A[Also manages this API]
   G -- no --> R[The rights of the role]
 ```
 
@@ -32,17 +33,23 @@ Context: Access. Trigger: `PUT /api/admin/team-spaces/{space}/api-rights`, body
 | State change | Journal | `IApiRightJournalGateway.Record` (new) | `ApiRightDecision` (new): who, when, whom, the API, the right replaced and the new one. `<foundry.decisions.directory>/.access/api-rights.jsonl`, one line per decision, or one row of `api_right_decisions` in the database of the state; never rewritten |
 | Refusal | Exception | `NotAnAdministrator` (403) | anyone but an administrator of the instance |
 | Refusal | Exception | `ApiNotOwnedBySpace` (404, new) | the space does not own the API, or the caller does not see it |
-| Refusal | Exception | `MalformedRequest` (400) | what cannot be read, a right other than `manage` included |
+| Refusal | Exception | `MalformedRequest` (400) | what cannot be read, a right other than `modify` and `manage` included |
 
 Rules:
 
 - **It adds, it never takes away.** To give less, lower the role in the team space.
 - **It covers one API, every version included**, and no other API of the space.
 - **It opens no team space.** Someone without a role in the space is given nothing by it: their role is given first.
-- **It counts while the space owns the API.** Once the API belongs to another team, the right gives nothing; it is still shown
-  and can be withdrawn.
-- **« API: Manage » is the only right given on a single API today.** It lets a reader choose who may read the API, declare
-  its recette address and announce the end of a version, not yet work on its examples and proposals.
+- **It counts while the space owns the API.** Once the API belongs to another team, the right gives nothing on it; it is
+  still shown and can be withdrawn. Until then the person may still finish the proposals this team space keeps about the API, as
+  its contributors may.
+- **« API: Modify » lets a reader work on this API**: propose examples, decide on its proposals, open their pull requests, review
+  its migration guides. « API: Manage » adds who may read the API, its recette address
+  and the end of a version. « API: Read » is not given on a single
+  API: every role reads them all.
+- **The API is the one the examples are for**: the API the contract describes, whatever brought it (file, repository, Microcks,
+  scenarios, Arazzo), the one the proposal is about.
+- **The rest of the space stays closed**: its settings, dictionaries, traffic, audits and subscriptions ask a role.
 - **A private API is not told to an administrator who is not of its team**: refused as one that does not
   exist, and what was decided on it is left out of the rights and of the journal they read. Someone of its team who administers the
   instance sees and withdraws it.

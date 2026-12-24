@@ -15,11 +15,12 @@ public sealed class FillExampleGapsUseCase(IExampleGenerationSources sources, IE
 {
     public async ValueTask HandleAsync(FillExampleGapsCommand command, CancellationToken cancellationToken)
     {
-        authorization.RequireChange(command.TeamSpaceId);
+        authorization.RequireTeamMember(command.TeamSpaceId);
         var generate = new GenerateExamplesQuery(
             command.ProposalId.Value, command.TeamSpaceId, await DocumentOfAsync(command, cancellationToken), command.Techniques);
-        var settings = await sources.SettingsAsync(command.TeamSpaceId, cancellationToken);
         var contract = await sources.ReadAsync(generate.Contract, cancellationToken);
+        authorization.RequireChange(command.TeamSpaceId, contract.Api.Name);
+        var settings = await sources.SettingsAsync(command.TeamSpaceId, cancellationToken);
         var draws = sources.Draws();
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
         var answers = await gaps.FillAsync(

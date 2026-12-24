@@ -46,8 +46,13 @@ internal static class ApiRightEndpoints
 
     private static ApiName ApiOf(string? api) => string.IsNullOrWhiteSpace(api) ? throw new MalformedRequestException("api") : new ApiName(api);
 
-    /// <summary>« API: Manage » is the only right given on a single API today.</summary>
-    private static ApiRight RightOf(ApiRightBody? body) => body?.Right == "manage" ? ApiRight.Manage : throw new MalformedRequestException("right");
+    /// <summary>« API: Modify » or « API: Manage »: « API: Read » is what every role of the team space gives already.</summary>
+    private static ApiRight RightOf(ApiRightBody? body) => body?.Right switch
+    {
+        "modify" => ApiRight.Modify,
+        "manage" => ApiRight.Manage,
+        _ => throw new MalformedRequestException("right"),
+    };
 }
 
 /// <summary>The body of a right given on an API: <c>group</c> and its name at the identity provider, or <c>person</c> and their address; the API and the right.</summary>

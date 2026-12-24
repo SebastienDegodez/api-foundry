@@ -39,7 +39,7 @@ public sealed class ReportValueNotesTests
     public async Task ARejectedItemsNotesAreNotListed()
     {
         await Submit(Item("nominal", new NoteDraft("response.body.type", "RequiredValueToComplete")), Item("declared-error-404", new NoteDraft("response.body.code", "RequiredValueToComplete")));
-        await new RejectItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock(), Contributor.OfTheTeam).HandleAsync(
+        await new RejectItemUseCase(proposals.ToChange(), proposals, new InMemoryDecisionJournal(), new FixedDecisionClock()).HandleAsync(
             new RejectItemCommand(Proposal, Claims, new ReviewItemKey(OpenItems, new ItemName("nominal")), new Reviewer("Claire"), new DecisionReason("doublon")), TestContext.Current.CancellationToken);
 
         var report = await new ReportValueNotesUseCase(proposals).HandleAsync(new ReportValueNotesQuery(Proposal, Claims), TestContext.Current.CancellationToken);

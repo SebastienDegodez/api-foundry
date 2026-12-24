@@ -30,9 +30,9 @@ public sealed class OpenProposalsSteps
     public OpenProposalsSteps()
     {
         submitProposal = new SubmitProposalUseCase(proposals);
-        acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock(), Contributor.OfTheTeam);
-        approveProposal = new ApproveProposalUseCase(proposals, proposals,
-            DeliveryGates.Sources(new LineRejectionFilter(), new ScriptedDeliveryChecks()), Contributor.OfTheTeam);
+        acceptItem = new AcceptItemUseCase(proposals.ToChange(), proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
+        approveProposal = new ApproveProposalUseCase(proposals.ToChange(), proposals,
+            DeliveryGates.Sources(new LineRejectionFilter(), new ScriptedDeliveryChecks()));
         summarize = new SummarizeOpenProposalsUseCase(proposals);
     }
 

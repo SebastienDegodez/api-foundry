@@ -81,7 +81,7 @@ public sealed class AutomaticMergeSteps
         mergeJournal = new FlakyJournal(journal);
         mergeAutomatically = new MergeAutomaticallyUseCase(proposals, new MergesOnForge(merges, forge),
             new MergeSourcesReader(rules, gate, reads, owners, maximumAge), new DecisionJournals(mergeJournal, clock, retryLog), locks);
-        cancel = new CancelAutomaticAcceptanceUseCase(proposals, proposals,
+        cancel = new CancelAutomaticAcceptanceUseCase(proposals.ToChange(), proposals,
             new DecisionJournals(journal, clock, new NoAutomaticMergeLog()), filter, locks);
         withdrawals = new RetrieveWithdrawalUseCase(proposals);
         var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals,
@@ -118,7 +118,7 @@ public sealed class AutomaticMergeSteps
     public async Task KarimAcceptsHimself(string example)
     {
         await Submit();
-        await new AcceptItemUseCase(proposals, proposals, journal, clock, Contributor.OfTheTeam)
+        await new AcceptItemUseCase(proposals.ToChange(), proposals, journal, clock)
             .HandleAsync(new AcceptItemCommand(Proposal, team!, Key(example), new Reviewer("Karim")), TestContext.Current.CancellationToken);
     }
 

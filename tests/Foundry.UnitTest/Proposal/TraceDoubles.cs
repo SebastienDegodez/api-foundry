@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Proposal;
 using Foundry.Application.Proposal.Published;
 using Foundry.Domain.Proposal;
@@ -35,7 +36,7 @@ internal static class TraceDoubles
     internal static OpenPullRequestUseCase OpenPullRequest(IProposalRepository proposals, IUnitOfWork unitOfWork,
         IDeliverySources deliveries, IPullRequestForgeGateway forge, IProposalRepositoryReads reads,
         Foundry.Application.Proposal.IRepositoryOwners owners, IPullRequestJournals? journals = null) =>
-        new(proposals, unitOfWork, new OpenPullRequestSources(reads, owners, deliveries), forge, journals ?? Untraced());
+        new(proposals.ToChange(), unitOfWork, new OpenPullRequestSources(reads, owners, deliveries), forge, journals ?? Untraced());
 
     /// <summary>The query reading back the pull request a proposal opened, from that decision journal.</summary>
     internal static RetrieveOpenedPullRequestUseCase RetrieveOpenedPullRequest(IProposalRepository proposals, IDecisionJournalGateway journal) =>

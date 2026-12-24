@@ -789,11 +789,15 @@ internal static class Rules
             .Where(useCase => useCase.GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.DeclaredOnly)
                 .SelectMany(method => method.GetParameters())
                 .Any(parameter => IsOrCarries(parameter.ParameterType, teamSpace)))
-            .Where(useCase => !Constructors(useCase).Any(parameters => parameters.Any(parameter => parameter.ParameterType.FullName == authorization)))
+            .Where(useCase => !Constructors(useCase).Any(parameters => parameters.Any(parameter => Checks(parameter.ParameterType, authorization))))
             .Select(useCase => useCase.FullName!)
             .Where(name => !knownGaps.Contains(name))
             .Order(StringComparer.Ordinal),
     ];
+
+    /// <summary>Whether the type is the port of the user's rights, or a port that gives it, with what the right is checked on.</summary>
+    private static bool Checks(Type type, string authorization) =>
+        type.FullName == authorization || (type.IsInterface && type.GetMethods().Any(method => method.ReturnType.FullName == authorization));
 
     /// <summary>Whether the type is <paramref name="name"/>, a collection of it, or has a property that is one of them.</summary>
     private static bool IsOrCarries(Type type, string name) =>

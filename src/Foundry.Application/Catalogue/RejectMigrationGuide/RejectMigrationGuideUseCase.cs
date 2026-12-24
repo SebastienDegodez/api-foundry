@@ -18,7 +18,7 @@ public sealed class RejectMigrationGuideUseCase(
 {
     public async Task HandleAsync(RejectMigrationGuideCommand command, CancellationToken cancellationToken)
     {
-        var proposed = await MigrationGuideSources.ProposedAsync(catalogue, operations, command.Api, authorization.ChangeableTeamSpaces(), cancellationToken);
+        var proposed = await MigrationGuideSources.ProposedAsync(catalogue, operations, command.Api, authorization.ChangeableTeamSpaces(command.Api), cancellationToken);
         var guide = await MigrationGuideReviewing.UnreviewedAsync(proposed, journal, command.Api, command.Guide, cancellationToken);
         using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
         await journal.RecordAsync(command.Api, new MigrationGuideReview(guide.Id, new GuideVerdict(new GuideReviewer(proposed.Team!, time.GetUtcNow()), null)), budget.Token);

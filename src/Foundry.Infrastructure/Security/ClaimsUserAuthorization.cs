@@ -45,6 +45,8 @@ internal sealed class ClaimsUserAuthorization(
 
     public IReadOnlyList<TeamSpaceId> ChangeableTeamSpaces() => IsAPartner() ? [] : WithoutAdministrators(Held().Roles.ChangeableSpaces);
 
+    public IReadOnlyList<TeamSpaceId> ChangeableTeamSpaces(ApiName api) => IsAPartner() ? [] : WithoutAdministrators(Held().SpacesChanging(api));
+
     public IReadOnlyList<TeamSpaceId> ManageableTeamSpaces(ApiName api) => IsAPartner() ? [] : WithoutAdministrators(Held().SpacesManaging(api));
 
     public TeamSpaceId? ConsentedTeamSpace() =>
@@ -58,10 +60,17 @@ internal sealed class ClaimsUserAuthorization(
         }
     }
 
-    public void RequireChange(TeamSpaceId teamSpaceId)
+    public void RequireChange(TeamSpaceId teamSpaceId) => RequireChangeAmong(ChangeableTeamSpaces(), teamSpaceId);
+
+    public void RequireChange(TeamSpaceId teamSpaceId, ApiName api) => RequireChangeAmong(ChangeableTeamSpaces(api), teamSpaceId);
+
+    public void RequireChangeOfAnApi(TeamSpaceId teamSpaceId) =>
+        RequireChangeAmong(IsAPartner() ? [] : WithoutAdministrators(Held().SpacesChangingAnApi), teamSpaceId);
+
+    private void RequireChangeAmong(IReadOnlyList<TeamSpaceId> changeable, TeamSpaceId teamSpaceId)
     {
         RequireTeamMember(teamSpaceId);
-        if (!ChangeableTeamSpaces().Contains(teamSpaceId))
+        if (!changeable.Contains(teamSpaceId))
         {
             throw new ReaderMayNotChangeException(teamSpaceId.Value);
         }

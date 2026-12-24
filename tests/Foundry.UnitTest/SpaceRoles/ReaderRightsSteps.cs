@@ -8,6 +8,7 @@ using Foundry.Domain.Catalogue;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Access;
+using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Security;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.DecisionJournal;
@@ -101,7 +102,7 @@ public sealed class ReaderRightsSteps : IDisposable
     private async Task AcceptAsync(Claim[] claims)
     {
         await SignInAsync(claims);
-        var accept = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock(), person!);
+        var accept = new AcceptItemUseCase(new ProposalAccess(proposals, person!), proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
         refusal = await Record.ExceptionAsync(() => accept.HandleAsync(new AcceptItemCommand(AcmePayments, Payments, Example, new Reviewer("reviewer")), Token));
     }
 

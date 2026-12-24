@@ -48,11 +48,11 @@ public sealed class ReviewDecisionsSteps
     public ReviewDecisionsSteps()
     {
         submitProposal = new SubmitProposalUseCase(proposals);
-        acceptItem = new AcceptItemUseCase(proposals, proposals, journal, clock, Contributor.OfTheTeam);
-        rejectItem = new RejectItemUseCase(proposals, proposals, journal, clock, Contributor.OfTheTeam);
-        correctItem = new CorrectItemUseCase(proposals, proposals, journal,
+        acceptItem = new AcceptItemUseCase(proposals.ToChange(), proposals, journal, clock);
+        rejectItem = new RejectItemUseCase(proposals.ToChange(), proposals, journal, clock);
+        correctItem = new CorrectItemUseCase(proposals.ToChange(), proposals, journal,
             new CorrectionSourcesDouble(clock, new ExampleEditing(new NoFindings(), examples)), new CorrectionEvents());
-        approveProposal = new ApproveProposalUseCase(proposals, proposals, DeliveryGates.Sources(examples, new ScriptedDeliveryChecks()), Contributor.OfTheTeam);
+        approveProposal = new ApproveProposalUseCase(proposals.ToChange(), proposals, DeliveryGates.Sources(examples, new ScriptedDeliveryChecks()));
         retrieveProposal = new RetrieveProposalUseCase(proposals);
         listDecisions = new ListDecisionsUseCase(journal, proposals);
         downloadArchive = new DownloadExamplesArchiveUseCase(proposals, new JoinedLines());

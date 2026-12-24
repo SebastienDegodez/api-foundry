@@ -556,7 +556,7 @@ paths:
                   example: "acme-payments"
                 right:
                   type: "string"
-                  enum: ["manage"]
+                  enum: ["modify", "manage"]
       responses:
         "200":
           description: "OK"
