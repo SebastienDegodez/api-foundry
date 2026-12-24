@@ -33,16 +33,17 @@ public sealed class SdkInitialisationRulesTests
         Assert.Equal(generated, Project.IsGenerated(path));
 
     [Fact]
-    public void The_manifest_names_the_generated_folder_once_then_every_other_file_created_once_in_order()
+    public void The_manifest_names_the_generated_folder_once_and_the_contract_then_every_other_file_created_once_in_order()
     {
         var files = new SdkFiles([new SdkFile("src/AcmePayments.Client/Generated/AcmePaymentsClient.cs", "a"), new SdkFile("README.md", "b")])
-            .And(new SdkFiles([new SdkFile("src/AcmePayments.Client/Generated/Models/Refund.cs", "c"), new SdkFile(".github/workflows/ci.yml", "d")]));
+            .And(new SdkFiles([new SdkFile("src/AcmePayments.Client/Generated/Models/Refund.cs", "c"), new SdkFile("contract/acme-payments.yaml", "e"), new SdkFile(".github/workflows/ci.yml", "d")]));
         var manifest = new SdkManifest(new SdkBuild(ApiIdentity.Of("acme-payments", "2.3.0"), GeneratorVersion.Of("1.40.0")), files);
 
-        Assert.Equal(4, files.All.Count);
+        Assert.Equal(5, files.All.Count);
         Assert.Equal(
         [
             new SdkManifestEntry("src/AcmePayments.Client/Generated/", SdkOwnership.Generated),
+            new SdkManifestEntry("contract/acme-payments.yaml", SdkOwnership.Generated),
             new SdkManifestEntry("README.md", SdkOwnership.CreatedOnce),
             new SdkManifestEntry(".github/workflows/ci.yml", SdkOwnership.CreatedOnce),
         ], manifest.Entries(Project));

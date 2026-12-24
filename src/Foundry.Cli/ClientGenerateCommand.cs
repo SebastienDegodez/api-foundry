@@ -15,7 +15,8 @@ namespace Foundry.Cli;
 /// those of the lock), then has Kiota write it in <c>src/Generated/&lt;Api&gt;/</c> of the repository it runs in, with
 /// Kiota's <c>kiota-lock.json</c>; a lock written by another version of Kiota is warned of, then written again by the pinned
 /// one. Nothing is written when a check refuses. Distinct from
-/// <c>foundry generate --contract</c>, the generation of examples, which it leaves as it is.
+/// <c>foundry generate --contract</c>, the generation of examples, which it leaves as it is, and from <c>--project</c>
+/// (<see cref="ClientProjectCommand"/>), the code of an SDK repository.
 /// </summary>
 internal sealed class ClientGenerateCommand(TextWriter output, CliEnvironment environment, CommandFiles files, CommandModel model, ArgumentScan scan, string workingDirectory) : ICommandRun
 {
@@ -23,6 +24,10 @@ internal sealed class ClientGenerateCommand(TextWriter output, CliEnvironment en
 
     public async Task<int> RunAsync(CancellationToken cancellation)
     {
+        if (scan.Value(model.ClientContractRepository) is not null || scan.Value(model.ClientCommit) is not null || scan.Flag(model.ClientJson))
+        {
+            throw new UsageRefusedException("usage.client-project-only");
+        }
         var language = scan.Value(model.ClientLanguage)!;
         ClientLanguage.Of(language); // a language not delivered is refused before the instance is even named
         var path = environment.Value(null, "PATH");

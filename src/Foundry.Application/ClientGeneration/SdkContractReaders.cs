@@ -1,0 +1,33 @@
+using Foundry.Application.Shared;
+using Foundry.Domain.ClientGeneration;
+
+namespace Foundry.Application.ClientGeneration;
+
+/// <summary>
+/// Who reads the contract an SDK is generated from (EP-007), the one rule of the two queries that serve it: the CI of the SDK
+/// repository given for that API, by the token its forge signed, on its default branch alone (<c>SdkRepositoryIdentity.Admits</c>,
+/// the identifier and the branch asked of the forge now, so that a repository taken back reads nothing more); or a member of the
+/// owner team of the API. Anyone else is refused with <see cref="SdkContractReservedException"/>, whatever the API. A run is never
+/// read as a person.
+/// </summary>
+internal static class SdkContractReaders
+{
+    /// <summary>Lets the CI of this run read the contract of this SDK.</summary>
+    public static async Task RequireAsync(PipelineRun run, SdkTarget target, ISdkRepositoryIdentitiesGateway identities, CancellationToken cancellationToken)
+    {
+        if (await identities.ServingAsync(target, cancellationToken) is not { } identity || !identity.Admits(run))
+        {
+            throw new SdkContractReservedException(target.Api);
+        }
+    }
+
+    /// <summary>Lets the signed-in person read the contract of this SDK.</summary>
+    public static async Task RequireAsync(IUserAuthorization authorization, SdkTarget target, ISdkApiOwners owners, CancellationToken cancellationToken)
+    {
+        authorization.RequireInternalUser();
+        if (await owners.OwnerTeamOfAsync(target.Api, authorization.TeamSpaces(), cancellationToken) is null)
+        {
+            throw new SdkContractReservedException(target.Api);
+        }
+    }
+}

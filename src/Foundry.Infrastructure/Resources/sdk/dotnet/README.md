@@ -7,7 +7,7 @@ API Foundry initialised this repository. Who owns what is written in `.foundry/m
 
 | Path | Owner |
 | --- | --- |
-| `{{Generated}}/` | generated: only a regeneration by API Foundry rewrites it, never edit it |
+| `{{Generated}}/` and `contract/{{ContractFile}}` | generated: only a regeneration rewrites them, together, never edit them |
 | every other file | created once: the team's, API Foundry never touches it again |
 
 ## Use the client
@@ -40,3 +40,20 @@ reads of the contract, or its version, changed alone makes the check fail and na
 regeneration by API Foundry changes the version of Kiota: Dependabot never proposes it. Dependabot proposes the next versions
 of the packages and of the actions, the packages `Microsoft.Kiota.*` together and never to a new major version, which goes with
 a regeneration.
+
+## Regenerate
+
+When a new contract of {{Api|line}} is in force, API Foundry starts `.github/workflows/regenerate.yml`, which also checks every
+night that no start was lost. It opens one pull request, or updates the one still open, keeping the commits you put on it: the
+generated code, the contract and `.foundry/manifest.json` change, nothing else, and the CI runs on it. A pull request you close
+without merging is not opened again by the nightly check for the same version.
+
+The workflow proves who it is with the OIDC token GitHub signs for it: no secret to keep. It needs two things of the settings of
+the repository:
+
+- Actions > General: « Allow GitHub Actions to create and approve pull requests »;
+- the variables `FOUNDRY_URL` (the public address of API Foundry) and `FOUNDRY_CLI_VERSION`, when they differ from the ones
+  written in the workflow.
+
+By hand, with the `foundry` command line, the Kiota of `.config/dotnet-tools.json` in the PATH and your own token:
+`foundry client generate <api> --project`, the API named in the manifest.

@@ -51,8 +51,18 @@ public sealed class InternalCatalogue
     {
         ArgumentNullException.ThrowIfNull(version);
         return Entries.Named(version.Name) is { } entry
-            && (entry.Version() == version.Version || (!entry.PrecedesVersion(version.Version) && (InForce.Hold(version) || !Comparisons.OnlyPropose(version))));
+            && (entry.Version() == version.Version || (!entry.PrecedesVersion(version.Version) && IsMoreThanProposed(version)));
     }
+
+    /// <summary>
+    /// The version in force of this API, the one its SDK follows (FR-405, EP-007): the one the catalogue holds; none for an API
+    /// it does not hold, whose contract is only proposed from its traffic, or whose version Microcks serves for a pull request
+    /// nobody merged.
+    /// </summary>
+    public ApiVersion? VersionInForceOf(ApiName api) =>
+        Entries.Named(api) is { Proposal: null } entry && IsMoreThanProposed(entry.Api.Identity) ? entry.Version() : null;
+
+    private bool IsMoreThanProposed(ApiIdentity version) => InForce.Hold(version) || !Comparisons.OnlyPropose(version);
 
     /// <summary>The first team owning the API of this name that is among <paramref name="teams"/>; none for an API it does not hold, a common API, an unknown owner, or none among them.</summary>
     public TeamSpaceId? OwnerTeamOf(ApiName api, IReadOnlyCollection<TeamSpaceId> teams) => Entries.Named(api)?.OwnerTeamAmong(teams);

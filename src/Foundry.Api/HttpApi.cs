@@ -119,6 +119,8 @@ internal static class HttpApi
         // EP-006-S01 (FR-601, FR-603): the « Portail partenaires », for the people of a partner company alone, outside the
         // internal routes, which refuse them.
         app.MapGroup("/api/partner").RequireAuthorization(FoundrySecurity.PartnerPolicy).MapPartnerPortal().MapPartnerPortalAddresses();
+        // EP-007: the contract an SDK is generated from, outside the internal routes too, which refuse the token of a CI.
+        app.MapGroup("/api").RequireAuthorization(SdkPipelines.Policy).MapSdkContracts();
         // EP-002-S02 (FR-202): the index of the catalogue for an agent, at the root of the portal.
         app.MapCatalogueIndex();
         api.MapGroup("/proposals")

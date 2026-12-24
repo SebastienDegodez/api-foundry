@@ -233,7 +233,12 @@ internal sealed class CommandModel
         // EP-004-S04: the operations to generate, by their operationId, and the move of the lock of Kiota to the contract in force.
         ClientOperations = new OptionModel(["--ops"], "<operations>", "option.client-ops", OptionKind.Text, false, repeatable: true);
         ClientUpdate = new OptionModel(["--update"], null, "option.client-update", OptionKind.Flag, false);
-        ClientGenerate = Add("generate", Client, "foundry.client.generate.usage.description", [ClientLanguage, ClientOperations, ClientUpdate, FoundryUrl, TeamSpaceId])
+        // EP-007: the code of an SDK repository generated again, by its CI or a person; its manifest names the language, so that --lang is not asked for.
+        ClientProject = new OptionModel(["--project"], null, "option.client-project", OptionKind.Flag, false) { Alone = true };
+        ClientContractRepository = Text(["--contract-repository"], "<name>", "option.client-contract-repository");
+        ClientCommit = Text(["--commit"], "<commit>", "option.client-commit");
+        ClientJson = new OptionModel(["--json"], null, "option.client-json", OptionKind.Flag, false);
+        ClientGenerate = Add("generate", Client, "foundry.client.generate.usage.description", [ClientLanguage, ClientOperations, ClientUpdate, ClientProject, ClientContractRepository, ClientCommit, ClientJson, FoundryUrl, TeamSpaceId])
             .WithParameter("<api>", "parameter.api");
         // FR-501: the APIs of the catalogue the person may see, in one scope.
         MineApis = new OptionModel(["--mine"], null, "option.apis-mine", OptionKind.Flag, false);
@@ -332,6 +337,18 @@ internal sealed class CommandModel
 
     /// <summary><c>client generate</c>: generate the operations of the lock of Kiota from the contract in force (EP-004-S04).</summary>
     public OptionModel ClientUpdate { get; }
+
+    /// <summary><c>client generate</c>: the SDK repository it runs in is generated again from the contract Foundry imported (EP-007).</summary>
+    public OptionModel ClientProject { get; }
+
+    /// <summary><c>client generate --project</c>: the repository of the contract, with <see cref="ClientCommit"/>; the last one imported without them.</summary>
+    public OptionModel ClientContractRepository { get; }
+
+    /// <summary><c>client generate --project</c>: the commit of the contract.</summary>
+    public OptionModel ClientCommit { get; }
+
+    /// <summary><c>client generate --project</c>: what was done, as one JSON document.</summary>
+    public OptionModel ClientJson { get; }
 
     /// <summary><c>call</c>: the answer, or the list of the operations, as one JSON document (FR-503).</summary>
     public OptionModel CallJson { get; }

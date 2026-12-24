@@ -24,6 +24,7 @@ The settings an operator sets first, by system. What to create on GitHub and Azu
 | | `oidc.browserSession.github.url` | `FOUNDRY_BFF_GITHUB_URL` | `github`: a GitHub Enterprise Server's address; github.com when empty |
 | | `adminGroup` | `FOUNDRY_ADMIN_GROUP` | OIDC group of the instance's administrators |
 | | `hostOrigins` | `FOUNDRY_HOST_ORIGINS` | Microcks' origin, when Foundry is embedded in it |
+| SDK repositories | `publicUrl` | `FOUNDRY_PUBLIC_URL` | Address of Foundry as the CI of the SDK repositories calls it: the audience of their OIDC tokens; empty: no SDK repository regenerates itself |
 | Web page | set with `oidc.browserSession.clientId` | `FOUNDRY_WEBUI_DIRECTORY` | Folder of the built stand-alone page (`webui/dist`, carried by the image in `/app/webui`), served by Foundry at `/` on the API's origin; empty: no page |
 | Microcks | `microcks.url` | `FOUNDRY_MICROCKS_URL` | Microcks base URL |
 | | `microcks.tokenUrl` | `FOUNDRY_MICROCKS_TOKEN_URL` | Token endpoint of Microcks' realm; empty: Microcks without OIDC, read anonymously |
@@ -48,6 +49,8 @@ Planned ([#464](https://github.com/SebastienDegodez/api-foundry/issues/464)): co
 The chart never creates a `Secret` and its values hold no secret: they name an existing `Secret` and its key. The pod mounts that key as a read-only file and Foundry receives only the file path (`foundry.github-app.private-key-path`, `foundry.azure-devops.token-path`, `foundry.microcks.client-secret-path`, `foundry.ai.openai.key-path`, `foundry.traffic.tokens-path`). The values schema refuses any other key under `githubApp`, `azureDevOps`, `oidc` and `microcks`. Foundry only checks bearer tokens and has no OIDC client secret: the web page signs in itself, with PKCE.
 
 ## Authentication
+
+One caller is not a person: the CI of an SDK repository on GitHub presents the OIDC token GitHub signs for its run. Foundry checks it against the keys that GitHub publishes (`https://token.actions.githubusercontent.com`, or `<server>/_services/token` for the GitHub Enterprise Server of `githubApp.apiUrl`) and accepts it on the two routes that give the contract of an SDK, nowhere else ([regenerate an SDK repository](../domain/event-model/client-generation/README.md#regenerate-an-sdk-repository)). It needs `publicUrl`, the GitHub App, and three ways through the network: Foundry to that issuer, GitHub's runners to `publicUrl`, and those runners to the releases of API Foundry on github.com. No secret is kept on either side. While the keys cannot be read, the CI is answered 503 and never let in.
 
 `oidc.authServerUrl` is required: Foundry does not start without its OIDC provider, and the chart refuses to render without it. Every path but the probes needs an identity: an API call carries a bearer token whose `groups` claim lists the caller's team spaces ([team spaces and identity](context-map.md#team-spaces-and-identity)); without one it is answered 401. The web page signs the person in at the provider (Authorization Code with PKCE) and sends that token.
 

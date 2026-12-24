@@ -243,6 +243,17 @@ public sealed class FoundryInstance : IDisposable
     public async Task<JsonTree> ClientContractAsync(string api, string? version, CancellationToken cancellation) =>
         Json(await SendAsync(Get("/api/portal/apis/" + Encoded(api) + "/client-contract" + (version is null ? string.Empty : "?version=" + Encoded(version))), cancellation));
 
+    /// <summary>Which contract Foundry imported for the SDK of an API in a language (EP-007): the last one, or the one of this repository at this commit.</summary>
+    public async Task<JsonTree> SdkContractAsync((string Api, string Language) sdk, string? repository, string? commit, CancellationToken cancellation) =>
+        Json(await SendAsync(Get(SdkContractPath(sdk) + (repository is null || commit is null ? string.Empty : "?repository=" + Encoded(repository) + "&commit=" + Encoded(commit))), cancellation));
+
+    /// <summary>The bytes of the contract of this repository at this commit, as git holds them (EP-007).</summary>
+    public async Task<byte[]> SdkContractFileAsync((string Api, string Language) sdk, string repository, string commit, CancellationToken cancellation) =>
+        (await SendAsync(Get(SdkContractPath(sdk) + "/" + Encoded(commit) + "?repository=" + Encoded(repository), "*/*"), cancellation)).Body;
+
+    private static string SdkContractPath((string Api, string Language) sdk) =>
+        "/api/portal/apis/" + Encoded(sdk.Api) + "/sdk-repositories/" + Encoded(sdk.Language) + "/contract";
+
     /// <summary>
     /// The page of an operation of an API, by its <c>operationId</c>, as the catalogue serves it to the person (FR-103, FR-501):
     /// the owner of the API, the address of its mock, and the operation with the fields of its request.

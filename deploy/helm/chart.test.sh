@@ -178,6 +178,21 @@ else
   pass "without a browser session, the web page signs in by itself (no FOUNDRY_BFF_*)"
 fi
 
+# The address of Foundry for the CI of the SDK repositories (EP-007): none, no CI reads a contract.
+output="$(render "${oidc[@]}" --set replicaCount=1)" || fail "no public address: $output"
+if grep -q 'FOUNDRY_PUBLIC_URL' <<<"$output"; then
+  fail "by default Foundry is given a public address"
+else
+  pass "by default Foundry has no public address"
+fi
+output="$(render "${oidc[@]}" --set replicaCount=1 --set publicUrl=https://foundry.example.com)" || fail "a public address: $output"
+if grep -A1 'name: FOUNDRY_PUBLIC_URL' <<<"$output" | grep -q 'value: "https://foundry.example.com"'; then
+  pass "publicUrl gives Foundry the audience of the tokens of the CI"
+else
+  fail "publicUrl does not give Foundry the audience of the tokens of the CI"
+fi
+refuses "a publicUrl without TLS" "publicUrl" "${oidc[@]}" --set replicaCount=1 --set publicUrl=http://foundry.example.com
+
 # The client an ingress names (FR-603, NFR-07): believed only when the platform says that nothing but the ingress reaches the pod.
 output="$(render "${oidc[@]}" --set replicaCount=1)" || fail "the ingress by default: $output"
 if grep -q 'FORWARDEDHEADERS' <<<"$output"; then

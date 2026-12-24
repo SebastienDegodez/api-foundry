@@ -30,7 +30,7 @@ Repository permissions:
 | Permission | Access | Used for |
 |---|---|---|
 | Metadata | Read-only | Mandatory, set by GitHub |
-| Contents | Read and write | Read the contracts, push the branch of a pull request, merge it |
+| Contents | Read and write | Read the contracts, push the branch of a pull request, merge it, start the regeneration of an SDK repository (`repository_dispatch`) |
 | Pull requests | Read and write | Open, update, read and merge Foundry's pull requests |
 | Workflows | Read and write | Only when Foundry initializes an SDK repository: its first pull request holds a CI workflow under `.github/workflows/` |
 
@@ -115,3 +115,5 @@ Then bind the repositories to the team spaces (`teamSpaces.azureDevOpsBindings`)
 ## SDK repositories
 
 To initialize an SDK repository, an administrator creates it empty on the forge, gives it to Foundry (GitHub: add it to the App's installation; Azure DevOps: the permissions above), and binds it to the team space. Foundry then opens the first pull request in it. On GitHub this needs the *Workflows* permission above; on Azure DevOps the administrator creates the pipeline from the YAML file once the pull request is merged.
+
+On GitHub, an SDK repository regenerates itself by its own workflow. Its administrator does once, in the settings of the repository: *Actions › General › Workflow permissions*, tick *Allow GitHub Actions to create and approve pull requests* (an organization may forbid it); *Secrets and variables › Actions › Variables*, set `FOUNDRY_URL` and `FOUNDRY_CLI_VERSION` only when they differ from the ones written in `.github/workflows/regenerate.yml`. The repository of the contract must be bound to the team space (`teamSpaces.githubBindings`): Foundry looks for the commit of the contract there.

@@ -1,14 +1,22 @@
+using Foundry.Domain.Catalogue;
+using Foundry.Application.Catalogue;
 using Foundry.Application.Catalogue.Published;
 using Foundry.Application.ClientGeneration;
 using Foundry.Application.ContractAudits;
+using Foundry.Application.ContractAudits.Published;
+using Foundry.Application.Design.Published;
+using Foundry.Domain.ClientGeneration;
+using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractCompatibility;
+using Foundry.Infrastructure.DomainEvents;
 using Foundry.Infrastructure.Forges;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Infrastructure.FoundryInstances;
 using Foundry.Infrastructure.GitHub;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
+using Foundry.SharedKernel.Events;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -51,16 +59,62 @@ public static class ClientGenerationModule
         services.TryAddSingleton<ISdkInitialisationSources>(provider => new CatalogueSdkSources(
             provider.GetRequiredService<IOwnedContracts>(), provider.GetRequiredService<IPinnedClientGenerator>(), kiota));
         services.TryAddSingleton<ISdkApiOwners>(provider => provider.GetRequiredService<ISdkInitialisationSources>());
-        services.TryAddSingleton<ISdkProjectsGateway>(provider => new KiotaSdkProjects(kiota.GenerateAsync, provider.GetRequiredService<IPinnedClientGenerator>()));
+        services.TryAddSingleton<ISdkProjectsGateway>(provider => new KiotaSdkProjects(kiota.GenerateAsync, provider.GetRequiredService<IPinnedClientGenerator>(),
+            SdkRegenerationSettings.Of(GitHubWorkflows.AddressOf(configuration))));
         services.TryAddSingleton<ISdkInitialisationsGateway>(provider => new ForgeSdkInitialisations(
             ForgesModule.SdkForgesOf(provider.GetRequiredService<GitHubAccess>()), provider.GetRequiredService<ITeamSpaceSettings>(),
             provider.GetRequiredService<GitHubAccess>().Web));
         services.TryAddSingleton<ISdkRepositoryStatesGateway>(provider => provider.GetRequiredService<ISdkInitialisationsGateway>());
         services.TryAddSingleton<InitialiseSdkRepositoryUseCase>();
+        services.AddSdkRegeneration(configuration);
         services.TryAddSingleton<GiveSdkRepositoryUseCase>();
         services.TryAddSingleton<ListSdkRepositoriesUseCase>();
         services.TryAddSingleton<ReadApiSdkRepositoriesUseCase>();
         return services;
+    }
+
+    /// <summary>
+    /// The regeneration of an SDK by the CI of its repository (EP-007): the contracts in force followed at each pass of the
+    /// catalogue and journaled, the CI told of each new one through the in-house dispatcher, and the contract it then reads. The
+    /// person who asks (<c>IUserAuthorization</c>) is the host's.
+    /// </summary>
+    private static void AddSdkRegeneration(this IServiceCollection services, IConfiguration configuration)
+    {
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            services.TryAddSingleton<ISdkContractImportJournalGateway>(provider =>
+                new DatabaseSdkContractImports(provider.GetRequiredService<IStateDatabase>(), provider.GetRequiredService<TimeProvider>()));
+        }
+
+        services.TryAddSingleton<ISdkContractImportJournalGateway>(provider =>
+            new FileSdkContractImports(StoresModule.DecisionsDirectoryOf(configuration), provider.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton<ISdkContractImportsGateway>(provider => provider.GetRequiredService<ISdkContractImportJournalGateway>());
+        services.TryAddSingleton<ISdkContractsInForce>(provider => new CatalogueSdkContractsInForce(provider.GetRequiredService<IContractsInForce>()));
+        services.TryAddSingleton<ISdkContractOriginsGateway>(provider => new ForgeSdkContractOrigins(
+            ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>()),
+            provider.GetRequiredService<IDesignOwnedApis>(), provider.GetRequiredService<IContractIdentities>()));
+        services.TryAddSingleton<ISdkRegenerationsGateway>(provider => new ForgeSdkRegenerations(ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>())));
+        services.TryAddSingleton<ISdkRepositoryIdentitiesGateway>(provider => new ForgeSdkRepositoryIdentities(
+            provider.GetRequiredService<ISdkRepositoriesGateway>(), ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>())));
+        services.AddDomainEventsModule();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IDomainEventHandler<SdkContractImported>, RequestSdkRegenerationHandler>());
+        services.TryAddScoped<FollowSdkContractsUseCase>();
+        services.TryAddSingleton<ReadSdkContractUseCase>();
+        services.TryAddSingleton<ReadSdkContractFileUseCase>();
+    }
+
+    /// <summary>
+    /// What the pass of the catalogue does for the SDK repositories, once the catalogue is kept (EP-007): follow the contracts in
+    /// force, in a scope of its own, which the handlers of the event are of.
+    /// </summary>
+    public static Func<PassId, CancellationToken, Task> FollowingPassOf(IServiceProvider provider)
+    {
+        var scopes = provider.GetRequiredService<IServiceScopeFactory>();
+        return async (pass, stopping) =>
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<FollowSdkContractsUseCase>().HandleAsync(new FollowSdkContractsCommand(pass), stopping);
+        };
     }
 
     /// <summary>
@@ -74,6 +128,43 @@ public static class ClientGenerationModule
     /// <summary>Has the Kiota of this PATH write the client of the plan in the repository at <paramref name="repository"/>.</summary>
     public static Task GenerateAsync(ApiClientPlanViewModel plan, string? path, string repository, CancellationToken cancellationToken) =>
         new KiotaOnPath(path).GenerateAsync(plan, repository, cancellationToken);
+
+    /// <summary>
+    /// What is to regenerate in the SDK repository at <paramref name="repository"/> for <c>foundry client generate --project</c>
+    /// (EP-007): the contract Foundry imported asked of this instance, Kiota looked for in this PATH.
+    /// </summary>
+    public static PlanSdkRegenerationUseCase PlanningProject(FoundryInstance foundry, string? path, string repository) =>
+        new(new SdkCheckoutFolder(repository), new PortalSdkContracts(foundry, PointedAt), new KiotaOnPath(path));
+
+    /// <summary>The contract as the Catalogue points it at its mock, as the one of the initialisation was; none when it cannot be read.</summary>
+    private static string? PointedAt(string contract, MockAddress mock)
+    {
+        try
+        {
+            return new YamlMockServedContracts().PointedAt(contract, mock);
+        }
+        catch (CatalogueContractUnavailableException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Has the Kiota of this PATH write the code of the SDK, then writes it, its contract and its manifest in the repository; nothing for a plan without a contract.</summary>
+    public static Task RegenerateAsync(SdkRegenerationPlanViewModel plan, string? path, string repository, CancellationToken cancellationToken) =>
+        RegenerateAsync(plan, new KiotaOnPath(path).GenerateAsync, repository, cancellationToken);
+
+    internal static async Task RegenerateAsync(
+        SdkRegenerationPlanViewModel plan, Func<ApiClientPlanViewModel, string, CancellationToken, Task> generate, string repository, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        if (plan.Contract is not { } contract)
+        {
+            return;
+        }
+
+        var generated = await KiotaSdkProjects.GeneratedAsync(generate, SdkProject.Of(contract.Api.Name), contract, GeneratorVersion.Of(plan.GeneratorVersion), cancellationToken);
+        await new SdkCheckoutFolder(repository).WriteAsync(plan, contract, generated, cancellationToken);
+    }
 
     /// <summary>
     /// The analysis of a migration for <c>foundry migrate</c> (FR-505): Kiota and dotnet looked for in this PATH, the changes and

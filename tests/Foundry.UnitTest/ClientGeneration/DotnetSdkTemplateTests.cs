@@ -25,6 +25,8 @@ public sealed class DotnetSdkTemplateTests
     private const string Version = "1.0\"\n<v>";
     private const string OneLineTitle = "Hostile\" --> </Description><Evil/> {{Project}} \\ # injected: true";
 
+    private static readonly SdkRegenerationSettings Foundry = new("https://foundry.acme.example/it's", "1.2.3");
+
     private static readonly string Contracts = Path.Combine(AppContext.BaseDirectory, "ClientGeneration", "reference");
 
     [Fact]
@@ -79,6 +81,39 @@ public sealed class DotnetSdkTemplateTests
         Assert.Contains("contract/hostile-description-evil-project-injected-true.yaml", files.All.Select(file => file.Path));
     }
 
+    // EP-007: the workflow that regenerates the client, with the least rights, and no text of an event in a command.
+    [Fact]
+    public void The_regeneration_holds_the_least_rights_and_writes_neither_an_event_nor_a_title_in_a_command()
+    {
+        var stream = new YamlStream();
+        stream.Load(new StringReader(File(Hostile(), ".github/workflows/regenerate.yml")));
+        var workflow = (YamlMappingNode)stream.Documents[0].RootNode;
+        var job = (YamlMappingNode)Assert.Single(((YamlMappingNode)workflow.Children["jobs"]).Children).Value;
+        var steps = ((YamlSequenceNode)job.Children["steps"]).Children.Cast<YamlMappingNode>().ToList();
+
+        Assert.Equal(["name", "on", "permissions", "concurrency", "jobs"], workflow.Children.Keys.Select(key => key.ToString()));
+        Assert.Equal(["repository_dispatch", "schedule", "workflow_dispatch"], ((YamlMappingNode)workflow.Children["on"]).Children.Keys.Select(key => key.ToString()));
+        Assert.Empty(((YamlMappingNode)workflow.Children["permissions"]).Children);
+        Assert.Equal(["contents: write", "pull-requests: write", "actions: write", "id-token: write"], ((YamlMappingNode)job.Children["permissions"]).Children.Select(right => right.Key + ": " + right.Value));
+        Assert.All(steps.Where(step => step.Children.ContainsKey("run")), step => Assert.DoesNotContain("${{", step.Children["run"].ToString(), StringComparison.Ordinal));
+        Assert.All(steps.Where(step => step.Children.ContainsKey("uses")), step => Assert.Matches("^actions/[a-z-]+@[0-9a-f]{40}$", step.Children["uses"].ToString()));
+        Assert.Equal("${{ vars.FOUNDRY_URL || 'https://foundry.acme.example/it%27s' }}", Variable(steps, "FOUNDRY_URL"));
+        Assert.Equal("${{ vars.FOUNDRY_CLI_VERSION || '1.2.3' }}", Variable(steps, "FOUNDRY_CLI_VERSION"));
+        Assert.DoesNotContain(steps.SelectMany(step => step.Children), member => member.Value.ToString().Contains("secrets.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_Foundry_without_a_public_address_leaves_it_to_the_variable_of_the_repository()
+    {
+        var settings = SdkRegenerationSettings.Of(null);
+        var files = DotnetSdkTemplate.CreatedOnce(SdkProject.Of(new ApiName("acme-ledger")),
+            new SdkContract(ApiIdentity.Of("acme-ledger", "1.0.0"), System.IO.File.ReadAllText(Path.Combine(Contracts, "acme-ledger-1.0.0.yaml"))), new PinnedKiota(), settings);
+
+        Assert.Contains("FOUNDRY_URL: ${{ vars.FOUNDRY_URL || '' }}", File(files, ".github/workflows/regenerate.yml"), StringComparison.Ordinal);
+        Assert.Matches(@"^\d+\.\d+\.\d+", settings.Version);
+        Assert.DoesNotContain("+", settings.Version, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_contract_without_an_example_of_a_2xx_answer_gets_a_test_of_the_request_adapter_aimed_at_the_mock()
     {
@@ -112,11 +147,15 @@ public sealed class DotnetSdkTemplateTests
         Assert.Equal("No escape html", Assert.Throws<InvalidOperationException>(() => values.Fill("{{Api|html}}", "t")).Message);
     }
 
+    private static string Variable(IEnumerable<YamlMappingNode> steps, string name) => Assert.Single(steps
+        .Where(step => step.Children.ContainsKey("env"))
+        .SelectMany(step => ((YamlMappingNode)step.Children["env"]).Children), variable => variable.Key.ToString() == name).Value.ToString();
+
     private static SdkFiles Hostile() => Created(Title, Version, "sdk-hostile-1.0.yaml");
 
     private static SdkFiles Created(string api, string version, string contract) =>
         DotnetSdkTemplate.CreatedOnce(SdkProject.Of(new ApiName(api)),
-            new SdkContract(ApiIdentity.Of(api, version), System.IO.File.ReadAllText(Path.Combine(Contracts, contract))), new PinnedKiota());
+            new SdkContract(ApiIdentity.Of(api, version), System.IO.File.ReadAllText(Path.Combine(Contracts, contract))), new PinnedKiota(), Foundry);
 
     private static string File(SdkFiles files, string path) => Assert.Single(files.All, file => file.Path == path).Content;
 }

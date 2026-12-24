@@ -1,0 +1,211 @@
+# The regeneration of the client of {{Api|line}}, created once by API Foundry: the team's from now on. When a new contract is in
+# force, API Foundry starts this workflow with the repository and the commit of the contract; every night, it checks by itself
+# that no start was lost. It asks API Foundry for the contract with the OIDC token GitHub signs for this run: no secret to
+# keep, no access to the repository of the contract. It then opens one pull request, or updates the one still open, which
+# changes the generated code, the contract it is generated from and the manifest, nothing else.
+#
+# It needs, in the settings of the repository (or of its organisation):
+# - Actions > General > Workflow permissions: « Allow GitHub Actions to create and approve pull requests »;
+# - Secrets and variables > Actions > Variables, when they differ from the ones written below: FOUNDRY_URL, the public address
+#   of API Foundry, and FOUNDRY_CLI_VERSION, the version of its command line.
+name: Régénérer le SDK
+
+on:
+  repository_dispatch:
+    types: [foundry-contract]
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+# One regeneration at a time: they share one branch.
+concurrency:
+  group: foundry-regenerate-sdk
+  cancel-in-progress: false
+
+jobs:
+  regenerate:
+    name: Régénérer le SDK
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # the branch of the pull request
+      pull-requests: write # the pull request
+      actions: write # the CI started on it
+      id-token: write # the identity of this run, for API Foundry
+    env:
+      BRANCH: foundry/regenerate-sdk-dotnet
+      CONTRACT: contract/{{ContractFile}}
+      GENERATED: {{Generated}}
+      MANIFEST: .foundry/manifest.json
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Install the foundry command line
+        env:
+          FOUNDRY_CLI_VERSION: ${{ vars.FOUNDRY_CLI_VERSION || '{{FoundryVersion}}' }}
+        run: |
+          set -euo pipefail
+          case "$FOUNDRY_CLI_VERSION" in
+            '' | *[!0-9A-Za-z.-]*)
+              echo "::error title=Régénérer le SDK::FOUNDRY_CLI_VERSION ne nomme pas une version d'API Foundry."
+              exit 1
+              ;;
+          esac
+          mkdir -p "$RUNNER_TEMP/foundry-cli"
+          cd "$RUNNER_TEMP/foundry-cli"
+          binary="foundry-cli-$FOUNDRY_CLI_VERSION-linux-amd64"
+          release="https://github.com/SebastienDegodez/api-foundry/releases/download/v$FOUNDRY_CLI_VERSION"
+          curl --fail --silent --show-error --location --proto '=https' --retry 3 --remote-name-all "$release/$binary" "$release/$binary.sha256"
+          sha256sum --check "$binary.sha256"
+          install -m 755 "$binary" foundry
+
+      # The pull request still open is updated: its branch is taken as it is, the commits the team put on it kept. Without one,
+      # the branch starts again from the default branch, whatever a pull request merged or closed left on it.
+      - name: Take the branch of the pull request
+        id: branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$GITHUB_REPOSITORY_OWNER:$BRANCH" --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            git checkout --quiet -B "$BRANCH" "refs/remotes/origin/$BRANCH"
+          else
+            git checkout --quiet -B "$BRANCH"
+          fi
+          echo "pull-request=$open" >> "$GITHUB_OUTPUT"
+
+      - name: Generate the client again
+        id: contract
+        env:
+          FOUNDRY_URL: ${{ vars.FOUNDRY_URL || '{{FoundryUrl}}' }}
+          # What API Foundry told: data, never written in a command.
+          CONTRACT_REPOSITORY: ${{ github.event.client_payload.repository }}
+          CONTRACT_COMMIT: ${{ github.event.client_payload.commit }}
+          DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1"
+          KIOTA_OFFLINE_ENABLED: "true"
+          KIOTA_CLI_TELEMETRY_OPTOUT: "true"
+          LC_ALL: C.UTF-8
+        run: |
+          set -euo pipefail
+          title="Régénérer le SDK"
+          if [ -z "$FOUNDRY_URL" ]; then
+            echo "::error title=$title::La variable FOUNDRY_URL du dépôt est vide : donnez-lui l'adresse publique d'API Foundry (Settings > Secrets and variables > Actions > Variables)."
+            exit 1
+          fi
+
+          # The Kiota the repository pins, the one the check « Code généré intact » generates with.
+          kiota=$(jq -er '.tools["microsoft.openapi.kiota"].version' .config/dotnet-tools.json)
+          dotnet tool install microsoft.openapi.kiota --version "$kiota" --tool-path "$RUNNER_TEMP/kiota"
+          export PATH="$RUNNER_TEMP/foundry-cli:$RUNNER_TEMP/kiota:$PATH"
+
+          # The identity of this run, signed by GitHub for API Foundry alone; it lives a few minutes and is never written.
+          audience=$(jq -rn --arg address "$FOUNDRY_URL" '$address | @uri')
+          FOUNDRY_TOKEN=$(printf 'Authorization: Bearer %s\n' "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            | curl --fail --silent --show-error --retry 3 --header @- "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$audience" | jq -er '.value')
+          echo "::add-mask::$FOUNDRY_TOKEN"
+
+          # The contract API Foundry started this run with; the last one it imported for the nightly check.
+          asked=()
+          if [ "$GITHUB_EVENT_NAME" = repository_dispatch ]; then
+            asked=("--contract-repository=$CONTRACT_REPOSITORY" "--commit=$CONTRACT_COMMIT")
+          fi
+
+          # What is read of the contract may be quoted: nothing written here is read as a command of the workflow.
+          silence=$(cat /proc/sys/kernel/random/uuid)
+          echo "::stop-commands::$silence"
+          status=0
+          FOUNDRY_TOKEN="$FOUNDRY_TOKEN" env -u ACTIONS_ID_TOKEN_REQUEST_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_URL \
+            foundry client generate "$(jq -er '.api' "$MANIFEST")" --project --json "${asked[@]}" > "$RUNNER_TEMP/regeneration.json" || status=$?
+          echo "::$silence::"
+          if [ "$status" -ne 0 ]; then
+            echo "::error title=$title::Le SDK n'a pas été régénéré : voir le journal de cette étape."
+            exit 1
+          fi
+
+          for field in outcome api version repository commit; do
+            printf '%s=%s\n' "$field" "$(jq -er --arg field "$field" '.[$field]' "$RUNNER_TEMP/regeneration.json" | tr -d '[:cntrl:]`')"
+          done >> "$GITHUB_OUTPUT"
+
+      - name: Open or update the pull request
+        id: published
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPEN: ${{ steps.branch.outputs.pull-request }}
+          OUTCOME: ${{ steps.contract.outputs.outcome }}
+          API: ${{ steps.contract.outputs.api }}
+          VERSION: ${{ steps.contract.outputs.version }}
+          CONTRACT_REPOSITORY: ${{ steps.contract.outputs.repository }}
+          CONTRACT_COMMIT: ${{ steps.contract.outputs.commit }}
+        run: |
+          set -euo pipefail
+          title="Régénérer le SDK pour $API $VERSION"
+          if [ "$OUTCOME" = upToDate ]; then
+            echo "Le SDK est déjà généré depuis $API $VERSION."
+            exit 0
+          fi
+
+          # The nightly check opens what was lost, never again what the team closed without merging it.
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ -z "$OPEN" ] \
+            && gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&head=$GITHUB_REPOSITORY_OWNER:$BRANCH" \
+              | jq -e --arg title "$title" 'any(.[]; .merged_at == null and .title == $title)' > /dev/null; then
+            echo "::notice title=Régénérer le SDK::La PR de cette version a été fermée sans être mergée : elle n'est pas rouverte. Lancez ce workflow à la main pour la rouvrir."
+            exit 0
+          fi
+
+          git add --force --all -- "$GENERATED" "$CONTRACT" "$MANIFEST"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit --quiet --message "$title" --message "Contrat : $CONTRACT_REPOSITORY @ $CONTRACT_COMMIT"
+
+          # An open pull request is only added to: a commit pushed on it meanwhile refuses this one, which the next check makes again.
+          forced=()
+          if [ -z "$OPEN" ]; then
+            forced=("--force-with-lease=refs/heads/$BRANCH:$(git rev-parse --quiet --verify "refs/remotes/origin/$BRANCH" || true)")
+          fi
+          git -c credential.helper= -c credential.helper='!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f' \
+            push --quiet "${forced[@]}" origin "HEAD:refs/heads/$BRANCH"
+
+          {
+            echo "Le contrat \`$API\` \`$VERSION\` est en vigueur : \`$CONTRACT_REPOSITORY @ $CONTRACT_COMMIT\`."
+            echo
+            echo "- \`$GENERATED/\` et \`kiota-lock.json\` : ce que Kiota écrit depuis ce contrat."
+            echo "- \`$CONTRACT\` : ce contrat, pointé sur son mock. \`$MANIFEST\` : sa version, son dépôt et son commit."
+            echo "- Rien d'autre n'a changé. Si le contrat casse le code de l'équipe, la CI de cette PR nomme les fichiers : corrigez-les sur cette branche, une prochaine régénération garde vos commits."
+            echo
+            echo "La CI est démarrée sur cette branche par le workflow qui a ouvert la PR : GitHub ne lance pas seul, sans approbation, les workflows d'une PR ouverte par le jeton d'un workflow."
+          } > "$RUNNER_TEMP/body.md"
+          if [ -n "$OPEN" ]; then
+            gh api --silent --method PATCH "repos/$GITHUB_REPOSITORY/pulls/$OPEN" -f "title=$title" -F "body=@$RUNNER_TEMP/body.md"
+          else
+            base=$(gh api "repos/$GITHUB_REPOSITORY" --jq '.default_branch')
+            if ! gh api --silent --method POST "repos/$GITHUB_REPOSITORY/pulls" -f "title=$title" -F "body=@$RUNNER_TEMP/body.md" -f "head=$BRANCH" -f "base=$base"; then
+              echo "::error title=Régénérer le SDK::La branche $BRANCH est poussée, mais la PR n'a pas pu être ouverte. Autorisez GitHub Actions à créer des PR (Settings > Actions > General > Allow GitHub Actions to create and approve pull requests), puis relancez ce workflow."
+              exit 1
+            fi
+          fi
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      # GitHub starts no workflow by itself, without an approval, on a pull request opened or updated with the token of a workflow:
+      # the CI is started here, on the commit just pushed, so that its result shows on the pull request.
+      - name: Start the CI on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUSHED: ${{ steps.published.outputs.pushed }}
+        run: |
+          set -euo pipefail
+          if [ "$PUSHED" != true ]; then
+            exit 0
+          fi
+          if ! gh api --silent --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/dispatches" -f "ref=$BRANCH"; then
+            echo "::error title=Régénérer le SDK::La PR est ouverte, mais la CI n'a pas pu y être démarrée : ci.yml doit porter « workflow_dispatch: » sous « on: ». Approuvez son exécution sur la PR en attendant."
+            exit 1
+          fi

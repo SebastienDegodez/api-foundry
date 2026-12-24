@@ -19,6 +19,7 @@ timeline
   section SDK repository
     Initialise : the owner team, the pinned Kiota in the image, the .NET model, its CI, its manifest : one pull request from foundry/init-sdk-dotnet
     Merged : the repository is the team's, autonomous on the contract it was initialised on
+    Regenerate : a new version in force, one event to the CI of the repository, or its nightly check : one pull request from foundry/regenerate-sdk-dotnet, the CI started on it
 ```
 
 ## Read the contract of a client
@@ -187,7 +188,7 @@ Context: ClientGeneration, Catalogue (the owner team of the API and its contract
 | --- | --- | --- | --- |
 | Trigger | Command | `InitialiseSdkRepository` (`POST /api/portal/apis/{name}/sdk-repositories/{language}/initialisation`) | its id, the API, the language (`csharp`) |
 | Reads | Query | the owner team of the API, the repository given for the API and the language, its state on the forge (the manifest `.foundry/manifest.json` of its default branch, the pull request open from `foundry/init-sdk-dotnet`), the Kiota installed, the contract in force | the team, the repository, its state, the version of Kiota, the contract aimed at the mock |
-| Outcome | Event | an initialisation pull request opened | the repository, the branch `foundry/init-sdk-dotnet`, the title « Initialiser le SDK .NET d'acme-payments 2.3.0 », the files: the code Kiota wrote in `src/AcmePayments.Client/Generated/` with its `kiota-lock.json`, the files created once (`Custom/`, the project, its tests, `contract/acme-payments.yaml`, `.github/workflows/ci.yml`, `global.json`, `.config/dotnet-tools.json`, README, CHANGELOG) and the manifest |
+| Outcome | Event | an initialisation pull request opened | the repository, the branch `foundry/init-sdk-dotnet`, the title « Initialiser le SDK .NET d'acme-payments 2.3.0 », the files: the code Kiota wrote in `src/AcmePayments.Client/Generated/` with its `kiota-lock.json`, the files created once (`Custom/`, the project, its tests, `contract/acme-payments.yaml`, `.github/workflows/ci.yml`, `.github/workflows/regenerate.yml`, `global.json`, `.config/dotnet-tools.json`, README, CHANGELOG) and the manifest |
 | Reads | Query | `ReadApiSdkRepositories` (`GET /api/portal/apis/{name}/sdk-repositories`) | each repository with its state and its address on the forge: « to initialise » (initialisable by the owner team), « initialising » with the link to the pull request, « autonomous » with the contract it was initialised on, « unknown » when the forge does not answer |
 
 Rules:
@@ -197,7 +198,7 @@ Rules:
 - **The contract in the model.** The title, the version, the operations and the example names of the contract are escaped for each file they land in (XML, C# literal, comment); the contract file is named from the API in lowercase letters, digits and dashes.
 - **The contract in force.** A contract only proposed is refused (`SdkContractNotInForce`, 409); a catalogue that cannot be read refuses the initialisation (`SdkContractUnreadable`, 503).
 - **One pull request, never a push to the default branch.** Every file lands in one commit on `foundry/init-sdk-dotnet`, titled as the pull request; a repository without a commit first gets a README of one line. A second click while the pull request is open opens none: the tab shows its link. Two clicks at once: the second finds the branch created, reads the pull request again and writes nothing when one is open. A branch left from a pull request closed without a merge is moved onto the new commit, only when no pull request is open from it.
-- **Generated and created once.** The manifest names `src/AcmePayments.Client/Generated/` « generated »: only a regeneration by Foundry rewrites it. Every other file is « created once »: it is the team's after the merge.
+- **Generated and created once.** The manifest names `src/AcmePayments.Client/Generated/` « generated »: only a regeneration by Foundry rewrites it, with `contract/acme-payments.yaml`, the contract it is generated from. Every other file is « created once »: it is the team's after the merge.
 - **The CI of the repository is its own.** It publishes the client in Native AOT, then runs its tests against a Microcks that Testcontainers starts with `contract/acme-payments.yaml`, never the Microcks of the instance, with no token; it publishes no package. The model pins .NET (`global.json`) and Kiota (`.config/dotnet-tools.json`) at Foundry's versions of the day.
 - **The generated code stays Kiota's.** The CI of the repository holds the check « Code généré intact »: the Kiota it pins generates the client again from `contract/acme-payments.yaml` of the commit, without asking Foundry, and a file of `Generated/` changed, added or removed fails the pull request, named, with `Custom/` as the place of the team's code. The options are the ones Foundry gave Kiota, written in the workflow and never read from `kiota-lock.json`: a lock changed by hand is refused, even with a code generated again from it. What Kiota reads of the contract, or the version of Kiota, changed alone is refused too, naming the lock. A regeneration by Foundry changes the contract, the code and the lock together and passes. The check does not see a pull request that changes the workflow itself or brings its own tool named `kiota` (`nuget.config`, `.config/dotnet-tools.json`), nor one that regenerates everything by hand with the same options. A repository keeps the CI it was initialised with: one initialised without this check does not get it.
 - **Only a regeneration by Foundry changes Kiota.** The Dependabot of the repository never proposes a version of the Kiota tool. It proposes the packages the generated code runs on (`Microsoft.Kiota.*`), which the project created once names, in one pull request and never to a new major version.
@@ -205,6 +206,46 @@ Rules:
 - **Autonomous once merged.** The manifest on the default branch holds the contract; the tab shows « .NET · autonome · contrat 2.3.0 » and no longer offers the button; a new initialisation is refused (`SdkRepositoryAlreadyInitialised`, 409).
 - **The link is always there.** The tab links each repository on its forge in a new window, announced as such; a forge that does not answer, or an App not installed, shows the repository « état inconnu » with its link, the other repositories unaffected, and refuses the initialisation (`SdkRepositoryStateUnknown`, 503). After a refusal the tab reads the repositories again.
 - **A repository given first.** An API without a repository in the language is refused naming it (`SdkRepositoryNotGiven`, 404).
+
+## Regenerate an SDK repository
+
+Context: ClientGeneration, Catalogue (the version in force, through its published `IContractsInForce`), Design (the file each importer of Microcks reads, through its published `IDesignOwnedApis`), entry points (the HTTP API, the `foundry` command line, the CI of the SDK repository). Trigger: a pass of the catalogue finds in force a version not yet followed for an API that has an SDK repository; or the nightly check of that repository.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `FollowSdkContracts` | the pass |
+| Reads | Port | `ISdkContractsInForce`, `ISdkContractOriginsGateway`, `ISdkContractImportsGateway` | the version in force; the repository, the path and the commit whose file declares it; the last version followed |
+| Outcome | Event | `SdkContractImported`, journaled (`sdk-contracts.jsonl`, table `sdk_contracts`) | the API, the language, the version, the repository, the path, the commit |
+| Then | Policy | `RequestSdkRegeneration` | the event `foundry-contract` to the SDK repository (`repository_dispatch`): `api`, `version`, `repository`, `commit`, no token |
+| Then | CI job | `regenerate.yml` of the SDK repository, on that event, every night, or by hand | the OIDC token of the run, for the public address of Foundry |
+| Reads | Query | `ReadSdkContract` (`GET /api/portal/apis/{name}/sdk-repositories/{language}/contract`), `ReadSdkContractFile` (`GET /api/portal/apis/{name}/sdk-repositories/{language}/contract/{commit}`) | the version, the repository, the commit and the mock; the file at that commit, byte for byte |
+| Then | Query | `PlanSdkRegeneration` (`foundry client generate acme-payments --project`) | the API of the manifest, the Kiota the repository pins, the contract aimed at the mock |
+| Outcome | Pull request | « Régénérer le SDK pour acme-payments 2.4.0 », from `foundry/regenerate-sdk-dotnet` | `Generated/` and its `kiota-lock.json`, `contract/acme-payments.yaml`, `.foundry/manifest.json` |
+
+Rules:
+
+- **Only a version in force.** A version a pull request alone proposes starts nothing.
+- **The commit is found in git, not in Microcks.** Microcks gives a text and no commit. Foundry reads the last ten commits of the file the importer reads, and keeps the newest one whose text declares the name and the version in force. No such commit, a file outside the repositories bound to a team, or another forge than GitHub: nothing is followed.
+- **Journaled, then sent, once.** A version is kept before the event is sent, so it is sent at most once. An event the forge refuses is lost and logged; the pass of the catalogue goes on and the nightly check catches it up. A forge that does not answer while the commit is looked for keeps nothing: the next pass tries again.
+- **A repository not initialised, or already on the version, receives no event.**
+- **The token of the run is its whole identity.** Foundry verifies its signature by the keys its issuer publishes (RS256 alone, keys read again when one is unknown), its issuer, its audience (`publicUrl`) and its dates, then compares `repository_id` and `ref` with the identifier and the default branch the forge gives for the repository. `sub` is not read. A run of another branch, of a fork or of any event of a pull request is refused. The keys unreachable answer 503, never an acceptance.
+- **It opens two routes.** The contract of the API of that repository and its file; any other route answers 401. A member of the owner team reads the same with their own token.
+- **A commit Foundry followed, or nothing.** Another repository, another commit, or an API without an SDK repository are answered alike (`SdkContractNotImported`, 404), and a caller who may not read is answered `SdkContractReserved` (403), whatever exists.
+- **No credential of the contract repository in the CI.** Foundry reads git with its GitHub App, by a token limited to that repository and to `contents: read`.
+- **One pull request, nobody's work lost.** While one is open, a commit is added to its branch, never forced: the commits of the team stay, and a push that comes second fails until the next run. Without one, the branch starts again from the default branch. The nightly check never opens again a pull request closed without a merge for the same version; the workflow started by hand does.
+- **The CI really runs.** GitHub holds the workflows of a pull request opened by the token of a workflow until someone approves them. The job starts `ci.yml` itself on the branch (`workflow_dispatch`), whose result shows on the commit of the pull request: code of the team that the contract breaks fails it, the files named.
+- **The Kiota of the repository.** The version is the one of `.config/dotnet-tools.json`, so that « Code généré intact » passes on the pull request.
+- **The command line, for a person too.** `foundry client generate <api> --project` runs from the root of the repository, with the token of `FOUNDRY_TOKEN`; `--contract-repository` and `--commit`, together, name an imported contract, else the last one is taken; `--json` gives `outcome` (`regenerated`, `upToDate`), `api`, `version`, `repository`, `commit`, `kiota`. Exit code 0 for both outcomes, 1 when it cannot be done, 64 for options that do not go together. A repository of another API, or a folder that is no SDK repository, is refused and nothing is written.
+
+What it does not do: a contract changed without a new version starts nothing; a run of an old event started again by hand generates that older commit, until the next check.
+
+A repository initialised before this workflow existed does not get it. Its team adds, in a pull request of its own:
+
+1. `.github/workflows/regenerate.yml`, copied from a repository initialised since, with its own contract file and folder in `CONTRACT` and `GENERATED`;
+2. `workflow_dispatch:` under `on:` of `.github/workflows/ci.yml`;
+3. the settings of [forge identities](../../../architecture/forge-identities.md#sdk-repositories).
+
+Until then the event of Foundry reaches the repository and starts nothing.
 
 ## Traceability
 
@@ -218,3 +259,4 @@ Rules:
 | Show the SDK panel | #565 AC-05; #567 AC-05 (the command of the operations used); #566 AC-01, AC-02 (the proof of the version pinned only), AC-03 (audit, divergences, proof, dated), AC-04, AC-05 (verified examples, « non vérifié »), Q2 |
 | Give an SDK repository | #789 AC-01 (recorded, « .NET · à initialiser » in the « SDK » tab, no repository created), AC-02 (a missing right named, nothing recorded), AC-03 (one repository serves one API and one language), AC-04 (not offered to a person who is not an administrator), Q1 (README, LICENSE and .gitignore alone, the names in excess listed) |
 | Initialise an SDK repository | #790 AC-01 (one pull request, the code Kiota wrote, the files created once, the manifest, the link in the tab), AC-02 (the CI of the model: Native AOT, the tests on a Microcks started by Testcontainers), AC-03 (a second click opens none), AC-04 (autonomous once merged, on its contract), AC-05 (the owner team alone; 403 for anyone else), Q1 (Kiota in the image), Q2 (no Microcks of the instance, no token), Q3 (.NET and Kiota pinned at Foundry's versions), Q4 (`foundry/init-sdk-dotnet`); #791 AC-01 (a generated file changed, added or removed is named, `Custom/` proposed), AC-02 (the code of `Custom/` passes), AC-03 (the lock changed is named), Q1 (the contract of the repository, no call to Foundry) |
+| Regenerate an SDK repository | #792 AC-01 (a new version in force starts the CI, one pull request, the generated code alone), AC-02 (`Custom/` and the files created once untouched), AC-03 (the nightly check catches a lost event up, opens nothing when up to date), AC-04 (a pull request still open is updated, the commits of the team kept), AC-05 (the CI runs on the pull request and names the file the contract breaks), AC-06 (the token of another repository, or an expired one, refused) |

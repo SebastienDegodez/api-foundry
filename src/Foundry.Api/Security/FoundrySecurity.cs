@@ -67,6 +67,8 @@ internal static partial class FoundrySecurity
             IssuerOf(context.Request) is { } named && context.RequestServices.GetRequiredService<PartnerProviders>().BearerSchemeOf(named) is { } partner
                 ? partner
                 : internalScheme);
+        // EP-007 (Q3): the token of the CI of an SDK repository, for the contract it is generated from and nothing else.
+        authentication.AddSdkPipelines(configuration);
         services.AddSingleton(rules);
         services.AddSingleton<PartnerSchemes>();
         services.AddSingleton<PartnerProviders>();
@@ -179,6 +181,19 @@ internal static partial class FoundrySecurity
     /// </summary>
     private static PartnerIssuer? IssuerOf(HttpRequest request)
     {
+        try
+        {
+            return BearerOf(request)?.Issuer is { } named ? PartnerIssuer.Read(named) : null;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The bearer token of a request, read without checking it: to pick a scheme and the keys to look for, and nothing else; none.</summary>
+    internal static JsonWebToken? BearerOf(HttpRequest request)
+    {
         var authorization = request.Headers.Authorization.ToString();
         if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
         {
@@ -189,7 +204,7 @@ internal static partial class FoundrySecurity
         var handler = new JsonWebTokenHandler();
         try
         {
-            return handler.CanReadToken(token) ? PartnerIssuer.Read(handler.ReadJsonWebToken(token).Issuer) : null;
+            return handler.CanReadToken(token) ? handler.ReadJsonWebToken(token) : null;
         }
         catch (Exception unreadable) when (unreadable is ArgumentException or SecurityTokenException)
         {

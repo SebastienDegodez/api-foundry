@@ -216,6 +216,9 @@ internal static class Refusals
         ClientFolderLinkedException refusal => (422, ClientFolderLinkedException.Reason, [refusal.Link]),
         SdkRepositoryStateUnknownException refusal => (503, SdkRepositoryStateUnknownException.Reason, [refusal.Repository.Forge.DisplayName]),
         SdkContractNotInForceException refusal => (409, SdkContractNotInForceException.Reason, [refusal.Api.Value]),
+        SdkContractReservedException refusal => (403, SdkContractReservedException.Reason, [refusal.Api.Value]),
+        SdkContractNotImportedException refusal => (404, SdkContractNotImportedException.Reason, [refusal.Api.Value]),
+        ContractCommitInvalidException => (400, ContractCommitInvalidException.Reason, []),
         SdkContractUnreadableException refusal => (503, SdkContractUnreadableException.Reason, [refusal.Api.Value]),
 
         // The openings to partner companies (FR-601) and the « Portail partenaires »: an API not open answers as one that

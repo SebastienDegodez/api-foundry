@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 16
+  version INTEGER NOT NULL DEFAULT 18
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -281,6 +281,17 @@ CREATE TABLE sdk_repositories (
   line TEXT NOT NULL,
   UNIQUE (api, language),
   UNIQUE (forge, repository)
+);
+
+-- The contracts Foundry imported for the SDK repositories (EP-007): one per row, in the order it saw them in force, the JSON
+-- line the file mode appends (the identifier, the API, the language, the version, the repository, the path and the commit of
+-- the contract, and when), never rewritten.
+CREATE TABLE sdk_contracts (
+  position INTEGER NOT NULL PRIMARY KEY,
+  id TEXT NOT NULL UNIQUE,
+  api TEXT NOT NULL,
+  language TEXT NOT NULL,
+  line TEXT NOT NULL
 );
 
 -- The partner companies an administrator declared (FR-603): one per row, in the order they were declared, the JSON line the
