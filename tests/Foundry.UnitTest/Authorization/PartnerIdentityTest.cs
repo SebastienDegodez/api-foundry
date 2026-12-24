@@ -151,5 +151,5 @@ public sealed class PartnerIdentityTest
     }
 
     private static IUserAuthorization Of(ClaimsPrincipal user) =>
-        new ServiceCollection().AddUserAuthorizationModule(Configuration(Seeded), _ => user, _ => PartnerCompanies.Of(SeededPartners.Of(Configuration(Seeded)))).BuildServiceProvider().GetRequiredService<IUserAuthorization>();
+        new ServiceCollection().AddUserAuthorizationModule(Configuration(Seeded), _ => user, _ => PartnerCompanies.Of(SeededPartners.Of(Configuration(Seeded))), _ => Domain.Access.InstanceRoles.Undecided).BuildServiceProvider().GetRequiredService<IUserAuthorization>();
 }

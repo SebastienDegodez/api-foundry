@@ -39,16 +39,16 @@ public sealed class SpaceRolesSteps : IDisposable
 
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
-    [StepDefinition(@"^(?:que )?Thomas, administrateur, (?:nomme|a nommé) le groupe (\S+) (Lecteur|Contributeur|Administrateur d'espace) de (\S+) le (\S+)$")]
+    [StepDefinition(@"^(?:que )?Thomas, administrateur, (?:nomme|a nommé) (?:le groupe )?(\S+) (Lecteur|Contributeur|Administrateur d'espace) de (\S+) le (\S+)$")]
     public Task Give(string group, string role, string space, string day) => DecideAsync(group, RoleNamed(role), space, day);
 
-    [When(@"^Thomas, administrateur, retire son rôle au groupe (\S+) dans (\S+) le (\S+)$")]
+    [When(@"^Thomas, administrateur, retire son rôle (?:au groupe|à) (\S+) dans (\S+) le (\S+)$")]
     public Task Withdraw(string group, string space, string day) => DecideAsync(group, null, space, day);
 
     [When(@"^Thomas, administrateur, ouvre les rôles de (\S+)$")]
     public Task Open(string space) => ShowAsync(space);
 
-    [When(@"^Karim, membre de payments-team, tente de nommer le groupe (\S+) (Lecteur|Contributeur|Administrateur d'espace) de (\S+)$")]
+    [When(@"^Karim, membre de payments-team, tente de nommer (?:le groupe )?(\S+) (Lecteur|Contributeur|Administrateur d'espace) de (\S+)$")]
     public async Task TryToGive(string group, string role, string space) => refusal = await Record.ExceptionAsync(() =>
         new DecideSpaceRoleUseCase(journal, clock, Karim()).HandleAsync(CommandOf("Karim", group, RoleNamed(role), space), Token));
 
@@ -58,7 +58,7 @@ public sealed class SpaceRolesSteps : IDisposable
 
     [Then(@"^les rôles affichés sont « (.+) »$")]
     public void RolesAre(string expected) =>
-        Assert.Equal(expected, string.Join(", ", shown!.Roles.Select(given => $"{given.Group} : {French[given.Role]}")));
+        Assert.Equal(expected, string.Join(", ", shown!.Roles.Select(given => $"{given.Name} : {French[given.Role]}")));
 
     [Then(@"^aucun rôle n'est affiché$")]
     public void NoRoleShown() => Assert.Empty(shown!.Roles);
@@ -75,14 +75,14 @@ public sealed class SpaceRolesSteps : IDisposable
     {
         Assert.Equal(space, shown!.Space);
         var last = shown.Decisions[0];
-        Assert.Equal(expected, $"{last.Person} · {last.At.ToString(Day, CultureInfo.InvariantCulture)} · {last.Group} : {TextOf(last.From)} → {TextOf(last.To)}");
+        Assert.Equal(expected, $"{last.Person} · {last.At.ToString(Day, CultureInfo.InvariantCulture)} · {last.Name} : {TextOf(last.From)} → {TextOf(last.To)}");
     }
 
     [Then(@"^une personne des groupes « (.+) » est (.+) de (\S+)$")]
     public async Task StrongestRole(string groups, string role, string space)
     {
         var roles = await journal.ReadAsync(new TeamSpaceId(space), Token);
-        var strongest = roles.StrongestOf(groups.Split(", ").Select(group => GroupName.Named(group)!));
+        var strongest = roles.StrongestOf(groups.Split(", ").Select(HolderNamed));
         Assert.Equal(role, strongest is { } held ? French[held] : "sans rôle");
     }
 
@@ -93,12 +93,15 @@ public sealed class SpaceRolesSteps : IDisposable
 
     private static SignedInUser Karim() => SignedInUser.MemberOf("payments-team");
 
+    /// <summary>A person when the text is an address, a group otherwise.</summary>
+    private static RoleHolder HolderNamed(string text) => (RoleHolder?)PersonEmail.Named(text) ?? GroupName.Named(text)!;
+
     private static SpaceRole RoleNamed(string name) => French.Single(role => role.Value == name).Key;
 
     private static string TextOf(SpaceRole? role) => role is { } held ? French[held] : NoRole;
 
     private static DecideSpaceRoleCommand CommandOf(string person, string group, SpaceRole? role, string space) =>
-        new(new RoleDecisionId(Guid.NewGuid()), new TeamSpaceId(space), new GroupRoleChoice(GroupName.Named(group)!, role), person);
+        new(new RoleDecisionId(Guid.NewGuid()), new TeamSpaceId(space), new RoleChoice(HolderNamed(group), role), person);
 
     private async Task DecideAsync(string group, SpaceRole? role, string space, string day)
     {

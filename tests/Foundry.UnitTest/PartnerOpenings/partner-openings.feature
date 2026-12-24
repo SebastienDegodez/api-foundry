@@ -61,6 +61,13 @@ Feature: Inès ouvre acme-payments à Lumen Bank et Léa la voit seule au « Por
     Then l'ouverture est refusée avec « réservé à l'équipe propriétaire »
     And le journal de décisions d'acme-payments est vide
 
+  @error-case
+  Scenario: Un Lecteur de l'équipe propriétaire ne peut pas ouvrir acme-payments
+    Given un administrateur a fait de payments-team un Lecteur de son espace
+    When Karim, de payments-team, tente d'ouvrir acme-payments à Lumen Bank le 2026-12-10 à 10:00
+    Then l'ouverture est refusée avec « réservé à l'équipe propriétaire »
+    And le journal de décisions d'acme-payments est vide
+
   @Q2 @error-case
   Scenario: S7_Une entreprise que la plateforme ne déclare pas ne peut pas être nommée
     When Inès, de payments-team, tente d'ouvrir acme-payments à Orion Credit le 2026-12-10 à 10:00

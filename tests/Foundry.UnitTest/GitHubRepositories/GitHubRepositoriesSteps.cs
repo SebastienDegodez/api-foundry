@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposals;
@@ -85,8 +86,8 @@ public sealed class GitHubRepositoriesSteps
         inspectContract = new InspectContractUseCase(contractReader);
         generateExamples = ContractExampleProposals.Of(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader, new DisplayNameWriter(),
             AlgorithmCatalog.Of([]), new SeededDrawSource());
-        acceptItem = new AcceptItemUseCase(proposals, proposals, journal, new FixedDecisionClock());
-        editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);
+        acceptItem = new AcceptItemUseCase(proposals, proposals, journal, new FixedDecisionClock(), Contributor.OfTheTeam);
+        editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals, Contributor.OfTheTeam);
         TeamSpaceRepositoryOwners owners = new(new ListedBindings(bindings));
         openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(owners),
             TraceDoubles.Journals(journal, new FixedDecisionClock()));
@@ -97,7 +98,7 @@ public sealed class GitHubRepositoriesSteps
                 new DisplayNameWriter(), new SeededDrawSource(), AlgorithmCatalog.Of([])),
             new ExampleOwnershipReads(new OwnedApis(microcks, repositoryOwners, contractReader), repositoryOwners, access, repositories, microcks),
             new UnreadScenarioLinks());
-        proposeRepositoryExamples = new ProposeRepositoryContractExamplesUseCase(repositoryGeneration, new NoGapAnswers());
+        proposeRepositoryExamples = new ProposeRepositoryContractExamplesUseCase(repositoryGeneration, new NoGapAnswers(), Contributor.OfTheTeam);
         teamFolder.Configure(Payments, "4211");
     }
 

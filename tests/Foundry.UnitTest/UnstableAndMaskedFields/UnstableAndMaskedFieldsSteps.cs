@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 // Bindings of unstable-and-masked-fields.feature (and of confidence-score.feature S11, which reuses them): the scenarios
 // enter through Test design's ProposeTrafficExamplesUseCase, which reads the candidates of TrafficCandidates and, for a
 // masked value, the generation settings of Team context's published ITeamSpaceSettings, wired as the composition
@@ -54,7 +55,7 @@ public sealed partial class UnstableAndMaskedFieldsSteps
             TrafficProposalWiring.Sources(contracts, contractReader, traffic),
             written,
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
-            new SeededDrawSource());
+            new SeededDrawSource(), Contributor.OfTheTeam);
         retrieveProposal = new RetrieveProposalUseCase(proposals);
     }
 

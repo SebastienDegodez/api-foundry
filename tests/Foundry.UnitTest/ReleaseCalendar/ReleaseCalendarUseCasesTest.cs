@@ -81,6 +81,15 @@ public sealed class ReleaseCalendarUseCasesTest : IDisposable
         Assert.Equal((null, null, null, Pass, true), (without.Team, without.NewVersion, without.OldVersion, without.VerifiedAt, without.Stale));
     }
 
+    [Fact]
+    public async Task The_panel_offers_a_reader_of_the_owner_team_no_date_to_change()
+    {
+        var reader = await new ReadApiCalendarUseCase(new Kept(Catalogue(ApiOwner.Of([PaymentsTeam]))), Journal(), new StalenessThreshold(TimeSpan.FromDays(7)), clock,
+            SignedInUser.ReaderOf(PaymentsTeam.Value)).HandleAsync(new ReadApiCalendarQuery(AcmePayments), TestContext.Current.CancellationToken);
+
+        Assert.Equal((null, "2.4.1"), (reader.Team, reader.OldVersion?.Version));
+    }
+
     private Task Announce(string version, string until, InternalCatalogue? catalogue = null) =>
         new AnnounceServiceEndUseCase(new Kept(catalogue ?? Catalogue(ApiOwner.Of([PaymentsTeam]))), Journal(), clock, SignedInUser.MemberOf(PaymentsTeam.Value)).HandleAsync(
             new AnnounceServiceEndCommand(new AnnouncementId(Guid.NewGuid()), AcmePayments,

@@ -63,7 +63,7 @@ public sealed class ClaimsUserAuthorizationTest
     private static IUserAuthorization Consenting(string space)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimsUserAuthorization.ConsentClaim, space)], "test"));
-        return new ServiceCollection().AddUserAuthorizationModule(new ConfigurationBuilder().Build(), _ => user, _ => PartnerCompanies.None).BuildServiceProvider().GetRequiredService<IUserAuthorization>();
+        return new ServiceCollection().AddUserAuthorizationModule(new ConfigurationBuilder().Build(), _ => user, _ => PartnerCompanies.None, _ => Domain.Access.InstanceRoles.Undecided).BuildServiceProvider().GetRequiredService<IUserAuthorization>();
     }
 
     private static IUserAuthorization Of(params string[] groups) => Of(new Dictionary<string, string?>(), groups);
@@ -72,6 +72,6 @@ public sealed class ClaimsUserAuthorizationTest
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity([.. groups.Select(group => new Claim(ClaimsUserAuthorization.GroupsClaim, group))], "test"));
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
-        return new ServiceCollection().AddUserAuthorizationModule(configuration, _ => user, _ => PartnerCompanies.None).BuildServiceProvider().GetRequiredService<IUserAuthorization>();
+        return new ServiceCollection().AddUserAuthorizationModule(configuration, _ => user, _ => PartnerCompanies.None, _ => Domain.Access.InstanceRoles.Undecided).BuildServiceProvider().GetRequiredService<IUserAuthorization>();
     }
 }

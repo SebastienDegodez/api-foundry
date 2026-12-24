@@ -1,13 +1,15 @@
 using System.Security.Claims;
 using Foundry.Application.Shared;
+using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Infrastructure.Security;
 
 /// <summary>
-/// The rights of the user, read from the <c>groups</c> claim of their identity (PRD H12, §11 Isolation): every group that
-/// names a team space is one of theirs, except the instance's administrators' group, which is never a team space. The one
+/// The rights of the user, read from the <c>groups</c> claim of their identity (PRD H12, §11 Isolation) and the
+/// roles the administrators gave these groups, or the person by their verified address (<paramref name="roles"/>, A2.2, A2.3): a group that names a team space is contributor
+/// of it until a decision says otherwise; the instance's administrators' group never names a team space. The one
 /// place that reads the claims, whatever brought the identity (a bearer token of the CLI, of Microcks or of an agent, the
 /// session of the web page). An identity whose issuer (<c>iss</c>) is the federated issuer of a partner company
 /// (<paramref name="partners"/>, FR-603) is a partner's: none of its groups is ever read as a team space nor as the
@@ -19,7 +21,7 @@ namespace Foundry.Infrastructure.Security;
 /// none and has no right, it never becomes an internal one.
 /// </summary>
 internal sealed class ClaimsUserAuthorization(
-    Func<ClaimsPrincipal> currentUser, string administratorsGroup, Func<PartnerCompanies> partners) : IUserAuthorization
+    Func<ClaimsPrincipal> currentUser, string administratorsGroup, Func<PartnerCompanies> partners, Func<InstanceRoles> roles) : IUserAuthorization
 {
     /// <summary>The claim of the user's groups: their team spaces, and the administrators' group.</summary>
     public const string GroupsClaim = "groups";
@@ -39,10 +41,9 @@ internal sealed class ClaimsUserAuthorization(
     /// <summary>The claim by which Foundry itself marks an identity of a partner (<see cref="UserAuthorizationModule.MarkPartner"/>), never a token.</summary>
     public const string PartnerClaim = "foundry_partner";
 
-    public IReadOnlyList<TeamSpaceId> TeamSpaces() =>
-        IsAPartner() ? [] :
-        [.. Groups().Where(TeamSpaceId.IsTeamSpace).Where(group => group != administratorsGroup).Distinct(StringComparer.Ordinal)
-            .Select(group => new TeamSpaceId(group))];
+    public IReadOnlyList<TeamSpaceId> TeamSpaces() => IsAPartner() ? [] : WithoutAdministrators(Held().Spaces);
+
+    public IReadOnlyList<TeamSpaceId> ChangeableTeamSpaces() => IsAPartner() ? [] : WithoutAdministrators(Held().ChangeableSpaces);
 
     public TeamSpaceId? ConsentedTeamSpace() =>
         !IsAPartner() && currentUser().FindFirst(ConsentClaim)?.Value is { } space && TeamSpaceId.IsTeamSpace(space) ? new TeamSpaceId(space) : null;
@@ -52,6 +53,15 @@ internal sealed class ClaimsUserAuthorization(
         if (!TeamSpaces().Contains(teamSpaceId))
         {
             throw new NotATeamSpaceMemberException(teamSpaceId.Value);
+        }
+    }
+
+    public void RequireChange(TeamSpaceId teamSpaceId)
+    {
+        RequireTeamMember(teamSpaceId);
+        if (!ChangeableTeamSpaces().Contains(teamSpaceId))
+        {
+            throw new ReaderMayNotChangeException(teamSpaceId.Value);
         }
     }
 
@@ -96,6 +106,15 @@ internal sealed class ClaimsUserAuthorization(
         company.IsAdministeredBy(currentUser().FindFirst(EmailClaim)?.Value) && IsVerifiedOrUnsaid(currentUser().FindFirst(EmailVerifiedClaim)?.Value);
 
     private static bool IsVerifiedOrUnsaid(string? verified) => verified is null || (bool.TryParse(verified, out var yes) && yes);
+
+    private UserRoles Held() => roles().HeldBy([.. Groups().Select(GroupName.Named).OfType<RoleHolder>(), .. VerifiedAddress()]);
+
+    /// <summary>The address of the person, when their issuer says it verified it: one it leaves unsaid opens no team space.</summary>
+    private IEnumerable<RoleHolder> VerifiedAddress() =>
+        bool.TryParse(currentUser().FindFirst(EmailVerifiedClaim)?.Value, out var verified) && verified
+        && PersonEmail.Named(currentUser().FindFirst(EmailClaim)?.Value) is { } address ? [address] : [];
+
+    private List<TeamSpaceId> WithoutAdministrators(IEnumerable<TeamSpaceId> spaces) => [.. spaces.Where(space => space.Value != administratorsGroup)];
 
     private IEnumerable<string> Groups() => currentUser().FindAll(GroupsClaim).Select(claim => claim.Value);
 }

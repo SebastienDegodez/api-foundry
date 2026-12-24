@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Infrastructure.ImportedApis;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.TeamSpace.Published;
@@ -72,10 +73,10 @@ public sealed partial class ApiOwnershipSteps
                 new ExamplesNamedAfterTheApi(), new SeededDrawSource(), AlgorithmCatalog.Of([])),
             new ExampleOwnershipReads(ownership, repositoryOwners, new UnreadTeamRepositoryReads(), new UnreadRepositoryContracts(), sources),
             new UnreadScenarioLinks());
-        proposeExamples = new ProposeImportedApiExamplesUseCase(generation, new NoGapAnswers());
+        proposeExamples = new ProposeImportedApiExamplesUseCase(generation, new NoGapAnswers(), Contributor.OfTheTeam);
         rights = ownership;
-        proposeFileExamples = new ProposeContractExamplesUseCase(generation, new NoGapAnswers());
-        fillExampleGaps = new FillExampleGapsUseCase(generation, gaps, gaps);
+        proposeFileExamples = new ProposeContractExamplesUseCase(generation, new NoGapAnswers(), Contributor.OfTheTeam);
+        fillExampleGaps = new FillExampleGapsUseCase(generation, gaps, gaps, Contributor.OfTheTeam);
         proposeScenarioExamples = ScenarioExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,

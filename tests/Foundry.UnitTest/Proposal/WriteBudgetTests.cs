@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared;
@@ -178,7 +179,7 @@ public sealed class WriteBudgetTests
         {
             Stand stand = await Of(First, Second);
             await stand.Accept().HandleAsync(new AcceptAutomaticallyCommand(Submitted, Payments), TestContext.Current.CancellationToken);
-            await new ApproveProposalUseCase(stand.Proposals, stand.Proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()))
+            await new ApproveProposalUseCase(stand.Proposals, stand.Proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()), Contributor.OfTheTeam)
                 .HandleAsync(new ApproveProposalCommand(Submitted, Payments), TestContext.Current.CancellationToken);
             stand.Order.Clear();
             return stand;

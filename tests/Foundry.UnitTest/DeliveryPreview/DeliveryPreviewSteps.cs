@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 // Bindings of delivery-preview.feature: every scenario enters through the use cases of Proposal and decision
 // (PreviewDelivery, ApproveProposal, CheckDelivery, PreparePullRequestDescription, EditPullRequestDescription,
 // DownloadExamplesArchive), with an in-memory proposal store, a recording unit of work and archive writer, and the
@@ -75,16 +76,16 @@ public sealed class DeliveryPreviewSteps
     {
         RecordingUnitOfWork unitOfWork = new(proposals, committed);
         submitProposal = new SubmitProposalUseCase(unitOfWork);
-        acceptItem = new AcceptItemUseCase(proposals, unitOfWork, new InMemoryDecisionJournal(), new FixedDecisionClock());
+        acceptItem = new AcceptItemUseCase(proposals, unitOfWork, new InMemoryDecisionJournal(), new FixedDecisionClock(), Contributor.OfTheTeam);
         // payments-team writes its pull requests in French (prLanguage: fr).
         var gate = DeliveryGates.Sources(DeliveryGates.KeepFiles, Language.French, checks);
-        approveProposal = new ApproveProposalUseCase(proposals, unitOfWork, gate);
+        approveProposal = new ApproveProposalUseCase(proposals, unitOfWork, gate, Contributor.OfTheTeam);
         retrieveProposal = new RetrieveProposalUseCase(proposals);
         downloadArchive = new DownloadExamplesArchiveUseCase(proposals, new RecordingArchiveWriter(packed));
         previewDelivery = new PreviewDeliveryUseCase(proposals, gate);
         checkDelivery = new CheckDeliveryUseCase(proposals, gate);
         prepareDescription = new PreparePullRequestDescriptionUseCase(proposals, DeliveryGates.Sources(new French()));
-        editDescription = new EditPullRequestDescriptionUseCase(proposals, unitOfWork);
+        editDescription = new EditPullRequestDescriptionUseCase(proposals, unitOfWork, Contributor.OfTheTeam);
     }
 
     // S1_Claire voit les fichiers, le diff, la raison et l'algorithme de chaque changement

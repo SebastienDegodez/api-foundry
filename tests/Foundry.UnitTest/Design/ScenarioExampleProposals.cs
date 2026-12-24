@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
@@ -18,5 +19,5 @@ internal static class ScenarioExampleProposals
                 new ExampleGenerationReads(settings, contractReader, writer, draws, AlgorithmCatalog.Of([])),
                 new ExampleOwnershipReads(owned, new UnreadRepositoryOwners(), new UnreadTeamRepositoryReads(),
                 new UnreadRepositoryContracts(), new UnreadMicrocks()),
-                scenarioLinks));
+                scenarioLinks), Contributor.OfTheTeam);
 }

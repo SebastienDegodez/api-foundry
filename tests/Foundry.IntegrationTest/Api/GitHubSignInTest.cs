@@ -5,6 +5,9 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Web;
 using Foundry.Api.Security;
+using Foundry.Application.Access;
+using Foundry.Domain.Access;
+using Foundry.Domain.SharedKernel;
 using Microsoft.AspNetCore.Authentication.OAuth;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -47,6 +50,27 @@ public sealed class GitHubSignInTest
                 person.GetProperty("provider").GetString(), string.Join(' ', person.GetProperty("groups").EnumerateArray().Select(group => group.GetString()))));
         Assert.Equal(["read:user", "user:email", "read:org"], github.Scopes);
         Assert.True(github.PkceChecked, "the code is exchanged with its PKCE verifier and the client's secret");
+    }
+
+    [Theory]
+    [InlineData(true, HttpStatusCode.OK)]
+    [InlineData(false, HttpStatusCode.Forbidden)]
+    public async Task A_role_given_to_her_address_opens_the_team_space_once_github_verified_it(bool verified, HttpStatusCode expected)
+    {
+        var github = new GitHubStandIn { PrimaryVerified = verified };
+        using var host = new GitHubHost(github, new FakeTimeProvider(Start));
+        var space = new TeamSpaceId("checkout-team");
+        await host.Services.GetRequiredService<IRoleJournalGateway>().RecordAsync(space, new RoleDecisionId(Guid.NewGuid()),
+            new RoleDecision(new RoleChange(PersonEmail.Named("Nadia@acme.example")!, new RoleReplacement(null, SpaceRole.Reader)), new RoleTrace("Thomas", Start)),
+            TestContext.Current.CancellationToken);
+        using var browser = Browser(host);
+        await SignInAsync(browser, github, "/");
+
+        using var request = WithCsrf(HttpMethod.Get, "/api/team-space");
+        request.Headers.Add("Foundry-Team-Space", space.Value);
+        using var settings = await browser.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, settings.StatusCode);
     }
 
     [Fact]
@@ -305,6 +329,8 @@ public sealed class GitHubSignInTest
 
         public bool Revoked { get; set; }
 
+        public bool PrimaryVerified { get; set; } = true;
+
         /// <summary>What GitHub answers everything with while it is out of service; none in service.</summary>
         public Func<HttpResponseMessage>? Outage { get; set; }
 
@@ -347,7 +373,7 @@ public sealed class GitHubSignInTest
                 "/user" => Json(new JsonObject { ["id"] = 4242, ["login"] = "nadia-p", ["name"] = "Nadia Platform", ["email"] = null }),
                 "/user/emails" => Json(new JsonArray(
                     new JsonObject { ["email"] = "nadia@old.example", ["primary"] = false, ["verified"] = true },
-                    new JsonObject { ["email"] = "nadia@acme.example", ["primary"] = true, ["verified"] = true })),
+                    new JsonObject { ["email"] = "nadia@acme.example", ["primary"] = true, ["verified"] = PrimaryVerified })),
                 "/user/orgs" => Json(new JsonArray([.. Organisations.Select(organisation => (JsonNode)new JsonObject { ["login"] = organisation })])),
                 "/user/teams" => Json(new JsonArray([.. Teams.Select(team => (JsonNode)new JsonObject
                 {

@@ -1,3 +1,4 @@
+using Foundry.Api.Security;
 using System.Globalization;
 using Foundry.Api.Shared;
 using Foundry.Application.Catalogue;
@@ -31,7 +32,7 @@ internal static class CalendarEndpoints
         {
             await announce.HandleAsync(new AnnounceServiceEndCommand(new AnnouncementId(Guid.NewGuid()), new ApiName(name), EndOf(body)), lifetime.ApplicationStopping);
             return await read.HandleAsync(new ReadApiCalendarQuery(new ApiName(name)), context.RequestAborted);
-        });
+        }).LeavesTheWorkingSpace();
         return api;
     }
 

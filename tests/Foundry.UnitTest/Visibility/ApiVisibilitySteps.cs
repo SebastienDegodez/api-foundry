@@ -95,12 +95,12 @@ public sealed class ApiVisibilitySteps : IDisposable
     public Task InesChooses(string team, string name, string visibility, string day) =>
         Choose(SignedInUser.MemberOf(team), name, visibility, day);
 
-    [When(@"^(Inès|Karim), de (\S+), tente de rendre (\S+) (publique|interne|privée) le (\d{4}-\d{2}-\d{2})$")]
+    [When(@"^(Inès|Karim), (?:de )?((?:Lecteur de )?\S+), tente de rendre (\S+) (publique|interne|privée) le (\d{4}-\d{2}-\d{2})$")]
     public async Task SomeoneTriesToChoose(string person, string team, string name, string visibility, string day)
     {
         try
         {
-            await Choose(SignedInUser.MemberOf(team), name, visibility, day, person);
+            await Choose(SignedInUser.Described(team), name, visibility, day, person);
         }
         catch (VisibilityReservedToOwnerTeamException refused)
         {
@@ -128,7 +128,7 @@ public sealed class ApiVisibilitySteps : IDisposable
     [Then(@"^(?:Inès|Karim), de (\S+), peut changer la visibilité d'(\S+) pour (\S+)$")]
     public async Task SomeoneMayChange(string team, string name, string owner) => Assert.Equal(owner, (await VisibilityOf(name, team)).Team);
 
-    [Then(@"^(?:Inès|Karim), de (\S+), ne peut pas changer la visibilité d'(\S+)$")]
+    [Then(@"^(?:Inès|Karim), (?:de )?((?:Lecteur de )?\S+), ne peut pas changer la visibilité d'(\S+)$")]
     public async Task SomeoneMayNotChange(string team, string name) => Assert.Null((await VisibilityOf(name, team)).Team);
 
     [Then(@"^la lecture est refusée avec « (.+) »$")]
@@ -160,7 +160,7 @@ public sealed class ApiVisibilitySteps : IDisposable
     }
 
     private Task<ApiVisibilityViewModel> VisibilityOf(string name, string team) =>
-        new ReadApiVisibilityUseCase(new VisibleKeptCatalogue(sources, Journal()), Journal(), SignedInUser.MemberOf(team)).HandleAsync(new ReadApiVisibilityQuery(new ApiName(name)), TestContext.Current.CancellationToken);
+        new ReadApiVisibilityUseCase(new VisibleKeptCatalogue(sources, Journal()), Journal(), SignedInUser.Described(team)).HandleAsync(new ReadApiVisibilityQuery(new ApiName(name)), TestContext.Current.CancellationToken);
 
     private FileVisibilityJournal Journal() => new(directory);
 

@@ -1,3 +1,7 @@
+using Foundry.Api.Security;
+using Microsoft.AspNetCore.Http;
+using Foundry.Domain.Access;
+using System.Security.Claims;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Foundry.Application.Proposal;
@@ -105,12 +109,21 @@ internal static class Proposals
     /// <summary>Both items of a seeded proposal accepted by Nadia, as the review routes would.</summary>
     public static async Task AcceptBoth(IServiceProvider services, string proposalId)
     {
+        ActAsAMember(services);
         var accept = services.GetRequiredService<AcceptItemUseCase>();
         foreach (var item in new[] { Nominal, Declared })
         {
             await accept.HandleAsync(new AcceptItemCommand(new ProposalId(proposalId), new TeamSpaceId(TeamSpace),
                 new ReviewItemKey(new OperationKey(Operation), new ItemName(item)), new Reviewer("nadia")), TestContext.Current.CancellationToken);
         }
+    }
+
+    /// <summary>The use cases called next, in the same asynchronous flow, act for a member of payments-team, as in a request they signed.</summary>
+    public static void ActAsAMember(IServiceProvider services)
+    {
+        var request = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("groups", TeamSpace)], "test")) };
+        request.Features.Set(RolesOfTheRequest.Read(InstanceRoles.Undecided));
+        services.GetRequiredService<IHttpContextAccessor>().HttpContext = request;
     }
 
     /// <summary>

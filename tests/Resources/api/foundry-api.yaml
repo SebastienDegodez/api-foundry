@@ -262,7 +262,7 @@ paths:
   /api/admin/team-spaces/{space}/roles:
     get:
       operationId: "SpaceRoleResource_list"
-      description: "A2.2: the roles of the team space, each group that has one (the group the space takes its name from is contributor until a decision says otherwise), and the journal of the decisions, the most recent first. 403 NotAnAdministrator for anyone else."
+      description: "A2.2: the roles of the team space, each group and each person that has one (the group the space takes its name from is contributor until a decision says otherwise), and the journal of the decisions, the most recent first. 403 NotAnAdministrator for anyone else."
       parameters:
         - name: "space"
           in: "path"
@@ -304,7 +304,7 @@ paths:
         - "access"
     put:
       operationId: "SpaceRoleResource_give"
-      description: "A2.2 (A2.3, principle 7): an administrator of the instance gives the members of a group, named as the identity provider names it, a role in the team space, by a decision traced with the name of the caller and when; answered with the roles as they now are. 400 MalformedRequest for a space, a group or a role that cannot be read; 403 NotAnAdministrator."
+      description: "A2.2 (A2.3, principle 7): an administrator of the instance gives a group, named as the identity provider names it, or a person, named by the e-mail address it verified, a role in the team space, by a decision traced with the name of the caller and when; answered with the roles as they now are. 400 MalformedRequest for a space, a kind, a name or a role that cannot be read; 403 NotAnAdministrator."
       parameters:
         - name: "space"
           in: "path"
@@ -317,9 +317,12 @@ paths:
           application/json:
             schema:
               type: "object"
-              required: ["group", "role"]
+              required: ["kind", "name", "role"]
               properties:
-                group:
+                kind:
+                  type: "string"
+                  enum: ["group", "person"]
+                name:
                   type: "string"
                   minLength: 1
                   maxLength: 256
@@ -369,7 +372,13 @@ paths:
           required: true
           schema:
             type: "string"
-        - name: "group"
+        - name: "kind"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            enum: ["group", "person"]
+        - name: "name"
           in: "query"
           required: true
           schema:
@@ -6346,7 +6355,7 @@ components:
                 nullable: true
     SpaceRoles:
       type: "object"
-      description: "A2.2: the groups that have a role in a team space, the team's own first, then by name, and the decisions on them, the most recent first; from or to is null for no role."
+      description: "A2.2: who has a role in a team space, the team's own group first, then the groups by name, then the persons by address, and the decisions on them, the most recent first; from or to is null for no role."
       required: ["space", "roles", "decisions"]
       properties:
         space:
@@ -6355,9 +6364,12 @@ components:
           type: "array"
           items:
             type: "object"
-            required: ["group", "role"]
+            required: ["kind", "name", "role"]
             properties:
-              group:
+              kind:
+                type: "string"
+                enum: ["group", "person"]
+              name:
                 type: "string"
               role:
                 type: "string"
@@ -6366,14 +6378,17 @@ components:
           type: "array"
           items:
             type: "object"
-            required: ["person", "at", "group", "from", "to"]
+            required: ["person", "at", "kind", "name", "from", "to"]
             properties:
               person:
                 type: "string"
               at:
                 type: "string"
                 format: "date-time"
-              group:
+              kind:
+                type: "string"
+                enum: ["group", "person"]
+              name:
                 type: "string"
               from:
                 type: "string"

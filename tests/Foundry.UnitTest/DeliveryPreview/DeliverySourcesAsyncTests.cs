@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -91,7 +92,7 @@ public sealed class DeliverySourcesAsyncTests
     {
         var proposals = await Accepted();
         var token = TestContext.Current.CancellationToken;
-        await new ApproveProposalUseCase(proposals, proposals, Sources(new SameLanguageGateway())).HandleAsync(new ApproveProposalCommand(Id, Payments), token);
+        await new ApproveProposalUseCase(proposals, proposals, Sources(new SameLanguageGateway()), Contributor.OfTheTeam).HandleAsync(new ApproveProposalCommand(Id, Payments), token);
         var unreadable = Sources(new UnreadableLanguages(new IOException("config.yaml is not YAML")));
         var approved = (await proposals.FindAsync(Id, Payments, token))!;
 
@@ -105,12 +106,12 @@ public sealed class DeliverySourcesAsyncTests
     {
         var proposals = await Accepted();
         var token = TestContext.Current.CancellationToken;
-        await new EditPullRequestDescriptionUseCase(proposals, proposals).HandleAsync(new EditPullRequestDescriptionCommand(Id, Payments, "Mine", "Written by a person"), TestContext.Current.CancellationToken);
+        await new EditPullRequestDescriptionUseCase(proposals, proposals, Contributor.OfTheTeam).HandleAsync(new EditPullRequestDescriptionCommand(Id, Payments, "Mine", "Written by a person"), TestContext.Current.CancellationToken);
         var unreadable = Sources(new UnreadableLanguages(new IOException("config.yaml is not YAML")));
 
         var verdict = await new CheckDeliveryUseCase(proposals, unreadable).HandleAsync(new CheckDeliveryQuery(Id.Value, Payments), token);
         var exported = await new ExportDeliveryUseCase(proposals, unreadable, new EmptyArchive()).HandleAsync(new ExportDeliveryQuery(Id, Payments), token);
-        await new ApproveProposalUseCase(proposals, proposals, unreadable).HandleAsync(new ApproveProposalCommand(Id, Payments), token);
+        await new ApproveProposalUseCase(proposals, proposals, unreadable, Contributor.OfTheTeam).HandleAsync(new ApproveProposalCommand(Id, Payments), token);
 
         Assert.True(verdict.Deliverable);
         Assert.NotEmpty(exported.Archive());
@@ -127,7 +128,7 @@ public sealed class DeliverySourcesAsyncTests
 
         var writer = await unreadable.WriterAsync(Payments, token);
         var approving = await Assert.ThrowsAsync<IOException>(() =>
-            new ApproveProposalUseCase(proposals, proposals, unreadable).HandleAsync(new ApproveProposalCommand(Id, Payments), token));
+            new ApproveProposalUseCase(proposals, proposals, unreadable, Contributor.OfTheTeam).HandleAsync(new ApproveProposalCommand(Id, Payments), token));
         var checking = await Assert.ThrowsAsync<IOException>(() =>
             new CheckDeliveryUseCase(proposals, unreadable).HandleAsync(new CheckDeliveryQuery(Id.Value, Payments), token).AsTask());
 
@@ -144,7 +145,7 @@ public sealed class DeliverySourcesAsyncTests
         var unreadable = Sources(new UnreadableLanguages(new IOException("config.yaml is not YAML")));
 
         await Assert.ThrowsAsync<ApprovalRefusedException>(() =>
-            new ApproveProposalUseCase(proposals, proposals, unreadable).HandleAsync(new ApproveProposalCommand(Id, Payments), TestContext.Current.CancellationToken));
+            new ApproveProposalUseCase(proposals, proposals, unreadable, Contributor.OfTheTeam).HandleAsync(new ApproveProposalCommand(Id, Payments), TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -164,7 +165,7 @@ public sealed class DeliverySourcesAsyncTests
     {
         InMemoryProposalRepository proposals = new();
         proposals.Save(Submitted());
-        await new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock())
+        await new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock(), Contributor.OfTheTeam)
             .HandleAsync(new AcceptItemCommand(Id, Payments, new ReviewItemKey(new OperationKey("GET /pastry"), new ItemName("nominal")), new Reviewer("Lina")),
                 TestContext.Current.CancellationToken);
         return proposals;

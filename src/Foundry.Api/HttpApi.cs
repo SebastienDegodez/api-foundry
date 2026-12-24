@@ -79,7 +79,7 @@ internal static class HttpApi
         // The page's files come before the sign-in: the page itself asks who is signed in.
         app.UseFoundryWebPage();
         app.UseFoundrySecurity();
-        var api = app.MapGroup("/api").RequireAuthorization()
+        var api = app.MapGroup("/api").RequireAuthorization().RefuseChangesByReaders()
             .MapMessages()
             .MapContracts()
             .MapAiEngines()

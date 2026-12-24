@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
 using Foundry.Infrastructure.Security;
 using Foundry.Infrastructure.Settings;
@@ -109,7 +110,8 @@ internal static partial class FoundrySecurity
         services.AddHttpContextAccessor();
         services.AddUserAuthorizationModule(configuration,
             provider => provider.GetRequiredService<IHttpContextAccessor>().HttpContext?.User ?? new ClaimsPrincipal(),
-            provider => provider.GetRequiredService<PartnerProviders>().Known);
+            provider => provider.GetRequiredService<PartnerProviders>().Known,
+            provider => RolesOf(provider.GetRequiredService<IHttpContextAccessor>().HttpContext));
         services.AddSingleton<CallerTeamSpace>();
         services.AddCors(cors => cors.AddPolicy(HostOrigins, policy => policy
             .WithOrigins(origins).AllowAnyMethod().AllowAnyHeader().WithExposedHeaders("Content-Disposition")));
@@ -128,6 +130,7 @@ internal static partial class FoundrySecurity
         app.Use(LookForPartnersAsync);
         app.UseAuthentication();
         app.Use(KnowPartnersAsync);
+        app.Use(RolesOfTheRequest.ReadAsync);
         app.UseAuthorization();
         if (app.Services.GetService<BrowserSessionSettings>() is not null || app.Services.GetService<GitHubSettings>() is not null)
         {
@@ -166,6 +169,9 @@ internal static partial class FoundrySecurity
 
         await next(context);
     }
+
+    /// <summary>The roles in force for this request; none decided outside a request, where the user is anonymous.</summary>
+    private static InstanceRoles RolesOf(HttpContext? request) => request is null ? InstanceRoles.Undecided : RolesOfTheRequest.Of(request);
 
     /// <summary>
     /// The issuer a bearer token names, read without checking it: it only picks the scheme, which checks the token, its

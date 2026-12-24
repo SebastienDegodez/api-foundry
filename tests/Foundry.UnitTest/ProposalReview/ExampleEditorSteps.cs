@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 // Bindings of example-editor.feature: the editor asks the query ValidateEditedValue at each keystroke, as the Review
 // screen does (E5.5), and a correction goes through CorrectItem; the contract's schema is the one the steps state
 // (ContractRules), the examples are line-based files (LineExamples); the team memory a correction teaches is the double
@@ -46,7 +47,7 @@ public sealed class ExampleEditorSteps
         correctItem = new CorrectItemUseCase(proposals, proposals, journal,
             new CorrectionSourcesDouble(clock, new ExampleEditing(contract, examples)),
             new CorrectionEvents(new RememberProposalCorrectionHandler(memory)));
-        acceptItem = new AcceptItemUseCase(proposals, proposals, journal, clock);
+        acceptItem = new AcceptItemUseCase(proposals, proposals, journal, clock, Contributor.OfTheTeam);
         retrieveProposal = new RetrieveProposalUseCase(proposals);
         listDecisions = new ListDecisionsUseCase(journal, proposals);
     }

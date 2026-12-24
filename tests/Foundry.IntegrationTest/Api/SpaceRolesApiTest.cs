@@ -18,16 +18,26 @@ public sealed class SpaceRolesApiTest(FoundryHost host) : IClassFixture<FoundryH
         const string Roles = "/api/admin/team-spaces/roles-team/roles";
 
         var (_, untouched) = await Send(HttpMethod.Get, Roles, Administrator);
-        var (given, roles) = await Send(HttpMethod.Put, Roles, Administrator, new { group = "acme/auditors", role = "reader" });
-        var (withdrawn, left) = await Send(HttpMethod.Delete, Roles + "?group=acme%2Fauditors", Administrator);
+        var (given, roles) = await Send(HttpMethod.Put, Roles, Administrator, new { kind = "group", name = "acme/auditors", role = "reader" });
+        var (withdrawn, left) = await Send(HttpMethod.Delete, Roles + "?kind=group&name=acme%2Fauditors", Administrator);
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (given, withdrawn));
-        const string Team = """{"group":"roles-team","role":"contributor"}""";
+        const string Team = """{"kind":"group","name":"roles-team","role":"contributor"}""";
         Assert.Equal($$"""{"space":"roles-team","roles":[{{Team}}],"decisions":[]}""", untouched.GetRawText());
-        Assert.Equal($$"""[{{Team}},{"group":"acme/auditors","role":"reader"}]""", roles.GetProperty("roles").GetRawText());
+        Assert.Equal($$"""[{{Team}},{"kind":"group","name":"acme/auditors","role":"reader"}]""", roles.GetProperty("roles").GetRawText());
         Assert.Equal($"[{Team}]", left.GetProperty("roles").GetRawText());
         Assert.Equal(["acme/auditors: reader -> ", "acme/auditors:  -> reader"], left.GetProperty("decisions").EnumerateArray().Select(Told));
         Assert.All(left.GetProperty("decisions").EnumerateArray(), decision => Assert.NotEmpty(decision.GetProperty("person").GetString()!));
+    }
+
+    [Fact]
+    public async Task An_administrator_gives_a_role_to_a_person_by_their_address()
+    {
+        var (given, roles) = await Send(HttpMethod.Put, "/api/admin/team-spaces/persons-team/roles", Administrator, new { kind = "person", name = "Karim@acme.example", role = "reader" });
+        var (refused, refusal) = await Send(HttpMethod.Put, "/api/admin/team-spaces/persons-team/roles", Administrator, new { kind = "person", name = "Karim", role = "reader" });
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.BadRequest, "MalformedRequest"), (given, refused, Proposals.Refusal(refusal)));
+        Assert.Equal("""{"kind":"person","name":"karim@acme.example","role":"reader"}""", roles.GetProperty("roles")[1].GetRawText());
     }
 
     [Theory]
@@ -36,7 +46,7 @@ public sealed class SpaceRolesApiTest(FoundryHost host) : IClassFixture<FoundryH
     [InlineData("Payments%20Team", "acme/auditors", "reader")]
     public async Task A_space_a_group_or_a_role_that_cannot_be_read_is_refused(string space, string group, string role)
     {
-        var (status, refusal) = await Send(HttpMethod.Put, $"/api/admin/team-spaces/{space}/roles", Administrator, new { group, role });
+        var (status, refusal) = await Send(HttpMethod.Put, $"/api/admin/team-spaces/{space}/roles", Administrator, new { kind = "group", name = group, role });
 
         Assert.Equal((HttpStatusCode.BadRequest, "MalformedRequest"), (status, Proposals.Refusal(refusal)));
     }
@@ -44,17 +54,17 @@ public sealed class SpaceRolesApiTest(FoundryHost host) : IClassFixture<FoundryH
     [Theory]
     [InlineData("GET", "")]
     [InlineData("PUT", "")]
-    [InlineData("DELETE", "?group=payments-team")]
+    [InlineData("DELETE", "?kind=group&name=payments-team")]
     public async Task A_member_of_the_team_who_does_not_administer_the_instance_is_refused(string method, string query)
     {
         var (status, refusal) = await Send(new HttpMethod(method), "/api/admin/team-spaces/payments-team/roles" + query, Proposals.TeamSpace,
-            method == "PUT" ? new { group = "payments-team", role = "administrator" } : null);
+            method == "PUT" ? new { kind = "group", name = "payments-team", role = "administrator" } : null);
 
         Assert.Equal((HttpStatusCode.Forbidden, "NotAnAdministrator"), (status, Proposals.Refusal(refusal)));
     }
 
     private static string Told(JsonElement decision) =>
-        $"{decision.GetProperty("group")}: {decision.GetProperty("from")} -> {decision.GetProperty("to")}";
+        $"{decision.GetProperty("name")}: {decision.GetProperty("from")} -> {decision.GetProperty("to")}";
 
     private async Task<(HttpStatusCode Status, JsonElement Body)> Send(HttpMethod method, string route, string groups, object? body = null)
     {

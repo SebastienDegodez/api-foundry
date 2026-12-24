@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
@@ -56,7 +57,7 @@ public sealed class PipelineQueriesTests
                 new ReviewItemDraft(Create, "constraint-negative-quantity", "constraint-negative"),
                 new ReviewItemDraft(Delete, Rejected.ItemName.Value, "declared-error"),
             ]), TestContext.Current.CancellationToken);
-        await new RejectItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock())
+        await new RejectItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock(), Contributor.OfTheTeam)
             .HandleAsync(new RejectItemCommand(Pipeline, Payments, Rejected, new Reviewer("Karim"), new DecisionReason("doublon")), TestContext.Current.CancellationToken);
     }
 

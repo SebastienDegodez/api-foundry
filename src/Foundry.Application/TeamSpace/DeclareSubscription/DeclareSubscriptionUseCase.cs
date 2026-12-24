@@ -10,7 +10,7 @@ public sealed class DeclareSubscriptionUseCase(ITeamSubscriptionFilesGateway fil
 {
     public async Task HandleAsync(DeclareSubscriptionCommand command, CancellationToken cancellationToken)
     {
-        authorization.RequireTeamMember(command.TeamSpaceId);
+        authorization.RequireChange(command.TeamSpaceId);
         await files.ChangeAsync(command.TeamSpaceId, subscriptions => subscriptions.Declaring(command.Subject, clock.GetUtcNow()), cancellationToken);
     }
 }

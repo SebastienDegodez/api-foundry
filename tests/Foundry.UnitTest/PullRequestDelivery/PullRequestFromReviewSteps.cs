@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposals;
@@ -61,7 +62,7 @@ public sealed class PullRequestFromReviewSteps
             "claims-api-0.9",
             [new SubmittedFile("examples/claims-api-0.9.examples.yaml", "apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\n")],
             [.. SixExamples], [], [], [], null), TestContext.Current.CancellationToken);
-        AcceptItemUseCase accept = new(proposals, proposals, journal, clock);
+        AcceptItemUseCase accept = new(proposals, proposals, journal, clock, Contributor.OfTheTeam);
         foreach (var example in SixExamples)
         {
             await accept.HandleAsync(new AcceptItemCommand(Proposal, ClaimsQa, new ReviewItemKey(example.Operation, new ItemName(example.ItemName)), Lina), TestContext.Current.CancellationToken);
@@ -70,7 +71,7 @@ public sealed class PullRequestFromReviewSteps
 
     [Given(@"^Lina reviewed the pull request title ""([^""]+)"" and description ""([^""]+)""$")]
     public async Task LinaReviewedTheText(string title, string body) =>
-        await new EditPullRequestDescriptionUseCase(proposals, proposals).HandleAsync(new EditPullRequestDescriptionCommand(Proposal, ClaimsQa, title, body), TestContext.Current.CancellationToken);
+        await new EditPullRequestDescriptionUseCase(proposals, proposals, Contributor.OfTheTeam).HandleAsync(new EditPullRequestDescriptionCommand(Proposal, ClaimsQa, title, body), TestContext.Current.CancellationToken);
 
     [Given(@"^the check ""([^""]+)"" fails on ""([^""]+)""$")]
     public void TheCheckFails(string check, string path) =>

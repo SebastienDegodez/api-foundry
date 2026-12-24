@@ -94,11 +94,11 @@ public sealed class SdkInitialisationSteps : IDisposable
         forge.MergeAll();
     }
 
-    [When(@"^(?:Inès|Karim), membre de ([\w-]+), initialise le dépôt SDK \.NET d'([\w-]+)$")]
+    [When(@"^(?:Inès|Karim), (?:membre de )?((?:Lecteur de )?\S+), initialise le dépôt SDK \.NET d'([\w-]+)$")]
     public async Task Initialises(string team, string api) =>
         refusal = await Record.ExceptionAsync(() => InitialiseAsync(team, api));
 
-    [When(@"^(?:Inès|Karim), membre de ([\w-]+), ouvre l'onglet « SDK » d'([\w-]+)$")]
+    [When(@"^(?:Inès|Karim), (?:membre de )?((?:Lecteur de )?\S+), ouvre l'onglet « SDK » d'([\w-]+)$")]
     public async Task OpensTheTab(string team, string api) => tab = await ReadAsync(team, api);
 
     [Then(@"^une PR « (.+) » est ouverte dans ([\w/.-]+) depuis la branche ([\w/.-]+)$")]
@@ -281,13 +281,13 @@ public sealed class SdkInitialisationSteps : IDisposable
 
     private Task InitialiseAsync(string team, string api)
     {
-        var user = SignedInUser.MemberOf(team);
+        var user = SignedInUser.Described(team);
         return new InitialiseSdkRepositoryUseCase(user, Store, Sources(), new KiotaSdkProjects(kiota.GenerateAsync, new PinnedKiota()), Initialisations())
             .HandleAsync(new InitialiseSdkRepositoryCommand(new SdkInitialisationId(Guid.NewGuid()), Target(api)), TestContext.Current.CancellationToken);
     }
 
     private Task<IReadOnlyList<SdkRepositoryViewModel>> ReadAsync(string team, string api) =>
-        new ReadApiSdkRepositoriesUseCase(Store, new CatalogueSdkApiSightings(new SeenApis(new Kept(Catalogue()))), SignedInUser.MemberOf(team), Initialisations(), Sources())
+        new ReadApiSdkRepositoriesUseCase(Store, new CatalogueSdkApiSightings(new SeenApis(new Kept(Catalogue()))), SignedInUser.Described(team), Initialisations(), Sources())
             .HandleAsync(new ReadApiSdkRepositoriesQuery(new ApiName(api)), TestContext.Current.CancellationToken);
 
     private CatalogueSdkSources Sources() =>

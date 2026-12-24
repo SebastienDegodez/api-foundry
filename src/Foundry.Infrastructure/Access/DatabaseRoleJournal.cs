@@ -15,12 +15,19 @@ internal sealed class DatabaseRoleJournal(IStateDatabase database) : IRoleJourna
 {
     private const string Insert = "INSERT INTO space_role_decisions (id, space, line) VALUES (@id, @space, @line) ON CONFLICT (id) DO NOTHING";
     private const string Select = "SELECT line FROM space_role_decisions WHERE space = @space ORDER BY position";
+    private const string SelectAll = "SELECT line FROM space_role_decisions ORDER BY position";
 
     public async Task<SpaceRoles> ReadAsync(TeamSpaceId space, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(space);
         await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         return RoleLines.RolesOf(await StateCommands.TextsAsync(connection, null, Select, cancellationToken, ("@space", space.Value)).ConfigureAwait(false), space);
+    }
+
+    public async Task<InstanceRoles> ReadAllAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        return RoleLines.AllRolesOf(await StateCommands.TextsAsync(connection, null, SelectAll, cancellationToken).ConfigureAwait(false));
     }
 
     public async Task RecordAsync(TeamSpaceId space, RoleDecisionId id, RoleDecision decision, CancellationToken cancellationToken)

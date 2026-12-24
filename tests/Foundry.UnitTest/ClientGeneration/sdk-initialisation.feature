@@ -55,6 +55,15 @@ Feature: Initialiser le dépôt SDK .NET d'une API par un bouton
     Then Foundry refuse : seule l'équipe propriétaire d'acme-payments initialise son dépôt SDK
     And aucune nouvelle PR n'est ouverte
 
+  @AC-05 @error-case
+  Scenario: Un Lecteur de l'équipe propriétaire voit le dépôt mais n'initialise pas
+    When Karim, Lecteur de payments-team, ouvre l'onglet « SDK » d'acme-payments
+    Then il voit .NET à initialiser dans payments-team/acme-payments-sdk-dotnet
+    And l'initialisation ne lui est pas proposée
+    When Karim, Lecteur de payments-team, initialise le dépôt SDK .NET d'acme-payments
+    Then Foundry refuse : seule l'équipe propriétaire d'acme-payments initialise son dépôt SDK
+    And aucune nouvelle PR n'est ouverte
+
   @AC-01 @edge-case
   Scenario: S6_L'onglet propose l'initialisation à l'équipe propriétaire tant que le dépôt est à initialiser
     When Inès, membre de payments-team, ouvre l'onglet « SDK » d'acme-payments

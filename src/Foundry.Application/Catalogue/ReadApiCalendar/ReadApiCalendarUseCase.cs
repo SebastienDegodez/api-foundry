@@ -14,9 +14,9 @@ public sealed class ReadApiCalendarUseCase(IKeptCatalogueGateway catalogue, IKep
 {
     public async Task<ApiCalendarViewModel> HandleAsync(ReadApiCalendarQuery query, CancellationToken cancellationToken)
     {
-        var (kept, comparison, team) = await CalendarSources.ReadAsync(catalogue, query.Api, authorization.TeamSpaces(), cancellationToken);
+        var (kept, comparison, _) = await CalendarSources.ReadAsync(catalogue, query.Api, authorization.TeamSpaces(), cancellationToken);
         var verification = kept?.VerificationAt(clock.GetUtcNow()) ?? CatalogueVerification.None;
-        var panel = new ApiCalendarViewModel(team?.Value, null, null) { VerifiedAt = verification.At, Stale = verification.IsStaleUnder(threshold) };
+        var panel = new ApiCalendarViewModel(kept?.OwnerTeamOf(query.Api, authorization.ChangeableTeamSpaces())?.Value, null, null) { VerifiedAt = verification.At, Stale = verification.IsStaleUnder(threshold) };
         if (comparison is null)
         {
             return panel;
