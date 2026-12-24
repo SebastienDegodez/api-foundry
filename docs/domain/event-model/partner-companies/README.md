@@ -4,7 +4,8 @@ An administrator of the instance declares a partner company, with the OIDC issue
 address of its administrator, by a decision traced with who made it and when. From then on, without a restart, a person of
 that company signs in at their own provider, « Se connecter avec Lumen Bank », and arrives on the portal of their company,
 without an account or a password in Foundry. The address of the portal of another company answers exactly as the one of a
-company that does not exist (NFR-07).
+company that does not exist (NFR-07). An administrator then changes the company, its administrator, its issuer, its name or the
+address of its portal, or withdraws it, by decisions the journal keeps; the access follows within a minute.
 
 Contexts: [Catalogue](../catalogue.md), which keeps the declarations through its port `IPartnerCompanyJournalGateway` (new);
 the identity of a person of a partner company is read by the security adapter behind `IUserAuthorization` (Shared); the
@@ -17,12 +18,14 @@ timeline
   title Partner companies welcomed by their federated identity
   section Command
     DeclarePartnerCompany : an administrator of the instance declares a company, its issuer and its administrator
+    ChangePartnerCompany : an administrator of the instance changes its administrator, its issuer, its name or the address of its portal
+    WithdrawPartnerCompany : an administrator of the instance withdraws a company, whose access is cut
   section Query
-    ListPartnerCompanies : the « Entreprises partenaires » of the Administration
+    ListPartnerCompanies : the « Entreprises partenaires » of the Administration and their journal
     ReadPartnerSignIn : the company whose portal is at an address, before anyone is signed in
     ReadPartnerPortal : the portal of the caller's company at its own address, PageNotFound at any other
   section Read Model
-    PartnerCompanies : the companies the settings seed and those declared, one per slug and one per issuer
+    PartnerCompanies : the companies the settings seed and those the journal leaves, one per name, one per address and one per issuer
 ```
 
 ## Declare a partner company
@@ -37,11 +40,12 @@ Context: Catalogue. Trigger: an administrator of the instance fills « Entrepris
 | Reads | Setting | `IPartnerIssuerSettings.Rules` (new) | `PartnerIssuerRules` (new): the internal issuers, the one of the instance and the one of the caller, and whether `http` is allowed (a test instance) |
 | Reads | Gateway | `IPartnerCompaniesGateway.Read` (new) | `PartnerCompanies` (new): the companies seeded and declared |
 | Reads | Clock | `TimeProvider` | the instant of the declaration |
-| State change | Journal | `IPartnerCompanyJournalGateway.Record` (new) | `PartnerDeclaration` (new): the company and its `PartnerDecisionTrace` (who, when). `<foundry.decisions.directory>/.catalogue/partner-companies.jsonl`, one line per declaration, appended; or one row of `partner_companies` in the database of the state (SQLite or PostgreSQL); never rewritten |
+| State change | Journal | `IPartnerCompanyJournalGateway.Record` (new) | `PartnerCompanyDecision`: what the decision makes of the company (`PartnerCompanyChange`: from nothing to what is declared) and its `PartnerSignature` (identifier, who, when). `<foundry.decisions.directory>/.catalogue/partner-companies.jsonl`, one line per decision, appended; or one row of `partner_companies` in the database of the state (SQLite or PostgreSQL); never rewritten |
 | Refusal | Exception | `NotAnAdministrator` (403) | anyone but an administrator of the instance |
 | Refusal | Exception | `PartnerIssuerReserved` (422, new) | « cet émetteur est réservé à l'interne »: the issuer is an internal one |
 | Refusal | Exception | `PartnerIssuerTaken` (409, new) | `[company]`: the issuer already federates another company |
-| Refusal | Exception | `PartnerCompanyAlreadyDeclared` (409, new) | `[company]`: a company of this slug is already seeded or declared |
+| Refusal | Exception | `PartnerCompanyAlreadyDeclared` (409, new) | `[company]`: a company of this name, read as a slug, is already seeded or declared |
+| Refusal | Exception | `PartnerPortalAddressTaken` (409) | `[company]`: another company has, or had, its portal at the address the name gives |
 | Refusal | Exception | `PartnerIssuerUnreadable`, `PartnerAdministratorUnreadable`, `PartnerCompanyNameUnreadable` (422, new) | the issuer is no `https` address without credentials, query nor fragment; the administrator is no e-mail address; the name holds no letter nor digit |
 
 Rules:
@@ -68,10 +72,64 @@ Context: Catalogue. Trigger: the « Entreprises partenaires » panel of the Admi
 | Trigger | Query | `ListPartnerCompanies` (new) | none |
 | Reads | Port | `IUserAuthorization.RequireAdministrator` | the administrators of the instance alone |
 | Reads | Gateway | `IPartnerCompaniesGateway.Read` | the companies seeded and declared |
-| Outcome | Read Model | `PartnerCompaniesViewModel` (new) | `Companies` (`Company`, `Name`, `Issuer`, `Administrator`, `DeclaredBy`, `DeclaredAt`), by name; no administrator, nobody and no date for a seeded one |
+| Outcome | Read Model | `PartnerCompaniesViewModel` (new) | `Companies` (`Company`, `Name`, `Address`, `Issuer`, `Administrator`, `DeclaredBy`, `DeclaredAt`, `ChangedBy`, `ChangedAt`, `Revision`, `OpenApis`), by name; no administrator, nobody, no date and no revision for a seeded one. `Decisions` (`By`, `At`, `Company`, `Kind`, `Changes`: `Subject`, `From`, `To`), the most recent first |
+| Reads | Gateway | `IKeptCatalogueGateway.Read`, `IKeptPartnerDecisionsGateway.Read` | the APIs open to each company, counted as the pass of its view does |
 
 Observed: « Lumen Bank », `https://login.lumenbank.example`, marc.roy@lumenbank.example, « déclarée par Nadia le 2027-01-06 »;
-« amorcée par les réglages de la plateforme » for a seeded one.
+« amorcée par les réglages de la plateforme » for a seeded one; once changed, « modifiée par Nadia le 2027-02-03 ».
+
+## Change a partner company
+
+Context: Catalogue. Trigger: an administrator of the instance chooses « Modifier » on the line of a company and saves its form
+(`PUT /api/admin/partner-companies/{company}`).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `ChangePartnerCompany` | `Id: PartnerDeclarationId`, `Read: PartnerCompanyRead` (the slug, and the revision: the last decision about the company when it was read), `Form: PartnerCompanyForm` (`Name`, `Address: PortalAddress`, `Federation: PartnerFederation`), `By: PartnerDecider` |
+| Reads | Port, setting, gateway, clock | those of the declaration | |
+| State change | Journal | `IPartnerCompanyJournalGateway.Record` | `PartnerCompanyDecision`: from what the company was to what it is; one more line, `kind` being `change` |
+| Refusal | Exception | those of the declaration | `NotAnAdministrator`, `PartnerIssuerReserved`, `PartnerIssuerTaken`, `PartnerCompanyAlreadyDeclared`, `PartnerPortalAddressTaken`, `PartnerIssuerUnreadable`, `PartnerAdministratorUnreadable`, `PartnerCompanyNameUnreadable` |
+| Refusal | Exception | `PartnerPortalAddressUnreadable` (422) | no parameter: the address is no slug |
+| Refusal | Exception | `PartnerCompanyUnknown` (404) | `[company]`: no company of this slug |
+| Refusal | Exception | `PartnerCompanySeeded` (409) | `[company]`: the settings of the platform declare it, and change or withdraw it there |
+| Refusal | Exception | `PartnerCompanyChanged` (409) | `[company]`: a decision was made about it since it was read |
+
+Rules:
+
+- **The rules of the declaration.** What the change gives the company is admitted as a declaration is, in the same place
+  (`PartnerIssuerRules.Admit`, `PartnerCompanies.Admit`); what it had already stays its own.
+- **The identifier is fixed.** The slug of the declaration names the company in its openings, in the group `partner:<slug>`
+  and in the callback at its provider, whatever its name and the address of its portal become.
+- **An address leads on.** The former addresses of a portal stay its own and lead to the present one as long as the company is
+  a partner; no other company takes them.
+- **Only another issuer disconnects.** The sessions and the tokens of the former issuer are refused within a minute, on every
+  replica; another administrator changes the role; another name or address disconnects no one.
+- **No one overwrites what they did not read.** A form carries the revision it was filled from; the store checks again when it
+  records.
+- **Nothing changed, nothing traced.**
+
+## Withdraw a partner company
+
+Context: Catalogue. Trigger: an administrator of the instance chooses « Retirer », then « Retirer Lumen Bank » in the window that
+says how many APIs the company loses (`DELETE /api/admin/partner-companies/{company}?revision=`).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `WithdrawPartnerCompany` | `Id: PartnerDeclarationId`, `Read: PartnerCompanyRead`, `By: PartnerDecider` |
+| Reads | Port, gateway, clock | `IUserAuthorization.RequireAdministrator`, `IPartnerCompaniesGateway.Read`, `TimeProvider` | |
+| State change | Journal | `IPartnerCompanyJournalGateway.Record` | `PartnerCompanyDecision`: from what the company was to nothing; one more line, `kind` being `withdrawal` |
+| Refusal | Exception | `NotAnAdministrator` (403), `PartnerCompanyUnknown` (404), `PartnerCompanySeeded`, `PartnerCompanyChanged` (409) | as for a change |
+
+Rules:
+
+- **Nothing left to find (NFR-07).** Within a minute its sessions and its tokens are refused, and its addresses, former ones
+  included, answer as the one of a company that never was.
+- **The past stays readable.** The journals go on naming the company by the last name it had.
+- **Declared again, it starts from nothing.** It is another partnership under the same slug: `PartnerCompanyId` also names the
+  withdrawal it follows (`lumen-bank~<withdrawal>`), and every opening, view, mask and session carries it, so that none of the
+  former partnership is read as its own. A token issued before it was declared again is refused.
+- **The settings win.** A company the settings seed later under the same slug, or with the same issuer, hides the one declared as
+  long as the setting is there; at an address a declared company had moved to, the seeded one answers.
 
 ## Sign in at the provider of the company
 
@@ -83,7 +141,7 @@ Context: Shared (security), entry point. Trigger: a person opens the address of 
 | --- | --- | --- | --- |
 | Trigger | Query | `ReadPartnerSignIn` (new) | `Company: text`, as the address names it |
 | Reads | Gateway | `IRecentPartnerCompaniesGateway.ReadRecent` (new) | the companies, read a second ago at most |
-| Outcome | Read Model | `PartnerPortalViewModel` (new) | `Company`, `Name`; the entry point adds the address of the sign-in |
+| Outcome | Read Model | `PartnerPortalViewModel` (new) | `Company`, `Name`, `Address` (the present one, which a former one leads to); the entry point adds the address of the sign-in |
 | Refusal | Exception | `PageNotFound` (404) | no parameter: no company has its portal at this address, or no sign-in is held by the server |
 | Refusal | Entry point | `TooManyRequests` (429, new) | no parameter: the same client asked these addresses too often, `Retry-After` says when to ask again |
 | Refusal | Exception | `PartnerCompaniesUnavailable` (503, new) | no parameter: the companies cannot be read for now, or too many requests wait for them, `Retry-After` says when to ask again |
@@ -107,7 +165,8 @@ Rules:
 - **A partner is never internal, even gone.** Foundry marks the identity of a partner when it validates it, a mark no token can
   carry: once the company is no longer known, the person is nobody's, never a member of an internal team.
 - **Not knowing is not « none ».** A list of the companies that cannot be read ends no session and forgets no company: a
-  replica that never read it answers `PartnerCompaniesUnavailable` (503), never as to a stranger (401).
+  replica that never read it, or whose last reading is a minute old, answers `PartnerCompaniesUnavailable` (503), never as to a
+  stranger (401).
 - **A company taken off the list** is refused within a minute, on every replica.
 - **A session its provider cannot renew** ends eight hours after the sign-in, however used. The others are renewed at their
   provider after a minute at the earliest and an hour at the latest, whatever lifetime it announces.
@@ -126,15 +185,15 @@ Context: Catalogue. Trigger: a person signed in opens the address of a portal (`
 | Trigger | Query | `ReadPartnerPortal` (new) | `Company: text`, as the address names it |
 | Reads | Port | `IUserAuthorization.PartnerCompany` | the company of the caller |
 | Reads | Gateway | `IRecentPartnerCompaniesGateway.ReadRecent` | the name of the company, for a person of it alone |
-| Outcome | Read Model | `PartnerPortalViewModel` | `Company`, `Name` |
-| Refusal | Exception | `PageNotFound` (404) | no parameter: any address but the one of the caller's own company |
+| Outcome | Read Model | `PartnerPortalViewModel` | `Company`, `Name`, `Address` |
+| Refusal | Exception | `PageNotFound` (404) | no parameter: any address but those, present and former, of the caller's own company |
 | Refusal | Exception | `PartnerCompaniesUnavailable` (503) | no parameter: the companies cannot be read for now, or too many requests wait for them, `Retry-After` says when to ask again |
 
 Rules:
 
 - **No enumeration (AC-03, NFR-07).** The portal of another company and the one of a company that does not exist answer the same
   404, byte for byte, « Page introuvable », and name no company. No route lists the companies to a partner.
-- **Only the exact address names a company.** Signed out, the address of a portal names its company, so that its people know
+- **Only the exact address names a company.** Signed out, the address of a portal, present or former, names its company, so that its people know
   where they sign in; any other one answers the same 404.
 - **The role shows (AC-02).** The administrator of the company sees « rôle : administrateur » on the portal; the catalogue of the
   portal (`GET /api/partner/catalogue`) says it with `administrator`.
@@ -144,6 +203,8 @@ Rules:
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Declare a partner company | #604 AC-01, AC-04; Q1, Q2, Q4 |
-| List the partner companies | #604 AC-01, AC-04; Q4 |
+| Change a partner company | #867 AC-01, AC-02, AC-03, AC-07, AC-08, AC-09, AC-10 |
+| Withdraw a partner company | #867 AC-04, AC-05, AC-07 |
+| List the partner companies | #604 AC-01, AC-04; Q4; #867 AC-01, AC-04, AC-06 |
 | Sign in at the provider of the company | #604 AC-02; Q3, Q5 |
-| Open the portal at its address | #604 AC-02, AC-03 |
+| Open the portal at its address | #604 AC-02, AC-03; #867 AC-04, AC-09 |
