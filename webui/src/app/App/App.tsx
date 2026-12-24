@@ -7,7 +7,7 @@ import { usePartnerCatalogue } from '../usePartnerCatalogue/usePartnerCatalogue'
 import { usePartnerPortal } from '../usePartnerPortal/usePartnerPortal';
 import { Workspace } from '../Workspace/Workspace';
 
-const ADMINISTRATION = '#admin';
+const ADMINISTRATION = ['#admin', '#rights'];
 
 export type AppProps = {
   base: string;
@@ -29,7 +29,7 @@ export const App = ({ base, host, language, session }: AppProps) => {
     () => httpFoundryApi({ base, language: () => languageNow.current, token: () => bearerToken(session, host) }),
     [base, host, session]
   );
-  const [administration] = useState(() => window.location.hash === ADMINISTRATION);
+  const [administration] = useState(() => ADMINISTRATION.includes(window.location.hash));
   const portal = usePartnerPortal(api, host !== 'microcks' && !administration);
   const atTheGate = portal.kind !== 'none' && portal.kind !== 'entered';
   // Standalone, the page waits to know who opened it, so that a partner never sees the workspace nor asks what it reads.

@@ -74,6 +74,7 @@ import {
   type ScenarioWorkflowsPreview,
   type SettingsChange,
   type SetupChoices,
+  type SpaceRoles,
   type SpaceSettings,
   type TeamFolder,
   type TeamFolderChange,
@@ -81,6 +82,7 @@ import {
   type TeamMemory,
   type TeamPartnerDecisions,
   type TeamSkills,
+  type TeamSpaces,
   type TeamSettings,
   type TeamSetup,
   type TrafficBindings,
@@ -318,6 +320,11 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     aiUsage: () => ask<AiUsage>('/api/admin/ai-usage'),
     partnerCompanies: () => ask<PartnerCompanies>('/api/admin/partner-companies'),
     declarePartnerCompany: company => ask<PartnerCompanies>('/api/admin/partner-companies', { json: company }),
+    teamSpaces: () => ask<TeamSpaces>('/api/admin/team-spaces'),
+    spaceRoles: space => ask<SpaceRoles>(`/api/admin/team-spaces/${encodeURIComponent(space)}/roles`),
+    giveRole: (space, holder, role) => ask<SpaceRoles>(`/api/admin/team-spaces/${encodeURIComponent(space)}/roles`, { json: { ...holder, role }, method: 'PUT' }),
+    withdrawRole: (space, { kind, name }) =>
+      ask<SpaceRoles>(`/api/admin/team-spaces/${encodeURIComponent(space)}/roles?kind=${kind}&name=${encodeURIComponent(name)}`, 'delete'),
     sdkRepositories: () => ask<SdkRepositories>('/api/admin/sdk-repositories'),
     giveSdkRepository: (name, language, repository) =>
       ask<SdkRepositories>(`/api/admin/sdk-repositories/${encodeURIComponent(name)}/${encodeURIComponent(language)}`, { json: { repository }, method: 'PUT' }),

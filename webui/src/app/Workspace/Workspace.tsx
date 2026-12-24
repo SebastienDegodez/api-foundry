@@ -13,6 +13,7 @@ import { OnboardingScreen } from '../../onboarding/ui/OnboardingScreen';
 import { OverviewScreen } from '../../overview/ui/OverviewScreen';
 import { PreviewScreen } from '../../preview/ui/PreviewScreen';
 import { ReviewScreen } from '../../review/ui/ReviewScreen';
+import { RightsScreen } from '../../rights/ui/RightsScreen/RightsScreen';
 import { SearchScreen } from '../../search/ui/SearchScreen';
 import { SettingsScreen } from '../../settings/ui/SettingsScreen';
 import { TutorialLauncherScreen } from '../../tutorial/ui/TutorialLauncherScreen/TutorialLauncherScreen';
@@ -22,7 +23,7 @@ import { WorkflowsScreen } from '../../workflows/ui/WorkflowsScreen';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import type { Regeneration } from '../../shared/application/aiRegeneration';
 import { labelOf, refusalText, type Refusal } from '../../shared/kernel/labels';
-import { HOME, openingScreen, portalEntries, portalPage } from '../../shared/application/navigation';
+import { HOME, linkedScreen, openingScreen, portalEntries, portalPage } from '../../shared/application/navigation';
 import { clamped, holderOf, reachable, tourOf } from '../../tutorial/application/tutorial';
 import { showsWithoutMicrocks } from '../../onboarding/application/setup';
 import { AuditWithCorrection } from '../AuditWithCorrection/AuditWithCorrection';
@@ -46,7 +47,7 @@ export type WorkspaceProps = {
   host: string;
   language: string;
   session?: Session | undefined;
-  // « #admin »: the Administration screen of the AI providers (E4.5) alone.
+  // « #admin » (the AI providers, E4.5) or « #rights » (the roles of a team space, A2.2): that Administration screen alone.
   administration: boolean;
 };
 
@@ -60,11 +61,11 @@ export const Workspace = ({ api, host, language, session, administration }: Work
   // A review link « ?proposal=<id>#<operation item> » (the link of a breaking change in a pull request description)
   // opens that proposal on the Review, with that item selected.
   const [linked] = useState(() => new URLSearchParams(window.location.search).get('proposal') ?? undefined);
-  // « #admin » opens the Administration screen of the AI providers (E4.5) alone: an administrator may belong to no team
+  // « #admin » and « #rights » open their Administration screen alone: an administrator may belong to no team
   // space, so no navigation is shown and nothing it counts is read.
   const [screen, setScreen] = useState(() => {
     if (administration) {
-      return 'admin';
+      return linkedScreen(window.location.hash);
     }
     return linked ? 'review' : openingScreen(window.location.hash, standalone);
   });
@@ -325,6 +326,9 @@ export const Workspace = ({ api, host, language, session, administration }: Work
             onBack={() => setScreen('context')}
             onRefusal={setRefusal}
           />
+        ) : null}
+        {screen === 'rights' ? (
+          <RightsScreen api={api} labels={speech.labels} teamSpace={settings?.teamSpace} onRefusal={setRefusal} />
         ) : null}
         {screen === 'catalogue' || screen === 'changes' ? (
           <CatalogueWithChanges key={`${screen} ${visit} ${found?.round ?? 0}`} api={api} labels={speech.labels} onRefusal={setRefusal}

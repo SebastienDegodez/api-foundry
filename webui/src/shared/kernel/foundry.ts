@@ -1269,3 +1269,15 @@ export type PartnerOperation = {
   fields: OperationField[];
   examples: PartnerExample[];
 };
+
+// The team spaces an administrator gives roles in (A2.2), by name.
+export type TeamSpaces = { spaces: string[] };
+// What a group or a person may do in a team space: see it, work in it, manage it.
+export type SpaceRole = 'reader' | 'contributor' | 'administrator';
+// A group, by its name at the identity provider, or a person, by their e-mail address.
+export type RoleHolder = { kind: 'group' | 'person'; name: string };
+export type HeldRole = RoleHolder & { role: SpaceRole };
+// Who decided what about whom and when; null for no role.
+export type RoleDecision = RoleHolder & { person: string; at: string; from: SpaceRole | null; to: SpaceRole | null };
+// The roles in force in a team space, the team's own group first, and the decisions, the most recent first.
+export type SpaceRoles = { space: string; roles: HeldRole[]; decisions: RoleDecision[] };

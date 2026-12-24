@@ -534,6 +534,14 @@ describe('App', () => {
     }
   });
 
+  it('opens « #rights » on the rights of a team space alone, without navigation', async () => {
+    window.history.replaceState(null, '', '/#rights');
+    await mount();
+    expect(await screen.findByRole('region', { name: 'ui.rights.title' })).not.toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
+    await waitFor(() => expect(asked.some(call => call.url.endsWith('/api/admin/team-spaces'))).toBe(true));
+  });
+
   it('opens « #admin » for an administrator who belongs to no team space without showing that refusal, nor reading the team folder of a linked proposal', async () => {
     window.history.replaceState(null, '', '/?proposal=prop-9#admin');
     teamSpace = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'No team space', reason: 'NoTeamSpace', parameters: [] } });

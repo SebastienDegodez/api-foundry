@@ -16,7 +16,7 @@ describe('the navigation of Foundry standalone (PRD §19, zones 1 and 2)', () =>
     expect(HOME).toBe('overview');
     expect(GROUPS.map((group: any) => group.key)).toEqual(['portal', 'build', 'check', 'configure', 'administration']);
     expect(SCREENS).toEqual(['overview', 'catalogue', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources',
-      'context', 'settings', 'admin', 'changes', 'agents', 'cli']);
+      'context', 'settings', 'admin', 'rights', 'changes', 'agents', 'cli']);
   });
 
   it('opens the screen a link names, else the Overview', () => {
@@ -91,7 +91,7 @@ describe('the navigation of the React front', () => {
   const named = (key: string) => (key.startsWith('ui.tab.') ? `tab ${key.slice(7)}` : `nav ${key.slice(7)}`);
 
   it('offers only the screens ported so far', () => {
-    expect(AVAILABLE_SCREENS).toEqual(['overview', 'catalogue', 'changes', 'agents', 'cli', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin']);
+    expect(AVAILABLE_SCREENS).toEqual(['overview', 'catalogue', 'changes', 'agents', 'cli', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin', 'rights']);
   });
 
   it('opens a ported screen a link names standalone, else the Overview', () => {
@@ -108,6 +108,7 @@ describe('the navigation of the React front', () => {
     expect(openingScreen('#settings', true)).toBe('settings');
     expect(openingScreen('#settings', false)).toBe('overview');
     expect(openingScreen('#admin', true)).toBe('admin');
+    expect(openingScreen('#rights', true)).toBe('rights');
     expect(openingScreen('#admin', false)).toBe('overview');
     expect(openingScreen('#catalogue', true)).toBe('catalogue');
     expect(openingScreen('#catalogue', false)).toBe('overview');
@@ -134,7 +135,8 @@ describe('the navigation of the React front', () => {
           { screen: 'context', text: 'tab context', current: false, disabled: false, count: null },
           { screen: 'settings', text: 'tab settings', current: false, disabled: false, count: null }] },
       { key: 'administration', heading: 'nav administration',
-        entries: [{ screen: 'admin', text: 'tab admin', current: false, disabled: false, count: null }] }]);
+        entries: [{ screen: 'admin', text: 'tab admin', current: false, disabled: false, count: null },
+          { screen: 'rights', text: 'tab rights', current: false, disabled: false, count: null }] }]);
   });
 
   it('lists the entries in one row inside a host page, without group headings', () => {
@@ -169,7 +171,7 @@ describe('the navigation of the React front', () => {
     expect(navigationEntries(named, 'overview', false, all).groups[0]?.entries.map(entry => entry.screen)).toEqual(['generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings']);
     expect(navigationEntries(named, 'overview', true, all).groups.map(group => group.key)).toEqual(['portal', 'build', 'check', 'configure', 'administration']);
     expect(navigationEntries(named, 'catalogue', true, all).groups[0]?.entries.map(entry => [entry.screen, entry.current])).toEqual([['catalogue', true]]);
-    expect(navigationEntries(named, 'admin', true, all).groups[4]?.entries.map(entry => [entry.screen, entry.current])).toEqual([['admin', true]]);
+    expect(navigationEntries(named, 'admin', true, all).groups[4]?.entries.map(entry => [entry.screen, entry.current])).toEqual([['admin', true], ['rights', false]]);
   });
 });
 
