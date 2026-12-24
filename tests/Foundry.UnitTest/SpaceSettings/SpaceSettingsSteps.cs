@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Proposal;
 using Foundry.Infrastructure.Proposal;
 using Foundry.UnitTest.TeamFolderEditing;
@@ -32,6 +33,8 @@ public sealed class SpaceSettingsSteps
         ["de 1 à 30"] = RetentionBound.Range,
     };
 
+    private static readonly SignedInUser Administrator = SignedInUser.ManagerOf(KarimTeam.Value);
+
     private readonly InMemorySpaceFolder folder = new();
     private readonly RecordingForge forge = new();
     private readonly RetrieveSpaceSettingsUseCase retrieveSettings;
@@ -54,12 +57,12 @@ public sealed class SpaceSettingsSteps
             AdminBindings.Bindings(teamSpace => new BoundRepositories(bindings
                 .Where(binding => binding.TeamSpace.Equals(teamSpace)).Select(binding => binding.Scope)))));
         ITeamFolderRevisionSources revise = TeamFolderReads.Of(folder);
-        retrieveSettings = new RetrieveSpaceSettingsUseCase(folder);
-        previewChange = new PreviewTeamFolderChangeUseCase(revise, new FrenchPullRequests(), new FrenchTeamFolderWording());
+        retrieveSettings = new RetrieveSpaceSettingsUseCase(folder, Administrator);
+        previewChange = new PreviewTeamFolderChangeUseCase(revise, new FrenchPullRequests(), new FrenchTeamFolderWording(), Administrator);
         openPullRequest = new OpenTeamFolderPullRequestUseCase(
             new OpenTeamFolderSources(reads,
                 new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new FixedOwners(new RepositoryOwners(bindings)))),
-                new FrenchPullRequests()),
+                new FrenchPullRequests(), Administrator),
             revise, new FrenchTeamFolderWording(), forge, new PublishedEvents());
         retrieveOpened = new RetrieveOpenedTeamFolderPullRequestUseCase(revise, forge);
     }

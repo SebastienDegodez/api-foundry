@@ -1,11 +1,13 @@
 // The first launch of a stand-alone team space (PRD E5.6, §19 Premier lancement): markup only, every text and condition
 // comes from the ViewModel.
-import { ChangeButton } from '../../shared/ChangeButton/ChangeButton';
-import type { KeyboardEvent } from 'react';
+import { useContext, type KeyboardEvent } from 'react';
+import { ChangeButton, ReadOnlyReason } from '../../shared/ChangeButton/ChangeButton';
 import { CompareTable } from './CompareTable/CompareTable';
 import { SetupStep } from './SetupStep/SetupStep';
 import { SetupStepHeader } from './SetupStepHeader/SetupStepHeader';
 import type { OnboardingViewModel } from './useOnboardingViewModel';
+
+const MISSING_RIGHT = 'setup-missing-right';
 
 export type OnboardingViewProps = { viewModel: OnboardingViewModel };
 
@@ -18,6 +20,9 @@ const committedOnEnter = (commit: () => void) => (event: KeyboardEvent<HTMLInput
 
 export const OnboardingView = ({ viewModel: vm }: OnboardingViewProps) => {
   const { label, contracts, delivery, microcks, traffic } = vm;
+  // A reader of the space is already told that they only read it.
+  const inherited = useContext(ReadOnlyReason);
+  const missingRight = inherited ? null : vm.missingRight;
   return (
     <section className="onboarding" aria-labelledby="setup-title">
       <div className="heading">
@@ -27,9 +32,12 @@ export const OnboardingView = ({ viewModel: vm }: OnboardingViewProps) => {
         </div>
         <div className="actions">
           <button type="button" className="secondary" onClick={vm.skip}>{label('ui.setup.skipForNow')}</button>
-          {' '}<ChangeButton className="primary" onClick={vm.finish}>{label('ui.setup.finish')}</ChangeButton>
+          {' '}<ReadOnlyReason value={inherited ?? (missingRight ? MISSING_RIGHT : null)}>
+            <ChangeButton className="primary" onClick={vm.finish}>{label('ui.setup.finish')}</ChangeButton>
+          </ReadOnlyReason>
         </div>
       </div>
+      {missingRight ? <p id={MISSING_RIGHT} className="missing-right">{missingRight}</p> : null}
 
       <div className="steps">
         <SetupStep titleId="step-space">

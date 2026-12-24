@@ -1,3 +1,5 @@
+using Foundry.Domain.Access;
+using Foundry.Application.Access;
 using Foundry.Application.Design;
 using System.Text;
 using Foundry.Application.Catalogue;
@@ -64,6 +66,11 @@ public sealed class ApiContractTest(SharedInfrastructure infrastructure) : IClas
         // its operations answer 200 on the names the examples give.
         await host.Services.GetRequiredService<ProjectCatalogueUseCase>().HandleAsync(new ProjectCatalogueCommand(PassId.New()), TestContext.Current.CancellationToken);
         await host.Services.GetRequiredService<ProjectApiOperationsUseCase>().HandleAsync(new ProjectApiOperationsCommand(PassId.New()), TestContext.Current.CancellationToken);
+
+        // A2.2: Karim administers payments-team, so that the preview of its settings answers 200.
+        await host.Services.GetRequiredService<IRoleJournalGateway>().RecordAsync(new TeamSpaceId(Proposals.TeamSpace), new RoleDecisionId(Guid.NewGuid()),
+            new RoleDecision(new RoleChange(GroupName.Named(Proposals.TeamSpace)!, new RoleReplacement(null, SpaceRole.Administrator)), new RoleTrace("Thomas", DateTimeOffset.UnixEpoch)),
+            TestContext.Current.CancellationToken);
 
         var result = await infrastructure.Microcks.TestEndpointAsync(new TestRequest
         {

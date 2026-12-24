@@ -19,7 +19,7 @@ import { useSettingsViewModel, type SettingsViewModelInput } from './useSettings
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const labels = {
-  'ui.settings.intro': 'Settings of {0}',
+  'ui.settings.intro': 'Settings of {0}', 'ui.settings.missing': 'Right missing in {0}',
   'ui.settings.unchanged': 'Nothing changed',
   'ui.settings.mode.alert-pr-on-demand': 'Alert, pull request on demand',
   'ui.settings.mode.alert-pr-on-demand.hint': 'Foundry alerts',
@@ -54,7 +54,7 @@ const labels = {
 };
 
 const settings = (overrides: Partial<SpaceSettings> = {}): SpaceSettings => ({
-  language: 'fr', languageValid: true, retentionDays: '30', retentionValid: true, retentionMinimum: 1, retentionMaximum: 90, ...overrides
+  language: 'fr', languageValid: true, retentionDays: '30', retentionValid: true, retentionMinimum: 1, retentionMaximum: 90, manageable: true, ...overrides
 });
 const folder = (overrides: Partial<TeamFolder> = {}): TeamFolder => ({
   dictionaries: [], confidenceThreshold: '0.80', confidenceThresholdValid: true,
@@ -100,6 +100,21 @@ const previewed = async (hook: Hook) => {
 };
 
 describe('useSettingsViewModel', () => {
+  it('tells who does not manage the settings the missing right, and lets them change nothing', async () => {
+    const hook = setup({ spaceSettings: async () => settings({ manageable: false }) });
+    await ready(hook);
+    const { missingRight, language, retention } = hook.result.current;
+    expect(missingRight).toBe('Right missing in acme-payments');
+    expect([language.value, language.disabled, retention.value, retention.disabled]).toEqual(['fr', true, '30', true]);
+  });
+
+  it('names no missing right to who manages the settings, nor before they are read', async () => {
+    const hook = setup();
+    expect(hook.result.current.missingRight).toBeNull();
+    await ready(hook);
+    expect(hook.result.current.missingRight).toBeNull();
+  });
+
   it('reads the four zones and writes their rows', async () => {
     const hook = setup();
     await ready(hook);

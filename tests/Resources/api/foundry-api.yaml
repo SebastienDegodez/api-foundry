@@ -5597,6 +5597,17 @@ paths:
             application/json:
               schema:
                 type: "object"
+        "403":
+          description: "ContextManagementMissing, ReaderMayNotChange, NotATeamSpaceMember"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ContextManagementMissing", "ReaderMayNotChange", "NotATeamSpaceMember"]
         default:
           description: "Error answered by the host"
       tags:
@@ -5617,6 +5628,17 @@ paths:
             application/json:
               schema:
                 type: "object"
+        "403":
+          description: "ContextManagementMissing, ReaderMayNotChange, NotATeamSpaceMember"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ContextManagementMissing", "ReaderMayNotChange", "NotATeamSpaceMember"]
         default:
           description: "Error answered by the host"
       tags:
@@ -5712,6 +5734,17 @@ paths:
             application/json:
               schema:
                 type: "object"
+        "403":
+          description: "ContextManagementMissing, ReaderMayNotChange, NotATeamSpaceMember"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ContextManagementMissing", "ReaderMayNotChange", "NotATeamSpaceMember"]
         default:
           description: "Error answered by the host"
       tags:

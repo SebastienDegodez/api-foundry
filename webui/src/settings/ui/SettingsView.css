@@ -5,6 +5,14 @@
     gap: 1em;
     align-items: start;
   }
+  .missing-right {
+    margin: 0 0 1em;
+    padding: 0.75em 1em;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 0.9em;
+  }
   @media (max-width: 960px) {
     .zones {
       grid-template-columns: 1fr;

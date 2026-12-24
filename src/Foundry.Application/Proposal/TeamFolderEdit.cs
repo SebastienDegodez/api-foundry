@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 
@@ -13,6 +14,12 @@ public abstract record TeamFolderEdit
     private protected TeamFolderEdit()
     {
     }
+
+    /// <summary>
+    /// Refuses who may not make this edit in the team space (A2.2): a contributor changes the team context; an edit that asks for more
+    /// says so.
+    /// </summary>
+    public virtual void RequireRightOf(IUserAuthorization user, TeamSpaceId teamSpaceId) => user.RequireChange(teamSpaceId);
 
     /// <summary>The revision of the team space's folder this edit makes, its reads awaited.</summary>
     public abstract ValueTask<TeamFolderRevision> RevisedByAsync(

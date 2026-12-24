@@ -71,6 +71,7 @@ Context: Proposal and decision. Trigger: a member asks for the preview of a dict
 
 Rules:
 
+- Only a user who may change the team space previews or opens a change ([roles](../space-roles/README.md)): the use case refuses the others first, with `ReaderMayNotChange` or `NotATeamSpaceMember` (403). The [settings of the space](../space-settings/README.md) ask for more.
 - The diff is the line difference between the current and the revised file (the lines both files begin and end with, then the longest common sequence of the lines between them): adding `Paris-Brest` to a dictionary of three values is one added line and nothing removed; a threshold from `0.80` to `0.90` is one removed and one added line.
 - A revision that changes no line is refused with `TeamFolderUnchanged` (the path): line endings alone, or the final line ending alone, are no change a diff can show.
 - The branch is `foundry/<file-name stem>-<first eight hexadecimal digits of the SHA-256 of the revised text>` (`foundry/pastry-names-…`, `foundry/config-…`): the same edit always proposes the same branch, so it opens one pull request at most.
@@ -78,7 +79,7 @@ Rules:
 - The no-secret check of E1.10 reads the revised file, each list item beside its key (`user.password:` then `- Test1234!` reads as `user.password: Test1234!`, a flow list likewise), and the title and body. The edit chooses the check, never the path. A dictionary a person edits (`DictionaryEdit`) is the team's own test data, so a credential it holds (a password, an `Authorization` header, a hex `client_secret` or `x-api-key`) is only flagged: the preview carries the flag, the change still leaves and the body ends with one warning per flag for the reviewers. The team handles it. A key or token recognised by its shape (a private key, a GitHub, AWS, Slack, Stripe or Google key, a JSON Web Token) still fails there. Every other edit is checked strictly, any secret failing (`DeliveryBlocked`, HTTP 409): the confidence threshold, a learned value promoted to `.foundry/memory/`, a value observed in traffic added to a dictionary ([traffic dictionary values](../traffic-dictionary-values/README.md)); so does a secret in the title and body.
 - Nothing is written anywhere.
 
-Refusals: those of `TeamFolderRevisions`, plus `TeamFolderUnchanged` and `DeliveryBlocked`. None prepares a pull request.
+Refusals: those of `TeamFolderRevisions`, plus `TeamFolderUnchanged`, `DeliveryBlocked`, `ReaderMayNotChange` and `NotATeamSpaceMember`. None prepares a pull request.
 
 Observed: `TeamFolderChangePreview.Path`, `.AddedLines`, `.RemovedLines`, `.Diff` (only `+ Paris-Brest` added), `.Title`, `.Branch`, `.Flags` (a test password added to `test-logins.yaml` flagged `password`) and the warning at the end of `.Body`.
 
@@ -94,7 +95,7 @@ Context: Proposal and decision. Trigger: a member opens the pull request from th
 
 Rules:
 
-- §11 Isolation: a repository the team space does not allow is refused first with `ForgeRepositoryNotFound`, before the forge is asked, as in [Pull request delivery](../pull-request-delivery/README.md).
+- §11 Isolation: a repository the team space does not allow is refused, right after the user's right, with `ForgeRepositoryNotFound`, before the forge is asked, as in [Pull request delivery](../pull-request-delivery/README.md).
 - The edit is revised again (same rules as the preview): an invalid edit prepares no pull request, and the forge is never asked. A flagged change opens its pull request, its body carrying the warnings of the preview.
 - The diff was computed from Foundry's copy of `.foundry/`: the base must hold the file as it was read (the same Git blob at its path), else `TeamFolderOutdated` (HTTP 409) and nothing is written, so that lines merged since are never reverted.
 - The pull request holds exactly one file, the revised one, in one commit on its own branch; forge rights, branch rules and refusals are those of [Pull request delivery](../pull-request-delivery/README.md) (`ForgePermissionMissing`, `PullRequestBranchExists`, `ForgeRulesRefused`, `PullRequestRefused`, `ForgeUnavailable`).

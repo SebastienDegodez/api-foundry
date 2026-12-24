@@ -49,7 +49,7 @@ let teamFolder: () => { status: number; body: unknown } = () => ({ status: 200, 
 let administrator: () => { status: number; body: unknown } = () => ({ status: 200, body: { providers: [] } });
 let teamSpace: () => { status: number; body: unknown } = () => ({ status: 200, body: { teamSpace: 'acme-payments', seed: 'seed-1' } });
 let mySpaces: { name: string; changeable: boolean; changeableApis: string[] }[] = [];
-let setup: () => { status: number; body: unknown } = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: false, forge: 'github', repository: 'acme/payments' } });
+let setup: () => { status: number; body: unknown } = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: false, manageable: true, forge: 'github', repository: 'acme/payments' } });
 let generation: () => { status: number; body: unknown } = () => ({ status: 201, body: { proposalId: 'prop-9', items: [] } });
 
 let portal: (company: string) => { status: number; body: unknown } = () => ({ status: 404, body: { title: 'Refused', status: 404, detail: 'Page introuvable', reason: 'PageNotFound', parameters: [] } });
@@ -71,7 +71,7 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   if (url.endsWith('/api/my-team-spaces')) return { status: 200, body: { spaces: mySpaces } };
   if (url.endsWith('/api/team-space')) return teamSpace();
   if (method === 'GET' && url.endsWith('/api/team-space/setup')) return setup();
-  if (method === 'PUT' && url.endsWith('/api/team-space/setup')) return { status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: false, forge: 'github', repository: 'acme/contracts' } };
+  if (method === 'PUT' && url.endsWith('/api/team-space/setup')) return { status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: false, manageable: true, forge: 'github', repository: 'acme/contracts' } };
   if (url.endsWith('/api/microcks/apis')) return { status: 200, body: [order] };
   if (url.includes('/api/portal/search?q=refund')) {
     return { status: 200, body: { results: [{ kind: 'operation', api: 'acme-payments', version: '2.1.0', owner: { kind: 'team', teams: ['payments-team'] },
@@ -115,7 +115,7 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   if (url.endsWith('/api/contracts/sources')) return { status: 200, body: { apis: [], unreached: [] } };
   if (url.endsWith('/api/traffic/bindings')) return { status: 200, body: { apis: [], unmatched: [], unlisted: 0, unreached: [] } };
   if (url.endsWith('/api/team-folder')) return teamFolder();
-  if (url.endsWith('/api/team-folder/settings')) return { status: 200, body: { language: 'fr', languageValid: true, retentionDays: '30', retentionValid: true, retentionMinimum: 1, retentionMaximum: 90 } };
+  if (url.endsWith('/api/team-folder/settings')) return { status: 200, body: { language: 'fr', languageValid: true, retentionDays: '30', retentionValid: true, retentionMinimum: 1, retentionMaximum: 90, manageable: true } };
   if (url.endsWith('/api/microcks/connection')) return { status: 200, body: { configured: true, url: 'https://microcks.acme.test', serviceAccount: 'foundry-reader', reachable: true } };
   if (url.endsWith('/api/traffic/divergences/follow-ups')) return { status: 200, body: aDivergenceFollowUps() };
   if (url.endsWith('/api/traffic/divergences')) return divergences();
@@ -158,7 +158,7 @@ beforeEach(() => {
   teamFolder = () => ({ status: 200, body: { dictionaries: [], confidenceThreshold: '0.80', confidenceThresholdValid: true, repositories: [{ forge: 'github', name: 'acme/payments' }] } });
   administrator = () => ({ status: 200, body: { providers: [] } });
   teamSpace = () => ({ status: 200, body: { teamSpace: 'acme-payments', seed: 'seed-1' } });
-  setup = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: false, forge: 'github', repository: 'acme/payments' } });
+  setup = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: false, manageable: true, forge: 'github', repository: 'acme/payments' } });
   generation = () => ({ status: 201, body: { proposalId: 'prop-9', items: [] } });
   window.history.replaceState(null, '', '/');
   vi.stubGlobal('fetch', async (url: string, init?: { method?: string; headers?: Record<string, string> }) => {
@@ -280,7 +280,7 @@ describe('App', () => {
     });
 
     it('opens a team space without configuration on its first launch, without navigation across the page, and skipping it opens the Overview', async () => {
-      setup = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: true, withoutMicrocks: false } });
+      setup = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: true, withoutMicrocks: false, manageable: true } });
       const { container } = await mount();
       expect(container.querySelector('section.onboarding')).not.toBeNull();
       expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
@@ -291,7 +291,7 @@ describe('App', () => {
     });
 
     it('records the first launch, then shows the Overview with the connections and the divergences read again', async () => {
-      setup = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: true, withoutMicrocks: false } });
+      setup = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: true, withoutMicrocks: false, manageable: true } });
       const { container } = await mount();
       const reads = (path: string) => asked.filter(call => call.method === 'GET' && call.url.endsWith(path)).length;
       const before = { microcks: reads('/api/microcks/apis'), divergences: reads('/api/traffic/divergences') };
@@ -304,7 +304,7 @@ describe('App', () => {
     });
 
     it('opens the proposal of a review link even when the team space was never set up', async () => {
-      setup = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: true, withoutMicrocks: false } });
+      setup = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: true, withoutMicrocks: false, manageable: true } });
       window.history.replaceState(null, '', '/?proposal=prop-0042');
       const { container } = await mount();
       await waitFor(() => expect(tab('Review').getAttribute('aria-current')).toBe('page'));
@@ -312,7 +312,7 @@ describe('App', () => {
     });
 
     it('says the space works without Microcks, and its link opens the first launch', async () => {
-      setup = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: true } });
+      setup = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: true, manageable: true } });
       const { container } = await mount();
       const banner = container.querySelector('#without-microcks');
       expect(banner).not.toBeNull();

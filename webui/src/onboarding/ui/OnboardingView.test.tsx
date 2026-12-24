@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OnboardingView } from './OnboardingView';
 import type { OnboardingViewModel } from './useOnboardingViewModel';
@@ -9,6 +9,7 @@ const viewModel = (overrides: Partial<OnboardingViewModel> = {}): OnboardingView
   label: key => `[${key}]`,
   skip: noop,
   finish: noop,
+  missingRight: null,
   spaceName: 'acme-payments',
   contracts: {
     forge: { value: 'github', options: [{ value: 'github', text: 'GitHub' }, { value: 'azure-devops', text: 'Azure DevOps' }], choose: noop },
@@ -49,6 +50,14 @@ describe('OnboardingView', () => {
     fireEvent.click(container.querySelector('.actions .primary') as HTMLElement);
     expect(skip).toHaveBeenCalledTimes(1);
     expect(finish).toHaveBeenCalledTimes(1);
+  });
+
+  it('#879: shows a finished setup without letting who does not manage the settings run it again, and says why', () => {
+    const finish = vi.fn();
+    render(<OnboardingView viewModel={viewModel({ finish, missingRight: 'The right « Team context: Manage » is missing.' })} />);
+    const button = screen.getByRole('button', { name: '[ui.setup.finish]', description: 'The right « Team context: Manage » is missing.' });
+    fireEvent.click(button);
+    expect(finish).not.toHaveBeenCalled();
   });
 
   it('writes the names a capability cites as code in the table with and without Microcks', () => {

@@ -44,6 +44,8 @@ type Where = 'language' | 'retention' | 'open';
 export type SettingsViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
   intro: string;
+  // Why who reads the settings changes none of them; null when they may, or until the settings are read.
+  missingRight: string | null;
   save: { run: () => void; disabled: boolean; unchanged: string | null };
   // Zone 2, once the follow-ups are read.
   divergences: {
@@ -298,6 +300,7 @@ export const useSettingsViewModel = ({ api, labels, teamSpace = '', onRefusal }:
   return {
     label,
     intro: label('ui.settings.intro', teamSpace || '—'),
+    missingRight: read && !read.manageable ? label('ui.settings.missing', teamSpace || '—') : null,
     save: { run: () => void save(), disabled: !read || opening, unchanged: unchanged ? label('ui.settings.unchanged') : null },
     divergences: handling && {
       modes: MODES.map(mode => ({
@@ -340,7 +343,7 @@ export const useSettingsViewModel = ({ api, labels, teamSpace = '', onRefusal }:
         setLanguage(chosenLanguage);
         forget();
       },
-      disabled: !read || opening,
+      disabled: !read?.manageable || opening,
       blankOption: Boolean(languageInvalid),
       options: LANGUAGES.map(code => ({ value: code, text: label(`ui.settings.language.${code}`) })),
       invalid: read && languageInvalid ? label('ui.settings.language.invalid', read.language) : null,
@@ -355,7 +358,7 @@ export const useSettingsViewModel = ({ api, labels, teamSpace = '', onRefusal }:
         setRetention(typed);
         forget();
       },
-      disabled: !read || opening,
+      disabled: !read?.manageable || opening,
       invalid:
         read && !read.retentionValid
           ? label('ui.settings.retention.invalid', read.retentionDays, read.retentionMinimum, read.retentionMaximum)

@@ -1,4 +1,5 @@
 using Foundry.Application.Proposal;
+using Foundry.Application.Shared;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 
@@ -8,8 +9,11 @@ namespace Foundry.Infrastructure.Proposal;
 internal sealed class OpenTeamFolderSources(
     IProposalRepositoryReads reads,
     IRepositoryOwners owners,
-    IPullRequestLanguagesGateway languages) : IOpenTeamFolderSources
+    IPullRequestLanguagesGateway languages,
+    IUserAuthorization user) : IOpenTeamFolderSources
 {
+    public IUserAuthorization User() => user;
+
     public ValueTask<AllowedRepositories> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         reads.SettingsOfAsync(teamSpaceId, cancellationToken);
 

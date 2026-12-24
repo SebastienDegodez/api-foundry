@@ -30,6 +30,8 @@ export type OnboardingViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
   skip: () => void;
   finish: () => void;
+  // Why the person may not run the first launch again; null when they may, or when it is still to run.
+  missingRight: string | null;
   // Step 1.
   spaceName: string;
   // Step 2.
@@ -140,6 +142,7 @@ export const useOnboardingViewModel = ({
     label,
     skip: () => notify.current.onSkip(),
     finish,
+    missingRight: setup && !setup.firstLaunch && !setup.manageable ? label('ui.settings.missing', setup.teamSpace) : null,
     spaceName: setup?.teamSpace ?? '',
     contracts: {
       forge: {

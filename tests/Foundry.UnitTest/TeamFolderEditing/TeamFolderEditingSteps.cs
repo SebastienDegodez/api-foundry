@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Proposal;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Proposals;
@@ -52,8 +53,8 @@ public sealed class TeamFolderEditingSteps
         ITeamFolderRevisionSources revise = TeamFolderReads.Of(folder);
         retrieveTeamFolder = new RetrieveTeamFolderUseCase(folder, folder, new TeamRepositoryReads(
             AdminBindings.Settings(_ => AllowedRepositories.None()), AdminBindings.Bindings(_ => new BoundRepositories([]))));
-        previewChange = new PreviewTeamFolderChangeUseCase(revise, new French(), new Wording());
-        openPullRequest = new OpenTeamFolderPullRequestUseCase(new OpenTeamFolderSources(access, owners, new French()), revise, new Wording(), forge, new PublishedEvents());
+        previewChange = new PreviewTeamFolderChangeUseCase(revise, new French(), new Wording(), Contributor.OfTheTeam);
+        openPullRequest = new OpenTeamFolderPullRequestUseCase(new OpenTeamFolderSources(access, owners, new French(), Contributor.OfTheTeam), revise, new Wording(), forge, new PublishedEvents());
         retrieveOpened = new RetrieveOpenedTeamFolderPullRequestUseCase(revise, forge);
     }
 

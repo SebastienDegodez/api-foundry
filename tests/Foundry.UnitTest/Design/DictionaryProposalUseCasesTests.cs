@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Design;
 using Foundry.Application.Traffic;
@@ -60,7 +61,7 @@ public sealed class DictionaryProposalUseCasesTests
     [Fact]
     public async Task Discarding_a_value_out_of_the_bounds_of_the_memory_is_refused()
     {
-        var learned = new DiscardTeamValueUseCase(journal);
+        var learned = new DiscardTeamValueUseCase(journal, Contributor.OfTheTeam);
 
         await Assert.ThrowsAsync<LearnedValueNotFoundException>(() => learned.HandleAsync(new DiscardTeamValueCommand(Values, "", "SHIPPED", "claire"), TestContext.Current.CancellationToken));
     }
