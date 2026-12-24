@@ -12,6 +12,6 @@ internal static class Users
 {
     /// <summary>A signed-in user of no team space, who does not administer the instance.</summary>
     public static IUserAuthorization Anonymous() =>
-        new ServiceCollection().AddUserAuthorizationModule(new ConfigurationBuilder().Build(), _ => new ClaimsPrincipal(new ClaimsIdentity()), _ => PartnerCompanies.None, _ => Domain.Access.InstanceRoles.Undecided)
+        new ServiceCollection().AddUserAuthorizationModule(new ConfigurationBuilder().Build(), _ => new ClaimsPrincipal(new ClaimsIdentity()), _ => PartnerCompanies.None, _ => Domain.Access.InstanceRights.Undecided)
             .BuildServiceProvider().GetRequiredService<IUserAuthorization>();
 }

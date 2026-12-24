@@ -101,6 +101,10 @@ GET /api/admin/team-spaces
 GET /api/admin/team-spaces/{space}/roles
 PUT /api/admin/team-spaces/{space}/roles
 DELETE /api/admin/team-spaces/{space}/roles
+GET /api/admin/team-spaces/{space}/api-rights
+PUT /api/admin/team-spaces/{space}/api-rights
+DELETE /api/admin/team-spaces/{space}/api-rights
+GET /api/admin/team-spaces/{space}/api-rights/explained
 # EP-007: the SDK repositories given to Foundry (none on the parity host), and a gift refused there: no GitHub App.
 GET /api/admin/sdk-repositories
 PUT /api/admin/sdk-repositories/{name}/{language}

@@ -166,7 +166,7 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
         using var host = Host(database);
 
         var refused = Assert.Throws<InvalidOperationException>(() => host.CreateClient());
-        Assert.Contains("schema version none, Foundry expects version 20", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("schema version none, Foundry expects version 21", refused.Message, StringComparison.Ordinal);
         using var check = new SqliteConnection("Data Source=" + database + ";Pooling=False;Mode=ReadOnly");
         check.Open();
         using var tables = check.CreateCommand();

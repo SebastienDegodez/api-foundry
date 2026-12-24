@@ -623,6 +623,242 @@ paths:
           description: "Error answered by the host"
       tags:
         - "access"
+  /api/admin/team-spaces/{space}/api-rights:
+    get:
+      operationId: "ApiRightResource_list"
+      description: "A2.2: the rights given on single APIs of the team space, beside the roles: the APIs the space owns that the caller sees, the rights in force by API, and the journal of the decisions, the most recent first. 403 NotAnAdministrator for anyone else."
+      parameters:
+        - name: "space"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiRights"
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+    put:
+      operationId: "ApiRightResource_give"
+      description: "A2.2 (principle 7): an administrator of the instance gives a group or a person a right on a single API of the team space, every version included, by a decision traced with the name of the caller and when; answered with the rights as they now are. It adds to the role and never takes a right away. 400 MalformedRequest for what cannot be read; 403 NotAnAdministrator; 404 ApiNotOwnedBySpace for an API the space does not own, or that the caller does not see."
+      parameters:
+        - name: "space"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["kind", "name", "api", "right"]
+              properties:
+                kind:
+                  type: "string"
+                  enum: ["group", "person"]
+                name:
+                  type: "string"
+                  minLength: 1
+                  maxLength: 256
+                  example: "karim@acme.example"
+                api:
+                  type: "string"
+                  minLength: 1
+                  example: "acme-payments"
+                right:
+                  type: "string"
+                  enum: ["manage"]
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiRights"
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "404":
+          description: "ApiNotOwnedBySpace"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiNotOwnedBySpace"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+    delete:
+      operationId: "ApiRightResource_withdraw"
+      description: "A2.2 (principle 7): an administrator of the instance withdraws the right given on a single API, whatever became of the API, by a decision traced as the one that gave it; answered with the rights as they now are. 400 MalformedRequest, 403 NotAnAdministrator."
+      parameters:
+        - name: "space"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "kind"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            enum: ["group", "person"]
+        - name: "name"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+        - name: "api"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiRights"
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/admin/team-spaces/{space}/api-rights/explained:
+    get:
+      operationId: "ApiRightResource_explain"
+      description: "A2.2: why each group and each person has a right on an API of the team space: their role, or the decision that gave them more on this API. A group is explained, never its members, whom Foundry does not know. 403 NotAnAdministrator, 404 ApiNotOwnedBySpace."
+      parameters:
+        - name: "space"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "api"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExplainedApiRights"
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "404":
+          description: "ApiNotOwnedBySpace"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiNotOwnedBySpace"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
   /api/ai-engines:
     get:
       operationId: "AiEngineResource_engines"
@@ -6745,6 +6981,101 @@ components:
                 type: "string"
                 nullable: true
                 enum: ["reader", "contributor", "administrator", null]
+    ApiRights:
+      type: "object"
+      description: "A2.2: the rights given on single APIs of a team space, beside the roles."
+      required: ["space", "apis", "given", "decisions"]
+      properties:
+        space:
+          type: "string"
+        apis:
+          type: "array"
+          items:
+            type: "string"
+        given:
+          type: "array"
+          items:
+            type: "object"
+            required: ["kind", "name", "api", "right", "person", "at"]
+            properties:
+              kind:
+                type: "string"
+                enum: ["group", "person"]
+              name:
+                type: "string"
+              api:
+                type: "string"
+              right:
+                type: "string"
+                enum: ["read", "modify", "manage"]
+              person:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+        decisions:
+          type: "array"
+          items:
+            type: "object"
+            required: ["person", "at", "kind", "name", "api", "from", "to"]
+            properties:
+              person:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              kind:
+                type: "string"
+                enum: ["group", "person"]
+              name:
+                type: "string"
+              api:
+                type: "string"
+              from:
+                type: "string"
+                nullable: true
+                enum: ["read", "modify", "manage", null]
+              to:
+                type: "string"
+                nullable: true
+                enum: ["read", "modify", "manage", null]
+    ExplainedApiRights:
+      type: "object"
+      description: "A2.2: who has a right on an API and why: given is none when the right comes from the role; role is none for someone only given the API, whose right counts when one of their groups has a role in the team space."
+      required: ["space", "api", "rights"]
+      properties:
+        space:
+          type: "string"
+        api:
+          type: "string"
+        rights:
+          type: "array"
+          items:
+            type: "object"
+            required: ["kind", "name", "role", "right", "given"]
+            properties:
+              kind:
+                type: "string"
+                enum: ["group", "person"]
+              name:
+                type: "string"
+              role:
+                type: "string"
+                nullable: true
+                enum: ["reader", "contributor", "administrator", null]
+              right:
+                type: "string"
+                enum: ["read", "modify", "manage"]
+              given:
+                type: "object"
+                nullable: true
+                required: ["person", "at"]
+                properties:
+                  person:
+                    type: "string"
+                  at:
+                    type: "string"
+                    format: "date-time"
     PartnerSearch:
       type: "object"
       description: "FR-601, FR-602: what the words typed find in the view of the caller's company: the APIs, then the operations, then the fields, and how many there are."

@@ -72,14 +72,14 @@ public sealed class ReaderRightsSteps : IDisposable
     public async Task ThePersonManagesTheApisOf(string groups, string space)
     {
         await SignInAsync(GroupsOf(groups));
-        Assert.Equal([new TeamSpaceId(space)], person!.ManageableTeamSpaces());
+        Assert.Equal([new TeamSpaceId(space)], person!.ManageableTeamSpaces(new ApiName("acme-payments")));
     }
 
     [Then(@"^\S+, (?:du groupe|des groupes) (.+?), ne gère les API d'aucun espace$")]
     public async Task ThePersonManagesTheApisOfNoSpace(string groups)
     {
         await SignInAsync(GroupsOf(groups));
-        Assert.Empty(person!.ManageableTeamSpaces());
+        Assert.Empty(person!.ManageableTeamSpaces(new ApiName("acme-payments")));
     }
 
     [When(@"^\S+, (?:du groupe|des groupes) (.+?), ouvre ses espaces$")]
@@ -95,7 +95,7 @@ public sealed class ReaderRightsSteps : IDisposable
     {
         var roles = await journal.ReadAllAsync(Token);
         var identity = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
-        person = new ClaimsUserAuthorization(() => identity, AdministratorsGroup, () => PartnerCompanies.None, () => roles);
+        person = new ClaimsUserAuthorization(() => identity, AdministratorsGroup, () => PartnerCompanies.None, () => InstanceRights.Of(roles, []));
     }
 
     private async Task AcceptAsync(Claim[] claims)

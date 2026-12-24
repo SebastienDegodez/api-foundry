@@ -1,3 +1,4 @@
+using Foundry.Application.Access;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design.Published;
 using Foundry.Api.ContractAudits;
@@ -172,6 +173,7 @@ internal static class Refusals
     {
         // Entry point: the caller's team space and rights.
         NotATeamSpaceMemberException refusal => (403, NotATeamSpaceMemberException.Reason, [refusal.TeamSpace]),
+        ApiNotOwnedBySpaceException refusal => (404, ApiNotOwnedBySpaceException.Reason, [refusal.Api.Value, refusal.Space.Value]),
         ApiManagementMissingException refusal => (403, ApiManagementMissingException.Reason, [refusal.TeamSpace]),
         ReaderMayNotChangeException refusal => (403, ReaderMayNotChangeException.Reason, [refusal.TeamSpace]),
         NotAnAdministratorException => (403, NotAnAdministratorException.Reason, []),

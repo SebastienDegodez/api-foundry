@@ -1,6 +1,7 @@
 using Foundry.Application.Proposal;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.ContractAudits;
+using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Messages;
 
@@ -48,6 +49,28 @@ public sealed class MessagesContractCorrectionWordingTests
         Assert.Equal("Compatibilité (diff.classifier v1) : Cassant, la version `v1` n'est pas numérotée.", body.Split('\n')[2]);
     }
 
+    // A contract with more findings than the body of a pull request holds is still previewed and corrected: what was
+    // corrected is listed first, the rest is counted, never silently dropped.
+    [Theory]
+    [InlineData(3, 2000, 3)]
+    [InlineData(2000, 3, 0)]
+    [InlineData(2000, 2000, 0)]
+    public void Counts_the_findings_a_pull_request_has_no_room_for(int fixedOnes, int leftOnes, int allFixedListed)
+    {
+        var findings = Findings(fixedOnes, "corrected").Concat(Findings(leftOnes, "rule-not-corrected")).ToList();
+        var correction = new ContractCorrectionDraft("git:openapi.yaml", ApiIdentity.Of("Order API", "1.3"), "git", "openapi.yaml", null, string.Empty, string.Empty, findings);
+
+        var body = new PullRequestBody(wording.Body(Language.English, "ines", correction, Compatibility("1.3", "2.0"))).Value;
+
+        var lines = body.Split('\n');
+        var unlisted = lines.Where(line => line.StartsWith("- and ", StringComparison.Ordinal))
+            .Sum(line => int.Parse(line.Split(' ')[2], System.Globalization.NumberStyles.AllowThousands, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(findings.Count, lines.Count(line => line.StartsWith("- Line ", StringComparison.Ordinal)) + unlisted);
+        Assert.True(allFixedListed == 0 || lines.Count(line => line.Contains(": now ", StringComparison.Ordinal)) == allFixedListed);
+        Assert.InRange(body.Length, PullRequestBody.Limit - 1000, PullRequestBody.Limit);
+        Assert.EndsWith("Review before merge.", body, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Says_when_the_compatibility_could_not_be_classified()
     {
@@ -63,6 +86,9 @@ public sealed class MessagesContractCorrectionWordingTests
     {
         Assert.Contains("openapi.yaml", wording.Title(Language.English, "openapi.yaml"), StringComparison.Ordinal);
     }
+
+    private static IEnumerable<CorrectionFinding> Findings(int count, string outcome) => Enumerable.Range(1, count)
+        .Select(line => new CorrectionFinding("audit.references", "audit.references v1", ["#/components/schemas/Adress"], "POST /orders", line, 1, outcome, "#/components/schemas/Address"));
 
     private static ProposedCompatibility Compatibility(string current, string suggested) =>
         new("diff.classifier v1", "breaking", current, suggested, []);

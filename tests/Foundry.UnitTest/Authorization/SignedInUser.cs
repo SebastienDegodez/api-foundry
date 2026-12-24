@@ -51,7 +51,7 @@ internal sealed class SignedInUser(IReadOnlyList<TeamSpaceId> teamSpaces, bool a
 
     public IReadOnlyList<TeamSpaceId> ChangeableTeamSpaces() => Reads ? [] : teamSpaces;
 
-    public IReadOnlyList<TeamSpaceId> ManageableTeamSpaces() => Manages ? teamSpaces : ManagedOnly is { } space ? [space] : [];
+    public IReadOnlyList<TeamSpaceId> ManageableTeamSpaces(ApiName api) => Manages ? teamSpaces : ManagedOnly is { } space ? [space] : [];
 
     public TeamSpaceId? ConsentedTeamSpace() => consented;
 
