@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Design.Published;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
@@ -61,6 +62,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     private static readonly ApiIdentity OrderApi = OrderContracts.OrderApiIdentity;
     private static readonly Decider Ines = new("ines");
     private static readonly Decider Karim = new("karim");
+    private static readonly Decider Lucas = new("lucas");
     private static readonly string LongStatus = "SHIPPED-" + string.Concat(Enumerable.Repeat("NORTH-", 12));
     private static readonly Dictionary<string, string> NoHeader = [];
 
@@ -91,8 +93,12 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     private Type refusalOfTheRequest = typeof(DivergenceNotFoundException);
     private int journaledBefore;
 
-    public DivergenceFollowUpSteps()
+    private readonly UserRefusal refusedUser;
+    private SignedInUser user = SignedInUser.MemberOf(PaymentsTeam.Value, ShopTeam.Value);
+
+    public DivergenceFollowUpSteps(UserRefusal refusedUser)
     {
+        this.refusedUser = refusedUser;
         journal = new FileDivergenceDecisionJournal(directory, skipped.Add);
         Wire();
     }
@@ -111,7 +117,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         var mappings = new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new OrdersMapping()));
         var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         var divergences = new TrafficDesignSourceReader(teamContracts, contractReader, sources, mappings, observedExchanges, doubles);
-        decide = new DecideDivergenceUseCase(divergences, doubles, journal, doubles, bound);
+        decide = new DecideDivergenceUseCase(divergences, new DivergenceDecisionSources(doubles, user), journal, doubles, bound);
         followUps = new ListDivergenceFollowUpsUseCase(divergences, doubles, journal, bound);
         readFollowUp = new ReadDivergenceFollowUpUseCase(divergences, doubles, journal, bound);
         proposeTest = new ProposeMicrocksTestUseCase(divergences, doubles);
@@ -128,11 +134,11 @@ public sealed class DivergenceFollowUpSteps : IDisposable
                     new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
             sources);
         preview = new PreviewContractUpdateUseCase(
-            new GovernedUpdates(update), new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new ScriptedDeliveryChecks()),
+            new GovernedUpdates(update), new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new ScriptedDeliveryChecks(), user),
             new PlainWording());
         openPullRequest = new OpenContractUpdatePullRequestUseCase(
             new GovernedUpdates(update),
-            new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new ScriptedDeliveryChecks()),
+            new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new ScriptedDeliveryChecks(), user),
             new PlainWording(),
             sources,
             new ContractChangeJournal(contractChanges, new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog(), new PublishedEvents()));
@@ -269,6 +275,47 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         proposal = await RefusedAsync(() => proposeTest.HandleAsync(new ProposeMicrocksTestQuery(PaymentsTeam, OrderApi, new OperationKey(operation.Trim())), TestContext.Current.CancellationToken));
     }
 
+    [Given(@"^(Karim, Lecteur|Lucas, Contributeur) de payments-team, juge le contrat en retard sur l'écart « ([^»]+) » de « ([^»]+) » d'Order API 1\.3$")]
+    [When(@"^(Karim, Lecteur|Lucas, Contributeur) de payments-team, juge le contrat en retard sur l'écart « ([^»]+) » de « ([^»]+) » d'Order API 1\.3$")]
+    public async Task AMemberJudgesTheContractOutdated(string person, string place, string operation)
+    {
+        var reads = person == "Karim, Lecteur";
+        SignIn(reads ? SignedInUser.ReaderOf(PaymentsTeam.Value) : SignedInUser.MemberOf(PaymentsTeam.Value));
+        await Decide(PaymentsTeam, place, operation, "contract-outdated", reads ? Karim : Lucas);
+        refusedUser.Refused = decisionRefusal;
+    }
+
+    [When(@"^Karim, Lecteur de payments-team, ouvre la PR d'Order API 1\.3 que Lucas a prévisualisée$")]
+    public async Task AReaderOpensThePullRequest()
+    {
+        var digest = (await Preview(PaymentsTeam)).Digest;
+        SignIn(SignedInUser.ReaderOf(PaymentsTeam.Value));
+        refusedUser.Refused = await Record.ExceptionAsync(() => openPullRequest.HandleAsync(
+            new OpenContractUpdatePullRequestCommand(PaymentsTeam, new ContractUpdateId(OrderApi, digest), new Reviewer("karim")), TestContext.Current.CancellationToken));
+    }
+
+    [When(@"^Léa, Contributrice de checkout-team, prévisualise la PR d'Order API 1\.3 de payments-team$")]
+    public async Task AStrangerPreviews()
+    {
+        SignIn(SignedInUser.MemberOf("checkout-team"));
+        refusedUser.Refused = await Record.ExceptionAsync(() => Preview(PaymentsTeam).AsTask());
+    }
+
+    [Then(@"^le journal de payments-team ne trace aucune décision$")]
+    public async Task NoDecisionIsTraced() => Assert.Empty(await Journal(PaymentsTeam));
+
+    [Then(@"^aucune PR n'est ouverte sur la forge$")]
+    public void NothingIsOpened() => Assert.Empty(sources.Opened());
+
+    [Then(@"^aucune PR n'est tracée au journal des changements de contrat de payments-team$")]
+    public async Task NoPullRequestIsTraced() => Assert.Empty(await contractChanges.DeliveriesAsync(PaymentsTeam, TestContext.Current.CancellationToken));
+
+    private void SignIn(SignedInUser signedIn)
+    {
+        user = signedIn;
+        Wire();
+    }
+
     [When(@"^Inès ignore la règle de l'écart « ([^»]+) » de « ([^»]+) » d'Order API 1\.3$")]
     public async Task InesIgnoresTheRule(string place, string operation) => await Decide(PaymentsTeam, place, operation, "rule-ignored", Ines);
 
@@ -318,8 +365,8 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     [When(@"^Foundry détecte les écarts de payments-team$")]
     public async Task FoundryDetects() => listed = await followUps.HandleAsync(new ListDivergenceFollowUpsQuery(PaymentsTeam), TestContext.Current.CancellationToken);
 
-    [Then(@"^le journal de payments-team trace « ([^»]+) » sur « ([^»]+) » de « ([^»]+) », décidé par Inès$")]
-    public async Task TheJournalTraces(string choice, string place, string operation)
+    [Then(@"^le journal de payments-team trace « ([^»]+) » sur « ([^»]+) » de « ([^»]+) », décidé par (Inès|Lucas)$")]
+    public async Task TheJournalTraces(string choice, string place, string operation, string person)
     {
         var journaled = await Journal(PaymentsTeam);
         Assert.NotEmpty(journaled);
@@ -328,9 +375,10 @@ public sealed class DivergenceFollowUpSteps : IDisposable
             new DivergenceSubject(OrderApi, new DivergencePoint(new OperationKey(operation.Trim()), Key(place, RuleAt(place).Identifier()))),
             last.Verdict.Subject);
         Assert.Equal(choice.Trim(), last.Verdict.Choice.Identifier());
-        Assert.Equal(Ines, last.Stamp.Decider);
+        var decider = person == "Lucas" ? Lucas : Ines;
+        Assert.Equal(decider, last.Stamp.Decider);
         Assert.NotNull(decided);
-        Assert.Equal((choice.Trim(), "ines", (DateTimeOffset?)last.Stamp.DecidedAt), (decided.Choice, decided.Decider, decided.DecidedAt));
+        Assert.Equal((choice.Trim(), decider.Name, (DateTimeOffset?)last.Stamp.DecidedAt), (decided.Choice, decided.Decider, decided.DecidedAt));
     }
 
     [Then(@"^la prévisualisation de la PR d'Order API 1\.3 ajoute « ([^»]+) » à l'enum de « ([^»]+) » de « ([^»]+) »$")]

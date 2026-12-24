@@ -252,7 +252,7 @@ public static class DesignModule
 
         // The HAR import (E2.17), scoped to the hosts the team's contracts are served at.
         services.TryAddSingleton<IDesignServedHosts, ServedHostsOfDesign>();
-        services.TryAddSingleton<IApiHosts, ContractServedHosts>();
+        services.TryAddSingleton<IHarImportSources, HarImportSources>();
         services.TryAddSingleton<ImportHarFileUseCase>();
     }
 
@@ -264,6 +264,7 @@ public static class DesignModule
         services.TryAddSingleton<IKeptDivergenceDecisionsGateway>(provider => provider.GetRequiredService<IDivergenceDecisionJournalGateway>());
         services.TryAddSingleton<ListDivergenceFollowUpsUseCase>();
         services.TryAddSingleton<ReadDivergenceFollowUpUseCase>();
+        services.TryAddSingleton<IDivergenceDecisionSources, DivergenceDecisionSources>();
         services.TryAddSingleton<DecideDivergenceUseCase>();
         services.TryAddSingleton<ProposeMicrocksTestUseCase>();
         services.TryAddSingleton<IDesignContractDepartures, ContractDeparturesOfDesign>();

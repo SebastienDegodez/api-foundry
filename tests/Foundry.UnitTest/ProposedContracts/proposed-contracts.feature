@@ -51,3 +51,15 @@ Feature: Relire, accepter ou rejeter le contrat proposé depuis le trafic dans l
     Then l'espace d'équipe montre « rejetée par Inès le 2026-12-11 à 14:25 » sur la proposition de legacy-batch
     And le journal des décisions de payments-team garde le rejet d'Inès du 2026-12-11 à 14:25 sur la proposition de legacy-batch
     And le flux legacy-batch reste sans contrat
+
+  @A2.2 @error-case
+  Scenario Outline: Un Lecteur relit le contrat proposé mais n'en décide pas
+    Given le contrat proposé du flux legacy-batch en attente de relecture
+    When Karim, Lecteur de payments-team, <décide> le contrat proposé
+    Then il est refusé car il lui manque « API : Modifier » dans payments-team
+    And le contrat proposé de legacy-batch reste à relire
+
+    Examples:
+      | décide  |
+      | accepte |
+      | rejette |

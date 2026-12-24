@@ -8,7 +8,7 @@ test.use({ timezoneId: 'UTC', locale: 'en-US', viewport: { width: 1280, height: 
 const withRoles = (page: Page, ...spaces: { name: string; changeable: boolean; changeableApis: string[] }[]) =>
   page.route('**/api/my-team-spaces', route => route.fulfill({ json: { spaces } }));
 const reader = { name: 'payments-team', changeable: false, changeableApis: [] as string[] };
-const why = 'Missing right: « API: Modify ». An administrator can give it to you.';
+const why = 'Missing rights: « API: Modify » and « Traffic: Modify ». An administrator can give them to you.';
 
 test('AC-01: a contributor reviews without any notice, and has no space to choose', async ({ page }) => {
   await page.goto('/?proposal=prop-0042');

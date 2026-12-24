@@ -35,7 +35,7 @@ public sealed class DecisionJournalSteps
 
     public DecisionJournalSteps()
     {
-        submitProposal = new SubmitProposalUseCase(proposals);
+        submitProposal = new SubmitProposalUseCase(proposals, Contributor.OfTheTeam);
         acceptItem = new AcceptItemUseCase(proposals.ToChange(), proposals, journal, clock);
         rejectItem = new RejectItemUseCase(proposals.ToChange(), proposals, journal, clock);
         approveProposal = new ApproveProposalUseCase(proposals.ToChange(), proposals, DeliveryGates.Sources(new LineRejectionFilter(), new ScriptedDeliveryChecks()));

@@ -115,6 +115,7 @@ Rules:
 
 Refusals (none writes anything):
 
+- `ReaderMayNotChange`: the person only reads the team space. HTTP 403 ([roles](../space-roles/README.md)). Any member previews; someone outside the team space is refused both with `NotATeamSpaceMember`.
 - `ContractNotInRepository`: the contract was read in Microcks: Foundry changes only the primary source, a repository, through a pull request. HTTP 409.
 - `ContractCorrectionOutdated`: the corrected text is no longer the one previewed (the contract or its audit changed since). HTTP 409, « preview it again ».
 - `ContractCorrectionEmpty`: no finding of the contract is corrected. HTTP 409.

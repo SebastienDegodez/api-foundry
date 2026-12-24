@@ -1,6 +1,7 @@
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared;
 using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Proposal;
 
@@ -14,6 +15,7 @@ namespace Foundry.Application.Proposal;
 /// E1.10 find no failure in the corrected contract and the pull request text (<c>DeliveryBlockedException</c>, P-I5), the
 /// checks the preview showed. Once opened it is journaled in the name of its author, so that the overview lists it
 /// (E1.13).
+/// The user must be one who may change the team space (<see cref="IUserAuthorization.RequireChange(TeamSpaceId)"/>, A2.2).
 /// The command returns nothing: the entry point reads the opening back with <see cref="RetrieveOpenedContractCorrectionQuery"/>, by the same identifier.
 /// </summary>
 public sealed class OpenContractCorrectionPullRequestUseCase
@@ -43,6 +45,7 @@ public sealed class OpenContractCorrectionPullRequestUseCase
 
     public async Task HandleAsync(OpenContractCorrectionPullRequestCommand command, CancellationToken cancellationToken)
     {
+        sources.User().RequireChange(command.TeamSpaceId);
         var correction = await correct.CorrectAsync(command.TeamSpaceId, command.Correction.Contract, cancellationToken);
         var prepared = ContractCorrections.Prepared(
             correction,

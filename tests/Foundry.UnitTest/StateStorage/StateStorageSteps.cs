@@ -6,6 +6,7 @@
 // the steps set. The SQLite database is a file whose schema the test applies from the chart's schema project, in place of
 // the chart's Atlas Job (the walking skeleton applies it with Atlas). A label of the team space is rendered with the
 // product's French labels (MessageBundle). Scenario names start with their number (S1_, S2_).
+using Foundry.UnitTest.Authorization;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Security.Cryptography;
@@ -342,8 +343,8 @@ public sealed partial class StateStorageSteps : IDisposable
         var proposedContracts = provider.GetRequiredService<IProposedContractRepository>();
         var journal = provider.GetRequiredService<IDecisionJournalGateway>();
         return new Foundry(proposals, proposedContracts,
-            new AcceptProposedContractUseCase(proposedContracts, journal, decisionClock),
-            new RejectProposedContractUseCase(proposedContracts, journal, decisionClock),
+            new AcceptProposedContractUseCase(proposedContracts, journal, decisionClock, Contributor.OfTheTeam),
+            new RejectProposedContractUseCase(proposedContracts, journal, decisionClock, Contributor.OfTheTeam),
             new ListProposedContractsUseCase(proposedContracts),
             new ListDecisionsUseCase(journal, proposals),
             new ForgetExpiredProposalsUseCase(retentions, provider.GetRequiredService<IKeptProposalsGateway>(), clock),

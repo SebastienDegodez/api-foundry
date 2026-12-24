@@ -33,13 +33,13 @@ internal static class MigrationGuideEndpoints
         {
             await accept.HandleAsync(new AcceptMigrationGuideCommand(new ApiName(name), new MigrationGuideId(guide), ExplanationOf(acceptance)), lifetime.ApplicationStopping);
             return await review.HandleAsync(new ReviewMigrationGuidesQuery(new ApiName(name)), context.RequestAborted);
-        }).LeavesTheWorkingSpace();
+        });
         guides.MapPost("/{guide}/reject", async (string name, string guide, HttpContext context,
             RejectMigrationGuideUseCase reject, ReviewMigrationGuidesUseCase review, IHostApplicationLifetime lifetime) =>
         {
             await reject.HandleAsync(new RejectMigrationGuideCommand(new ApiName(name), new MigrationGuideId(guide)), lifetime.ApplicationStopping);
             return await review.HandleAsync(new ReviewMigrationGuidesQuery(new ApiName(name)), context.RequestAborted);
-        }).LeavesTheWorkingSpace();
+        });
         return api;
     }
 

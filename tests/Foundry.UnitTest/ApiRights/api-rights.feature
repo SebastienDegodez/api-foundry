@@ -69,18 +69,6 @@ Fonctionnalité: Confier une seule API à une personne
       | espace        | droit    | API à modifier |
       | payments-team | Modifier |                |
 
-  Plan du Scénario: Un Lecteur ne change quelque chose que là où une API lui est confiée
-    Étant donné que karim@acme.example est Lecteur de checkout-team
-    Et que Thomas a donné « API : <droit> » sur acme-payments à karim@acme.example le 2026-12-23
-    Alors karim@acme.example <résultat> dans payments-team
-    Et karim@acme.example ne peut rien changer dans checkout-team
-
-    Exemples:
-      | droit    | résultat                         |
-      | Lire     | ne peut rien changer             |
-      | Modifier | peut changer au moins une API    |
-      | Gérer    | peut changer au moins une API    |
-
   Scénario: AC-04 Une exception retirée ne sert plus
     Étant donné que Thomas a donné « API : Gérer » sur acme-payments à karim@acme.example le 2026-12-22
     Et que Thomas a retiré l'exception de karim@acme.example sur acme-payments le 2026-12-23

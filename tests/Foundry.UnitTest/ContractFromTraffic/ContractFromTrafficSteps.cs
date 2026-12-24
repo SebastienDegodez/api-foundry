@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Design.Published;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.TeamSpace;
@@ -69,7 +70,7 @@ public sealed class ContractFromTrafficSteps
             sources,
             sources);
         var patterns = new PathPatternSourceReader(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(decisions, new NoTeamAiChoices())));
-        confirm = new ConfirmPathPatternUseCase(patterns, decisions, decisions);
+        confirm = new ConfirmPathPatternUseCase(patterns, decisions, decisions, SignedInUser.MemberOf(OrdersTeam.Value));
         consolidate = new TrafficContractsOfDesign(
             new TrafficDesignSourceReader(
                 teamContracts,
@@ -82,7 +83,7 @@ public sealed class ContractFromTrafficSteps
             new YamlGeneratedDocuments());
         var checks = new ScriptedDeliveryChecks();
         var proposedContracts = new InMemoryProposedContractStore();
-        preview = new PreviewTrafficContractUseCase(new TrafficContractConsolidation(consolidate), checks, proposedContracts, new FixedDecisionClock());
+        preview = new PreviewTrafficContractUseCase(new TrafficContractConsolidation(consolidate), checks, proposedContracts, new FixedDecisionClock(), Authorization.Contributor.OfTheTeam);
         download = new DownloadTrafficContractUseCase(proposedContracts, checks, new TrafficContractConsolidation(consolidate));
     }
 

@@ -39,10 +39,6 @@ internal sealed class Contributor : IUserAuthorization
     {
     }
 
-    public void RequireChangeOfAnApi(TeamSpaceId teamSpaceId)
-    {
-    }
-
     public void RequireAdministrator() => throw new NotAnAdministratorException();
 
     public PartnerCompanyId? PartnerCompany() => null;

@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.ContractAudits;
@@ -60,8 +61,12 @@ public sealed class ContractAuditSteps
     private ContractAudited? exported;
     private IReadOnlyList<RepositoryName>? repositoriesReadBeforeClaims;
 
-    public ContractAuditSteps()
+    private readonly UserRefusal refusedUser;
+    private readonly AuditContractSourceReader auditSources;
+
+    public ContractAuditSteps(UserRefusal refusedUser)
     {
+        this.refusedUser = refusedUser;
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var declaredFiles = new TeamSpaceContracts(sources);
         var choices = new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources));
@@ -72,7 +77,8 @@ public sealed class ContractAuditSteps
             new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
         var teamContracts = new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), sources,
                 sources, sources);
-        auditContracts = new AuditContractsUseCase(new AuditContractSourceReader(owned, new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, choices), new StoppedClock(), sources, sources);
+        auditSources = new AuditContractSourceReader(owned, new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, choices);
+        auditContracts = new AuditContractsUseCase(auditSources, new StoppedClock(), sources, sources, SignedInUser.MemberOf(PaymentsTeam.Value, ClaimsTeam.Value));
         listContractAudits = new ListContractAuditsUseCase(owned);
         listAuditRules = new ListAuditRulesUseCase(choices);
         retrieveContractAudit = new RetrieveContractAuditUseCase(owned);
@@ -129,6 +135,14 @@ public sealed class ContractAuditSteps
     {
         sources.StopMicrocks();
     }
+
+    [When(@"^Karim, Lecteur de payments-team, lance l'audit de ses contrats$")]
+    public async Task AReaderAudits() =>
+        refusedUser.Refused = await Record.ExceptionAsync(() => new AuditContractsUseCase(auditSources, new StoppedClock(), sources, sources, SignedInUser.ReaderOf(PaymentsTeam.Value))
+            .AuditAsync(PaymentsTeam, TestContext.Current.CancellationToken));
+
+    [Then(@"^payments-team n'a aucun contrat audité$")]
+    public async Task NothingIsAudited() => Assert.Null(await OrderApiInMicrocks());
 
     [When(@"Inès lance l'audit des contrats de payments-team")]
     [Given(@"Inès lance l'audit des contrats de payments-team")]

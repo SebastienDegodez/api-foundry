@@ -23,10 +23,6 @@ public sealed class UserRights
     public IReadOnlyList<TeamSpaceId> SpacesChanging(ApiName api) =>
         [.. Roles.Spaces.Where(space => Roles.ChangeableSpaces.Contains(space) || IsGiven(space, api, ApiRight.Modify))];
 
-    /// <summary>The team spaces where the person may change something, be it a single API.</summary>
-    public IReadOnlyList<TeamSpaceId> SpacesChangingAnApi =>
-        [.. Roles.Spaces.Where(space => Roles.ChangeableSpaces.Contains(space) || ApisGivenToChange(space).Count > 0)];
-
     /// <summary>The single APIs the person was given to change in this team space, by name: none for a space they have no role in.</summary>
     public IReadOnlyList<ApiName> ApisGivenToChange(TeamSpaceId space) =>
         [.. onApis.Where(one => one.Space == space && Roles.Spaces.Contains(space) && one.Given.Change.Right.To >= ApiRight.Modify)

@@ -74,6 +74,7 @@ Refusals:
 
 | Refusal | When | HTTP |
 | --- | --- | --- |
+| `TrafficChangeMissing`, `NotATeamSpaceMember` | a reader of the team space, or someone outside it, decides ([roles](../space-roles/README.md)) | 403 |
 | `PathPatternNotFound` | the pattern is not one of the team space's patterns now | 404 |
 | `PathPatternInvalid` | the corrected pattern is not a path pattern (`/` first, `{name}` parameters of letters, digits, `_`, `-` and `.`) | 400 |
 | `PathCorrectionInvalid` | the correction changes the shape of the pattern, or names a parameter generically | 400 |

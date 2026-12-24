@@ -12,28 +12,23 @@ internal static class UseCaseKnownGaps
     ];
 
     /// <summary>
-    /// The use cases that act for a team space and do not check the user's right to it yet (src/AGENTS.md section 11): only
-    /// the API checks it. Each leaves the list when it is next changed.
+    /// The use cases that read for a team space and do not check the user's right to it yet (src/AGENTS.md section 11): only
+    /// the API checks it, when it chooses the team space of the request. None changes anything, but those of <see cref="ActingForNoUser"/>. Each leaves the list when it is next changed.
     /// </summary>
     public static readonly string[] NotCheckingTheUser =
     [
         "Foundry.Application.Catalogue.ReadConsumerNoticesUseCase",
-        "Foundry.Application.ContractAudits.AuditContractsUseCase",
         "Foundry.Application.ContractAudits.ListAuditRulesUseCase",
         "Foundry.Application.ContractAudits.ListContractAuditsUseCase",
         "Foundry.Application.ContractAudits.ListContractSourcesUseCase",
         "Foundry.Application.ContractAudits.RetrieveContractAuditUseCase",
         "Foundry.Application.Design.BindTrafficFlowsUseCase",
         "Foundry.Application.Design.CheckScenarioFileUseCase",
-        "Foundry.Application.Design.ConfirmPathPatternUseCase",
-        "Foundry.Application.Design.CorrectPathPatternUseCase",
-        "Foundry.Application.Design.DecideDivergenceUseCase",
         "Foundry.Application.Design.GeneratePipelineExamplesUseCase",
         "Foundry.Application.Design.ListAlgorithmsUseCase",
         "Foundry.Application.Design.ListDictionaryProposalsUseCase",
         "Foundry.Application.Design.ListDivergenceFollowUpsUseCase",
         "Foundry.Application.Design.ListFieldDivergencesUseCase",
-        "Foundry.Application.Design.ListPathPatternsUseCase",
         "Foundry.Application.Design.ListTrafficCandidatesUseCase",
         "Foundry.Application.Design.MeasureContractCoverageUseCase",
         "Foundry.Application.Design.ProposeMicrocksTestUseCase",
@@ -45,7 +40,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Design.RetrieveRepositoryContractUseCase",
         "Foundry.Application.Design.TraceScenariosUseCase",
         "Foundry.Application.Proposal.AcceptAutomaticallyUseCase",
-        "Foundry.Application.Proposal.AcceptProposedContractUseCase",
         "Foundry.Application.Proposal.CheckDeliveryUseCase",
         "Foundry.Application.Proposal.DownloadContractLinksUseCase",
         "Foundry.Application.Proposal.DownloadExamplesArchiveUseCase",
@@ -58,16 +52,10 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Proposal.ListDeliveredExamplesUseCase",
         "Foundry.Application.Proposal.ListProposedContractsUseCase",
         "Foundry.Application.Proposal.MergeAutomaticallyUseCase",
-        "Foundry.Application.Proposal.OpenContractCorrectionPullRequestUseCase",
-        "Foundry.Application.Proposal.OpenContractUpdatePullRequestUseCase",
         "Foundry.Application.Proposal.PreparePullRequestDescriptionUseCase",
-        "Foundry.Application.Proposal.PreviewContractCorrectionUseCase",
-        "Foundry.Application.Proposal.PreviewContractUpdateUseCase",
         "Foundry.Application.Proposal.PreviewDeliveryUseCase",
         "Foundry.Application.Proposal.PreviewScenarioWorkflowsUseCase",
-        "Foundry.Application.Proposal.PreviewTrafficContractUseCase",
         "Foundry.Application.Proposal.PreviewTrafficWorkflowsUseCase",
-        "Foundry.Application.Proposal.RejectProposedContractUseCase",
         "Foundry.Application.Proposal.ReportOperationCoverageUseCase",
         "Foundry.Application.Proposal.ReportScenarioTracesUseCase",
         "Foundry.Application.Proposal.ReportValueNotesUseCase",
@@ -80,7 +68,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Proposal.RetrieveProposedContractUseCase",
         "Foundry.Application.Proposal.RetrieveSourceContractUseCase",
         "Foundry.Application.Proposal.RetrieveWithdrawalUseCase",
-        "Foundry.Application.Proposal.SubmitProposalUseCase",
         "Foundry.Application.Proposal.SummarizeOpenProposalsUseCase",
         "Foundry.Application.Proposal.ValidateEditedValueUseCase",
         "Foundry.Application.TeamSpace.FindRepositoryContractsUseCase",
@@ -89,9 +76,17 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.TeamSpace.RetrieveTeamFolderUseCase",
         "Foundry.Application.TeamSpace.RetrieveTeamMemoryUseCase",
         "Foundry.Application.TeamSpace.RetrieveTeamSettingsUseCase",
-        "Foundry.Application.Traffic.ImportHarFileUseCase",
         "Foundry.Application.Traffic.ListObservedExchangesUseCase",
-        "Foundry.Application.Traffic.SummarizeTrafficReceptionUseCase",
+    ];
+
+    /// <summary>
+    /// Not gaps: the use cases that change a team space and act for no user. The first applies the rule the team wrote, after a
+    /// submission that checked the user; the second is run by a worker, on the pull requests that rule allows it to merge.
+    /// </summary>
+    public static readonly string[] ActingForNoUser =
+    [
+        "Foundry.Application.Proposal.AcceptAutomaticallyUseCase",
+        "Foundry.Application.Proposal.MergeAutomaticallyUseCase",
     ];
 
     public static readonly string[] OverTheParameterBound =

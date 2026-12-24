@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Proposal.Published;
 using System.Text;
 using Foundry.Application.Proposal;
@@ -28,7 +29,7 @@ public sealed class ExamplesArchiveTests
     private IDeliverySources Gate() => DeliveryGates.Sources(DeliveryGates.KeepFiles, checks);
 
     private async Task Submit() =>
-        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Pastry, Payments, "API Pastry", "2.0", "api-pastry-2.0",
+        await new SubmitProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new SubmitProposalCommand(Pastry, Payments, "API Pastry", "2.0", "api-pastry-2.0",
             [new SubmittedFile(Examples, "")], [new ReviewItemDraft(List, "nominal", "nominal")]), TestContext.Current.CancellationToken);
 
     /// <summary>The repository of AbsentProposalTest: it holds no proposal and fails if anything is saved.</summary>

@@ -67,6 +67,7 @@ Trigger: a person of the team accepts or rejects a pending proposed contract.
 
 Rules:
 
+- **Decided by who may change the team space.** A reader reads the proposed contract and decides nothing: `ReaderMayNotChange` (403, [roles](../space-roles/README.md)).
 - **Once.** A decided proposed contract refuses any other decision: `ProposedContractAlreadyDecided` (409). No undo.
 - **Journal first.** A decision the journal did not keep is never saved, as for `AcceptItem` and `RejectItem`.
 - **No other effect** (Q1): no pull request, no publication; a rejection writes no binding, so the flow stays without a contract.

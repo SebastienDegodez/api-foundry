@@ -81,6 +81,7 @@ The entry point writes each finding in the person's language: the rule's message
 
 Refusals (none changes state or raises an event):
 
+- `ReaderMayNotChange`: a person who only reads the team space asks for an audit, which replaces the audits everyone reads. HTTP 403 ([roles](../space-roles/README.md)).
 - `ContractAuditNotFound`: no audit of that key in the caller's team space. HTTP 404.
 
 Observed: every finding's rule, version, family, level, arguments, locations.

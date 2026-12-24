@@ -1,5 +1,7 @@
+using Foundry.UnitTest.Authorization;
 using System.Globalization;
 using Foundry.Application.Design;
+using Foundry.Application.Shared;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
@@ -94,6 +96,17 @@ public sealed class ProposedContractsTests
     }
 
     [Fact]
+    public async Task ThePreviewIsReadByAMemberOfTheTeamSpaceOnlyAndProposesNothingForAnother()
+    {
+        Receive(Call.Get(Health, "{\"status\":\"UP\"}"));
+        await Confirm(Health);
+
+        await Assert.ThrowsAsync<NotATeamSpaceMemberException>(async () => await PreviewFor(SignedInUser.MemberOf(Claims.Value)));
+
+        Assert.Empty(await List());
+    }
+
+    [Fact]
     public async Task ADocumentWithoutOperationOrThatTheChecksBlockIsNotProposed()
     {
         Receive(Call.Get(Health, "{\"status\":\"UP\"}"));
@@ -138,8 +151,10 @@ public sealed class ProposedContractsTests
 
     private async Task Confirm(string path) => await design.Confirm.HandleAsync(new ConfirmPathPatternCommand(Payments, new PathPatternId(path), InesConfirms), TestContext.Current.CancellationToken);
 
-    private ValueTask<TrafficContractPreview> Preview() =>
-        new PreviewTrafficContractUseCase(design.Consolidate, checks, proposedContracts, clock).PreviewAsync(new PreviewTrafficContractQuery(Payments, Flow), TestContext.Current.CancellationToken);
+    private ValueTask<TrafficContractPreview> Preview() => PreviewFor(SignedInUser.ReaderOf(Payments.Value));
+
+    private ValueTask<TrafficContractPreview> PreviewFor(SignedInUser user) =>
+        new PreviewTrafficContractUseCase(design.Consolidate, checks, proposedContracts, clock, user).PreviewAsync(new PreviewTrafficContractQuery(Payments, Flow), TestContext.Current.CancellationToken);
 
     /// <summary>Retrieves, accepts or rejects the contract of that id in that team space.</summary>
     private async Task Act(string action, TeamSpaceId teamSpace, string id)
@@ -150,7 +165,7 @@ public sealed class ProposedContractsTests
                 await Accept(teamSpace, id);
                 break;
             case "reject":
-                await new RejectProposedContractUseCase(proposedContracts, journal, clock)
+                await new RejectProposedContractUseCase(proposedContracts, journal, clock, Contributor.OfTheTeam)
                     .HandleAsync(new RejectProposedContractCommand(teamSpace, new ProposedContractId(id), Ines, DecisionReason.None()), TestContext.Current.CancellationToken);
                 break;
             default:
@@ -160,7 +175,7 @@ public sealed class ProposedContractsTests
     }
 
     private async Task Accept(TeamSpaceId teamSpace, string id) =>
-        await new AcceptProposedContractUseCase(proposedContracts, journal, clock)
+        await new AcceptProposedContractUseCase(proposedContracts, journal, clock, Contributor.OfTheTeam)
             .HandleAsync(new AcceptProposedContractCommand(teamSpace, new ProposedContractId(id), Ines), TestContext.Current.CancellationToken);
 
     private async Task<ProposedContractViewModel> Retrieve(TeamSpaceId teamSpace, string id) =>

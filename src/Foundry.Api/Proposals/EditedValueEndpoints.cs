@@ -24,7 +24,7 @@ internal static class EditedValueEndpoints
                     await validate.HandleAsync(new ValidateEditedValueQuery(new ProposalId(id), caller.Of(context),
                         new ReviewItemKey(new OperationKey(operation), new ItemName(itemName)), new ValueEdit(path, edited.Value!)), cancellation),
                     RequestLanguage.Of(context.Request)))
-                : Results.BadRequest()).LeavesTheWorkingSpace();
+                : Results.BadRequest());
         return api;
     }
 

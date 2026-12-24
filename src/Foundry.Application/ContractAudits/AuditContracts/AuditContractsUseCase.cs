@@ -9,7 +9,8 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.ContractAudits;
 
 /// <summary>
-/// Audits the contracts of a team space: each contract Test design finds for it whose API the team may change, its own or
+/// Audits the contracts of a team space, for a user who may change it (<see cref="IUserAuthorization.RequireChange(TeamSpaceId)"/>,
+/// A2.2: its audits are replaced for everyone): each contract Test design finds for it whose API the team may change, its own or
 /// a common one (API ownership rule: the audit of another team's API is that team's alone, §11 Isolation), outlined then
 /// audited by the team's ruleset (E1.18), its <see cref="ContractAudited"/> recorded at the same time for all; answers the
 /// team space's audits (E1.9). A contract that cannot be read or audited is left out, logged with its key and listed as
@@ -19,10 +20,12 @@ public sealed class AuditContractsUseCase(
     IAuditContractsSources sources,
     TimeProvider clock,
     IContractAuditsGateway audits,
-    IContractAuditLog log)
+    IContractAuditLog log,
+    IUserAuthorization user)
 {
     public async Task<AuditOverviewViewModel> AuditAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
+        user.RequireChange(teamSpaceId);
         var ruleset = (await sources.RuleChoicesOfAsync(teamSpaceId, cancellationToken)).RulesetOf(teamSpaceId);
         var contracts = await sources.ContractsOfAsync(teamSpaceId, cancellationToken);
         var now = clock.GetUtcNow();

@@ -106,3 +106,9 @@ Feature: Importer un fichier HAR comme trafic
     When Claire importe « pastry-session.har » dans l'espace de payments-team
     Then les candidats de la technique traffic d'API Pastry 2.0 pour « GET /pastry/{name} » représentent 18 appels
     And proposer les exemples d'API Pastry 2.0 depuis payments-team est refusé : elle appartient à bakery-team
+
+  @A2.2 @error-case
+  Scenario: Un Lecteur n'importe pas de trafic
+    When Karim, Lecteur de payments-team, importe « pastry-session.har »
+    Then il est refusé car il lui manque « Trafic : Modifier » dans payments-team
+    And payments-team ne voit aucun échange importé

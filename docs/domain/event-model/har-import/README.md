@@ -24,7 +24,7 @@ Trigger: the person chooses a `.har` file (JSON, or gzip-compressed) in zone 3 o
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `ImportHarFile` (`Foundry.Application.Traffic`) | `TeamSpaceId` (the caller's), `File: stream` (bounded, inflated as it is read when gzip) |
-| Reads | Port | `IRecordingReaderGateway` (`HarRecordings`), `IApiHosts` (through `IDesignServedHosts`, Test design), `ITrafficSettings`, `TimeProvider` | the calls of the HAR; the hosts of the contracts; the retention |
+| Reads | Port | `IRecordingReaderGateway` (`HarRecordings`), `IHarImportSources` (through `IDesignServedHosts`, Test design), `ITrafficSettings`, `TimeProvider` | the calls of the HAR; the hosts of the contracts; the retention |
 | State change | Domain Event | `TrafficReceived` (a `ReceivedTraffic` appended to the `IExchangeLog`) | `ReceivedAt: time`, `Reception` (`Exchanges`, no ignored span) |
 | Outcome | Read Model | `HarImportReport` | `Exchanges: count`, `Ignored: count`, `Incomplete: count` |
 
@@ -50,6 +50,7 @@ Refusals (none keeps anything of the file):
 | Refusal | When | HTTP |
 | --- | --- | --- |
 | `HarCarriesCredentials` | a credential header or query parameter with a value not masked | 422, the headers and query parameters named |
+| `TrafficChangeMissing`, `NotATeamSpaceMember` | a reader of the team space, or someone outside it, drops the file ([roles](../space-roles/README.md)); checked before the file is read | 403 |
 | `RecordingNotReadable` | not JSON, not a HAR (`log.entries`), nested too deep, a gzip stream broken | 400 |
 | `RecordingFieldRepeated` | a field Foundry reads named twice in one object | 400, the field named |
 | `RecordingTooLarge` | more entries, a longer value, more header characters in a message or more JSON tokens than the bounds | 413, the bound named |
@@ -60,7 +61,7 @@ Observed: `Exchanges`, `Ignored`, `Incomplete` per import.
 
 ## Read the hosts of the contracts of a team space
 
-Trigger: `ImportHarFile`, through its port `IApiHosts`, which the composition root wires to Test design's open host service.
+Trigger: `ImportHarFile`, through its port `IHarImportSources`, which the composition root wires to Test design's open host service.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
