@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateCommand, migrateCommand, shellWord } from './shell';
+import { applyCommand, generateCommand, migrateCommand, shellWord } from './shell';
 
 describe('shellWord', () => {
   it.each([
@@ -24,5 +24,6 @@ describe('the commands several pages give', () => {
   it('migrates to a version of an API, a name or a version a shell would run between quotes', () => {
     expect(migrateCommand('acme-orders', '3.0.0')).toBe('foundry migrate acme-orders --to 3.0.0');
     expect(migrateCommand('Order API', '3;id')).toBe("foundry migrate 'Order API' --to '3;id'");
+    expect(applyCommand('Order API', '3;id')).toBe("foundry migrate 'Order API' --to '3;id' --apply");
   });
 });

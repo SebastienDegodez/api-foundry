@@ -9,9 +9,10 @@ namespace Foundry.Application.ClientGeneration;
 public interface IConsumerCompilationsGateway
 {
     /// <summary>
-    /// What each compilation refuses, and what each of these breaking changes touches of the client. Refused with
+    /// What each compilation refuses, what each of these breaking changes touches of the client, and what their published guides
+    /// make of the lines they touch: fixes this compiler accepted against the client of this plan. Refused with
     /// <see cref="DotnetMissingException"/>, <see cref="ConsumerProjectMissingException"/>, <see cref="ConsumerBuildFailedException"/>,
     /// <see cref="ConsumerBuildLeavesCopyException"/> or <see cref="RepositoryChangedException"/>.
     /// </summary>
-    Task<MigrationCompilation> CompileAsync(ApiClientPlanViewModel plan, ClassifiedChanges breaking, CancellationToken cancellationToken);
+    Task<MigrationAnalysis> CompileAsync(ApiClientPlanViewModel plan, ClassifiedChanges breaking, CancellationToken cancellationToken);
 }

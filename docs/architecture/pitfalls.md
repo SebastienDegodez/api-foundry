@@ -23,6 +23,8 @@ Build settings and the solution layout are in [solution.md](solution.md); depend
 
 - Kiota's C# makes no field required: a contract that requires one more field gives the same code, byte for byte. `KiotaMigration` marks the property `required` in the copy `foundry migrate` compiles.
 - csc stops at the errors of declarations and reads no method body then: a type missing from one signature hides every other error. Keep the type, marked `[Experimental]`, and check with a witness (`FoundryWitness.txt`) that the bodies were read. `[Obsolete]` would not do: C# does not report it inside obsolete code.
+- csc runs no analyzer once a method body does not compile, but it runs source generators: `Foundry.MigrationFixes`, which looks at the calls that no longer compile, is one, and generates nothing.
+- csc reports once two diagnostics without a place whose rule and message are the same, whatever their properties: say in the message what tells them apart.
 - `ErrorLog` (SARIF) keeps what `#pragma warning disable` silences, and an incremental build writes none: change an input to have a project compiled again.
 - MSBuild escapes what a property function answers: a list of targets needs `[MSBuild]::Unescape`. Without a solution, `$(SolutionDir)` is `*Undefined*`, a pattern: the item it is in vanishes without a word.
 - `File.Exists` is true for a link to nothing: ask `ResolveLinkTarget`.

@@ -2,8 +2,9 @@
 // use-case level. ListTouchedCallsUseCase reads the pinned Kiota (the real PinnedKiota), the Kiota installed (a double), the
 // lock through the real adapter over a temporary copy of the reference repository checkout
 // (tests/Resources/reference/client-migration), and what the portal compared, doubled. The compiler is doubled too: each
-// refusal it gives is checked against the line of the reference repository it names. The real Kiota and the real compiler on
-// that same repository are proven by Foundry.IntegrationTest (Cli/MigrateTests).
+// refusal it gives is checked against the line of the reference repository it names, and each edit a guide makes is made to
+// that very line. The real Kiota and the real compiler on
+// that same repository are proven by Foundry.IntegrationTest (Cli/MigrateTests, Cli/MigrateFixesTests).
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using Foundry.Application.ClientGeneration;
@@ -27,12 +28,22 @@ public sealed class ClientMigrationSteps : IDisposable
     {
         ["body/status"] = new("Order_status", "PENDING"),
         ["body/customerId"] = new("OrderRequest", "CustomerId"),
+        ["body/coupon"] = new("OrderRequest", "Coupon"),
+    };
+
+    private static readonly Dictionary<string, MissingFix> Reasons = new()
+    {
+        ["aucun guide de migration publié"] = MissingFix.NoPublishedGuide,
+        ["transformation du guide inapplicable"] = MissingFix.GuideNotApplicable,
+        ["transformation du guide inapplicable (rien à cet endroit ne porte le nom du champ à ajouter)"] = MissingFix.NoValueOfItsName,
+        ["fichier que Foundry ne modifie pas"] = MissingFix.FileNotChangeable,
     };
 
     private readonly DirectoryInfo repository = Directory.CreateTempSubdirectory("checkout-");
     private readonly InstalledKiota installed = new() { Version = Pinned() };
     private readonly List<ClassifiedChange> changes = [];
     private readonly List<MigrationComparison> others = [];
+    private readonly Dictionary<ClassifiedChange, GuideCalls> guides = [];
     private readonly Compiler compiler = new();
     private ComparisonStanding standing = ComparisonStanding.Merged;
     private Dictionary<string, string> footprint = [];
@@ -73,6 +84,40 @@ public sealed class ClientMigrationSteps : IDisposable
     [Given(@"^le portail classe aussi cassant pour orders\.create, dans la requête, « ([^»]+) » de genre « ([^»]+) », retiré$")]
     public void AnotherChangeOfTheRequest(string place, string kind) =>
         changes.Add(Change("orders.create", "POST /orders", "request", place, kind, string.Empty, "removed", "breaking"));
+
+    [Given(@"^un guide est publié pour chaque changement cassant d'orders\.create$")]
+    public void AGuideIsPublishedOfEach() => changes.Where(change => change.Place.Operation.Name == "orders.create").ToList().ForEach(change => guides[change] = new GuideCalls("call()", "call(changed)"));
+
+    [Given(@"^un guide est publié pour chaque changement cassant d'orders\.create, dont « ([^»]+) », retiré$")]
+    public void AGuideIsPublishedOfEachAndOf(string place)
+    {
+        AnotherChangeOfTheRequest(place, "property");
+        compiler.After.Add(new CompilerFinding(Line("src/Api.cs:140"), new CompilerWords("'OrderRequest' does not contain a definition for 'Coupon'", "Coupon")));
+        AGuideIsPublishedOfEach();
+    }
+
+    [Given(@"^le guide publié de « ([^»]+) » montre le même appel avant et après$")]
+    public void AGuideThatChangesNothing(string place) => guides[ChangeAt(place)] = new GuideCalls("call()", "call()");
+
+    [Given(@"^les guides s'appliquent à ces appels$")]
+    public void TheGuidesApply(DataTable applied) => compiler.Found.AddRange(applied.Rows.Select(row =>
+        new FoundEdit(new EditedCall(Line(row["ligne"]), ChangeAt(row["changement"])), new CodeEdit(After(row["ligne"], row["après"]), row["devient"]))));
+
+    [Given(@"^le guide de « ([^»]+) » retire « ([^»]+) » de la ligne « ([^»]+) »$")]
+    public void TheGuideRemoves(string place, string text, string line)
+    {
+        var end = After(line, text).End;
+        compiler.Found.Add(new FoundEdit(new EditedCall(Line(line), ChangeAt(place)), new CodeEdit(new CodeSpan(end - text.Length, end + 1), string.Empty)));
+    }
+
+    [Given(@"^rien, à la ligne « ([^»]+) », ne porte le nom de « ([^»]+) »$")]
+    public void NothingHasTheName(string line, string place) => compiler.WithoutValue.Add(new EditedCall(Line(line), ChangeAt(place)));
+
+    [Given(@"^avec ces correctifs, le compilateur refuse « ([^»]+) »$")]
+    public void TheCompilerRefusesTheFix(string line) => compiler.Fixed.Add(new CompilerFinding(Line(line), new CompilerWords("Cannot convert", "customerId")));
+
+    [Given(@"^« ([^»]+) » est un fichier que Foundry ne modifie pas$")]
+    public void AFileFoundryDoesNotChange(string file) => compiler.Unchangeable = file;
 
     [Given(@"^le compilateur refuse(?: aussi,)? contre la version 3\.0\.0$")]
     public void TheCompilerRefusesTheTarget(DataTable refused) => compiler.After.AddRange(Findings(refused));
@@ -115,6 +160,21 @@ public sealed class ClientMigrationSteps : IDisposable
     public void TheTouchedCallsAre(DataTable expected) => Assert.Equal(
         expected.Rows.Select(row => (row["ligne"], row["changement"])),
         Analysed().Calls.Select(call => (Written(call.Line), Written(Assert.Single(call.Changes)))));
+
+    [Then(@"^le correctif de « ([^»]+) » remplace « ([^»]+) » par « ([^»]+) »$")]
+    public void TheFixReplaces(string line, string before, string after)
+    {
+        var lines = Fix(line).Lines!;
+        var read = Assert.Single(lines.Before);
+        Assert.Equal((LineOf(line), Assert.Single(lines.After)), (read, read.Replace(before, after, StringComparison.Ordinal)));
+        Assert.Contains(before, read, StringComparison.Ordinal);
+    }
+
+    [Then(@"^(\d+) correctifs? (?:est|sont) proposés?$")]
+    public void TheNumberOfFixesIs(int count) => Assert.Equal(count, Analysed().Fixes.Count(fix => fix.Lines is not null));
+
+    [Then(@"^« ([^»]+) » est sans correctif : (.+)$")]
+    public void TheCallHasNoFix(string line, string reason) => Assert.Equal((Reasons[reason], null), (Fix(line).Missing, Fix(line).Lines));
 
     [Then(@"^(\d+) appels touchés sont annoncés$")]
     public void TheNumberOfTouchedCallsIs(int count) => Assert.Equal(count, Analysed().Calls.Count);
@@ -170,6 +230,24 @@ public sealed class ClientMigrationSteps : IDisposable
         Assert.Null(analysed);
     }
 
+    private CallFixViewModel Fix(string line) => Assert.Single(Analysed().Fixes, fix => Written(fix.Call.Line) == line);
+
+    private ClassifiedChange ChangeAt(string place) => changes.Single(change => string.Join('/', change.Place.Part.Location) == place);
+
+    private static SourceLine Line(string line) => new(new RepositoryPath(line.Split(':')[0]), int.Parse(line.Split(':')[1], System.Globalization.CultureInfo.InvariantCulture));
+
+    private static string LineOf(string line) => File.ReadLines(Path.Combine(Reference, Line(line).File.Value)).ElementAt(Line(line).Number - 1);
+
+    /// <summary>The place just after these words of a line of the reference repository, in its file.</summary>
+    private static CodeSpan After(string line, string words)
+    {
+        var text = File.ReadAllText(Path.Combine(Reference, Line(line).File.Value));
+        var start = text.Split('\n').Take(Line(line).Number - 1).Sum(before => before.Length + 1);
+        var end = text.IndexOf(words, start, StringComparison.Ordinal) + words.Length;
+        Assert.Contains(words, LineOf(line), StringComparison.Ordinal);
+        return new CodeSpan(end, end);
+    }
+
     private TouchedCallsViewModel Analysed() => analysed ?? throw new InvalidOperationException("not analysed: " + refusal);
 
     private static GeneratorVersion Pinned() => new PinnedKiota().Generator().Version;
@@ -184,7 +262,7 @@ public sealed class ClientMigrationSteps : IDisposable
             new ClassifiedFact(new ChangedFact(kind, value), new ChangeRuling(sign, verdict)));
 
     private MigrationComparison Comparison(string version, ComparisonStanding found) =>
-        new(new ClientMigration(ApiIdentity.Of("acme-orders", "2.4.1"), new ApiVersion(version)), new ComparisonReading(found, new ClassifiedChanges(changes)));
+        new(new ClientMigration(ApiIdentity.Of("acme-orders", "2.4.1"), new ApiVersion(version)), new ComparisonReading(found, new ClassifiedChanges(changes, new PublishedGuides(guides))));
 
     /// <summary>The refusals of the table, each at a line of the reference repository; what the reference holds is checked for the lines of the story.</summary>
     private static IEnumerable<CompilerFinding> Findings(DataTable refused) => refused.Rows.Select(row =>
@@ -249,25 +327,38 @@ public sealed class ClientMigrationSteps : IDisposable
             Task.FromResult(new ServedClientContract(api, "openapi: 3.0.3", new ClientOperations([])));
     }
 
-    /// <summary>The compiler: what it refuses in each compilation; and what each change touches of the client.</summary>
+    /// <summary>The compiler: what it refuses in each compilation, the last one with the fixes; what each change touches of the client, and what its guide makes of the calls.</summary>
     private sealed class Compiler : IConsumerCompilationsGateway
     {
         public List<CompilerFinding> Before { get; } = [];
 
         public List<CompilerFinding> After { get; } = [];
 
+        public List<CompilerFinding> Fixed { get; } = [];
+
+        public List<FoundEdit> Found { get; } = [];
+
+        public List<EditedCall> WithoutValue { get; } = [];
+
+        public string? Unchangeable { get; set; }
+
         public List<UnreadPlace> Unread { get; } = [];
 
         public ClassifiedChanges? Asked { get; private set; }
 
-        public Task<MigrationCompilation> CompileAsync(ApiClientPlanViewModel plan, ClassifiedChanges breaking, CancellationToken cancellationToken)
+        public Task<MigrationAnalysis> CompileAsync(ApiClientPlanViewModel plan, ClassifiedChanges breaking, CancellationToken cancellationToken)
         {
             Assert.Equal(("acme-orders", "3.0.0", "src/Generated/AcmeOrders"), (plan.Api.Name.Value, plan.Api.Version.Value, plan.Folder));
             Assert.Equal(["/orders/{orderId}#GET", "/orders#POST"], plan.IncludePaths);
             Asked = breaking;
-            return Task.FromResult(new MigrationCompilation(
+            var compiled = new MigrationCompilation(
                 new CompilerRuns(new CompilerRun(Before.ToValueList(), ValueList()), new CompilerRun(After.ToValueList(), Unread.ToValueList())),
-                new ChangeTraces(breaking.Select(change => new ChangeTrace(change, SymbolsOf(change))))));
+                new ChangeTraces(breaking.Select(change => new ChangeTrace(change, SymbolsOf(change)))));
+            var calls = compiled.TouchedCalls();
+            var files = calls.Select(call => call.Line.File).Distinct().Where(file => file.Value != Unchangeable)
+                .Select(file => new SourceFile(file, File.ReadAllText(Path.Combine(Reference, file.Value))));
+            var fixes = CallFixes.Of(calls, breaking.Guides, new FoundEdits(Found, new MissingFixes(WithoutValue, MissingFix.GuideNotApplicable)), new SourceFiles(files));
+            return Task.FromResult(new MigrationAnalysis(compiled, fixes.Accepted(compiled.Runs, CompilerWarnings.None, new CompilerRun(Fixed.ToValueList(), Unread.ToValueList()))));
         }
 
         private static ValueList<UnreadPlace> ValueList() => new([]);

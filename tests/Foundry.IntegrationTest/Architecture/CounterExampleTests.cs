@@ -45,6 +45,15 @@ public sealed class CounterExampleTests
         Assert.Empty(Rules.ReferenceMismatch(project));
     }
 
+    // Embedded as a resource, the generator of foundry migrate is no dependency; linked, it would bring Roslyn in the executables.
+    [Theory]
+    [InlineData("Foundry.MigrationFixes", "OutputItemType=\"MigrationFixes\" ReferenceOutputAssembly=\"false\"")]
+    [InlineData("Foundry.MigrationFixes", "OutputItemType=\"MigrationFixes\"", "Foundry.MigrationFixes")]
+    [InlineData("Foundry.MigrationFixes", "ReferenceOutputAssembly=\"false\"", "Foundry.MigrationFixes")]
+    [InlineData("Foundry.Domain", "OutputItemType=\"MigrationFixes\" ReferenceOutputAssembly=\"false\"", "Foundry.Domain")]
+    public void Project_rule_lets_the_generator_of_foundry_migrate_be_embedded_and_not_referenced(string project, string attributes, params string[] violations) =>
+        Assert.Equal(violations, Rules.ReferenceMismatch(XDocument.Parse($"""<Project><ItemGroup><ProjectReference Include="../{project}/{project}.csproj" {attributes} /></ItemGroup></Project>""")));
+
     [Fact]
     public void Project_rule_fails_on_a_missing_inner_reference()
     {

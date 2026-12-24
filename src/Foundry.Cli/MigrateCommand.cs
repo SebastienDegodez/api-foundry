@@ -7,9 +7,10 @@ using Foundry.Infrastructure.Messages;
 namespace Foundry.Cli;
 
 /// <summary>
-/// <c>foundry migrate &lt;api&gt; --to &lt;version&gt; [--json]</c> (FR-505, EP-005-S08): lists the lines of the repository it runs in
-/// that a breaking change of the version aimed at touches, with their count, and what the compiler cannot tell. It writes
-/// nothing in the repository: the code is compiled in a copy, which is then removed. It prints lines
+/// <c>foundry migrate &lt;api&gt; --to &lt;version&gt; [--apply] [--json]</c> (FR-505, EP-005-S08, EP-005-S09): lists the lines of the
+/// repository it runs in that a breaking change of the version aimed at touches, with their count, the fix the published guide of
+/// the change makes of them, and what the compiler cannot tell. It writes nothing in the repository without <c>--apply</c>, and
+/// with it the fixes it shows, no more: the code is compiled in a copy, which is then removed. It prints lines
 /// (<see cref="MigrationLines"/>) or, with <c>--json</c>, one document (<see cref="MigrationReport"/>), which then also tells
 /// why there is no list. The exit code is 0 for a list, whatever it holds, <see cref="ExitCode.Usage"/> for a command it does
 /// not accept and <see cref="ExitCode.Impossible"/> when no list could be made: a failure is never an empty list.
@@ -42,7 +43,10 @@ internal sealed class MigrateCommand(MigrateCommand.Outputs outputs, CliEnvironm
             }
             using var foundry = FoundryConnection.Connected(environment, model, scan, outputs.Files);
             var migrating = ClientGenerationModule.Migrating(foundry, environment.Value(null, "PATH"), workingDirectory);
-            return (ExitCode.Valid, MigrationReport.Of(await migrating.HandleAsync(new ListTouchedCallsQuery(new ApiName(api), new ApiVersion(version)), cancellation)));
+            var touched = await migrating.HandleAsync(new ListTouchedCallsQuery(new ApiName(api), new ApiVersion(version)), cancellation);
+            var apply = scan.Flag(model.MigrateApply);
+            await (apply ? ClientGenerationModule.ApplyAsync(touched, workingDirectory, cancellation) : Task.CompletedTask);
+            return (ExitCode.Valid, MigrationReport.Of(touched, apply));
         }
 #pragma warning disable CA1031 // Whatever stopped the list is told in its report, with its exit code.
         catch (Exception refusal) when (!cancellation.IsCancellationRequested)

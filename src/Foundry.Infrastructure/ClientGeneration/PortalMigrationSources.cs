@@ -9,7 +9,8 @@ namespace Foundry.Infrastructure.ClientGeneration;
 
 /// <summary>
 /// Adapter of <see cref="IClientMigrationSources"/> (FR-505): asks the Foundry instance, with the person's identity, for the
-/// « Changements » page of the API (<c>GET /api/portal/apis/{name}/changes</c>), each change with the verdict of the portal, and for
+/// « Changements » page of the API (<c>GET /api/portal/apis/{name}/changes</c>), each change with the verdict of the portal and
+/// its migration guide once published, and for
 /// the contract of the version aimed at (<c>GET /api/portal/apis/{name}/client-contract?version=</c>). A refusal of the instance
 /// passes as it is (<see cref="FoundryRefusedException"/>). An answer that lacks what tells its meaning, the list, the state, the
 /// verdict of a change, is no answer of the portal (<see cref="MigrationSourceUnreadableException"/>).
@@ -43,7 +44,11 @@ internal sealed class PortalMigrationSources(FoundryInstance foundry, IContractO
 
     private static MigrationComparison Comparison(ApiName api, JsonTree comparison) => new(
         new ClientMigration(new ApiIdentity(api, new ApiVersion(Text(comparison, "currentVersion"))), new ApiVersion(Text(comparison, "proposedVersion"))),
-        new ComparisonReading(StandingOf(comparison), new ClassifiedChanges([.. List(comparison.Path("operations")).SelectMany(ChangesOf)])));
+        new ComparisonReading(StandingOf(comparison), ChangesIn([.. List(comparison.Path("operations")).SelectMany(ChangesOf)])));
+
+    private static ClassifiedChanges ChangesIn(IReadOnlyList<(ClassifiedChange Change, GuideCalls? Guide)> changes) => new(
+        changes.Select(change => change.Change),
+        new PublishedGuides(changes.Where(change => change.Guide is not null).Select(change => KeyValuePair.Create(change.Change, change.Guide!))));
 
     /// <summary>A version proposed stays so whatever could be classified; a state of another kind is not taken for a merge.</summary>
     private static ComparisonStanding StandingOf(JsonTree comparison) => (Text(comparison, "state"), comparison.Path("unavailable").AsBoolean(true)) switch
@@ -53,13 +58,19 @@ internal sealed class PortalMigrationSources(FoundryInstance foundry, IContractO
         _ => ComparisonStanding.Proposed,
     };
 
-    private static IEnumerable<ClassifiedChange> ChangesOf(JsonTree operation)
+    /// <summary>The changes of an operation, each with the calls of its guide once published.</summary>
+    private static IEnumerable<(ClassifiedChange Change, GuideCalls? Guide)> ChangesOf(JsonTree operation)
     {
         var changed = new MigratedOperation(Text(operation, "operation"), OperationAddress.Of(Text(operation, "key")));
-        return List(operation.Path("changes")).Select(change => new ClassifiedChange(
+        return List(operation.Path("changes")).Select(change => (new ClassifiedChange(
             new ChangedPlace(changed, new ChangedPart(Part(change.Path("part")), List(change.Path("location")).Select(step => step.AsText()).ToValueList())),
-            new ClassifiedFact(new ChangedFact(Text(change, "kind"), change.Path("value").AsText(string.Empty)), new ChangeRuling(Text(change, "sign"), Text(change, "verdict")))));
+            new ClassifiedFact(new ChangedFact(Text(change, "kind"), change.Path("value").AsText(string.Empty)), new ChangeRuling(Text(change, "sign"), Text(change, "verdict")))), GuideOf(change.Path("guide"))));
     }
+
+    /// <summary>The calls of a guide its owner team published; none for one that is not, or that an older Foundry does not tell of.</summary>
+    private static GuideCalls? GuideOf(JsonTree guide) => guide.Path("published").AsBoolean(false)
+        ? new GuideCalls(guide.Path("calls").Path("before").AsText(string.Empty), guide.Path("calls").Path("after").AsText(string.Empty))
+        : null;
 
     private static IEnumerable<JsonTree> List(JsonTree list) => list.IsArray ? list.Elements() : throw new MigrationSourceUnreadableException();
 

@@ -1,6 +1,8 @@
 using System.Text.Json;
 using Foundry.Application.Catalogue;
+using Foundry.Application.ClientGeneration;
 using Foundry.Cli;
+using Foundry.Domain.ClientGeneration;
 using Foundry.Infrastructure.ClientGeneration;
 using Foundry.Infrastructure.Messages;
 using Foundry.Domain.SharedKernel;
@@ -197,7 +199,9 @@ public sealed class MigrateCommandLineTests : IDisposable
         var report = new MigrationReport("listed", "api", "1" + Escape, "2")
         {
             TouchedCalls = 1,
-            Calls = [new TouchedCallReport("a" + Escape + ".cs", 1, [change])],
+            Calls = [new TouchedCallReport("a" + Escape + ".cs", 1, [change]) { Fix = new FixReport(["\tone\t" + Escape], ["\ttwo\u202e", "three\r"]) }],
+            Fixes = 1,
+            Applied = true,
             ToCheck = [change with { Kind = "new-kind" + Escape }],
             Unexplained = [new UnexplainedLineReport("b.cs", 2, "it's" + Escape)],
             AlreadyFailing = 2,
@@ -212,6 +216,9 @@ public sealed class MigrateCommandLineTests : IDisposable
         [
             "api 1" + Shown + " → 2 · 1 call touched",
             "a" + Shown + ".cs:1 f" + Shown + " v\\u202E removed · op" + Shown + ", response 2" + Shown,
+            "  -\tone\t" + Shown,
+            "  +\ttwo\\u202E",
+            "  +three\\u000D",
             "To check by hand (these breaking changes make no line fail to compile, they are not counted):",
             "  f" + Shown + " new-kind" + Shown + " removed v\\u202E · op" + Shown + ", response 2" + Shown,
             "No longer compile without a breaking change to explain it (not counted):",
@@ -220,9 +227,75 @@ public sealed class MigrateCommandLineTests : IDisposable
             "Not read to the end by the compiler, calls may be missing from this list:",
             "  c" + Shown + ".csproj",
             "  d.csproj (net8.0" + Shown + ")",
+            "1 fix applied: a" + Shown + ".cs",
+            "Next: the client in src/Generated/Api/ is still the one of version 1" + Shown + ". Generate it again with foundry client generate api --lang csharp --update, which takes the version in force. The calls without a fix are left for you to change.",
         ], lines);
         Assert.Equal(["one", "two" + Shown], refused);
     }
+
+    // One sentence tells how many, in the right number.
+    [Theory]
+    [InlineData(0, false, "aucun correctif proposé", "no fix proposed")]
+    [InlineData(1, false, "1 correctif proposé, rien n'est appliqué sans --apply", "1 fix proposed, nothing is applied without --apply")]
+    [InlineData(2, false, "2 correctifs proposés, rien n'est appliqué sans --apply", "2 fixes proposed, nothing is applied without --apply")]
+    public void The_last_line_counts_the_fixes(int fixes, bool applied, string french, string english)
+    {
+        var report = Fixed(fixes, applied);
+
+        Assert.Equal((french, english), (new MigrationLines(MessageBundle.ForCommandLine(Language.French)).Of(report).Last(), new MigrationLines(MessageBundle.ForCommandLine(Language.English)).Of(report).Last()));
+    }
+
+    [Theory]
+    [InlineData(1, "1 correctif appliqué : a.cs", "1 fix applied: a.cs")]
+    [InlineData(2, "2 correctifs appliqués : a.cs", "2 fixes applied: a.cs")]
+    public void What_was_written_is_told_with_its_files_then_what_to_do_next(int fixes, string french, string english)
+    {
+        var report = Fixed(fixes, applied: true);
+
+        Assert.Equal((french, english), (new MigrationLines(MessageBundle.ForCommandLine(Language.French)).Of(report).SkipLast(1).Last(), new MigrationLines(MessageBundle.ForCommandLine(Language.English)).Of(report).SkipLast(1).Last()));
+    }
+
+    [Fact]
+    public void With_apply_and_nothing_to_write_nothing_is_told_as_written()
+    {
+        var call = new TouchedCall(new SourceLine(new RepositoryPath("a.cs"), 1), []);
+        var touched = new TouchedCallsViewModel(new ClientMigration(ApiIdentity.Of("api", "1"), new ApiVersion("2")), [call], []) { Fixes = [new CallFixViewModel(call, MissingFix.NoPublishedGuide, null)] };
+
+        var report = MigrationReport.Of(touched, applied: true);
+
+        Assert.Equal((0, false), (report.Fixes, report.Applied));
+        Assert.Equal("no fix proposed", new MigrationLines(MessageBundle.ForCommandLine(Language.English)).Of(report).Last());
+    }
+
+    [Fact]
+    public void Nothing_is_said_of_fixes_when_no_call_is_touched() =>
+        Assert.Equal(["api 1 → 2 · no call touched"], new MigrationLines(MessageBundle.ForCommandLine(Language.English)).Of(Fixed(0, applied: true) with { TouchedCalls = 0, Calls = [] }));
+
+    // Why a call has no fix is told in both languages, whatever the reason; and so is a repository left half fixed.
+    [Fact]
+    public void Each_reason_has_its_words() => Assert.All(
+        Enum.GetNames<MissingFix>().Where(name => name != nameof(MissingFix.None)).Select(name => "migrate.noFix." + name).Append(FixesNotWrittenException.Reason).Append(FixesNotWrittenException.Reason + ".left"),
+        key => Assert.True(MessageBundle.ForCommandLine(Language.French).Has(key) && MessageBundle.ForCommandLine(Language.English).Has(key), key));
+
+    [Fact]
+    public void A_repository_left_half_fixed_is_told_file_by_file()
+    {
+        var refused = new MigrationRefusals(MessageBundle.ForCommandLine(Language.French)).Of(new FixesNotWrittenException([new RepositoryPath("b.cs")], [new RepositoryPath("a.cs")]));
+
+        Assert.Equal(("FixesNotWritten.left", "les correctifs n'ont pas pu être tous écrits, à cause de b.cs, et ces fichiers, déjà corrigés, n'ont pas pu être remis comme avant : a.cs. Comparez-les à votre dernier commit."), (refused.Reason, refused.Message));
+    }
+
+    private static MigrationReport Fixed(int fixes, bool applied) => new("listed", "api", "1", "2")
+    {
+        TouchedCalls = 2,
+        Calls = [.. Enumerable.Range(1, 2).Select(line => new TouchedCallReport("a.cs", line, [new BreakingChangeReport("op", "GET /", "200", ["body", "f"], "property", "removed")]) { Fix = line <= fixes ? new FixReport(["a"], ["b"]) : null, NoFix = line <= fixes ? null : "NoPublishedGuide" })],
+        ToCheck = [],
+        Unexplained = [],
+        AlreadyFailing = 0,
+        Unread = [],
+        Fixes = fixes,
+        Applied = applied,
+    };
 
     // Each breaking change the portal classifies has its words, in both languages: none is told by its code.
     [Theory]

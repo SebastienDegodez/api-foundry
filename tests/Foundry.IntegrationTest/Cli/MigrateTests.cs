@@ -27,8 +27,12 @@ public sealed class MigrateTests(CheckoutRepository checkout) : IClassFixture<Ch
             """
             acme-orders 2.4.1 → 3.0.0 · 3 appels touchés
             src/Api.cs:118 customerId requis · orders.create, requête
+              sans correctif : aucun guide de migration publié
             src/Api.cs:131 customerId requis · orders.create, requête
+              sans correctif : aucun guide de migration publié
             src/OrderView.cs:42 status PENDING retiré · orders.get, réponse 200
+              sans correctif : aucun guide de migration publié
+            aucun correctif proposé
 
             """.ReplaceLineEndings("\n"), run.Output);
         Assert.Equal(before, CheckoutRepository.Fingerprint(repository));
@@ -72,22 +76,32 @@ public sealed class MigrateTests(CheckoutRepository checkout) : IClassFixture<Ch
             """
             acme-orders 2.4.1 → 3.0.0 · 8 calls touched
             src/Api.cs:99 id no longer of type string · orders.create, response 201
+              no fix: no migration guide published
             src/Api.cs:118 customerId required · orders.create, request
+              no fix: no migration guide published
             src/Api.cs:131 customerId required · orders.create, request
+              no fix: no migration guide published
             src/Edges.cs:7 amount removed · orders.get, response 200
+              no fix: no migration guide published
             src/Edges.cs:11 status PENDING removed · orders.get, response 200 ; amount removed · orders.get, response 200
+              no fix: no migration guide published
             src/Edges.cs:13 id no longer of type string · orders.create, response 201
+              no fix: no migration guide published
             src/OrderView.cs:13 amount removed · orders.get, response 200
+              no fix: no migration guide published
             src/OrderView.cs:42 status PENDING removed · orders.get, response 200
+              no fix: no migration guide published
             To check by hand (these breaking changes make no line fail to compile, they are not counted):
               X-Channel required · orders.create, request
             1 line did not compile before the migration: it is not counted.
+            no fix proposed
 
             """.ReplaceLineEndings("\n"), run.Output);
         Assert.Equal((8, 8, 1, 0), (document.GetProperty("touchedCalls").GetInt32(), document.GetProperty("calls").GetArrayLength(), document.GetProperty("alreadyFailing").GetInt32(), document.GetProperty("unread").GetArrayLength()));
         Assert.Equal(
-            """{"file":"src/OrderView.cs","line":42,"changes":[{"operation":"orders.get","key":"GET /orders/{orderId}","part":"200","location":["body","status"],"kind":"enum-value","sign":"removed","value":"PENDING"}]}""",
+            """{"file":"src/OrderView.cs","line":42,"changes":[{"operation":"orders.get","key":"GET /orders/{orderId}","part":"200","location":["body","status"],"kind":"enum-value","sign":"removed","value":"PENDING"}],"fix":null,"noFix":"NoPublishedGuide"}""",
             document.GetProperty("calls")[7].GetRawText());
+        Assert.Equal((0, false), (document.GetProperty("fixes").GetInt32(), document.GetProperty("applied").GetBoolean()));
         Assert.Equal("""["header","X-Channel"]""", document.GetProperty("toCheck")[0].GetProperty("location").GetRawText());
         Assert.Equal(before, CheckoutRepository.Fingerprint(repository));
     }
@@ -98,23 +112,38 @@ public sealed class MigrateTests(CheckoutRepository checkout) : IClassFixture<Ch
         """
         acme-orders 2.4.1 → 3.0.0 · 6 appels touchés
         src/Api.cs:98 opération retirée · orders.create
+          sans correctif : aucun guide de migration publié
         src/Api.cs:118 opération retirée · orders.create
+          sans correctif : aucun guide de migration publié
         src/Api.cs:131 opération retirée · orders.create
+          sans correctif : aucun guide de migration publié
         src/Api.cs:140 opération retirée · orders.create
+          sans correctif : aucun guide de migration publié
         src/Old.cs:7 opération retirée · orders.create
+          sans correctif : aucun guide de migration publié
         src/OrderView.cs:42 status PENDING retiré · orders.get, réponse 200
+          sans correctif : aucun guide de migration publié
+        aucun correctif proposé
 
         """)]
     [InlineData("  /orders/{orderId}:\n", "components:\n",
         """
         acme-orders 2.4.1 → 3.0.0 · 7 appels touchés
         src/Api.cs:73 opération retirée · orders.get
+          sans correctif : aucun guide de migration publié
         src/Api.cs:118 customerId requis · orders.create, requête
+          sans correctif : aucun guide de migration publié
         src/Api.cs:131 customerId requis · orders.create, requête
+          sans correctif : aucun guide de migration publié
         src/Old.cs:6 opération retirée · orders.get
+          sans correctif : aucun guide de migration publié
         src/OrderView.cs:7 opération retirée · orders.get
+          sans correctif : aucun guide de migration publié
         src/OrderView.cs:16 opération retirée · orders.get
+          sans correctif : aucun guide de migration publié
         src/OrderView.cs:42 opération retirée · orders.get
+          sans correctif : aucun guide de migration publié
+        aucun correctif proposé
 
         """)]
     public async Task An_operation_removed_touches_each_line_that_used_it(string from, string to, string expected)
@@ -204,11 +233,15 @@ public sealed class MigrateTests(CheckoutRepository checkout) : IClassFixture<Ch
         Assert.Equal($"""
             acme-orders 2.4.1 → 3.0.0 · 3 appels touchés
             ../report/Paid.cs:3 status PAID retiré · orders.get, réponse 200
+              sans correctif : aucun guide de migration publié
             ../report/linked/Linked.cs:3 status PAID retiré · orders.get, réponse 200
+              sans correctif : aucun guide de migration publié
             src/Older #1%20.cs:3 status PAID retiré · orders.get, réponse 200
+              sans correctif : aucun guide de migration publié
             Pas lus jusqu'au bout par le compilateur, des appels manquent peut-être à cette liste :
               ../report/report.csproj (netstandard2.0)
               {outside}/Shared.cs
+            aucun correctif proposé
 
             """.ReplaceLineEndings("\n"), run.Output);
         Assert.Equal(before, CheckoutRepository.Fingerprint(repository));

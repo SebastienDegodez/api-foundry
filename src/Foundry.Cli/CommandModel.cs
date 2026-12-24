@@ -264,7 +264,8 @@ internal sealed class CommandModel
         // FR-505: the calls of the repository a breaking change of a version touches.
         MigrateTo = Text(["--to"], "<version>", "option.migrate-to", required: true);
         MigrateJson = new OptionModel(["--json"], null, "option.migrate-json", OptionKind.Flag, false);
-        Migrate = Add("migrate", Root, "foundry.migrate.usage.description", [MigrateTo, MigrateJson, FoundryUrl, TeamSpaceId])
+        MigrateApply = new OptionModel(["--apply"], null, "option.migrate-apply", OptionKind.Flag, false);
+        Migrate = Add("migrate", Root, "foundry.migrate.usage.description", [MigrateTo, MigrateApply, MigrateJson, FoundryUrl, TeamSpaceId])
             .WithParameter("<api>", "parameter.api");
     }
 
@@ -334,6 +335,9 @@ internal sealed class CommandModel
 
     /// <summary><c>migrate</c>: the version aimed at, once merged.</summary>
     public OptionModel MigrateTo { get; }
+
+    /// <summary><c>migrate</c>: write the fixes proposed in the repository.</summary>
+    public OptionModel MigrateApply { get; }
 
     /// <summary><c>migrate</c>: the list as one JSON document.</summary>
     public OptionModel MigrateJson { get; }

@@ -119,11 +119,12 @@ public sealed class UsageHelpTests
             + "                 service that is not available.\n"
             + "  migrate      List the lines of this repository that a breaking change of a\n"
             + "                 version of an API touches, the version its typed client is\n"
-            + "                 moved to; nothing is written here. The .NET SDK of this\n"
-            + "                 machine compiles a copy of your code against the new client,\n"
-            + "                 without running it. Exit code 0 for a list, even with calls to\n"
-            + "                 change, 1 when none could be made, 64 for a command it does\n"
-            + "                 not accept.\n",
+            + "                 moved to, each with the fix its published migration guide\n"
+            + "                 gives; nothing is written here without --apply. The .NET SDK\n"
+            + "                 of this machine compiles a copy of your code against the new\n"
+            + "                 client, without running it. Exit code 0 for a list, even with\n"
+            + "                 calls to change, 1 when none could be made, 64 for a command\n"
+            + "                 it does not accept.\n",
             run.Output);
     }
 

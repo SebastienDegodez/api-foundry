@@ -188,9 +188,19 @@ public static class ClientGenerationModule
     /// <summary>
     /// The analysis of a migration for <c>foundry migrate</c> (FR-505): Kiota and dotnet looked for in this PATH, the changes and
     /// the contract asked of this instance, the lock and the code read in the repository at <paramref name="repository"/>, which
-    /// nothing is written in.
+    /// nothing is written in; what the published guides make of the calls is only proposed (<see cref="ApplyAsync"/>).
     /// </summary>
     public static ListTouchedCallsUseCase Migrating(FoundryInstance foundry, string? path, string repository) =>
         new(new PinnedKiota(), new KiotaOnPath(path), new KiotaLockFiles(repository),
             new PortalMigrationSources(foundry, new ContractOperationsDescriptions(new YamlContractDescriptions())), new DotnetConsumerCompilations(path, repository));
+
+    /// <summary>
+    /// Writes the fixes of an analysis in the repository at <paramref name="repository"/> (FR-505, <c>--apply</c>): exactly those
+    /// it proposed, all of them or none. Refused with <see cref="FixesNotWrittenException"/>.
+    /// </summary>
+    public static Task ApplyAsync(TouchedCallsViewModel touched, string repository, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(touched);
+        return new FixedRepositoryFiles(repository).WriteAsync(touched.Files, cancellationToken);
+    }
 }

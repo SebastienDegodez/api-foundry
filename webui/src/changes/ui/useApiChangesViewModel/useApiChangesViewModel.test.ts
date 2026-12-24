@@ -209,13 +209,24 @@ describe('useApiChangesViewModel', () => {
       hook.rerender({ copyText });
       await waitFor(() => expect(hook.result.current.comparisons).toHaveLength(3));
       expect(hook.result.current.copied).toBeNull();
-      await act(async () => hook.result.current.copy(hook.result.current.comparisons![1]!));
+      await act(async () => hook.result.current.copy(hook.result.current.comparisons![1]!, 'list'));
       expect(copyText).toHaveBeenCalledWith('foundry migrate acme-payments --to 4.0.0');
-      expect(hook.result.current.copied).toBe('acme/payments-contracts 43');
-      await act(async () => hook.result.current.copy(hook.result.current.comparisons![2]!));
+      expect(hook.result.current.copied).toEqual({ key: 'acme/payments-contracts 43', which: 'list' });
+      await act(async () => hook.result.current.copy(hook.result.current.comparisons![2]!, 'list'));
       expect(copyText).toHaveBeenCalledOnce();
       hook.rerender({ copyText, name: 'acme-orders' });
       expect(hook.result.current.copied).toBeNull();
+      hook.unmount();
+    });
+
+    it('is copied with --apply when that one is asked', async () => {
+      const copyText = vi.fn(async () => undefined);
+      const hook = setup({ apiChanges: async () => two });
+      hook.rerender({ copyText });
+      await waitFor(() => expect(hook.result.current.comparisons).toHaveLength(3));
+      await act(async () => hook.result.current.copy(hook.result.current.comparisons![0]!, 'apply'));
+      expect(copyText).toHaveBeenCalledExactlyOnceWith('foundry migrate acme-payments --to 3.0.0 --apply');
+      expect(hook.result.current.copied).toEqual({ key: 'acme/payments-contracts 42', which: 'apply' });
       hook.unmount();
     });
 
@@ -223,7 +234,7 @@ describe('useApiChangesViewModel', () => {
       const hook = setup({ apiChanges: async () => two });
       hook.rerender({ copyText: async () => { throw new Error('denied'); } });
       await waitFor(() => expect(hook.result.current.comparisons).not.toBeNull());
-      await act(async () => hook.result.current.copy(hook.result.current.comparisons![0]!));
+      await act(async () => hook.result.current.copy(hook.result.current.comparisons![0]!, 'list'));
       expect(hook.onRefusal).toHaveBeenCalledWith(expect.objectContaining({ message: 'denied' }));
       expect(hook.result.current.copied).toBeNull();
       hook.unmount();
@@ -236,16 +247,16 @@ describe('useApiChangesViewModel', () => {
       const hook = setup({ apiChanges: async () => two });
       hook.rerender({ copyText: () => copies.shift()! });
       await waitFor(() => expect(hook.result.current.comparisons).not.toBeNull());
-      const copy = () => hook.result.current.copy(hook.result.current.comparisons![0]!);
+      const copy = () => hook.result.current.copy(hook.result.current.comparisons![0]!, 'list');
       await act(async () => copy());
-      expect(hook.result.current.copied).toBe('acme/payments-contracts 42');
+      expect(hook.result.current.copied).toEqual({ key: 'acme/payments-contracts 42', which: 'list' });
       act(copy);
       expect(hook.result.current.copied).toBeNull();
       await act(async () => second.reject(new Error('denied')));
       expect(hook.result.current.copied).toBeNull();
       expect(hook.onRefusal).toHaveBeenCalledWith(expect.objectContaining({ message: 'denied' }));
       await act(async () => copy());
-      expect(hook.result.current.copied).toBe('acme/payments-contracts 42');
+      expect(hook.result.current.copied).toEqual({ key: 'acme/payments-contracts 42', which: 'list' });
       hook.unmount();
     });
 
@@ -257,8 +268,8 @@ describe('useApiChangesViewModel', () => {
       hook.rerender({ copyText });
       await waitFor(() => expect(hook.result.current.comparisons).not.toBeNull());
       act(() => {
-        hook.result.current.copy(hook.result.current.comparisons![0]!);
-        hook.result.current.copy(hook.result.current.comparisons![1]!);
+        hook.result.current.copy(hook.result.current.comparisons![0]!, 'list');
+        hook.result.current.copy(hook.result.current.comparisons![1]!, 'list');
       });
       hook.rerender({ copyText, name: 'acme-orders' });
       await act(async () => {

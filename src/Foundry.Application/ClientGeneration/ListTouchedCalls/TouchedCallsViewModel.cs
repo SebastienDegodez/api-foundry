@@ -15,4 +15,13 @@ public sealed record TouchedCallsViewModel(ClientMigration Migration, IReadOnlyL
     public IReadOnlyList<UnreadPlace> Unread { get; init; } = [];
 
     public int AlreadyFailing { get; init; }
+
+    /// <summary>The fix of each call, or why it has none, in the order of <see cref="Calls"/>.</summary>
+    public IReadOnlyList<CallFixViewModel> Fixes { get; init; } = [];
+
+    /// <summary>The files the fixes proposed change, as they were read and as they would be written.</summary>
+    public IReadOnlyList<FixedFile> Files { get; init; } = [];
 }
+
+/// <summary>The fix proposed for a touched call, the lines it changes before and after; none, and why, for a call without fix (FR-505).</summary>
+public sealed record CallFixViewModel(TouchedCall Call, MissingFix Missing, ChangedLines? Lines);

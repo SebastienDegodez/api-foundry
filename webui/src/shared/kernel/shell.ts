@@ -20,3 +20,8 @@ export function generateCommand(api: string, language: string): string {
 export function migrateCommand(api: string, version: string): string {
   return `foundry migrate ${shellWord(api)} --to ${shellWord(version)}`;
 }
+
+// The same command, which also writes in the repository the fixes it shows.
+export function applyCommand(api: string, version: string): string {
+  return `${migrateCommand(api, version)} --apply`;
+}

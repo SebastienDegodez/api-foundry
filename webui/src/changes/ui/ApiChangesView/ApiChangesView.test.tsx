@@ -86,15 +86,17 @@ afterEach(cleanup);
 
 describe('ApiChangesView', () => {
   it('puts the migration panel of each comparison that breaks something, and copies its own command (FR-505)', () => {
-    const migration = { command: 'foundry migrate acme-payments --to 3.0.0', does: '', client: { text: '', command: '', lock: 'sans verrou' }, tools: '' };
+    const migration = { command: 'foundry migrate acme-payments --to 3.0.0', does: '', apply: { command: 'foundry migrate acme-payments --to 3.0.0 --apply', does: '' }, result: '', client: { text: '', command: '', lock: 'sans verrou' }, tools: '' };
     const older = { ...comparison, key: 'other', versions: 'v2.4.0 → v2.4.1' };
-    const vm = viewModel({ comparisons: [{ ...comparison, migration }, { ...older, migration }, { ...older, key: 'none' }], copied: 'other' });
+    const vm = viewModel({ comparisons: [{ ...comparison, migration }, { ...older, migration }, { ...older, key: 'none' }], copied: { key: 'other', which: 'list' } });
     render(<ApiChangesView viewModel={vm} />);
     const panels = screen.getAllByRole('region', { name: /^\[ui\.changes\.migration\.title\]/ });
-    expect(panels.map(panel => within(panel).getByRole('status').textContent)).toEqual(['', '[ui.changes.migration.copied]']);
+    expect(panels.map(panel => within(panel).getAllByRole('status').map(status => status.textContent))).toEqual([['', ''], ['[ui.changes.migration.copied]', '']]);
     const second = screen.getByRole('region', { name: '[ui.changes.migration.title] v2.4.0 → v2.4.1' });
     fireEvent.click(within(second).getByRole('button', { name: '[ui.changes.migration.copy]' }));
-    expect(vm.copy).toHaveBeenCalledWith(vm.comparisons![1]);
+    expect(vm.copy).toHaveBeenCalledWith(vm.comparisons![1], 'list');
+    fireEvent.click(within(second).getByRole('button', { name: '[ui.changes.migration.apply.copy]' }));
+    expect(vm.copy).toHaveBeenLastCalledWith(vm.comparisons![1], 'apply');
   });
 
   it('writes the versions, the pull request, the date and each change under its operation with its verdict as rendered', () => {
