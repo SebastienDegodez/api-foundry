@@ -7,8 +7,8 @@ using Foundry.SharedKernel.Events;
 namespace Foundry.Application.Proposal;
 
 /// <summary>
-/// Handles <see cref="OpenTeamFolderPullRequestCommand"/> (E5.3, principle 1). A base repository the team space does not
-/// reach is refused first, as one the forge does not reach (<see cref="ForgeRepositoryNotFoundException"/>, §11 Isolation);
+/// Handles <see cref="OpenTeamFolderPullRequestCommand"/> (E5.3, principle 1). A user without the right the edit asks is refused
+/// first (A2.2). A base repository the team space does not reach is refused next, as one the forge does not reach (<see cref="ForgeRepositoryNotFoundException"/>, §11 Isolation);
 /// a repository an administrator bound more narrowly to another team is that team's
 /// (<c>RepositoryOwnedByAnotherTeamException</c>, API ownership rule). Then the edit is revised again, so an edit a
 /// generation could not read never reaches the forge, and the forge opens the pull request of the one revised file on its
@@ -28,6 +28,7 @@ public sealed class OpenTeamFolderPullRequestUseCase(
 
     public async Task HandleAsync(OpenTeamFolderPullRequestCommand command, CancellationToken cancellationToken)
     {
+        command.Change.Edit.RequireRightOf(reads.User(), command.TeamSpaceId);
         var @base = command.Change.Base;
         if (!(await reads.SettingsOfAsync(command.TeamSpaceId, cancellationToken)).Reaches(@base.Repository, () => reads.BoundTo(command.TeamSpaceId)))
         {

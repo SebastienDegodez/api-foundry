@@ -68,6 +68,7 @@ Observed: `SetupOverview.FirstLaunch` (no), `SetupOverview.WithoutMicrocks`, `Se
 ## Rules
 
 - Every query and the command take the caller's `TeamSpaceId`, resolved from the OIDC identity at the entry point; they read and write only that team space's folder (§11 Isolation).
+- A user who may change the team space runs the first launch ([roles](../space-roles/README.md)); the others are refused with `ReaderMayNotChange` or `NotATeamSpaceMember` (403). Running it again changes settings already made: it asks « Team context: Manage », else `ContextManagementMissing` (403).
 - The repositories a team space may use are an administrator's instance setting, never the member's choice: the first launch picks one of them (§11 Isolation).
 - The configuration is written atomically (a temporary file in the same folder, then moved), one write at a time per team space; a `.foundry` folder or `config.yaml` that is a symbolic link, or whose real path leaves the team space's folder, is treated as configured in the repository and never written. So is a `config.yaml` that is present but empty, not YAML or not a mapping: only a missing `config.yaml` is a first launch, so a hand-written file with a typo is refused (409) rather than overwritten.
 - « ZIP only » asks for no GitHub App installation (`GitHubAppRequired` no); generation never needs an AI (§9: the deterministic chain).

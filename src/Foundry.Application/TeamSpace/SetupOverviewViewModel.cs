@@ -6,7 +6,8 @@ namespace Foundry.Application.TeamSpace;
 /// <summary>
 /// What a team space's first launch shows (E5.6): whether it is still to run, the choices it recorded (absent ones are
 /// null), the forge of its repository (<c>github</c>, <c>azure-devops</c>), whether the space works without Microcks (the
-/// banner « Working without Microcks »), whether its delivery needs the GitHub App, and its AI, always <see cref="NoAi"/>.
+/// banner « Working without Microcks »), whether its delivery needs the GitHub App, and its AI, always <see cref="NoAi"/>. <paramref name="Manageable"/>: whether who reads it may run it again
+/// (« Team context: Manage », A2.2); the first one asks less.
 /// </summary>
 public sealed record SetupOverviewViewModel(
     string TeamSpace,
@@ -18,17 +19,18 @@ public sealed record SetupOverviewViewModel(
     string? MicrocksUrl,
     bool WithoutMicrocks,
     bool GitHubAppRequired,
-    string Ai)
+    string Ai,
+    bool Manageable)
 {
     internal const string NoAi = "none";
 
     /// <summary>The overview of a team space in this state, with the choices it recorded.</summary>
-    public static SetupOverviewViewModel Of(TeamSpaceId teamSpaceId, SetupState state, TeamSetup? setup) =>
+    public static SetupOverviewViewModel Of(TeamSpaceId teamSpaceId, SetupState state, TeamSetup? setup, bool manageable) =>
         setup is null
-            ? new SetupOverviewViewModel(teamSpaceId.Value, state.IsFirstLaunch(), null, null, null, null, null, false, false, NoAi)
-            : Chosen(teamSpaceId, state, setup);
+            ? new SetupOverviewViewModel(teamSpaceId.Value, state.IsFirstLaunch(), null, null, null, null, null, false, false, NoAi, manageable)
+            : Chosen(teamSpaceId, state, setup, manageable);
 
-    private static SetupOverviewViewModel Chosen(TeamSpaceId teamSpaceId, SetupState state, TeamSetup setup) =>
+    private static SetupOverviewViewModel Chosen(TeamSpaceId teamSpaceId, SetupState state, TeamSetup setup, bool manageable) =>
         new(
             teamSpaceId.Value,
             state.IsFirstLaunch(),
@@ -39,5 +41,6 @@ public sealed record SetupOverviewViewModel(
             setup.Delivery.Microcks?.Address.OriginalString,
             setup.WithoutMicrocks(),
             setup.RequiresGitHubApp(),
-            NoAi);
+            NoAi,
+            manageable);
 }

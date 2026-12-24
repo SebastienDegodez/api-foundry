@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Proposal;
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.TeamSpace;
@@ -54,7 +55,7 @@ public sealed class RetrieveOpenedTeamFolderPullRequestTests
 
     private OpenTeamFolderPullRequestUseCase Open(PublishedEvents events) =>
         new(new OpenTeamFolderSources(AdminBindings.DeclaredAndBound(AdminBindings.Settings(_ => new AllowedRepositories([OrderApi]))),
-                new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())), new English()),
+                new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())), new English(), Contributor.OfTheTeam),
             TeamFolderReads.Of(folder), new Wording(), forge, events);
 
     private RetrieveOpenedTeamFolderPullRequestUseCase Retrieve() => new(TeamFolderReads.Of(folder), forge);

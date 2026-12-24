@@ -9,13 +9,23 @@ namespace Foundry.Application.TeamSpace;
 /// answers: the caller reads the space as it now stands (<see cref="RetrieveTeamSetupUseCase"/>). Refused with <see cref="TeamSpaceConfiguredInRepositoryException"/> for a team space configured in its
 /// repository, and with <see cref="Foundry.Domain.SharedKernel.RepositoryNotReachedException"/> for a repository outside those an administrator bound to the
 /// team space (§11 Isolation); nothing is recorded then. A team space set up by a first launch may run it again.
+/// A user who may change the team space runs the first one; running it again changes settings already made, which asks
+/// « Team context: Manage » (<see cref="ContextManagementMissingException"/>, A2.2).
 /// </summary>
-public sealed class SetUpTeamSpaceUseCase(ITeamSetupsGateway setups, ITeamBindings bindings, ISetupJournalGateway journal)
+public sealed class SetUpTeamSpaceUseCase(
+    ITeamSetupsGateway setups, ITeamBindings bindings, ISetupJournalGateway journal, IUserAuthorization user)
 {
     public async Task SetUpAsync(SetUpTeamSpaceCommand command, CancellationToken cancellationToken)
     {
+        user.RequireChange(command.TeamSpaceId);
         var setup = command.Setup;
-        (await setups.StateAsync(command.TeamSpaceId, cancellationToken)).RequireSetupAllowed();
+        var state = await setups.StateAsync(command.TeamSpaceId, cancellationToken);
+        state.RequireSetupAllowed();
+        if (!state.IsFirstLaunch())
+        {
+            user.RequireContextManagement(command.TeamSpaceId);
+        }
+
         bindings.RepositoriesOf(command.TeamSpaceId).RequireCovers(setup.Contracts.Repository);
         using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
         await journal.RecordAsync(command.TeamSpaceId, command.Author, setup, cancellationToken);

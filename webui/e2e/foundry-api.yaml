@@ -1555,6 +1555,7 @@ paths:
                       "ui.refusal.ClientFolderLinked": "{0} is a link: Kiota would write the client where it leads; nothing was written",
                       "ui.refusal.ClientGenerationFailed": "Kiota stopped with the exit code {0}: nothing was written",
                       "ui.refusal.ClientGeneratorMissing": "Kiota {0} is not installed beside Foundry: nothing was written",
+                      "ui.refusal.ContextManagementMissing": "You do not manage the settings of {0}: the right « Team context: Manage » is missing, an administrator of the space or of the instance can give it to you",
                       "ui.refusal.ExampleNotTryable": "The operation {1} of {0} offers no trial of the example {2}",
                       "ui.refusal.IdentityProviderUnavailable": "The identity provider does not answer for now: try again in a moment",
                       "ui.refusal.MembersManagementMissing": "You do not manage the members of {0}: the right « Members: Manage » is missing, an administrator of the space or of the instance can give it to you",
@@ -1706,11 +1707,12 @@ paths:
                       "ui.rights.onApi.intro": "Everyone keeps their role in the space. An exception adds a right on this API only, it never takes one away.",
                       "ui.rights.onApi.title": "Rights on {0}",
                       "ui.rights.onApis.title": "Rights on an API",
-                      "ui.rights.permission.context": "Change the team context",
+                      "ui.rights.permission.context": "Change the team context: dictionaries, memory, confidence threshold",
                       "ui.rights.permission.manage": "Choose who may read an API, declare its recette, announce the end of a version",
                       "ui.rights.permission.members": "Name the members of the space, give and withdraw rights",
                       "ui.rights.permission.partners": "Open an API to partners, mask a part of it from them",
                       "ui.rights.permission.see": "See the proposals, the traffic and the context",
+                      "ui.rights.permission.settings": "Change the settings of the space: pull request language, retention of the traffic",
                       "ui.rights.permission.share": "Review the migration guides of an API, initialise its SDK",
                       "ui.rights.permission.work": "Generate, review, approve, open a PR",
                       "ui.rights.permissions.intro": "Only a Space administrator manages the APIs, except for an exception on one API.",
@@ -1835,6 +1837,7 @@ paths:
                       "ui.settings.microcks.unreachable": "Unreachable",
                       "ui.settings.microcks.unreachableHint": "Microcks does not answer. Foundry keeps working and the other settings are not affected.",
                       "ui.settings.microcks.url": "Microcks URL",
+                      "ui.settings.missing": "You see the settings of {0}, without changing them. Missing right: « Team context: Manage ». An administrator of the space or of the instance can give it to you.",
                       "ui.settings.mode.alert-and-pr": "Alert and PR",
                       "ui.settings.mode.alert-and-pr.hint": "The PR is proposed with the alert; a person opens it.",
                       "ui.settings.mode.alert-pr-on-demand": "Alert, PR on demand",
@@ -3058,6 +3061,7 @@ paths:
                     withoutMicrocks: false
                     gitHubAppRequired: false
                     ai: none
+                    manageable: true
   /api/contracts:
     post:
       operationId: loadContract
@@ -8099,7 +8103,8 @@ paths:
                       "retentionDays": "7",
                       "retentionValid": true,
                       "retentionMinimum": 1,
-                      "retentionMaximum": 30
+                      "retentionMaximum": 30,
+                      "manageable": true
                     }
   /api/team-folder/settings/preview:
     post:
@@ -9507,7 +9512,7 @@ components:
         edited: {type: boolean}
     SpaceSettingsView:
       type: object
-      required: [language, languageValid, retentionDays, retentionValid, retentionMinimum, retentionMaximum]
+      required: [language, languageValid, retentionDays, retentionValid, retentionMinimum, retentionMaximum, manageable]
       properties:
         language: {type: string}
         languageValid: {type: boolean}
@@ -9515,6 +9520,7 @@ components:
         retentionValid: {type: boolean}
         retentionMinimum: {type: integer}
         retentionMaximum: {type: integer}
+        manageable: {type: boolean}
     MicrocksConnectionView:
       type: object
       required: [configured, url, serviceAccount, reachable]

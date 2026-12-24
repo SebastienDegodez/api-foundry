@@ -160,6 +160,25 @@ test.describe('standalone Settings', () => {
     await expect(page.locator('#settings-change-heading')).toHaveCount(0);
   });
 
+  for (const [name, theme] of [['light', 'paper'], ['dark', 'deep-ink']] as const) {
+    test(`A2.2: Lucas, Contributor, reads the settings and which right is missing to change them (${name})`, async ({ page }) => {
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+      await page.route('**/api/team-folder/settings', route => route.fulfill({ json: {
+        language: 'fr', languageValid: true, retentionDays: '7', retentionValid: true, retentionMinimum: 1, retentionMaximum: 30, manageable: false
+      } }));
+      await page.goto('/#settings');
+      const save = page.getByRole('button', { name: 'Save' });
+      await expect(save).toHaveAccessibleDescription(/« Team context: Manage »/);
+      await expect(save).toBeDisabled();
+      const retention = page.getByLabel('Keep received traffic for');
+      await expect(retention).toHaveValue('7');
+      await expect(retention).toBeDisabled();
+      await expect(page.getByLabel('Pull requests and reports for this space')).toBeDisabled();
+      await expect(page.getByRole('region', { name: 'Microcks' }).getByText('Reachable')).toBeVisible();
+      await page.screenshot({ path: `e2e-captures/settings-missing-right-${name}.png`, fullPage: true });
+    });
+  }
+
   test('captures the screen in both themes', async ({ browser }) => {
     for (const [theme, picker] of [['light', 'paper'], ['dark', 'deep-ink']] as const) {
       const context = await browser.newContext({

@@ -16,6 +16,14 @@
   .intro p {
     margin: 0.3em 0 0;
   }
+  .missing-right {
+    margin: 0 0 1em;
+    padding: 0.75em 1em;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 0.9em;
+  }
   .actions {
     display: flex;
     gap: 0.6em;

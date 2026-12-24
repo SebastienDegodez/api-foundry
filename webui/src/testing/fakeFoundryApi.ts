@@ -261,10 +261,10 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
       operationCount: 0, withNominal: 0, withError: 0, techniques: [], operations: [], scenarios: { traced: 0, total: 0 }
     }),
     teamSpace: async () => ({ teamSpace: 'acme-payments', seed: null }),
-    teamSetup: async () => ({ teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: false }),
+    teamSetup: async () => ({ teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: false, manageable: true }),
     repositoryContracts: async () => ({ count: 0, paths: [], truncated: false }),
     setUpTeamSpace: async choices => ({
-      teamSpace: 'acme-payments', firstLaunch: false, forge: choices.forge, repository: choices.repository, contractFiles: choices.contractFiles,
+      teamSpace: 'acme-payments', firstLaunch: false, manageable: true, forge: choices.forge, repository: choices.repository, contractFiles: choices.contractFiles,
       delivery: choices.delivery, microcksUrl: choices.microcks?.url ?? null, withoutMicrocks: choices.microcks === null
     }),
     inspectContractFile: async () => ({ apiName: '', apiVersion: '', operations: [] }),
@@ -375,7 +375,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     discardObservedValue: async () => ({ proposed: [], threshold: 5 }),
     teamSkills: async () => ({ skills: [], refused: [] }),
     spaceSettings: async () => ({
-      language: 'en', languageValid: true, retentionDays: '7', retentionValid: true, retentionMinimum: 1, retentionMaximum: 30
+      language: 'en', languageValid: true, retentionDays: '7', retentionValid: true, retentionMinimum: 1, retentionMaximum: 30, manageable: true
     }),
     microcksConnection: async () => ({ configured: true, url: 'https://microcks.acme.test', serviceAccount: 'foundry-reader', reachable: true }),
     storageConnection: async () => ({ mode: 'postgresql', reachable: true }),

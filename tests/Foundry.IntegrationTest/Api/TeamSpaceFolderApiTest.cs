@@ -1,5 +1,9 @@
 using System.Net;
 using System.Text.Json;
+using Foundry.Application.Access;
+using Foundry.Domain.Access;
+using Foundry.Domain.SharedKernel;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Foundry.IntegrationTest.Api;
 
@@ -123,7 +127,7 @@ public sealed class TeamSpaceFolderApiTest(TeamSpaceHost host, TeamSpaceDoublesH
 
         using var dictionary = await doubles.SendAsync(HttpMethod.Post, "/api/team-folder/dictionaries/pastry-names.csv/pull-request", Claire,
             new { text = PastryNames + "Paris-Brest\n", repository = "payments/order-api", @base = "main" });
-        using var settings = await doubles.SendAsync(HttpMethod.Post, "/api/team-folder/settings/pull-request", Claire,
+        using var settings = await doubles.SendAsync(HttpMethod.Post, "/api/team-folder/settings/pull-request", await AdministratorsOfAsync(doubles),
             new { language = "en", repository = "payments/order-api", @base = "main" });
         using var memory = await doubles.SendAsync(HttpMethod.Post, "/api/team-folder/memory/pull-request", Claire,
             new { field = "customer.id", value = "CUS-20003", repository = "payments/order-api", @base = "main" });
@@ -150,14 +154,41 @@ public sealed class TeamSpaceFolderApiTest(TeamSpaceHost host, TeamSpaceDoublesH
     [Fact]
     public async Task The_settings_of_the_Settings_screen_are_read_and_previewed()
     {
-        using var settings = await host.SendAsync(HttpMethod.Get, "/api/team-folder/settings", Claire);
-        using var preview = await Preview("settings", new { language = "en" });
-        using var invalid = await Preview("settings", new { language = "xx" });
+        var administrators = await AdministratorsOfAsync(host);
+        using var settings = await host.SendAsync(HttpMethod.Get, "/api/team-folder/settings", administrators);
+        using var preview = await host.SendAsync(HttpMethod.Post, "/api/team-folder/settings/preview", administrators, new { language = "en" });
+        using var invalid = await host.SendAsync(HttpMethod.Post, "/api/team-folder/settings/preview", administrators, new { language = "xx" });
 
-        Assert.Equal("""{"language":"fr","languageValid":true,"retentionDays":"7","retentionValid":true,"retentionMinimum":1,"retentionMaximum":30}""", await settings.TextAsync());
+        Assert.Equal("""{"language":"fr","languageValid":true,"retentionDays":"7","retentionValid":true,"retentionMinimum":1,"retentionMaximum":30,"manageable":true}""", await settings.TextAsync());
         Assert.Equal(HttpStatusCode.OK, preview.StatusCode);
         Assert.Equal(".foundry/config.yaml", (await preview.JsonAsync()).GetProperty("path").GetString());
         await invalid.AssertRefusedAsync(HttpStatusCode.UnprocessableEntity, "PrLanguageNotSupported");
+    }
+
+    // A2.2: the settings of the space ask « Team context: Manage »; a contributor reads them, told that they may not change them
+    [Theory]
+    [InlineData("preview")]
+    [InlineData("pull-request")]
+    public async Task A_contributor_reads_the_settings_and_is_refused_their_change_naming_the_missing_right(string route)
+    {
+        using var settings = await doubles.SendAsync(HttpMethod.Get, "/api/team-folder/settings", Claire);
+        using var change = await doubles.SendAsync(HttpMethod.Post, $"/api/team-folder/settings/{route}", Claire,
+            new { language = "en", repository = "payments/order-api", @base = "main" }, "en");
+
+        Assert.False((await settings.JsonAsync()).GetProperty("manageable").GetBoolean());
+        var refusal = await change.AssertRefusedAsync(HttpStatusCode.Forbidden, "ContextManagementMissing");
+        Assert.Contains("Team context: Manage", refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
+        Assert.Equal([Claire], refusal.GetProperty("parameters").Strings());
+    }
+
+    /// <summary>A group made administrator of Claire's team space, as the Administration records it.</summary>
+    private static async Task<string> AdministratorsOfAsync(FoundryHost host)
+    {
+        const string leads = "acme/payments-qa-leads";
+        await host.Services.GetRequiredService<IRoleJournalGateway>().RecordAsync(new TeamSpaceId(Claire), new RoleDecisionId(Guid.NewGuid()),
+            new RoleDecision(new RoleChange(GroupName.Named(leads)!, new RoleReplacement(null, SpaceRole.Administrator)), new RoleTrace("Thomas", DateTimeOffset.UnixEpoch)),
+            TestContext.Current.CancellationToken);
+        return leads;
     }
 
     [Fact]
