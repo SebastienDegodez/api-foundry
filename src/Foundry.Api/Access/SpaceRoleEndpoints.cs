@@ -25,34 +25,24 @@ internal static class SpaceRoleEndpoints
         spaces.MapGet("", async (ListTeamSpacesUseCase list, CancellationToken cancellationToken) => await list.HandleAsync(cancellationToken));
         var roles = spaces.MapGroup("/{space}/roles");
         roles.MapGet("", async (string space, ListSpaceRolesUseCase list, CancellationToken cancellationToken) =>
-            await list.HandleAsync(new ListSpaceRolesQuery(SpaceOf(space)), cancellationToken));
+            await list.HandleAsync(new ListSpaceRolesQuery(AccessRequests.SpaceOf(space)), cancellationToken));
         roles.MapPut("", async (string space, SpaceRoleBody? body, HttpContext context, DecideSpaceRoleUseCase decide, ListSpaceRolesUseCase list,
             IHostApplicationLifetime lifetime) =>
         {
-            await decide.HandleAsync(DecisionOf(context, space, new RoleChoice(HolderOf(body?.Kind, body?.Name), RoleOf(body))), lifetime.ApplicationStopping);
-            return await list.HandleAsync(new ListSpaceRolesQuery(SpaceOf(space)), context.RequestAborted);
+            await decide.HandleAsync(DecisionOf(context, space, new RoleChoice(AccessRequests.HolderOf(body?.Kind, body?.Name), RoleOf(body))), lifetime.ApplicationStopping);
+            return await list.HandleAsync(new ListSpaceRolesQuery(AccessRequests.SpaceOf(space)), context.RequestAborted);
         });
         roles.MapDelete("", async (string space, string? kind, string? name, HttpContext context, DecideSpaceRoleUseCase decide, ListSpaceRolesUseCase list,
             IHostApplicationLifetime lifetime) =>
         {
-            await decide.HandleAsync(DecisionOf(context, space, new RoleChoice(HolderOf(kind, name), null)), lifetime.ApplicationStopping);
-            return await list.HandleAsync(new ListSpaceRolesQuery(SpaceOf(space)), context.RequestAborted);
+            await decide.HandleAsync(DecisionOf(context, space, new RoleChoice(AccessRequests.HolderOf(kind, name), null)), lifetime.ApplicationStopping);
+            return await list.HandleAsync(new ListSpaceRolesQuery(AccessRequests.SpaceOf(space)), context.RequestAborted);
         });
         return api;
     }
 
     private static DecideSpaceRoleCommand DecisionOf(HttpContext context, string space, RoleChoice choice) =>
-        new(new RoleDecisionId(Guid.NewGuid()), SpaceOf(space), choice, CallerName.Of(context).Name);
-
-    private static TeamSpaceId SpaceOf(string space) =>
-        TeamSpaceId.IsTeamSpace(space) ? new TeamSpaceId(space) : throw new MalformedRequestException("space");
-
-    private static RoleHolder HolderOf(string? kind, string? name) => kind switch
-    {
-        "group" => GroupName.Named(name) ?? throw new MalformedRequestException("name"),
-        "person" => PersonEmail.Named(name) ?? throw new MalformedRequestException("name"),
-        _ => throw new MalformedRequestException("kind"),
-    };
+        new(new RoleDecisionId(Guid.NewGuid()), AccessRequests.SpaceOf(space), choice, CallerName.Of(context).Name);
 
     private static SpaceRole RoleOf(SpaceRoleBody? body) => body?.Role switch
     {

@@ -514,7 +514,7 @@ public sealed class PartnerContentSteps : IDisposable
     private static string Normalized(string text) => text.Replace('\u202F', ' ').Replace('\u00A0', ' ');
 
     private static ClaimsUserAuthorization Rights(ClaimsPrincipal person) =>
-        new(() => person, "foundry-admins", () => PartnersOf.Federated(LumenBank, LumenIssuer), () => Domain.Access.InstanceRoles.Undecided);
+        new(() => person, "foundry-admins", () => PartnersOf.Federated(LumenBank, LumenIssuer), () => Domain.Access.InstanceRights.Undecided);
 
     private static ClaimsPrincipal Internal(string name, string team) =>
         new(new ClaimsIdentity([new Claim("preferred_username", name), new Claim("groups", team)], "Bearer", "preferred_username", "groups"));

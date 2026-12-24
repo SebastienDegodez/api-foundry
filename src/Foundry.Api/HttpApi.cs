@@ -114,6 +114,7 @@ internal static class HttpApi
             .MapPartnerOpenings()
             .MapPartnerCompanies()
             .MapSpaceRoles()
+            .MapApiRights()
             .MapApiContext()
             .MapAgentConnection(app.Configuration);
         // EP-006-S01 (FR-601, FR-603): the « Portail partenaires », for the people of a partner company alone, outside the

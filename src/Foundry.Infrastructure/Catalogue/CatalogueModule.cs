@@ -139,6 +139,7 @@ public static class CatalogueModule
             new VisibleKeptCatalogue(provider.GetRequiredService<ICatalogueStoreGateway>(), provider.GetRequiredService<IKeptVisibilitiesGateway>()));
         services.TryAddSingleton<IKeptApiOperationsGateway>(provider => provider.GetRequiredService<IApiOperationsStoreGateway>());
         // A5.2: whether a person of some teams sees an API, published for the other contexts (the SDK repositories, EP-007).
+        services.TryAddSingleton<ITeamSpaceApis>(provider => new TeamSpaceApis(provider.GetRequiredService<IKeptCatalogueGateway>()));
         services.TryAddSingleton<ISeenApis>(provider => new SeenApis(provider.GetRequiredService<IKeptCatalogueGateway>()));
         services.TryAddSingleton(provider => new CatalogueFreshness(provider.GetRequiredService<StalenessThreshold>(), provider.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<ReadCatalogueUseCase>();

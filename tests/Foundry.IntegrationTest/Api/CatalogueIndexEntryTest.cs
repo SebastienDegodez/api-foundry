@@ -152,6 +152,35 @@ public sealed partial class CatalogueIndexEntryTest
         Assert.Equal(("internal", "payments-team"), (visibility.GetProperty("visibility").GetString(), visibility.GetProperty("missingRightIn").GetString()));
     }
 
+    // #877 AC-01, AC-02, AC-03: « API: Manage » given on acme-payments alone lets the team, contributor of its space, choose who
+    // reads this API and no other one; Foundry says who gave the right
+    [Fact]
+    public async Task A_right_given_on_one_API_lets_its_team_manage_this_API_and_is_explained()
+    {
+        using var host = new IndexHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+        const string Rights = "/api/admin/team-spaces/payments-team/api-rights";
+        using var decision = ContractApiTest.Request(HttpMethod.Put, Rights, "foundry-admins");
+        decision.Content = System.Net.Http.Json.JsonContent.Create(
+            new Dictionary<string, string> { ["kind"] = "group", ["name"] = "payments-team", ["api"] = "acme-payments", ["right"] = "manage" });
+        using var given = await client.SendAsync(decision, TestContext.Current.CancellationToken);
+        var rights = await ContractApiTest.Body(given);
+        using var choice = ContractApiTest.Request(HttpMethod.Put, "/api/portal/apis/acme-payments/visibility", "payments-team");
+        choice.Content = System.Net.Http.Json.JsonContent.Create(new Dictionary<string, string> { ["visibility"] = "private" });
+        using var chosen = await client.SendAsync(choice, TestContext.Current.CancellationToken);
+        using var asked = ContractApiTest.Request(HttpMethod.Get, Rights + "/explained?api=acme-payments", "foundry-admins,payments-team");
+        using var answered = await client.SendAsync(asked, TestContext.Current.CancellationToken);
+        var explained = Assert.Single((await ContractApiTest.Body(answered)).GetProperty("rights").EnumerateArray());
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.OK), (given.StatusCode, chosen.StatusCode, answered.StatusCode));
+        Assert.Contains("acme-payments", rights.GetProperty("apis").EnumerateArray().Select(api => api.GetString()));
+        Assert.Equal("manage", Assert.Single(rights.GetProperty("given").EnumerateArray()).GetProperty("right").GetString());
+        Assert.Equal(("payments-team", "contributor", "manage"),
+            (explained.GetProperty("name").GetString(), explained.GetProperty("role").GetString(), explained.GetProperty("right").GetString()));
+        Assert.NotEmpty(explained.GetProperty("given").GetProperty("person").GetString()!);
+    }
+
     // #810 AC-03: once acme-payments is private to payments-team, a person of another team finds it nowhere: its page answers
     // as an API that does not exist, and neither the catalogue, nor the search, nor /llms.txt names it; its owner team reads it
     [Fact]

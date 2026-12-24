@@ -6,13 +6,13 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// Whether the caller manages an API (the right « API: Manage », A2.2), which adds to the ownership of the API and never
-/// replaces it: <paramref name="Team"/>, the first owner team whose space they administer; else <paramref name="MissingIn"/>,
+/// replaces it: <paramref name="Team"/>, the first owner team whose space they administer or gave them the right on this API; else <paramref name="MissingIn"/>,
 /// the first owner team they belong to without that right; neither for anyone outside the owner teams.
 /// </summary>
 internal sealed record ApiManagement(TeamSpaceId? Team, TeamSpaceId? MissingIn)
 {
     internal static ApiManagement Of(ApiName api, InternalCatalogue? kept, IUserAuthorization authorization) =>
-        kept?.OwnerTeamOf(api, authorization.ManageableTeamSpaces()) is { } team
+        kept?.OwnerTeamOf(api, authorization.ManageableTeamSpaces(api)) is { } team
             ? new ApiManagement(team, null)
             : new ApiManagement(null, kept?.OwnerTeamOf(api, authorization.TeamSpaces()));
 

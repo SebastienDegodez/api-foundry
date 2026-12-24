@@ -7,7 +7,7 @@
 -- The version of this schema, one per dialect: the default of its only column, so that the schema alone carries it, no
 -- row needed. Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version bigint NOT NULL DEFAULT 16
+  version bigint NOT NULL DEFAULT 19
 );
 
 -- One proposal per row (EP-008-S06): the JSON document the file mode writes, as text (jsonb would rewrite it), and the
@@ -325,3 +325,15 @@ CREATE TABLE space_role_decisions (
 );
 
 CREATE INDEX space_role_decisions_journal ON space_role_decisions (space, position);
+
+-- The decisions of the administrators on the rights on single APIs (A2.2): one per row, in the order they were recorded, the
+-- JSON line the file mode appends (the identifier, the team space, the group or the person, the API, the right replaced and
+-- the new one, who decided it and when), never rewritten.
+CREATE TABLE api_right_decisions (
+  position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  id text NOT NULL UNIQUE,
+  space text NOT NULL,
+  line text NOT NULL
+);
+
+CREATE INDEX api_right_decisions_journal ON api_right_decisions (space, position);

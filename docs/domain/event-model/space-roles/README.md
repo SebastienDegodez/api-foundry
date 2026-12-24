@@ -89,12 +89,12 @@ person.
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Reads | Gateway | `IKeptRolesGateway.ReadAll` (new) | `InstanceRoles` (new): the roles decided in every team space, once per request |
-| Decision | Domain | `InstanceRoles.HeldBy` (new) | the groups and the verified address of the person give `UserRoles` (new): the team spaces they belong to, those they may change, those whose APIs they manage |
+| Decision | Domain | `InstanceRights.HeldBy` | the groups and the verified address of the person give `UserRights`: the team spaces they belong to, those they may change, those whose APIs they manage, and the [rights on single APIs](../api-rights/README.md) |
 | Reads | Port | `IUserAuthorization.RequireChange` (new), `ChangeableTeamSpaces` (new) | asked by the use cases that change something |
-| Reads | Port | `IUserAuthorization.ManageableTeamSpaces` (new) | asked by the use cases that manage an API: the team spaces the person administers |
+| Reads | Port | `IUserAuthorization.ManageableTeamSpaces` (new) | asked by the use cases that manage an API: the team spaces the person administers, and those where they were given this API |
 | Refusal | Exception | `NotATeamSpaceMember` (403) | neither the person nor their groups have a role in the team space |
 | Refusal | Exception | `ReaderMayNotChange` (403, new) | the person only reads the team space: the right « API: Modify » is missing |
-| Refusal | Exception | `ApiManagementMissing` (403, new) | the person belongs to the team that owns the API without administering its space: the right « API: Manage » is missing |
+| Refusal | Exception | `ApiManagementMissing` (403, new) | the person belongs to the team that owns the API, neither administers its space nor was given this API: the right « API: Manage » is missing |
 
 ```mermaid
 flowchart LR
@@ -111,7 +111,7 @@ Rules:
   it leaves that space as it is; the use cases that generate and review examples or subscribe the team ask the same right themselves.
 - **Three use cases rely on the API alone:** `CorrectItem`, `OpenPullRequest` and `CancelAutomaticAcceptance` do not ask the
   right yet, nor do the ones `UseCaseKnownGaps.NotCheckingTheUser` lists.
-- **An API is managed by an administrator of the space that owns it.** Its visibility and the end of a version ask the right
+- **An API is managed by an administrator of the space that owns it**, or by someone given this very API ([rights on a single API](../api-rights/README.md)). Its visibility and the end of a version ask the right
   « API: Manage », which adds to the ownership of the API and never replaces it: administering another space, or the
   instance, does not give it, and making an API public asks for an administrator of the instance too. A member of the owner
   team without the right reads both, and the pages show the action disabled with the right missing.

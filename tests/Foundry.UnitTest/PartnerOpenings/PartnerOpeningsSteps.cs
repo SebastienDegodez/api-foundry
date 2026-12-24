@@ -271,7 +271,7 @@ public sealed class PartnerOpeningsSteps : IDisposable
 
     /// <summary>The rights of this identity as the real adapter reads them, Lumen Bank's issuer federated.</summary>
     private ClaimsUserAuthorization Rights(ClaimsPrincipal person) =>
-        new ClaimsUserAuthorization(() => person, "foundry-admins", () => PartnersOf.Federated(LumenBank, LumenIssuer), () => roles);
+        new ClaimsUserAuthorization(() => person, "foundry-admins", () => PartnersOf.Federated(LumenBank, LumenIssuer), () => InstanceRights.Of(roles, []));
 
     /// <summary>A person of an internal team, signed in through the internal issuer.</summary>
     private static ClaimsPrincipal Internal(string name, string team) =>

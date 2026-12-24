@@ -15,7 +15,7 @@ namespace Foundry.Infrastructure.Security;
 /// Composition of the user's rights (<see cref="IUserAuthorization"/>): the entry point gives how to find the current user
 /// (the identity of the HTTP request), the setting <c>foundry.admin.group</c> (<c>FOUNDRY_ADMIN_GROUP</c>, default
 /// <c>foundry-admins</c>) names the administrators' group, and the partner companies the entry point knows (FR-603) name the
-/// federated issuers whose identities are partners', the roles it read for the request (A2.2) what each group may do. Also the issuers that may federate one (<see cref="IPartnerIssuerSettings"/>).
+/// federated issuers whose identities are partners', the rights it read for the request (A2.2) what each group and each person may do. Also the issuers that may federate one (<see cref="IPartnerIssuerSettings"/>).
 /// </summary>
 public static class UserAuthorizationModule
 {
@@ -26,12 +26,12 @@ public static class UserAuthorizationModule
 
     public static IServiceCollection AddUserAuthorizationModule(
         this IServiceCollection services, IConfiguration configuration, Func<IServiceProvider, ClaimsPrincipal> currentUser,
-        Func<IServiceProvider, PartnerCompanies> partners, Func<IServiceProvider, InstanceRoles> roles)
+        Func<IServiceProvider, PartnerCompanies> partners, Func<IServiceProvider, InstanceRights> rights)
     {
         // A value that is no boolean stops the start, rather than the first declaration.
         _ = AllowsTestNetwork(configuration);
         var group = FoundrySettings.Text(configuration, AdministratorsGroupSetting) is { Length: > 0 } named ? named : DefaultAdministratorsGroup;
-        services.TryAddSingleton<IUserAuthorization>(provider => new ClaimsUserAuthorization(() => currentUser(provider), group, () => partners(provider), () => roles(provider)));
+        services.TryAddSingleton<IUserAuthorization>(provider => new ClaimsUserAuthorization(() => currentUser(provider), group, () => partners(provider), () => rights(provider)));
         services.TryAddSingleton<IPartnerIssuerSettings>(provider => new InstancePartnerIssuers(configuration, () => currentUser(provider)));
         return services;
     }
