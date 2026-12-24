@@ -5,50 +5,127 @@ namespace Foundry.Domain.Catalogue;
 
 /// <summary>
 /// The partner companies of the platform, first-class collection (FR-601, FR-603), by name: those its settings seed and those
-/// an administrator declared. One company per slug, and one per issuer: an issuer ties an identity to one company alone.
+/// an administrator declared, as the decisions of the journal left them. One company per name, one per address of a portal,
+/// current or former, and one per issuer: an issuer ties an identity to one company alone.
 /// </summary>
 public sealed class PartnerCompanies : IEnumerable<PartnerDeclaration>
 {
     private readonly IReadOnlyList<PartnerDeclaration> declarations;
 
-    private PartnerCompanies(IEnumerable<PartnerDeclaration> declarations)
+    private PartnerCompanies(IEnumerable<PartnerDeclaration> declarations, PartnerCompanyDecisions journal)
     {
         this.declarations = [.. declarations.OrderBy(declaration => declaration.Declared.Company.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(declaration => declaration.Declared.Id.Value, StringComparer.Ordinal)];
+        Journal = journal;
     }
 
     /// <summary>No partner company.</summary>
-    public static PartnerCompanies None { get; } = new([]);
+    public static PartnerCompanies None { get; } = new([], PartnerCompanyDecisions.None);
 
-    public static PartnerCompanies Of(IEnumerable<PartnerDeclaration> declarations) => new(declarations);
+    /// <summary>Every decision that made these companies what they are, those about the companies withdrawn since included.</summary>
+    public PartnerCompanyDecisions Journal { get; }
 
-    /// <summary>The company of this slug; none when the platform does not know it.</summary>
+    public static PartnerCompanies Of(IEnumerable<PartnerDeclaration> declarations) => new(declarations, PartnerCompanyDecisions.None);
+
+    /// <summary>This very company, in the same partnership; none when the platform does not know it, or no more.</summary>
     public PartnerDeclaration? Find(PartnerCompanyId company) => declarations.FirstOrDefault(declaration => declaration.Declared.Id == company);
+
+    /// <summary>The company that has this slug now, whatever its partnership; none when no company has it.</summary>
+    public PartnerDeclaration? WithSlugOf(PartnerCompanyId company) => declarations.FirstOrDefault(declaration => declaration.Declared.Id.Value == company.Value);
 
     /// <summary>The company whose people this issuer federates; none for any other issuer.</summary>
     public PartnerDeclaration? FederatedBy(PartnerIssuer issuer) => declarations.FirstOrDefault(declaration => declaration.Declared.Issuer == issuer);
 
-    /// <summary>The name of a company (« Lumen Bank »); its slug for a company the platform no longer knows.</summary>
-    public string NameOf(PartnerCompanyId company) => Find(company)?.Declared.Company.Name ?? company.Value;
+    /// <summary>
+    /// The company whose portal answers at this address, or did: a former address leads to its company. One the settings seed
+    /// first, whose address may have been given to another company before the setting was; none for any other text.
+    /// </summary>
+    public PartnerDeclaration? At(string? address) =>
+        PortalAddress.Read(address) is { } read
+            ? declarations.Where(declaration => declaration.Declared.Portal.Addresses.Contains(read)).MaxBy(declaration => declaration.IsSeeded)
+            : null;
+
+    /// <summary>The address the portal of this company answers at now: the first of its own no company seeded since has taken.</summary>
+    public PortalAddress AddressOf(FederatedCompany company) =>
+        company.Portal.Addresses.First(address => At(address.Value)?.Declared.Id == company.Id);
 
     /// <summary>
-    /// Admits this new company: refused with <see cref="PartnerCompanyAlreadyDeclaredException"/> when its slug is already one
-    /// of them, seeded or declared, and with <see cref="PartnerIssuerTakenException"/> when its issuer federates another one.
+    /// The name of a company (« Lumen Bank »), the last one it had when it was withdrawn since; its slug for a company the
+    /// platform never knew.
     /// </summary>
-    public void Admit(FederatedCompany company)
+    public string NameOf(PartnerCompanyId company) =>
+        (Find(company)?.Declared ?? Journal.LastAbout(company)?.Change.Known)?.Company.Name ?? company.Value;
+
+    /// <summary>
+    /// The instant this partnership began, for a company that had been withdrawn: nothing issued before is of it. None for the
+    /// first partnership under its slug, whose people may have been signed in before it was told.
+    /// </summary>
+    public DateTimeOffset? BeginningOf(PartnerCompanyId company) =>
+        company.After is null ? null : Find(company)?.Trace?.At ?? Journal.LastWithdrawalOf(company)?.By.Trace.At;
+
+    /// <summary>
+    /// Admits what this change makes of a company, beside the others: refused with
+    /// <see cref="PartnerCompanyChangedException"/> when the company is not what the change was decided on,
+    /// <see cref="PartnerCompanyAlreadyDeclaredException"/> when another one has its name, seeded or declared,
+    /// <see cref="PartnerPortalAddressTakenException"/> when another one has or had its address, and
+    /// <see cref="PartnerIssuerTakenException"/> when its issuer federates another one.
+    /// </summary>
+    public void Admit(PartnerCompanyChange change)
     {
-        if (Find(company.Id) is { } known)
+        ArgumentNullException.ThrowIfNull(change);
+        if (change.From is { } decidedOn && Find(decidedOn.Id)?.Declared != decidedOn)
         {
-            throw new PartnerCompanyAlreadyDeclaredException(known.Declared.Company.Name);
+            throw new PartnerCompanyChangedException(NameOf(decidedOn.Id));
         }
 
-        if (FederatedBy(company.Issuer) is { } holder)
+        if (change.To is { } company)
         {
-            throw new PartnerIssuerTakenException(holder.Declared.Company.Name);
+            Admit(change, company, [.. declarations.Select(other => other.Declared).Where(other => change.Declares || other.Id != company.Id)]);
         }
     }
+
+    /// <summary>These companies once this decision is made.</summary>
+    public PartnerCompanies Once(PartnerCompanyDecision decision)
+    {
+        ArgumentNullException.ThrowIfNull(decision);
+        var change = decision.Change;
+        var trace = change.Declares ? decision.By.Trace : Find(change.Id)?.Trace;
+        var others = declarations.Where(declaration => declaration.Declared.Id != change.Id);
+        return new PartnerCompanies(change.To is { } company ? others.Append(new PartnerDeclaration(company, trace)) : others, Journal.Then(decision));
+    }
+
+    /// <summary>
+    /// These companies beside those the settings seed: a company seeded wins over one declared under the same slug or by the
+    /// same issuer before the setting was, which is not read as long as the setting is there. One seeded under a slug that was
+    /// withdrawn starts from nothing, as one declared again.
+    /// </summary>
+    public PartnerCompanies Beside(IReadOnlyCollection<PartnerDeclaration> seeded) => new(
+        [
+            .. seeded.Select(company => company with { Declared = company.Declared.Beginning(Journal) }),
+            .. declarations.Where(kept => seeded.All(company => company.Declared.Id.Value != kept.Declared.Id.Value && company.Declared.Issuer != kept.Declared.Issuer)),
+        ],
+        Journal);
 
     public IEnumerator<PartnerDeclaration> GetEnumerator() => declarations.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+    /// <summary>What the change gives the company, and that alone, is new among the others: what it had already stays its own.</summary>
+    private static void Admit(PartnerCompanyChange change, FederatedCompany company, IReadOnlyCollection<FederatedCompany> others)
+    {
+        if (change.Names && others.FirstOrDefault(other => other.Portal.IsNamedAs(company.Portal)) is { } namesake)
+        {
+            throw new PartnerCompanyAlreadyDeclaredException(namesake.Company.Name);
+        }
+
+        if (change.Moves && others.FirstOrDefault(other => other.Portal.Addresses.Contains(company.Portal.Addresses.Current)) is { } neighbour)
+        {
+            throw new PartnerPortalAddressTakenException(neighbour.Company.Name);
+        }
+
+        if (change.Federates && others.FirstOrDefault(other => other.Issuer == company.Issuer) is { } holder)
+        {
+            throw new PartnerIssuerTakenException(holder.Company.Name);
+        }
+    }
 }

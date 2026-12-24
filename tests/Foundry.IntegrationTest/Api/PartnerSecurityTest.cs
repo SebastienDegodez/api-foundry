@@ -698,21 +698,21 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
         return (back.StatusCode, string.Join("; ", back.Headers.GetValues("Set-Cookie").Select(cookie => cookie.Split(';')[0])));
     }
 
-    private static async Task<HttpStatusCode> StatusAsync(HttpClient client, string path, string? forwardedFor = null)
+    internal static async Task<HttpStatusCode> StatusAsync(HttpClient client, string path, string? forwardedFor = null)
     {
         using var request = Asked(path, forwardedFor);
         using var response = await client.SendAsync(request, Token);
         return response.StatusCode;
     }
 
-    private static async Task<string> TextAsync(HttpClient client, string path)
+    internal static async Task<string> TextAsync(HttpClient client, string path)
     {
         using var request = Asked(path, null);
         using var response = await client.SendAsync(request, Token);
         return await response.Content.ReadAsStringAsync(Token);
     }
 
-    private static HttpRequestMessage Asked(string path, string? forwardedFor)
+    internal static HttpRequestMessage Asked(string path, string? forwardedFor)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, path);
         request.Headers.Add(BrowserSession.CsrfHeader, "1");
@@ -724,10 +724,10 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
         return request;
     }
 
-    private static HttpClient Browser(SecuredHost host) =>
+    internal static HttpClient Browser(SecuredHost host) =>
         host.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false, HandleCookies = true });
 
-    private static HttpClient Bearer(SecuredHost host, string token)
+    internal static HttpClient Bearer(SecuredHost host, string token)
     {
         var client = host.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -735,7 +735,7 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
     }
 
     /// <summary>The host with the browser session on, on a test network, its state and its keys in the folder of the test.</summary>
-    private sealed class SecuredHost(string issuer, string folder, (string Name, string Value)[] settings, Action<IServiceCollection>? services) : WebApplicationFactory<Program>
+    internal sealed class SecuredHost(string issuer, string folder, (string Name, string Value)[] settings, Action<IServiceCollection>? services) : WebApplicationFactory<Program>
     {
         private readonly WarningsKept warnings = new();
 
@@ -789,7 +789,7 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
     }
 
     /// <summary>The warnings a host logged.</summary>
-    private sealed class WarningsKept : ILoggerProvider, ILogger
+    internal sealed class WarningsKept : ILoggerProvider, ILogger
     {
         private readonly List<string> kept = [];
 

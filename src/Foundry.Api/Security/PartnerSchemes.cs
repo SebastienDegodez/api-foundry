@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Foundry.Api.Security;
 
@@ -15,7 +17,8 @@ internal sealed record BearerRules(string Audience, IReadOnlyCollection<string> 
     /// bearer token a browser sends is refused, unless the page that embeds the element (Microcks) sends it from its own origin.
     /// </summary>
     /// <remarks>The identity is marked as one of <paramref name="partner"/>, the company whose scheme checked it; as an internal one without.</remarks>
-    public void Apply(JwtBearerOptions options, PartnerCompanyId? partner)
+    /// <param name="since">The instant the partnership began, for a company that had been withdrawn: a token issued before is not of it.</param>
+    public void Apply(JwtBearerOptions options, PartnerCompanyId? partner, DateTimeOffset? since = null)
     {
         options.MapInboundClaims = false;
         options.TokenValidationParameters.ValidAudience = Audience;
@@ -34,11 +37,20 @@ internal sealed record BearerRules(string Audience, IReadOnlyCollection<string> 
             },
             OnTokenValidated = context =>
             {
+                if (since is { } beginning && !IsIssuedSince(context.SecurityToken, beginning))
+                {
+                    context.Fail("The token is of before the company was declared again");
+                }
+
                 UserAuthorizationModule.MarkPartner(context.Principal!, partner);
                 return Task.CompletedTask;
             },
         };
     }
+
+    /// <summary>Whether the token says it was issued after that instant (<c>iat</c>), which it says to the second: one of that very second is refused.</summary>
+    private static bool IsIssuedSince(SecurityToken token, DateTimeOffset beginning) =>
+        token is JsonWebToken { IssuedAt: var issued } && new DateTimeOffset(DateTime.SpecifyKind(issued, DateTimeKind.Utc)).ToUnixTimeSeconds() > beginning.ToUnixTimeSeconds();
 }
 
 /// <summary>
@@ -51,7 +63,7 @@ internal sealed class PartnerBearerOptions(PartnerProviders partners, BearerRule
     {
         if (partners.Behind(PartnerSchemes.OfBearer(name)) is { } provider)
         {
-            rules.Apply(options, provider.Company.Id);
+            rules.Apply(options, provider.Company.Id, provider.Since);
             options.ConfigurationManager = provider.Configuration;
             options.Backchannel = provider.Channel;
         }
@@ -62,8 +74,8 @@ internal sealed class PartnerBearerOptions(PartnerProviders partners, BearerRule
 
 /// <summary>
 /// The schemes of the partner companies, added while the instance runs (FR-603, Q5): one that checks the bearer tokens of a
-/// company, <c>Partner:&lt;slug&gt;</c>, and, when the browser session is on, one that signs its people in,
-/// <c>PartnerSignIn:&lt;slug&gt;</c>. The options of a company welcomed or gone are read anew, never those of its former issuer.
+/// company, <c>Partner:</c> and <see cref="PartnerCompanyId.Text"/>, and, when the browser session is on, one that signs its people in,
+/// <c>PartnerSignIn:</c> likewise, so that a sign-in begun before a withdrawal ends in no company declared since. The options of a company welcomed or gone are read anew, never those of its former issuer.
 /// </summary>
 internal sealed class PartnerSchemes(
     IAuthenticationSchemeProvider schemes, IOptionsMonitorCache<JwtBearerOptions> bearers, IOptionsMonitorCache<OpenIdConnectOptions> signIns,
@@ -72,9 +84,9 @@ internal sealed class PartnerSchemes(
     private const string BearerPrefix = "Partner:";
     private const string SignInPrefix = "PartnerSignIn:";
 
-    public static string BearerOf(PartnerCompanyId company) => BearerPrefix + company.Value;
+    public static string BearerOf(PartnerCompanyId company) => BearerPrefix + company.Text;
 
-    public static string SignInOf(PartnerCompanyId company) => SignInPrefix + company.Value;
+    public static string SignInOf(PartnerCompanyId company) => SignInPrefix + company.Text;
 
     /// <summary>The company whose bearer tokens this scheme checks; none for another scheme.</summary>
     public static PartnerCompanyId? OfBearer(string? scheme) => Of(scheme, BearerPrefix);
@@ -106,7 +118,7 @@ internal sealed class PartnerSchemes(
     }
 
     private static PartnerCompanyId? Of(string? scheme, string prefix) =>
-        scheme?.StartsWith(prefix, StringComparison.Ordinal) == true ? new PartnerCompanyId(scheme[prefix.Length..]) : null;
+        scheme?.StartsWith(prefix, StringComparison.Ordinal) == true ? PartnerCompanyId.Read(scheme[prefix.Length..]) : null;
 }
 
 /// <summary>

@@ -182,4 +182,18 @@ internal static class StoreFiles
 
     /// <summary>Whether the path is a link, to a file or to a folder (<see cref="FileSystemInfo.LinkTarget"/> reads either).</summary>
     internal static bool IsLink(string path) => new FileInfo(path).LinkTarget is not null;
+
+    /// <summary>Whether the file is empty, or ends with a line break.</summary>
+    internal static async Task<bool> EndsWithALineAsync(Stream stream, CancellationToken cancellationToken)
+    {
+        if (stream.Length == 0)
+        {
+            return true;
+        }
+
+        stream.Seek(-1, SeekOrigin.End);
+        var last = new byte[1];
+        await stream.ReadExactlyAsync(last, cancellationToken);
+        return last[0] == (byte)'\n';
+    }
 }

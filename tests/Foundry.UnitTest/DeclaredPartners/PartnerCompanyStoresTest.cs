@@ -57,6 +57,106 @@ public sealed class PartnerCompanyStoresTest : IDisposable
         Assert.Equal([first], await journal.ReadAsync(Token));
     }
 
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task A_change_and_a_withdrawal_are_appended_and_read_back_after_the_declaration_once_each(string mode)
+    {
+        var journal = JournalOf(mode);
+        var lumen = Declaration("Lumen Bank", "https://login.lumenbank.example").Declared;
+        var group = lumen.Become(lumen.Portal.Renamed("Lumen Group").MovedTo(PortalAddress.Of("lumen-group")),
+            new PartnerFederation(PartnerIssuer.Of("https://sso.lumenbank.example"), PartnerAdministrator.Of("lea.martin@lumenbank.example")));
+        PartnerCompanyDecision[] decisions =
+        [
+            Decided(PartnerCompanyChange.Declaring(lumen), 6), Decided(PartnerCompanyChange.Changing(lumen, group), 7), Decided(PartnerCompanyChange.Withdrawing(group), 8),
+        ];
+
+        foreach (var decision in decisions[..2])
+        {
+            await journal.RecordAsync(decision, Token);
+            await journal.RecordAsync(decision, Token);
+        }
+
+        var changed = await journal.ReadAsync(Token);
+        await journal.RecordAsync(decisions[2], Token);
+        await journal.RecordAsync(decisions[2], Token);
+        var withdrawn = await journal.ReadAsync(Token);
+
+        Assert.Equal([new PartnerDeclaration(group, decisions[0].By.Trace)], changed);
+        Assert.Empty(withdrawn);
+        Assert.Equal(decisions, withdrawn.Journal);
+        Assert.Empty(skipped);
+    }
+
+    // Lumen Bank withdrawn, then declared again: its identifier tells it from the one that had its slug, in both storages.
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task A_company_declared_again_after_its_withdrawal_reads_back_as_another_partnership(string mode)
+    {
+        var journal = JournalOf(mode);
+        var lumen = Declaration("Lumen Bank", "https://login.lumenbank.example").Declared;
+        var withdrawal = Decided(PartnerCompanyChange.Withdrawing(lumen), 7);
+        await journal.RecordAsync(Decided(PartnerCompanyChange.Declaring(lumen), 6), Token);
+        await journal.RecordAsync(withdrawal, Token);
+        var again = lumen.Beginning((await journal.ReadAsync(Token)).Journal);
+
+        await journal.RecordAsync(Decided(PartnerCompanyChange.Declaring(again), 8), Token);
+
+        var known = Assert.Single(await journal.ReadAsync(Token)).Declared;
+        Assert.Equal(new PartnerCompanyId("lumen-bank", withdrawal.By.Id.Value), known.Id);
+        Assert.NotEqual(lumen.Id, known.Id);
+    }
+
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task A_change_decided_on_what_another_administrator_changed_or_withdrew_in_between_is_refused(string mode)
+    {
+        var journal = JournalOf(mode);
+        var lumen = Declaration("Lumen Bank", "https://login.lumenbank.example").Declared;
+        var moved = lumen.Become(lumen.Portal.MovedTo(PortalAddress.Of("lumen-group")), lumen.Federation);
+        await journal.RecordAsync(Decided(PartnerCompanyChange.Declaring(lumen), 6), Token);
+        await journal.RecordAsync(Decided(PartnerCompanyChange.Changing(lumen, moved), 7), Token);
+
+        await Assert.ThrowsAsync<PartnerCompanyChangedException>(() => journal.RecordAsync(Decided(PartnerCompanyChange.Withdrawing(lumen), 8), Token));
+        await journal.RecordAsync(Decided(PartnerCompanyChange.Withdrawing(moved), 9), Token);
+        var gone = await Assert.ThrowsAsync<PartnerCompanyChangedException>(() => journal.RecordAsync(Decided(PartnerCompanyChange.Changing(moved, lumen), 10), Token));
+
+        Assert.Equal("Lumen Bank", gone.Company);
+        Assert.Equal(3, (await journal.ReadAsync(Token)).Journal.Count());
+    }
+
+    [Fact]
+    public async Task A_change_or_a_withdrawal_of_no_company_there_is_and_a_kind_it_does_not_know_are_skipped_and_told()
+    {
+        Directory.CreateDirectory(Path.Combine(folder, ".catalogue"));
+        const string Rest = "\"name\":\"Lumen Bank\",\"issuer\":\"https://login.lumenbank.example\",\"administrator\":\"marc.roy@lumenbank.example\",\"by\":\"Nadia\",\"at\":\"2027-01-06T10:00:00Z\"}";
+        await File.WriteAllTextAsync(Path.Combine(folder, ".catalogue", "partner-companies.jsonl"), string.Join('\n',
+            "{\"id\":\"00000000000000000000000000000001\",\"kind\":\"change\",\"company\":\"lumen-bank\",\"address\":\"lumen-bank\"," + Rest,
+            "{\"id\":\"00000000000000000000000000000002\",\"kind\":\"withdrawal\",\"company\":\"lumen-bank\",\"by\":\"Nadia\",\"at\":\"2027-01-06T10:00:00Z\"}",
+            "{\"id\":\"00000000000000000000000000000003\",\"company\":\"lumen-bank\"," + Rest,
+            "{\"id\":\"00000000000000000000000000000004\",\"company\":\"lumen-bank\"," + Rest,
+            "{\"id\":\"00000000000000000000000000000005\",\"kind\":\"merge\",\"company\":\"lumen-bank\"," + Rest,
+            "{\"id\":\"00000000000000000000000000000006\",\"kind\":\"change\",\"company\":\"lumen-bank\",\"address\":\"Lumen Bank\"," + Rest) + "\n", Token);
+
+        var known = await JournalOf("file").ReadAsync(Token);
+
+        Assert.Equal([Declaration("Lumen Bank", "https://login.lumenbank.example")], known);
+        Assert.Single(known.Journal);
+        Assert.Equal(5, skipped.Count);
+    }
+
+    // A crash tore the last line: the next decision is a line of its own, and is read.
+    [Fact]
+    public async Task A_decision_after_a_torn_line_starts_its_own_line()
+    {
+        Directory.CreateDirectory(Path.Combine(folder, ".catalogue"));
+        await File.WriteAllTextAsync(Path.Combine(folder, ".catalogue", "partner-companies.jsonl"), "{\"id\":\"0000", Token);
+        var lumen = Declaration("Lumen Bank", "https://login.lumenbank.example");
+
+        await JournalOf("file").RecordAsync(new PartnerDeclarationId(Guid.NewGuid()), lumen, Token);
+
+        Assert.Equal([lumen], await JournalOf("file").ReadAsync(Token));
+    }
+
     [Fact]
     public async Task A_line_it_cannot_read_is_skipped_and_told()
     {
@@ -65,32 +165,33 @@ public sealed class PartnerCompanyStoresTest : IDisposable
             "{ not json",
             "null",
             """{"company":"lumen-bank","name":"Lumen Bank","issuer":"https://a.example","administrator":"a@b.example","by":"Nadia","at":"2027-01-06T10:00:00Z"}""",
-            """{"id":"1","company":"Lumen Bank","name":"Lumen Bank","issuer":"https://a.example","administrator":"a@b.example","by":"Nadia","at":"2027-01-06T10:00:00Z"}""",
-            """{"id":"2","company":"lumen-bank","name":" ","issuer":"https://a.example","administrator":"a@b.example","by":"Nadia","at":"2027-01-06T10:00:00Z"}""",
-            """{"id":"3","company":"lumen-bank","name":"Lumen Bank","issuer":"a.example","administrator":"a@b.example","by":"Nadia","at":"2027-01-06T10:00:00Z"}""",
-            """{"id":"4","company":"lumen-bank","name":"Lumen Bank","issuer":"https://a.example","administrator":"a","by":"Nadia","at":"2027-01-06T10:00:00Z"}""",
-            """{"id":"5","company":"lumen-bank","name":"Lumen Bank","issuer":"https://a.example","administrator":"a@b.example","by":" ","at":"2027-01-06T10:00:00Z"}""",
-            """{"id":"6","company":"lumen-bank","name":"Lumen Bank","issuer":"https://a.example","administrator":"a@b.example","by":"Nadia","at":"06/01/2027"}""",
-            """{"id":"7","company":"lumen-bank","name":"Lumen Bank","issuer":"https://a.example","administrator":"a@b.example","by":"Nadia"}""",
-            """{"id":"8","company":"norda-bank","name":"Norda Bank","issuer":"https://id.nordabank.example","administrator":"marc.roy@lumenbank.example","by":"Nadia","at":"2027-01-06T10:00:00Z"}""") + "\n", Token);
+            """{"id":"00000000000000000000000000000001","company":"Lumen Bank","name":"Lumen Bank","issuer":"https://a.example","administrator":"a@b.example","by":"Nadia","at":"2027-01-06T10:00:00Z"}""",
+            """{"id":"00000000000000000000000000000002","company":"lumen-bank","name":" ","issuer":"https://a.example","administrator":"a@b.example","by":"Nadia","at":"2027-01-06T10:00:00Z"}""",
+            """{"id":"00000000000000000000000000000003","company":"lumen-bank","name":"Lumen Bank","issuer":"a.example","administrator":"a@b.example","by":"Nadia","at":"2027-01-06T10:00:00Z"}""",
+            """{"id":"00000000000000000000000000000004","company":"lumen-bank","name":"Lumen Bank","issuer":"https://a.example","administrator":"a","by":"Nadia","at":"2027-01-06T10:00:00Z"}""",
+            """{"id":"00000000000000000000000000000005","company":"lumen-bank","name":"Lumen Bank","issuer":"https://a.example","administrator":"a@b.example","by":" ","at":"2027-01-06T10:00:00Z"}""",
+            """{"id":"00000000000000000000000000000006","company":"lumen-bank","name":"Lumen Bank","issuer":"https://a.example","administrator":"a@b.example","by":"Nadia","at":"06/01/2027"}""",
+            """{"id":"00000000000000000000000000000007","company":"lumen-bank","name":"Lumen Bank","issuer":"https://a.example","administrator":"a@b.example","by":"Nadia"}""",
+            """{"id":"6f1c2c4c8d5a4b0c9e7f3a2b1c0d9e8f","company":"norda-bank","name":"Norda Bank","issuer":"https://id.nordabank.example","administrator":"marc.roy@lumenbank.example","by":"Nadia","at":"2027-01-06T10:00:00Z"}""") + "\n", Token);
 
         Assert.Equal([Declaration("Norda Bank", "https://id.nordabank.example")], await JournalOf("file").ReadAsync(Token));
         Assert.Equal(10, skipped.Count);
     }
 
-    // The database keeps one row per company: a row that cannot be read still holds its slug, and nothing is kept beside it.
+    // A row the database cannot read is told, and keeps out no company: only the lines that can be read decide.
     [Fact]
-    public async Task A_declaration_the_database_does_not_keep_is_an_error_never_a_success()
+    public async Task A_row_the_database_cannot_read_is_told_and_keeps_no_declaration_out()
     {
         var database = SqliteSchema.AppliedIn(folder);
         SqliteSchema.Execute(database, "INSERT INTO partner_companies (id, company, issuer, line) VALUES ('1', 'lumen-bank', 'https://a.example', '{ torn')");
         var journal = new DatabasePartnerCompanyJournal(new SqliteStateDatabase(database), skipped.Add);
 
-        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            journal.RecordAsync(new PartnerDeclarationId(Guid.NewGuid()), Declaration("Lumen Bank", "https://login.lumenbank.example"), Token));
+        var lumen = Declaration("Lumen Bank", "https://login.lumenbank.example");
 
-        Assert.Contains("lumen-bank", refused.Message, StringComparison.Ordinal);
-        Assert.Empty(await journal.ReadAsync(Token));
+        await journal.RecordAsync(new PartnerDeclarationId(Guid.NewGuid()), lumen, Token);
+
+        Assert.Equal([lumen], await journal.ReadAsync(Token));
+        Assert.Equal(2, skipped.Count);
     }
 
     // A file read once is only ever appended to: gone, its volume is, and the companies it held are not « none ».
@@ -263,6 +364,9 @@ public sealed class PartnerCompanyStoresTest : IDisposable
         new FederatedCompany(PartnerCompany.Named(name), new PartnerFederation(PartnerIssuer.Of(issuer), PartnerAdministrator.Of("marc.roy@lumenbank.example"))),
         new PartnerDecisionTrace(new PartnerDecider("Nadia"), Declared));
 
+    private static PartnerCompanyDecision Decided(PartnerCompanyChange change, int day) => new(change,
+        new PartnerSignature(new PartnerDeclarationId(Guid.NewGuid()), new PartnerDecisionTrace(new PartnerDecider("Nadia"), new DateTimeOffset(2027, 1, day, 10, 0, 0, TimeSpan.Zero))));
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     /// <summary>A journal whose readings last until the test answers them, counted.</summary>
@@ -278,6 +382,6 @@ public sealed class PartnerCompanyStoresTest : IDisposable
             return Answer.Task.WaitAsync(cancellationToken);
         }
 
-        public Task RecordAsync(PartnerDeclarationId id, PartnerDeclaration declaration, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task RecordAsync(PartnerCompanyDecision decision, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }

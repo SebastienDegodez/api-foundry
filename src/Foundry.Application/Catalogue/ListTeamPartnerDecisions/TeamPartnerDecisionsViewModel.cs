@@ -24,7 +24,7 @@ public sealed record TeamRecetteDecisionViewModel(ApiName Api, string By, DateTi
 }
 
 /// <summary>
-/// One of them: the API, who decided, when, for which company (its name, its slug when the platform no longer declares it)
+/// One of them: the API, who decided, when, for which company (its name, the last one it had when it was withdrawn since)
 /// and whether it opened or closed the API.
 /// </summary>
 public sealed record TeamPartnerDecisionViewModel(ApiName Api, string By, DateTimeOffset At, string Company, string CompanyName, PartnerDecisionKind Kind);

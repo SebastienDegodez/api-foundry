@@ -5,10 +5,10 @@ namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
 /// The partner companies of the platform (FR-603, Q4): those its settings seed (<paramref name="seeded"/>) and those an
-/// administrator declared, which <paramref name="declared"/> keeps. A company seeded wins over a declaration of the same slug
-/// or of the same issuer, made before the setting was: one slug, one issuer, one company. Those read a moment ago are kept a
+/// administrator declared, which <paramref name="declared"/> keeps, a company seeded winning
+/// (<see cref="PartnerCompanies.Beside"/>). Those read a moment ago are kept a
 /// second, a failure too, one reading at a time serving all those who wait for it, a hundred at most, and forgotten at the next
-/// declaration.
+/// decision.
 /// </summary>
 internal sealed class KnownPartnerCompanies(IReadOnlyList<PartnerDeclaration> seeded, IPartnerCompanyJournalGateway declared, TimeProvider clock)
     : IPartnerCompanyJournalGateway, IRecentPartnerCompaniesGateway, IDisposable
@@ -21,11 +21,11 @@ internal sealed class KnownPartnerCompanies(IReadOnlyList<PartnerDeclaration> se
     private int waiting;
     private volatile Reading? last;
 
-    /// <summary>When a company was last declared here: a reading that began before does not know it.</summary>
-    private long declaredAt;
+    /// <summary>When a company was last decided on here: a reading that began before does not know it.</summary>
+    private long decidedAt;
 
     public async Task<PartnerCompanies> ReadAsync(CancellationToken cancellationToken) =>
-        PartnerCompanies.Of([.. seeded, .. (await declared.ReadAsync(cancellationToken)).Where(IsNotSeeded)]);
+        (await declared.ReadAsync(cancellationToken)).Beside(seeded);
 
     public async Task<PartnerCompanies> ReadRecentAsync(CancellationToken cancellationToken)
     {
@@ -40,17 +40,17 @@ internal sealed class KnownPartnerCompanies(IReadOnlyList<PartnerDeclaration> se
         }
     }
 
-    public async Task RecordAsync(PartnerDeclarationId id, PartnerDeclaration declaration, CancellationToken cancellationToken)
+    public async Task RecordAsync(PartnerCompanyDecision decision, CancellationToken cancellationToken)
     {
-        await declared.RecordAsync(id, declaration, cancellationToken);
-        Volatile.Write(ref declaredAt, clock.GetTimestamp());
+        await declared.RecordAsync(decision, cancellationToken);
+        Volatile.Write(ref decidedAt, clock.GetTimestamp());
     }
 
     public void Dispose() => one.Dispose();
 
     /// <summary>The last reading, when it began a moment ago, or after this instant however long it lasted; none otherwise.</summary>
     private Task<PartnerCompanies>? RecentTo(long asked) =>
-        last is { } reading && reading.Began > Volatile.Read(ref declaredAt) && (reading.Began >= asked || clock.GetElapsedTime(reading.Began) < Recent)
+        last is { } reading && reading.Began > Volatile.Read(ref decidedAt) && (reading.Began >= asked || clock.GetElapsedTime(reading.Began) < Recent)
             ? reading.Companies
             : null;
 
@@ -97,9 +97,6 @@ internal sealed class KnownPartnerCompanies(IReadOnlyList<PartnerDeclaration> se
             }
         }
     }
-
-    private bool IsNotSeeded(PartnerDeclaration kept) =>
-        seeded.All(company => company.Declared.Id != kept.Declared.Id && company.Declared.Issuer != kept.Declared.Issuer);
 
     /// <summary>A reading that ended, and when it began.</summary>
     private sealed record Reading(long Began, Task<PartnerCompanies> Companies);

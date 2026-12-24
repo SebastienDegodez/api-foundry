@@ -6,11 +6,11 @@ using Foundry.Infrastructure.Stores;
 namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
-/// The partner companies an administrator declared in the folder the replicas share (FR-603):
-/// <c>&lt;foundry.decisions.directory&gt;/.catalogue/partner-companies.jsonl</c>, one line per declaration
-/// (<see cref="PartnerCompanyLines"/>), appended under the exclusive lock of the file after the declarations it holds admitted
-/// it under the same lock, so that two administrators never both declare one company or one issuer; never rewritten, never
-/// through a link. No file is no company until this replica has read or written it once; gone after that, its volume is gone
+/// The decisions about the partner companies in the folder the replicas share (FR-603):
+/// <c>&lt;foundry.decisions.directory&gt;/.catalogue/partner-companies.jsonl</c>, one line per declaration, change or withdrawal
+/// (<see cref="PartnerCompanyLines"/>), appended under the exclusive lock of the file after the decisions it holds admitted
+/// it under the same lock, so that two administrators never both declare one company or one issuer, nor one overwrite what the
+/// other decided; never rewritten, never through a link. No file is no company until this replica has read or written it once; gone after that, its volume is gone
 /// with it, and reading it fails rather than telling that no company is declared, as it does when the file cannot be opened.
 /// </summary>
 internal sealed class FilePartnerCompanyJournal(string directory, Action<string>? skipped = null) : IPartnerCompanyJournalGateway
@@ -34,10 +34,9 @@ internal sealed class FilePartnerCompanyJournal(string directory, Action<string>
         }
     }
 
-    public async Task RecordAsync(PartnerDeclarationId id, PartnerDeclaration declaration, CancellationToken cancellationToken)
+    public async Task RecordAsync(PartnerCompanyDecision decision, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(id);
-        ArgumentNullException.ThrowIfNull(declaration);
+        ArgumentNullException.ThrowIfNull(decision);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         var gate = StoreFiles.InProcess(file);
         await gate.WaitAsync(cancellationToken);
@@ -46,12 +45,13 @@ internal sealed class FilePartnerCompanyJournal(string directory, Action<string>
             StoreFiles.RefuseLinks(file);
             await using var stream = await StoreFiles.OpenAsync(file, held ? FileMode.Open : FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, cancellationToken);
             held = true;
-            if (!PartnerCompanyLines.Admits(await LinesAsync(stream, cancellationToken), id, declaration, skipped))
+            if (!PartnerCompanyLines.Admits(await LinesAsync(stream, cancellationToken), decision, skipped))
             {
                 return;
             }
 
-            var line = Encoding.UTF8.GetBytes(PartnerCompanyLines.LineOf(id, declaration) + "\n");
+            // A line a crash tore has no line break: this decision starts a line of its own, never the end of that one.
+            var line = Encoding.UTF8.GetBytes((await StoreFiles.EndsWithALineAsync(stream, cancellationToken) ? string.Empty : "\n") + PartnerCompanyLines.LineOf(decision) + "\n");
             stream.Seek(0, SeekOrigin.End);
             await stream.WriteAsync(line, cancellationToken);
             await stream.FlushAsync(cancellationToken);

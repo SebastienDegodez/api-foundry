@@ -28,6 +28,9 @@ internal sealed class PartnerProvider : IDisposable
 
     public FederatedCompany Company { get; }
 
+    /// <summary>The instant this partnership began, for a company that had been withdrawn; none for the first one under its slug.</summary>
+    public DateTimeOffset? Since { get; init; }
+
     public HttpClient Channel { get; }
 
     public ConfigurationManager<OpenIdConnectConfiguration> Configuration { get; }

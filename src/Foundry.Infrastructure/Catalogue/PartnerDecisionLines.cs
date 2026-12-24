@@ -9,7 +9,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// <summary>
 /// A decision about the partner companies as one JSON line (FR-601, FR-602, Q1), the same in the file and in the database of
 /// the state: its identifier, the API, what was decided, who decided it and the instant. <c>opening</c> or <c>closing</c> an
-/// API carries the company; <c>masking</c> a part of it, or <c>lifting</c> the mask, carries the operation, by its verb and
+/// API carries the company, in the partnership it was decided in (<see cref="PartnerCompanyId.Text"/>); <c>masking</c> a part of it, or <c>lifting</c> the mask, carries the operation, by its verb and
 /// path and its <c>operationId</c>, and the field with its place, or the example, neither for the whole operation. A line that
 /// cannot be read is skipped and reported.
 /// </summary>
@@ -22,7 +22,7 @@ internal static class PartnerDecisionLines
 
     /// <summary>The line of this opening or closing.</summary>
     internal static string LineOf(PartnerDecisionId id, PartnerDecision decision) => Written(new PartnerDecisionLine(
-        id.Text, decision.Api.Value, decision.Company.Value, decision.Opens ? Opening : Closing, decision.Trace.By.Name, StoreFiles.InstantText(decision.Trace.At)));
+        id.Text, decision.Api.Value, decision.Company.Text, decision.Opens ? Opening : Closing, decision.Trace.By.Name, StoreFiles.InstantText(decision.Trace.At)));
 
     /// <summary>The line of this masking or lifting.</summary>
     internal static string LineOf(PartnerDecisionId id, PartnerMaskDecision decision)
@@ -73,7 +73,7 @@ internal static class PartnerDecisionLines
     /// <summary>Whether the line names all its kind of decision needs.</summary>
     private static bool IsWhole(PartnerDecisionLine line) => line.Kind switch
     {
-        Opening or Closing => line.Company is { } company && PartnerCompanyId.IsPartnerCompany(company),
+        Opening or Closing => PartnerCompanyId.Read(line.Company) is not null,
         Masking or Lifting => line is { Operation.Length: > 0 } and ({ Field: null, Place: null } or { Field: not null, Place: not null, Example: null }),
         _ => false,
     };
@@ -93,7 +93,7 @@ internal static class PartnerDecisionLines
     }
 
     private static PartnerDecision DecisionOf(PartnerDecisionLine line) => new(
-        new PartnerMove(new PartnerOpening(new ApiName(line.Api), new PartnerCompanyId(line.Company!)),
+        new PartnerMove(new PartnerOpening(new ApiName(line.Api), PartnerCompanyId.Read(line.Company)!),
             line.Kind == Opening ? PartnerDecisionKind.Opening : PartnerDecisionKind.Closing),
         TraceOf(line));
 

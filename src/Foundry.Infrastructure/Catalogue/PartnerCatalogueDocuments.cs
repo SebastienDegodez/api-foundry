@@ -20,7 +20,7 @@ internal static class PartnerCatalogueDocuments
 {
     /// <summary>The document of this view.</summary>
     internal static byte[] DocumentOf(PartnerView view) => JsonSerializer.SerializeToUtf8Bytes(new StoredPartnerCatalogue(
-        view.Catalogue.Company.Value,
+        view.Catalogue.Company.Text,
         [.. view.Catalogue.Apis.Select(api => StoredApi(api, view.Content(api.Name)))]),
         StoredPartnerCatalogueJson.Default.StoredPartnerCatalogue);
 
@@ -30,7 +30,7 @@ internal static class PartnerCatalogueDocuments
         try
         {
             var stored = JsonSerializer.Deserialize(document, StoredPartnerCatalogueJson.Default.StoredPartnerCatalogue);
-            if (stored is not { Company: not null, Apis: not null } || stored.Company != company.Value
+            if (stored is not { Company: not null, Apis: not null } || stored.Company != company.Text
                 || stored.Apis.Any(api => api is not { Name.Length: > 0, Version.Length: > 0, VerifiedAt: not null } || !Readable(api.Operations)))
             {
                 return Skipped(skipped);
