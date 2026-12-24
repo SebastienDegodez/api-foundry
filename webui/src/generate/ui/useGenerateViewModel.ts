@@ -95,6 +95,8 @@ export type GenerateViewModel = {
     previewContract: () => void;
   };
   actions: {
+    // The API of the contract chosen; null for a contract file, which Foundry reads.
+    api: string | null;
     regenerateDisabled: boolean;
     regenerateTitle: string;
     generateDisabled: boolean;
@@ -439,6 +441,7 @@ export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerate
       previewContract: () => void previewTrafficContract()
     },
     actions: {
+      api: chosenApi?.name ?? null,
       regenerateDisabled: !ready || !changeable || checking || generating || scenariosSent.length > 0,
       regenerateTitle: changeable ? label('ui.generate.regenerateAi.hint') : ownershipTitle,
       generateDisabled: !ready || !changeable || checking || generating,

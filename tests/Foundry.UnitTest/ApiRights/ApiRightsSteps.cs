@@ -61,6 +61,7 @@ public sealed class ApiRightsSteps : IDisposable
     private readonly FileApiRightJournal given;
     private ApiRightsViewModel? shown;
     private ExplainedApiRightsViewModel? explained;
+    private MyTeamSpacesViewModel? spaces;
 
     public ApiRightsSteps()
     {
@@ -80,7 +81,7 @@ public sealed class ApiRightsSteps : IDisposable
     public Task PrivateApi(string api) => new ChooseApiVisibilityUseCase(Catalogue(), Visibilities(), clock, SignedInUser.ManagerOf(owners[api].Value)).HandleAsync(
         new ChooseApiVisibilityCommand(new VisibilityDecisionId(Guid.NewGuid()), new ApiName(api), ApiVisibility.Private, "Inès"), Token);
 
-    [Given(@"^(?:que )?(\S+) est (Lecteur|Administrateur d'espace) de (payments-team|checkout-team)$")]
+    [Given(@"^(?:que )?(\S+) est (Lecteur|Contributeur|Administrateur d'espace) de (payments-team|checkout-team)$")]
     public Task Role(string holder, string role, string space) => new DecideSpaceRoleUseCase(roles, clock, Thomas()).HandleAsync(
         new DecideSpaceRoleCommand(new RoleDecisionId(Guid.NewGuid()), new TeamSpaceId(space), new RoleChoice(HolderNamed(holder), Roles.Single(one => one.Value == role).Key), "Thomas"), Token);
 
@@ -172,6 +173,14 @@ public sealed class ApiRightsSteps : IDisposable
 
     [Then(@"^(\S+) voit toujours (\S+)$")]
     public async Task StillSees(string holder, string api) => Assert.Equal("payments-team", (await VisibilityOf(api, holder)).MissingRightIn);
+
+    [When(@"^(\S+) ouvre ses espaces$")]
+    public async Task OpenSpaces(string holder) => spaces = new ListMyTeamSpacesUseCase(await SignInAsync(holder)).Handle();
+
+    [Then(@"^ses espaces sont$")]
+    public void SpacesAre(DataTable expected) => Assert.Equal(
+        expected.Rows.Select(row => (row["espace"], row["droit"] == "Modifier", row["API à modifier"])),
+        spaces!.Spaces.Select(space => (space.Name, space.Changeable, string.Join(", ", space.ChangeableApis))));
 
     [Then(@"^(\S+) ne peut toujours pas changer l'espace payments-team$")]
     public async Task StillAReader(string holder)

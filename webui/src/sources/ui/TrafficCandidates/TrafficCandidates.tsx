@@ -1,5 +1,6 @@
 import { ChangeButton } from '../../../shared/ChangeButton/ChangeButton';
 import { ApiChip } from '../../../shared/ApiChip/ApiChip';
+import { OfOneApi } from '../../../shared/OfOneApi/OfOneApi';
 import type { SourcesViewModel } from '../useSourcesViewModel';
 
 export type TrafficCandidatesProps = { label: SourcesViewModel['label']; candidates: SourcesViewModel['candidates'] };
@@ -26,10 +27,12 @@ export const TrafficCandidates = ({ label, candidates }: TrafficCandidatesProps)
                   {candidate.ownership.chip}
                 </span>
               ) : null}
-              <ChangeButton className="primary small" disabled={candidate.open.disabled} title={candidate.open.title}
-                aria-label={candidate.open.ariaLabel} onClick={candidate.open.run}>
-                {label('ui.sources.openCandidates')}
-              </ChangeButton>
+              <OfOneApi api={candidate.apiName}>
+                <ChangeButton className="primary small" disabled={candidate.open.disabled} title={candidate.open.title}
+                  aria-label={candidate.open.ariaLabel} onClick={candidate.open.run}>
+                  {label('ui.sources.openCandidates')}
+                </ChangeButton>
+              </OfOneApi>
             </li>
           ))}
           {candidates.empty ? <li className="empty">{candidates.empty}</li> : null}

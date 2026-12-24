@@ -52,10 +52,14 @@ public sealed class ReaderRightsApiTest(FoundryHost host) : IClassFixture<Foundr
 
         var (edited, _) = await Send(HttpMethod.Put, $"/api/proposals/{id}/pull-request-description", new { title = "T", body = "B" }, Lent);
         await GiveApiAsync("Order API");
+        var (_, mine) = await Send(HttpMethod.Get, "/api/my-team-spaces", groups: Lent);
         var (accepted, _) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/accept", item, Lent);
         var (setup, _) = await Send(HttpMethod.Put, "/api/team-space/setup", new { }, Lent);
 
         Assert.Equal((HttpStatusCode.Forbidden, HttpStatusCode.OK, HttpStatusCode.Forbidden), (edited, accepted, setup));
+        var space = Assert.Single(mine.GetProperty("spaces").EnumerateArray());
+        Assert.False(space.GetProperty("changeable").GetBoolean());
+        Assert.Equal(["Another API", "Order API"], space.GetProperty("changeableApis").EnumerateArray().Select(api => api.GetString()));
     }
 
     /// <summary>Nothing is found nor well formed: only the barrier in front of the route is told, which knows no API yet.</summary>

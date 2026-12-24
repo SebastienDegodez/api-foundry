@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readerGiven } from '../../testing/readerGiven';
 import { WorkflowsView } from './WorkflowsView';
 import type { BuiltPreview, WorkflowsViewModel } from './useWorkflowsViewModel';
 
@@ -189,5 +190,12 @@ describe('WorkflowsView', () => {
     const { container } = draw({ documents: [row()], detail: detail({ outcome: { kind: 'built', preview: preview({ expanded: true, shown }) } }) });
     expect(container.querySelector('#workflow-preview')).not.toBeNull();
     expect(container.querySelector('#contract-links')).toBeNull();
+  });
+
+  it.each([['given an API', ['Order API'], false], ['given none', [], true]])('lets a reader %s complete the examples of an Arazzo document, or not', (_, given, disabled) => {
+    const file = { disabled: false, choose: noop };
+    const view = render(<WorkflowsView viewModel={viewModel({ arazzo: { contract: file, document: file, complete: { disabled: false, run: noop } } })} />,
+      { wrapper: readerGiven(...given) });
+    expect(view.getByRole('button', { name: '[ui.workflows.arazzo.complete]' })).toHaveProperty('disabled', disabled);
   });
 });

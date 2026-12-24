@@ -227,7 +227,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
         </div>
       ) : null}
       <main>
-        {space.readOnly && space.chosen && !ADMINISTRATION.includes(screen) ? <ReaderNotice label={label} teamSpace={space.chosen} /> : null}
+        {space.readOnly && space.chosen && !ADMINISTRATION.includes(screen) ? <ReaderNotice label={label} teamSpace={space.chosen} givenApis={space.givenApis} /> : null}
         {showsWithoutMicrocks(connections.setup, screen) ? (
           <WithoutMicrocksBanner label={label} onConnect={() => setScreen('onboarding')} />
         ) : null}

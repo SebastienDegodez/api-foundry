@@ -12,8 +12,12 @@ export type WorkingSpace = {
   spaces: string[];
   chosen: string | undefined;
   readOnly: boolean;
+  // The APIs they may change there although they only read it.
+  givenApis: readonly string[];
   choose: (space: string) => void;
 };
+
+const NONE: readonly string[] = [];
 
 // Asked once the page is known to be a workspace: a person of a partner company has no team space.
 export function useWorkingSpace(api: FoundryApi, wanted: boolean): WorkingSpace {
@@ -40,6 +44,7 @@ export function useWorkingSpace(api: FoundryApi, wanted: boolean): WorkingSpace 
     spaces: spaces.map(space => space.name),
     chosen: working?.name ?? (known && !read.spaces ? last ?? undefined : undefined),
     readOnly: working?.changeable === false,
+    givenApis: working?.changeableApis ?? NONE,
     choose: space => {
       keepSpace(space);
       setLast(space);

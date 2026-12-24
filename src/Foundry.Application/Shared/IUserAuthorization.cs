@@ -28,6 +28,12 @@ public interface IUserAuthorization
     IReadOnlyList<TeamSpaceId> ChangeableTeamSpaces(ApiName api);
 
     /// <summary>
+    /// The single APIs the user was given to change in this team space, by name (A2.2): what a reader of it may still change. It
+    /// does not say that the space owns them, and it checks nothing: <see cref="RequireChange(TeamSpaceId, ApiName)"/> does.
+    /// </summary>
+    IReadOnlyList<ApiName> ApisGivenToChange(TeamSpaceId teamSpaceId);
+
+    /// <summary>
     /// The team spaces for which the user manages this API, each once (the right « API: Manage », A2.2): those of
     /// <see cref="TeamSpaces"/> they administer, and those where they were given the right on this very API. It does not say that
     /// the space owns the API: the use case looks for the owner among them. Administering the instance does not give it.

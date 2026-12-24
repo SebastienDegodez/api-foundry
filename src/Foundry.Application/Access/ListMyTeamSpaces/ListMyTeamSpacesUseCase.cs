@@ -13,6 +13,8 @@ public sealed class ListMyTeamSpacesUseCase(IUserAuthorization authorization)
         var changeable = authorization.ChangeableTeamSpaces();
         return new MyTeamSpacesViewModel([.. authorization.TeamSpaces()
             .OrderBy(space => space.Value, StringComparer.Ordinal)
-            .Select(space => new MyTeamSpaceViewModel(space.Value, changeable.Contains(space)))]);
+            .Select(space => changeable.Contains(space)
+                ? new MyTeamSpaceViewModel(space.Value, Changeable: true, [])
+                : new MyTeamSpaceViewModel(space.Value, Changeable: false, [.. authorization.ApisGivenToChange(space).Select(api => api.Value)]))]);
     }
 }

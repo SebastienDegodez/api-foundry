@@ -49,6 +49,10 @@ Rules:
   API: every role reads them all.
 - **The API is the one the examples are for**: the API the contract describes, whatever brought it (file, repository, Microcks,
   scenarios, Arazzo), the one the proposal is about.
+- **The pages say it first.** `ListMyTeamSpaces` names, for a team space the person only reads, the APIs they may change. Their
+  actions are active on the screens about such an API (generation, review, preview, candidates of the traffic), and everywhere
+  else disabled with the reason. A contract file names its API only to Foundry: the action stays active, and Foundry refuses it
+  for another API.
 - **The rest of the space stays closed**: its settings, dictionaries, traffic, audits and subscriptions ask a role.
 - **A private API is not told to an administrator who is not of its team**: refused as one that does not
   exist, and what was decided on it is left out of the rights and of the journal they read. Someone of its team who administers the

@@ -1,4 +1,5 @@
 import { ChangeButton } from '../../shared/ChangeButton/ChangeButton';
+import { OfOneApi } from '../../shared/OfOneApi/OfOneApi';
 import { ContractStep } from './ContractStep/ContractStep';
 import { GenerationNeeds } from './GenerationNeeds/GenerationNeeds';
 import { KindChoice } from './KindChoice/KindChoice';
@@ -60,14 +61,16 @@ export const GenerateView = ({ viewModel }: GenerateViewProps) => {
       ) : (
         <>
           <SettingsHeading title={label('ui.generate.settings')}>
-            <ChangeButton id="regenerate-ai" className="secondary" disabled={actions.regenerateDisabled}
-              title={actions.regenerateTitle} onClick={actions.regenerate}>
-              {label('ui.generate.regenerateAi')}
-            </ChangeButton>
-            {' '}<ChangeButton id="generate" className="primary" disabled={actions.generateDisabled}
-              title={actions.generateTitle} onClick={actions.generate}>
-              {label('ui.generate')}
-            </ChangeButton>
+            <OfOneApi api={actions.api}>
+              <ChangeButton id="regenerate-ai" className="secondary" disabled={actions.regenerateDisabled}
+                title={actions.regenerateTitle} onClick={actions.regenerate}>
+                {label('ui.generate.regenerateAi')}
+              </ChangeButton>
+              {' '}<ChangeButton id="generate" className="primary" disabled={actions.generateDisabled}
+                title={actions.generateTitle} onClick={actions.generate}>
+                {label('ui.generate')}
+              </ChangeButton>
+            </OfOneApi>
           </SettingsHeading>
 
           <div className="steps">
