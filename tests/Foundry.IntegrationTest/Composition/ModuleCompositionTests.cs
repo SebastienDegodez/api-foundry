@@ -24,7 +24,7 @@ namespace Foundry.IntegrationTest.Composition;
 /// The Infrastructure modules (<c>Add…Module</c>) build with only what they document as required. The container is
 /// validated at build (every registered service resolvable, no scoped service captured by a singleton), so a port that a
 /// module's use case needs and nobody registers fails here, not at the first request.
-/// The leaf modules (traffic observation, forges, stores, domain events) build alone. The modules of the contract cluster
+/// The leaf modules (traffic observation, forges, stores, domain events) build alone, with the user's rights of the host. The modules of the contract cluster
 /// (design, proposals, contract audits, team space, and the catalogue that reads them) need one another as their
 /// summaries document, so they are composed together in the order of the host.
 /// A module that reads a port another module registers registers it too, with <c>TryAdd</c> (the first registration wins):
@@ -48,6 +48,8 @@ public sealed class ModuleCompositionTests : IDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(configuration);
+        // The user's rights, read from the identity of the request the host (Foundry.Api) supplies.
+        services.AddUserAuthorizationModule(configuration, _ => new System.Security.Claims.ClaimsPrincipal(), _ => Domain.Catalogue.PartnerCompanies.None, _ => Domain.Access.InstanceRights.Undecided);
         return services;
     }
 
@@ -83,8 +85,6 @@ public sealed class ModuleCompositionTests : IDisposable
         services.TryAddSingleton<IGapFillingLog, SilentLogs>();
         services.TryAddSingleton<IContractAuditLog, SilentLogs>();
         services.TryAddSingleton<IContractChangeLog, SilentLogs>();
-        // The user's rights, read from the identity of the request the host (Foundry.Api) supplies.
-        services.AddUserAuthorizationModule(configuration, _ => new System.Security.Claims.ClaimsPrincipal(), _ => Domain.Catalogue.PartnerCompanies.None, _ => Domain.Access.InstanceRights.Undecided);
         services.AddTrafficModule(configuration);
         services.AddDesignModule(configuration);
         services.AddDomainEventsModule();

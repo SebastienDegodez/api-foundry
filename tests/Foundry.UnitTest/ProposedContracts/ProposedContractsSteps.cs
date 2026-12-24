@@ -9,6 +9,7 @@
 // scenario checks. The format checks pass (ScriptedDeliveryChecks); the clock is moved only by the steps that give a time. A label of
 // the team space is rendered with the product's French labels (MessageBundle), never a table of these bindings.
 // Scenario names start with their number (S1_, S2_).
+using Foundry.UnitTest.Authorization;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
@@ -70,8 +71,11 @@ public sealed class ProposedContractsSteps
     private DateTimeOffset clockAtProposal;
     private ProposedContractViewModel? reread;
 
-    public ProposedContractsSteps()
+    private readonly UserRefusal refusedUser;
+
+    public ProposedContractsSteps(UserRefusal refusedUser)
     {
+        this.refusedUser = refusedUser;
         foundry = Start();
     }
 
@@ -132,6 +136,22 @@ public sealed class ProposedContractsSteps
         clock.Set(At(date, time));
         await foundry.Reject.HandleAsync(new RejectProposedContractCommand(team, new ProposedContractId(ProposedId(flow!)), Ines, DecisionReason.None()), TestContext.Current.CancellationToken);
     }
+
+    [When(@"^Karim, Lecteur de ([a-z-]+), (accepte|rejette) le contrat proposé$")]
+    public async Task AReaderDecides(string space, string decision)
+    {
+        var reader = SignedInUser.ReaderOf(space);
+        var id = new ProposedContractId(ProposedId(flow!));
+        var karim = new Reviewer("Karim");
+        refusedUser.Refused = await Record.ExceptionAsync(() => decision == "accepte"
+            ? new AcceptProposedContractUseCase(proposedContracts, journal, clock, reader)
+                .HandleAsync(new AcceptProposedContractCommand(team, id, karim), TestContext.Current.CancellationToken)
+            : new RejectProposedContractUseCase(proposedContracts, journal, clock, reader)
+                .HandleAsync(new RejectProposedContractCommand(team, id, karim, DecisionReason.None()), TestContext.Current.CancellationToken));
+    }
+
+    [Then(@"^le contrat proposé de ([a-z-]+) reste à relire$")]
+    public async Task TheProposedContractIsStillPending(string flowName) => Assert.Equal(Decision.Pending, (await Listed(flowName))!.State);
 
     [Then(@"^le contrat proposé de ([a-z-]+) est listé avec ses (\d+) opérations et « ([^»]+) »$")]
     public async Task TheProposedContractIsListed(string flowName, int count, string label)
@@ -269,11 +289,11 @@ public sealed class ProposedContractsSteps
         var design = new TrafficDesign(traffic, sources, contractReader, patterns);
         return new Foundry(
             design.Confirm,
-            new PreviewTrafficContractUseCase(design.Consolidate, checks, proposedContracts, clock),
+            new PreviewTrafficContractUseCase(design.Consolidate, checks, proposedContracts, clock, SignedInUser.MemberOf(team.Value)),
             new ListProposedContractsUseCase(proposedContracts),
             new RetrieveProposedContractUseCase(proposedContracts),
-            new AcceptProposedContractUseCase(proposedContracts, journal, clock),
-            new RejectProposedContractUseCase(proposedContracts, journal, clock),
+            new AcceptProposedContractUseCase(proposedContracts, journal, clock, SignedInUser.MemberOf(team.Value)),
+            new RejectProposedContractUseCase(proposedContracts, journal, clock, SignedInUser.MemberOf(team.Value)),
             design.BindFlows);
     }
 

@@ -330,6 +330,13 @@ public sealed class CounterExampleTests
             Rules.UseCasesOfATeamSpaceNotCheckingTheUser(Application, Fixtures + ".Application.SpaceId", Fixtures + ".Application.IUserRights"));
 
     [Fact]
+    public void Changing_rights_rule_fails_on_changes_no_right_is_asked_for_and_spares_those_of_a_worker() =>
+        Assert.Equal(
+            [Fixtures + ".UserRights.NotingUseCase", Fixtures + ".UserRights.PublishingUseCase", Fixtures + ".UserRights.RenamingUseCase"],
+            Rules.ChangingUseCasesNotCheckingTheUser(new Layer(Here, Fixtures + ".UserRights"), Fixtures + ".Application.SpaceId",
+                Fixtures + ".Application.IUserRights", Fixtures + ".UserRights.WorkerPass"));
+
+    [Fact]
     public void Parameter_bound_rule_fails_on_a_use_case_with_six_parameters() =>
         Assert.Equal([Fixtures + ".Application.CrowdedUseCase"], Rules.UseCasesOverTheParameterBound(Application, 5));
 

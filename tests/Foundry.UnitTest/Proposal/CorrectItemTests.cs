@@ -30,7 +30,7 @@ public sealed class CorrectItemTests
         InMemoryProposalRepository proposals = new();
         InMemoryDecisionJournal journal = new();
         RecordingLogger log = new();
-        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Pastry, Payments, "API Pastry", "2.0", Pastry.Value,
+        await new SubmitProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new SubmitProposalCommand(Pastry, Payments, "API Pastry", "2.0", Pastry.Value,
             [new SubmittedFile("examples/" + Pastry.Value + ".examples.yaml", "")],
             [new ReviewItemDraft(Price.Operation, Price.ItemName.Value, "boundary-values", null, [new ValueDraft("request.body.price", "0.01", "technique")], [])]), TestContext.Current.CancellationToken);
         var services = new ServiceCollection();

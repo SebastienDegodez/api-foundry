@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.ContractAudits;
@@ -123,7 +124,7 @@ public sealed class OwnedAuditListsTests
             new OwnedApisOfDesign(ownership),
             new TeamDeclaredRepositories(declared),
             new TeamPrimarySources(new TeamSpacePrimarySources(new Designated(primary))));
-        var audit = new AuditContractsUseCase(new AuditContractSourceReader(owned, new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declared), sources, sources, sources))), sources, new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))), new StoppedClock(), new Recording(sources, calls), sources);
+        var audit = new AuditContractsUseCase(new AuditContractSourceReader(owned, new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declared), sources, sources, sources))), sources, new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))), new StoppedClock(), new Recording(sources, calls), sources, Contributor.OfTheTeam);
         return (audit, owned);
     }
 

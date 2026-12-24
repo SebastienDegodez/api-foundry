@@ -73,7 +73,7 @@ Rules (E2.10, principle 1, §11 Isolation, §11 Audit):
 - The repeat and the limit are checked on the journal as it holds when the decision is appended, under its lock: two requests deciding at once never keep a decision twice nor go past the limit.
 - The journal holds names only: the API, the operation as the contract writes it, the part, location and field as the divergence lists them (never a value-like name, `ObservedName`), the rule, the choice, the decider and the time. No observed value is ever journaled.
 
-Refusals (none writes anything): `DivergenceChoiceUnknown` (HTTP 400, checked first), `DivergenceNotFound` (HTTP 404), `DivergenceDecisionsFull` (HTTP 409).
+Refusals (none writes anything): `TrafficChangeMissing` for a reader of the team space and `NotATeamSpaceMember` for someone outside it (HTTP 403, checked first, [roles](../space-roles/README.md)), `DivergenceChoiceUnknown` (HTTP 400), `DivergenceNotFound` (HTTP 404), `DivergenceDecisionsFull` (HTTP 409).
 
 Observed: `DivergenceDecided` in the journal; `FollowUpView.Choice`, `.Decider`.
 

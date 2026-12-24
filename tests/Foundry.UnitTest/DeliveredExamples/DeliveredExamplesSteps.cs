@@ -66,7 +66,7 @@ public sealed class DeliveredExamplesSteps
         var rules = new Rules(configured.OfAsync);
         var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals,
             new DecisionJournals(decisions, clock, new NoAutomaticMergeLog()), Gate(), rules);
-        submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.HandleAsync, ISubmissionLog.Silent);
+        submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.HandleAsync, ISubmissionLog.Silent, Contributor.OfTheTeam);
     }
 
     [Given(@"^([a-z-]+) livre les exemples d'([a-z-]+) par PR sur la branche « ([^»]+) » du dépôt « ([^»]+) »$")]

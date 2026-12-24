@@ -40,7 +40,7 @@ internal static class SdkRepositoryEndpoints
             var target = new SdkTarget(new ApiName(name), ClientLanguage.Of(language));
             await initialise.HandleAsync(new InitialiseSdkRepositoryCommand(new SdkInitialisationId(Guid.NewGuid()), target), lifetime.ApplicationStopping);
             return new SdkRepositoriesView(await read.HandleAsync(new ReadApiSdkRepositoriesQuery(target.Api), context.RequestAborted));
-        }).LeavesTheWorkingSpace();
+        });
         return api;
     }
 }

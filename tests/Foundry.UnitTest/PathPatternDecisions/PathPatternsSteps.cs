@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Traffic;
@@ -38,8 +39,12 @@ public sealed partial class PathPatternsSteps
 
     private Exception? refusal;
 
-    public PathPatternsSteps()
+    private readonly UserRefusal refusedUser;
+    private readonly PathPatternSourceReader sources;
+
+    public PathPatternsSteps(UserRefusal refusedUser)
     {
+        this.refusedUser = refusedUser;
         var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         var teamContracts = new TeamContractSourcesReader(
             new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader()),
@@ -48,11 +53,11 @@ public sealed partial class PathPatternsSteps
             contracts,
             contracts,
             contracts);
-        var sources = new PathPatternSourceReader(
+        sources = new PathPatternSourceReader(
             teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(decisions, new NoTeamAiChoices())));
-        listPathPatterns = new ListPathPatternsUseCase(sources, decisions);
-        confirmPathPattern = new ConfirmPathPatternUseCase(sources, decisions, decisions);
-        correctPathPattern = new CorrectPathPatternUseCase(sources, decisions, decisions);
+        listPathPatterns = new ListPathPatternsUseCase(sources, decisions, SignedInUser.MemberOf(PaymentsTeam.Value));
+        confirmPathPattern = new ConfirmPathPatternUseCase(sources, decisions, decisions, SignedInUser.MemberOf(PaymentsTeam.Value));
+        correctPathPattern = new CorrectPathPatternUseCase(sources, decisions, decisions, SignedInUser.MemberOf(PaymentsTeam.Value));
         listTrafficCandidates = new ListTrafficCandidatesUseCase(new TrafficDesignSourceReader(
             teamContracts,
             contractReader,
@@ -186,6 +191,22 @@ public sealed partial class PathPatternsSteps
             example.Exchange().Request.Parameters.ForEach((_, value) => values.Add(value.Json));
         }
         Assert.Equal(["\"" + path[(path.LastIndexOf('/') + 1)..] + "\""], values);
+    }
+
+    [When(@"^Léa, Contributrice de checkout-team, ouvre les motifs de payments-team$")]
+    public async Task AStrangerOpensThePatterns() =>
+        refusedUser.Refused = await Record.ExceptionAsync(() => new ListPathPatternsUseCase(sources, decisions, SignedInUser.MemberOf("checkout-team"))
+            .ListAsync(PaymentsTeam, TestContext.Current.CancellationToken).AsTask());
+
+    [When(@"^Noé, Lecteur de payments-team, (confirme|corrige) le motif « (\S+) »$")]
+    public async Task AReaderDecides(string decision, string pattern)
+    {
+        var reader = SignedInUser.ReaderOf(PaymentsTeam.Value);
+        refusedUser.Refused = await Record.ExceptionAsync(() => decision == "confirme"
+            ? new ConfirmPathPatternUseCase(sources, decisions, decisions, reader)
+                .HandleAsync(new ConfirmPathPatternCommand(PaymentsTeam, new PathPatternId(pattern), new Decider("noe")), TestContext.Current.CancellationToken)
+            : new CorrectPathPatternUseCase(sources, decisions, decisions, reader)
+                .HandleAsync(new CorrectPathPatternCommand(PaymentsTeam, new PathPatternId(pattern), "/carts/{basketId}", new Decider("noe")), TestContext.Current.CancellationToken));
     }
 
     [Then(@"^la décision est refusée : (\S+)$")]

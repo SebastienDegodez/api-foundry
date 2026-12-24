@@ -253,6 +253,15 @@ public sealed class ArchitectureTests
         Rules.UseCasesOfATeamSpaceNotCheckingTheUser(Layer.Application, typeof(Foundry.Domain.SharedKernel.TeamSpaceId).FullName!,
             typeof(Foundry.Application.Shared.IUserAuthorization).FullName!, knownGaps);
 
+    /// <summary>
+    /// A use case that changes something for a team space checks the user's right itself, without exception: the API refuses nothing
+    /// before it (src/AGENTS.md section 11). The ones named act for no user: the team's rule and the workers run them.
+    /// </summary>
+    [Fact]
+    public void Use_cases_that_change_a_team_space_all_check_the_user_s_rights() =>
+        Assert.Empty(Rules.ChangingUseCasesNotCheckingTheUser(Layer.Application, typeof(Foundry.Domain.SharedKernel.TeamSpaceId).FullName!,
+            typeof(Foundry.Application.Shared.IUserAuthorization).FullName!, typeof(Foundry.Domain.SharedKernel.PassId).FullName!, UseCaseKnownGaps.ActingForNoUser));
+
     /// <summary>A known gap that no longer breaks its rule leaves its list, so that it cannot break the rule again unseen.</summary>
     [Fact]
     public void Known_gaps_all_still_break_their_rule() =>

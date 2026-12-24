@@ -11,7 +11,13 @@ namespace Foundry.IntegrationTest.Catalogue;
 internal static class Users
 {
     /// <summary>A signed-in user of no team space, who does not administer the instance.</summary>
-    public static IUserAuthorization Anonymous() =>
-        new ServiceCollection().AddUserAuthorizationModule(new ConfigurationBuilder().Build(), _ => new ClaimsPrincipal(new ClaimsIdentity()), _ => PartnerCompanies.None, _ => Domain.Access.InstanceRights.Undecided)
+    public static IUserAuthorization Anonymous() => Of(new ClaimsIdentity());
+
+    /// <summary>A contributor of these team spaces, by their groups.</summary>
+    public static IUserAuthorization MemberOf(params string[] teamSpaces) =>
+        Of(new ClaimsIdentity(teamSpaces.Select(space => new Claim(ClaimsUserAuthorization.GroupsClaim, space)), "test"));
+
+    private static IUserAuthorization Of(ClaimsIdentity identity) =>
+        new ServiceCollection().AddUserAuthorizationModule(new ConfigurationBuilder().Build(), _ => new ClaimsPrincipal(identity), _ => PartnerCompanies.None, _ => Domain.Access.InstanceRights.Undecided)
             .BuildServiceProvider().GetRequiredService<IUserAuthorization>();
 }

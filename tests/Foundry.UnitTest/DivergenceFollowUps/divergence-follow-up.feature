@@ -184,3 +184,23 @@ Feature: Donner une suite graduée à un écart
     When Inès juge le contrat en retard sur l'écart « 201 · status » de « POST /orders » d'Order API 1.3
     And Inès ouvre la PR d'Order API 1.3 depuis une prévisualisation que la correction ne tient plus
     Then l'ouverture est refusée : « ContractCorrectionOutdated », aucune PR n'est ouverte
+
+  @A2.2 @error-case
+  Scenario: Un Lecteur voit les écarts mais ne tranche pas, un Contributeur tranche
+    Given le Collector de payments-team exporte 40 créations de commande de « orders-svc », dont 12 répondues avec le statut « SHIPPED », et 8 lectures de « /orders/O-1/history »
+    When Karim, Lecteur de payments-team, juge le contrat en retard sur l'écart « 201 · status » de « POST /orders » d'Order API 1.3
+    Then il est refusé car il lui manque « Trafic : Modifier » dans payments-team
+    And le journal de payments-team ne trace aucune décision
+    When Lucas, Contributeur de payments-team, juge le contrat en retard sur l'écart « 201 · status » de « POST /orders » d'Order API 1.3
+    Then le journal de payments-team trace « contract-outdated » sur « 201 · status » de « POST /orders », décidé par Lucas
+
+  @A2.2 @error-case
+  Scenario: Un Lecteur n'ouvre pas la PR qui met le contrat à jour, et une autre équipe ne la prévisualise pas
+    Given le Collector de payments-team exporte 40 créations de commande de « orders-svc », dont 12 répondues avec le statut « SHIPPED », et 8 lectures de « /orders/O-1/history »
+    And Lucas, Contributeur de payments-team, juge le contrat en retard sur l'écart « 201 · status » de « POST /orders » d'Order API 1.3
+    When Karim, Lecteur de payments-team, ouvre la PR d'Order API 1.3 que Lucas a prévisualisée
+    Then il est refusé car il lui manque « API : Modifier » dans payments-team
+    And aucune PR n'est ouverte sur la forge
+    And aucune PR n'est tracée au journal des changements de contrat de payments-team
+    When Léa, Contributrice de checkout-team, prévisualise la PR d'Order API 1.3 de payments-team
+    Then il est refusé car il n'est pas membre de payments-team

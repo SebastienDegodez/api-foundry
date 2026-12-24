@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
@@ -65,11 +66,11 @@ public sealed class ContractCorrectionSteps
     private static readonly Reviewer Karim = new("karim");
 
     private readonly CorrectionSources sources = new();
-    private readonly AuditContractsUseCase auditContracts;
-    private readonly PreviewContractCorrectionUseCase preview;
+    private AuditContractsUseCase auditContracts;
+    private PreviewContractCorrectionUseCase preview;
     private readonly InMemoryContractChangeJournal journal = new();
-    private readonly OpenContractCorrectionPullRequestUseCase openPullRequest;
-    private readonly RetrieveOpenedContractCorrectionUseCase retrieveOpened;
+    private OpenContractCorrectionPullRequestUseCase openPullRequest;
+    private RetrieveOpenedContractCorrectionUseCase retrieveOpened;
     private readonly ScriptedDeliveryChecks deliveryChecks = new();
     private DeliveryCandidate? checkedCandidate;
     private string original = string.Empty;
@@ -78,7 +79,18 @@ public sealed class ContractCorrectionSteps
     private IReadOnlyList<RepositoryName>? readBeforeKarim;
     private Exception? refusal;
 
-    public ContractCorrectionSteps()
+    private readonly UserRefusal refusedUser;
+    private SignedInUser user = SignedInUser.MemberOf(PaymentsTeam.Value, "claims-team");
+
+    public ContractCorrectionSteps(UserRefusal refusedUser)
+    {
+        this.refusedUser = refusedUser;
+        Wire();
+    }
+
+    /// <summary>The use cases, wired as the composition root wires them, for the user signed in.</summary>
+    [MemberNotNull(nameof(auditContracts), nameof(preview), nameof(openPullRequest), nameof(retrieveOpened))]
+    private void Wire()
     {
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var declaredFiles = new TeamSpaceContracts(sources);
@@ -88,7 +100,7 @@ public sealed class ContractCorrectionSteps
             new TeamDeclaredRepositories(declaredFiles),
             new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
         var choices = new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices()));
-        auditContracts = new AuditContractsUseCase(new AuditContractSourceReader(owned, new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))), sources, choices), new StoppedClock(), sources, sources);
+        auditContracts = new AuditContractsUseCase(new AuditContractSourceReader(owned, new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))), sources, choices), new StoppedClock(), sources, sources, Contributor.OfTheTeam);
         var correctContract = new ContractCorrectionAnswers(
             owned,
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
@@ -98,11 +110,11 @@ public sealed class ContractCorrectionSteps
             sources);
         preview = new PreviewContractCorrectionUseCase(
             new GovernedCorrections(correctContract),
-            new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new RecordingChecks(this)),
+            new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new RecordingChecks(this), user),
             new PlainWording());
         openPullRequest = new OpenContractCorrectionPullRequestUseCase(
             new GovernedCorrections(correctContract),
-            new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new RecordingChecks(this)),
+            new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new RecordingChecks(this), user),
             new PlainWording(),
             sources,
             new ContractChangeJournal(journal, new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog(), new PublishedEvents()));
@@ -206,6 +218,27 @@ public sealed class ContractCorrectionSteps
         {
             refusal = refused;
         }
+    }
+
+    [When(@"^Karim, Lecteur de payments-team, ouvre la pull request que Inès a prévisualisée$")]
+    public async Task AReaderOpensThePullRequest()
+    {
+        user = SignedInUser.ReaderOf(PaymentsTeam.Value);
+        Wire();
+        refusedUser.Refused = await Record.ExceptionAsync(() => openPullRequest.HandleAsync(
+            new OpenContractCorrectionPullRequestCommand(PaymentsTeam, new ContractCorrectionId(Previewed.Contract, Previewed.Digest), new Reviewer("karim")), TestContext.Current.CancellationToken));
+    }
+
+    [Then(@"^aucun changement de contrat n'est tracé$")]
+    public void NothingIsTraced() => Assert.Empty(journal.Deliveries(PaymentsTeam));
+
+    [When(@"^Léa, Contributrice de checkout-team, demande la correction de « (.*)» de payments-team$")]
+    public async Task AStrangerPreviews(string contract)
+    {
+        user = SignedInUser.MemberOf("checkout-team");
+        Wire();
+        refusedUser.Refused = await Record.ExceptionAsync(() =>
+            preview.PreviewAsync(new PreviewContractCorrectionQuery(PaymentsTeam, contract.Trim(), new Reviewer("lea")), TestContext.Current.CancellationToken).AsTask());
     }
 
     [When(@"^Karim de claims-team demande la correction de « (.*)»$")]

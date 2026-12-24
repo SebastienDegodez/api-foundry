@@ -35,8 +35,6 @@ internal sealed class PartnerUser(PartnerCompanyId? company) : IUserAuthorizatio
 
     public void RequireChange(TeamSpaceId teamSpaceId, ApiName api) => throw new NotATeamSpaceMemberException(teamSpaceId.Value);
 
-    public void RequireChangeOfAnApi(TeamSpaceId teamSpaceId) => throw new NotATeamSpaceMemberException(teamSpaceId.Value);
-
     public void RequireAdministrator() => throw new NotAnAdministratorException();
 
     public PartnerCompanyId? PartnerCompany() => company;

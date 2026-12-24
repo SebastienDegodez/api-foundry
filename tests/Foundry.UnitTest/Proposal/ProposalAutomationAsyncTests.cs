@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
@@ -27,7 +28,7 @@ public sealed class ProposalAutomationAsyncTests
             {
                 followed.Add("async");
                 return Task.CompletedTask;
-            }, ISubmissionLog.Silent);
+            }, ISubmissionLog.Silent, Contributor.OfTheTeam);
 
         await submit.HandleAsync(Command(), TestContext.Current.CancellationToken);
 
@@ -40,7 +41,7 @@ public sealed class ProposalAutomationAsyncTests
         InMemoryProposalRepository proposals = new();
         CollectedSubmissionLog log = new();
         SubmitProposalUseCase submit = new(proposals,
-            (_, _) => throw new InvalidOperationException("journal full"), log);
+            (_, _) => throw new InvalidOperationException("journal full"), log, Contributor.OfTheTeam);
 
         await submit.HandleAsync(Command(), TestContext.Current.CancellationToken);
 
@@ -58,7 +59,7 @@ public sealed class ProposalAutomationAsyncTests
         {
             await cancelled.CancelAsync();
             token.ThrowIfCancellationRequested();
-        }, log);
+        }, log, Contributor.OfTheTeam);
 
         await submit.HandleAsync(Command(), cancelled.Token);
 
@@ -70,7 +71,7 @@ public sealed class ProposalAutomationAsyncTests
     public async Task TheWithdrawalIsReadBackOnlyWhenTheCancellationCommittedIt()
     {
         InMemoryProposalRepository proposals = new();
-        await new SubmitProposalUseCase(proposals).HandleAsync(Command(), TestContext.Current.CancellationToken);
+        await new SubmitProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(Command(), TestContext.Current.CancellationToken);
         RetrieveWithdrawalUseCase retrieve = new(proposals);
         CancellationToken token = TestContext.Current.CancellationToken;
 

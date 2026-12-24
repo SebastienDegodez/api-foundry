@@ -21,13 +21,13 @@ internal static class ProposalEndpoints
             var asking = ProposalCaller.Of(context, caller);
             await accept.HandleAsync(new AcceptItemCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(decision), asking.Reviewer), lifetime.ApplicationStopping);
             return await Review(retrieve, new ProposalId(id), asking, context.RequestAborted);
-        }).ChangesOneApi();
+        });
         proposals.MapPost("/{id}/items/reject", async (string id, ItemDecision? decision, HttpContext context, CallerTeamSpace caller, RejectItemUseCase reject, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             var asking = ProposalCaller.Of(context, caller);
             await reject.HandleAsync(new RejectItemCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(decision), asking.Reviewer, decision!.DecisionReason()), lifetime.ApplicationStopping);
             return await Review(retrieve, new ProposalId(id), asking, context.RequestAborted);
-        }).ChangesOneApi();
+        });
         proposals.MapPost("/{id}/items/cancel-acceptance", async (string id, ItemDecision? decision, HttpContext context, CallerTeamSpace caller,
             CancelAutomaticAcceptanceUseCase cancel, RetrieveProposalUseCase retrieve, RetrieveWithdrawalUseCase withdrawals, IHostApplicationLifetime lifetime) =>
         {
@@ -37,20 +37,20 @@ internal static class ProposalEndpoints
                 withdrawalId), lifetime.ApplicationStopping);
             var withdrawal = await withdrawals.HandleAsync(new RetrieveWithdrawalQuery(asking.TeamSpace, withdrawalId), context.RequestAborted);
             return new CancellationView(await Review(retrieve, new ProposalId(id), asking, context.RequestAborted), withdrawal?.Value);
-        }).ChangesOneApi();
+        });
         proposals.MapPost("/{id}/items/correct", async (string id, ItemCorrection? correction, HttpContext context, CallerTeamSpace caller, CorrectItemUseCase correct, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             var asking = ProposalCaller.Of(context, caller);
             var corrected = ItemCorrection.Of(correction);
             await correct.HandleAsync(new CorrectItemCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(correction!.Item()), asking.Reviewer, corrected), lifetime.ApplicationStopping);
             return await Review(retrieve, new ProposalId(id), asking, context.RequestAborted);
-        }).ChangesOneApi();
+        });
         proposals.MapPost("/{id}/approval", async (string id, HttpContext context, CallerTeamSpace caller, ApproveProposalUseCase approve, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             var asking = ProposalCaller.Of(context, caller);
             await approve.HandleAsync(new ApproveProposalCommand(new ProposalId(id), asking.TeamSpace), lifetime.ApplicationStopping);
             return await Review(retrieve, new ProposalId(id), asking, context.RequestAborted);
-        }).ChangesOneApi();
+        });
         proposals.MapGet("/{id}/archive", async (string id, HttpContext context, CallerTeamSpace caller, DownloadExamplesArchiveUseCase download, CancellationToken cancellation) =>
         {
             var archive = await download.HandleAsync(new DownloadExamplesArchiveQuery(new ProposalId(id), caller.Of(context)), cancellation);
@@ -66,7 +66,7 @@ internal static class ProposalEndpoints
             var teamSpace = caller.Of(context);
             await edit.HandleAsync(new EditPullRequestDescriptionCommand(new ProposalId(id), teamSpace, written.Title!, written.Body!), lifetime.ApplicationStopping);
             return PullRequestDescriptionView.Of(await prepare.HandleAsync(new PreparePullRequestDescriptionQuery(new ProposalId(id), teamSpace), context.RequestAborted));
-        }).ChangesOneApi();
+        });
         proposals.MapGet("/{id}/preview", async (string id, HttpContext context, CallerTeamSpace caller, PreviewDeliveryUseCase preview, CancellationToken cancellation) =>
         {
             var asking = ProposalCaller.Of(context, caller);

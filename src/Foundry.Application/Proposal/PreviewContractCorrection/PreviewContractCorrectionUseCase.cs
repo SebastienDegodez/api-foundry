@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.Proposal;
 
 namespace Foundry.Application.Proposal;
@@ -8,7 +9,8 @@ namespace Foundry.Application.Proposal;
 /// repository that the team space allows, with at least one finding corrected (E2.4, §11 Isolation); and its compatibility
 /// with the current contract, by <c>diff.classifier v1</c> (E1.14); and the checks of E1.10 on what the pull request would
 /// carry, the corrected contract and its title and body, as before any delivery (PRD §19, Prévisualisation avant PR, zone
-/// 5). Nothing is written.
+/// 5). Nothing is written: any member of the
+/// team space previews (<see cref="IUserAuthorization.RequireTeamMember"/>).
 /// </summary>
 public sealed class PreviewContractCorrectionUseCase
 {
@@ -28,6 +30,7 @@ public sealed class PreviewContractCorrectionUseCase
 
     public async ValueTask<ContractCorrectionPreviewViewModel> PreviewAsync(PreviewContractCorrectionQuery query, CancellationToken cancellationToken)
     {
+        sources.User().RequireTeamMember(query.TeamSpaceId);
         var correction = await correct.CorrectAsync(query.TeamSpaceId, query.Contract, cancellationToken);
         return await CorrectionPreviews.PreviewAsync(
             query.TeamSpaceId,

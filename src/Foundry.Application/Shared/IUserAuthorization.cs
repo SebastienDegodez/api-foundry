@@ -71,12 +71,6 @@ public interface IUserAuthorization
     /// </summary>
     void RequireChange(TeamSpaceId teamSpaceId, ApiName api);
 
-    /// <summary>
-    /// Refuses, as <see cref="RequireChange(TeamSpaceId)"/>, a user who may change nothing of the team space, not even one API: the
-    /// barrier of an entry point that does not know the API yet, never the check of a use case.
-    /// </summary>
-    void RequireChangeOfAnApi(TeamSpaceId teamSpaceId);
-
     /// <summary>Refuses, with <see cref="NotAnAdministratorException"/>, a user who does not administer the instance.</summary>
     void RequireAdministrator();
 

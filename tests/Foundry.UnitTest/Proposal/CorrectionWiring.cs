@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
@@ -47,7 +48,7 @@ internal sealed class CorrectionWiring
             new OwnedApisOfDesign(ownership),
             new TeamDeclaredRepositories(declaredFiles),
             new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
-        await new AuditContractsUseCase(new AuditContractSourceReader(owned, new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))), sources, new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices()))), new StoppedClock(), sources, sources).AuditAsync(PaymentsTeam, TestContext.Current.CancellationToken);
+        await new AuditContractsUseCase(new AuditContractSourceReader(owned, new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))), sources, new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices()))), new StoppedClock(), sources, sources, Contributor.OfTheTeam).AuditAsync(PaymentsTeam, TestContext.Current.CancellationToken);
         var correct = new ContractCorrectionAnswers(
             owned,
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
@@ -61,13 +62,13 @@ internal sealed class CorrectionWiring
     public ValueTask<ContractCorrectionPreviewViewModel> Preview(string contract) =>
         new PreviewContractCorrectionUseCase(
             correct,
-            new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new ScriptedDeliveryChecks()),
+            new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new ScriptedDeliveryChecks(), Contributor.OfTheTeam),
             new PlainWording()).PreviewAsync(new PreviewContractCorrectionQuery(PaymentsTeam, contract, new Reviewer("ines")), TestContext.Current.CancellationToken);
 
     public OpenContractCorrectionPullRequestUseCase OpenPullRequest(IContractChangeJournal journal, IPullRequestForgeGateway? forge = null) =>
         new(
             correct,
-            new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new ScriptedDeliveryChecks()),
+            new ContractChangeSources(new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new ScriptedDeliveryChecks(), Contributor.OfTheTeam),
             new PlainWording(),
             forge ?? sources,
             journal);

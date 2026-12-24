@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -12,6 +13,9 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public interface IContractChangeSources
 {
+    /// <summary>The rights of the user who corrects or updates the contract.</summary>
+    IUserAuthorization User();
+
     ValueTask<ProposedCompatibility> ClassifyAsync(string current, string proposed, CancellationToken cancellationToken);
 
     ValueTask<Language> LanguageOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);

@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.Proposal.Published;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -14,10 +15,11 @@ public sealed class SubmitProposalUseCase
     private readonly IUnitOfWork unitOfWork;
     private readonly Func<AcceptAutomaticallyCommand, CancellationToken, Task> asyncTeamRule;
     private readonly ISubmissionLog log;
+    private readonly IUserAuthorization user;
 
     /// <summary>A submission no rule follows: every item awaits a person.</summary>
-    public SubmitProposalUseCase(IUnitOfWork unitOfWork)
-        : this(unitOfWork, (_, _) => Task.CompletedTask, ISubmissionLog.Silent)
+    public SubmitProposalUseCase(IUnitOfWork unitOfWork, IUserAuthorization user)
+        : this(unitOfWork, (_, _) => Task.CompletedTask, ISubmissionLog.Silent, user)
     {
     }
 
@@ -27,15 +29,17 @@ public sealed class SubmitProposalUseCase
     /// <paramref name="asyncTeamRule"/>.
     /// </summary>
     public SubmitProposalUseCase(IUnitOfWork unitOfWork,
-        Func<AcceptAutomaticallyCommand, CancellationToken, Task> asyncTeamRule, ISubmissionLog log)
+        Func<AcceptAutomaticallyCommand, CancellationToken, Task> asyncTeamRule, ISubmissionLog log, IUserAuthorization user)
     {
         this.unitOfWork = unitOfWork;
         this.asyncTeamRule = asyncTeamRule;
         this.log = log;
+        this.user = user;
     }
 
     public async Task HandleAsync(SubmitProposalCommand command, CancellationToken cancellationToken)
     {
+        user.RequireChange(command.TeamSpaceId, new ApiName(command.ApiName));
         await unitOfWork.CommitAsync(Submitted(command), cancellationToken);
         await AcceptAutomaticallyAsync(new AcceptAutomaticallyCommand(command.ProposalId, command.TeamSpaceId), cancellationToken);
     }

@@ -212,3 +212,10 @@ Feature: Auditer son contrat
       | réglage       |
       | avertissement |
       | erreur        |
+
+  @A2.2 @error-case
+  Scenario: Un Lecteur lit les audits mais n'en lance pas
+    Given Order API 1.3 importée dans Microcks, dont POST /orders référence « #/components/schemas/Adress », un schéma inexistant
+    When Karim, Lecteur de payments-team, lance l'audit de ses contrats
+    Then il est refusé car il lui manque « API : Modifier » dans payments-team
+    And payments-team n'a aucun contrat audité

@@ -20,4 +20,12 @@ public sealed class UserRefusalSteps(UserRefusal refusal)
     [Then(@"^il est refusé car il n'est pas membre de ([a-z-]+)$")]
     public void TheUserIsRefusedAsNoMemberOf(string space) =>
         Assert.Equal(space, Assert.IsType<NotATeamSpaceMemberException>(refusal.Refused).TeamSpace);
+
+    [Then(@"^il est refusé car il lui manque « Trafic : Modifier » dans ([a-z-]+)$")]
+    public void TheUserMayNotChangeTheTraffic(string space) =>
+        Assert.Equal(space, Assert.IsType<TrafficChangeMissingException>(refusal.Refused).TeamSpace);
+
+    [Then(@"^il est refusé car il lui manque « API : Modifier » dans ([a-z-]+)$")]
+    public void TheUserMayNotChangeTheTeamSpace(string space) =>
+        Assert.Equal(space, Assert.IsType<ReaderMayNotChangeException>(refusal.Refused).TeamSpace);
 }

@@ -95,6 +95,7 @@ export function traceText(label: Label, { person, at }: { person: string; at: st
 const PERMISSIONS: { key: string; from: SpaceRole }[] = [
   { key: 'see', from: 'reader' },
   { key: 'work', from: 'contributor' },
+  { key: 'traffic', from: 'contributor' },
   { key: 'context', from: 'contributor' },
   { key: 'share', from: 'contributor' },
   { key: 'settings', from: 'administrator' },

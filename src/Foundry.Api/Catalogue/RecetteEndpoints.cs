@@ -23,9 +23,9 @@ internal static class RecetteEndpoints
         recette.MapGet("", async (string name, ReadApiRecetteUseCase read, CancellationToken cancellationToken) =>
             await read.HandleAsync(new ReadApiRecetteQuery(new ApiName(name)), cancellationToken));
         recette.MapPut("", async (string name, RecetteBody? body, HttpContext context, DecideApiRecetteUseCase decide, ReadApiRecetteUseCase read, IHostApplicationLifetime lifetime) =>
-            await DecidedAsync(name, body?.Address ?? throw new MalformedRequestException("address"), context, decide, read, lifetime)).LeavesTheWorkingSpace();
+            await DecidedAsync(name, body?.Address ?? throw new MalformedRequestException("address"), context, decide, read, lifetime));
         recette.MapDelete("", async (string name, HttpContext context, DecideApiRecetteUseCase decide, ReadApiRecetteUseCase read, IHostApplicationLifetime lifetime) =>
-            await DecidedAsync(name, null, context, decide, read, lifetime)).LeavesTheWorkingSpace();
+            await DecidedAsync(name, null, context, decide, read, lifetime));
         return api;
     }
 

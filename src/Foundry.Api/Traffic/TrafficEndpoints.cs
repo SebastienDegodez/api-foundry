@@ -46,7 +46,7 @@ internal static class TrafficEndpoints
             var draft = await propose.HandleAsync(new ProposeTrafficExamplesQuery(id, asking.TeamSpace, api), context.RequestAborted);
             await submit.HandleAsync(draft.ToSubmission(), lifetime.ApplicationStopping);
             return TypedResults.Created("/api/proposals/" + id, await ProposalEndpoints.Review(retrieve, new ProposalId(id), asking, context.RequestAborted));
-        }).ChangesOneApi();
+        });
         return api;
     }
 }

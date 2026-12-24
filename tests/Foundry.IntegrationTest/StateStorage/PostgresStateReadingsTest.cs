@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Foundry.IntegrationTest.Catalogue;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -134,8 +135,8 @@ public sealed class PostgresStateReadingsTest(PostgresServer postgres) : IClassF
         var proposedContracts = provider.GetRequiredService<IProposedContractRepository>();
         var journal = provider.GetRequiredService<IDecisionJournalGateway>();
         return new Foundry(proposals, proposedContracts,
-            new AcceptProposedContractUseCase(proposedContracts, journal, decisionClock),
-            new RejectProposedContractUseCase(proposedContracts, journal, decisionClock),
+            new AcceptProposedContractUseCase(proposedContracts, journal, decisionClock, Users.MemberOf(team.Value)),
+            new RejectProposedContractUseCase(proposedContracts, journal, decisionClock, Users.MemberOf(team.Value)),
             new ListProposedContractsUseCase(proposedContracts),
             new RetrieveProposedContractUseCase(proposedContracts),
             new ListDecisionsUseCase(journal, proposals),

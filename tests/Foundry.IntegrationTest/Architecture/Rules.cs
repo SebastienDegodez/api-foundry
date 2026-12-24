@@ -789,11 +789,36 @@ internal static class Rules
             .Where(useCase => useCase.GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.DeclaredOnly)
                 .SelectMany(method => method.GetParameters())
                 .Any(parameter => IsOrCarries(parameter.ParameterType, teamSpace)))
-            .Where(useCase => !Constructors(useCase).Any(parameters => parameters.Any(parameter => Checks(parameter.ParameterType, authorization))))
+            .Where(useCase => !ChecksTheUser(useCase, authorization))
             .Select(useCase => useCase.FullName!)
             .Where(name => !knownGaps.Contains(name))
             .Order(StringComparer.Ordinal),
     ];
+
+    /// <summary>
+    /// The use cases of <see cref="UseCasesOfATeamSpaceNotCheckingTheUser"/> that change something: they handle a command, or hold a
+    /// port of the layer that writes; and those that handle a command about no team space, unless it carries the
+    /// <paramref name="pass"/> of a worker, which acts for the instance. No filter of an entry point refuses the change for them, so
+    /// no known gap may name one: only <paramref name="actingForNoUser"/>, that a rule of the team or a worker runs.
+    /// Not seen: a query that saves through a repository of the domain, which the queries that only read hold too.
+    /// </summary>
+    public static string[] ChangingUseCasesNotCheckingTheUser(Layer layer, string teamSpace, string authorization, string pass, params string[] actingForNoUser) =>
+    [
+        .. UseCasesOfATeamSpaceNotCheckingTheUser(layer, teamSpace, authorization, actingForNoUser)
+            .Where(name => layer.Assembly.GetType(name) is { } useCase && HeldPortTypes(useCase).Any(port => IsAWritingPort(port, layer)))
+            .Union(UseCases(layer)
+                .Where(useCase => HandlesACommandOfAUser(useCase, pass) && !ChecksTheUser(useCase, authorization))
+                .Select(useCase => useCase.FullName!)
+                .Where(name => !actingForNoUser.Contains(name)))
+            .Order(StringComparer.Ordinal),
+    ];
+
+    private static bool HandlesACommandOfAUser(Type useCase, string pass) => useCase
+        .GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
+        .Any(method => method.DeclaringType == useCase && TakesACommand(method) && !IsOrCarries(method.GetParameters()[0].ParameterType, pass));
+
+    private static bool ChecksTheUser(Type useCase, string authorization) =>
+        Constructors(useCase).Any(parameters => parameters.Any(parameter => Checks(parameter.ParameterType, authorization)));
 
     /// <summary>Whether the type is the port of the user's rights, or a port that gives it, with what the right is checked on.</summary>
     private static bool Checks(Type type, string authorization) =>

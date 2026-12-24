@@ -19,7 +19,7 @@ internal static class ApiRightEndpoints
 {
     public static RouteGroupBuilder MapApiRights(this RouteGroupBuilder api)
     {
-        var rights = api.MapGroup("/admin/team-spaces/{space}/api-rights").LeavesTheWorkingSpace();
+        var rights = api.MapGroup("/admin/team-spaces/{space}/api-rights");
         rights.MapGet("", async (string space, ListApiRightsUseCase list, CancellationToken cancellationToken) =>
             await list.HandleAsync(new ListApiRightsQuery(AccessRequests.SpaceOf(space)), cancellationToken));
         rights.MapGet("/explained", async (string space, string? api, ExplainApiRightsUseCase explain, CancellationToken cancellationToken) =>

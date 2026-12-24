@@ -4,6 +4,7 @@
 // ListDeliveredExamples (with the last reading of Microcks), ListPathPatterns (its journal) and ListContractAudits with
 // RetrieveContractAudit. Their other collaborators (contract sources, traffic, dictionaries, ownership) are the
 // in-memory doubles of the unit tests, empty: these scenarios read only the stored state.
+using Foundry.UnitTest.Authorization;
 using System.Globalization;
 using System.Text.Json;
 using Foundry.Application.ContractAudits;
@@ -148,7 +149,7 @@ public sealed partial class StateStorageSteps
             new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), contracts, contracts, contracts);
         var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         return new ListPathPatternsUseCase(new PathPatternSourceReader(teamContracts, new InMemoryContractReader(), observedExchanges,
-            new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), ITeamAiChoicesGateway.None()))), journal);
+            new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), ITeamAiChoicesGateway.None()))), journal, Contributor.OfTheTeam);
     }
 
     /// <summary>The path patterns listed, then each decision of the journal: what was decided, on which patterns, by whom and when.</summary>

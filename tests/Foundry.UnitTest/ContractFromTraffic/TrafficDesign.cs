@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Proposal;
 using Foundry.Infrastructure.Proposals;
 using Foundry.UnitTest.TeamSpace;
@@ -42,7 +43,7 @@ internal sealed class TrafficDesign
         var pathPatterns = new PathPatternSourceReader(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(patterns, new NoTeamAiChoices())));
         var mappings = new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings()));
         var divergences = new TrafficDesignSourceReader(teamContracts, contractReader, sources, mappings, observedExchanges, patterns);
-        Confirm = new ConfirmPathPatternUseCase(pathPatterns, patterns, patterns);
+        Confirm = new ConfirmPathPatternUseCase(pathPatterns, patterns, patterns, SignedInUser.MemberOf("payments-team", "orders-team"));
         Consolidate = new TrafficContractConsolidation(new TrafficContractsOfDesign(divergences, pathPatterns, new YamlGeneratedDocuments()));
         BindFlows = new BindTrafficFlowsUseCase(teamContracts, contractReader, sources, mappings, observedExchanges);
     }

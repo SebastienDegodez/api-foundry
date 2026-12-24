@@ -1174,6 +1174,17 @@ paths:
                     type: "array"
                     items:
                       type: "string"
+        "403":
+          description: "ReaderMayNotChange, NotATeamSpaceMember"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember"]
         default:
           description: "Error answered by the host"
       tags:
@@ -1274,6 +1285,17 @@ paths:
             application/json:
               schema:
                 type: "object"
+        "403":
+          description: "ReaderMayNotChange, NotATeamSpaceMember"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember"]
         default:
           description: "Error answered by the host"
       tags:
@@ -5604,6 +5626,17 @@ paths:
                                   type: "string"
                   document:
                     type: "string"
+        "403":
+          description: "ReaderMayNotChange, NotATeamSpaceMember"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember"]
         default:
           description: "Error answered by the host"
       tags:
@@ -5680,6 +5713,17 @@ paths:
                                   type: "string"
                   document:
                     type: "string"
+        "403":
+          description: "ReaderMayNotChange, NotATeamSpaceMember"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember"]
         default:
           description: "Error answered by the host"
       tags:
@@ -6351,6 +6395,17 @@ paths:
             application/json:
               schema:
                 type: "object"
+        "403":
+          description: "ReaderMayNotChange, NotATeamSpaceMember"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember"]
         default:
           description: "Error answered by the host"
       tags:
@@ -6371,6 +6426,17 @@ paths:
             application/json:
               schema:
                 type: "object"
+        "403":
+          description: "TrafficChangeMissing, NotATeamSpaceMember"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TrafficChangeMissing", "NotATeamSpaceMember"]
         default:
           description: "Error answered by the host"
       tags:
@@ -6460,6 +6526,17 @@ paths:
                     properties:
                       reason:
                         enum: ["HarFileMissing", "HarNotReadable", "HarFieldRepeated"]
+        "403":
+          description: "TrafficChangeMissing, NotATeamSpaceMember"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TrafficChangeMissing", "NotATeamSpaceMember"]
         "413":
           description: "A file past one of the bounds of the import, the bound in the parameters: its size (HarTooLarge), its entries (HarTooManyEntries), a value (HarValueTooLong), its JSON values (HarTooManyTokens)"
           content:
@@ -6505,6 +6582,17 @@ paths:
             application/json:
               schema:
                 type: "object"
+        "403":
+          description: "TrafficChangeMissing, NotATeamSpaceMember"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TrafficChangeMissing", "NotATeamSpaceMember"]
         default:
           description: "Error answered by the host"
       tags:
@@ -6525,6 +6613,17 @@ paths:
             application/json:
               schema:
                 type: "object"
+        "403":
+          description: "TrafficChangeMissing, NotATeamSpaceMember"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TrafficChangeMissing", "NotATeamSpaceMember"]
         default:
           description: "Error answered by the host"
       tags:

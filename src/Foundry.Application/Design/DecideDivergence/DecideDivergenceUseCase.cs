@@ -1,11 +1,13 @@
 using Foundry.Application.Design.Published;
+using Foundry.Application.Shared;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// Handles <see cref="DecideDivergenceCommand"/> (E2.10, E2.6, principle 1): the choice must be one of the three
+/// Handles <see cref="DecideDivergenceCommand"/> (E2.10, E2.6, principle 1), for a user who may change the traffic of the
+/// team space (<see cref="TrafficChangeMissingException"/> otherwise, A2.2): the choice must be one of the three
 /// (<see cref="DivergenceChoiceUnknownException"/> otherwise) and the divergence one the team space sees now, its own or a
 /// common API's (<see cref="DivergenceNotFoundException"/> otherwise, §11 Isolation: another team's divergence answers the
 /// same as one that no longer shows). A choice that repeats the one standing changes nothing and is not journaled; once
@@ -16,13 +18,14 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class DecideDivergenceUseCase(
     ITrafficDesignSources sources,
-    ITeamDivergenceSettingsGateway settings,
+    IDivergenceDecisionSources reads,
     IDivergenceDecisionJournalGateway journal,
     TimeProvider clock,
     DivergenceDecisionsBound bound)
 {
     public async Task HandleAsync(DecideDivergenceCommand command, CancellationToken cancellationToken)
     {
+        reads.User().RequireTrafficChange(command.TeamSpaceId);
         var choice = DivergenceChoiceExtensions.Named(command.Choice) ?? throw new DivergenceChoiceUnknownException();
         var teamSpaceId = command.TeamSpaceId;
         var divergence = Seen(await FollowedAsync(teamSpaceId, cancellationToken), command.Divergence);
@@ -39,7 +42,7 @@ public sealed class DecideDivergenceUseCase(
     private async ValueTask<FollowedDivergenceViews.Followed> FollowedAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         var listed = await TrafficReads.Of(sources).ListedAsync(teamSpaceId, cancellationToken);
-        var handling = await settings.HandlingOfAsync(teamSpaceId, cancellationToken);
+        var handling = await reads.HandlingOfAsync(teamSpaceId, cancellationToken);
         var decisions = new DivergenceDecisions(await journal.DecisionsAsync(teamSpaceId, bound.Most, cancellationToken));
         return FollowedDivergenceViews.Of(listed, new DivergenceFollowUps(handling, decisions));
     }

@@ -70,7 +70,7 @@ internal static class CatalogueEndpoints
             {
                 return TypedResults.StatusCode(StatusCodes.Status502BadGateway);
             }
-        }).LeavesTheWorkingSpace();
+        });
         // EP-001-S05: the APIs, operations and fields whose name a word typed starts, as the last pass kept them (FR-106, NFR-02).
         api.MapGet("/portal/search", async (string? q, SearchCatalogueUseCase search, CancellationToken cancellationToken) =>
             CatalogueSearchView.Of(await search.HandleAsync(new SearchCatalogueQuery(Term(q)), cancellationToken)));

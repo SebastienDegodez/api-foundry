@@ -144,7 +144,7 @@ public sealed class PartnerCompanyExportTest : IAsyncLifetime
         using var imported = await SendAsync(nadia, FileOf());
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (reader.StatusCode, imported.StatusCode));
         ines.DefaultRequestHeaders.Add("Foundry-Team-Space", "orders-team");
-        using var changed = await ines.PutAsJsonAsync("/api/team-space/setup", new { }, Token);
+        using var changed = await ines.PutAsJsonAsync("/api/team-space/setup", new { repository = "orders/orders-api", contractFiles = "api/*.yaml", delivery = "zip" }, Token);
         Assert.Equal((HttpStatusCode.Forbidden, "ReaderMayNotChange"), await ReasonAsync(changed));
 
         using var dismissed = await ines.DeleteAsync(Proposal, Token);

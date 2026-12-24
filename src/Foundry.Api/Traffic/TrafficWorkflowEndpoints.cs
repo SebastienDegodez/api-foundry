@@ -31,7 +31,7 @@ internal static class TrafficWorkflowEndpoints
 
             var contract = await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), context.RequestAborted);
             return Results.Ok(await preview.PreviewAsync(new PreviewTrafficWorkflowsQuery(caller.Of(context), contract, Correlation(form)), context.RequestAborted));
-        }).WithMetadata(new RequestSizeLimitAttribute(LargestUpload), new RequestFormLimitsAttribute { MultipartBodyLengthLimit = LargestUpload }).LeavesTheWorkingSpace();
+        }).WithMetadata(new RequestSizeLimitAttribute(LargestUpload), new RequestFormLimitsAttribute { MultipartBodyLengthLimit = LargestUpload });
         workflows.MapPost("/file", async (HttpContext context, CallerTeamSpace caller, DownloadTrafficWorkflowUseCase download) =>
         {
             if (await MultipartFormOf(context.Request) is not { } form)
@@ -43,7 +43,7 @@ internal static class TrafficWorkflowEndpoints
             var file = await download.DownloadAsync(new DownloadTrafficWorkflowQuery(caller.Of(context), contract, Correlation(form),
                 TrafficContractEndpoints.Required(Field(form, "workflow"), "workflow"), TrafficContractEndpoints.Required(Field(form, "previewed"), "previewed")), context.RequestAborted);
             return TrafficContractEndpoints.Attachment(context, file.Name, file.Content);
-        }).WithMetadata(new RequestSizeLimitAttribute(LargestUpload), new RequestFormLimitsAttribute { MultipartBodyLengthLimit = LargestUpload }).LeavesTheWorkingSpace();
+        }).WithMetadata(new RequestSizeLimitAttribute(LargestUpload), new RequestFormLimitsAttribute { MultipartBodyLengthLimit = LargestUpload });
         return api;
     }
 

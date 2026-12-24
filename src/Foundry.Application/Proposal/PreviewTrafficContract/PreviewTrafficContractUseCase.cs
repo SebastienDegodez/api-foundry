@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 
@@ -10,15 +11,19 @@ namespace Foundry.Application.Proposal;
 /// (<see cref="ProposedContract"/>), its digest as its id, at the time of the clock, structure only
 /// (<see cref="ProposedContractDraft"/>): the download then gives that very document. Previewing the same document again
 /// finds the contract already proposed and changes nothing; traffic that changes the document proposes a new contract.
+/// Any member of the team space reads it, a reader included: what is kept is the document they were shown, which the traffic alone
+/// decides; whether the team takes it is decided by a contributor (« Traffic: Modify », A2.2).
 /// </summary>
 public sealed class PreviewTrafficContractUseCase(
     ITrafficContractConsolidation consolidation,
     IAsyncDeliveryChecks checks,
     IProposedContractRepository proposedContracts,
-    IDecisionClock clock)
+    IDecisionClock clock,
+    IUserAuthorization user)
 {
     public async ValueTask<TrafficContractPreview> PreviewAsync(PreviewTrafficContractQuery query, CancellationToken cancellationToken)
     {
+        user.RequireTeamMember(query.TeamSpaceId);
         var contract = await consolidation.ConsolidateAsync(query.TeamSpaceId, query.Flow, cancellationToken);
         var delivery = TrafficContractDelivery.Of(contract);
         string digest = ContentDigest.Of(contract.Document).Value;
