@@ -9,9 +9,15 @@ namespace Foundry.Domain.ClientGeneration;
 /// </summary>
 public sealed record SdkRepository(SdkTarget Target, RepositoryName Repository)
 {
+    /// <summary>
+    /// Whether its own CI regenerates its client when a new contract is in force: on GitHub alone for now, so that Foundry
+    /// follows no contract for the others.
+    /// </summary>
+    public bool RegeneratesItself => Repository.Forge == Forge.GitHub;
+
     /// <summary>Whether this repository is the one of that API in that language.</summary>
     public bool Serves(SdkTarget target) => Target == target;
 
-    /// <summary>Whether this repository is that one.</summary>
-    public bool Is(RepositoryName repository) => Repository == repository;
+    /// <summary>Whether this repository is that one, as its forge compares names.</summary>
+    public bool Is(RepositoryName repository) => Repository.IsThatOf(repository);
 }

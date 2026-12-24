@@ -88,6 +88,7 @@ describe('AdminView', () => {
   const sdk = (overrides: Partial<NonNullable<AdminViewModel['sdk']>> = {}): NonNullable<AdminViewModel['sdk']> => ({
     rows: [{ key: 'github payments-team/acme-payments-sdk-dotnet', api: 'acme-payments', language: '.NET', repository: 'payments-team/acme-payments-sdk-dotnet', state: 'à initialiser' }],
     empty: null, apis: ['acme-orders', 'acme-payments'], api: 'acme-payments', repository: 'payments-team/acme-payments-sdk-java', giving: false, refusal: null,
+    forges: [{ value: 'github', name: 'GitHub' }, { value: 'azure-devops', name: 'Azure DevOps' }], forge: 'github', example: 'payments-team/x', chooseForge: vi.fn(),
     chooseApi: vi.fn(), typeRepository: vi.fn(), give: vi.fn(event => event.preventDefault()), ...overrides
   });
 
@@ -104,6 +105,8 @@ describe('AdminView', () => {
     expect(within(region).getAllByRole('row').slice(1).map(row => row.textContent)).toEqual(['acme-payments.NETpayments-team/acme-payments-sdk-dotnetà initialiser']);
     fireEvent.change(within(region).getByRole('combobox', { name: '[ui.admin.sdk.api]' }), { target: { value: 'acme-orders' } });
     expect(zone.chooseApi).toHaveBeenCalledWith('acme-orders');
+    fireEvent.change(within(region).getByRole('combobox', { name: '[ui.setup.contracts.forge]' }), { target: { value: 'azure-devops' } });
+    expect(zone.chooseForge).toHaveBeenCalledWith('azure-devops');
     fireEvent.change(within(region).getByRole('textbox', { name: '[ui.admin.sdk.field.csharp]' }), { target: { value: 'payments-team/x' } });
     expect(zone.typeRepository).toHaveBeenCalledWith('payments-team/x');
     fireEvent.click(within(region).getByRole('button', { name: '[ui.admin.sdk.give]' }));

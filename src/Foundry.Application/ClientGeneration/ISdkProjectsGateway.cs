@@ -1,4 +1,5 @@
 using Foundry.Domain.ClientGeneration;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.ClientGeneration;
 
@@ -11,5 +12,6 @@ public interface ISdkProjectsGateway
 {
     Task<SdkFiles> GeneratedAsync(SdkProject project, SdkContract contract, CancellationToken cancellationToken);
 
-    SdkFiles CreatedOnce(SdkProject project, SdkContract contract);
+    /// <summary>The files created once, the CI the one of the forge of the repository.</summary>
+    SdkFiles CreatedOnce(SdkProject project, SdkContract contract, Forge forge);
 }

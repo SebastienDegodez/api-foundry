@@ -50,6 +50,12 @@ export function callTime(at: string, language: string): string {
 // The SDK repositories (EP-007): the language an administrator gives a repository for, .NET only, as Kiota names it.
 export const SDK_LANGUAGE = 'csharp';
 
+// The forges Foundry initialises a repository on, each with the way it names one.
+export const SDK_FORGES: Record<string, string> = {
+  github: 'payments-team/acme-payments-sdk-dotnet',
+  'azure-devops': 'contoso/Payments/acme-payments-sdk-dotnet'
+};
+
 export type SdkRow = { key: string; api: string; language: string; repository: string; state: string };
 
 // Each repository given, its language and state as the person reads them (« .NET », « à initialiser »).

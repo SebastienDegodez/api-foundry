@@ -27,5 +27,8 @@ internal interface ISdkRepositoryForge
 /// <summary>What one read of an SDK repository finds: the text of its manifest, or the pull request open from the branch of its initialisation.</summary>
 internal sealed record SdkRepositoryReading(string? Manifest, Uri? OpenPullRequest);
 
-/// <summary>The pull request of an initialisation: its branch, its title, its body and its files.</summary>
-internal sealed record SdkPullRequest(BranchName Branch, string Title, string Body, IReadOnlyList<SdkFile> Files);
+/// <summary>
+/// The pull request of an initialisation: its branch, its title, its body and its files; and, on a forge whose pipeline Foundry
+/// runs itself before it opens the pull request, what the body adds of that run, whose address is only known then.
+/// </summary>
+internal sealed record SdkPullRequest(BranchName Branch, string Title, string Body, IReadOnlyList<SdkFile> Files, Func<Uri, string> OfRun);

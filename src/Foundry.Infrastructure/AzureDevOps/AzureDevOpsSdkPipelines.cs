@@ -1,0 +1,71 @@
+using System.Text.Json.Nodes;
+using Foundry.Application.ClientGeneration;
+using Foundry.Domain.ClientGeneration;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.JsonTrees;
+
+namespace Foundry.Infrastructure.AzureDevOps;
+
+/// <summary>
+/// The pipeline of an SDK repository on Azure DevOps (EP-007): a file <c>azure-pipelines.yml</c> creates none, and a pull request
+/// of Azure Repos starts none without a branch policy. Foundry finds the pipeline of that file of the repository
+/// (<c>GET …/_apis/build/definitions?repositoryId=…&amp;yamlFilename=…</c>), else creates it, named as the repository
+/// (<c>POST …/_apis/pipelines</c>), then runs it on the branch (<c>POST …/_apis/pipelines/{id}/runs</c>). It asks for nothing to
+/// authorise: the file runs on the agents Microsoft hosts, open to every pipeline, and reads its own repository alone. A
+/// request Azure DevOps does not take (400, 409: a name taken, a pipeline disabled), or a pipeline paused, is
+/// <see cref="SdkPipelineRefusedException"/>; any other failure is one of Azure DevOps.
+/// </summary>
+internal sealed class AzureDevOpsSdkPipelines(AzureDevOpsApi api, RepositoryName repository, AzureDevOpsSdkRepository found)
+{
+    /// <summary>The file of the pipeline, at the root of the repository.</summary>
+    public const string File = "azure-pipelines.yml";
+
+    private const int NotValid = 400;
+    private const int Conflict = 409;
+
+    /// <summary>
+    /// Runs the pipeline of the repository on this branch (<c>refs/heads/…</c>), created when it has none; the page of the run.
+    /// Another click may create it meanwhile: it is looked for again when its creation is refused.
+    /// </summary>
+    public async Task<Uri> RunAsync(string branch, CancellationToken cancellation)
+    {
+        var id = await KnownAsync(cancellation).ConfigureAwait(false)
+            ?? await CreatedAsync(cancellation).ConfigureAwait(false)
+            ?? await KnownAsync(cancellation).ConfigureAwait(false)
+            ?? throw new SdkPipelineRefusedException(repository);
+        var run = await api.PostAsync(found.Named.Pipelines() + "/" + id + "/runs", new JsonObject
+        {
+            ["resources"] = new JsonObject { ["repositories"] = new JsonObject { ["self"] = new JsonObject { ["refName"] = branch } } },
+        }, cancellation).ConfigureAwait(false);
+        return Refused(run) ? throw new SdkPipelineRefusedException(repository) : found.Named.Run(AzureDevOpsSdkRepository.Granted(run, AzureDevOpsRight.RunBuild).Path("id").AsText());
+    }
+
+    /// <summary>The pipeline of the file; none. A pipeline paused takes a run without starting it: it is refused as a disabled one is.</summary>
+    private async Task<string?> KnownAsync(CancellationToken cancellation)
+    {
+        var listed = await api.GetAsync(found.Named.BuildDefinitions() + "?repositoryId=" + found.Id + "&repositoryType=TfsGit&yamlFilename=" + File
+            + "&includeAllProperties=true", cancellation).ConfigureAwait(false);
+        var known = AzureDevOpsSdkRepository.Granted(listed, AzureDevOpsRight.CreatePipeline).Path("value").Elements().FirstOrDefault();
+        return known?.Path("queueStatus").AsText() == "paused" ? throw new SdkPipelineRefusedException(repository) : known?.Path("id").AsText();
+    }
+
+    /// <summary>The pipeline created; none when Azure DevOps does not take it, its name taken for instance.</summary>
+    private async Task<string?> CreatedAsync(CancellationToken cancellation)
+    {
+        var created = await api.PostAsync(found.Named.Pipelines(), new JsonObject
+        {
+            ["name"] = found.Named.Name,
+            ["folder"] = "\\",
+            ["configuration"] = new JsonObject
+            {
+                ["type"] = "yaml",
+                ["path"] = File,
+                ["repository"] = new JsonObject { ["id"] = found.Id, ["type"] = "azureReposGit" },
+            },
+        }, cancellation).ConfigureAwait(false);
+        return Refused(created) ? null : AzureDevOpsSdkRepository.Granted(created, AzureDevOpsRight.CreatePipeline).Path("id").AsText();
+    }
+
+    /// <summary>Whether Azure DevOps answers that it does not take the request as it is: its name taken, its pipeline disabled, its file not valid.</summary>
+    private static bool Refused(AzureDevOpsAnswer answer) => answer.Status is NotValid or Conflict;
+}

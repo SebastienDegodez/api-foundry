@@ -62,7 +62,7 @@
     background: var(--soft);
   }
   input {
-    min-width: 22em;
+    min-width: min(26em, 80vw);
   }
   .refusal {
     color: var(--ink);

@@ -120,7 +120,7 @@ paths:
                       "ui.admin.sdk.api": "API",
                       "ui.admin.sdk.field.csharp": ".NET SDK repository",
                       "ui.admin.sdk.give": "Give to Foundry",
-                      "ui.admin.sdk.intro": "Create the repository on your forge and install Foundry's GitHub application on it with contents, pull_requests and workflows in writing: Foundry never creates a repository. It may only hold a README, a LICENSE and a .gitignore.",
+                      "ui.admin.sdk.intro": "Create the repository on your forge: Foundry never creates one. It may only hold a README, a LICENSE and a .gitignore. On GitHub, install Foundry's application on it with contents, pull_requests and workflows in writing. On Azure DevOps, give Foundry's identity the rights to read and write code, contribute to pull requests, create a pipeline and run a build.",
                       "ui.admin.sdk.language": "Language",
                       "ui.admin.sdk.none": "No SDK repository given to Foundry yet",
                       "ui.admin.sdk.repository": "Repository",
@@ -1658,13 +1658,17 @@ paths:
                       "ui.refusal.RepositoryOwnedByAnotherTeam": "The repository {0} belongs to the team {1}: only its team proposes examples of its contracts and opens pull requests onto it",
                       "ui.refusal.SdkContractNotInForce": "{0} has no contract in force to initialise its SDK from: its contract is only proposed",
                       "ui.refusal.SdkContractUnreadable": "The contract in force of {0} cannot be read in Microcks now: nothing was written; try again later",
+                      "ui.refusal.SdkForgeTokenRefused": "{0} refuses Foundry's token: it has expired, was revoked, or lacks the scope that reads code. Replace the token of the instance, then try again",
+                      "ui.refusal.SdkInitialisationOvertaken": "The branch of the initialisation of {0} changed while Foundry was writing it, most likely by another click: this one opened no pull request. Open the « SDK » tab again in a moment; if none is open, initialise again",
                       "ui.refusal.SdkInitialisationReservedToOwnerTeam": "Reserved to the owner team: only a member of the team that owns {0} initialises its SDK repository",
+                      "ui.refusal.SdkPipelineRefused": "Azure DevOps did not take the pipeline of {0}, or its run: no pull request was opened. Check that no other pipeline of the project has the name of the repository and that its own is neither disabled nor paused, then initialise again",
                       "ui.refusal.SdkRepositoryAlreadyGiven": "The repository {0} is already the {2} SDK repository of {1}: a repository serves one API in one language",
                       "ui.refusal.SdkRepositoryAlreadyInitialised": "The repository {0} is already initialised on the contract {1}: it is the team's",
                       "ui.refusal.SdkRepositoryForgeNotServed": "Foundry does not read SDK repositories on {0}",
                       "ui.refusal.SdkRepositoryForgeUnavailable": "{0} unavailable: the SDK repository could not be checked",
                       "ui.refusal.SdkRepositoryNotGiven": "{0} has no {1} SDK repository: an administrator gives it to Foundry first",
                       "ui.refusal.SdkRepositoryNotReachable": "The Foundry application is not installed on {0}, or this repository does not exist: create it, then install the application on it",
+                      "ui.refusal.SdkRepositoryNotVisible": "The repository {0} does not exist on Azure DevOps, or Foundry's identity may not read its code (Read): create it, then grant that right",
                       "ui.refusal.SdkRepositoryStateUnknown": "{0} does not answer for the repository: Foundry does not know whether its initialisation is open, and opens none; try again later",
                       "ui.refusal.SdkTargetAlreadyServed": "{0} already has a {1} SDK repository: {2}",
                       "ui.refusal.ServiceEndInThePast": "The end of service {0} is passed: choose {1} or a later day",
@@ -6373,10 +6377,11 @@ paths:
             schema:
               type: object
               properties:
+                forge: {type: string, enum: [github, azure-devops]}
                 repository: {type: string}
             examples:
               given:
-                value: {"repository": "payments-team/acme-payments-sdk-dotnet"}
+                value: {"forge": "github", "repository": "payments-team/acme-payments-sdk-dotnet"}
       responses:
         '200':
           description: The repositories

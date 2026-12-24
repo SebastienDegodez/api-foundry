@@ -7,7 +7,7 @@ export interface AdminGateway {
   aiUsage(): Promise<AiUsage>;
   // Every SDK repository given to Foundry, and the gift of one for an API in a language (EP-007).
   sdkRepositories(): Promise<SdkRepositories>;
-  giveSdkRepository(name: string, language: string, repository: string): Promise<SdkRepositories>;
+  giveSdkRepository(name: string, language: string, given: { forge: string; repository: string }): Promise<SdkRepositories>;
   // Every partner company, and the declaration of one by its identity issuer and its administrator (FR-603).
   partnerCompanies(): Promise<PartnerCompanies>;
   declarePartnerCompany(company: PartnerCompanyDeclaration): Promise<PartnerCompanies>;

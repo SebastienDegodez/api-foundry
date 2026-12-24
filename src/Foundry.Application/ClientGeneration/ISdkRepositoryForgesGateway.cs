@@ -11,7 +11,13 @@ namespace Foundry.Application.ClientGeneration;
 /// </summary>
 public interface ISdkRepositoryForgesGateway
 {
-    /// <summary>The rights the application holds in writing on the repository; none when it is not installed there, or the repository does not exist.</summary>
+    /// <summary>
+    /// The name of the repository on its forge: Azure DevOps answers to a name in another case and to an id, and tells the name;
+    /// GitHub has only the one written. None when Azure DevOps shows Foundry's identity no such repository.
+    /// </summary>
+    Task<RepositoryName?> NameOfAsync(RepositoryName repository, CancellationToken cancellationToken);
+
+    /// <summary>The rights the application holds on the repository; none when it is not installed there (its identity does not see it, on Azure DevOps), or the repository does not exist.</summary>
     Task<ForgeRights?> RightsOnAsync(RepositoryName repository, CancellationToken cancellationToken);
 
     /// <summary>What the default branch of the repository holds at its root; empty for a repository without a commit.</summary>

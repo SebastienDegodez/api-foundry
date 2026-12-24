@@ -57,7 +57,7 @@ public sealed class SdkRepositoryRulesTests : IDisposable
     [Fact]
     public void Every_right_missing_is_named_in_the_order_of_the_initialisation() =>
         Assert.Equal(["contents: write", "pull_requests: write", "workflows: write"],
-            Assert.Throws<SdkRepositoryRightMissingException>(() => new ForgeRights(["metadata", "Workflows"]).RequireSdkWrites()).Missing);
+            Assert.Throws<SdkRepositoryRightMissingException>(() => new ForgeRights(["metadata", "Workflows"]).RequireSdkRights()).Missing);
 
     [Fact]
     public void An_API_keeps_the_repository_it_was_given_first_in_a_language()
@@ -77,6 +77,29 @@ public sealed class SdkRepositoryRulesTests : IDisposable
         Assert.False(kept.Admits(new SdkRepository(Payments, Dotnet)));
         Assert.True(kept.Admits(new SdkRepository(new SdkTarget(new ApiName("acme-orders"), ClientLanguage.CSharp), Other)));
     }
+
+    // Azure DevOps names an organization, a project and a repository regardless of case.
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task A_repository_of_Azure_Repos_written_in_another_case_is_the_same_one(string mode)
+    {
+        var store = StoreOf(mode);
+        var token = TestContext.Current.CancellationToken;
+        var given = new SdkRepository(Payments, new RepositoryName(Forge.AzureDevOps, "contoso/Payments/acme-sdk"));
+        var written = new RepositoryName(Forge.AzureDevOps, "Contoso/payments/ACME-sdk");
+        await store.RecordAsync(new SdkRepositoryId(Guid.NewGuid()), given, token);
+        await store.RecordAsync(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(Payments, written), token);
+
+        var orders = new SdkTarget(new ApiName("acme-orders"), ClientLanguage.CSharp);
+        var refused = await Assert.ThrowsAsync<SdkRepositoryAlreadyGivenException>(() => store.RecordAsync(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(orders, written), token));
+
+        Assert.Equal(Payments, refused.Holder);
+        Assert.Equal([given], (await store.ReadAsync(token)).All);
+    }
+
+    [Fact]
+    public void Two_forges_never_hold_the_same_repository() =>
+        Assert.False(new RepositoryName(Forge.AzureDevOps, "contoso/payments/acme-sdk").IsThatOf(new RepositoryName(Forge.GitHub, "contoso/payments")));
 
     [Fact]
     public void The_repositories_of_an_API_are_only_its_own()

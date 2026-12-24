@@ -199,7 +199,7 @@ internal sealed partial class SdkRegenerationRun : IAsyncDisposable
         var project = SdkProject.Of(api.Name);
         var kiota = new PinnedKiota();
         var projects = new KiotaSdkProjects((plan, repository, cancellation) => ClientGenerationModule.GenerateAsync(plan, Environment.GetEnvironmentVariable("PATH"), repository, cancellation), kiota);
-        var files = (await projects.GeneratedAsync(project, contract, Token)).And(projects.CreatedOnce(project, contract));
+        var files = (await projects.GeneratedAsync(project, contract, Token)).And(projects.CreatedOnce(project, contract, Forge.GitHub));
         var target = new SdkRepository(new SdkTarget(api.Name, ClientLanguage.CSharp), new RepositoryName(Forge.GitHub, EnterpriseServer.SdkRepository));
         var proposed = new Proposed();
         await new ForgeSdkInitialisations(new Dictionary<Forge, ISdkRepositoryForge> { [Forge.GitHub] = proposed }, new FrenchPullRequests(), new Uri(forge.Address))
@@ -297,8 +297,8 @@ internal sealed partial class SdkRegenerationRun : IAsyncDisposable
     private Task<ProcessRun> ShellAsync(string clone, string command, IReadOnlyList<string> variables)
     {
         var dotnet = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") is { Length: > 0 } host ? Path.GetDirectoryName(host) + ":" : string.Empty;
-        return ProcessRun.Of("env", [$"PATH={Path.Combine(folder.FullName, "tools")}:{dotnet}{Environment.GetEnvironmentVariable("PATH")}", "MSBUILDDISABLENODEREUSE=1", .. variables, "bash", "-e", "-c", command],
-            clone, Bound, Token);
+        return ToolRestores.RunAsync(command, () => ProcessRun.Of("env", [$"PATH={Path.Combine(folder.FullName, "tools")}:{dotnet}{Environment.GetEnvironmentVariable("PATH")}", "MSBUILDDISABLENODEREUSE=1", .. variables, "bash", "-e", "-c", command],
+            clone, Bound, Token), Token);
     }
 
     /// <summary>The steps of a job of a workflow of the clone, each with the variables of the workflow, of the job and its own.</summary>

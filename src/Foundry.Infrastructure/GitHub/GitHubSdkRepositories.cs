@@ -16,6 +16,8 @@ internal sealed class GitHubSdkRepositories(GitHubApp app) : ISdkRepositoryForge
 {
     private const int EmptyRepository = 409;
 
+    public Task<RepositoryName?> NameOfAsync(RepositoryName repository, CancellationToken cancellationToken) => Task.FromResult<RepositoryName?>(repository);
+
     public async Task<ForgeRights?> RightsOnAsync(RepositoryName repository, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(repository);

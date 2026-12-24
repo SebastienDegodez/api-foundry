@@ -17,7 +17,13 @@ internal sealed record AzureDevOpsAnswer(int Status, JsonTree Body)
     /// Whether Azure DevOps refused the token or its identity (401, 403), or answered its sign-in page (203) for a token
     /// expired or revoked.
     /// </summary>
-    public bool Forbidden() => Status is 401 or 403 or SignIn;
+    public bool Forbidden() => Status is 403 || TokenRefused();
+
+    /// <summary>
+    /// Whether Azure DevOps refused the token (401), or answered its sign-in page (203); on a first exchange, the token itself
+    /// is at fault, on a later one a scope it lacks.
+    /// </summary>
+    public bool TokenRefused() => Status is 401 or SignIn;
 
     /// <summary>Whether this is a refusal carrying this Azure DevOps error code (TF401028).</summary>
     public bool RefusedWith(string code) =>
