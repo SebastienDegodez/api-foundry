@@ -1,3 +1,4 @@
+import { ChangeButton } from '../../../shared/ChangeButton/ChangeButton';
 import type { PreviewViewModel } from '../usePreviewViewModel';
 
 export type PreviewHeadingProps = {
@@ -19,11 +20,11 @@ export const PreviewHeading = ({ label, back, delivery, pullRequest }: PreviewHe
       {delivery.kind === 'download' ? (
         <a className="secondary" href={delivery.href} data-download>{label('ui.download')}</a>
       ) : (
-        <button type="button" className="secondary" disabled={delivery.disabled} onClick={delivery.approve}>{label('ui.approve')}</button>
+        <ChangeButton className="secondary" disabled={delivery.disabled} onClick={delivery.approve}>{label('ui.approve')}</ChangeButton>
       )}
-      <button id="preview-pull-request" type="button" className="primary" disabled={pullRequest.disabled} onClick={pullRequest.open}>
+      <ChangeButton id="preview-pull-request" className="primary" disabled={pullRequest.disabled} onClick={pullRequest.open}>
         {pullRequest.text}
-      </button>
+      </ChangeButton>
     </div>
   </div>
 );

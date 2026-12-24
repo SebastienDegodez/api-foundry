@@ -1,3 +1,4 @@
+import { ChangeButton } from '../../../shared/ChangeButton/ChangeButton';
 import { ApiChip } from '../../../shared/ApiChip/ApiChip';
 import type { ReviewViewModel } from '../useReviewViewModel';
 
@@ -17,10 +18,10 @@ export const ReviewHeader = ({ header, label }: ReviewHeaderProps) => (
       <span id="auto-merge" className={`auto-merge ${header.autoMerge.tone}`}>{header.autoMerge.text}</span>
     </span>
     {header.regenerate ? (
-      <button id="review-regenerate-ai" type="button" className="secondary small regenerate-ai" disabled={header.regenerate.disabled}
+      <ChangeButton id="review-regenerate-ai" className="secondary small regenerate-ai" disabled={header.regenerate.disabled}
         title={label('ui.generate.regenerateAi.hint')} onClick={header.regenerate.run}>
         {label('ui.generate.regenerateAi')}
-      </button>
+      </ChangeButton>
     ) : null}
   </header>
 );

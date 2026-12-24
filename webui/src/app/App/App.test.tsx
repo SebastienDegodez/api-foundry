@@ -7,6 +7,7 @@ import { App } from './App';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const labels = {
+  'ui.overview.space': 'Space', 'ui.reader.title': 'Reader of {0}', 'ui.reader.missing': 'Missing right: API: Modify',
   'ui.screens': 'Screens', 'ui.tab.overview': 'Overview', 'ui.tab.generate': 'Generate', 'ui.nav.build': 'Build',
   'ui.generate.heading': 'Generate examples', 'ui.generate': 'Generate', 'ui.microcks.choose': 'Choose an API',
   'ui.overview.waiting': 'Waiting for your decision', 'ui.refusal.NotYours': 'Not yours: {0}',
@@ -46,6 +47,7 @@ let divergences: () => { status: number; body: unknown } = () => ({ status: 200,
 let teamFolder: () => { status: number; body: unknown } = () => ({ status: 200, body: { dictionaries: [], confidenceThreshold: '0.80', confidenceThresholdValid: true, repositories: [{ forge: 'github', name: 'acme/payments' }] } });
 let administrator: () => { status: number; body: unknown } = () => ({ status: 200, body: { providers: [] } });
 let teamSpace: () => { status: number; body: unknown } = () => ({ status: 200, body: { teamSpace: 'acme-payments', seed: 'seed-1' } });
+let mySpaces: { name: string; changeable: boolean }[] = [];
 let setup: () => { status: number; body: unknown } = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: false, forge: 'github', repository: 'acme/payments' } });
 let generation: () => { status: number; body: unknown } = () => ({ status: 201, body: { proposalId: 'prop-9', items: [] } });
 
@@ -64,6 +66,7 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   }
   if (url.includes('/api/partner/apis/')) return { status: 404, body: { title: 'Refused', status: 404, detail: 'Page introuvable', reason: 'PageNotFound', parameters: [] } };
   if (url.endsWith('/api/messages')) return { status: 200, body: { language: 'en', messages: labels } };
+  if (url.endsWith('/api/my-team-spaces')) return { status: 200, body: { spaces: mySpaces } };
   if (url.endsWith('/api/team-space')) return teamSpace();
   if (method === 'GET' && url.endsWith('/api/team-space/setup')) return setup();
   if (method === 'PUT' && url.endsWith('/api/team-space/setup')) return { status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: false, forge: 'github', repository: 'acme/contracts' } };
@@ -143,6 +146,8 @@ function answer(url: string, method: string): { status: number; body: unknown } 
 
 beforeEach(() => {
   asked = [];
+  mySpaces = [{ name: 'acme-payments', changeable: true }];
+  window.localStorage.clear();
   partner = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Réservé', reason: 'NotAPartner', parameters: [] } });
   decided = false;
   audits = () => ({ status: 200, body: anAuditOverview() });
@@ -179,6 +184,55 @@ const mount = async (host = '', session?: () => string) => {
 };
 
 describe('App', () => {
+  describe('the team space the person works in (A2.2)', () => {
+    const picker = () => screen.queryByRole('combobox', { name: 'Space' }) as HTMLSelectElement | null;
+    const namedSpaces = () => new Set(asked.filter(call => call.url.endsWith('/api/team-space')).map(call => call.headers?.['Foundry-Team-Space']));
+    const actions = async () => {
+      window.history.replaceState(null, '', '/?proposal=prop-9');
+      await mount();
+      const all = await screen.findAllByRole('button', { name: /^(ui\.accept|ui\.edit|ui\.reject|ui\.approve)$/ });
+      expect(all.length).toBeGreaterThan(3);
+      return all;
+    };
+
+    it('is no choice for a person of one space, whose requests name none', async () => {
+      await mount();
+      expect(picker()).toBeNull();
+      expect([...namedSpaces()]).toEqual([undefined]);
+    });
+
+    it('is the first of several, named in each request, then the one chosen, kept for the next visit', async () => {
+      mySpaces = [{ name: 'acme-payments', changeable: true }, { name: 'checkout-team', changeable: true }];
+      await mount();
+      expect(picker()?.value).toBe('acme-payments');
+      expect([...namedSpaces()]).toEqual(['acme-payments']);
+      asked = [];
+      fireEvent.change(picker()!, { target: { value: 'checkout-team' } });
+      await waitFor(() => expect([...namedSpaces()]).toEqual(['checkout-team']));
+      cleanup();
+      asked = [];
+      await mount();
+      expect(picker()?.value).toBe('checkout-team');
+      expect([...namedSpaces()]).toEqual(['checkout-team']);
+    });
+
+    it('AC-02: a reader sees the proposal, its actions disabled and described by the right missing', async () => {
+      mySpaces = [{ name: 'acme-payments', changeable: false }];
+      const disabled = await actions();
+      const why = document.getElementById(disabled[0]!.getAttribute('aria-describedby')!);
+      expect(why?.textContent).toBe('Reader of acme-payments Missing right: API: Modify');
+      disabled.forEach(button => {
+        expect(button).toHaveProperty('disabled', true);
+        expect(button.getAttribute('aria-describedby')).toBe(why!.id);
+      });
+    });
+
+    it('AC-02: a contributor keeps them, without any notice', async () => {
+      (await actions()).forEach(button => expect(button).toHaveProperty('disabled', false));
+      expect(screen.queryByText('Missing right: API: Modify')).toBeNull();
+    });
+  });
+
   describe('page frame', () => {
     it('standalone, shows the API Foundry logo, the team space, its search and its connections', async () => {
       const { container } = await mount();

@@ -1526,6 +1526,8 @@ paths:
                       "ui.proposedContract.unverified": "proposed · not verified",
                       "ui.proposedContract.version": "Version",
                       "ui.public.version": "version {0}",
+                      "ui.reader.missing": "Missing right: « API: Modify ». An administrator can give it to you.",
+                      "ui.reader.title": "You are a Reader of {0}: you see everything, you change nothing.",
                       "ui.refusal.ApiNotInCatalogue": "No API of this name in the catalogue",
                       "ui.refusal.ClientFolderLinked": "{0} is a link: Kiota would write the client where it leads; nothing was written",
                       "ui.refusal.ClientGenerationFailed": "Kiota stopped with the exit code {0}: nothing was written",
@@ -5721,6 +5723,30 @@ paths:
                       "unreadable": ["legacy-space"],
                       "listed": true
                     }
+  /api/my-team-spaces:
+    get:
+      operationId: myTeamSpaces
+      summary: The team spaces where the person has a role (A2.2). One example, a person of payments-team alone, who may change it.
+      responses:
+        '200':
+          description: The team spaces, by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [spaces]
+                properties:
+                  spaces:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, changeable]
+                      properties:
+                        name: {type: string}
+                        changeable: {type: boolean}
+              examples:
+                only:
+                  value: {"spaces": [{"name": "payments-team", "changeable": true}]}
   /api/admin/team-spaces:
     get:
       operationId: teamSpaces

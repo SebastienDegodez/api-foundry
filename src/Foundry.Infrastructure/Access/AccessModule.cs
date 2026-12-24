@@ -22,6 +22,7 @@ public static class AccessModule
             provider.GetRequiredService<IRoleJournalGateway>(), provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton(provider => new ListSpaceRolesUseCase(
             provider.GetRequiredService<IKeptRolesGateway>(), provider.GetRequiredService<IUserAuthorization>()));
+        services.TryAddSingleton(provider => new ListMyTeamSpacesUseCase(provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton(provider => new ListTeamSpacesUseCase(
             provider.GetRequiredService<IKeptRolesGateway>(), provider.GetRequiredService<IBoundTeamSpaces>(), provider.GetRequiredService<IUserAuthorization>()));
         return services;

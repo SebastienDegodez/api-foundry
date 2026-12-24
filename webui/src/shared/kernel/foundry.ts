@@ -1281,3 +1281,6 @@ export type HeldRole = RoleHolder & { role: SpaceRole };
 export type RoleDecision = RoleHolder & { person: string; at: string; from: SpaceRole | null; to: SpaceRole | null };
 // The roles in force in a team space, the team's own group first, and the decisions, the most recent first.
 export type SpaceRoles = { space: string; roles: HeldRole[]; decisions: RoleDecision[] };
+// The team spaces where the person has a role, by name: they change a changeable one and only read the others.
+export type MyTeamSpace = { name: string; changeable: boolean };
+export type MyTeamSpaces = { spaces: MyTeamSpace[] };

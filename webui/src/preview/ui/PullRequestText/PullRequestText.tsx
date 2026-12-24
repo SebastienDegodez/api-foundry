@@ -1,3 +1,4 @@
+import { ChangeButton } from '../../../shared/ChangeButton/ChangeButton';
 import type { PreviewViewModel } from '../usePreviewViewModel';
 
 export type PullRequestTextProps = { label: PreviewViewModel['label']; description: PreviewViewModel['description'] };
@@ -10,6 +11,6 @@ export const PullRequestText = ({ label, description }: PullRequestTextProps) =>
     {' '}<input id="preview-title" type="text" value={description.title} onChange={event => description.setTitle(event.target.value)} />
     <label htmlFor="preview-body">{label('ui.preview.description')}</label>
     <textarea id="preview-body" rows={8} value={description.body} onChange={event => description.setBody(event.target.value)} />
-    <button id="preview-save" type="button" className="secondary" disabled={description.disabled} onClick={description.save}>{label('ui.preview.save')}</button>
+    <ChangeButton id="preview-save" className="secondary" disabled={description.disabled} onClick={description.save}>{label('ui.preview.save')}</ChangeButton>
   </section>
 );

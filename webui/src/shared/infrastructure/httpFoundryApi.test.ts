@@ -400,6 +400,20 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(await asked(api => api.partnerPortal('lumen/bank'))).toMatchObject({ url: 'http://foundry/api/partner/portals/lumen%2Fbank', method: undefined });
   });
 
+  it('names the team space the person works in, when they belong to several, in every request', async () => {
+    const named: (string | undefined)[] = [];
+    const fetched = async (_: string, init: { headers: Record<string, string> }) => {
+      named.push(init.headers['Foundry-Team-Space']);
+      return { ok: true, status: 200, statusText: 'OK', headers: new Map(), json: async () => ({ spaces: [] }), text: async () => '' } as never;
+    };
+    for (const teamSpace of ['checkout-team', undefined]) {
+      const api = httpFoundryApi({ base: '', language: () => 'en', teamSpace, fetch: fetched as never });
+      await api.myTeamSpaces();
+      await api.approve('prop-1');
+    }
+    expect(named).toEqual(['checkout-team', 'checkout-team', undefined, undefined]);
+  });
+
   it('reads the team spaces and the roles of one with a GET, gives a role with a PUT, withdraws it with a DELETE (A2.2)', async () => {
     const roles = 'http://foundry/api/admin/team-spaces/payments-team/roles';
     expect(await asked(api => api.teamSpaces())).toMatchObject({ url: 'http://foundry/api/admin/team-spaces', method: undefined });

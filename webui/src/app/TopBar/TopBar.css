@@ -1,4 +1,4 @@
-@scope (.foundry > header.top-bar) to (.search) {
+@scope (.foundry > header.top-bar) to (.search, .space-picker > select) {
   :scope {
     display: flex;
     flex-wrap: wrap;

@@ -350,6 +350,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     aiProviders: async () => ({ providers: [] }),
     partnerCompanies: async () => ({ companies: [] }),
     declarePartnerCompany: async ({ name, issuer, administrator }) => ({ companies: [{ company: 'lumen-bank', name, issuer, administrator, declaredBy: 'Nadia', declaredAt: '2027-01-06T10:00:00Z' }] }),
+    myTeamSpaces: async () => ({ spaces: [{ name: 'payments-team', changeable: true }] }),
     teamSpaces: async () => ({ spaces: [] }),
     spaceRoles: async space => ({ space, roles: [], decisions: [] }),
     giveRole: async (space, holder, role) => ({ space, roles: [{ ...holder, role }], decisions: [] }),

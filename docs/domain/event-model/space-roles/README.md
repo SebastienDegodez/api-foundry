@@ -16,6 +16,7 @@ timeline
   section Command
     DecideSpaceRole : an administrator of the instance gives a group or a person a role, or withdraws it
   section Query
+    ListMyTeamSpaces : the team spaces of a person, and those they may change
     ListTeamSpaces : the team spaces known to Foundry
     ListSpaceRoles : who has a role and the journal of the decisions
   section Policy
@@ -111,7 +112,11 @@ Rules:
   repository are decided by a person who may change the team space that owns it; a reader of that space is answered as anyone
   outside the owner team, and the pages offer them no change.
 - **A role in a second team space asks the person to choose.** A request that names no team space is refused with
-  `TeamSpaceNotChosen` (400) when the person belongs to several, and the web page does not name one yet.
+  `TeamSpaceNotChosen` (400) when the person belongs to several. The web page reads their team spaces
+  (`ListMyTeamSpaces`, `GET /api/my-team-spaces`), lets them choose one, keeps the choice in the browser and names it in the
+  `Foundry-Team-Space` header of every request, downloads included.
+- **A reader reads why before they try.** The web page keeps the actions that change the team space shown and disabled, each
+  described by the right missing; Foundry refuses them all the same.
 - **The administrators' group of the instance is never a team space**, whatever its role.
 - **A journal of the roles that cannot be read fails every request that asks a right in a team space** (500): no right is
   guessed. The roles are awaited five seconds at most. The Settings screen still says that the database does not answer.

@@ -1041,6 +1041,20 @@ operations:
           detail: "the issuer is an https address, without credentials, parameters or fragment"
           reason: PartnerIssuerUnreadable
           parameters: []
+  # A2.2: the team spaces of the caller, a member of payments-team no role was decided for.
+  GET /api/my-team-spaces:
+    member:
+      request:
+        headers:
+          Accept: application/json
+          Test-Groups: payments-team
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          spaces:
+            - name: payments-team
+              changeable: true
   # A2.2: the team spaces an administrator chooses among: none is bound nor decided on this instance.
   GET /api/admin/team-spaces:
     administrator:
