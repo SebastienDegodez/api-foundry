@@ -54,37 +54,12 @@ public sealed class ReaderRightsApiTest(FoundryHost host) : IClassFixture<Foundr
         await GiveApiAsync("Order API");
         var (_, mine) = await Send(HttpMethod.Get, "/api/my-team-spaces", groups: Lent);
         var (accepted, _) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/accept", item, Lent);
-        var (setup, _) = await Send(HttpMethod.Put, "/api/team-space/setup", new { }, Lent);
+        var (setup, _) = await Send(HttpMethod.Put, "/api/team-space/setup", new { repository = "acme/payments", contractFiles = "api/*.yaml", delivery = "zip" }, Lent);
 
         Assert.Equal((HttpStatusCode.Forbidden, HttpStatusCode.OK, HttpStatusCode.Forbidden), (edited, accepted, setup));
         var space = Assert.Single(mine.GetProperty("spaces").EnumerateArray());
         Assert.False(space.GetProperty("changeable").GetBoolean());
         Assert.Equal(["Another API", "Order API"], space.GetProperty("changeableApis").EnumerateArray().Select(api => api.GetString()));
-    }
-
-    /// <summary>Nothing is found nor well formed: only the barrier in front of the route is told, which knows no API yet.</summary>
-    [Theory]
-    [InlineData("POST", "/api/proposals")]
-    [InlineData("POST", "/api/proposals/scenarios")]
-    [InlineData("POST", "/api/proposals/repository")]
-    [InlineData("POST", "/api/proposals/microcks")]
-    [InlineData("POST", "/api/proposals/any/items/accept")]
-    [InlineData("POST", "/api/proposals/any/items/reject")]
-    [InlineData("POST", "/api/proposals/any/items/cancel-acceptance")]
-    [InlineData("POST", "/api/proposals/any/items/correct")]
-    [InlineData("POST", "/api/proposals/any/approval")]
-    [InlineData("PUT", "/api/proposals/any/pull-request-description")]
-    [InlineData("POST", "/api/proposals/any/pull-request")]
-    [InlineData("POST", "/api/workflows/arazzo-examples")]
-    [InlineData("POST", "/api/traffic/candidates")]
-    public async Task A_route_about_one_API_lets_in_a_reader_given_an_API(string method, string route)
-    {
-        await GiveAsync("reader", Lent);
-        await GiveApiAsync("Another API");
-
-        var (status, _) = await Send(new HttpMethod(method), route, new { }, Lent);
-
-        Assert.NotEqual(HttpStatusCode.Forbidden, status);
     }
 
     /// <summary>« API: Modify » given to these readers on this API, as the Administration records it.</summary>
@@ -96,21 +71,30 @@ public sealed class ReaderRightsApiTest(FoundryHost host) : IClassFixture<Foundr
             .RecordAsync(new TeamSpaceId(Proposals.TeamSpace), new RoleDecisionId(Guid.NewGuid()), decision, TestContext.Current.CancellationToken);
     }
 
+    /// <summary>No filter stands in front of the routes: each refusal is the use case's, which names the right that is missing.</summary>
     [Theory]
-    [InlineData("POST", "/api/proposals")]
-    [InlineData("POST", "/api/proposals/any/items/correct")]
-    [InlineData("POST", "/api/proposals/any/approval")]
-    [InlineData("POST", "/api/proposals/any/pull-request")]
-    [InlineData("PUT", "/api/team-space/setup")]
-    [InlineData("POST", "/api/traffic/har")]
-    public async Task Every_change_of_the_team_space_is_refused_to_a_reader(string method, string route)
+    [InlineData("PUT", "/api/team-space/setup", """{"repository":"acme/payments","contractFiles":"api/*.yaml","delivery":"zip"}""", "ReaderMayNotChange")]
+    [InlineData("POST", "/api/team-memory/discard", """{"field":"customer.id","value":"CUS-1"}""", "ReaderMayNotChange")]
+    [InlineData("POST", "/api/audits", "{}", "ReaderMayNotChange")]
+    [InlineData("POST", "/api/audits/correction/pull-request?contract=git:openapi.yaml&digest=d1", "{}", "ReaderMayNotChange")]
+    [InlineData("POST", "/api/traffic/divergences/contract-update/pull-request?api=Order%20API&version=1.3&digest=d1", "{}", "ReaderMayNotChange")]
+    [InlineData("POST", "/api/proposed-contracts/any/accept", "{}", "ReaderMayNotChange")]
+    [InlineData("POST", "/api/proposed-contracts/any/reject", "{}", "ReaderMayNotChange")]
+    [InlineData("POST", "/api/traffic/har", "{}", "TrafficChangeMissing")]
+    [InlineData("POST", "/api/traffic/divergences/decisions", Divergence, "TrafficChangeMissing")]
+    [InlineData("POST", "/api/traffic/path-patterns/confirmation", """{"pattern":"/carts/{cartId}"}""", "TrafficChangeMissing")]
+    [InlineData("POST", "/api/traffic/path-patterns/correction", """{"pattern":"/carts/{cartId}","corrected":"/carts/{basketId}"}""", "TrafficChangeMissing")]
+    public async Task Every_change_of_the_team_space_is_refused_to_a_reader(string method, string route, string body, string reason)
     {
         await GiveAsync("reader");
 
-        var (status, refusal) = await Send(new HttpMethod(method), route, new { });
+        var (status, refusal) = await Send(new HttpMethod(method), route, System.Text.Json.JsonDocument.Parse(body).RootElement);
 
-        Assert.Equal((HttpStatusCode.Forbidden, "ReaderMayNotChange"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal((HttpStatusCode.Forbidden, reason), (status, Proposals.Refusal(refusal)));
     }
+
+    private const string Divergence =
+        """{"apiName":"Order API","apiVersion":"1.3","operation":"POST /orders","part":"201","location":"body","field":"status","rule":"value-outside-enum","choice":"contract-outdated"}""";
 
     [Theory]
     [InlineData("/api/contracts")]

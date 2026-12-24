@@ -14,5 +14,5 @@ internal static class AdministrationRoutes
         {
             invocation.HttpContext.RequestServices.GetRequiredService<IUserAuthorization>().RequireAdministrator();
             return await next(invocation);
-        }).LeavesTheWorkingSpace();
+        });
 }

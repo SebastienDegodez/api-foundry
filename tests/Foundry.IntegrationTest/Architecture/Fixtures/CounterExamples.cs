@@ -1002,3 +1002,59 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
         }
     }
 }
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.UserRights
+{
+    using Foundry.IntegrationTest.Architecture.Fixtures.Application;
+
+    /// <summary>The pass of a worker, which acts for the instance.</summary>
+    public sealed record WorkerPass(Guid Value);
+
+    /// <summary>A port that writes what a team space holds.</summary>
+    public interface ISpaceNotes
+    {
+        void Save(SpaceId space, string note);
+    }
+
+    internal sealed record RenameSpaceCommand(Guid Id, SpaceId Space);
+
+    internal sealed record PublishApiCommand(Guid Id, string Api);
+
+    internal sealed record ProjectApisCommand(WorkerPass Id);
+
+    /// <summary>Counter-example: a command on a team space, handled for whoever sends it.</summary>
+    internal sealed class RenamingUseCase
+    {
+        public void Handle(RenameSpaceCommand command) { }
+    }
+
+    /// <summary>Counter-example: a command that names no team space, handled for whoever sends it.</summary>
+    internal sealed class PublishingUseCase
+    {
+        public void Handle(PublishApiCommand command) { }
+    }
+
+    /// <summary>Counter-example: a use case that takes no command and writes for a team space, whoever asks.</summary>
+    internal sealed class NotingUseCase(ISpaceNotes notes)
+    {
+        public void Note(SpaceId space) => notes.Save(space, "read");
+    }
+
+    /// <summary>A command on a team space that checks the user's right.</summary>
+    internal sealed class CheckedRenamingUseCase(IUserRights rights)
+    {
+        public void Handle(RenameSpaceCommand command) => rights.RequireMember(command.Space);
+    }
+
+    /// <summary>A worker's command: it acts for the instance, not for a user.</summary>
+    internal sealed class ProjectingUseCase
+    {
+        public void Handle(ProjectApisCommand command) { }
+    }
+
+    /// <summary>A query on a team space, that changes nothing: another rule names it.</summary>
+    internal sealed class ReadingUseCase
+    {
+        public string Handle(SpaceQuery query) => query.Space.Value;
+    }
+}

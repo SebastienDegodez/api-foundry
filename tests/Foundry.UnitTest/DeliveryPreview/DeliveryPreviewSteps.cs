@@ -75,7 +75,7 @@ public sealed class DeliveryPreviewSteps
     public DeliveryPreviewSteps()
     {
         RecordingUnitOfWork unitOfWork = new(proposals, committed);
-        submitProposal = new SubmitProposalUseCase(unitOfWork);
+        submitProposal = new SubmitProposalUseCase(unitOfWork, Contributor.OfTheTeam);
         acceptItem = new AcceptItemUseCase(proposals.ToChange(), unitOfWork, new InMemoryDecisionJournal(), new FixedDecisionClock());
         // payments-team writes its pull requests in French (prLanguage: fr).
         var gate = DeliveryGates.Sources(DeliveryGates.KeepFiles, Language.French, checks);

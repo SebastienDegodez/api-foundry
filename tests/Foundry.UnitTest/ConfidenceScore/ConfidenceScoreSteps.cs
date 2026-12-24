@@ -42,7 +42,7 @@ public sealed class ConfidenceScoreSteps
 
     public ConfidenceScoreSteps()
     {
-        submitProposal = new SubmitProposalUseCase(proposals);
+        submitProposal = new SubmitProposalUseCase(proposals, Contributor.OfTheTeam);
         retrieveProposal = new RetrieveProposalUseCase(proposals, new TeamContextAcceptanceRules(new TeamSpaceAutomaticRules(new ConfigurationTexts(configurations))));
         correctItem = new CorrectItemUseCase(proposals.ToChange(), proposals, new InMemoryDecisionJournal(),
             new CorrectionSourcesDouble(new FixedDecisionClock(), new ExampleEditing(new NoFindings(), new UnchangedFiles())), new CorrectionEvents());

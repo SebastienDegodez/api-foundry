@@ -5123,6 +5123,17 @@ paths:
                                   type: "string"
                   document:
                     type: "string"
+        "403":
+          description: "ReaderMayNotChange, NotATeamSpaceMember"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember"]
         default:
           description: "Error answered by the host"
       tags:
@@ -5199,6 +5210,17 @@ paths:
                                   type: "string"
                   document:
                     type: "string"
+        "403":
+          description: "ReaderMayNotChange, NotATeamSpaceMember"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ReaderMayNotChange", "NotATeamSpaceMember"]
         default:
           description: "Error answered by the host"
       tags:

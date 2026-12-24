@@ -47,7 +47,7 @@ public sealed class ReviewDecisionsSteps
 
     public ReviewDecisionsSteps()
     {
-        submitProposal = new SubmitProposalUseCase(proposals);
+        submitProposal = new SubmitProposalUseCase(proposals, Contributor.OfTheTeam);
         acceptItem = new AcceptItemUseCase(proposals.ToChange(), proposals, journal, clock);
         rejectItem = new RejectItemUseCase(proposals.ToChange(), proposals, journal, clock);
         correctItem = new CorrectItemUseCase(proposals.ToChange(), proposals, journal,

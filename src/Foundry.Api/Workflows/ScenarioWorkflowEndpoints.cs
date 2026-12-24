@@ -39,7 +39,7 @@ internal static class ScenarioWorkflowEndpoints
             {
                 Workflows = previewed.Workflows with { Unread = Unread(previewed.Workflows.Unread, read.Unread) },
             });
-        }).WithUploadLimits().LeavesTheWorkingSpace();
+        }).WithUploadLimits();
         workflows.MapPost("/file", async (HttpContext context, CallerTeamSpace caller, DownloadScenarioWorkflowUseCase download) =>
         {
             if (await MultipartUpload.FormOf(context.Request) is not { } form)
@@ -53,7 +53,7 @@ internal static class ScenarioWorkflowEndpoints
             var file = await download.DownloadAsync(new DownloadScenarioWorkflowQuery(teamSpace, contract, [.. features],
                 TrafficContractEndpoints.Required(form.Field("workflow"), "workflow"), TrafficContractEndpoints.Required(form.Field("previewed"), "previewed")), context.RequestAborted);
             return TrafficContractEndpoints.Attachment(context, file.Name, file.Content);
-        }).WithUploadLimits().LeavesTheWorkingSpace();
+        }).WithUploadLimits();
         workflows.MapPost("/contract", async (HttpContext context, CallerTeamSpace caller, DownloadContractLinksUseCase download) =>
         {
             if (await MultipartUpload.FormOf(context.Request) is not { } form)
@@ -67,7 +67,7 @@ internal static class ScenarioWorkflowEndpoints
             var file = await download.DownloadAsync(new DownloadContractLinksQuery(teamSpace, contract, [.. features],
                 TrafficContractEndpoints.Required(form.Field("previewed"), "previewed")), context.RequestAborted);
             return TrafficContractEndpoints.Attachment(context, file.Name, file.Content);
-        }).WithUploadLimits().LeavesTheWorkingSpace();
+        }).WithUploadLimits();
         return api;
     }
 

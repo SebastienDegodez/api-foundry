@@ -174,6 +174,7 @@ Feature: Corriger son contrat par un patch minimal
     And Inès a prévisualisé la correction de « git:openapi.yaml »
     When Karim, Lecteur de payments-team, ouvre la pull request que Inès a prévisualisée
     Then il est refusé car il lui manque « API : Modifier » dans payments-team
+    And la forge n'a rien reçu
     And aucun changement de contrat n'est tracé
     When Léa, Contributrice de checkout-team, demande la correction de « git:openapi.yaml » de payments-team
     Then il est refusé car il n'est pas membre de payments-team

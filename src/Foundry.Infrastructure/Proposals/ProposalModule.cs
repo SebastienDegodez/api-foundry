@@ -1,4 +1,5 @@
 using Foundry.Infrastructure.ImportedApis;
+using Foundry.Application.Shared;
 using Foundry.Application.Design.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
@@ -251,7 +252,8 @@ public static class ProposalModule
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<IDecisionJournals>(),
             provider.GetRequiredService<IDeliverySources>(), provider.GetRequiredService<ITeamAcceptanceRules>()));
         services.TryAddSingleton(provider => new SubmitProposalUseCase(
-            provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<AcceptAutomaticallyUseCase>().HandleAsync, ISubmissionLog.Silent));
+            provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<AcceptAutomaticallyUseCase>().HandleAsync, ISubmissionLog.Silent,
+            provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton(_ => AlgorithmCatalog.Of([]));
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<IAiChoices, TeamAiChoices>();

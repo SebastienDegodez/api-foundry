@@ -304,6 +304,9 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     [Then(@"^le journal de payments-team ne trace aucune décision$")]
     public async Task NoDecisionIsTraced() => Assert.Empty(await Journal(PaymentsTeam));
 
+    [Then(@"^aucune PR n'est ouverte sur la forge$")]
+    public void NothingIsOpened() => Assert.Empty(sources.Opened());
+
     [Then(@"^aucune PR n'est tracée au journal des changements de contrat de payments-team$")]
     public async Task NoPullRequestIsTraced() => Assert.Empty(await contractChanges.DeliveriesAsync(PaymentsTeam, TestContext.Current.CancellationToken));
 

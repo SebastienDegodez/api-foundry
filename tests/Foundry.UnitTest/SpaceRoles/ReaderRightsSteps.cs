@@ -46,7 +46,7 @@ public sealed class ReaderRightsSteps : IDisposable
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     [Given(@"^une proposition d'acme-payments à relire dans payments-team$")]
-    public Task AProposal() => new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(AcmePayments, Payments, "acme-payments", "1.0",
+    public Task AProposal() => new SubmitProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new SubmitProposalCommand(AcmePayments, Payments, "acme-payments", "1.0",
         "acme-payments-1.0", [new SubmittedFile("examples/acme-payments-1.0.examples.yaml", "kind: APIExamples\n")],
         [new ReviewItemDraft(new OperationKey("GET /payments"), "One payment", "nominal")], [], [], [], null), Token);
 

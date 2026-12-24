@@ -200,6 +200,7 @@ Feature: Donner une suite graduée à un écart
     And Lucas, Contributeur de payments-team, juge le contrat en retard sur l'écart « 201 · status » de « POST /orders » d'Order API 1.3
     When Karim, Lecteur de payments-team, ouvre la PR d'Order API 1.3 que Lucas a prévisualisée
     Then il est refusé car il lui manque « API : Modifier » dans payments-team
+    And aucune PR n'est ouverte sur la forge
     And aucune PR n'est tracée au journal des changements de contrat de payments-team
     When Léa, Contributrice de checkout-team, prévisualise la PR d'Order API 1.3 de payments-team
     Then il est refusé car il n'est pas membre de payments-team

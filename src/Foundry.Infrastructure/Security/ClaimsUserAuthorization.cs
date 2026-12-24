@@ -71,9 +71,6 @@ internal sealed class ClaimsUserAuthorization(
 
     public void RequireChange(TeamSpaceId teamSpaceId, ApiName api) => RequireChangeAmong(ChangeableTeamSpaces(api), teamSpaceId);
 
-    public void RequireChangeOfAnApi(TeamSpaceId teamSpaceId) =>
-        RequireChangeAmong(IsAPartner() ? [] : WithoutAdministrators(Held().SpacesChangingAnApi), teamSpaceId);
-
     private void RequireChangeAmong(IReadOnlyList<TeamSpaceId> changeable, TeamSpaceId teamSpaceId)
     {
         RequireTeamMember(teamSpaceId);

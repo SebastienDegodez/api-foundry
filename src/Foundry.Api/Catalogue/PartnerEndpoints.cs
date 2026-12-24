@@ -37,13 +37,13 @@ internal static class PartnerEndpoints
         partners.MapGet("", async (string name, ReadPartnerOpeningsUseCase read, CancellationToken cancellationToken) =>
             PartnerOpeningsView.Of(await read.HandleAsync(new ReadPartnerOpeningsQuery(new ApiName(name)), cancellationToken)));
         partners.MapPut("/{company}", (string name, string company, HttpContext context, DecidePartnerOpeningUseCase decide, ReadPartnerOpeningsUseCase read,
-            IHostApplicationLifetime lifetime) => DecideAsync(name, company, PartnerDecisionKind.Opening, context, decide, read, lifetime)).LeavesTheWorkingSpace();
+            IHostApplicationLifetime lifetime) => DecideAsync(name, company, PartnerDecisionKind.Opening, context, decide, read, lifetime));
         partners.MapDelete("/{company}", (string name, string company, HttpContext context, DecidePartnerOpeningUseCase decide, ReadPartnerOpeningsUseCase read,
-            IHostApplicationLifetime lifetime) => DecideAsync(name, company, PartnerDecisionKind.Closing, context, decide, read, lifetime)).LeavesTheWorkingSpace();
+            IHostApplicationLifetime lifetime) => DecideAsync(name, company, PartnerDecisionKind.Closing, context, decide, read, lifetime));
         // EP-006-S03 (FR-602): what the owner team masks from every partner, or shows them again.
         api.MapGet("/portal/apis/{name}/partner-masks", async (string name, string? operation, ReadMaskablePartsUseCase read, CancellationToken cancellationToken) =>
             await read.HandleAsync(new ReadMaskablePartsQuery(new ApiName(name), new OperationKey(PartnerMaskBody.Written(operation, "operation"))), cancellationToken));
-        api.MapPut("/portal/apis/{name}/partner-masks", MaskAsync).LeavesTheWorkingSpace();
+        api.MapPut("/portal/apis/{name}/partner-masks", MaskAsync);
         api.MapGet("/partner-decisions", async (HttpContext context, CallerTeamSpace caller, ListTeamPartnerDecisionsUseCase list, CancellationToken cancellationToken) =>
             TeamPartnerDecisionsView.Of(await list.HandleAsync(new ListTeamPartnerDecisionsQuery(caller.Of(context)), cancellationToken)));
         return api;

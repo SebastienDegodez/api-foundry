@@ -132,3 +132,9 @@ Feature: Confirmer les paramètres de chemin nommés
       | décide   |
       | confirme |
       | corrige  |
+
+  @A2.2 @error-case
+  Scenario: Les motifs d'une équipe ne se lisent que par ses membres
+    Given payments-team a reçu les appels « GET /carts/7f3a » et « GET /carts/9b2c »
+    When Léa, Contributrice de checkout-team, ouvre les motifs de payments-team
+    Then il est refusé car il n'est pas membre de payments-team

@@ -95,7 +95,7 @@ public sealed class ApiRightsSteps : IDisposable
     {
         foreach (var api in (string[])[first, second])
         {
-            await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(new ProposalId(api), Payments, api, "1.0", api,
+            await new SubmitProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new SubmitProposalCommand(new ProposalId(api), Payments, api, "1.0", api,
                 [new SubmittedFile($"examples/{api}.examples.yaml", "kind: APIExamples\n")], [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "nominal")], [], [], [], null), Token);
         }
     }
@@ -119,14 +119,6 @@ public sealed class ApiRightsSteps : IDisposable
 
     [Then(@"^la demande est refusée car il ne fait que lire \S+$")]
     public void ReaderOfTheApi() => Assert.Equal("payments-team", Assert.IsType<ReaderMayNotChangeException>(refusals.Last()).TeamSpace);
-
-    [Then(@"^(\S+) (ne peut rien changer|peut changer au moins une API) dans (\S+)$")]
-    public async Task ChangesSomething(string holder, string outcome, string space)
-    {
-        var person = await SignInAsync(holder);
-        var refused = Record.Exception(() => person.RequireChangeOfAnApi(new TeamSpaceId(space)));
-        Assert.Equal(outcome == "ne peut rien changer" ? typeof(ReaderMayNotChangeException) : null, refused?.GetType());
-    }
 
     [StepDefinition(@"^(?:que )?Thomas (?:a retiré|retire) l'exception de (\S+) sur (\S+) le (\S+)$")]
     public async Task Withdraw(string holder, string api, string day)

@@ -100,6 +100,7 @@ person.
 | Reads | Port | `IUserAuthorization.ManageableTeamSpaces` (new) | asked by the use cases that manage an API: the team spaces the person administers, and those where they were given this API |
 | Refusal | Exception | `NotATeamSpaceMember` (403) | neither the person nor their groups have a role in the team space |
 | Refusal | Exception | `ReaderMayNotChange` (403, new) | the person only reads the team space: the right « API: Modify » is missing, on the API too when the request is about one |
+| Refusal | Exception | `TrafficChangeMissing` (403, new) | the person only reads the team space whose traffic they would change: the right « Traffic: Modify » is missing |
 | Refusal | Exception | `ApiManagementMissing` (403, new) | the person belongs to the team that owns the API, neither administers its space nor was given this API: the right « API: Manage » is missing |
 
 ```mermaid
@@ -113,10 +114,13 @@ flowchart LR
 
 Rules:
 
-- **Two barriers.** The API refuses to a reader every route that writes in the team space they work in, unless the route says
-  it leaves that space as it is; the use cases that generate and review examples, change the team context or subscribe the team ask the same right themselves. For what is about one API, the first barrier
-  lets through a reader who was given an API of the space, and the use case tells which.
-- **Some use cases rely on the API alone:** those `UseCaseKnownGaps.NotCheckingTheUser` lists do not ask the right yet.
+- **The use case refuses, not the API.** Each use case that changes something for a team space asks the right itself, for the
+  person it runs for; no filter of the API refuses first. An architecture rule names a command that would not. Two change a
+  team space for no person: the automatic acceptance and the automatic merge, which apply the rule the team wrote.
+- **Previewing a contract from the traffic keeps the document shown**, for any member, a reader included: the traffic alone decides
+  what it says, and only a contributor accepts it.
+- **Some readings rely on the API alone:** those `UseCaseKnownGaps.NotCheckingTheUser` lists do not check the member yet; the API
+  chooses the team space of the request among the person's own.
 - **An API is managed by an administrator of the space that owns it**, or by someone given this very API ([rights on a single API](../api-rights/README.md)). Its visibility, its recette address and the end of a version
   ask the right « API: Manage », which adds to the ownership of the API and never replaces it: administering another space, or the
   instance, does not give it, and making an API public asks for an administrator of the instance too. A member of the owner

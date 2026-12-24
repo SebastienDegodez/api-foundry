@@ -37,6 +37,17 @@ public static class UserAuthorizationModule
     }
 
     /// <summary>
+    /// The rights of the person who runs the command line on their own folder: a contributor of its team space alone. The run keeps
+    /// everything in their folder, so there is no instance whose roles could say otherwise.
+    /// </summary>
+    public static IUserAuthorization ContributorOf(TeamSpaceId teamSpace)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpace);
+        var person = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimsUserAuthorization.GroupsClaim, teamSpace.Value)], "command line"));
+        return new ClaimsUserAuthorization(() => person, string.Empty, () => PartnerCompanies.None, () => InstanceRights.Undecided);
+    }
+
+    /// <summary>
     /// Marks the identity the entry point has just validated as one of this partner company (<c>partner:&lt;slug&gt;</c>), or as
     /// an internal one when <paramref name="company"/> is none. The mark is Foundry's alone: one the token carried, whatever
     /// its case, is dropped. An identity marked is never read as an internal one, even once its company is known no more.

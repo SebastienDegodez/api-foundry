@@ -78,7 +78,7 @@ public sealed class ContractAuditSteps
         var teamContracts = new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), sources,
                 sources, sources);
         auditSources = new AuditContractSourceReader(owned, new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, choices);
-        auditContracts = new AuditContractsUseCase(auditSources, new StoppedClock(), sources, sources, Contributor.OfTheTeam);
+        auditContracts = new AuditContractsUseCase(auditSources, new StoppedClock(), sources, sources, SignedInUser.MemberOf(PaymentsTeam.Value, ClaimsTeam.Value));
         listContractAudits = new ListContractAuditsUseCase(owned);
         listAuditRules = new ListAuditRulesUseCase(choices);
         retrieveContractAudit = new RetrieveContractAuditUseCase(owned);

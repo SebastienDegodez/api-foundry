@@ -39,7 +39,7 @@ internal static class ArazzoExamplesEndpoints
             return submitted is null
                 ? Results.Ok(new ArazzoExamplesView(examples with { Submitted = false }, null))
                 : Results.Created("/api/proposals/" + id.Value, new ArazzoExamplesView(examples with { Submitted = true }, submitted));
-        }).WithUploadLimits().ChangesOneApi();
+        }).WithUploadLimits();
         return api;
     }
 

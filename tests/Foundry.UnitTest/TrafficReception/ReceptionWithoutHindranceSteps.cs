@@ -1,4 +1,5 @@
 // Bindings of reception-without-hindrance.feature.
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Traffic.Published;
 using Foundry.Application.Traffic;
 using Foundry.Domain.SharedKernel;
@@ -41,7 +42,7 @@ public sealed class ReceptionWithoutHindranceSteps
     public ReceptionWithoutHindranceSteps()
     {
         listObservedExchanges = new ListObservedExchangesUseCase(new TrafficObservations(traffic, traffic, traffic));
-        summarizeReception = new SummarizeTrafficReceptionUseCase(traffic, traffic, traffic, traffic);
+        summarizeReception = new SummarizeTrafficReceptionUseCase(traffic, traffic, traffic, traffic, Contributor.OfTheTeam);
     }
 
     private InMemoryTrafficQueue Queue => queue ?? throw new InvalidOperationException("No reception queue");

@@ -95,8 +95,6 @@ internal sealed class SignedInUser(IReadOnlyList<TeamSpaceId> teamSpaces, bool a
         }
     }
 
-    public void RequireChangeOfAnApi(TeamSpaceId teamSpaceId) => RequireChange(teamSpaceId);
-
     public void RequireAdministrator()
     {
         if (!administrator)

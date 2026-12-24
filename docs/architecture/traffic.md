@@ -72,6 +72,7 @@ The HAR import is another entry point (`Foundry.Api.Traffic.HarImportEndpoints`,
 | `TrafficReceptionSwitchedOff` | `IngestTraces`, when the team space switched its reception off | HTTP 503 with `Retry-After: 3600`; gRPC `UNAVAILABLE` with a `RetryInfo` of 3 600 s, past a Collector's 300 s of retries by default, so that it drops the export rather than resend it. |
 | `RetentionPeriodInvalid` | `RetentionPeriod` | Under one day or over thirty. The gateway never builds one: a `retentionDays` of `.foundry/config.yaml` that is not a whole number from 1 to 30 reads as the default, 7 days. |
 | `HarCarriesCredentials` | `ImportHarFile`, when a credential header or query parameter of the HAR is not masked | HTTP 422, its message naming each header and query parameter to mask, never its value; nothing of the file is kept. |
+| `TrafficChangeMissing`, `NotATeamSpaceMember` | `ImportHarFile`, before the file is parsed, when the user only reads the team space or does not belong to it | HTTP 403. |
 | `ContractSourcesUnreachable` | `IHarImportSources`, when Microcks or the team's repository did not answer | HTTP 503, `Retry-After: 30`, naming the source; nothing of the file is kept. |
 | `RecordingNotReadable` | `IRecordingReaderGateway` | HTTP 400. |
 | `RecordingFieldRepeated` | `IRecordingReaderGateway`, when a field it reads is named twice in one object | HTTP 400, `HarFieldRepeated`, naming the field (one of the reader's own names, never the file's text). |

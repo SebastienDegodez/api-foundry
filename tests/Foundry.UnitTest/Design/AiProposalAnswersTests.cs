@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
@@ -79,7 +80,7 @@ public sealed class AiProposalAnswersTests
         await Submit(await generation.ReadAsync(Query(proposal), TestContext.Current.CancellationToken));
 
     private async Task Submit(ProposedExamples draft) =>
-        await new SubmitProposalUseCase(proposals).HandleAsync(draft.ToSubmission(), TestContext.Current.CancellationToken);
+        await new SubmitProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(draft.ToSubmission(), TestContext.Current.CancellationToken);
 
     private async Task<ValueProvenance> Value(string proposal) =>
         (await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(new ProposalId(proposal), Claims), TestContext.Current.CancellationToken))

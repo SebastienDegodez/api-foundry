@@ -55,7 +55,7 @@ public sealed partial class PathPatternsSteps
             contracts);
         sources = new PathPatternSourceReader(
             teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(decisions, new NoTeamAiChoices())));
-        listPathPatterns = new ListPathPatternsUseCase(sources, decisions);
+        listPathPatterns = new ListPathPatternsUseCase(sources, decisions, SignedInUser.MemberOf(PaymentsTeam.Value));
         confirmPathPattern = new ConfirmPathPatternUseCase(sources, decisions, decisions, SignedInUser.MemberOf(PaymentsTeam.Value));
         correctPathPattern = new CorrectPathPatternUseCase(sources, decisions, decisions, SignedInUser.MemberOf(PaymentsTeam.Value));
         listTrafficCandidates = new ListTrafficCandidatesUseCase(new TrafficDesignSourceReader(
@@ -192,6 +192,11 @@ public sealed partial class PathPatternsSteps
         }
         Assert.Equal(["\"" + path[(path.LastIndexOf('/') + 1)..] + "\""], values);
     }
+
+    [When(@"^Léa, Contributrice de checkout-team, ouvre les motifs de payments-team$")]
+    public async Task AStrangerOpensThePatterns() =>
+        refusedUser.Refused = await Record.ExceptionAsync(() => new ListPathPatternsUseCase(sources, decisions, SignedInUser.MemberOf("checkout-team"))
+            .ListAsync(PaymentsTeam, TestContext.Current.CancellationToken).AsTask());
 
     [When(@"^Noé, Lecteur de payments-team, (confirme|corrige) le motif « (\S+) »$")]
     public async Task AReaderDecides(string decision, string pattern)

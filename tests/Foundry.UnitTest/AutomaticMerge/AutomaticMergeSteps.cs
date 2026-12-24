@@ -86,7 +86,7 @@ public sealed class AutomaticMergeSteps
         withdrawals = new RetrieveWithdrawalUseCase(proposals);
         var acceptAutomatically = new AcceptAutomaticallyUseCase(proposals, proposals,
             new DecisionJournals(journal, clock, new NoAutomaticMergeLog()), gate, rules);
-        submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.HandleAsync, ISubmissionLog.Silent);
+        submitProposal = new SubmitProposalUseCase(proposals, acceptAutomatically.HandleAsync, ISubmissionLog.Silent, Contributor.OfTheTeam);
     }
 
     [Given(@"^l'heure de la fusion est (\d{2}:\d{2})$")]

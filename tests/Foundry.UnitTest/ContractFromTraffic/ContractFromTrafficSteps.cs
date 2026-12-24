@@ -83,7 +83,7 @@ public sealed class ContractFromTrafficSteps
             new YamlGeneratedDocuments());
         var checks = new ScriptedDeliveryChecks();
         var proposedContracts = new InMemoryProposedContractStore();
-        preview = new PreviewTrafficContractUseCase(new TrafficContractConsolidation(consolidate), checks, proposedContracts, new FixedDecisionClock());
+        preview = new PreviewTrafficContractUseCase(new TrafficContractConsolidation(consolidate), checks, proposedContracts, new FixedDecisionClock(), Authorization.Contributor.OfTheTeam);
         download = new DownloadTrafficContractUseCase(proposedContracts, checks, new TrafficContractConsolidation(consolidate));
     }
 

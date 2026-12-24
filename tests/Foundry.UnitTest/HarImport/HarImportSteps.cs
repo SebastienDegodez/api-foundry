@@ -22,7 +22,7 @@ namespace Foundry.UnitTest.HarImport;
 
 /// <summary>
 /// Bindings of har-import.feature: the scenarios enter through the use case <see cref="ImportHarFileUseCase"/> of Traffic
-/// observation, its port <see cref="IApiHosts"/> answered by <see cref="ContractServedHosts"/> over Test design's
+/// observation, its port <see cref="IHarImportSources"/> answered by <see cref="HarImportSources"/> over Test design's
 /// <see cref="ServedHostsOfDesign"/>, as the composition root wires them, and read back through <see cref="ListObservedExchangesUseCase"/> and Test design's
 /// <see cref="TrafficCandidates"/>, unchanged; the proposal goes through <see cref="ProposeTrafficExamplesUseCase"/>; every gateway
 /// is an in-memory double (<see cref="InMemoryTraffic"/>, <see cref="InMemoryContracts"/>,

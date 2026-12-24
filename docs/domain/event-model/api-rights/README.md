@@ -54,7 +54,8 @@ Rules:
   actions are active on the screens about such an API (generation, review, preview, candidates of the traffic), and everywhere
   else disabled with the reason. A contract file names its API only to Foundry: the action stays active, and Foundry refuses it
   for another API.
-- **The rest of the space stays closed**: its settings, dictionaries, traffic, audits and subscriptions ask a role.
+- **The rest of the space stays closed**: its settings, dictionaries, traffic, audits and subscriptions ask a role. So does the pull
+  request that corrects a contract from its audit or updates it from the traffic, which rests on both.
 - **A private API is not told to an administrator who is not of its team**: refused as one that does not
   exist, and what was decided on it is left out of the rights and of the journal they read. Someone of its team who administers the
   instance sees and withdraws it.

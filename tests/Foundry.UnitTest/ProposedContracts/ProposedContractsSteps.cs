@@ -289,11 +289,11 @@ public sealed class ProposedContractsSteps
         var design = new TrafficDesign(traffic, sources, contractReader, patterns);
         return new Foundry(
             design.Confirm,
-            new PreviewTrafficContractUseCase(design.Consolidate, checks, proposedContracts, clock),
+            new PreviewTrafficContractUseCase(design.Consolidate, checks, proposedContracts, clock, SignedInUser.MemberOf(team.Value)),
             new ListProposedContractsUseCase(proposedContracts),
             new RetrieveProposedContractUseCase(proposedContracts),
-            new AcceptProposedContractUseCase(proposedContracts, journal, clock, Contributor.OfTheTeam),
-            new RejectProposedContractUseCase(proposedContracts, journal, clock, Contributor.OfTheTeam),
+            new AcceptProposedContractUseCase(proposedContracts, journal, clock, SignedInUser.MemberOf(team.Value)),
+            new RejectProposedContractUseCase(proposedContracts, journal, clock, SignedInUser.MemberOf(team.Value)),
             design.BindFlows);
     }
 

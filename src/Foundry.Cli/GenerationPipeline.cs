@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Security;
 using Foundry.Application.Design;
 using Foundry.Application.PipelineGeneration;
 using Foundry.Application.TeamSpace;
@@ -49,7 +50,7 @@ internal sealed class GenerationPipeline
         var deliveries = ProposalModule.DeliverySourcesOf(settings, new MessagesPullRequestWording(), reviewPage);
         var generation = DesignModule.ExampleGenerationReadsOf(settings);
         generate = new GeneratePipelineExamplesUseCase(generation, DesignModule.ApiMetadataWriter(), DesignModule.ApiMetadataFolderOf(apiFolder));
-        submit = new SubmitProposalUseCase(unitOfWork);
+        submit = new SubmitProposalUseCase(unitOfWork, UserAuthorizationModule.ContributorOf(folder.TeamSpace));
         coverage = new ReportOperationCoverageUseCase(proposals);
         notes = new ReportValueNotesUseCase(proposals);
         check = new CheckDeliveryUseCase(proposals, deliveries);
