@@ -93,7 +93,7 @@ expect "a first report is kept" "$saved" "$(keep "" "")"
 expect "a report replaces an earlier one" "$saved" "$(keep old ahead)"
 expect "a report never replaces a later one" "coverage-dotnet: main already has the report of a later commit (later)." "$(keep later behind)"
 
-# --- release-tag.sh: a prerelease numbers the release candidates of the next version
+# --- release-tag.sh: a prerelease numbers the alphas of the next version
 # git-cliff answers with the version in the file next; the tags are those of a repository of the test.
 printf '#!/usr/bin/env bash\ncat "$(dirname "$0")/next"\n' > "$stubs/git-cliff"
 chmod +x "$stubs/git-cliff"
@@ -103,15 +103,15 @@ commit() { git -C "$releases" -c user.name=test -c user.email=test@example.com c
 release_tag() { (cd "$releases" && bash "$scripts/release-tag.sh" "$1" 2> /dev/null) || echo "refused"; }
 commit "feat: first"
 echo v0.1.0 > "$stubs/next"
-expect "the first prerelease is the candidate 1" "v0.1.0-rc.1" "$(release_tag true)"
-for candidate in 1 2 10; do git -C "$releases" tag "v0.1.0-rc.$candidate"; done
-expect "the next prerelease follows the highest candidate" "v0.1.0-rc.11" "$(release_tag true)"
-expect "the release drops the candidate" "v0.1.0" "$(release_tag false)"
+expect "the first prerelease is the alpha 1" "v0.1.0-alpha.1" "$(release_tag true)"
+for alpha in 1 2 10; do git -C "$releases" tag "v0.1.0-alpha.$alpha"; done
+expect "the next prerelease follows the highest alpha" "v0.1.0-alpha.11" "$(release_tag true)"
+expect "the release drops the suffix" "v0.1.0" "$(release_tag false)"
 git -C "$releases" tag v0.1.0
 expect "nothing to release since the last release" "refused" "$(release_tag false)"
-expect "no candidate of a version already released" "refused" "$(release_tag true)"
+expect "no alpha of a version already released" "refused" "$(release_tag true)"
 commit "feat: second"
 echo v0.2.0 > "$stubs/next"
-expect "the candidates of another version do not count" "v0.2.0-rc.1" "$(release_tag true)"
+expect "the alphas of another version do not count" "v0.2.0-alpha.1" "$(release_tag true)"
 
 exit "$((failures > 0))"

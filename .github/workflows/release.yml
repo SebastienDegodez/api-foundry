@@ -3,7 +3,7 @@ name: Release
 # Started by hand (Actions > Release > Run workflow), from main only.
 # The version comes from the Conventional Commits since the last v* tag
 # (see cliff.toml): feat or breaking change -> minor, anything else -> patch.
-# A prerelease publishes a release candidate of that version (v0.2.0-rc.1): GitHub
+# A prerelease publishes an alpha of that version (v0.2.0-alpha.1): GitHub
 # never shows it as the latest release, nor does its image take the tag latest.
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ on:
         type: boolean
         default: true
       prerelease:
-        description: Publish a release candidate (vX.Y.Z-rc.N), not the release itself
+        description: Publish an alpha (vX.Y.Z-alpha.N), not the release itself
         type: boolean
         default: false
       publish-image:
