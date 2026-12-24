@@ -8,18 +8,22 @@ namespace Foundry.Api.Access;
 
 /// <summary>
 /// The roles of a team space in the Administration (A2.2, A2.3, principle 7), for an administrator of the instance only
-/// (<c>NotAnAdministrator</c>, 403, the use cases checking it too). <c>GET /api/admin/team-spaces/{space}/roles</c>: each group
+/// (<c>NotAnAdministrator</c>, 403, the use cases checking it too). <c>GET /api/admin/team-spaces</c>: the team spaces to choose among. <c>GET /api/admin/team-spaces/{space}/roles</c>: each group
 /// and each person that has a role, and the journal of the decisions, the most recent first. <c>PUT …/roles</c>, body
 /// <c>{ "kind": "group", "name": "GRP-SEC-AUDIT", "role": "reader" }</c> (<c>reader</c>, <c>contributor</c> or <c>administrator</c>),
 /// gives a group a role, or a person named by their address with the kind <c>person</c>; <c>DELETE …/roles?kind=group&amp;name=acme/payments</c>
 /// withdraws the one they have, the name outside the path because it may hold a <c>/</c>. Both answer the roles as they now are; a space, a kind, a name or a role that cannot be read is
-/// refused with <c>MalformedRequest</c> (400).
+/// refused with <c>MalformedRequest</c> (400). <c>GET /api/my-team-spaces</c>, for anyone: the team spaces where the caller has a
+/// role, and whether they may change each.
 /// </summary>
 internal static class SpaceRoleEndpoints
 {
     public static RouteGroupBuilder MapSpaceRoles(this RouteGroupBuilder api)
     {
-        var roles = api.MapAdministration().MapGroup("/team-spaces/{space}/roles");
+        api.MapGet("/my-team-spaces", (ListMyTeamSpacesUseCase list) => list.Handle());
+        var spaces = api.MapAdministration().MapGroup("/team-spaces");
+        spaces.MapGet("", async (ListTeamSpacesUseCase list, CancellationToken cancellationToken) => await list.HandleAsync(cancellationToken));
+        var roles = spaces.MapGroup("/{space}/roles");
         roles.MapGet("", async (string space, ListSpaceRolesUseCase list, CancellationToken cancellationToken) =>
             await list.HandleAsync(new ListSpaceRolesQuery(SpaceOf(space)), cancellationToken));
         roles.MapPut("", async (string space, SpaceRoleBody? body, HttpContext context, DecideSpaceRoleUseCase decide, ListSpaceRolesUseCase list,

@@ -1,3 +1,4 @@
+import { ChangeButton } from '../../../../shared/ChangeButton/ChangeButton';
 import type { ItemRow, ReviewViewModel } from '../../useReviewViewModel';
 
 export type ItemDecisionProps = { row: ItemRow; label: ReviewViewModel['label'] };
@@ -8,19 +9,19 @@ export const ItemDecision = ({ row, label }: ItemDecisionProps) => (
     {row.corrected ? <span className="corrected">{label('ui.decision.corrected')}</span> : null}
     {row.pending && !row.editor ? (
       <div className="actions">
-        <button type="button" className="primary small" onClick={row.accept}>{label('ui.accept')}</button>
-        {' '}<button type="button" className="secondary small" onClick={row.edit}>{label('ui.edit')}</button>
-        {' '}<button type="button" className="secondary small" onClick={row.startRejecting}>{label('ui.reject')}</button>
+        <ChangeButton className="primary small" onClick={row.accept}>{label('ui.accept')}</ChangeButton>
+        {' '}<ChangeButton className="secondary small" onClick={row.edit}>{label('ui.edit')}</ChangeButton>
+        {' '}<ChangeButton className="secondary small" onClick={row.startRejecting}>{label('ui.reject')}</ChangeButton>
       </div>
     ) : null}
     {row.decided ? (
       <>
         <p className={`verdict ${row.decision}`}>{row.decided.text}</p>
         {row.decided.cancellable ? (
-          <button type="button" className="secondary small cancel-acceptance" title={label('ui.decision.cancelAcceptance.title')}
+          <ChangeButton className="secondary small cancel-acceptance" title={label('ui.decision.cancelAcceptance.title')}
             onClick={row.cancelAcceptance}>
             {label('ui.decision.cancelAcceptance')}
-          </button>
+          </ChangeButton>
         ) : null}
         {row.decided.reason ? <p className="reason">{row.decided.reason}</p> : null}
       </>

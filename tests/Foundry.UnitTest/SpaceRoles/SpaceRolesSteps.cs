@@ -1,9 +1,11 @@
 using System.Globalization;
 using Foundry.Application.Access;
 using Foundry.Application.Shared;
+using Foundry.Application.TeamSpace;
 using Foundry.Domain.Access;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Access;
+using Foundry.Infrastructure.TeamContext;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
 using Reqnroll;
@@ -29,6 +31,9 @@ public sealed class SpaceRolesSteps : IDisposable
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-space-roles-").FullName;
     private readonly PassTime clock = new();
     private readonly FileRoleJournal journal;
+    private ConfiguredTeamBindings bindings = ConfiguredTeamBindings.Of(null, null);
+    private SignedInUser thomas = SignedInUser.Administrator();
+    private TeamSpacesViewModel? spaces;
     private SpaceRolesViewModel? shown;
     private Exception? refusal;
 
@@ -55,6 +60,22 @@ public sealed class SpaceRolesSteps : IDisposable
     [When(@"^Karim, membre de payments-team, tente d'ouvrir les rôles de (\S+)$")]
     public async Task TryToOpen(string space) => refusal = await Record.ExceptionAsync(() =>
         new ListSpaceRolesUseCase(journal, Karim()).HandleAsync(new ListSpaceRolesQuery(new TeamSpaceId(space)), Token));
+
+    [Given(@"^(?:que )?l'instance lie des dépôts à (\S+) et à (\S+)$")]
+    public void Bound(string first, string second) =>
+        bindings = ConfiguredTeamBindings.Of($"{first}=acme/{first},{second}=acme/{second}", $"{first}=acme/*");
+
+    [Given(@"^(?:que )?Thomas est aussi membre de (\S+)$")]
+    public void MemberToo(string space) => thomas = SignedInUser.AdministratorAndMemberOf(space);
+
+    [When(@"^Thomas, administrateur, ouvre la liste des espaces$")]
+    public async Task OpenSpaces() => spaces = await SpacesFor(thomas);
+
+    [When(@"^Karim, membre de payments-team, tente d'ouvrir la liste des espaces$")]
+    public async Task TryToOpenSpaces() => refusal = await Record.ExceptionAsync(() => SpacesFor(Karim()));
+
+    [Then(@"^les espaces proposés sont « (.+) »$")]
+    public void SpacesAre(string expected) => Assert.Equal(expected, string.Join(", ", spaces!.Spaces));
 
     [Then(@"^les rôles affichés sont « (.+) »$")]
     public void RolesAre(string expected) =>
@@ -109,6 +130,8 @@ public sealed class SpaceRolesSteps : IDisposable
         await new DecideSpaceRoleUseCase(journal, clock, SignedInUser.Administrator()).HandleAsync(CommandOf("Thomas", group, role, space), Token);
         await ShowAsync(space);
     }
+
+    private Task<TeamSpacesViewModel> SpacesFor(SignedInUser user) => new ListTeamSpacesUseCase(journal, new BoundTeamSpaces(bindings), user).HandleAsync(Token);
 
     private async Task ShowAsync(string space) =>
         shown = await new ListSpaceRolesUseCase(journal, SignedInUser.Administrator()).HandleAsync(new ListSpaceRolesQuery(new TeamSpaceId(space)), Token);

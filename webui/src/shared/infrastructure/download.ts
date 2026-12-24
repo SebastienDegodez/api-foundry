@@ -14,10 +14,11 @@ type FetchFile = (url: string, init: { headers: Record<string, string> }) => Pro
 export async function saveWithSession(
   url: string,
   token: string | null,
+  teamSpace?: string,
   page: Page = document as unknown as Page,
   fetchFile: FetchFile = fetch as unknown as FetchFile
 ): Promise<void> {
-  const response = await fetchFile(url, { headers: authorization(token) });
+  const response = await fetchFile(url, { headers: authorization(token, teamSpace) });
   if (!response.ok) {
     throw new Error(response.statusText);
   }

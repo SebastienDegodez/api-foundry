@@ -1,3 +1,4 @@
+import { ChangeButton } from '../../shared/ChangeButton/ChangeButton';
 import { ContractStep } from './ContractStep/ContractStep';
 import { GenerationNeeds } from './GenerationNeeds/GenerationNeeds';
 import { KindChoice } from './KindChoice/KindChoice';
@@ -59,14 +60,14 @@ export const GenerateView = ({ viewModel }: GenerateViewProps) => {
       ) : (
         <>
           <SettingsHeading title={label('ui.generate.settings')}>
-            <button id="regenerate-ai" type="button" className="secondary" disabled={actions.regenerateDisabled}
+            <ChangeButton id="regenerate-ai" className="secondary" disabled={actions.regenerateDisabled}
               title={actions.regenerateTitle} onClick={actions.regenerate}>
               {label('ui.generate.regenerateAi')}
-            </button>
-            {' '}<button id="generate" type="button" className="primary" disabled={actions.generateDisabled}
+            </ChangeButton>
+            {' '}<ChangeButton id="generate" className="primary" disabled={actions.generateDisabled}
               title={actions.generateTitle} onClick={actions.generate}>
               {label('ui.generate')}
-            </button>
+            </ChangeButton>
           </SettingsHeading>
 
           <div className="steps">

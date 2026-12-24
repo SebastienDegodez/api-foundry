@@ -1,3 +1,4 @@
+import { ChangeButton } from '../../../shared/ChangeButton/ChangeButton';
 import type { AuditCorrectionViewModel } from '../useAuditCorrectionViewModel';
 
 export type CorrectionHeadingProps = {
@@ -19,7 +20,7 @@ export const CorrectionHeading = ({ label, back, leaving, download, pullRequest 
       <button type="button" className="secondary" disabled={leaving.disabled} onClick={back}>{label('ui.back')}</button>
       {' '}<button type="button" className="secondary" onClick={download}>{label('ui.correction.download')}</button>
       {pullRequest ? (
-        <button type="button" className="primary" disabled={pullRequest.disabled} onClick={pullRequest.open}>{pullRequest.text}</button>
+        <ChangeButton className="primary" disabled={pullRequest.disabled} onClick={pullRequest.open}>{pullRequest.text}</ChangeButton>
       ) : null}
     </div>
   </div>

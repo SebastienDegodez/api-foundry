@@ -1,3 +1,4 @@
+import { ChangeButton } from '../../../shared/ChangeButton/ChangeButton';
 import type { AuditViewModel } from '../useAuditViewModel';
 
 export type AuditHeadingProps = Pick<AuditViewModel, 'label' | 'ruleset' | 'disabled' | 'run'>;
@@ -12,7 +13,7 @@ export const AuditHeading = ({ label, ruleset, disabled, run }: AuditHeadingProp
     <div className="actions">
       <span id="ruleset" className="ruleset">{ruleset}</span>
       {' '}{disabled ? <span id="disabled-rules" className="disabled-rules" title={disabled.title}>{disabled.text}</span> : null}
-      <button type="button" className="primary" onClick={run.run} disabled={run.disabled}>{run.text}</button>
+      <ChangeButton className="primary" onClick={run.run} disabled={run.disabled}>{run.text}</ChangeButton>
     </div>
   </header>
 );

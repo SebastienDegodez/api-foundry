@@ -1528,6 +1528,8 @@ paths:
                       "ui.proposedContract.unverified": "proposed · not verified",
                       "ui.proposedContract.version": "Version",
                       "ui.public.version": "version {0}",
+                      "ui.reader.missing": "Missing right: « API: Modify ». An administrator can give it to you.",
+                      "ui.reader.title": "You are a Reader of {0}: you see everything, you change nothing.",
                       "ui.recette.address": "Recette address",
                       "ui.recette.address.hint": "An https address, without credentials or parameters. Every signed-in person of the company who sees the API can read it; the partners and the public cannot.",
                       "ui.recette.command": "foundry call {0} … --target recette",
@@ -1568,6 +1570,7 @@ paths:
                       "ui.refusal.PartnerMaskRequiredField": "A request of {1} requires the field {0}: without it, a partner could no longer call the operation. Mask the whole operation, or make the field optional in the contract",
                       "ui.refusal.PartnerMaskTargetUnknown": "The contract in force has no such part of {0} to mask",
                       "ui.refusal.PartnerOpeningReservedToOwnerTeam": "Reserved to the owner team: only a member of the team that owns {0} decides what the partners see of it",
+                      "ui.refusal.ReaderMayNotChange": "You are a reader of {0}: the right « API: Modify » is missing, an administrator can give it to you",
                       "ui.refusal.RecetteAddressRefused": "The recette address must be an absolute https address, without credentials, parameters, fragment or space",
                       "ui.refusal.RecetteReservedToOwnerTeam": "Reserved to the owner team: only the team that owns {0} declares, changes or withdraws its recette address",
                       "ui.refusal.RepositoryOwnedByAnotherTeam": "The repository {0} belongs to the team {1}: only its team proposes examples of its contracts and opens pull requests onto it",
@@ -1663,6 +1666,47 @@ paths:
                       "ui.review.values.all": "Every value with its origin ({0})",
                       "ui.review.why": "Why this example",
                       "ui.review.withdrawn": "{0} withdrawn",
+                      "ui.rights.action": "Action",
+                      "ui.rights.atTheStart": "From the start",
+                      "ui.rights.by": "Given by",
+                      "ui.rights.crumbs": "Administration / Foundry / Rights",
+                      "ui.rights.give": "Give the role",
+                      "ui.rights.givenBy": "{0}, {1}",
+                      "ui.rights.holder": "Group or person",
+                      "ui.rights.holders.intro": "The team is Contributor until something is changed. A change counts from the next request on.",
+                      "ui.rights.holders.title": "Who has a role",
+                      "ui.rights.intro": "Say who may read, change or manage. When a person has several roles, the strongest wins.",
+                      "ui.rights.journal.intro": "The most recent first. Nothing is ever erased.",
+                      "ui.rights.journal.line": "{0}: {1} → {2}",
+                      "ui.rights.journal.none": "No role was ever changed in this space",
+                      "ui.rights.journal.title": "Journal of the roles",
+                      "ui.rights.kind": "Type",
+                      "ui.rights.kind.group": "Group",
+                      "ui.rights.kind.person": "Person",
+                      "ui.rights.no": "No",
+                      "ui.rights.nobody": "Nobody has a role in this space",
+                      "ui.rights.noRole": "none",
+                      "ui.rights.noSpace": "No team space yet: bind a repository to a team in the settings of Foundry.",
+                      "ui.rights.permission.context": "Change the team context",
+                      "ui.rights.permission.manage": "Manage an API: visibility, partners, end of service",
+                      "ui.rights.permission.see": "See the proposals, the traffic and the context",
+                      "ui.rights.permission.work": "Generate, review, approve, open a PR",
+                      "ui.rights.permissions.intro": "For now, a Space administrator may do the same as a Contributor.",
+                      "ui.rights.permissions.title": "What each role allows",
+                      "ui.rights.role": "Role",
+                      "ui.rights.role.administrator": "Space administrator",
+                      "ui.rights.role.contributor": "Contributor",
+                      "ui.rights.role.reader": "Reader",
+                      "ui.rights.roleOf": "Role of {0}",
+                      "ui.rights.space": "Space",
+                      "ui.rights.team": "The team's own group",
+                      "ui.rights.title": "Rights in the space",
+                      "ui.rights.verified": "A person may be named before they first sign in: the role counts once the identity provider has verified their e-mail.",
+                      "ui.rights.who": "Group, or e-mail of a person",
+                      "ui.rights.whoExample": "GRP-SEC-AUDIT or karim@acme.example",
+                      "ui.rights.withdraw": "Withdraw",
+                      "ui.rights.withdrawFrom": "Withdraw the role of {0}",
+                      "ui.rights.yes": "Yes",
                       "ui.screens": "Screens",
                       "ui.sdk.card": "Generated by {0} {1} in your repository",
                       "ui.sdk.checked.aot": "Published in Native AOT without warning, it calls the mock with the nominal example",
@@ -1948,6 +1992,7 @@ paths:
                       "ui.tab.generate": "Generate",
                       "ui.tab.overview": "Overview",
                       "ui.tab.review": "Review",
+                      "ui.tab.rights": "Rights",
                       "ui.tab.settings": "Settings",
                       "ui.tab.sources": "Sources",
                       "ui.tab.workflows": "Workflows",
@@ -5710,6 +5755,117 @@ paths:
                       "unreadable": ["legacy-space"],
                       "listed": true
                     }
+  /api/my-team-spaces:
+    get:
+      operationId: myTeamSpaces
+      summary: The team spaces where the person has a role (A2.2). One example, a person of payments-team alone, who may change it.
+      responses:
+        '200':
+          description: The team spaces, by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [spaces]
+                properties:
+                  spaces:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, changeable]
+                      properties:
+                        name: {type: string}
+                        changeable: {type: boolean}
+              examples:
+                only:
+                  value: {"spaces": [{"name": "payments-team", "changeable": true}]}
+  /api/admin/team-spaces:
+    get:
+      operationId: teamSpaces
+      summary: The team spaces an administrator gives roles in (A2.2).
+      responses:
+        '200':
+          description: The team spaces, by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [spaces]
+                properties:
+                  spaces:
+                    type: array
+                    items: {type: string}
+              examples:
+                known:
+                  value: {"spaces": ["checkout-team", "orders-team", "payments-team"]}
+  /api/admin/team-spaces/{space}/roles:
+    get:
+      operationId: spaceRoles
+      summary: 'The roles of a team space (A2.2). One example, whatever the space: payments-team, with a group and a person named by Thomas.'
+      parameters:
+        - name: space
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            named: {value: payments-team}
+      responses:
+        '200':
+          description: The roles as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceRoles'
+              examples:
+                named:
+                  value: {"space": "payments-team", "roles": [{"kind": "group", "name": "payments-team", "role": "contributor"}, {"kind": "group", "name": "GRP-SEC-AUDIT", "role": "reader"}, {"kind": "person", "name": "ines@acme.example", "role": "administrator"}], "decisions": [{"person": "Thomas", "at": "2026-12-22T09:00:00Z", "kind": "person", "name": "ines@acme.example", "from": null, "to": "administrator"}, {"person": "Thomas", "at": "2026-12-21T09:00:00Z", "kind": "group", "name": "GRP-SEC-AUDIT", "from": null, "to": "reader"}]}
+    put:
+      operationId: giveRole
+      summary: 'Gives a role (A2.2). One example: Karim, named Reader by their address.'
+      parameters:
+        - name: space
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            given: {value: payments-team}
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object}
+            examples:
+              given:
+                value: {"kind": "person", "name": "karim@acme.example", "role": "reader"}
+      responses:
+        '200':
+          description: The roles as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceRoles'
+              examples:
+                given:
+                  value: {"space": "payments-team", "roles": [{"kind": "group", "name": "payments-team", "role": "contributor"}, {"kind": "group", "name": "GRP-SEC-AUDIT", "role": "reader"}, {"kind": "person", "name": "ines@acme.example", "role": "administrator"}, {"kind": "person", "name": "karim@acme.example", "role": "reader"}], "decisions": [{"person": "Thomas", "at": "2026-12-23T09:00:00Z", "kind": "person", "name": "karim@acme.example", "from": null, "to": "reader"}, {"person": "Thomas", "at": "2026-12-22T09:00:00Z", "kind": "person", "name": "ines@acme.example", "from": null, "to": "administrator"}, {"person": "Thomas", "at": "2026-12-21T09:00:00Z", "kind": "group", "name": "GRP-SEC-AUDIT", "from": null, "to": "reader"}]}
+    delete:
+      operationId: withdrawRole
+      summary: 'Withdraws a role (A2.2). One example: the group GRP-SEC-AUDIT.'
+      parameters:
+        - name: space
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            withdrawn: {value: payments-team}
+      responses:
+        '200':
+          description: The roles as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceRoles'
+              examples:
+                withdrawn:
+                  value: {"space": "payments-team", "roles": [{"kind": "group", "name": "payments-team", "role": "contributor"}, {"kind": "person", "name": "ines@acme.example", "role": "administrator"}], "decisions": [{"person": "Thomas", "at": "2026-12-23T09:00:00Z", "kind": "group", "name": "GRP-SEC-AUDIT", "from": "reader", "to": null}, {"person": "Thomas", "at": "2026-12-22T09:00:00Z", "kind": "person", "name": "ines@acme.example", "from": null, "to": "administrator"}, {"person": "Thomas", "at": "2026-12-21T09:00:00Z", "kind": "group", "name": "GRP-SEC-AUDIT", "from": null, "to": "reader"}]}
   /api/admin/partner-companies:
     get:
       operationId: partnerCompanies
@@ -8535,6 +8691,32 @@ paths:
                       automaticAcceptance: false
 components:
   schemas:
+    SpaceRoles:
+      type: object
+      required: [space, roles, decisions]
+      properties:
+        space: {type: string}
+        roles:
+          type: array
+          items:
+            type: object
+            required: [kind, name, role]
+            properties:
+              kind: {type: string}
+              name: {type: string}
+              role: {type: string}
+        decisions:
+          type: array
+          items:
+            type: object
+            required: [person, at, kind, name, from, to]
+            properties:
+              person: {type: string}
+              at: {type: string}
+              kind: {type: string}
+              name: {type: string}
+              from: {type: string, nullable: true}
+              to: {type: string, nullable: true}
     AgentConnection:
       type: object
       required: [address, teamContext, permissions, tools, alsoAvailable]

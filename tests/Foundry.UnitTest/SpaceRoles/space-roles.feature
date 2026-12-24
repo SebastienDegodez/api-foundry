@@ -63,9 +63,19 @@ Fonctionnalité: Donner un rôle à un groupe dans un espace
       | GRP-SEC-LEADS, payments-team | Administrateur d'espace |
       | checkout-team                | sans rôle               |
 
+  Scénario: Un administrateur choisit parmi les espaces connus de Foundry
+    Étant donné que l'instance lie des dépôts à payments-team et à checkout-team
+    Et que Thomas, administrateur, a nommé le groupe GRP-SEC-AUDIT Lecteur de payments-team le 2026-12-22
+    Et que Thomas, administrateur, a nommé le groupe GRP-SEC-AUDIT Lecteur de audit-team le 2026-12-22
+    Et que Thomas est aussi membre de orders-team
+    Quand Thomas, administrateur, ouvre la liste des espaces
+    Alors les espaces proposés sont « audit-team, checkout-team, orders-team, payments-team »
+
   Scénario: Seul un administrateur de l'instance donne ou lit les rôles
     Quand Karim, membre de payments-team, tente de nommer le groupe payments-team Administrateur d'espace de payments-team
     Alors la demande est refusée car réservée à un administrateur
     Quand Karim, membre de payments-team, tente d'ouvrir les rôles de payments-team
+    Alors la demande est refusée car réservée à un administrateur
+    Quand Karim, membre de payments-team, tente d'ouvrir la liste des espaces
     Alors la demande est refusée car réservée à un administrateur
     Et le journal des rôles de payments-team est vide

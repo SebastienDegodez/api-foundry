@@ -1,3 +1,4 @@
+import { ChangeButton } from '../../../shared/ChangeButton/ChangeButton';
 import type { ContextViewModel } from '../useContextViewModel';
 import { DictionaryEditor } from './DictionaryEditor/DictionaryEditor';
 
@@ -28,7 +29,7 @@ export const DictionariesCard = ({ label, dictionaries }: DictionariesCardProps)
             <td className="field"><code>{row.field}</code></td>
             <td className="values">{row.values}</td>
             <td className="edit">
-              <button type="button" className="secondary small" aria-label={row.ariaLabel} aria-pressed={row.pressed} onClick={row.edit}>{label('ui.context.edit')}</button>
+              <ChangeButton className="secondary small" aria-label={row.ariaLabel} aria-pressed={row.pressed} onClick={row.edit}>{label('ui.context.edit')}</ChangeButton>
             </td>
           </tr>
         ))}

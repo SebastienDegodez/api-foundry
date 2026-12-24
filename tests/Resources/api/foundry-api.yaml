@@ -259,6 +259,61 @@ paths:
                 $ref: "#/components/schemas/Problem"
       tags:
         - "client-generation"
+  /api/my-team-spaces:
+    get:
+      operationId: "SpaceRoleResource_mine"
+      description: "A2.2: the team spaces where the caller has a role, by name, and whether they may change each or only read it; none without a role."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["spaces"]
+                properties:
+                  spaces:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["name", "changeable"]
+                      properties:
+                        name:
+                          type: "string"
+                        changeable:
+                          type: "boolean"
+      tags:
+        - "access"
+  /api/admin/team-spaces:
+    get:
+      operationId: "SpaceRoleResource_spaces"
+      description: "A2.2: the team spaces an administrator chooses among to give roles, by name: those the settings bind repositories to, those whose roles were decided and their own. 403 NotAnAdministrator for anyone else."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["spaces"]
+                properties:
+                  spaces:
+                    type: "array"
+                    items:
+                      type: "string"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+      tags:
+        - "access"
   /api/admin/team-spaces/{space}/roles:
     get:
       operationId: "SpaceRoleResource_list"

@@ -94,6 +94,8 @@ GET /api/portal/client-generator
 GET /api/admin/partner-companies
 POST /api/admin/partner-companies
 # A2.2: the roles of a team space, for an administrator: read, given to a group, withdrawn.
+GET /api/my-team-spaces
+GET /api/admin/team-spaces
 GET /api/admin/team-spaces/{space}/roles
 PUT /api/admin/team-spaces/{space}/roles
 DELETE /api/admin/team-spaces/{space}/roles

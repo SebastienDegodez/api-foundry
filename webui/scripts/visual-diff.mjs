@@ -43,6 +43,7 @@ const VIEWS = [
   { name: 'context-preview', path: '/#context', clicks: ['#dictionaries button[aria-label="Edit currencies.yaml"]', '.editor button.primary'] },
   { name: 'settings', path: '/#settings' },
   { name: 'admin', path: '/#admin' },
+  { name: 'rights', path: '/#rights' },
   { name: 'review-editor', path: '/?proposal=prop-0042', clicks: ['#items .decision button:text-is("Edit")'] },
   { name: 'review-reject', path: '/?proposal=prop-0042', clicks: ['#items .decision button:text-is("Reject")'] },
   { name: 'divergence-detail', path: '/#divergences', clicks: ['#divergence-list button.link'] },

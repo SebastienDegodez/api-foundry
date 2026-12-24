@@ -1,0 +1,39 @@
+@scope (#rights .role-form) {
+  :scope {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75em;
+    align-items: end;
+    margin-top: 1em;
+  }
+  .who {
+    flex: 1 1 18em;
+  }
+  input {
+    font: inherit;
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0.4em 0.75em;
+    box-sizing: border-box;
+    width: 100%;
+  }
+  /* The browser's own grey is not legible on a field, in light nor in dark. */
+  input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  .hint,
+  .refusal {
+    flex-basis: 100%;
+    margin: 0;
+  }
+  .refusal {
+    font-size: 0.85em;
+    border-left: 3px solid var(--rejected);
+    padding-left: 0.6em;
+  }
+}

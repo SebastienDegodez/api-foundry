@@ -1,3 +1,4 @@
+import { ChangeButton } from '../../../shared/ChangeButton/ChangeButton';
 import type { ReviewViewModel } from '../useReviewViewModel';
 
 export type DeliveryFooterProps = { delivery: ReviewViewModel['delivery']; label: ReviewViewModel['label'] };
@@ -16,12 +17,12 @@ export const DeliveryFooter = ({ delivery, label }: DeliveryFooterProps) => (
       {delivery.approved ? (
         <a id="download" className="secondary" href={delivery.download} data-download>{label('ui.download')}</a>
       ) : (
-        <button id="approve" type="button" className="secondary" onClick={delivery.approve}>{label('ui.approve')}</button>
+        <ChangeButton id="approve" className="secondary" onClick={delivery.approve}>{label('ui.approve')}</ChangeButton>
       )}
-      <button id="pull-request-open" type="button" className="primary" disabled={delivery.pullRequest.disabled}
+      <ChangeButton id="pull-request-open" className="primary" disabled={delivery.pullRequest.disabled}
         aria-describedby={delivery.pullRequest.describedBy} onClick={delivery.pullRequest.open}>
         {delivery.pullRequest.text}
-      </button>
+      </ChangeButton>
     </div>
     {delivery.unavailable ? (
       <p id="pull-request-unavailable" className="unavailable" role={delivery.unavailable.alert ? 'alert' : undefined}>

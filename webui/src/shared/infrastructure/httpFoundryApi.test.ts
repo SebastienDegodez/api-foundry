@@ -400,6 +400,31 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(await asked(api => api.partnerPortal('lumen/bank'))).toMatchObject({ url: 'http://foundry/api/partner/portals/lumen%2Fbank', method: undefined });
   });
 
+  it('names the team space the person works in, when they belong to several, in every request', async () => {
+    const named: (string | undefined)[] = [];
+    const fetched = async (_: string, init: { headers: Record<string, string> }) => {
+      named.push(init.headers['Foundry-Team-Space']);
+      return { ok: true, status: 200, statusText: 'OK', headers: new Map(), json: async () => ({ spaces: [] }), text: async () => '' } as never;
+    };
+    for (const teamSpace of ['checkout-team', undefined]) {
+      const api = httpFoundryApi({ base: '', language: () => 'en', teamSpace, fetch: fetched as never });
+      await api.myTeamSpaces();
+      await api.approve('prop-1');
+    }
+    expect(named).toEqual(['checkout-team', 'checkout-team', undefined, undefined]);
+  });
+
+  it('reads the team spaces and the roles of one with a GET, gives a role with a PUT, withdraws it with a DELETE (A2.2)', async () => {
+    const roles = 'http://foundry/api/admin/team-spaces/payments-team/roles';
+    expect(await asked(api => api.teamSpaces())).toMatchObject({ url: 'http://foundry/api/admin/team-spaces', method: undefined });
+    expect(await asked(api => api.spaceRoles('payments-team'))).toMatchObject({ url: roles, method: undefined });
+    const given = await asked(api => api.giveRole('payments-team', { kind: 'person', name: 'karim@acme.example' }, 'reader'));
+    expect(given).toMatchObject({ url: roles, method: 'PUT' });
+    expect(given.json).toEqual({ kind: 'person', name: 'karim@acme.example', role: 'reader' });
+    expect(await asked(api => api.withdrawRole('payments-team', { kind: 'group', name: 'acme/audit' })))
+      .toMatchObject({ url: `${roles}?kind=group&name=acme%2Faudit`, method: 'DELETE', body: undefined });
+  });
+
   it('reads the « Portail partenaires » of the company of the person, and one of its APIs, with a GET', async () => {
     expect(await asked(api => api.partnerCatalogue())).toMatchObject({ url: 'http://foundry/api/partner/catalogue', method: undefined, body: undefined });
     expect(await asked(api => api.partnerApi('acme payments'))).toMatchObject({ url: 'http://foundry/api/partner/apis/acme%20payments', method: undefined });

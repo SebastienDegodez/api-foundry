@@ -1,13 +1,16 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { httpFoundryApi } from '../../shared/infrastructure/httpFoundryApi';
+import { ReadOnlyReason } from '../../shared/ChangeButton/ChangeButton';
 import { bearerToken, type Session } from '../../shared/infrastructure/session';
 import { PartnerGate } from '../PartnerGate/PartnerGate';
 import { PartnerShell } from '../PartnerShell/PartnerShell';
+import { READER_NOTICE } from '../ReaderNotice/ReaderNotice';
 import { usePartnerCatalogue } from '../usePartnerCatalogue/usePartnerCatalogue';
 import { usePartnerPortal } from '../usePartnerPortal/usePartnerPortal';
+import { useWorkingSpace } from '../useWorkingSpace/useWorkingSpace';
 import { Workspace } from '../Workspace/Workspace';
 
-const ADMINISTRATION = '#admin';
+const ADMINISTRATION = ['#admin', '#rights'];
 
 export type AppProps = {
   base: string;
@@ -25,24 +28,39 @@ export const App = ({ base, host, language, session }: AppProps) => {
   useLayoutEffect(() => {
     languageNow.current = language;
   }, [language]);
-  const api = useMemo(
+  const person = useMemo(
     () => httpFoundryApi({ base, language: () => languageNow.current, token: () => bearerToken(session, host) }),
     [base, host, session]
   );
-  const [administration] = useState(() => window.location.hash === ADMINISTRATION);
-  const portal = usePartnerPortal(api, host !== 'microcks' && !administration);
+  const [administration] = useState(() => ADMINISTRATION.includes(window.location.hash));
+  const portal = usePartnerPortal(person, host !== 'microcks' && !administration);
   const atTheGate = portal.kind !== 'none' && portal.kind !== 'entered';
   // Standalone, the page waits to know who opened it, so that a partner never sees the workspace nor asks what it reads.
-  const audience = usePartnerCatalogue(api, host !== 'microcks' && !administration && !atTheGate);
+  const audience = usePartnerCatalogue(person, host !== 'microcks' && !administration && !atTheGate);
+  // The team space they work in, named in every request of the workspace, even their only one: a role given meanwhile in a
+  // second space does not stop the page (§11 Isolation).
+  const space = useWorkingSpace(person, !atTheGate && audience.kind === 'internal');
+  const teamSpace = space.chosen;
+  const api = useMemo(
+    () => (teamSpace ? httpFoundryApi({ base, language: () => languageNow.current, token: () => bearerToken(session, host), teamSpace }) : person),
+    [base, host, session, teamSpace, person]
+  );
   if (portal.kind === 'signIn' || portal.kind === 'refused') {
-    return <PartnerGate api={api} language={language} portal={portal} />;
+    return <PartnerGate api={person} language={language} portal={portal} />;
   }
   if (portal.kind === 'reading' || audience.kind === 'reading') {
     return null;
   }
   if (audience.kind === 'partner') {
-    return <PartnerShell api={api} language={language} catalogue={audience.catalogue} />;
+    return <PartnerShell api={person} language={language} catalogue={audience.catalogue} />;
   }
-  return <Workspace api={api} host={host} language={language} session={session} administration={administration} />;
+  if (space.reading) {
+    return null;
+  }
+  return (
+    <ReadOnlyReason value={space.readOnly ? READER_NOTICE : null}>
+      <Workspace key={teamSpace} api={api} host={host} language={language} session={session} administration={administration} space={space} />
+    </ReadOnlyReason>
+  );
 };
 
