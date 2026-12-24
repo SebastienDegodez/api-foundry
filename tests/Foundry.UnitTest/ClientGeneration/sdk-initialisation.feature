@@ -20,8 +20,8 @@ Feature: Initialiser le dépôt SDK .NET d'une API par un bouton
     Then une PR « Initialiser le SDK .NET d'acme-payments 2.3.0 » est ouverte dans payments-team/acme-payments-sdk-dotnet depuis la branche foundry/init-sdk-dotnet
     And Kiota a lu le contrat 2.3.0 dont le seul serveur est le mock d'acme-payments
     And elle contient src/AcmePayments.Client/Generated/ écrit par Kiota pour les 14 opérations avec kiota-lock.json
-    And elle contient src/AcmePayments.Client/Custom/README.md, src/AcmePayments.Client/AcmePayments.Client.csproj, tests/AcmePayments.Client.Tests/AcmePayments.Client.Tests.csproj, .github/workflows/ci.yml, README.md, CHANGELOG.md et .foundry/manifest.json
-    And le manifeste classe src/AcmePayments.Client/Generated/ en « généré » et les autres fichiers en « créé une fois »
+    And elle contient src/AcmePayments.Client/Custom/README.md, src/AcmePayments.Client/AcmePayments.Client.csproj, tests/AcmePayments.Client.Tests/AcmePayments.Client.Tests.csproj, .github/workflows/ci.yml, .github/workflows/regenerate.yml, README.md, CHANGELOG.md et .foundry/manifest.json
+    And le manifeste classe src/AcmePayments.Client/Generated/ et contract/acme-payments.yaml en « généré » et les autres fichiers en « créé une fois »
     And l'onglet « SDK » d'acme-payments montre .NET en cours d'initialisation avec le lien vers la PR
 
   @AC-03 @edge-case

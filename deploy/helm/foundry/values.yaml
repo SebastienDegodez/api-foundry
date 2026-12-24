@@ -84,6 +84,12 @@ githubApp:
   # GitHub REST API base URL; https only, it receives the App's tokens. A GitHub
   # Enterprise Server's is https://github.example.com/api/v3.
   apiUrl: https://api.github.com
+  # Issuer of the OIDC tokens GitHub Actions signs for the runs of the SDK repositories.
+  # Empty: the one of apiUrl (github.com, a GHE.com subdomain or a GitHub Enterprise
+  # Server). To set when the enterprise has an issuer of its own, for instance
+  # https://token.actions.githubusercontent.com/<enterprise>, or serves its API at
+  # another address.
+  actionsIssuer: ""
   # Name of the existing Secret, for instance foundry-github-app. Empty: no key.
   existingSecret: ""
   # Key of the Secret holding the PEM private key.
@@ -173,6 +179,12 @@ adminGroup: foundry-admins
 # the port only when not the default. No `*`, no path, no regular expression, no
 # IPv6 literal. Empty: no other origin may call Foundry.
 hostOrigins: []
+
+# Address of Foundry as the CI of the SDK repositories calls it (EP-007), for
+# instance https://foundry.example.com: the audience their OIDC tokens must name,
+# written in the workflow of the repositories Foundry initialises. Empty: no CI
+# reads a contract, so no SDK repository regenerates itself.
+publicUrl: ""
 
 # Address of the web page that reviews a breaking change (E1.20); a pull request
 # Foundry opens links each breaking change to it. The .NET host serves no web

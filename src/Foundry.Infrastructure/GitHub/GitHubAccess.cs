@@ -14,10 +14,11 @@ namespace Foundry.Infrastructure.GitHub;
 /// </summary>
 internal sealed class GitHubAccess
 {
-    private GitHubAccess(IRepositoryContractsGateway contracts, IRepositoryContractFilesGateway files, IForgePullRequests pullRequests, IPullRequestMergesGateway merges, IRepositoryPullRequestsGateway pullRequestReads, (ISdkRepositoryForgesGateway Reader, ISdkRepositoryForge Initialisations)? sdk)
+    private GitHubAccess(IRepositoryContractsGateway contracts, IRepositoryContractFilesGateway files, IForgePullRequests pullRequests, IPullRequestMergesGateway merges, IRepositoryPullRequestsGateway pullRequestReads, (ISdkRepositoryForgesGateway Reader, ISdkRepositoryForge Initialisations, ISdkContractForge Contracts)? sdk)
     {
         SdkRepositories = sdk?.Reader;
         SdkInitialisations = sdk?.Initialisations;
+        SdkContracts = sdk?.Contracts;
         Contracts = contracts;
         Files = files;
         PullRequests = pullRequests;
@@ -48,6 +49,9 @@ internal sealed class GitHubAccess
     /// <summary>The initialisation of SDK repositories, as the App (EP-007); none without a GitHub App.</summary>
     public ISdkRepositoryForge? SdkInitialisations { get; }
 
+    /// <summary>The contracts SDK repositories are generated from, and what the CI of these is told and known by, as the App (EP-007); none without a GitHub App.</summary>
+    public ISdkContractForge? SdkContracts { get; }
+
     /// <summary>
     /// The web address of the GitHub of its API, where a person reads a repository: <c>https://github.com/</c>, or the host of a
     /// GitHub Enterprise Server whose API is <c>https://host/api/v3</c>.
@@ -71,7 +75,7 @@ internal sealed class GitHubAccess
     {
         var app = new GitHubApp(new GitHubApi(api, timeout), key, TimeProvider.System);
         var contracts = new GitHubContracts(app);
-        return new GitHubAccess(contracts, contracts, new GitHubPullRequests(app), new GitHubPullRequestMerges(app, log), new GitHubOpenPullRequests(app), (new GitHubSdkRepositories(app), new GitHubSdkInitialisations(app)))
+        return new GitHubAccess(contracts, contracts, new GitHubPullRequests(app), new GitHubPullRequestMerges(app, log), new GitHubOpenPullRequests(app), (new GitHubSdkRepositories(app), new GitHubSdkInitialisations(app), new GitHubSdkContracts(app)))
         {
             Web = WebOf(api),
         };

@@ -1929,6 +1929,110 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /api/portal/apis/{name}/sdk-repositories/{language}/contract:
+    get:
+      operationId: "SdkContractResource_described"
+      description: "EP-007: the contract the SDK is generated from: the last version Foundry imported, or the one of this repository at this commit (both or none), with the address of its mock. For a member of the owner team, or the CI of the SDK repository by the OIDC token its forge signs for this Foundry (signature, issuer, audience, time, repository_id, default branch), which opens these two routes alone. 403 SdkContractReserved, whatever the API; 404 SdkContractNotImported; 400 ContractCommitInvalid, RepositoryLocationInvalid, ClientLanguageNotAvailable; 503 IdentityProviderUnavailable, SdkRepositoryForgeUnavailable, SdkContractUnreadable."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "language"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "repository"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+        - name: "commit"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["api", "version", "repository", "commit", "mock"]
+                properties:
+                  api:
+                    type: "string"
+                  version:
+                    type: "string"
+                  repository:
+                    type: "string"
+                  commit:
+                    type: "string"
+                  mock:
+                    type: "string"
+        "403":
+          description: "The caller is neither the CI of the SDK repository on its default branch nor of the owner team"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Foundry imported no such contract for this SDK"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      tags:
+        - "client-generation"
+  /api/portal/apis/{name}/sdk-repositories/{language}/contract/{commit}:
+    get:
+      operationId: "SdkContractResource_file"
+      description: "EP-007: the bytes git holds of that contract, read by Foundry with its own rights; only a repository and a commit it imported for this SDK. Same callers and refusals as the route above."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "language"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "commit"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "repository"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/yaml:
+              schema:
+                type: "string"
+        "403":
+          description: "The caller is neither the CI of the SDK repository on its default branch nor of the owner team"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Foundry imported no such contract for this SDK"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      tags:
+        - "client-generation"
   /api/portal/client-generator:
     get:
       operationId: "CatalogueResource_clientGenerator"

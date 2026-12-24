@@ -30,6 +30,13 @@ internal sealed class ImporterUrl
     /// <summary>The raw path, dot segments resolved as far as they can be.</summary>
     public string Path { get; }
 
+    /// <summary>The query, without its <c>?</c>; empty when none.</summary>
+    private string Query { get; init; } = string.Empty;
+
+    /// <summary>The value of this parameter of the query, percent-decoded; none when absent or empty.</summary>
+    public string? Parameter(string name) =>
+        Query.Split('&').Where(pair => pair.StartsWith(name + "=", StringComparison.Ordinal)).Select(pair => Decode(pair[(name.Length + 1)..])).FirstOrDefault(value => value.Length > 0);
+
     public static ImporterUrl Parse(string text)
     {
         Check(text);
@@ -47,14 +54,14 @@ internal sealed class ImporterUrl
         {
             // An opaque URI (a scheme, no slash) holds any URI character; a path holds no bracket.
             CheckPath(hierarchy, opaque: scheme is not null && !hierarchy.StartsWith('/'));
-            return new ImporterUrl(scheme, null, -1, Normalized(hierarchy));
+            return new ImporterUrl(scheme, null, -1, Normalized(hierarchy)) { Query = query < 0 ? string.Empty : rest[(query + 1)..] };
         }
         var slash = hierarchy.IndexOf('/', 2);
         var authority = slash < 0 ? hierarchy[2..] : hierarchy[2..slash];
         var path = slash < 0 ? string.Empty : hierarchy[slash..];
         CheckPath(path, opaque: false);
         var (host, port) = Server(authority);
-        return new ImporterUrl(scheme, host, port, Normalized(path));
+        return new ImporterUrl(scheme, host, port, Normalized(path)) { Query = query < 0 ? string.Empty : rest[(query + 1)..] };
     }
 
     /// <summary>The host in lower case, <c>www.github.com</c> read as <c>github.com</c>.</summary>

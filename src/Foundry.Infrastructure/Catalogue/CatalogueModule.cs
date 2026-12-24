@@ -148,6 +148,8 @@ public static class CatalogueModule
         services.TryAddSingleton<IKeptApiOperationsGateway>(provider => provider.GetRequiredService<IApiOperationsStoreGateway>());
         // A5.2: whether a person of some teams sees an API, published for the other contexts (the SDK repositories, EP-007).
         services.TryAddSingleton<ISeenApis>(provider => new SeenApis(provider.GetRequiredService<IKeptCatalogueGateway>()));
+        // EP-007: the version in force of an API, published for the SDK repositories, which follow it.
+        services.TryAddSingleton<IContractsInForce>(provider => new ContractsInForce(provider.GetRequiredService<IKeptCatalogueGateway>(), MocksOf(configuration)));
         // The APIs of a team space, among which a right on a single API is given (Access, A2.2).
         services.TryAddSingleton<ITeamSpaceApis>(provider => new TeamSpaceApis(provider.GetRequiredService<IKeptCatalogueGateway>()));
         services.TryAddSingleton(provider => new CatalogueFreshness(provider.GetRequiredService<StalenessThreshold>(), provider.GetRequiredService<TimeProvider>()));
@@ -359,9 +361,11 @@ public static class CatalogueModule
     /// (<see cref="ICatalogueProjectionSlots"/>). Microcks out of
     /// reach keeps the last reading, with its date, and does not keep the catalogue from being projected nor the counts from
     /// being summed; a failure of the catalogue does not keep the counts from being summed; the operations are kept only after
-    /// a catalogue pass that succeeded.
+    /// a catalogue pass that succeeded. What another context does of the catalogue kept (<paramref name="following"/>: the SDK
+    /// repositories follow the contracts in force, EP-007) comes last, whatever the steps before it did, and keeps none from
+    /// being done.
     /// </summary>
-    public static Func<PassId, CancellationToken, Task> ProjectionPassOf(IServiceProvider provider)
+    public static Func<PassId, CancellationToken, Task> ProjectionPassOf(IServiceProvider provider, params Func<PassId, CancellationToken, Task>[] following)
     {
         var projection = provider.GetRequiredService<ICatalogueProjectionLock>();
         var slots = provider.GetService<ICatalogueProjectionSlots>() ?? ICatalogueProjectionSlots.EveryPassRuns;
@@ -376,6 +380,7 @@ public static class CatalogueModule
         var sum = provider.GetRequiredService<SumTrafficCountsUseCase>();
         var examples = provider.GetRequiredService<ReadMicrocksExamplesUseCase>();
         var steps = StepsOf(
+        [
             async (pass, stopping) => await examples.HandleAsync(new ReadMicrocksExamplesCommand(pass), stopping),
             async (pass, stopping) =>
             {
@@ -388,7 +393,9 @@ public static class CatalogueModule
             },
             async (pass, stopping) => await published.HandleAsync(new ProjectPublicCatalogueCommand(pass), stopping),
             async (pass, stopping) => await notify.HandleAsync(new NotifyConsumerTeamsCommand(pass), stopping),
-            async (pass, stopping) => await sum.HandleAsync(new SumTrafficCountsCommand(pass), stopping));
+            async (pass, stopping) => await sum.HandleAsync(new SumTrafficCountsCommand(pass), stopping),
+            .. following,
+        ]);
         return (pass, stopping) => projection.AloneAsync(async token =>
         {
             if (await slots.TryClaimAsync(token))
