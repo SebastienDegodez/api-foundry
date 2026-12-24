@@ -73,6 +73,64 @@ public sealed class ClientMigrationFixesTests
         Assert.Equal([MissingFix.GuideNotApplicable, MissingFix.GuideNotApplicable, MissingFix.None], fixes.Select(fix => fix.Answer.Missing));
     }
 
+    // A line told without fix stays as it is: the object it is in is fixed on its other lines, or not at all.
+    [Theory]
+    [InlineData("(b", ", x", 1)]
+    [InlineData("three(", "z", 0)]
+    [InlineData("three(c);", " // x", 0)]
+    [InlineData("three(c);", "\nx();", 1)]
+    [InlineData("two(b);\n", "x();\n", 1)]
+    [InlineData("two(b);\n", "x(); ", 0)]
+    public void A_fix_never_changes_the_line_of_a_call_without_one(string after, string added, int proposed)
+    {
+        var (fixable, unpublished) = (Call(2), Call(3, "rank"));
+        var found = new FoundEdits([new(new(fixable.Line, fixable.Changes[0]), Insert(after, added))], Otherwise(MissingFix.GuideNotApplicable));
+
+        var fixes = CallFixes.Of([fixable, unpublished], Published(fixable), found, Files(Text));
+
+        Assert.Equal([proposed > 0 ? MissingFix.None : MissingFix.GuideNotApplicable, MissingFix.NoPublishedGuide], fixes.Select(fix => fix.Answer.Missing));
+        Assert.Equal(proposed, fixes.Count());
+    }
+
+    [Fact]
+    public void A_line_without_fix_is_not_taken_away_with_those_around_it()
+    {
+        var (fixable, unpublished) = (Call(2), Call(3, "rank"));
+        var whole = new CodeEdit(new CodeSpan(Text.IndexOf("two", StringComparison.Ordinal), Text.IndexOf("four", StringComparison.Ordinal)), string.Empty);
+
+        Assert.Equal(0, CallFixes.Of([fixable, unpublished], Published(fixable), new FoundEdits([new(new(fixable.Line, fixable.Changes[0]), whole)], Otherwise(MissingFix.GuideNotApplicable)), Files(Text)).Count());
+    }
+
+    [Fact]
+    public void A_line_without_fix_in_another_file_stops_none()
+    {
+        var (fixable, elsewhere) = (Call(2), Call(2, "rank") with { Line = new SourceLine(new RepositoryPath("src/Other.cs"), 2) });
+
+        Assert.Equal(1, CallFixes.Of([fixable, elsewhere], Published(fixable), new FoundEdits([new(new(fixable.Line, fixable.Changes[0]), Insert("(b", ", x"))], Otherwise(MissingFix.GuideNotApplicable)), Files(Text)).Count());
+    }
+
+    // The first is refused for the line of the second, then the third for the line of the first.
+    [Fact]
+    public void A_fix_refused_so_leaves_its_own_line_as_it_is_too()
+    {
+        var (first, unpublished, third) = (Call(1), Call(2, "rank"), Call(3));
+        CodeEdit around = new(new CodeSpan(4, Text.IndexOf("b)", StringComparison.Ordinal)), "x"), above = Insert("one", "y");
+
+        var fixes = CallFixes.Of([third, first, unpublished], Published(first), new FoundEdits([new(new(first.Line, first.Changes[0]), around), new(new(third.Line, third.Changes[0]), above)], Otherwise(MissingFix.GuideNotApplicable)), Files(Text));
+
+        Assert.Equal(0, fixes.Count());
+    }
+
+    // The compiler refuses the second: the first, which changes its line too, goes with it.
+    [Fact]
+    public void A_fix_the_compiler_refuses_takes_away_those_that_change_its_line()
+    {
+        var fixes = Fixes(Text, (1, Insert("(b", ", x")), (2, Insert("(d", ", x")), (3, Insert("(c", ", x")));
+
+        Assert.Equal(3, fixes.Count());
+        Assert.Equal([3], fixes.Accepted(Runs(), CompilerWarnings.None, Run(Refusal(4, "cannot convert"))).Where(fix => fix.IsProposed()).Select(fix => fix.Call.Line.Number));
+    }
+
     [Fact]
     public void An_edit_beside_another_is_not_in_its_way()
     {
@@ -204,8 +262,8 @@ public sealed class ClientMigrationFixesTests
         return new CodeEdit(new CodeSpan(place, place), text);
     }
 
-    private static TouchedCall Call(int line) => new(new SourceLine(File, line), [new ClassifiedChange(
-        new ChangedPlace(new MigratedOperation("orders.create", OperationAddress.Of("POST /orders")), new ChangedPart("request", ["body", "customerId"])),
+    private static TouchedCall Call(int line, string field = "customerId") => new(new SourceLine(File, line), [new ClassifiedChange(
+        new ChangedPlace(new MigratedOperation("orders.create", OperationAddress.Of("POST /orders")), new ChangedPart("request", ["body", field])),
         new ClassifiedFact(new ChangedFact("required", string.Empty), new ChangeRuling("added", "breaking")))]);
 
     private static CompilerFinding Refusal(int line, string message, string file = "src/Api.cs") => new(new SourceLine(new RepositoryPath(file), line), new CompilerWords(message, "x"));

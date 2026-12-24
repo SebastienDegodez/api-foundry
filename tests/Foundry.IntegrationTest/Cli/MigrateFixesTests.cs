@@ -84,6 +84,26 @@ public sealed class MigrateFixesTests(CheckoutRepository checkout) : IClassFixtu
     public async Task A_call_whose_change_has_no_published_guide_is_told_without_fix_and_left_as_it_is()
     {
         var repository = checkout.Cloned();
+        // An object on several lines: customerId would be written on the one of coupon, which has no fix, then under it.
+        const string Split = """
+            using AcmeOrders.Models;
+
+            namespace Checkout;
+
+            public static class Split
+            {
+                public static OrderRequest Beside(string amount, string customerId, string coupon) => new OrderRequest
+                    { Amount = amount, Coupon = coupon };
+
+                public static OrderRequest Under(string amount, string customerId, string coupon) => new OrderRequest
+                {
+                    Amount = amount,
+                    Coupon = coupon,
+                };
+            }
+
+            """;
+        await File.WriteAllTextAsync(Path.Combine(repository, "src/Split.cs"), Split, TestContext.Current.CancellationToken);
         using var portal = await PortalAsync(new Dictionary<string, ChangeGuideViewModel> { ["body/customerId"] = Guides["body/customerId"] });
         var before = await File.ReadAllLinesAsync(Path.Combine(repository, "src/Api.cs"), TestContext.Current.CancellationToken);
 
@@ -91,7 +111,10 @@ public sealed class MigrateFixesTests(CheckoutRepository checkout) : IClassFixtu
 
         Assert.Equal((0, string.Empty), (run.ExitCode, run.Errors));
         Assert.Contains("src/Api.cs:140 coupon retiré · orders.create, requête\n  sans correctif : aucun guide de migration publié\n", run.Output, StringComparison.Ordinal);
-        Assert.Contains("\n2 correctifs appliqués : src/Api.cs\n", run.Output, StringComparison.Ordinal);
+        Assert.Contains("src/Split.cs:7 customerId requis · orders.create, requête\n  sans correctif : transformation du guide inapplicable\nsrc/Split.cs:8 coupon retiré · orders.create, requête\n  sans correctif : aucun guide de migration publié\n", run.Output, StringComparison.Ordinal);
+        Assert.Contains("src/Split.cs:10 customerId requis · orders.create, requête\n  +        CustomerId = customerId,\nsrc/Split.cs:13 coupon retiré · orders.create, requête\n  sans correctif : aucun guide de migration publié\n", run.Output, StringComparison.Ordinal);
+        Assert.Contains("\n3 correctifs appliqués : src/Api.cs, src/Split.cs\n", run.Output, StringComparison.Ordinal);
+        Assert.Equal(Split.Replace("        Coupon = coupon,\n", "        Coupon = coupon,\n        CustomerId = customerId,\n", StringComparison.Ordinal), await File.ReadAllTextAsync(Path.Combine(repository, "src/Split.cs"), TestContext.Current.CancellationToken));
         var after = await File.ReadAllLinesAsync(Path.Combine(repository, "src/Api.cs"), TestContext.Current.CancellationToken);
         Assert.Equal([118, 131], Enumerable.Range(1, before.Length).Where(line => before[line - 1] != after[line - 1]));
     }
@@ -109,7 +132,7 @@ public sealed class MigrateFixesTests(CheckoutRepository checkout) : IClassFixtu
 
             public sealed class Shapes
             {
-                private readonly string _customerId = "é";
+                private readonly string _customerId = "é".Trim();
 
                 public OrderRequest Lines(string amount) => new()
                 {
@@ -159,6 +182,28 @@ public sealed class MigrateFixesTests(CheckoutRepository checkout) : IClassFixtu
         Assert.Equal("""{"before":[],"after":["        CustomerId = _customerId,"]}""", document.GetProperty("calls")[5].GetProperty("fix").GetRawText());
         Assert.Equal(Encoding.UTF8.GetString(windows).Replace("// en euros\r\n", "// en euros\r\n        CustomerId = _customerId,\r\n", StringComparison.Ordinal)
             .Replace("return new OrderRequest { Amount = amount }", "return new OrderRequest { Amount = amount, CustomerId = customerId }", StringComparison.Ordinal), Encoding.UTF8.GetString(await File.ReadAllBytesAsync(Path.Combine(repository, "src/Shapes.cs"), TestContext.Current.CancellationToken)));
+    }
+
+    // The client in a project of its own, which the one that calls it references: MSBuild then meets it twice in the same run. With
+    // the settings of a strict build, whose analyzers judge the code of Karim, not the file Foundry adds to each project.
+    [Theory]
+    [InlineData("")]
+    [InlineData("<TreatWarningsAsErrors>true</TreatWarningsAsErrors><AnalysisMode>Recommended</AnalysisMode>")]
+    [InlineData("<TreatWarningsAsErrors>true</TreatWarningsAsErrors><AnalysisMode>All</AnalysisMode><EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild><NoWarn>$(NoWarn);CA2007;CA1062;CA1515;CA1056;CA1054;CA1032;CA1303</NoWarn>")]
+    public async Task The_fixes_are_found_when_the_client_is_a_project_of_its_own(string settings)
+    {
+        var repository = checkout.Cloned();
+        var app = Path.Combine(repository, "checkout.csproj");
+        var alone = await File.ReadAllTextAsync(app, TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(repository, "src/Generated/Shop.Client.csproj"), alone, TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(app, alone.Replace("</Project>", "<ItemGroup><Compile Remove=\"src/Generated/**\" /><ProjectReference Include=\"src/Generated/Shop.Client.csproj\" /></ItemGroup></Project>", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(repository, "Directory.Build.props"), "<Project><PropertyGroup>" + settings + "</PropertyGroup></Project>\n", TestContext.Current.CancellationToken);
+        using var portal = await PortalAsync(Guides);
+
+        var run = await MigrateAsync(repository, portal);
+
+        Assert.Equal((0, string.Empty), (run.ExitCode, run.Errors));
+        Assert.Equal((Listed + "3 correctifs proposés, rien n'est appliqué sans --apply\n").ReplaceLineEndings("\n"), run.Output);
     }
 
     // coupon becomes voucher, required or not: the portal sees a field gone and another added. The value of the first is never

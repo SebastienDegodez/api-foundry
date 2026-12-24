@@ -23,12 +23,16 @@ public sealed class FixGeneratorTests
         namespace Acme.Client
         {
             public class Party { public string? Name { get; set; } }
-            public class Request { public string? Amount { get; set; } public string? Coupon { get; set; } public string? CustomerId { get; set; } public long? Rank { get; set; } public Party? Buyer { get; set; } public string? Voucher { get; set; } }
+            public class Request { public string? Amount { get; set; } public string? Coupon { get; set; } public string? CustomerId { get; set; } public long? Rank { get; set; } public Party? Buyer { get; set; } public string? Voucher { get; set; } public string? NewLine { get; set; } }
             public class Special : Request { }
             public class Config { public Api.Query QueryParameters { get; set; } = new Api.Query(); }
             public class Api { public class Query { public string? Since { get; set; } public string? SalesChannel { get; set; } } public void Post(Request request, int retries = 0) { } public void Get(System.Action<Config>? config = null, int retries = 0) { } }
         }
         """;
+
+    /// <summary>Read once for the whole class: they are held out of the memory the garbage collector counts, and stay there for as long as it does not run.</summary>
+    private static readonly IReadOnlyList<MetadataReference> Framework = [.. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+        .Where(file => Path.GetFileName(file).StartsWith("System.", StringComparison.Ordinal)).Select(file => MetadataReference.CreateFromFile(file))];
 
     private static readonly (string Type, string Member, string Before, string After) Customer = ("Acme.Client.Request", "CustomerId", OldCall, NewCall);
     private static readonly (string Type, string Member, string Before, string After) NoCoupon = ("Acme.Client.Request", "Coupon", OldCall.Replace("Amount", "Coupon", StringComparison.Ordinal), "await client.Orders.PostAsync(new() {});");
@@ -66,6 +70,10 @@ public sealed class FixGeneratorTests
     [Theory]
     [InlineData("private readonly string _customerId = string.Empty;", "_customerId")]
     [InlineData("private string CustomerId => string.Empty;", "CustomerId")]
+    [InlineData("private static string CustomerId => System.Environment.MachineName;", "CustomerId")]
+    [InlineData("private static string CustomerId { get { return System.Environment.MachineName; } }", "CustomerId")]
+    [InlineData("private string CustomerId { get; set; } = \"none\";", "CustomerId")]
+    [InlineData("private string _customerId = \"none\";", "_customerId")]
     [InlineData("private string CustomerId { get; } = string.Empty; private const string customerID = \"\";", "CustomerId")]
     public void The_value_may_be_a_member_of_the_class(string member, string value) =>
         Assert.Equal("api.Post(new Request { Amount = amount, CustomerId = " + value + " });", Fixed("api.Post(new Request { Amount = amount });", "string amount", member, Customer));
@@ -75,8 +83,24 @@ public sealed class FixGeneratorTests
     [InlineData("", "private const string CustomerId = \"customer_id\";")]
     [InlineData("", "private static readonly string CustomerId = \"customer_id\";")]
     [InlineData("const string customerId = \"customer_id\"; ", "")]
+    [InlineData("", "private static string CustomerId => \"customer_id\";")]
+    [InlineData("", "private static string CustomerId { get; } = \"customer_id\";")]
+    [InlineData("", "private static string CustomerId { get; } = 7.ToString();")]
+    [InlineData("", "private static string CustomerId { get => \"customer_id\"; }")]
+    [InlineData("", "private static string CustomerId { get { return \"customer_id\"; } }")]
+    [InlineData("", "private string CustomerId => \"customer_\" + \"id\";")]
+    [InlineData("", "private string CustomerId { get; } = \"customer_id\";")]
+    [InlineData("", "private readonly string _customerId = \"customer_id\";")]
     public void A_constant_is_not_the_value(string before, string member) =>
         Assert.Null(Fixed(before + "api.Post(new Request { Amount = amount });", "string amount", member, Customer));
+
+    [Fact]
+    public void A_static_property_whose_code_is_not_there_to_read_is_not_either()
+    {
+        var member = ("Acme.Client.Request", "NewLine", OldCall, NewCall.Replace("CustomerId", "NewLine", StringComparison.Ordinal));
+
+        Assert.DoesNotContain(Reports("using static System.Environment;\n" + Class("api.Post(new Request());", string.Empty, string.Empty), member), report => report.Id == FixGenerator.Found);
+    }
 
     [Fact]
     public void A_constant_of_a_class_imported_is_not_either() =>
@@ -151,6 +175,14 @@ public sealed class FixGeneratorTests
     [InlineData("api.Post(new Request\n{\n#if DEBUG\n    Amount = amount,\n#endif\n});")]
     [InlineData("System.Console.WriteLine(new System.Text.StringBuilder { Capacity = 2 });")]
     public void Nothing_is_added_where_it_is_given_already_or_where_the_writing_is_in_doubt(string code) => Assert.Null(Fixed(code, Customer));
+
+    // Another method gives the member to a variable of the same name: it is not this object.
+    [Theory]
+    [InlineData("var request = new Request { Amount = amount };")]
+    [InlineData("Request request; request = new Request { Amount = amount };")]
+    public void A_member_given_to_another_variable_of_the_same_name_does_not_stop_the_fix(string code) =>
+        Assert.Equal(code.Replace("amount }", "amount, CustomerId = customerId }", StringComparison.Ordinal),
+            Fixed(code, "string amount, string customerId", "private static void Other(Request request, string amount) { request.CustomerId = amount; }", Customer));
 
     [Theory]
     [InlineData("new Request { Coupon = coupon, Amount = amount }", "new Request { Amount = amount }")]
@@ -242,6 +274,17 @@ public sealed class FixGeneratorTests
     [InlineData("api.Get(c =>\n{\n    c.QueryParameters.SalesChannel = channel;\n    c.QueryParameters.Channel = channel;\n});", "api.Get(c =>\n{\n    c.QueryParameters.SalesChannel = channel;\n});")]
     public void A_parameter_whose_new_name_may_be_one_the_version_adds_stays(string code, string? becomes) =>
         Assert.Equal(becomes, Fixed(code, "string channel", string.Empty, [("Acme.Client.Query", "SalesChannel")], NoChannel));
+
+    // The new parameter is given to this very query, whatever the way the code takes: else the value of the old one is lost.
+    [Theory]
+    [InlineData("    other.QueryParameters.SalesChannel = channel;\n")]
+    [InlineData("    if (channel.Length > 0) { c.QueryParameters.SalesChannel = channel; }\n")]
+    [InlineData("    if (channel.Length > 0)\n        c.QueryParameters.SalesChannel = channel;\n")]
+    [InlineData("    if (channel.Length > 0) { return; }\n    c.QueryParameters.SalesChannel = channel;\n")]
+    [InlineData("    c.QueryParameters.SalesChannel ??= channel;\n")]
+    [InlineData("    System.Action later = () => c.QueryParameters.SalesChannel = channel;\n")]
+    public void A_new_name_that_may_not_be_given_to_the_query_keeps_the_old_one(string line) =>
+        Assert.Null(Fixed("api.Get(c =>\n{\n" + line + "    c.QueryParameters.Channel = channel;\n});", "string channel, Config other", string.Empty, [("Acme.Client.Query", "SalesChannel")], NoChannel));
 
     // The person's own method takes the same configuration: without it, another of their methods may be the one called.
     [Fact]
@@ -354,7 +397,7 @@ public sealed class FixGeneratorTests
         var token = TestContext.Current.CancellationToken;
         var asked = string.Join('\n', changes.Select((change, rank) => string.Join('\t', rank, change.Type, change.Member, Encoded(change.Before), Encoded(change.After))).Concat(news.Select(added => added.Type + "\t" + added.Member)));
         var compilation = CSharpCompilation.Create("checkout", [CSharpSyntaxTree.ParseText(code, path: "/repo/Code.cs", cancellationToken: token), CSharpSyntaxTree.ParseText(Client, path: "/repo/Client.cs", cancellationToken: token)],
-            ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator).Where(file => Path.GetFileName(file).StartsWith("System.", StringComparison.Ordinal)).Select(file => MetadataReference.CreateFromFile(file)),
+            Framework,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         return [.. CSharpGeneratorDriver.Create([new FixGenerator().AsSourceGenerator()], [new Change(asked), new Other()]).RunGenerators(compilation, token).GetRunResult().Diagnostics];
     }

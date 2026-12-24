@@ -21,12 +21,16 @@ internal sealed class CompilerObservations(string observations, string folder, s
     private const string NoValueRule = "FoundryFixNoValue";
     private const string FixesReadRule = "FoundryFixRead";
 
-    private readonly IReadOnlyList<Observation> read = [.. Directory.EnumerateFiles(observations, "*.txt").Order(StringComparer.Ordinal)
-        .Where(file => File.Exists(Path.ChangeExtension(file, ".sarif")))
+    private readonly IReadOnlyList<Observation> read = [.. Directory.EnumerateFiles(observations, "*.txt").Order(StringComparer.Ordinal).Where(HasReport)
         .Select(file => Read(file, Path.ChangeExtension(file, ".sarif"))).OfType<Observation>()];
 
-    /// <summary>Whether each compilation that started left a report that can be read.</summary>
-    public bool AreWhole() => Directory.EnumerateFiles(observations, "*.txt").Count() == read.Count;
+    /// <summary>
+    /// Whether each compilation that started left a report that can be read. MSBuild starts a project again when it meets it as
+    /// the reference of another, then finds it up to date and does not call the compiler: one without a report is whole when the
+    /// same project and framework has one.
+    /// </summary>
+    public bool AreWhole() => Directory.EnumerateFiles(observations, "*.txt").ToLookup(HasReport) is var started
+        && started[true].Count() == read.Count && started[false].Select(BuildFacts.Of).All(again => read.Any(observation => observation.IsOf(again)));
 
     /// <summary>Whether a project compiled the client: without one, no refusal of the compiler says anything of the calls.</summary>
     public bool HoldTheClient() => read.Any(observation => observation.Files.Any(file => MigrationWorkspace.IsIn(file, client)));
@@ -86,6 +90,8 @@ internal sealed class CompilerObservations(string observations, string folder, s
         : report.Message;
 
     private RepositoryPath PathOf(string file) => new(Path.GetRelativePath(folder, file).Replace('\\', '/'));
+
+    private static bool HasReport(string observed) => File.Exists(Path.ChangeExtension(observed, ".sarif"));
 
     private static Observation? Read(string observed, string report)
     {
@@ -156,6 +162,9 @@ internal sealed class CompilerObservations(string observations, string folder, s
 
         /// <summary>Whether that generator ran.</summary>
         public bool LookedForFixes { get; init; }
+
+        /// <summary>Whether it is of the project and the framework of this compilation.</summary>
+        public bool IsOf(BuildFacts started) => Project == started.Project && Framework == started.Frameworks.First();
     }
 
     private sealed record Report(string Rule, bool Error, string Message, string File, Region Region);

@@ -18,6 +18,15 @@ public sealed record SourceFile(RepositoryPath Path, string Text)
         return ChangedLines.Of(LinesIn(Text[piece.Start..piece.End]), LinesIn(all.In(piece).Made(Text, piece)));
     }
 
+    /// <summary>The numbers of the lines these edits do not leave as they are: a line one of them is written under is left.</summary>
+    internal IEnumerable<int> LinesChanged(CodeEdits edits)
+    {
+        var piece = Widened(edits.Whole(), edits);
+        var (before, left) = (LinesIn(Text[piece.Start..piece.End]), LinesIn(edits.Made(Text, piece)).ToLookup(line => line));
+        var first = NumberAt(piece.Start);
+        return before.Index().Where(line => left[line.Item].Count() < before.Count(other => other == line.Item)).Select(line => first + line.Index);
+    }
+
     /// <summary>Whether the line <paramref name="made"/> of the file, once these edits are made, came from this one of the file as it was read.</summary>
     internal bool CameFrom(int line, CodeEdits edits, int made) => LinesBefore(edits, made).Meets(new CodeSpan(line, line + 1));
 

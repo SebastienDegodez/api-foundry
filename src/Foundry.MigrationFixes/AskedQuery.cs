@@ -45,9 +45,11 @@ internal sealed class AskedQuery(AssignmentExpressionSyntax given, SemanticModel
         return query is not null && !methods.IsDefaultOrEmpty && methods.All(symbol => SymbolEqualityComparer.Default.Equals(symbol.ContainingType, query));
     }
 
-    /// <summary>Whether the same configuration gives this parameter too.</summary>
-    private bool IsGiven(string parameter) => given.FirstAncestorOrSelf<LambdaExpressionSyntax>()!.DescendantNodes().OfType<AssignmentExpressionSyntax>()
-        .Any(other => other.Left is MemberAccessExpressionSyntax { Name.Identifier.ValueText: var name } && name == parameter);
+    /// <summary>Whether the same query is given this parameter too, whatever way the code takes: by a statement beside this one, none of which may leave before it.</summary>
+    private bool IsGiven(string parameter) => given.Parent?.Parent is BlockSyntax block && !block.DescendantNodes().OfType<ReturnStatementSyntax>().Any()
+        && block.Statements.OfType<ExpressionStatementSyntax>().Any(statement => statement.Expression is AssignmentExpressionSyntax { Left: MemberAccessExpressionSyntax other } assigned
+            && assigned.IsKind(SyntaxKind.SimpleAssignmentExpression) && other.Name.Identifier.ValueText == parameter
+            && other.Expression.IsEquivalentTo(((MemberAccessExpressionSyntax)given.Left).Expression, topLevel: false));
 
     private static Edit? WithoutArgument(ArgumentSyntax argument)
     {

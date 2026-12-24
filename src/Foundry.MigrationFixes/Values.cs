@@ -10,11 +10,11 @@ internal static class Values
     /// <summary>
     /// The name, in the code at this place, of the one value that is this member: a local, a parameter, a field or a property of
     /// its name, whatever its case, which the member takes as it is and which the compiler knows is not null there; none when there
-    /// is none, or several. A constant is no value of a call: it often holds the very name, of a header or of a claim.
+    /// is none, or several. What the code sets once for all calls is no value of one: it often holds the very name, of a header or of a claim.
     /// </summary>
     public static string? For(SemanticModel model, int place, IPropertySymbol member)
     {
-        var values = Named(model, place, member.Name).Where(symbol => !IsConstant(symbol)).ToList();
+        var values = Named(model, place, member.Name).Where(symbol => !IsConstant(symbol, model.Compilation)).ToList();
         return values.Count == 1 && Takes(model, place, Written(values[0].Name), member.Type) ? Written(values[0].Name) : null;
     }
 
@@ -48,8 +48,37 @@ internal static class Values
         _ => false,
     };
 
-    /// <summary>Whether it holds what the code says, whoever calls: a constant, or a static field set once.</summary>
-    private static bool IsConstant(ISymbol symbol) => symbol is ILocalSymbol { IsConst: true } or IFieldSymbol { IsConst: true } or IFieldSymbol { IsStatic: true, IsReadOnly: true };
+    /// <summary>
+    /// Whether it holds what the code says, whoever calls: a constant; a static field or property set once; what is only read and
+    /// that the code says is a constant. A static property only read, whose code is in another assembly, may be one.
+    /// </summary>
+    private static bool IsConstant(ISymbol symbol, Compilation compilation) => symbol switch
+    {
+        ILocalSymbol local => local.IsConst,
+        IFieldSymbol field => field.IsConst || (field.IsReadOnly && (field.IsStatic || IsSetToAConstant(field, compilation))),
+        IPropertySymbol { SetMethod: null } property => (property.IsStatic && !IsComputed(property)) || IsSetToAConstant(property, compilation),
+        _ => false,
+    };
+
+    /// <summary>Whether its code, there to read, computes this property each time it is asked.</summary>
+    private static bool IsComputed(IPropertySymbol property) => Declared(property).OfType<PropertyDeclarationSyntax>().Any(declared => declared.Initializer is null);
+
+    /// <summary>Whether the one value the code gives this member where it declares it is a constant.</summary>
+    private static bool IsSetToAConstant(ISymbol member, Compilation compilation) => Declared(member).Select(Value).OfType<ExpressionSyntax>()
+        .Any(value => compilation.GetSemanticModel(value.SyntaxTree).GetConstantValue(value).HasValue);
+
+    private static IEnumerable<SyntaxNode> Declared(ISymbol member) => member.DeclaringSyntaxReferences.Select(declared => declared.GetSyntax());
+
+    /// <summary>What this declaration sets or answers: <c>= value</c>, <c>=> value</c>, or <c>return value</c> first; none when it does more.</summary>
+    private static ExpressionSyntax? Value(SyntaxNode declared) => declared switch
+    {
+        VariableDeclaratorSyntax field => field.Initializer?.Value,
+        PropertyDeclarationSyntax property => property.Initializer?.Value ?? property.ExpressionBody?.Expression ?? property.AccessorList?.Accessors.Select(Answered).FirstOrDefault(),
+        _ => null,
+    };
+
+    private static ExpressionSyntax? Answered(AccessorDeclarationSyntax read) =>
+        read.ExpressionBody?.Expression ?? (read.Body?.Statements.FirstOrDefault() as ReturnStatementSyntax)?.Expression;
 
     /// <summary>
     /// Whether the member takes what this name reads at this place, never null: as the compiler follows it, since a <c>var</c>

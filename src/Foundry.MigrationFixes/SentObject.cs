@@ -71,17 +71,18 @@ internal sealed class SentObject(BaseObjectCreationExpressionSyntax creation, Se
         return null;
     }
 
-    /// <summary>Whether the variable this object is put in is given the member elsewhere: <c>request.CustomerId = customer;</c>.</summary>
+    /// <summary>Whether the variable this object is put in, and not another of its name, is given the member elsewhere: <c>request.CustomerId = customer;</c>.</summary>
     private bool IsGivenLater(string member)
     {
         var variable = creation.Parent switch
         {
-            EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax declared } => declared.Identifier.ValueText,
-            AssignmentExpressionSyntax { Left: IdentifierNameSyntax name } => name.Identifier.ValueText,
+            EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax declared } => model.GetDeclaredSymbol(declared),
+            AssignmentExpressionSyntax { Left: IdentifierNameSyntax name } => model.GetSymbolInfo(name).Symbol,
             _ => null,
         };
         return variable is not null && creation.SyntaxTree.GetRoot().DescendantNodes().OfType<AssignmentExpressionSyntax>().Any(assigned =>
-            assigned.Left is MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax holder } given && holder.Identifier.ValueText == variable && given.Name.Identifier.ValueText == member);
+            assigned.Left is MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax holder } given && given.Name.Identifier.ValueText == member
+            && SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(holder).Symbol, variable));
     }
 
     private IReadOnlyList<Edit>? Inserted(List<string> written, HashSet<ExpressionSyntax> gone)

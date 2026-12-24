@@ -4,8 +4,8 @@ namespace Foundry.Domain.ClientGeneration;
 
 /// <summary>
 /// The fixes of the calls a migration touches, one per call and in their order, first-class collection (FR-505). A fix is the
-/// change a published guide describes made to the person's own lines: right, or absent. It is never made in part, and one the
-/// compiler refuses against the version aimed at is not proposed.
+/// change a published guide describes made to the person's own lines: right, or absent. It is never made in part, one the
+/// compiler refuses against the version aimed at is not proposed, and the line of a call told without fix is left as it is.
 /// </summary>
 public sealed class CallFixes : IEnumerable<CallFix>
 {
@@ -22,7 +22,7 @@ public sealed class CallFixes : IEnumerable<CallFix>
     public static CallFixes Of(IEnumerable<TouchedCall> calls, PublishedGuides guides, FoundEdits found, SourceFiles files)
     {
         var fixes = calls.Select(call => new CallFix(call, Answer(call, guides, found, files))).ToList();
-        return new CallFixes([.. fixes.Select(fix => fixes.Any(fix.Conflicts) ? fix.Refused() : fix)], files);
+        return new CallFixes([.. fixes.Select(fix => fixes.Any(fix.Conflicts) ? fix.Refused() : fix)], files).Sparing();
     }
 
     /// <summary>How many fixes are proposed.</summary>
@@ -46,7 +46,7 @@ public sealed class CallFixes : IEnumerable<CallFix>
     {
         var refused = made.Findings.Where(finding => !IsKnown(finding, runs) && !warned.Of(finding.Words.Message).Any(line => CameFrom(line, finding.Line))).SelectMany(BlamedFor).ToHashSet();
         var unread = made.Unread.Except(runs.After.Unread).Any();
-        return new CallFixes([.. fixes.Select(fix => fix.IsProposed() && (unread || refused.Contains(fix)) ? fix.Refused() : fix)], files);
+        return new CallFixes([.. fixes.Select(fix => fix.IsProposed() && (unread || refused.Contains(fix)) ? fix.Refused() : fix)], files).Sparing();
     }
 
     /// <summary>The same calls, no fix proposed.</summary>
@@ -68,6 +68,23 @@ public sealed class CallFixes : IEnumerable<CallFix>
             (_, _, _, { } edits) => FixAnswer.Fixed(edits),
         };
     }
+
+    /// <summary>
+    /// These without those that change the line of a call without fix, as the object it is in may be on several lines; each one
+    /// refused leaves a line more to spare, hence as many rounds as there are calls.
+    /// </summary>
+    private CallFixes Sparing()
+    {
+        var spared = fixes.Where(fix => !fix.IsProposed()).Select(fix => fix.Call.Line).ToHashSet();
+        var changing = Proposed().Select(fix => (fix.Call.Line, Changed: LinesChangedBy(fix))).ToList();
+        for (var round = 0; round < fixes.Count; round++)
+        {
+            spared.UnionWith(changing.Where(fix => fix.Changed.Any(spared.Contains)).Select(fix => fix.Line).ToList());
+        }
+        return new CallFixes([.. fixes.Select(fix => fix.IsProposed() && spared.Contains(fix.Call.Line) ? fix.Refused() : fix)], files);
+    }
+
+    private List<SourceLine> LinesChangedBy(CallFix fix) => [.. files.At(fix.File)!.LinesChanged(fix.Answer.Edits).Select(number => new SourceLine(fix.File, number))];
 
     private IEnumerable<CallFix> Proposed() => fixes.Where(fix => fix.IsProposed());
 
