@@ -68,6 +68,20 @@ public sealed class ReaderRightsSteps : IDisposable
         new Claim(ClaimsUserAuthorization.EmailClaim, address),
         .. verified == "à la vérification inconnue" ? Array.Empty<Claim>() : [new Claim(ClaimsUserAuthorization.EmailVerifiedClaim, verified == "vérifiée" ? "true" : "false")]]);
 
+    [Then(@"^\S+, (?:du groupe|des groupes) (.+?), gère les API de (\S+)$")]
+    public async Task ThePersonManagesTheApisOf(string groups, string space)
+    {
+        await SignInAsync(GroupsOf(groups));
+        Assert.Equal([new TeamSpaceId(space)], person!.ManageableTeamSpaces());
+    }
+
+    [Then(@"^\S+, (?:du groupe|des groupes) (.+?), ne gère les API d'aucun espace$")]
+    public async Task ThePersonManagesTheApisOfNoSpace(string groups)
+    {
+        await SignInAsync(GroupsOf(groups));
+        Assert.Empty(person!.ManageableTeamSpaces());
+    }
+
     [When(@"^\S+, (?:du groupe|des groupes) (.+?), ouvre ses espaces$")]
     public async Task OpenSpaces(string groups)
     {

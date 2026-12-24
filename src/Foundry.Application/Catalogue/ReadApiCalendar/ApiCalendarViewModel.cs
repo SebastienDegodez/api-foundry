@@ -1,12 +1,15 @@
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
-/// Read model of the « Calendrier » panel of the « Changements » page of an API (FR-305, NFR-03): the team of the caller that
-/// owns the API and may fix the date (none for anyone else), the new version and since when it is available on the mock,
+/// Read model of the « Calendrier » panel of the « Changements » page of an API (FR-305, NFR-03): the owner team the
+/// caller manages the API for, who may fix the date (none for anyone else), the new version and since when it is available on the mock,
 /// and the date until which the old version stays served; none of either while the API has no comparison.
 /// </summary>
 public sealed record ApiCalendarViewModel(string? Team, NewVersionViewModel? NewVersion, OldVersionViewModel? OldVersion)
 {
+    /// <summary>The owner team the caller belongs to without the right « API: Manage »; none when they have it, or belong to no owner team.</summary>
+    public string? MissingRightIn { get; init; }
+
     /// <summary>When the last pass of the projection verified the panel; none before the first one (NFR-03).</summary>
     public DateTimeOffset? VerifiedAt { get; init; }
 

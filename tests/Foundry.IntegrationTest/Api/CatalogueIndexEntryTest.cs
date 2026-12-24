@@ -92,6 +92,7 @@ public sealed partial class CatalogueIndexEntryTest
         using var host = new IndexHost();
         await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
+        await SpaceAdministrators.NameAsync(client, "payments-team");
         using var choice = ContractApiTest.Request(HttpMethod.Put, "/api/portal/apis/acme-payments/visibility", "payments-team,foundry-admins");
         choice.Content = System.Net.Http.Json.JsonContent.Create(new Dictionary<string, string> { ["visibility"] = "public" });
         using var chosen = await client.SendAsync(choice, TestContext.Current.CancellationToken);
@@ -120,6 +121,7 @@ public sealed partial class CatalogueIndexEntryTest
         using var host = new IndexHost();
         await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
+        await SpaceAdministrators.NameAsync(client, "payments-team");
         using var choice = ContractApiTest.Request(HttpMethod.Put, "/api/portal/apis/acme-payments/visibility", "payments-team");
         choice.Content = System.Net.Http.Json.JsonContent.Create(new Dictionary<string, string> { ["visibility"] = "public" });
         using var refused = await client.SendAsync(choice, TestContext.Current.CancellationToken);
@@ -130,6 +132,26 @@ public sealed partial class CatalogueIndexEntryTest
         Assert.Empty(Entry().Matches(index));
     }
 
+    // #876 AC-02: a contributor of the owner team reads the visibility and is told the right they miss to change it
+    [Fact]
+    public async Task A_contributor_of_the_owner_team_reads_the_visibility_and_is_refused_naming_the_right_they_miss()
+    {
+        using var host = new IndexHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+        using var choice = ContractApiTest.Request(HttpMethod.Put, "/api/portal/apis/acme-payments/visibility", "payments-team");
+        choice.Content = System.Net.Http.Json.JsonContent.Create(new Dictionary<string, string> { ["visibility"] = "private" });
+        using var refused = await client.SendAsync(choice, TestContext.Current.CancellationToken);
+        var refusal = await ContractApiTest.Body(refused);
+        using var asked = ContractApiTest.Request(HttpMethod.Get, "/api/portal/apis/acme-payments/visibility", "payments-team");
+        using var read = await client.SendAsync(asked, TestContext.Current.CancellationToken);
+        var visibility = await ContractApiTest.Body(read);
+
+        Assert.Equal((HttpStatusCode.Forbidden, "ApiManagementMissing"), (refused.StatusCode, refusal.GetProperty("reason").GetString()));
+        Assert.Contains("API: Manage", refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
+        Assert.Equal(("internal", "payments-team"), (visibility.GetProperty("visibility").GetString(), visibility.GetProperty("missingRightIn").GetString()));
+    }
+
     // #810 AC-03: once acme-payments is private to payments-team, a person of another team finds it nowhere: its page answers
     // as an API that does not exist, and neither the catalogue, nor the search, nor /llms.txt names it; its owner team reads it
     [Fact]
@@ -138,6 +160,7 @@ public sealed partial class CatalogueIndexEntryTest
         using var host = new IndexHost();
         await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
+        await SpaceAdministrators.NameAsync(client, "payments-team");
         using var choice = ContractApiTest.Request(HttpMethod.Put, "/api/portal/apis/acme-payments/visibility", "payments-team");
         choice.Content = System.Net.Http.Json.JsonContent.Create(new Dictionary<string, string> { ["visibility"] = "private" });
         using var chosen = await client.SendAsync(choice, TestContext.Current.CancellationToken);

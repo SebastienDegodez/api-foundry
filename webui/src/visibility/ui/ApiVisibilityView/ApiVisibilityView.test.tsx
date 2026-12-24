@@ -23,7 +23,7 @@ const viewModel = (overrides: Partial<ApiVisibilityViewModel> = {}): ApiVisibili
 });
 
 const form = {
-  chosen: 'internal' as const, canSave: false, busy: false,
+  chosen: 'internal' as const, canSave: false, busy: false, missingRight: null,
   options: [{ value: 'public' as const, label: 'Publique' }, { value: 'internal' as const, label: 'Interne' }, { value: 'private' as const, label: 'Privée' }]
 };
 
@@ -66,5 +66,12 @@ describe('ApiVisibilityView', () => {
     rerender(<ApiVisibilityView viewModel={viewModel({ helpOpen: true, form: { ...form, chosen: 'private', canSave: true }, choose, save })} />);
     fireEvent.click(screen.getByRole('button', { name: '[ui.visibility.change]' }));
     expect(save).toHaveBeenCalled();
+  });
+
+  it('shows a member who does not manage the API the choice, disabled and described by the right missing (#876, AC-02)', () => {
+    render(<ApiVisibilityView viewModel={viewModel({ helpOpen: true, form: { ...form, missingRight: 'Il vous manque « API : Gérer »' } })} />);
+    const why = { description: 'Il vous manque « API : Gérer »' };
+    expect((screen.getByRole('combobox', { name: '[ui.visibility.choose]', ...why }) as HTMLSelectElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: '[ui.visibility.change]', ...why }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

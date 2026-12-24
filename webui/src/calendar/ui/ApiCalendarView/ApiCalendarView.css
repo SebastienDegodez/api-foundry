@@ -108,6 +108,14 @@
     background: var(--soft);
     color-scheme: light dark;
   }
+  /* The right missing, under the choice it disables. */
+  .missing-right {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.9em;
+    font-weight: 600;
+    color: var(--ink);
+  }
   .owner {
     flex-basis: 100%;
     margin: 0;

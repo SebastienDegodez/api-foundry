@@ -7,6 +7,7 @@ import { useApiVisibilityViewModel, type ApiVisibilityViewModelInput } from './u
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const labels = {
+  'ui.manage.missing': 'Il vous manque « API : Gérer » dans {0}',
   'ui.visibility.level': 'Visibilité : {0}',
   'ui.visibility.public': 'Publique',
   'ui.visibility.internal': 'Interne',
@@ -17,7 +18,7 @@ const labels = {
   'ui.visibility.decision': '{0} · {1} · visibilité : {2} → {3}'
 };
 
-const owned: ApiVisibility = { visibility: 'internal', team: 'payments-team', decisions: [] };
+const owned: ApiVisibility = { visibility: 'internal', team: 'payments-team', missingRightIn: null, decisions: [] };
 
 function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}) {
   const onRefusal = vi.fn();
@@ -35,7 +36,7 @@ describe('useApiVisibilityViewModel', () => {
   });
 
   it('says « Interne » before any decision, and its help marks the level in force (AC-01)', async () => {
-    const hook = setup({ apiVisibility: async () => ({ visibility: 'internal', team: null, decisions: [] }) });
+    const hook = setup({ apiVisibility: async () => ({ visibility: 'internal', team: null, missingRightIn: null, decisions: [] }) });
     await waitFor(() => expect(hook.result.current.shown).toBe(true));
     expect(hook.result.current.levelText).toBe('Visibilité : Interne');
     expect(hook.result.current.helpOpen).toBe(false);
@@ -50,13 +51,13 @@ describe('useApiVisibilityViewModel', () => {
 
   it('lets the owner team choose another level, and shows the journal Foundry answers (AC-02)', async () => {
     const chooseVisibility = vi.fn(async (): Promise<ApiVisibility> => ({
-      visibility: 'public', team: 'payments-team',
+      visibility: 'public', team: 'payments-team', missingRightIn: null,
       decisions: [{ person: 'Inès', team: 'payments-team', at: '2026-12-20T09:00:00Z', from: 'internal', to: 'public' }]
     }));
     const hook = setup({ chooseVisibility });
     await waitFor(() => expect(hook.result.current.shown).toBe(true));
     expect(hook.result.current.form).toEqual({
-      chosen: 'internal', busy: false, canSave: false,
+      chosen: 'internal', busy: false, canSave: false, missingRight: null,
       options: [{ value: 'public', label: 'Publique' }, { value: 'internal', label: 'Interne' }, { value: 'private', label: 'Privée' }]
     });
     act(() => hook.result.current.choose('public'));
@@ -66,6 +67,17 @@ describe('useApiVisibilityViewModel', () => {
     expect(chooseVisibility).toHaveBeenCalledWith('acme-payments', 'public');
     expect(hook.result.current.journal).toEqual(['Inès · 2026-12-20 · visibilité : interne → publique']);
     expect([hook.result.current.form?.chosen, hook.result.current.form?.canSave]).toEqual(['public', false]);
+    hook.unmount();
+  });
+
+  it('names the right missing to a member of the owner team who does not manage its APIs, and sends nothing (#876, AC-02)', async () => {
+    const chooseVisibility = vi.fn(async () => owned);
+    const hook = setup({ apiVisibility: async () => ({ ...owned, team: null, missingRightIn: 'payments-team' }), chooseVisibility });
+    await waitFor(() => expect(hook.result.current.form?.missingRight).toBe('Il vous manque « API : Gérer » dans payments-team'));
+    act(() => hook.result.current.choose('private'));
+    expect(hook.result.current.form?.canSave).toBe(false);
+    act(() => hook.result.current.save());
+    expect(chooseVisibility).not.toHaveBeenCalled();
     hook.unmount();
   });
 
@@ -93,7 +105,7 @@ describe('useApiVisibilityViewModel', () => {
     const hook = setup({ apiVisibility: name => name === 'acme-payments' ? new Promise(resolve => { answer = resolve; }) : Promise.resolve(owned) });
     hook.rerender({ name: 'acme-ledger' });
     await waitFor(() => expect(hook.result.current.shown).toBe(true));
-    act(() => answer({ visibility: 'private', team: null, decisions: [] }));
+    act(() => answer({ visibility: 'private', team: null, missingRightIn: null, decisions: [] }));
     await act(async () => {});
     expect(hook.result.current.level).toBe('internal');
     hook.unmount();

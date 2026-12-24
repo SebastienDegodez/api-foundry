@@ -17,6 +17,8 @@ internal sealed class PartnerUser(PartnerCompanyId? company) : IUserAuthorizatio
 
     public IReadOnlyList<TeamSpaceId> ChangeableTeamSpaces() => [];
 
+    public IReadOnlyList<TeamSpaceId> ManageableTeamSpaces() => [];
+
     public TeamSpaceId? ConsentedTeamSpace() => null;
 
     public void RequireTeamMember(TeamSpaceId teamSpaceId) => throw new NotATeamSpaceMemberException(teamSpaceId.Value);

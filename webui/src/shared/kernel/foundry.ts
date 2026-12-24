@@ -663,6 +663,8 @@ export type CalendarNewVersion = { version: string; availableSince: string | nul
 export type CalendarOldVersion = { version: string; servedUntil: string | null; changedBy: string | null; changedAt: string | null };
 export type ApiCalendar = {
   team: string | null;
+  // The owner team the person belongs to without the right « API: Manage »; null when they have it, or are of no owner team.
+  missingRightIn: string | null;
   newVersion: CalendarNewVersion | null;
   oldVersion: CalendarOldVersion | null;
   verifiedAt: string | null;
@@ -690,7 +692,7 @@ export type TeamMigrations = {
 // of its decisions, the most recent first.
 export type Visibility = 'public' | 'internal' | 'private';
 export type VisibilityDecision = { person: string; team: string; at: string; from: Visibility; to: Visibility };
-export type ApiVisibility = { visibility: Visibility; team: string | null; decisions: VisibilityDecision[] };
+export type ApiVisibility = { visibility: Visibility; team: string | null; missingRightIn: string | null; decisions: VisibilityDecision[] };
 // GET /api/portal/apis/{name}/operations[/{operation}] (FR-103, FR-105, NFR-03): the page of an API and of one of its
 // operations, as the last pass kept them: the card of the API (its owner and its version), the address of its mock in
 // Microcks (null when Foundry knows none), the date of the last pass and whether it is stale, the operations of the version

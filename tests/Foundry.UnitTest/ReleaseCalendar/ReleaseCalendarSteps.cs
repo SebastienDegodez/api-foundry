@@ -5,6 +5,7 @@ using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
+using Foundry.Application.Shared;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -112,7 +113,7 @@ public sealed class ReleaseCalendarSteps : IDisposable
     [Given(@"^le seuil d'ancienneté est de (\d+) jours$")]
     public void TheStalenessThresholdIs(int days) => threshold = new StalenessThreshold(TimeSpan.FromDays(days));
 
-    [Given(@"^Inès, de (\S+), fixe « v(\S+) servie jusqu'au (\d{4}-\d{2}-\d{2}) » le (\d{4}-\d{2}-\d{2})$")]
+    [Given(@"^Inès, (Administratrice d'espace de \S+), fixe « v(\S+) servie jusqu'au (\d{4}-\d{2}-\d{2}) » le (\d{4}-\d{2}-\d{2})$")]
     public async Task InesFixesTheDate(string team, string version, string until, string day)
     {
         clock.Now = At(day, "09:00");
@@ -123,7 +124,7 @@ public sealed class ReleaseCalendarSteps : IDisposable
     public async Task InesMovesTheDate(string until, string day)
     {
         clock.Now = At(day, "09:00");
-        await Announce("payments-team", OldVersion(), until);
+        await Announce("Administratrice d'espace de payments-team", OldVersion(), until);
     }
 
     [When(@"^Karim, (?:de )?((?:Lecteur de )?\S+), tente de modifier cette date au (\d{4}-\d{2}-\d{2}) le (\d{4}-\d{2}-\d{2})$")]
@@ -137,6 +138,10 @@ public sealed class ReleaseCalendarSteps : IDisposable
         catch (ServiceEndReservedToOwnerTeamException refused)
         {
             refusal = French.Text(ServiceEndReservedToOwnerTeamException.Reason, refused.Api.Value);
+        }
+        catch (ApiManagementMissingException refused)
+        {
+            refusal = French.Text(ApiManagementMissingException.Reason, refused.TeamSpace);
         }
     }
 
@@ -153,6 +158,9 @@ public sealed class ReleaseCalendarSteps : IDisposable
         opened = await PanelOf(name, "checkout-team");
         Assert.Equal(shown, ServiceEndText(opened));
     }
+
+    [Then(@"^le panneau « Calendrier » dit à Karim, (?:de )?((?:Lecteur de )?\S+), qu'il lui manque « API : Gérer » dans (\S+)$")]
+    public async Task ThePanelNamesTheMissingRight(string person, string team) => Assert.Equal(team, (await PanelOf(PaymentsApi, person)).MissingRightIn);
 
     [Then(@"^à côté de la date, le panneau affiche « (modifiée le .+) »$")]
     public void ThePanelShowsWhoChangedTheDate(string shown)

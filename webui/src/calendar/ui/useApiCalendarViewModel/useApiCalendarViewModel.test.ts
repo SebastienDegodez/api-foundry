@@ -7,6 +7,7 @@ import { useApiCalendarViewModel, type ApiCalendarViewModelInput } from './useAp
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const labels = {
+  'ui.manage.missing': 'Il vous manque « API : Gérer » dans {0}',
   'ui.calendar.available': '{0} disponible sur le mock depuis le {1}',
   'ui.calendar.notAvailable': '{0} pas encore disponible sur le mock',
   'ui.calendar.servedUntil': '{0} servie jusqu\'au {1}',
@@ -44,7 +45,7 @@ describe('useApiCalendarViewModel', () => {
     const hook = setup({ announceServiceEnd });
     await waitFor(() => expect(hook.result.current.shown).toBe(true));
     expect(hook.result.current.form).toEqual({
-      owner: 'Seule payments-team fixe cette date ; les équipes consommatrices la lisent ici.', day: '', min: '2027-01-13', canSave: false, busy: false
+      owner: 'Seule payments-team fixe cette date ; les équipes consommatrices la lisent ici.', day: '', min: '2027-01-13', canSave: false, busy: false, missingRight: null
     });
     act(() => hook.result.current.edit('2027-06-30'));
     expect(hook.result.current.form?.canSave).toBe(true);
@@ -60,6 +61,18 @@ describe('useApiCalendarViewModel', () => {
     await waitFor(() => expect(hook.result.current.shown).toBe(true));
     act(() => hook.result.current.edit('2027-01-12'));
     expect(hook.result.current.form?.canSave).toBe(false);
+    hook.unmount();
+  });
+
+  it('names the right missing to a member of the owner team who does not manage its APIs, and sends nothing (#876, AC-02)', async () => {
+    const announceServiceEnd = vi.fn(async () => notAnnounced);
+    const hook = setup({ apiCalendar: async () => anApiCalendar({ team: null, missingRightIn: 'payments-team' }), announceServiceEnd });
+    await waitFor(() => expect(hook.result.current.form?.missingRight).toBe('Il vous manque « API : Gérer » dans payments-team'));
+    expect(hook.result.current.form?.owner).toBe('Seule payments-team fixe cette date ; les équipes consommatrices la lisent ici.');
+    act(() => hook.result.current.edit('2027-08-31'));
+    expect(hook.result.current.form?.canSave).toBe(false);
+    act(() => hook.result.current.save());
+    expect(announceServiceEnd).not.toHaveBeenCalled();
     hook.unmount();
   });
 

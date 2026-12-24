@@ -15,6 +15,8 @@ internal sealed class Contributor : IUserAuthorization
 
     public IReadOnlyList<TeamSpaceId> ChangeableTeamSpaces() => [];
 
+    public IReadOnlyList<TeamSpaceId> ManageableTeamSpaces() => [];
+
     public TeamSpaceId? ConsentedTeamSpace() => null;
 
     public void RequireTeamMember(TeamSpaceId teamSpaceId)

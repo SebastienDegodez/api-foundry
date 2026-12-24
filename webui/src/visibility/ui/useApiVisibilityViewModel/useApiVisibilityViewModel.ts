@@ -25,6 +25,8 @@ export type VisibilityForm = {
   options: { value: Visibility; label: string }[];
   canSave: boolean;
   busy: boolean;
+  // Why a member of the owner team who does not manage its APIs cannot change it; null when they may.
+  missingRight: string | null;
 };
 
 export type ApiVisibilityViewModel = {
@@ -41,7 +43,7 @@ export type ApiVisibilityViewModel = {
   help: { level: Visibility; text: string; current: boolean }[];
   // The decisions, the most recent first: « Inès · 2026-12-20 · visibilité : interne → publique ».
   journal: string[];
-  // For the owner team only.
+  // For the owner team only; disabled for a member who does not manage its APIs.
   form: VisibilityForm | null;
   choose: (visibility: Visibility) => void;
   save: () => void;
@@ -88,8 +90,14 @@ export function useApiVisibilityViewModel({ api, name, labels, onRefusal }: ApiV
 
   const level = read?.visibility ?? 'internal';
   const chosen = draft ?? level;
-  const form = read?.team
-    ? { chosen, options: LEVELS.map(value => ({ value, label: levelLabel(labels, value) })), canSave: !busy && chosen !== level, busy }
+  const form = read && (read.team ?? read.missingRightIn) !== null
+    ? {
+      chosen,
+      options: LEVELS.map(value => ({ value, label: levelLabel(labels, value) })),
+      canSave: read.team !== null && !busy && chosen !== level,
+      busy,
+      missingRight: read.missingRightIn && label('ui.manage.missing', read.missingRightIn)
+    }
     : null;
 
   return {

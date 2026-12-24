@@ -18,8 +18,8 @@ const decision = (overrides: Partial<VisibilityDecision> = {}): VisibilityDecisi
 describe('the visibility of an API', () => {
   it('reads it and sends the choice of the owner team through the gateway', async () => {
     const gateway = {
-      apiVisibility: vi.fn(async () => ({ visibility: 'internal' as const, team: 'payments-team', decisions: [] })),
-      chooseVisibility: vi.fn(async () => ({ visibility: 'private' as const, team: 'payments-team', decisions: [decision({ to: 'private' })] }))
+      apiVisibility: vi.fn(async () => ({ visibility: 'internal' as const, team: 'payments-team', missingRightIn: null, decisions: [] })),
+      chooseVisibility: vi.fn(async () => ({ visibility: 'private' as const, team: 'payments-team', missingRightIn: null, decisions: [decision({ to: 'private' })] }))
     };
 
     expect((await readApiVisibility(gateway, 'acme-payments')).visibility).toBe('internal');

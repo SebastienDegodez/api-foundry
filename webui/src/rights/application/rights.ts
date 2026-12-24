@@ -58,7 +58,8 @@ const PERMISSIONS: { key: string; from: SpaceRole }[] = [
   { key: 'see', from: 'reader' },
   { key: 'work', from: 'contributor' },
   { key: 'context', from: 'contributor' },
-  { key: 'manage', from: 'contributor' }
+  { key: 'share', from: 'contributor' },
+  { key: 'manage', from: 'administrator' }
 ];
 
 export type PermissionRow = { key: string; action: string; allowed: { role: SpaceRole; yes: boolean; text: string }[] };

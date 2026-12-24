@@ -1,5 +1,6 @@
 using Foundry.UnitTest.Authorization;
 using Foundry.Application.Catalogue;
+using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
@@ -37,6 +38,19 @@ public sealed class ReleaseCalendarUseCasesTest : IDisposable
         var refused = await Assert.ThrowsAsync<ServiceEndReservedToOwnerTeamException>(() => Announce("2.4.1", "2027-06-30", Catalogue(ApiOwner.Common())));
 
         Assert.Equal(AcmePayments, refused.Api);
+    }
+
+    [Fact]
+    public async Task A_contributor_of_the_owner_team_of_a_private_API_is_told_the_right_they_miss_and_another_team_that_it_does_not_exist()
+    {
+        var hidden = VisibilityDecisions.Of([new VisibilityDecision(
+            new VisibilityChange(ApiVisibility.Internal, ApiVisibility.Private), new VisibilityTrace(new VisibilityDecider("Inès", PaymentsTeam), Pass))]);
+        var catalogue = new Kept(Catalogue(ApiOwner.Of([PaymentsTeam])), PrivateApis.Of([new(AcmePayments, hidden)]));
+
+        var member = await Assert.ThrowsAsync<ApiManagementMissingException>(() => Announce("2.4.1", "2027-06-30", catalogue, SignedInUser.MemberOf(PaymentsTeam.Value)));
+
+        Assert.Equal(PaymentsTeam.Value, member.TeamSpace);
+        await Assert.ThrowsAsync<ServiceEndVersionUnknownException>(() => Announce("2.4.1", "2027-06-30", catalogue, SignedInUser.ManagerOf("checkout-team")));
     }
 
     [Fact]
@@ -82,6 +96,16 @@ public sealed class ReleaseCalendarUseCasesTest : IDisposable
     }
 
     [Fact]
+    public async Task An_API_of_two_teams_is_managed_for_the_one_whose_space_the_person_administers()
+    {
+        var person = new SignedInUser([new TeamSpaceId("checkout-team"), PaymentsTeam], administrator: false) { ManagedOnly = PaymentsTeam };
+
+        var panel = await Read(Catalogue(ApiOwner.Of([new TeamSpaceId("checkout-team"), PaymentsTeam])), person);
+
+        Assert.Equal(("payments-team", null), (panel.Team, panel.MissingRightIn));
+    }
+
+    [Fact]
     public async Task The_panel_offers_a_reader_of_the_owner_team_no_date_to_change()
     {
         var reader = await new ReadApiCalendarUseCase(new Kept(Catalogue(ApiOwner.Of([PaymentsTeam]))), Journal(), new StalenessThreshold(TimeSpan.FromDays(7)), clock,
@@ -91,13 +115,18 @@ public sealed class ReleaseCalendarUseCasesTest : IDisposable
     }
 
     private Task Announce(string version, string until, InternalCatalogue? catalogue = null) =>
-        new AnnounceServiceEndUseCase(new Kept(catalogue ?? Catalogue(ApiOwner.Of([PaymentsTeam]))), Journal(), clock, SignedInUser.MemberOf(PaymentsTeam.Value)).HandleAsync(
+        Announce(version, until, new Kept(catalogue ?? Catalogue(ApiOwner.Of([PaymentsTeam]))), SignedInUser.ManagerOf(PaymentsTeam.Value));
+
+    private Task Announce(string version, string until, Kept catalogue, SignedInUser person) =>
+        new AnnounceServiceEndUseCase(catalogue, Journal(), clock, person).HandleAsync(
             new AnnounceServiceEndCommand(new AnnouncementId(Guid.NewGuid()), AcmePayments,
                 new ServiceEnd(new ApiVersion(version), DateOnly.Parse(until, System.Globalization.CultureInfo.InvariantCulture))),
             TestContext.Current.CancellationToken);
 
-    private Task<ApiCalendarViewModel> Read(InternalCatalogue catalogue, TeamSpaceId team) =>
-        new ReadApiCalendarUseCase(new Kept(catalogue), Journal(), new StalenessThreshold(TimeSpan.FromDays(7)), clock, SignedInUser.MemberOf(team.Value))
+    private Task<ApiCalendarViewModel> Read(InternalCatalogue catalogue, TeamSpaceId team) => Read(catalogue, SignedInUser.ManagerOf(team.Value));
+
+    private Task<ApiCalendarViewModel> Read(InternalCatalogue catalogue, SignedInUser person) =>
+        new ReadApiCalendarUseCase(new Kept(catalogue), Journal(), new StalenessThreshold(TimeSpan.FromDays(7)), clock, person)
             .HandleAsync(new ReadApiCalendarQuery(AcmePayments), TestContext.Current.CancellationToken);
 
     private FileServiceEndJournal Journal() => new(folder);
@@ -106,8 +135,10 @@ public sealed class ReleaseCalendarUseCasesTest : IDisposable
         CatalogueEntries.Of([new CatalogueEntry(new ServedApi(ApiIdentity.Of("acme-payments", "2.4.1"), ApiProtocol.Rest), new ApiImport(owner, new ImportDate(null)))], []),
         new CataloguePass(Pass, withComparison ? VersionComparisons.Of([ReleaseCalendarComparisons.Proposing("2.4.1", "3.0.0")]) : VersionComparisons.None));
 
-    private sealed class Kept(InternalCatalogue catalogue) : IKeptCatalogueGateway
+    private sealed class Kept(InternalCatalogue catalogue, PrivateApis? hidden = null) : IKeptCatalogueGateway
     {
+        public Task<PrivateApis> PrivateApisAsync(CancellationToken cancellationToken) => Task.FromResult(hidden ?? PrivateApis.None);
+
         public Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult<InternalCatalogue?>(catalogue);
     }
 

@@ -10,7 +10,7 @@ Feature: Une API privée ne se montre qu'à son équipe propriétaire
     Given acme-payments v2.3.0 de payments-team, avec l'opération refunds.create, au catalogue
     And acme-ledger v1.0.0 de payments-team, avec l'opération entries.list, au catalogue
     And une passe du catalogue faite le 2026-12-20 à 08:10
-    And Inès, de payments-team, rend acme-ledger privée le 2026-12-20
+    And Inès, Administratrice d'espace de payments-team, rend acme-ledger privée le 2026-12-20
 
   @AC-03 @walking-skeleton @happy-path
   Scenario: S1_Karim, d'une autre équipe, ne voit pas acme-ledger au catalogue
@@ -50,7 +50,7 @@ Feature: Une API privée ne se montre qu'à son équipe propriétaire
 
   @AC-06 @happy-path
   Scenario: S7_Revenue interne, acme-ledger réapparaît pour Karim
-    Given Inès, de payments-team, rend acme-ledger interne le 2026-12-21
+    Given Inès, Administratrice d'espace de payments-team, rend acme-ledger interne le 2026-12-21
     When Karim, de checkout-team, ouvre le catalogue
     Then le catalogue liste acme-ledger
 
