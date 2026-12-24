@@ -75,3 +75,32 @@ Feature: L'équipe propriétaire déclare l'adresse de recette de son API dans l
     Given Inès, de payments-team, déclare « https://recette.acme-payments.example/v2 » le 2026-12-20
     Then le journal de décisions de payments-team porte la recette d'acme-payments déclarée par Inès le 2026-12-20
     And le journal de décisions de checkout-team ne porte aucune recette
+    When Inès, de payments-team, retire l'adresse le 2026-12-22
+    Then le journal de décisions de payments-team compte, le plus récent d'abord, « retrait 2026-12-22, déclaration 2026-12-20 »
+
+  @AC-01 @error-case
+  Scenario: S8_Quand l'API change de propriétaire, l'adresse de l'ancienne équipe n'est plus servie avant une nouvelle déclaration
+    Given Inès, de payments-team, déclare « https://recette.acme-payments.example/v2 » le 2026-12-20
+    When acme-payments passe à billing-team
+    Then acme-payments n'a plus d'adresse de recette, celle de payments-team ne valant plus
+    When Omar, de billing-team, retire l'adresse le 2026-12-21
+    Then le journal de la recette compte 1 décisions
+    When Omar, de billing-team, déclare « https://recette.acme-payments.example/v2 » le 2026-12-22
+    Then Karim, de checkout-team, lit l'adresse de recette « https://recette.acme-payments.example/v2 » sans pouvoir la changer
+    And le journal de la recette affiche « Omar · 2026-12-22 · aucune → https://recette.acme-payments.example/v2 »
+    And le journal de la recette compte 2 décisions
+
+  @AC-01 @edge-case
+  Scenario: S9_L'adresse vaut tant que l'équipe qui l'a déclarée est l'une des équipes propriétaires
+    Given Inès, de payments-team, déclare « https://recette.acme-payments.example/v2 » le 2026-12-20
+    When acme-payments passe à billing-team et payments-team
+    Then Karim, de checkout-team, lit l'adresse de recette « https://recette.acme-payments.example/v2 » sans pouvoir la changer
+    When acme-payments n'a plus de propriétaire connu
+    Then acme-payments n'a plus d'adresse de recette, celle de payments-team ne valant plus
+
+  @AC-01 @edge-case
+  Scenario: S10_Une adresse retirée avant le changement de propriétaire n'est pas dite caduque
+    Given Inès, de payments-team, déclare « https://recette.acme-payments.example/v2 » le 2026-12-20
+    When Inès, de payments-team, retire l'adresse le 2026-12-21
+    And acme-payments passe à billing-team
+    Then acme-payments n'a pas d'adresse de recette

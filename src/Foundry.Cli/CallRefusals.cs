@@ -34,6 +34,7 @@ internal sealed class CallRefusals(MessageBundle messages, string failed)
         RecetteAccessUnsupportedException other => Told(ExitCode.CallUsage, RecetteAccessUnsupportedException.Reason, other.Api.Value, string.Join(", ", other.Declared)),
         RecetteAccessUnknownException unread => Told(ExitCode.CallUnexpected, RecetteAccessUnknownException.Reason, unread.Api.Value),
         RecetteAccessNotServedException old => Told(ExitCode.CallUnexpected, RecetteAccessNotServedException.Reason, old.Api.Value),
+        RecetteSecretSharedException shared => Told(ExitCode.CallUsage, RecetteSecretSharedException.Reason, shared.Api.Value, string.Join(", ", shared.Others.Select(other => other.Value)), shared.Variable.Name),
         RecetteNotDeclaredException undeclared => Told(ExitCode.CallUnexpected, RecetteNotDeclaredException.Reason, undeclared.Api.Value),
         RecetteUnreachableException silent => Told(ExitCode.CallUnexpected, RecetteUnreachableException.Reason + "." + silent.Failure),
         MockAddressUnknownException => Told(ExitCode.CallUnexpected, MockAddressUnknownException.Reason),

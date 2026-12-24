@@ -90,9 +90,54 @@ public sealed class RecetteValuesTest
     }
 
     [Theory]
+    [InlineData("", "", false)]
+    [InlineData("status ok", "status ", false)]
+    [InlineData("status status", "status ", true)]
+    [InlineData("status tatu", "status status", false)]
+    [InlineData("(recette) rece", "(recette) ", true)]
+    [InlineData("stat", "", true)]
+    public void The_words_of_the_command_are_no_repetition_unless_the_answer_adds_one(string text, string own, bool repeated) =>
+        Assert.Equal(repeated, RecetteSecret.Of("recette-status").IsRepeatedIn(text, own));
+
+    [Theory]
+    [InlineData("acme-payments", "FOUNDRY_RECETTE_SECRET_ACME_PAYMENTS")]
+    [InlineData("Acme Billing.v2é", "FOUNDRY_RECETTE_SECRET_ACME_BILLING_V2_")]
+    public void The_variable_of_the_secret_is_named_after_the_API(string api, string variable) =>
+        Assert.Equal(variable, RecetteSecretVariable.Of(new ApiName(api)).Name);
+
+    // The day .NET knows another header, which it may copy into the request that opens a tunnel, this test tells it.
+    [Fact]
+    public void No_header_the_HTTP_client_of_NET_knows_carries_a_key_but_Authorization()
+    {
+        const System.Reflection.BindingFlags all = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+        var headers = typeof(HttpClient).Assembly.GetType("System.Net.Http.Headers.KnownHeaders", throwOnError: true)!.GetFields(all)
+            .Where(field => field.FieldType.Name == "KnownHeader").Select(field => field.GetValue(null)!)
+            .Select(header => (string)header.GetType().GetProperty("Name")!.GetValue(header)!).ToList();
+
+        Assert.Contains("User-Agent", headers);
+        Assert.Equal(["Authorization"], headers.Where(Carries));
+        Assert.All(["X-Api-Key", "Ocp-Apim-Subscription-Key", "apikey", "X-Accept", "Agent"], header => Assert.True(Carries(header), header));
+
+        static bool Carries(string header)
+        {
+            try
+            {
+                return DeclaredAccesses.Of(["apiKey header " + header]).First(new ApiName("acme-payments")).Header == header;
+            }
+            catch (RecetteAccessUnsupportedException)
+            {
+                return false;
+            }
+        }
+    }
+
+    [Theory]
     [InlineData("apiKey header Accept")]
     [InlineData("apiKey header content-type")]
     [InlineData("apiKey header Cookie")]
+    [InlineData("apiKey header user-agent")]
+    [InlineData("apiKey header Forwarded")]
+    [InlineData("apiKey header Proxy-Api-Key")]
     [InlineData("apiKey header ")]
     [InlineData("apiKey header")]
     [InlineData("undefined oauth2")]

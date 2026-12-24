@@ -33,12 +33,12 @@
         "message": { "type": "string", "description": "The reason in the language of the person." }
       }
     },
-    "mediaType": { "type": ["string", "null"], "description": "The media type of the answer, empty when it names none or is withheld; null without an answer." },
-    "body": { "description": "The body of the answer, as the JSON the API wrote; null when it is empty, is not JSON, is nested over 63 levels, is itself the JSON null, or is withheld (see notices)." },
+    "mediaType": { "type": ["string", "null"], "description": "The media type of the answer, empty when it names none, *** when it is withheld (see notices); null without an answer." },
+    "body": { "description": "The body of the answer, as the JSON the API wrote; null when it is empty, is not JSON, is nested over 63 levels, is itself the JSON null, or is withheld. *** may stand for some of its values and names (see notices): it is no data of the API." },
     "text": { "type": ["string", "null"], "description": "The body of the answer as text when it is not JSON or is nested over 63 levels; null otherwise." },
     "notices": {
       "type": ["array", "null"],
-      "description": "What is to be told beside the answer of a recette, null when there is nothing: RecetteAccessRefused, it answered 401 or 403; RecetteAnswerWithheld, its answer repeats a part of the secret, so that error, body and text are null and mediaType is empty.",
+      "description": "What is to be told beside the answer of a recette, null when there is nothing: RecetteAccessRefused, it answered 401 or 403; RecetteValuesWithheld, *** stands for each value and each name of the body, of error too, that repeats 4 characters in a row of the secret, perhaps by chance, whatever its type was; RecetteMediaTypeWithheld, *** stands for the media type for the same reason; RecetteAnswerWithheld, the answer repeats such characters and cannot be shown without them, so that error, body and text are null; RecetteAnswerUnchecked, it holds escaped text that cannot be decoded, where the secret could be, and they are null too.",
       "items": {
         "type": "object",
         "required": ["reason", "message"],

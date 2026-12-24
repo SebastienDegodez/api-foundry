@@ -71,6 +71,9 @@ public sealed class FoundryInstance : IDisposable
         return new FoundryInstance(address, headers, files);
     }
 
+    /// <summary>Whether nobody on the way reads nor writes what is exchanged with this address: https, or the loopback interface.</summary>
+    public static bool IsSecure(string address) => HttpAddresses.Parts(address) is var (scheme, host) && Secure(scheme, host);
+
     /// <summary>The proposal, as the Review screen reads it.</summary>
     public JsonTree Proposal(string proposalId) => Json(Send(Get(ProposalPath(proposalId, string.Empty))));
 

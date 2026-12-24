@@ -29,6 +29,7 @@ public sealed class RecetteAddressSteps : IDisposable
     private readonly KeptApis catalogue = new();
     private readonly PassTime clock = new();
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-recette-").FullName;
+    private string owner = Owner;
     private string? refusal;
 
     public void Dispose() => Directory.Delete(directory, recursive: true);
@@ -39,12 +40,23 @@ public sealed class RecetteAddressSteps : IDisposable
     [Given(@"^acme-payments est privée à payments-team$")]
     public void TheApiIsPrivate() => catalogue.MakePrivate(Payments, Owner);
 
-    [Given(@"^Inès, de payments-team, déclare « (.+) » le (\S+)$")]
-    [When(@"^Inès, de payments-team, déclare « (.+) » le (\S+)$")]
-    public Task InesDeclares(string address, string day) => DecideAsync("Inès", Owner, address, day);
+    [Given(@"^(Inès|Omar), de (\S+), déclare « (.+) » le (\S+)$")]
+    [When(@"^(Inès|Omar), de (\S+), déclare « (.+) » le (\S+)$")]
+    public Task TheOwnerDeclares(string person, string team, string address, string day) => DecideAsync(person, team, address, day);
 
-    [When(@"^Inès, de payments-team, retire l'adresse le (\S+)$")]
-    public Task InesWithdraws(string day) => DecideAsync("Inès", Owner, null, day);
+    [When(@"^(Inès|Omar), de (\S+), retire l'adresse le (\S+)$")]
+    public Task TheOwnerWithdraws(string person, string team, string day) => DecideAsync(person, team, null, day);
+
+    [When(@"^acme-payments passe à (.+)$")]
+    public void TheApiMoves(string teams)
+    {
+        var owners = teams.Split(" et ");
+        owner = owners[0];
+        catalogue.Give(Payments, ApiOwner.Of(owners.Select(name => new TeamSpaceId(name))));
+    }
+
+    [When(@"^acme-payments n'a plus de propriétaire connu$")]
+    public void NobodyKnowsTheOwner() => catalogue.Give(Payments, ApiOwner.Unknown());
 
     [When(@"^(Inès|Karim), de (\S+), tente de déclarer « (.+) » le (\S+)$")]
     public async Task SomeoneTriesToDeclare(string person, string team, string address, string day) =>
@@ -60,26 +72,33 @@ public sealed class RecetteAddressSteps : IDisposable
     public async Task KarimReads(string team, string address)
     {
         var read = await ReadAsync(team);
-        Assert.Equal((address, null), (read.Address, read.Team));
+        Assert.Equal((address, null, null), (read.Address, read.Team, read.Lapsed));
     }
 
     [Then(@"^acme-payments n'a pas d'adresse de recette$")]
     public async Task NoAddress()
     {
-        var read = await ReadAsync(Owner);
-        Assert.Equal((null, Owner), (read.Address, read.Team));
+        var read = await ReadAsync(owner);
+        Assert.Equal((null, owner, null), (read.Address, read.Team, read.Lapsed));
+    }
+
+    [Then(@"^acme-payments n'a plus d'adresse de recette, celle de (\S+) ne valant plus$")]
+    public async Task TheAddressLapsed(string team)
+    {
+        var read = await ReadAsync(owner);
+        Assert.Equal((null, team), (read.Address, read.Lapsed));
     }
 
     [Then(@"^le journal de la recette affiche « (.+) »$")]
     public async Task TheJournalShows(string line)
     {
-        var decision = (await ReadAsync(Owner)).Decisions[0];
-        Assert.Equal(Owner, decision.Team);
+        var decision = (await ReadAsync(owner)).Decisions[0];
+        Assert.Equal(owner, decision.Team);
         Assert.Equal(line, French.Text("ui.recette.decision", decision.Person, decision.At.ToString(Day, CultureInfo.InvariantCulture), Shown(decision.From), Shown(decision.To)));
     }
 
     [Then(@"^le journal de la recette compte (\d+) décisions$")]
-    public async Task TheJournalCounts(int count) => Assert.Equal(count, (await ReadAsync(Owner)).Decisions.Count);
+    public async Task TheJournalCounts(int count) => Assert.Equal(count, (await ReadAsync(owner)).Decisions.Count);
 
     [Then(@"^la (?:déclaration|lecture) est refusée avec « (.+) »$")]
     public void Refused(string reason) => Assert.StartsWith(reason, refusal ?? "acceptée");
@@ -90,6 +109,10 @@ public sealed class RecetteAddressSteps : IDisposable
     [Then(@"^le journal de décisions de payments-team porte la recette d'acme-payments déclarée par Inès le (\S+)$")]
     public async Task TheJournalOfTheTeamHolds(string day) =>
         Assert.Equal(new TeamRecetteDecisionViewModel(Payments, "Inès", At(day), true), Assert.Single(await TeamJournalAsync(Owner)));
+
+    [Then(@"^le journal de décisions de payments-team compte, le plus récent d'abord, « retrait (\S+), déclaration (\S+) »$")]
+    public async Task TheJournalOfTheTeamHoldsBoth(string withdrawn, string declared) => Assert.Equal(
+        [new TeamRecetteDecisionViewModel(Payments, "Inès", At(withdrawn), false), new TeamRecetteDecisionViewModel(Payments, "Inès", At(declared), true)], await TeamJournalAsync(Owner));
 
     [Then(@"^le journal de décisions de (\S+) ne porte aucune recette$")]
     public async Task TheJournalOfAnotherTeamHoldsNone(string team) => Assert.Empty(await TeamJournalAsync(team));

@@ -10,6 +10,7 @@ import { expect, test } from './a11ylint';
 //   @recette-address @AC-01 Scenario: S1_Inès déclare l'adresse de recette d'acme-payments et la page la montre
 //   @recette-address @AC-01 Scenario: S2_Inès retire l'adresse, et le journal garde ses décisions
 //   @recette-address @AC-01 Scenario: S3_Une autre équipe lit l'adresse d'acme-orders sans pouvoir la changer
+//   @recette-address @AC-01 Scenario: S4_L'adresse d'une équipe qui ne possède plus l'API ne sert plus, et la page le dit
 
 const DECLARED = 'https://recette.acme-payments.example/v2';
 const recette = (page: Page) => page.getByRole('region', { name: 'Recette' });
@@ -53,6 +54,18 @@ test.describe('the recette address of an API', () => {
     await expect(recette(page).getByText('No recette declared', { exact: false })).toBeVisible();
     await expect(recette(page).getByRole('list', { name: 'Recette address journal' }).getByRole('listitem').first()).toHaveText(`Inès · 2026-12-20 · ${DECLARED} → none`);
     await expect(recette(page).getByRole('status')).toHaveText('Recette address withdrawn');
+  });
+
+  test('S4_l’API a changé de propriétaire : l’adresse de l’ancienne équipe ne sert plus, et la page le dit', async ({ page }) => {
+    // The mock keeps one reading per API: the one of an API that changed owner is answered here.
+    await page.route('**/api/portal/apis/acme-payments/recette', route => route.fulfill({ json: {
+      address: null, team: 'payments-team', lapsed: 'billing-team',
+      decisions: [{ person: 'Omar', team: 'billing-team', at: '2026-12-18T09:00:00Z', from: null, to: DECLARED }]
+    } }));
+    await openPageOf(page, 'acme-payments');
+    await expect(recette(page).getByText('The address billing-team declared is no longer used', { exact: false })).toBeVisible();
+    await expect(recette(page).getByText('foundry call acme-payments', { exact: false })).toHaveCount(0);
+    await expect(recette(page).getByRole('textbox', { name: 'Recette address' })).toHaveValue('');
   });
 
   test('S3_une autre équipe lit l’adresse d’acme-orders sans pouvoir la changer', async ({ page }) => {

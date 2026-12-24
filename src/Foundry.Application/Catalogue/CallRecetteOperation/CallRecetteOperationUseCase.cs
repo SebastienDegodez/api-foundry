@@ -8,12 +8,13 @@ namespace Foundry.Application.Catalogue;
 /// person where the contract asks for it. Refused before anything is sent as a call on the mock is, and with
 /// <see cref="WriteOnRecetteRefusedException"/> for an operation that is not a reading, with the refusals of
 /// <see cref="DeclaredAccesses.First"/> when the command line cannot tell how to give the secret, and with
-/// <see cref="RecetteNotDeclaredException"/> without an address. An answer that repeats a part of the secret is brought back
-/// without its body, its media type nor its error, its status alone told (<see cref="CallNotice.AnswerWithheld"/>);
+/// <see cref="RecetteNotDeclaredException"/> without an address, and with <see cref="RecetteSecretSharedException"/> when another
+/// API the person sees reads its secret from the same variable. What repeats a part of the secret in the answer is replaced by a
+/// mark, and an answer that cannot be read whole is brought back without its body (<see cref="CheckedAnswer"/>);
 /// <see cref="RecetteUnreachableException"/> when the recette gives none.
 /// </summary>
 public sealed class CallRecetteOperationUseCase(
-    ICallableOperationsGateway operations, IDeclaredRecettesGateway declared, ICallBodies bodies, IRecettesGateway recettes)
+    ICallableOperationsGateway operations, IDeclaredRecettesGateway declared, IDiscoverableApisGateway catalogue, ICallBodies bodies, IRecettesGateway recettes)
 {
     private const int Unauthorized = 401;
     private const int Forbidden = 403;
@@ -26,15 +27,13 @@ public sealed class CallRecetteOperationUseCase(
         served.Operation.RequireReading();
         var access = served.Accesses.First(api);
         var address = await declared.AddressOfAsync(api, cancellationToken) ?? throw new RecetteNotDeclaredException(api);
+        RecetteSecretVariable.Require(api, (await catalogue.ServedAsync(CatalogueScopeChoice.All, cancellationToken)).Apis.Select(seen => seen.Api.Name));
         var request = CallExchange.Of(served.Operation, arguments, bodies);
         var headers = new Dictionary<string, string>(request.Sent.Headers, StringComparer.OrdinalIgnoreCase) { [access.Header] = access.ValueFor(secret) };
         var answer = await recettes.SendAsync(request.Call.On(address), request.Sent with { Headers = headers }, cancellationToken);
+        var kept = CheckedAnswer.Of(secret, answer, bodies);
         CallNotice[] refused = answer.Status is Unauthorized or Forbidden ? [CallNotice.AccessRefused] : [];
-        return IsRepeated(secret, answer)
-            ? new CalledOperationViewModel(served.Operation.OutcomeOf(answer.Status), new MockAnswerViewModel(answer.Status, string.Empty, string.Empty), null) { Notices = [.. refused, CallNotice.AnswerWithheld] }
-            : CallExchange.Told(served.Operation, answer, bodies) with { Notices = refused };
+        var told = CallExchange.Told(served.Operation, kept.Answer, bodies);
+        return told with { Error = kept.HasBody ? told.Error : null, Notices = [.. refused, .. kept.Notices] };
     }
-
-    private bool IsRepeated(RecetteSecret secret, MockAnswer answer) =>
-        bodies.TextsOf(answer.Body).Append(answer.Body).Append(answer.MediaType).Any(secret.IsRepeatedIn);
 }

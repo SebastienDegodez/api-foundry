@@ -24,6 +24,17 @@ export function secretVariable(name: string): string {
   return `FOUNDRY_RECETTE_SECRET_${name.replace(/[^A-Za-z0-9]/g, '_').toUpperCase()}`;
 }
 
+// A piece of a sentence: a text, or the option or the variable a person copies, shown as code.
+export type SentencePart = { text: string; kind?: 'option' | 'variable' };
+
+const OPTION = '--target recette';
+
+// The sentence cut around the option and this variable, so that the page shows each as code and never breaks the option in two.
+export function cutCode(sentence: string, variable: string): SentencePart[] {
+  const kinds: Record<string, SentencePart['kind']> = { [OPTION]: 'option', [variable]: 'variable' };
+  return sentence.split(new RegExp(`(${OPTION}|${variable})`)).filter(text => text !== '').map(text => (kinds[text] ? { text, kind: kinds[text] } : { text }));
+}
+
 // « Inès · 2026-12-20 · aucune → https://… »: the day in UTC, as Foundry dates the decision.
 export function decisionLine(labels: Labels, decision: RecetteDecision): string {
   const shown = (address: string | null) => address ?? labelOf(labels, 'ui.recette.none.short');

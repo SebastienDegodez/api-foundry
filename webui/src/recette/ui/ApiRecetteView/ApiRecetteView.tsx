@@ -1,10 +1,15 @@
 // The recette address of an API, a card beside its operations (FR-502): the address its owner team declared, the command that
-// calls it and the variable of the secret, or that there is none; for the owner team only, the field that declares or changes
+// calls it and the variable of the secret, or why there is none; for the owner team only, the field that declares or changes
 // it and « Retirer l'adresse »; the journal of the decisions. Every expression is a field of the ViewModel.
 import { useRef } from 'react';
+import type { SentencePart } from '../../application/recette';
 import type { ApiRecetteViewModel } from '../useApiRecetteViewModel/useApiRecetteViewModel';
 
 export type ApiRecetteViewProps = { viewModel: ApiRecetteViewModel };
+
+// A sentence whose option and variable are code; the command is code already, its option is only kept whole.
+const Sentence = ({ parts, as: Tag = 'code' }: { parts: SentencePart[]; as?: 'code' | 'span' }) =>
+  parts.map(({ text, kind }) => (kind ? <Tag key={kind} className={kind}>{text}</Tag> : text));
 
 export const ApiRecetteView = ({ viewModel: vm }: ApiRecetteViewProps) => {
   const { label, form } = vm;
@@ -23,11 +28,11 @@ export const ApiRecetteView = ({ viewModel: vm }: ApiRecetteViewProps) => {
       {vm.address ? (
         <>
           <p className="address"><code>{vm.address}</code></p>
-          <p className="command"><code>{vm.command}</code></p>
-          <p className="note">{vm.secret}</p>
+          <p className="command"><code><Sentence parts={vm.command} as="span" /></code></p>
+          <p className="note"><Sentence parts={vm.secret} /></p>
         </>
-      ) : <p className="none">{label('ui.recette.none')}</p>}
-      <p className="note">{label('ui.recette.lead')}</p>
+      ) : <p className="none">{vm.none}</p>}
+      <p className="note"><Sentence parts={vm.lead} /></p>
       {form ? (
         <form onSubmit={event => { event.preventDefault(); decide(vm.save); }}>
           <label htmlFor="api-recette-address">{label('ui.recette.address')}</label>

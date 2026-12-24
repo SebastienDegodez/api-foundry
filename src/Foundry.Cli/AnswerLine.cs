@@ -9,7 +9,8 @@ namespace Foundry.Cli;
 /// The answer of a mock, or of a recette, on one line (FR-501, FR-502, FR-503): its status, its fields and the target it came from,
 /// <c>201 · refundId rf_7Hk2Qa · status ACCEPTED (mock)</c>. An error the contract declares names its code and its message
 /// first, <c>422 AMOUNT_EXCEEDS_PAYMENT · le montant dépasse le reste à rembourser (mock)</c>; an answer it does not declare
-/// says so before its status, and so does what is to be told beside the answer of a recette (<see cref="CallReport.Notices"/>). A member of an object is named by its path (<c>owner.name</c>), a list is told by its count
+/// says so before its status, and so does what is to be told beside the answer of a recette (<see cref="CallReport.Notices"/>), but
+/// for its media type, which the line does not show. A member of an object is named by its path (<c>owner.name</c>), a list is told by its count
 /// (<c>items [3]</c>); a body that is not JSON is shown as it is. Everything the answer holds is untrusted:
 /// <see cref="TerminalText"/>.
 /// </summary>
@@ -23,7 +24,7 @@ internal static class AnswerLine
         return string.Join(Between, parts.Where(part => !string.IsNullOrEmpty(part))) + " (" + report.Target + ")";
     }
 
-    private static IEnumerable<string> Notices(CallReport report) => (report.Notices ?? []).Select(notice => notice.Message);
+    private static IEnumerable<string> Notices(CallReport report) => (report.Notices ?? []).Where(notice => notice.Reason != CallReport.MediaTypeWithheld).Select(notice => notice.Message);
 
     private static string Status(CallReport report)
     {

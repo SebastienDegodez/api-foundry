@@ -19,6 +19,7 @@ public sealed class RecetteCallSteps
 {
     private readonly InstanceOfContracts instance = new();
     private readonly Recettes recettes = new();
+    private readonly SeenApis catalogue = new();
     private RecetteSecret? secret;
     private CalledOperationViewModel? called;
     private Exception? refusal;
@@ -46,8 +47,14 @@ public sealed class RecetteCallSteps
     [Given(@"^acme-payments n'a plus de propriétaire, sa recette restant déclarée$")]
     public void NoOwner() => instance.Serve(ApiIdentity.Of("acme-payments", "2.3.0"), ApiOwner.Common());
 
-    [Given(@"^la recette répond (\d+) « (.+) »$")]
+    [Given(@"^la recette répond (\d+) « ([^«]+) »$")]
     public void TheRecetteAnswers(int status, string body) => recettes.Answer = new MockAnswer(status, "application/json", body);
+
+    [Given(@"^la recette répond (\d+) « (.+) » de type « (.+) »$")]
+    public void TheRecetteAnswers(int status, string body, string mediaType) => recettes.Answer = new MockAnswer(status, mediaType, body);
+
+    [Given(@"^le catalogue que voit Karim tient aussi « (.+) »$")]
+    public void TheCatalogueHoldsToo(string api) => catalogue.Names.Add(api);
 
     [When(@"^Karim appelle « (.+) » en recette avec « (.+) »$")]
     public async Task KarimCalls(string operation, string typed)
@@ -55,7 +62,7 @@ public sealed class RecetteCallSteps
         try
         {
             var call = new CallOperationQuery(new ApiName("acme-payments"), new OperationId(operation), InstanceOfContracts.Typed(typed));
-            called = await new CallRecetteOperationUseCase(instance, recettes, new JsonCallBodies(), recettes)
+            called = await new CallRecetteOperationUseCase(instance, recettes, catalogue, new JsonCallBodies(), recettes)
                 .HandleAsync(new CallRecetteOperationQuery(call, secret!), TestContext.Current.CancellationToken);
         }
         catch (Exception refused) when (refused is not NullReferenceException)
@@ -84,11 +91,35 @@ public sealed class RecetteCallSteps
     [Then(@"^la CLI peut dire que la recette a refusé l'accès$")]
     public void TheAccessIsRefused() => Assert.Equal([CallNotice.AccessRefused], called!.Notices);
 
-    [Then(@"^la réponse (\d+) de la recette est dite sans son contenu$")]
-    public void TheAnswerIsWithheld(int status)
+    [Then(@"^il lit de la recette (\d+) « (.+) », et des valeurs sont dites non montrées$")]
+    public void HeReadsTheRest(int status, string body)
     {
-        Assert.Equal((new MockAnswerViewModel(status, string.Empty, string.Empty), null), (called!.Answer, called.Error));
-        Assert.Equal(CallNotice.AnswerWithheld, called.Notices[^1]);
+        Assert.Equal(new MockAnswerViewModel(status, "application/json", body), called!.Answer);
+        Assert.Equal(CallNotice.ValuesWithheld, called.Notices[^1]);
+    }
+
+    [Then(@"^l'erreur de la recette se lit « (.+) » et « (.+) »$")]
+    public void TheErrorReads(string code, string message) => Assert.Equal(new CallErrorViewModel(code, message), called!.Error);
+
+    [Then(@"^il lit de la recette (\d+) « (.+) » de type « (.+) », et le type est dit non montré$")]
+    public void HeReadsAllButTheType(int status, string body, string mediaType)
+    {
+        Assert.Equal(new MockAnswerViewModel(status, mediaType, body), called!.Answer);
+        Assert.Equal([CallNotice.MediaTypeWithheld], called.Notices);
+    }
+
+    [Then(@"^la réponse (\d+) de la recette est dite sans son contenu : « (\S+) »$")]
+    public void TheAnswerIsWithheld(int status, string notice)
+    {
+        Assert.Equal((new MockAnswerViewModel(status, "application/json", string.Empty), null), (called!.Answer, called.Error));
+        Assert.Equal(Enum.Parse<CallNotice>(notice), called.Notices[^1]);
+    }
+
+    [Then(@"^le refus nomme « (.+) » et « (.+) », et la variable « (.+) »$")]
+    public void TheRefusalNames(string api, string other, string variable)
+    {
+        var shared = Assert.IsType<RecetteSecretSharedException>(refusal);
+        Assert.Equal((api, other, variable), (shared.Api.Value, Assert.Single(shared.Others).Value, shared.Variable.Name));
     }
 
     [Then(@"^l'appel en recette est refusé : « (\S+) »$")]
@@ -96,6 +127,18 @@ public sealed class RecetteCallSteps
 
     [Then(@"^la recette n'a rien reçu$")]
     public void NothingWasSent() => Assert.Empty(recettes.Received);
+
+    /// <summary>The catalogue as Karim sees it: acme-payments, and the APIs a scenario adds.</summary>
+    private sealed class SeenApis : IDiscoverableApisGateway
+    {
+        public List<string> Names { get; } = ["acme-payments"];
+
+        public Task<DiscoveredApisViewModel> ServedAsync(CatalogueScopeChoice scope, CancellationToken cancellationToken) =>
+            Task.FromResult(new DiscoveredApisViewModel(null, scope == CatalogueScopeChoice.All ? [.. Names.Select(Api)] : []));
+
+        private static DiscoveredApiViewModel Api(string name) =>
+            new(ApiIdentity.Of(name, "1.0.0"), new CataloguedApi(ApiOwner.Common(), ApiProtocol.Rest), null, null);
+    }
 
     /// <summary>The recette and its declared address: it keeps the line and the headers of each request.</summary>
     private sealed class Recettes : IDeclaredRecettesGateway, IRecettesGateway

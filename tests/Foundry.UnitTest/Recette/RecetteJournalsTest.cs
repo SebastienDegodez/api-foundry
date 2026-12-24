@@ -18,6 +18,8 @@ public sealed class RecetteJournalsTest : IDisposable
     private static readonly ApiName Orders = new("acme-orders");
     private static readonly DateTimeOffset Noon = new(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
 
+    private static readonly ApiOwner Owner = ApiOwner.Of([new TeamSpaceId("payments-team")]);
+
     private readonly string folder = Directory.CreateTempSubdirectory("foundry-recette-journal-").FullName;
     private readonly List<string> skipped = [];
 
@@ -37,12 +39,12 @@ public sealed class RecetteJournalsTest : IDisposable
         await journal.RecordAsync(Payments, id, declared, token);
         await journal.RecordAsync(Orders, new RecetteDecisionId(Guid.NewGuid()), other, token);
         await journal.RecordAsync(Payments, id, withdrawn, token);
-        Assert.Equal("https://recette.acme.example/v2", (await journal.ReadAsync(Payments, token)).Current?.Value);
+        Assert.Equal("https://recette.acme.example/v2", (await journal.ReadAsync(Payments, token)).InForce(Owner)?.Value);
         await journal.RecordAsync(Payments, new RecetteDecisionId(Guid.NewGuid()), withdrawn, token);
 
         var decisions = await read.ReadAsync(Payments, token);
         Assert.Equal([declared, withdrawn], decisions);
-        Assert.Null(decisions.Current);
+        Assert.Null(decisions.InForce(Owner));
         Assert.Equal([new(Payments, declared), new(Orders, other), new(Payments, withdrawn)], await read.AboutAsync(new HashSet<ApiName> { Payments, Orders }, token));
         Assert.Equal([new(Orders, other)], await read.AboutAsync(new HashSet<ApiName> { Orders }, token));
         Assert.Empty(skipped);

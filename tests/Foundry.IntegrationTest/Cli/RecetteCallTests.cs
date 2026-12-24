@@ -17,6 +17,9 @@ public sealed class RecetteCallTests
     private const string Secret = "rct_9Xp2Lm7Q";
     private const string Expired = "rct_expired_41";
     private const string Variable = "FOUNDRY_RECETTE_SECRET_ACME_PAYMENTS";
+    private const string Whole = "answer not shown: it repeats 4 characters in a row of the secret, perhaps by chance";
+    private const string Values = "each *** hides a value or a name that repeats 4 characters in a row of the secret, perhaps by chance";
+    private const string Unread = "answer not shown: it holds escaped text that cannot be read, which may be the secret";
     private const string Accepted = """{"refundId":"rf_7Hk2Qa","status":"ACCEPTED"}""";
 
     private static readonly string[] Refund = ["call", "acme-payments", "refunds.get", "rf_7Hk2Qa"];
@@ -147,14 +150,27 @@ public sealed class RecetteCallTests
     [InlineData(Secret, 418, """{"error":"none"}""", 3, "response the contract does not declare · 418 · error none (recette)\n")]
     [InlineData(Expired, 401, """{"error":"no"}""", 2, "the recette refused the access: check the secret in " + Variable + " · 401 · error no (recette)\n")]
     [InlineData(Expired, 403, """{"error":"no"}""", 3, "response the contract does not declare · the recette refused the access: check the secret in " + Variable + " · 403 · error no (recette)\n")]
-    [InlineData(Expired, 401, """{"error":"token expired"}""", 2, "the recette refused the access: check the secret in " + Variable + " · answer not shown, as it repeats a part of the secret · 401 (recette)\n")]
-    [InlineData(Secret, 200, """{"sent":"\u0072ct\u005f9Xp2Lm7Q"}""", 0, "answer not shown, as it repeats a part of the secret · 200 (recette)\n")]
-    [InlineData(Secret, 404, """{"code":"9Xp2","message":"m"}""", 2, "answer not shown, as it repeats a part of the secret · 404 (recette)\n")]
-    [InlineData(Secret, 200, "<p>Lm7Q</p>", 0, "answer not shown, as it repeats a part of the secret · 200 (recette)\n")]
-    [InlineData("ab.cd.ef.gh", 200, """{"ab":{"cd":{"ef":1}}}""", 0, "answer not shown, as it repeats a part of the secret · 200 (recette)\n")]
+    [InlineData(Expired, 401, """{"error":"token expired","id":7}""", 2, "the recette refused the access: check the secret in " + Variable + " · " + Values + " · 401 · error *** · id 7 (recette)\n")]
+    [InlineData(Secret, 200, """{"sent":"\u0072ct\u005f9Xp2Lm7Q","ok":true}""", 0, Values + " · 200 · sent *** · ok true (recette)\n")]
+    [InlineData(Secret, 404, """{"code":"9Xp2","message":"m"}""", 2, Values + " · 404 *** · m (recette)\n")]
+    [InlineData(Secret, 200, "<p>Lm7Q</p>", 0, Whole + " · 200 (recette)\n")]
+    [InlineData("ab.cd.ef.gh", 200, """{"ab":{"cd":{"ef":1}}}""", 0, Values + " · 200 · ab.***.ef 1 (recette)\n")]
+    // A text that cannot be decoded hides none of the others: neither a value, nor a name, nor what is no JSON or is nested too deep.
+    [InlineData(Secret, 404, """{"x":"\ud800","message":"\u0072\u0063\u0074\u005f\u0039\u0058\u0070\u0032"}""", 2, Unread + " · 404 (recette)\n")]
+    [InlineData(Secret, 200, """{"\udc00":1,"at":"\u0072\u0063\u0074\u005f"}""", 0, Unread + " · 200 (recette)\n")]
+    [InlineData(Secret, 200, """f({"at":"\u0072\u0063\u0074\u005f"})""", 0, Unread + " · 200 (recette)\n")]
+    [InlineData(Secret, 200, "deep", 0, Unread + " · 200 (recette)\n")]
+    // What only the writing of the output makes: a path, a count, an escape, the punctuation of the document.
+    [InlineData("zz[1000]zz", 200, "thousand", 0, Whole + " · 200 (recette)\n")]
+    [InlineData("zzu001Bzz", 200, "{\"a\":\"\\u001b\"}", 0, Whole + " · 200 (recette)\n")]
     public async Task Whatever_the_recette_answers_no_run_of_four_characters_of_the_secret_is_printed(string secret, int status, string body, int code, string expected)
     {
-        await using var recette = await RecetteServer.Answering(status, body, "text/plain");
+        await using var recette = await RecetteServer.Answering(status, body switch
+        {
+            "deep" => string.Concat(Enumerable.Repeat("[", 65)) + "\"\\u0072\\u0063\\u0074\\u005f\"" + string.Concat(Enumerable.Repeat("]", 65)),
+            "thousand" => "{\"a\":[" + string.Join(',', Enumerable.Repeat(1, 1000)) + "]}",
+            _ => body,
+        }, "text/plain");
         using var foundry = Instance(recette.Address);
 
         var line = await CliProcess.In(Variables(foundry, recette, secret), OnRecette);
@@ -174,15 +190,82 @@ public sealed class RecetteCallTests
         await using var recette = await RecetteServer.Answering(context =>
         {
             context.Response.ContentType = "text/" + context.Request.Headers.Authorization.ToString().Split(' ')[1];
-            return context.Response.WriteAsync("{}");
+            return context.Response.WriteAsync(JsonSerializer.Serialize(context.Request.Headers.ToDictionary(header => header.Key, header => header.Value.ToString())));
         });
         using var foundry = Instance(recette.Address);
 
         var json = await CliProcess.In(Variables(foundry, recette), [.. OnRecette, "--json"]);
 
         var document = await PublishedAsync(json.Output);
-        Assert.Equal(("RecetteAnswerWithheld", JsonValueKind.Null, string.Empty), (document.GetProperty("notices")[0].GetProperty("reason").GetString(), document.GetProperty("body").ValueKind, document.GetProperty("mediaType").GetString()));
+        Assert.Equal(("RecetteValuesWithheld", "***", "***"), (document.GetProperty("notices")[1].GetProperty("reason").GetString(),
+            document.GetProperty("body").GetProperty("Authorization").GetString(), document.GetProperty("mediaType").GetString()));
+        Assert.Equal("RecetteMediaTypeWithheld", document.GetProperty("notices")[0].GetProperty("reason").GetString());
         AssertTellsNothingOf(Secret, json);
+    }
+
+    // A secret that holds a common word costs the values that repeat it, never the whole answer; the media type is not on the line.
+    [Theory]
+    [InlineData("refund-karim-2026", Values + " · 200 · *** rf_1 · status ok · note *** (recette)\n", """{"***":"rf_1","status":"ok","note":"***"}""", "application/json", "RecetteValuesWithheld")]
+    [InlineData("application-7Zk2Qa", "200 · refundId rf_1 · status ok · note a refund (recette)\n", """{"refundId":"rf_1","status":"ok","note":"a refund"}""", "***", "RecetteMediaTypeWithheld")]
+    // The words of the command are its own: they withhold nothing.
+    [InlineData("recette-notices-2026", "200 · refundId rf_1 · status ok · note a refund (recette)\n", """{"refundId":"rf_1","status":"ok","note":"a refund"}""", "application/json", null)]
+    public async Task Only_what_repeats_the_secret_is_withheld_and_the_output_says_so(string secret, string expected, string body, string mediaType, string? notice)
+    {
+        await using var recette = await RecetteServer.Answering(200, """{"refundId":"rf_1","status":"ok","note":"a refund"}""");
+        using var foundry = Instance(recette.Address);
+
+        var line = await CliProcess.In(Variables(foundry, recette, secret), OnRecette);
+        var json = await CliProcess.In(Variables(foundry, recette, secret), [.. OnRecette, "--json"]);
+
+        Assert.Equal((0, expected), (line.ExitCode, line.Output));
+        var document = await PublishedAsync(json.Output);
+        Assert.Equal((body, mediaType), (document.GetProperty("body").GetRawText(), document.GetProperty("mediaType").GetString()));
+        var notices = document.GetProperty("notices");
+        Assert.Equal(notice, notices.ValueKind == JsonValueKind.Null ? null : Assert.Single(notices.EnumerateArray()).GetProperty("reason").GetString());
+    }
+
+    // The document is searched as it is written: what no value holds, but its punctuation and its escapes make, withholds the answer.
+    [Theory]
+    [InlineData("zzx\":\"ybzz")]
+    [InlineData("zzu002Bzz")]
+    public async Task What_the_writing_of_the_document_makes_of_the_answer_is_searched_too(string secret)
+    {
+        await using var recette = await RecetteServer.Answering(200, """{"x":"yb","y":"+"}""");
+        using var foundry = Instance(recette.Address);
+
+        var line = await CliProcess.In(Variables(foundry, recette, secret), OnRecette);
+        var json = await CliProcess.In(Variables(foundry, recette, secret), [.. OnRecette, "--json"]);
+
+        Assert.Equal((0, "200 · x yb · y + (recette)\n"), (line.ExitCode, line.Output));
+        var document = await PublishedAsync(json.Output);
+        Assert.Equal((0, "RecetteAnswerWithheld", JsonValueKind.Null, 200), (json.ExitCode, Assert.Single(document.GetProperty("notices").EnumerateArray()).GetProperty("reason").GetString(),
+            document.GetProperty("body").ValueKind, document.GetProperty("status").GetInt32()));
+        AssertNoRunOf(secret, json.Output);
+    }
+
+    // Two APIs whose names lead to one variable: neither recette receives the secret of the other.
+    [Fact]
+    public async Task Two_APIs_that_share_the_variable_of_the_secret_are_both_named_and_nothing_is_sent()
+    {
+        await using var recette = await RecetteServer.Answering(200, Accepted);
+        using var foundry = Instance(recette.Address, others: ["acme-orders", "acme.payments", "Acme-Payments"]);
+
+        var run = await CliProcess.In(Variables(foundry, recette), OnRecette);
+
+        Assert.Equal((1, string.Empty, "acme-payments and acme.payments, Acme-Payments read their secret from the same variable, " + Variable + ": nothing was sent, as the secret of one could reach the recette of another\n"),
+            (run.ExitCode, run.Output, run.Errors));
+        Assert.Empty(recette.Requests);
+    }
+
+    // The instance says where the secret goes: over plain HTTP, anyone on the way could say another address.
+    [Fact]
+    public async Task An_instance_over_plain_http_away_from_this_machine_is_not_asked_where_to_send_the_secret()
+    {
+        var variables = new Dictionary<string, string> { ["LANG"] = "en_US.UTF-8", ["FOUNDRY_URL"] = "http://foundry.acme.example", [Variable] = Secret };
+
+        var run = await CliProcess.In(variables, OnRecette);
+
+        Assert.Equal((1, "--target recette needs https to ask Foundry where to send your secret, not: http://foundry.acme.example\n"), (run.ExitCode, run.Errors));
     }
 
     // The secret follows no redirect, even to the same host.
@@ -204,27 +287,58 @@ public sealed class RecetteCallTests
     }
 
     // Through the proxy of the person, the secret is inside the TLS exchange: the proxy reads the name of the host alone.
-    [Fact]
-    public async Task A_proxy_never_reads_the_secret()
+    [Theory]
+    [InlineData("http bearer")]
+    [InlineData("apiKey header Authorization")]
+    [InlineData("apiKey header X-Api-Key")]
+    [InlineData("apiKey header Ocp-Apim-Subscription-Key")]
+    public async Task A_proxy_never_reads_the_secret(string access)
+    {
+        var (run, read) = await ThroughProxyAsync(access);
+
+        Assert.StartsWith("CONNECT recette.acme-payments.example:443 HTTP/1.1", read, StringComparison.Ordinal);
+        AssertNoRunOf(Secret, read);
+        Assert.Equal((3, "the recette does not answer: its address may be wrong or out of reach from this machine\n"), (run.ExitCode, run.Errors));
+    }
+
+    // A header that HTTP or a proxy reads for itself may leave the TLS exchange (User-Agent goes to the proxy) or be dropped: refused, no proxy asked.
+    [Theory]
+    [InlineData("User-Agent")]
+    [InlineData("user-agent")]
+    [InlineData("Proxy-Authorization")]
+    [InlineData("Proxy-Api-Key")]
+    [InlineData("Last-Modified")]
+    [InlineData("Content-Encoding")]
+    public async Task A_key_in_a_header_of_HTTP_itself_is_refused_before_anything_is_sent(string header)
+    {
+        var (run, read) = await ThroughProxyAsync("apiKey header " + header);
+
+        Assert.Empty(read);
+        Assert.Equal((1, string.Empty, "the contract of acme-payments asks for an access foundry call cannot give (apiKey header " + header + "): it sends a secret as a Bearer token or as an API key in a header that is not one of HTTP itself, nothing was sent\n"),
+            (run.ExitCode, run.Output, run.Errors));
+    }
+
+    /// <summary>One call of a recette behind a proxy, and all the proxy read; empty when nobody reached it.</summary>
+    private static async Task<(CliProcess Run, string Read)> ThroughProxyAsync(string access)
     {
         using var proxy = new TcpListener(IPAddress.Loopback, 0);
         proxy.Start();
-        var read = Task.Run(async () =>
+        using var foundry = Instance("https://recette.acme-payments.example/v2", security: JsonSerializer.Serialize(new[] { access }));
+        var running = CliProcess.In(new Dictionary<string, string>(Variables(foundry, null)) { ["HTTPS_PROXY"] = "http://" + proxy.LocalEndpoint }, OnRecette);
+        using var over = new CancellationTokenSource();
+        _ = running.ContinueWith(_ => over.Cancel(), TestContext.Current.CancellationToken, TaskContinuationOptions.None, TaskScheduler.Default);
+        try
         {
-            using var client = await proxy.AcceptTcpClientAsync(TestContext.Current.CancellationToken);
+            using var client = await proxy.AcceptTcpClientAsync(over.Token);
             var buffer = new byte[8192];
             var count = await client.GetStream().ReadAsync(buffer, TestContext.Current.CancellationToken);
             await client.GetStream().WriteAsync("HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n"u8.ToArray(), TestContext.Current.CancellationToken);
-            return Encoding.ASCII.GetString(buffer, 0, count);
-        }, TestContext.Current.CancellationToken);
-        using var foundry = Instance("https://recette.acme-payments.example/v2");
-        var variables = new Dictionary<string, string>(Variables(foundry, null)) { ["HTTPS_PROXY"] = "http://" + proxy.LocalEndpoint };
-
-        var run = await CliProcess.In(variables, OnRecette);
-
-        Assert.StartsWith("CONNECT recette.acme-payments.example:443 HTTP/1.1", await read, StringComparison.Ordinal);
-        AssertNoRunOf(Secret, await read);
-        Assert.Equal((3, "the recette does not answer: its address may be wrong or out of reach from this machine\n"), (run.ExitCode, run.Errors));
+            return (await running, Encoding.ASCII.GetString(buffer, 0, count));
+        }
+        catch (OperationCanceledException) when (over.IsCancellationRequested)
+        {
+            return (await running, string.Empty);
+        }
     }
 
     [Fact]
@@ -251,7 +365,7 @@ public sealed class RecetteCallTests
     [InlineData("recette", "null", 3, "Foundry has not read yet how the contract of acme-payments gives access: nothing was sent. Try again after the next reading of the catalogue; if this lasts, Foundry cannot read that contract.")]
     [InlineData("recette", "missing", 3, "this Foundry instance is older than the command line and does not say how the contract of acme-payments gives access: nothing was sent. Update the instance.")]
     [InlineData("recette", "[]", 1, "the contract of acme-payments declares no access for this operation: the command cannot tell how to send your secret, nothing was sent")]
-    [InlineData("recette", """["http basic","apiKey query \u001b[2Jk"]""", 1, """the contract of acme-payments asks for an access foundry call cannot give (http basic, apiKey query \u001B[2Jk): it sends a secret as a Bearer token or as an API key in a header, nothing was sent""")]
+    [InlineData("recette", """["http basic","apiKey query \u001b[2Jk"]""", 1, """the contract of acme-payments asks for an access foundry call cannot give (http basic, apiKey query \u001B[2Jk): it sends a secret as a Bearer token or as an API key in a header that is not one of HTTP itself, nothing was sent""")]
     public async Task What_the_catalogue_or_the_contract_does_not_allow_is_refused_before_the_recette(string address, string security, int code, string refusal)
     {
         await using var recette = await RecetteServer.Answering(200, Accepted);
@@ -306,11 +420,12 @@ public sealed class RecetteCallTests
     }
 
     /// <summary>The instance: the page of <c>refunds.get</c>, which declares 200, 401 and 404, and the recette of its API.</summary>
-    private static LocalAnswers Instance(string address, string mock = "http://127.0.0.1:9", string security = """["http bearer"]""", string key = "GET /refunds/{refundId}")
+    private static LocalAnswers Instance(string address, string mock = "http://127.0.0.1:9", string security = """["http bearer"]""", string key = "GET /refunds/{refundId}", string[]? others = null)
     {
+        var seen = JsonSerializer.Serialize(new { apis = (others ?? []).Append("acme-payments").Append("acme-payments-v2").Select(name => new { name, version = "2.3.0", protocol = "REST" }) });
         var accesses = security == "missing" ? string.Empty : "\"security\":" + security + ",";
         var page = $$$"""{"owner":{"kind":"team","teams":["payments-team"]},"mockUrl":{{{JsonSerializer.Serialize(mock + "/rest/acme-payments/2.3.0")}}},"operation":{"operation":"refunds.get","key":"{{{key}}}","responses":["200","401","404"],{{{accesses}}}"fields":[]}}""";
         var recette = """{"address":""" + (address is "null" || address.StartsWith('"') ? address : JsonSerializer.Serialize(address)) + ""","team":null,"decisions":[]}""";
-        return new LocalAnswers(target => (200, target.EndsWith("/recette", StringComparison.Ordinal) ? recette : page));
+        return new LocalAnswers(target => (200, target.EndsWith("/recette", StringComparison.Ordinal) ? recette : target.StartsWith("/api/portal/catalogue", StringComparison.Ordinal) ? seen : page));
     }
 }

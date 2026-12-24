@@ -9,6 +9,9 @@ import { useApiRecetteViewModel, type ApiRecetteViewModelInput } from './useApiR
 const labels = {
   'ui.recette.command': 'foundry call {0} … --target recette',
   'ui.recette.secret': 'secret : {0}',
+  'ui.recette.lead': 'avec --target recette',
+  'ui.recette.none': 'aucune recette',
+  'ui.recette.lapsed': 'celle de {0} ne vaut plus',
   'ui.recette.saved': 'enregistrée',
   'ui.recette.withdrawn': 'retirée',
   'ui.recette.none.short': 'aucune',
@@ -16,8 +19,8 @@ const labels = {
 };
 const address = 'https://recette.acme-payments.example/v2';
 const declaration = { person: 'Inès', team: 'payments-team', at: '2026-12-20T09:00:00Z', from: null, to: address };
-const none: ApiRecette = { address: null, team: 'payments-team', decisions: [] };
-const declared: ApiRecette = { address, team: 'payments-team', decisions: [declaration] };
+const none: ApiRecette = { address: null, team: 'payments-team', lapsed: null, decisions: [] };
+const declared: ApiRecette = { address, team: 'payments-team', lapsed: null, decisions: [declaration] };
 
 function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}) {
   const onRefusal = vi.fn();
@@ -43,10 +46,24 @@ describe('useApiRecetteViewModel', () => {
     const hook = setup({ apiRecette: async () => ({ ...declared, team: null }) });
     await waitFor(() => expect(hook.result.current.shown).toBe(true));
     expect(hook.result.current).toMatchObject({
-      address, command: 'foundry call acme-payments … --target recette', secret: 'secret : FOUNDRY_RECETTE_SECRET_ACME_PAYMENTS',
+      address,
+      command: [{ text: 'foundry call acme-payments … ' }, { text: '--target recette', kind: 'option' }],
+      secret: [{ text: 'secret : ' }, { text: 'FOUNDRY_RECETTE_SECRET_ACME_PAYMENTS', kind: 'variable' }],
+      lead: [{ text: 'avec ' }, { text: '--target recette', kind: 'option' }],
       journal: [{ at: declaration.at, line: `Inès · 2026-12-20 · aucune → ${address}` }], form: null, done: ''
     });
     hook.unmount();
+  });
+
+  it('says whose address lapsed when the API changed owner, and lets the new team declare one', async () => {
+    const hook = setup({ apiRecette: async () => ({ ...none, team: 'billing-team', lapsed: 'payments-team', decisions: [declaration] }) });
+    await waitFor(() => expect(hook.result.current.shown).toBe(true));
+    expect(hook.result.current).toMatchObject({ address: null, none: 'celle de payments-team ne vaut plus', form: { typed: '', canWithdraw: false } });
+    hook.unmount();
+    const never = setup();
+    await waitFor(() => expect(never.result.current.shown).toBe(true));
+    expect(never.result.current.none).toBe('aucune recette');
+    never.unmount();
   });
 
   it('lets the owner team declare an address, then withdraw it', async () => {

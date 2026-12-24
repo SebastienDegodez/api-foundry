@@ -7,7 +7,10 @@ const address = 'https://recette.acme-payments.example/v2';
 const form = { typed: '', canSave: false, canWithdraw: false, busy: false };
 const viewModel = (overrides: Partial<ApiRecetteViewModel> = {}): ApiRecetteViewModel => ({
   label: key => `[${key}]`,
-  shown: true, address: null, command: 'foundry call acme-payments … --target recette', secret: 'secret : X', journal: [], form: null, done: '',
+  shown: true, address: null, none: 'aucune recette',
+  command: [{ text: 'foundry call acme-payments … ' }, { text: '--target recette', kind: 'option' }],
+  secret: [{ text: 'secret : ' }, { text: 'X_SECRET', kind: 'variable' }, { text: '.' }],
+  lead: [{ text: 'avec ' }, { text: '--target recette', kind: 'option' }], journal: [], form: null, done: '',
   type: vi.fn(), save: vi.fn(), withdraw: vi.fn(),
   ...overrides
 });
@@ -23,9 +26,9 @@ describe('ApiRecetteView', () => {
   it('says that no recette is declared, without a command to copy, and gives another team no form', () => {
     render(<ApiRecetteView viewModel={viewModel()} />);
     const card = screen.getByRole('region', { name: '[ui.recette.title]' });
-    expect(card.textContent).toContain('[ui.recette.none]');
-    expect(card.textContent).toContain('[ui.recette.lead]');
-    expect(card.textContent).not.toContain('--target');
+    expect(card.textContent).toContain('aucune recette');
+    expect(card.textContent).toContain('avec --target recette');
+    expect(card.textContent).not.toContain('foundry call');
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.queryByRole('list')).toBeNull();
@@ -34,8 +37,11 @@ describe('ApiRecetteView', () => {
   it('shows the address, the command, the variable of the secret and the journal', () => {
     render(<ApiRecetteView viewModel={viewModel({ address, journal: [{ at: '2', line: 'same' }, { at: '1', line: 'same' }] })} />);
     expect(screen.getByText(address)).toBeTruthy();
-    expect(screen.getByText('foundry call acme-payments … --target recette')).toBeTruthy();
-    expect(screen.getByText('secret : X')).toBeTruthy();
+    const card = screen.getByRole('region', { name: '[ui.recette.title]' });
+    expect(screen.getByText(/^foundry call/, { selector: 'code' }).textContent).toBe('foundry call acme-payments … --target recette');
+    expect(card.textContent).toContain('secret : X_SECRET.');
+    expect(screen.getByText('X_SECRET', { selector: 'code' })).toBeTruthy();
+    expect(card.textContent).not.toContain('aucune recette');
     expect(screen.getByRole('list', { name: '[ui.recette.journal]' }).children).toHaveLength(2);
   });
 

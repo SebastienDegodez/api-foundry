@@ -15,8 +15,9 @@ public interface ICallBodies
     CallErrorViewModel ErrorOf(string body);
 
     /// <summary>
-    /// Every text this body can be shown as, beside itself: the names and the texts of its members, their escapes read, and the
-    /// path of each member (<c>owner.name</c>); none when it is no JSON.
+    /// This body where <see cref="RecetteSecret.Mark"/> stands for each value, and for each name of a member, that repeats a part
+    /// of the secret once its escapes are read, a name with the path it is shown under (<c>owner.name</c>); the body itself when
+    /// none does. None when it is no JSON, or when one of its texts cannot be decoded: nothing is said of the others then.
     /// </summary>
-    IReadOnlyList<string> TextsOf(string body);
+    string? Without(RecetteSecret secret, string body);
 }

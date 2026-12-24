@@ -25,7 +25,7 @@ public sealed record RecetteAddress
 
     /// <summary>The address this text writes; none when it is not one a secret may be sent to.</summary>
     public static RecetteAddress? Served(string? written) =>
-        written is not null && IsWrittenAsOne(written) && Uri.TryCreate(written, UriKind.Absolute, out var address) && address is { Scheme: "https", Host: not "" }
+        written is not null && IsWrittenAsOne(written) && Uri.TryCreate(written, UriKind.Absolute, out var address)
             ? new(address.AbsoluteUri.TrimEnd('/'))
             : null;
 

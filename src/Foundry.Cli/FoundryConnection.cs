@@ -27,6 +27,18 @@ internal static class FoundryConnection
         }
     }
 
+    /// <summary>
+    /// The instance that says where a secret of the person goes (FR-502): asked over https alone, or on the loopback interface,
+    /// token or not, as anyone on the way of a plain HTTP exchange could answer another address.
+    /// </summary>
+    public static FoundryInstance Secured(CliEnvironment environment, CommandModel model, ArgumentScan scan, CommandFiles files)
+    {
+        var address = environment.Value(scan.Value(model.FoundryUrl), "FOUNDRY_URL");
+        return address is null || DesignModule.HttpAddressPartsOf(address) is null || FoundryInstance.IsSecure(address)
+            ? Connected(environment, model, scan, files)
+            : throw new UsageRefusedException("call.recetteInstanceInsecure", address);
+    }
+
     public static FoundryInstance Of(CliEnvironment environment, CommandModel model, ArgumentScan scan, Language language, CommandFiles files)
     {
         var address = environment.Value(scan.Value(model.FoundryUrl), "FOUNDRY_URL") ?? throw new UsageRefusedException("usage.foundry-url");

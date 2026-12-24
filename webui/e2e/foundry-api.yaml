@@ -1533,6 +1533,7 @@ paths:
                       "ui.recette.command": "foundry call {0} … --target recette",
                       "ui.recette.decision": "{0} · {1} · {2} → {3}",
                       "ui.recette.journal": "Recette address journal",
+                      "ui.recette.lapsed": "The address {0} declared is no longer used, as {0} no longer owns this API. Until its owner team declares one, foundry call only reaches the mock.",
                       "ui.recette.lead": "The address of the test environment where foundry call sends the calls made with --target recette. Foundry never calls this address: the CLI does, from the machine of the person.",
                       "ui.recette.none": "No recette declared: foundry call only reaches the mock of this API.",
                       "ui.recette.none.short": "none",
@@ -6724,9 +6725,9 @@ paths:
                 $ref: '#/components/schemas/ApiRecette'
               examples:
                 payments:
-                  value: {"address": null, "team": "payments-team", "decisions": []}
+                  value: {"address": null, "team": "payments-team", "lapsed": null, "decisions": []}
                 orders:
-                  value: {"address": "https://recette.acme-orders.example", "team": null, "decisions": []}
+                  value: {"address": "https://recette.acme-orders.example", "team": null, "lapsed": null, "decisions": []}
     put:
       operationId: declareRecette
       summary: 'Declares or changes the recette address of an API, by its owner team, answering the address as it now is. One example: Inès declares that of acme-payments on 2026-12-20 at 09:00.'
@@ -6758,7 +6759,7 @@ paths:
                 $ref: '#/components/schemas/ApiRecette'
               examples:
                 declared:
-                  value: {"address": "https://recette.acme-payments.example/v2", "team": "payments-team", "decisions": [{"person": "Inès", "team": "payments-team", "at": "2026-12-20T09:00:00Z", "from": null, "to": "https://recette.acme-payments.example/v2"}]}
+                  value: {"address": "https://recette.acme-payments.example/v2", "team": "payments-team", "lapsed": null, "decisions": [{"person": "Inès", "team": "payments-team", "at": "2026-12-20T09:00:00Z", "from": null, "to": "https://recette.acme-payments.example/v2"}]}
     delete:
       operationId: withdrawRecette
       summary: 'Withdraws the recette address of an API, by its owner team, answering that none is declared. One example: Inès withdraws that of acme-payments on 2026-12-20 at 10:00.'
@@ -6778,7 +6779,7 @@ paths:
                 $ref: '#/components/schemas/ApiRecette'
               examples:
                 withdrawn:
-                  value: {"address": null, "team": "payments-team", "decisions": [{"person": "Inès", "team": "payments-team", "at": "2026-12-20T10:00:00Z", "from": "https://recette.acme-payments.example/v2", "to": null}, {"person": "Inès", "team": "payments-team", "at": "2026-12-20T09:00:00Z", "from": null, "to": "https://recette.acme-payments.example/v2"}]}
+                  value: {"address": null, "team": "payments-team", "lapsed": null, "decisions": [{"person": "Inès", "team": "payments-team", "at": "2026-12-20T10:00:00Z", "from": "https://recette.acme-payments.example/v2", "to": null}, {"person": "Inès", "team": "payments-team", "at": "2026-12-20T09:00:00Z", "from": null, "to": "https://recette.acme-payments.example/v2"}]}
   /api/portal/apis/{name}/calendar:
     get:
       operationId: apiCalendar
@@ -8698,10 +8699,11 @@ components:
               to: {type: string, enum: [public, internal, private]}
     ApiRecette:
       type: object
-      required: [address, team, decisions]
+      required: [address, team, lapsed, decisions]
       properties:
         address: {type: [string, "null"]}
         team: {type: [string, "null"]}
+        lapsed: {type: [string, "null"]}
         decisions:
           type: array
           items:

@@ -45,6 +45,9 @@ internal sealed record CallReport(string Outcome, string Api, string Operation)
     /// <summary>The body as text when it is not JSON, is nested too deep, or holds half a surrogate pair, which no text is; none otherwise.</summary>
     public string? Text { get; init; }
 
+    /// <summary>The reason of the notice that the media type is withheld, which the line does not show.</summary>
+    public const string MediaTypeWithheld = "Recette" + nameof(CallNotice.MediaTypeWithheld);
+
     /// <summary>What is told beside the answer of a recette (FR-502); none otherwise.</summary>
     public IReadOnlyList<CallNoticeReport>? Notices { get; init; }
 
@@ -61,6 +64,9 @@ internal sealed record CallReport(string Outcome, string Api, string Operation)
             Text = body is null && called.Answer.Body.Length > 0 ? called.Answer.Body : null,
         };
     }
+
+    /// <summary>The report without anything the answer brought, but its status and what is told beside it.</summary>
+    public CallReport WithoutAnswer() => this with { Error = null, MediaType = string.Empty, Body = null, Text = null };
 
     /// <summary>The document, on one line of ASCII: what is outside it is written by its code, so no terminal acts on it.</summary>
     public string Document() => JsonSerializer.Serialize(this, CallReportJson.Default.CallReport) + "\n";

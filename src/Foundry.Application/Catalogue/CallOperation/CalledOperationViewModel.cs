@@ -18,8 +18,17 @@ public enum CallNotice
     /// <summary>The recette refused the access (401, 403): the secret is to be checked.</summary>
     AccessRefused,
 
-    /// <summary>The answer repeats a part of the secret: its content is not brought back (NFR-04).</summary>
+    /// <summary>The media type repeats a part of the secret: <see cref="RecetteSecret.Mark"/> stands for it (NFR-04).</summary>
+    MediaTypeWithheld,
+
+    /// <summary>Some values or names of the body repeat a part of the secret: <see cref="RecetteSecret.Mark"/> stands for each (NFR-04).</summary>
+    ValuesWithheld,
+
+    /// <summary>The answer repeats a part of the secret and cannot be brought back without it: its body is not (NFR-04).</summary>
     AnswerWithheld,
+
+    /// <summary>The answer holds escaped text that cannot be decoded, where the secret could hide: its body is not brought back (NFR-04).</summary>
+    AnswerUnchecked,
 }
 
 /// <summary>

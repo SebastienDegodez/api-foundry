@@ -33,7 +33,7 @@ public sealed class HttpRecettesTests
         });
         using var foundry = new LocalAnswers(target => (200, target.EndsWith("/recette", StringComparison.Ordinal)
             ? "{\"address\":\"" + recette.Address + "\"}"
-            : """{"owner":{"kind":"team","teams":["payments-team"]},"operation":{"operation":"refunds.list","key":"GET /refunds","responses":["200"],"security":["http bearer"],"fields":[]}}"""));
+            : target.StartsWith("/api/portal/catalogue", StringComparison.Ordinal) ? """{"apis":[]}""" : """{"owner":{"kind":"team","teams":["payments-team"]},"operation":{"operation":"refunds.list","key":"GET /refunds","responses":["200"],"security":["http bearer"],"fields":[]}}"""));
 
         var run = await CliProcess.In(
             new Dictionary<string, string> { ["LANG"] = "en_US.UTF-8", ["FOUNDRY_URL"] = foundry.Address, ["SSL_CERT_FILE"] = recette.CertificateFile, ["FOUNDRY_RECETTE_SECRET_ACME_PAYMENTS"] = "rct_9Xp2Lm7Q" },

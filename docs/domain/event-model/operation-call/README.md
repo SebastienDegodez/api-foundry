@@ -43,17 +43,23 @@ Context: Catalogue. Trigger: `foundry call acme-payments payments.get pay_31Fz9c
 | Trigger | Query | `CallRecetteOperation` | `Call` (as on the mock), `Secret: RecetteSecret` |
 | Reads | Gateway | `ICallableOperationsGateway` | as on the mock, and `DeclaredAccesses`: how the contract asks for a secret, field `security` of the page of the operation |
 | Reads | Gateway | `IDeclaredRecettesGateway` | the [recette address](../recette-addresses/README.md) of the API, asked of the Foundry instance |
+| Reads | Gateway | `IDiscoverableApisGateway` | the names of the APIs the person sees, to refuse a variable two of them share (`RecetteSecretVariable`) |
 | Asks | Gateway | `IRecettesGateway` | `RecetteCall`, the request with the secret in the header the contract asks for |
-| Outcome | View model | `CalledOperationViewModel` | as on the mock, with `Notices`: `AccessRefused`, `AnswerWithheld` |
+| Outcome | View model | `CalledOperationViewModel` | as on the mock, with `Notices`: `AccessRefused`, `MediaTypeWithheld`, `ValuesWithheld`, `AnswerWithheld`, `AnswerUnchecked` |
 
 Rules:
 
 - **Two targets, by name.** `--target` takes `mock` or `recette`, exactly; any other value, an address or `production`, is refused before anything is asked, and is not repeated.
 - **Only readings.** An operation that is not a `GET` nor a `HEAD` is refused, nothing sent.
-- **A secret per API, from the environment.** The variable is `FOUNDRY_RECETTE_SECRET_` then the name of the API in upper case, any character but a letter or a digit as `_`. Missing, under 8 characters or with a character a header cannot carry, the call is refused before anything is asked, and the message names the variable. No option takes it: a command line stays in the history of the shell.
-- **Sent as the contract asks.** `Authorization: Bearer` for `http` `bearer`, `oauth2` and `openIdConnect`; the named header for an API key in a header. The first alternative of the contract that asks for one of them alone is taken. No declared access, or only others (basic, a key in the query or a cookie, two at once), is refused before anything is sent.
+- **A secret per API, from the environment.** The variable is `FOUNDRY_RECETTE_SECRET_` then the name of the API in upper case, any character but a letter or a digit of ASCII as `_`. Missing, under 8 characters or with a character a header cannot carry, the call is refused before anything is asked, and the message names the variable. No option takes it: a command line stays in the history of the shell.
+- **Two APIs never share a secret.** Names that differ only by a capital, an accent or a punctuation mark (`acme-payments`, `acme.payments`) lead to one variable. When the catalogue the person sees holds such another API, the call is refused before anything is sent and names them (`RecetteSecretShared`), for each of them, until one changes its name. A private API the person does not see cannot be named, nor told.
+- **The instance says where the secret goes**, so it is asked over `https`, or on this machine: over plain `http` elsewhere, the call is refused, token or not.
+- **Sent as the contract asks.** `Authorization: Bearer` for `http` `bearer`, `oauth2` and `openIdConnect`; the named header for an API key in a header. The first alternative of the contract that asks for one of them alone is taken. No declared access, or only others (basic, a key in the query or a cookie, two at once), is refused before anything is sent. So is a key in a header HTTP itself gives a meaning to (`User-Agent`, `Proxy-…`, `Content-…`, `Last-Modified`): such a header may be read by a proxy, outside the TLS exchange, or dropped. A test holds the list against the headers .NET knows.
 - **To the declared address and nowhere else.** `https` only, its certificate checked; a redirection is not followed, it is the answer. The secret is in no address, message, exception, document nor request to the Foundry instance; a proxy sees the name of the host only. The token of the person never goes to the recette.
-- **An answer that repeats the secret is not shown.** When 4 characters in a row of the secret are in the body as sent or as decoded, or in the media type, the body, the error and the media type are withheld and the status alone is told, with the reason. The answer is withheld whole rather than masked in place. A secret sent back transformed (base64, another case) is not recognised, and a short run may match by chance.
+- **What repeats the secret in an answer is not shown.** A part of the secret is 4 characters in a row of it. In a body in JSON, `***` stands for each value and each name that holds one, once its escapes are read, and the rest is shown; a second name in the same object is `*** 2`, so that no member is lost. A body that is not JSON and holds one is withheld whole. So is a body that is not JSON, or not wholly decodable, and holds a backslash: what cannot be read is never taken for what does not repeat the secret. `***` stands for the media type apart, without withholding the body.
+- **The output says so**, on the line and in `notices`: which `***` are marks and not data, and that the match may be by chance.
+- **The last look is at the text about to be printed**, line or document: when it repeats the secret more often than the same text without the answer, by an escape, a path, a count or its punctuation, the whole answer is withheld and the status alone is told.
+- **Limits.** The words the command itself writes (`recette`, `status`, the keys of the document, its messages) and what the person types are not taken from the answer: they are shown even when the secret holds them. A secret sent back transformed (base64, another case, percent-encoded, escaped twice) is not recognised.
 
 ## Tell what the answer is for the contract
 
@@ -76,7 +82,7 @@ Rules:
 | Exit code | `outcome` | When |
 | --- | --- | --- |
 | `0` | `success` | an answer under 400 the contract declares |
-| `1` | `usage-error` | nothing was sent: an argument missing or refused, an unknown operation or API, another target, no usable secret, a writing on the recette, an access the command cannot give |
+| `1` | `usage-error` | nothing was sent: an argument missing or refused, an unknown operation or API, another target, no usable secret, a variable two APIs share, an instance over plain `http`, a writing on the recette, an access the command cannot give |
 | `2` | `declared-error` | a `4xx` the contract declares |
 | `3` | `declared-error` | a `5xx` the contract declares |
 | `3` | `undeclared-response` | a status the contract does not declare |
@@ -95,10 +101,10 @@ Its schema is published in [`schemas/call-answer.v1.json`](../../../../schemas/c
 | `status` | the HTTP status the API answered; `null` without an answer |
 | `error` | `code` and `message` of a declared error, each `null` when the body gives none; `null` for another outcome |
 | `refusal` | `reason`, a code that does not depend on the language, and `message`, when there is no answer; `null` otherwise |
-| `mediaType` | the media type of the answer |
+| `mediaType` | the media type of the answer, `***` when it is withheld |
 | `body` | the body as the JSON the API wrote; `null` when it is empty, is not JSON, is nested over 63 levels, or is itself `null` |
 | `text` | the body as text when it is not JSON or is nested over 63 levels; `null` otherwise |
-| `notices` | what is to be told beside the answer of a recette, each a `reason` and a `message`: `RecetteAccessRefused` (`401`, `403`), `RecetteAnswerWithheld` (the answer repeats a part of the secret); `null` without any |
+| `notices` | what is to be told beside the answer of a recette, each a `reason` and a `message`: `RecetteAccessRefused` (`401`, `403`), `RecetteValuesWithheld` and `RecetteMediaTypeWithheld` (`***` stands for what repeats a part of the secret), `RecetteAnswerWithheld` (the answer repeats one and is not shown), `RecetteAnswerUnchecked` (it cannot be read whole and is not shown); `null` without any |
 
 ```json
 {"schemaVersion":1,"outcome":"declared-error","api":"acme-payments","operation":"refunds.create","target":"mock","status":422,"error":{"code":"AMOUNT_EXCEEDS_PAYMENT","message":"le montant d\u00E9passe le reste \u00E0 rembourser"},"refusal":null,"mediaType":"application/json","body":{"code":"AMOUNT_EXCEEDS_PAYMENT","message":"le montant d\u00E9passe le reste \u00E0 rembourser"},"text":null,"notices":null}

@@ -23,12 +23,7 @@ internal sealed class JsonCallBodies : ICallBodies
         {
             return string.Empty;
         }
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream, Options))
-        {
-            Write(writer, body, "--");
-        }
-        return Encoding.UTF8.GetString(stream.ToArray());
+        return Encoding.UTF8.GetString(Bytes(writer => Write(writer, body, "--")));
     }
 
     public CallErrorViewModel ErrorOf(string body)
@@ -44,27 +39,21 @@ internal sealed class JsonCallBodies : ICallBodies
         }
     }
 
-    public IReadOnlyList<string> TextsOf(string body)
+    public string? Without(RecetteSecret secret, string body)
     {
+        ArgumentNullException.ThrowIfNull(secret);
         try
         {
             using var document = JsonDocument.Parse(body);
-            return [.. Texts(document.RootElement, string.Empty)];
+            var marks = new JsonMarks(secret);
+            var marked = Encoding.UTF8.GetString(Bytes(writer => marks.Write(writer, document.RootElement)));
+            return marks.Any ? marked : body;
         }
-        catch (Exception unread) when (unread is JsonException or InvalidOperationException)
+        catch (Exception unread) when (unread is JsonException or InvalidOperationException or ArgumentException)
         {
-            return [];
+            return null;
         }
     }
-
-    /// <summary>This value as text, when it is one, or the path of each member under it, and their own.</summary>
-    private static IEnumerable<string> Texts(JsonElement element, string path) => element.ValueKind switch
-    {
-        JsonValueKind.Object => element.EnumerateObject().SelectMany(member => Texts(member.Value, path + member.Name + ".").Prepend(path + member.Name)),
-        JsonValueKind.Array => element.EnumerateArray().SelectMany(item => Texts(item, path)),
-        JsonValueKind.String => [element.GetString()!],
-        _ => [],
-    };
 
     /// <summary>The text or the number of this member of an object; none for any other value, or an empty text.</summary>
     private static string? Named(JsonElement body, string member) =>
@@ -72,6 +61,16 @@ internal sealed class JsonCallBodies : ICallBodies
             && value.ValueKind is JsonValueKind.String or JsonValueKind.Number && value.ToString() is { Length: > 0 } text
             ? text
             : null;
+
+    private static byte[] Bytes(Action<Utf8JsonWriter> write)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream, Options))
+        {
+            write(writer);
+        }
+        return stream.ToArray();
+    }
 
     private static void Write(Utf8JsonWriter writer, CallValue value, string option)
     {

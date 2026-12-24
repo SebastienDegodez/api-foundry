@@ -45,6 +45,8 @@ Rules:
   server resolves nor asks it. A feature that would call it from the server decides its own check of where it leads.
 - **The owner team alone** declares, changes and withdraws it. The address in force again, or a withdrawal without an
   address, records nothing.
+- **Two decisions at once**: the last one recorded is in force, and the address it says it replaced may not be the one just
+  recorded, as for the visibility and the openings.
 
 ## Read the recette address of an API
 
@@ -55,11 +57,14 @@ Context: Catalogue. Trigger: the page of the API, or `foundry call --target rece
 | Trigger | Query | `ReadApiRecette` (new) | `Api: ApiName` |
 | Reads | Gateway | `IKeptCatalogueGateway.Read` | whether the caller sees the API, and the owner team of the caller |
 | Reads | Gateway | `IKeptRecettesGateway.Read` (new) | the decisions of the API |
-| Answer | Read Model | `ApiRecetteViewModel` (new) | `Address` (none before a declaration), `Team` (the owner team of the caller, none for anyone else), `Decisions` (person, team, instant, from, to; the most recent first) |
+| Answer | Read Model | `ApiRecetteViewModel` (new) | `Address` (none before a declaration), `Team` (the owner team of the caller, none for anyone else), `Lapsed` (the former owner team whose address is no longer in force, none otherwise), `Decisions` (person, team, instant, from, to; the most recent first) |
 | Refusal | Exception | `ApiNotInCatalogue` (404) | no API of that name, or a private one of another team |
 
 Rules:
 
+- **An address is worth only what the team that declared it is.** It is in force while that team is one of the owners of the
+  API. Once the API has changed owner, or has none that is known, it is no longer served: the page says whose address lapsed,
+  and the command line answers that none is declared, until the new team declares one, even the same. The journal keeps it.
 - **Internal only.** Every signed-in person of the company who sees the API reads its address. The « public » view, the views
   of the partner companies, the Markdown for agents, `/llms.txt`, the catalogue and the search do not hold it.
 - **The journal of the team** names the API, the person and the instant, never the address.
@@ -67,7 +72,7 @@ Rules:
 ## Show the recette on the page of an API
 
 Context: entry point (webui). Under « Opérations », a card after the mock: the address, the command that calls it, the
-environment variable each person puts their secret in, and the journal; « aucune recette déclarée » before a declaration. For
+environment variable each person puts their secret in, and the journal; « aucune recette déclarée » before a declaration, or whose address no longer serves once the API changed owner. For
 the owner team only, the field that declares or changes the address and « Retirer l'adresse ». A refusal is the shell's, and
 what was typed stays; a failed reading hides the card and leaves the page shown.
 

@@ -2745,7 +2745,7 @@ paths:
   /api/portal/apis/{name}/recette:
     get:
       operationId: "CatalogueResource_recette"
-      description: "FR-502: the recette address of an API, where foundry call --target recette sends its calls, for a person of the company alone; no other view of the API holds it, and Foundry never calls it: null when its owner team declared none, the owner team of the caller that may change it (null for anyone else), and the journal of its decisions, the most recent first, each with the person, the owner team, the instant, the address replaced and the new one. 403 NotAnInternalUser for a person of a partner company, 404 ApiNotInCatalogue for an API the catalogue does not hold or that is private to another team."
+      description: "FR-502: the recette address of an API, where foundry call --target recette sends its calls, for a person of the company alone; no other view of the API holds it, and Foundry never calls it: null when its owner team declared none, the owner team of the caller that may change it (null for anyone else), the former owner team whose address is no longer in force until the new one declares it, and the journal of its decisions, the most recent first, each with the person, the owner team, the instant, the address replaced and the new one. 403 NotAnInternalUser for a person of a partner company, 404 ApiNotInCatalogue for an API the catalogue does not hold or that is private to another team."
       parameters:
         - name: "name"
           in: "path"
@@ -5823,13 +5823,16 @@ components:
   schemas:
     ApiRecette:
       type: "object"
-      description: "FR-502: the recette address of an API (null when none is declared), the owner team of the caller (null for anyone else), and the decisions, the most recent first."
-      required: ["address", "team", "decisions"]
+      description: "FR-502: the recette address of an API (null when none is declared), the owner team of the caller (null for anyone else), the former owner team whose address is no longer in force (null without one), and the decisions, the most recent first."
+      required: ["address", "team", "lapsed", "decisions"]
       properties:
         address:
           type: "string"
           nullable: true
         team:
+          type: "string"
+          nullable: true
+        lapsed:
           type: "string"
           nullable: true
         decisions:

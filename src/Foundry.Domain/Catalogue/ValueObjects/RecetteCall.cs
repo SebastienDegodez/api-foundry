@@ -15,9 +15,6 @@ public sealed record RecetteCall
     public Uri Address { get; }
 
     /// <summary>The call of this path and this query string on <paramref name="recette"/>; none when it would leave the recette.</summary>
-    public static RecetteCall? Of(RecetteAddress recette, string path, string query)
-    {
-        ArgumentNullException.ThrowIfNull(recette);
-        return CallTarget.Under(recette.Value, path, query) is { } address ? new(address) : null;
-    }
+    public static RecetteCall? Of(RecetteAddress recette, string path, string query) =>
+        CallTarget.Under(recette.Value, path, query) is { } address ? new(address) : null;
 }

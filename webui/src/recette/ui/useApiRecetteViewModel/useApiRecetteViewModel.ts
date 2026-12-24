@@ -7,7 +7,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { ApiRecette } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { RecetteGateway } from '../../application/RecetteGateway';
-import { declareRecette, decisionLine, readApiRecette, secretVariable, withdrawRecette } from '../../application/recette';
+import { cutCode, declareRecette, decisionLine, readApiRecette, secretVariable, withdrawRecette, type SentencePart } from '../../application/recette';
 
 export type ApiRecetteViewModelInput = {
   api: RecetteGateway;
@@ -30,10 +30,14 @@ export type ApiRecetteViewModel = {
   // Shown once read.
   shown: boolean;
   address: string | null;
+  // Why there is no address: none declared, or that of a team that no longer owns the API.
+  none: string;
   // « foundry call acme-payments … --target recette ».
-  command: string;
+  command: SentencePart[];
   // Where each person puts their secret.
-  secret: string;
+  secret: SentencePart[];
+  // What the address is for.
+  lead: SentencePart[];
   // The decisions, the most recent first, each known by its instant.
   journal: { at: string; line: string }[];
   // For the owner team only.
@@ -72,6 +76,8 @@ export function useApiRecetteViewModel({ api, name, labels, onRefusal }: ApiRece
   }, [api, name]);
 
   const address = read?.address ?? null;
+  const variable = secretVariable(name);
+  const cut = (key: string, ...parameters: unknown[]) => cutCode(label(key, ...parameters), variable);
   const typed = draft ?? address ?? '';
   const form = read?.team
     ? { typed, canSave: !busy && typed.trim() !== '' && typed.trim() !== address, canWithdraw: !busy && address !== null, busy }
@@ -101,8 +107,10 @@ export function useApiRecetteViewModel({ api, name, labels, onRefusal }: ApiRece
     label,
     shown: read !== null,
     address,
-    command: label('ui.recette.command', name),
-    secret: label('ui.recette.secret', secretVariable(name)),
+    none: read?.lapsed ? label('ui.recette.lapsed', read.lapsed) : label('ui.recette.none'),
+    command: cut('ui.recette.command', name),
+    secret: cut('ui.recette.secret', variable),
+    lead: cut('ui.recette.lead'),
     journal: (read?.decisions ?? []).map(decision => ({ at: decision.at, line: decisionLine(labels, decision) })),
     form,
     done: done ? label(`ui.recette.${done}`) : '',

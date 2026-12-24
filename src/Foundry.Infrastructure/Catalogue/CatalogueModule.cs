@@ -104,7 +104,7 @@ public static class CatalogueModule
     /// with their secret, which the instance never receives.
     /// </summary>
     public static CallRecetteOperationUseCase CallingRecette(FoundryInstance foundry) =>
-        new(new PortalCallableOperations(foundry), new PortalDeclaredRecettes(foundry), new JsonCallBodies(), new HttpRecettes(TargetPatience));
+        new(new PortalCallableOperations(foundry), new PortalDeclaredRecettes(foundry), new PortalDiscoverableApis(foundry), new JsonCallBodies(), new HttpRecettes(TargetPatience));
 
     /// <summary>The APIs of the catalogue of this instance a person may see, listed by the command line (FR-501).</summary>
     public static DiscoverApisUseCase Discovering(FoundryInstance foundry) => new(new PortalDiscoverableApis(foundry));

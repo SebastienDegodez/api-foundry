@@ -693,9 +693,10 @@ export type VisibilityDecision = { person: string; team: string; at: string; fro
 export type ApiVisibility = { visibility: Visibility; team: string | null; decisions: VisibilityDecision[] };
 // GET, PUT and DELETE /api/portal/apis/{name}/recette (FR-502): the address `foundry call --target recette` sends its calls
 // to, null before any declaration; the owner team of the person (null for anyone else, who only reads), the only one that may
-// change it; and the journal of its decisions, the most recent first. Foundry never calls that address.
+// change it; the former owner team whose address lapsed as it no longer owns the API (null otherwise); and the journal of its
+// decisions, the most recent first. Foundry never calls that address.
 export type RecetteDecision = { person: string; team: string; at: string; from: string | null; to: string | null };
-export type ApiRecette = { address: string | null; team: string | null; decisions: RecetteDecision[] };
+export type ApiRecette = { address: string | null; team: string | null; lapsed: string | null; decisions: RecetteDecision[] };
 // GET /api/portal/apis/{name}/operations[/{operation}] (FR-103, FR-105, NFR-03): the page of an API and of one of its
 // operations, as the last pass kept them: the card of the API (its owner and its version), the address of its mock in
 // Microcks (null when Foundry knows none), the date of the last pass and whether it is stale, the operations of the version
