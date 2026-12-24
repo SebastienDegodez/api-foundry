@@ -1,4 +1,4 @@
-import type { AiProvider, AiProviders, Catalogue, PartnerCompany, SdkRepository } from '../../shared/kernel/foundry';
+import type { AiProvider, AiProviders, Catalogue, PartnerCompany, PartnerCompanyDecision, SdkRepository } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import { dayAndTime } from '../../shared/kernel/written';
 // The Administration screen of the AI providers (PRD §19, Administration :
@@ -68,19 +68,55 @@ export function sdkApis(catalogue: Catalogue): string[] {
   return [...new Set(catalogue.apis.map(api => api.name))].sort((left, right) => left.localeCompare(right));
 }
 
-export type PartnerCompanyRow = { key: string; name: string; portal: string; issuer: string; administrator: string; declaration: string };
+export type PartnerCompanyRow = {
+  key: string;
+  name: string;
+  portal: string;
+  issuer: string;
+  administrator: string;
+  declaration: string;
+  // « modifiée par Nadia le 2027-02-03 », none for a company as it was declared.
+  change: string | null;
+  // Whether it is changed and withdrawn here: never a company the settings seed.
+  decidable: boolean;
+};
 
-// Each partner company (FR-603): the address of its portal, which its people open, its issuer, its administrator, and
-// « déclarée par Nadia le 2027-01-06 », or that the settings of the platform seed it.
+const dayOf = (at: string | null) => dayAndTime(at)?.[0] ?? at;
+
+// Each partner company (FR-603): the address of its portal, which its people open, its issuer, its administrator,
+// « déclarée par Nadia le 2027-01-06 », or that the settings of the platform seed it, and who changed it last.
 export function partnerCompanyRows(label: Label, companies: PartnerCompany[]): PartnerCompanyRow[] {
   return companies.map(row => ({
     key: row.company,
     name: row.name,
-    portal: `/#portal/${row.company}`,
+    portal: `/#portal/${row.address}`,
     issuer: row.issuer,
     administrator: row.administrator ?? '—',
     declaration: row.declaredBy
-      ? label('ui.admin.partners.declared', row.declaredBy, dayAndTime(row.declaredAt)?.[0] ?? row.declaredAt)
-      : label('ui.admin.partners.seeded')
+      ? label('ui.admin.partners.declared', row.declaredBy, dayOf(row.declaredAt))
+      : label('ui.admin.partners.seeded'),
+    change: row.changedBy ? label('ui.admin.partners.changed', row.changedBy, dayOf(row.changedAt)) : null,
+    decidable: row.revision !== null
   }));
+}
+
+export type PartnerCompanyJournalLine = { key: number; text: string };
+
+// The journal of the partner companies, a line per decision: « Nadia · 2027-02-10 · Lumen Bank · retrait ». A change of the name
+// or of the address alone says by itself which company it is about: « Nadia · 2027-02-08 · nom : Lumen Bank → Lumen Group ».
+export function partnerCompanyJournal(label: Label, decisions: PartnerCompanyDecision[]): PartnerCompanyJournalLine[] {
+  return decisions.map(({ by, at, company, kind, changes }, index) => {
+    const named = kind === 'change' && changes.every(({ subject }) => subject === 'name' || subject === 'address');
+    const decided = kind === 'change'
+      ? changes.map(({ subject, from, to }) => label('ui.admin.partners.journal.change', label(`ui.admin.partners.journal.${subject}`), from ?? '—', to ?? '—'))
+      : [label(`ui.admin.partners.journal.${kind}`)];
+    // Counted from the oldest: a decision keeps its key when another one is made.
+    return { key: decisions.length - index, text: label('ui.admin.partners.journal.line', by, dayOf(at), [...(named ? [] : [company]), ...decided].join(' · ')) };
+  });
+}
+
+// What a company loses when it is withdrawn, as Foundry counted it: « Lumen Bank perd l'accès à 1 API ».
+export function lossOf(label: Label, { name, openApis }: PartnerCompany): string {
+  const many = openApis === 1 ? 'one' : 'many';
+  return label(`ui.admin.partners.withdraw.loss.${openApis === 0 ? 'none' : many}`, name, openApis);
 }

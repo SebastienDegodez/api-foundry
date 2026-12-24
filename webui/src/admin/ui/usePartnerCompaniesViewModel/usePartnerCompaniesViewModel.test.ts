@@ -7,15 +7,19 @@ import { usePartnerCompaniesViewModel } from './usePartnerCompaniesViewModel';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const labels = {
-  'ui.admin.partners.declared': 'déclarée par {0} le {1}', 'ui.admin.partners.seeded': 'amorcée par les réglages de la plateforme',
+  'ui.admin.partners.declared': 'déclarée par {0} le {1}', 'ui.admin.partners.changed': 'modifiée par {0} le {1}', 'ui.admin.partners.seeded': 'amorcée par les réglages de la plateforme',
   'ui.admin.partners.none': 'Aucune entreprise partenaire', 'ui.admin.partners.field.issuer': 'Adresse de l\'émetteur',
   'ui.refusal.PartnerIssuerReserved': 'Cet émetteur est réservé à l\'interne'
 };
 const lumen: PartnerCompany = {
-  company: 'lumen-bank', name: 'Lumen Bank', issuer: 'https://login.lumenbank.example', administrator: 'marc.roy@lumenbank.example',
-  declaredBy: 'Nadia', declaredAt: '2027-01-06T10:00:00Z'
+  company: 'lumen-bank', name: 'Lumen Bank', address: 'lumen-group', issuer: 'https://login.lumenbank.example', administrator: 'marc.roy@lumenbank.example',
+  declaredBy: 'Nadia', declaredAt: '2027-01-06T10:00:00Z', changedBy: null, changedAt: null, revision: 'd1', openApis: 1
 };
-const norda: PartnerCompany = { company: 'norda-bank', name: 'Norda Bank', issuer: 'https://id.nordabank.example', administrator: null, declaredBy: null, declaredAt: null };
+const norda: PartnerCompany = {
+  company: 'norda-bank', name: 'Norda Bank', address: 'norda-bank', issuer: 'https://id.nordabank.example', administrator: null,
+  declaredBy: null, declaredAt: null, changedBy: null, changedAt: null, revision: null, openApis: 0
+};
+const held = (...companies: PartnerCompany[]): PartnerCompanies => ({ companies, decisions: [] });
 const submit = { preventDefault: vi.fn() } as never;
 
 function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}) {
@@ -28,14 +32,14 @@ const write = (hook: Hook, ...values: string[]) => values.forEach((value, index)
 
 describe('usePartnerCompaniesViewModel', () => {
   it('lists each company with its portal, its issuer, its administrator and who declared it when, or that the settings seed it', async () => {
-    const hook = setup({ partnerCompanies: async () => ({ companies: [lumen, norda, { ...lumen, company: 'x', declaredAt: 'unread' }] }) });
+    const hook = setup({ partnerCompanies: async () => held(lumen, norda, { ...lumen, company: 'x', declaredAt: 'unread', changedBy: 'Paul', changedAt: '2027-02-03T10:00:00Z' }) });
     expect(hook.result.current).toBeNull();
     await read(hook);
     expect(hook.result.current).toMatchObject({ empty: null, refusal: null, declarable: false });
     expect(hook.result.current!.rows).toEqual([
-      { key: 'lumen-bank', name: 'Lumen Bank', portal: '/#portal/lumen-bank', issuer: 'https://login.lumenbank.example', administrator: 'marc.roy@lumenbank.example', declaration: 'déclarée par Nadia le 2027-01-06' },
-      { key: 'norda-bank', name: 'Norda Bank', portal: '/#portal/norda-bank', issuer: 'https://id.nordabank.example', administrator: '—', declaration: 'amorcée par les réglages de la plateforme' },
-      expect.objectContaining({ key: 'x', declaration: 'déclarée par Nadia le unread' })
+      { key: 'lumen-bank', name: 'Lumen Bank', portal: '/#portal/lumen-group', issuer: 'https://login.lumenbank.example', administrator: 'marc.roy@lumenbank.example', declaration: 'déclarée par Nadia le 2027-01-06', change: null, decidable: true },
+      { key: 'norda-bank', name: 'Norda Bank', portal: '/#portal/norda-bank', issuer: 'https://id.nordabank.example', administrator: '—', declaration: 'amorcée par les réglages de la plateforme', change: null, decidable: false },
+      expect.objectContaining({ key: 'x', declaration: 'déclarée par Nadia le unread', change: 'modifiée par Paul le 2027-02-03' })
     ]);
     hook.unmount();
   });
@@ -50,7 +54,7 @@ describe('usePartnerCompaniesViewModel', () => {
   });
 
   it('declares the company typed, without the spaces around, once its three fields are filled, then shows what Foundry answers', async () => {
-    const declarePartnerCompany = vi.fn(async () => ({ companies: [lumen] }));
+    const declarePartnerCompany = vi.fn(async () => held(lumen));
     const hook = setup({ declarePartnerCompany });
     await read(hook);
     expect(hook.result.current!.empty).toBe('Aucune entreprise partenaire');
@@ -91,13 +95,13 @@ describe('usePartnerCompaniesViewModel', () => {
     const declarePartnerCompany = vi.fn()
       .mockReturnValueOnce(new Promise(resolve => { declared = resolve; }))
       .mockReturnValueOnce(new Promise((_, reject) => { refused = reject; }));
-    hook.rerender({ api: fakeFoundryApi({ partnerCompanies: async () => ({ companies: [norda] }), declarePartnerCompany }) });
-    await act(async () => first({ companies: [lumen] }));
+    hook.rerender({ api: fakeFoundryApi({ partnerCompanies: async () => held(norda), declarePartnerCompany }) });
+    await act(async () => first(held(lumen)));
     await waitFor(() => expect(hook.result.current?.rows.map(row => row.name)).toEqual(['Norda Bank']));
     act(() => hook.result.current!.declare(submit));
     act(() => hook.result.current!.declare(submit));
     hook.unmount();
-    await act(async () => { declared({ companies: [lumen] }); refused(new Error('late')); });
+    await act(async () => { declared(held(lumen)); refused(new Error('late')); });
     expect(hook.result.current).toMatchObject({ refusal: null, rows: [{ name: 'Norda Bank' }] });
   });
 });

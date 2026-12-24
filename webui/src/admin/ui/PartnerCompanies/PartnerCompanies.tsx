@@ -1,13 +1,15 @@
-// The partner companies in the Administration (FR-603): each one with its issuer, its administrator and who declared it when,
-// then the declaration of a new one. Every expression is a field of the ViewModel.
+// The partner companies in the Administration (FR-603): each one with its issuer, its administrator and who declared it and
+// changed it when, « Modifier » and « Retirer » for those declared here, the declaration of a new one, then the journal. Every expression is a field of the ViewModel.
 import type { PartnerCompaniesViewModel } from '../usePartnerCompaniesViewModel/usePartnerCompaniesViewModel';
+import { PartnerCompanyForm } from '../PartnerCompanyForm/PartnerCompanyForm';
+import { WithdrawalWindow } from '../WithdrawalWindow/WithdrawalWindow';
 import './PartnerCompanies.css';
 
 export type PartnerCompaniesProps = { partners: PartnerCompaniesViewModel };
 
 export const PartnerCompanies = ({ partners: vm }: PartnerCompaniesProps) => (
   <section className="card partner-companies" aria-labelledby="partner-companies-title">
-    <h3 id="partner-companies-title">{vm.label('ui.admin.partners.title')}</h3>
+    <h3 id="partner-companies-title" tabIndex={-1} ref={vm.nodeOf('title')}>{vm.label('ui.admin.partners.title')}</h3>
     <p className="hint">{vm.label('ui.admin.partners.intro')}</p>
     {vm.empty ? (
       <p className="empty">{vm.empty}</p>
@@ -20,22 +22,39 @@ export const PartnerCompanies = ({ partners: vm }: PartnerCompaniesProps) => (
             <th scope="col">{vm.label('ui.admin.partners.administrator')}</th>
             <th scope="col">{vm.label('ui.admin.partners.portal')}</th>
             <th scope="col">{vm.label('ui.admin.partners.declaration')}</th>
+            <th scope="col">{vm.label('ui.admin.partners.actions')}</th>
           </tr>
         </thead>
         <tbody>
           {vm.rows.map(row => (
             <tr key={row.key}>
-              <th scope="row">{row.name}</th>
+              <th scope="row" id={`partner-company-${row.key}`}>{row.name}</th>
               <td><code>{row.issuer}</code></td>
               <td>{row.administrator}</td>
               <td><code>{row.portal}</code></td>
-              <td>{row.declaration}</td>
+              <td>
+                {row.declaration}
+                {row.change ? <span className="change">{row.change}</span> : null}
+              </td>
+              <td className="actions">
+                {row.decidable ? (
+                  <>
+                    <button type="button" className="secondary small" aria-describedby={`partner-company-${row.key}`} ref={vm.nodeOf(`change:${row.key}`)}
+                      onClick={() => vm.change(row.key)}>{vm.label('ui.admin.partners.change')}</button>
+                    <button type="button" className="secondary small" aria-describedby={`partner-company-${row.key}`} ref={vm.nodeOf(`withdraw:${row.key}`)}
+                      onClick={() => vm.withdraw(row.key)}>{vm.label('ui.admin.partners.withdraw')}</button>
+                  </>
+                ) : null}
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
     )}
-    <form onSubmit={vm.declare} noValidate>
+    {vm.unread ? <p className="refusal" role="alert">{vm.unread}</p> : null}
+    {vm.form ? <PartnerCompanyForm key={vm.form.title} form={vm.form} /> : null}
+    {vm.confirmation ? <WithdrawalWindow confirmation={vm.confirmation} /> : null}
+    <form className="declaration" onSubmit={vm.declare} noValidate>
       {vm.fields.map(field => (
         <label key={field.key}>
           {field.label}
@@ -46,5 +65,13 @@ export const PartnerCompanies = ({ partners: vm }: PartnerCompaniesProps) => (
       <button type="submit" className="primary small" disabled={!vm.declarable}>{vm.label('ui.admin.partners.declare')}</button>
     </form>
     {vm.refusal ? <p className="refusal" role="alert">{vm.refusal}</p> : null}
+    {vm.journal.length > 0 ? (
+      <>
+        <h4 id="partner-companies-journal">{vm.label('ui.admin.partners.journal')}</h4>
+        <ul className="journal" aria-labelledby="partner-companies-journal">
+          {vm.journal.map(line => <li key={line.key}>{line.text}</li>)}
+        </ul>
+      </>
+    ) : null}
   </section>
 );

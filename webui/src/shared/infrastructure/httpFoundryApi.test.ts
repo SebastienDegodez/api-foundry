@@ -391,12 +391,18 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(await asked(api => api.partnerDecisions())).toMatchObject({ url: 'http://foundry/api/partner-decisions', method: undefined, body: undefined });
   });
 
-  it('reads the partner companies with a GET, declares one with a POST, and asks who may enter the portal at an address (FR-603)', async () => {
+  it('reads the partner companies with a GET, declares, changes and withdraws one, and asks who may enter the portal at an address (FR-603)', async () => {
     const lumen = { name: 'Lumen Bank', issuer: 'https://login.lumenbank.example', administrator: 'marc.roy@lumenbank.example' };
     expect(await asked(api => api.partnerCompanies())).toMatchObject({ url: 'http://foundry/api/admin/partner-companies', method: undefined });
     const declared = await asked(api => api.declarePartnerCompany(lumen));
     expect(declared).toMatchObject({ url: 'http://foundry/api/admin/partner-companies', method: 'POST' });
     expect(declared.json).toEqual(lumen);
+    const form = { ...lumen, address: 'lumen-group', revision: 'd1' };
+    const changed = await asked(api => api.changePartnerCompany('lumen/bank', form));
+    expect(changed).toMatchObject({ url: 'http://foundry/api/admin/partner-companies/lumen%2Fbank', method: 'PUT' });
+    expect(changed.json).toEqual(form);
+    expect(await asked(api => api.withdrawPartnerCompany('lumen-bank', 'd 1')))
+      .toMatchObject({ url: 'http://foundry/api/admin/partner-companies/lumen-bank?revision=d%201', method: 'DELETE' });
     expect(await asked(api => api.partnerPortal('lumen/bank'))).toMatchObject({ url: 'http://foundry/api/partner/portals/lumen%2Fbank', method: undefined });
   });
 
