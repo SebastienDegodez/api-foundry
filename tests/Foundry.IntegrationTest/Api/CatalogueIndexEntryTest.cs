@@ -152,6 +152,38 @@ public sealed partial class CatalogueIndexEntryTest
         Assert.Equal(("internal", "payments-team"), (visibility.GetProperty("visibility").GetString(), visibility.GetProperty("missingRightIn").GetString()));
     }
 
+    // #877 AC-01, AC-02, AC-03: « API: Manage » given on acme-payments alone lets a group that only reads the space choose who
+    // reads this API and no other one; Foundry says who gave the right
+    [Fact]
+    public async Task A_right_given_on_one_API_lets_a_reader_manage_this_API_and_is_explained()
+    {
+        using var host = new IndexHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+        const string Rights = "/api/admin/team-spaces/payments-team/api-rights";
+        using var reader = ContractApiTest.Request(HttpMethod.Put, "/api/admin/team-spaces/payments-team/roles", "foundry-admins");
+        reader.Content = System.Net.Http.Json.JsonContent.Create(new Dictionary<string, string> { ["kind"] = "group", ["name"] = "GRP-SEC-AUDIT", ["role"] = "reader" });
+        using var named = await client.SendAsync(reader, TestContext.Current.CancellationToken);
+        using var decision = ContractApiTest.Request(HttpMethod.Put, Rights, "foundry-admins");
+        decision.Content = System.Net.Http.Json.JsonContent.Create(
+            new Dictionary<string, string> { ["kind"] = "group", ["name"] = "GRP-SEC-AUDIT", ["api"] = "acme-payments", ["right"] = "manage" });
+        using var given = await client.SendAsync(decision, TestContext.Current.CancellationToken);
+        var rights = await ContractApiTest.Body(given);
+        using var choice = ContractApiTest.Request(HttpMethod.Put, "/api/portal/apis/acme-payments/visibility", "GRP-SEC-AUDIT");
+        choice.Content = System.Net.Http.Json.JsonContent.Create(new Dictionary<string, string> { ["visibility"] = "private" });
+        using var chosen = await client.SendAsync(choice, TestContext.Current.CancellationToken);
+        using var asked = ContractApiTest.Request(HttpMethod.Get, Rights + "/explained?api=acme-payments", "foundry-admins,payments-team");
+        using var answered = await client.SendAsync(asked, TestContext.Current.CancellationToken);
+        var explained = (await ContractApiTest.Body(answered)).GetProperty("rights").EnumerateArray().Last();
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.OK), (named.StatusCode, given.StatusCode, chosen.StatusCode, answered.StatusCode));
+        Assert.Contains("acme-payments", rights.GetProperty("apis").EnumerateArray().Select(api => api.GetString()));
+        Assert.Equal("manage", Assert.Single(rights.GetProperty("given").EnumerateArray()).GetProperty("right").GetString());
+        Assert.Equal(("GRP-SEC-AUDIT", "reader", "manage"),
+            (explained.GetProperty("name").GetString(), explained.GetProperty("role").GetString(), explained.GetProperty("right").GetString()));
+        Assert.NotEmpty(explained.GetProperty("given").GetProperty("person").GetString()!);
+    }
+
     // #588: the recette address is on the page of the API, for a person of the company alone: no other answer of the instance holds it,
     // signed in or not, not even once the API is public
     [Fact]

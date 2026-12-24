@@ -17,7 +17,7 @@ internal sealed class PartnerUser(PartnerCompanyId? company) : IUserAuthorizatio
 
     public IReadOnlyList<TeamSpaceId> ChangeableTeamSpaces() => [];
 
-    public IReadOnlyList<TeamSpaceId> ManageableTeamSpaces() => [];
+    public IReadOnlyList<TeamSpaceId> ManageableTeamSpaces(ApiName api) => [];
 
     public TeamSpaceId? ConsentedTeamSpace() => null;
 

@@ -255,7 +255,7 @@ public sealed class PartnerCompaniesSteps : IDisposable
     private ServiceProvider Services(ClaimsPrincipal person)
     {
         var known = Companies().ReadAsync(Token).GetAwaiter().GetResult();
-        return new ServiceCollection().AddUserAuthorizationModule(Configuration(), _ => person, _ => known, _ => Domain.Access.InstanceRoles.Undecided).BuildServiceProvider();
+        return new ServiceCollection().AddUserAuthorizationModule(Configuration(), _ => person, _ => known, _ => Domain.Access.InstanceRights.Undecided).BuildServiceProvider();
     }
 
     private IConfiguration Configuration() => new ConfigurationBuilder().AddInMemoryCollection(settings).Build();

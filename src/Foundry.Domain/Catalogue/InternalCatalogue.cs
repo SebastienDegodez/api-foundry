@@ -57,6 +57,9 @@ public sealed class InternalCatalogue
     /// <summary>The first team owning the API of this name that is among <paramref name="teams"/>; none for an API it does not hold, a common API, an unknown owner, or none among them.</summary>
     public TeamSpaceId? OwnerTeamOf(ApiName api, IReadOnlyCollection<TeamSpaceId> teams) => Entries.Named(api)?.OwnerTeamAmong(teams);
 
+    /// <summary>The names of the APIs this team owns, alone or with another one, in alphabetical order.</summary>
+    public IReadOnlyList<ApiName> ApisOf(TeamSpaceId team) => [.. Entries.Where(entry => entry.OwnerTeamAmong([team]) is not null).Select(entry => entry.Name())];
+
     /// <summary>
     /// The versions proposed whose replay is to open (FR-302): each version a pull request still open proposes, whose replay
     /// is not opened yet, of an API this catalogue holds, whose version in force has a verified example of an operation the
@@ -93,13 +96,17 @@ public sealed class InternalCatalogue
             .OfType<ReplaySource>()
             .Where(source => !source.Selection().IsEmpty());
 
+    /// <summary>The names of the private APIs none of these teams owns, which a person of these teams is never told of (A5.2, NFR-A02).</summary>
+    public IReadOnlySet<ApiName> HiddenFrom(IReadOnlyCollection<TeamSpaceId> teams, PrivateApis privates) =>
+        Entries.Where(entry => privates.Hides(entry, teams)).Select(entry => entry.Name()).ToHashSet();
+
     /// <summary>
     /// The catalogue as a person of these teams sees it (A5.2, NFR-A02): without the private APIs none of these teams owns,
     /// nor their comparisons and replays; the same catalogue when none is hidden from them.
     /// </summary>
     public InternalCatalogue SeenBy(IReadOnlyCollection<TeamSpaceId> teams, PrivateApis privates)
     {
-        var hidden = Entries.Where(entry => privates.Hides(entry, teams)).Select(entry => entry.Name()).ToHashSet();
+        var hidden = HiddenFrom(teams, privates);
         return new(Entries.Except(hidden), pass with { Proposed = pass.Proposed.Except(hidden) });
     }
 

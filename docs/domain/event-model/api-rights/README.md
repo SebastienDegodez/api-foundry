@@ -1,0 +1,75 @@
+# Rights on a single API
+
+A [role](../space-roles/README.md) counts for the whole team space. An administrator of the instance may also give a group, or
+one person by their e-mail address, a right on a single API of the space: it adds to the role, for that API alone. Foundry then
+says where each right comes from.
+
+Contexts: [Access](../access.md), which keeps the decisions through its port `IApiRightJournalGateway` (new);
+[Catalogue](../catalogue.md), which tells the APIs a team space owns. PRD: A2.2, A2.3.
+
+```mermaid
+flowchart LR
+  P[Groups and verified address of the person] --> S{Role in the space}
+  S -- none --> N[Nothing, whatever they were given]
+  S -- administrator --> M[Manages every API of the space]
+  S -- reader or contributor --> G{Given this API?}
+  G -- yes --> A[Manages this API]
+  G -- no --> R[The rights of the role]
+```
+
+## Give or withdraw a right
+
+Context: Access. Trigger: `PUT /api/admin/team-spaces/{space}/api-rights`, body
+`{ "kind": "person", "name": "karim@acme.example", "api": "acme-payments", "right": "manage" }`, or
+`DELETE /api/admin/team-spaces/{space}/api-rights?kind=person&name=karim@acme.example&api=acme-payments`.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `DecideApiRight` (new) | `Id: RoleDecisionId`, `Space: TeamSpaceId`, `Choice: ApiRightChoice` (new: `On: HeldApi` (new: a `RoleHolder` and an `ApiName`), `Right: ApiRight?` (new), none to withdraw), `Person: text` |
+| Reads | Port | `IUserAuthorization.RequireAdministrator` | the administrators of the instance alone |
+| Reads | Port | `ISpaceApis.OwnedBy` (new, published by Catalogue as `ITeamSpaceApis`) | to give a right: the APIs the space owns that the caller sees |
+| Reads | Gateway | `IApiRightJournalGateway.Read` (new) | `ApiRights` (new): the rights the decisions of the space give |
+| State change | Journal | `IApiRightJournalGateway.Record` (new) | `ApiRightDecision` (new): who, when, whom, the API, the right replaced and the new one. `<foundry.decisions.directory>/.access/api-rights.jsonl`, one line per decision, or one row of `api_right_decisions` in the database of the state; never rewritten |
+| Refusal | Exception | `NotAnAdministrator` (403) | anyone but an administrator of the instance |
+| Refusal | Exception | `ApiNotOwnedBySpace` (404, new) | the space does not own the API, or the caller does not see it |
+| Refusal | Exception | `MalformedRequest` (400) | what cannot be read, a right other than `manage` included |
+
+Rules:
+
+- **It adds, it never takes away.** To give less, lower the role in the team space.
+- **It covers one API, every version included**, and no other API of the space.
+- **It opens no team space.** Someone without a role in the space is given nothing by it: their role is given first.
+- **It counts while the space owns the API.** Once the API belongs to another team, the right gives nothing; it is still shown
+  and can be withdrawn.
+- **« API: Manage » is the only right given on a single API today.** It lets a reader choose who may read the API, declare
+  its recette address and announce the end of a version, not yet work on its examples and proposals.
+- **A private API is not told to an administrator who is not of its team**: refused as one that does not
+  exist, and what was decided on it is left out of the rights and of the journal they read. Someone of its team who administers the
+  instance sees and withdraws it.
+- **Withdrawn, it stops at the next request.** The rights are read again at each request; a journal that cannot be read fails
+  every request that asks a right (500), as the journal of the roles does.
+- **The decisions have a journal of their own.** In that of the roles, a replica of an earlier version would read one as the
+  withdrawal of a role.
+
+## Read the rights
+
+Context: Access. Trigger: `GET /api/admin/team-spaces/{space}/api-rights`.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ListApiRights` (new) | `Space: TeamSpaceId` |
+| Reads | Port | `ISpaceApis.OwnedBy` and `HiddenFrom` (new), `IKeptApiRightsGateway.Read` (new) | the APIs a right may be given on, the decisions |
+| Outcome | Read Model | `ApiRightsViewModel` (new) | `Space`; `Apis`, by name; `Given` (`Kind`, `Name`, `Api`, `Right`, `Person`, `At`), by API; `Decisions`, the most recent first |
+
+## Say where a right comes from
+
+Context: Access. Trigger: `GET /api/admin/team-spaces/{space}/api-rights/explained?api=acme-payments`.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ExplainApiRights` (new) | `Space: TeamSpaceId`, `Api: ApiName` |
+| Decision | Domain | `ApiRights.Explain` (new) | for each group and person, their role in the space and the decision on this API, kept only when it gives more than the role |
+| Outcome | Read Model | `ExplainedApiRightsViewModel` (new) | `Rights` (`Kind`, `Name`, `Role`, `Right`, `Given` (`Person`, `At`), none when the right comes from the role) |
+
+Foundry does not know who belongs to a group: it explains the group, never its members. Someone shown
+without a role was only given the API: the right counts when one of their groups has a role in the space.
