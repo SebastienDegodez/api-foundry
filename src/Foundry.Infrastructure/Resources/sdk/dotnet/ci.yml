@@ -8,6 +8,8 @@ on:
   pull_request:
   push:
     branches: [main, master]
+  # Started by regenerate.yml on the pull request it opens, which GitHub starts no workflow on by itself.
+  workflow_dispatch:
 
 permissions:
   contents: read

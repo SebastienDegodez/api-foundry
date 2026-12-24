@@ -39,7 +39,7 @@ public sealed record MaskableOperationViewModel(string Operation, string Name);
 public sealed record PartnerCompanyOpeningViewModel(string Company, string Name, bool Open);
 
 /// <summary>
-/// One decision of the journal: who made it, when, for which company (its name, its slug when the platform no longer
-/// declares it) and whether it opened or closed the API.
+/// One decision of the journal: who made it, when, for which company (its name, the last one it had when it was withdrawn
+/// since) and whether it opened or closed the API.
 /// </summary>
 public sealed record PartnerDecisionViewModel(string By, DateTimeOffset At, string Company, string CompanyName, PartnerDecisionKind Kind);

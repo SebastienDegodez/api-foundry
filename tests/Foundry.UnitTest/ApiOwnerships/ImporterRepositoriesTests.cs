@@ -35,6 +35,50 @@ public sealed class ImporterRepositoriesTests
     public void Reads_the_repository_of_a_GitHub_Enterprise_Server_file(string url, string repository) =>
         Assert.Equal(new RepositoryName(Forge.GitHub, repository), Enterprise.Of(url));
 
+    // EP-007: the file whose commits an SDK follows, and the branch the URL names.
+    [Theory]
+    [InlineData("https://raw.githubusercontent.com/payments/order-api/main/openapi.yaml", "openapi.yaml", "main")]
+    [InlineData("https://raw.githubusercontent.com/payments/order-api/refs/heads/main/apis/openapi.yaml", "apis/openapi.yaml", "main")]
+    [InlineData("https://raw.githubusercontent.com/payments/raw/main/openapi.yaml", "openapi.yaml", "main")]
+    [InlineData("https://github.com/payments/order-api/raw/main/apis/open%20api.yaml", "apis/open api.yaml", "main")]
+    [InlineData("https://github.com/payments/order-api/raw/refs/tags/v1/openapi.yaml", "openapi.yaml", "v1")]
+    [InlineData("https://github.com/payments/order-api/blob/main/openapi.yaml?raw=true", "openapi.yaml", "main")]
+    [InlineData("https://api.github.com/repos/payments/order-api/contents/apis/openapi.yaml", "apis/openapi.yaml", null)]
+    [InlineData("https://api.github.com/repos/payments/order-api/contents/openapi.yaml?x=1&ref=feature%2Fv2", "openapi.yaml", "feature/v2")]
+    [InlineData("https://api.github.com/repos/payments/order-api/contents/openapi.yaml?ref=", "openapi.yaml", null)]
+    public void Reads_the_file_and_the_revision_of_a_GitHub_file(string url, string path, string? revision)
+    {
+        var file = GitHubCom.FileOf(url);
+
+        Assert.Equal((path, revision), (file?.Path, file?.Revision));
+        Assert.Equal(GitHubCom.Of(url), file?.Repository);
+    }
+
+    [Theory]
+    [InlineData("https://github.example/payments/order-api/raw/main/openapi.yaml", "main")]
+    [InlineData("https://github.example/raw/payments/order-api/main/openapi.yaml", "main")]
+    [InlineData("https://github.example/raw/payments/order-api/refs/heads/main/openapi.yaml", "main")]
+    [InlineData("https://github.example/api/v3/repos/payments/order-api/contents/openapi.yaml", null)]
+    public void Reads_the_file_of_a_GitHub_Enterprise_Server(string url, string? revision)
+    {
+        var file = Enterprise.FileOf(url);
+
+        Assert.Equal(("openapi.yaml", revision), (file?.Path, file?.Revision));
+    }
+
+    [Theory]
+    [InlineData("https://github.com/payments/order-api")]
+    [InlineData("https://github.com/payments/order-api/raw/main")]
+    [InlineData("https://github.com/payments/order-api/releases/download/openapi.yaml")]
+    [InlineData("https://raw.githubusercontent.com/payments/order-api/main")]
+    [InlineData("https://api.github.com/repos/payments/order-api/contents/")]
+    [InlineData("https://api.github.com/repos/payments/order-api/git/blobs/openapi.yaml")]
+    [InlineData("https://github.com/payments/order-api/raw/main/../../../../x/y/raw/main/%2e%2e/openapi.yaml")]
+    [InlineData("https://dev.azure.com/contoso/Payments/_git/order-api?path=/openapi.yaml&version=GBmain")]
+    [InlineData("https://gitlab.com/payments/order-api/raw/main/openapi.yaml")]
+    [InlineData("not a url")]
+    public void Names_no_file(string url) => Assert.Null(GitHubCom.FileOf(url));
+
     [Theory]
     [InlineData("https://dev.azure.com/contoso/Payments/_apis/git/repositories/order-api/items?path=/openapi.yaml&versionDescriptor.version=main&api-version=7.1", "contoso/Payments/order-api")]
     [InlineData("https://dev.azure.com/contoso/Payments/_apis/git/repositories/order-api/items?path=%2Fopenapi.yaml&%24format=octetStream", "contoso/Payments/order-api")]

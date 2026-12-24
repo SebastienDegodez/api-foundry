@@ -1,0 +1,27 @@
+@scope (dialog.withdrawal-window) {
+  :scope {
+    width: min(32em, calc(100vw - 2em));
+    padding: 1.25em 1.5em;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+  }
+  :scope::backdrop {
+    background: rgb(0 0 0 / 45%);
+  }
+  h4 {
+    margin: 0 0 0.6em;
+    font-size: 1.1em;
+  }
+  .loss {
+    margin: 0 0 0.5em;
+    font-weight: 600;
+  }
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.6em;
+    margin: 1.25em 0 0;
+  }
+}

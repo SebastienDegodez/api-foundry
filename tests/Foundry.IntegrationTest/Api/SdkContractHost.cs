@@ -1,0 +1,100 @@
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.ClientGeneration;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.ClientGeneration;
+using Foundry.IntegrationTest.Forges;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Foundry.IntegrationTest.Api;
+
+/// <summary>
+/// The host on a GitHub Enterprise Server the test holds (<see cref="EnterpriseServer"/>), with a decisions folder of its own:
+/// acme-payments, owned by payments-team, its SDK repository given to Foundry, and the contracts Foundry imported for it, one
+/// line of the journal each.
+/// </summary>
+internal sealed class SdkContractHost(EnterpriseServer forge, string? publicAddress = SdkContractHost.Foundry, string microcks = "http://microcks.acme.example:8080", TimeProvider? clock = null) : FoundryHost
+{
+    /// <summary>The address of this Foundry, the audience of the tokens it accepts.</summary>
+    public const string Foundry = "https://foundry.acme.example";
+
+    private readonly DirectoryInfo decisions = Directory.CreateTempSubdirectory("foundry-sdk-contracts-");
+
+    protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
+    {
+        ["foundry.github-app.id"] = GitHubSimulation.AppId,
+        ["foundry.github-app.private-key-path"] = GitHubAppKeys.Pkcs1File(),
+        ["foundry.github.url"] = forge.Api,
+        ["foundry.github.timeout"] = "5s",
+        ["foundry.public-url"] = publicAddress ?? string.Empty,
+        ["foundry.microcks.url"] = microcks,
+        ["foundry.github.team-bindings"] = "payments-team=" + EnterpriseServer.ContractRepository,
+        ["foundry.decisions.directory"] = decisions.FullName,
+        ["foundry.catalogue.projection-interval"] = "PT0S",
+    };
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        if (clock is not null)
+        {
+            builder.ConfigureTestServices(services => services.AddSingleton(clock));
+        }
+    }
+
+    /// <summary>acme-payments and its SDK repository, and acme-ledger, of the same team, without one.</summary>
+    public async Task<SdkContractHost> SeededAsync(CancellationToken cancellationToken)
+    {
+        var owner = new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(null));
+        await new FileCatalogueStore(decisions.FullName).WriteAsync(InternalCatalogue.Of(
+        [
+            new CatalogueEntry(new ServedApi(ApiIdentity.Of("acme-payments", "2.4.0"), ApiProtocol.Rest), owner),
+            new CatalogueEntry(new ServedApi(ApiIdentity.Of("acme-ledger", "1.0.0"), ApiProtocol.Rest), owner),
+        ], new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero)), cancellationToken);
+        await new FileSdkRepositories(decisions.FullName).RecordAsync(new SdkRepositoryId(Guid.NewGuid()),
+            new SdkRepository(new SdkTarget(new ApiName("acme-payments"), ClientLanguage.CSharp), new RepositoryName(Forge.GitHub, EnterpriseServer.SdkRepository)), cancellationToken);
+        return this;
+    }
+
+    /// <summary>Foundry imported this version of the contract of acme-payments, whose file at this commit holds these bytes.</summary>
+    public async Task ImportedAsync(string version, string commit, byte[] contract, CancellationToken cancellationToken)
+    {
+        forge.Files[(EnterpriseServer.ContractRepository, commit, EnterpriseServer.ContractPath)] = contract;
+        var folder = decisions.CreateSubdirectory(".client-generation").FullName;
+        await File.AppendAllTextAsync(Path.Combine(folder, "sdk-contracts.jsonl"),
+            $$"""{"id":"{{Guid.NewGuid():N}}","api":"acme-payments","language":"csharp","version":"{{version}}","forge":"github","repository":"{{EnterpriseServer.ContractRepository}}","path":"{{EnterpriseServer.ContractPath}}","commit":"{{commit}}","sdkRepository":"812734","at":"2026-12-20T09:00:00Z"}""" + "\n", cancellationToken);
+    }
+
+    /// <summary>The lines of the journal of the contracts followed.</summary>
+    public IReadOnlyList<string> Followed() =>
+        Path.Combine(decisions.FullName, ".client-generation", "sdk-contracts.jsonl") is var journal && File.Exists(journal) ? File.ReadAllLines(journal) : [];
+
+    /// <summary>The host listening on this port, for a program out of the test to call.</summary>
+    public string Listening(int port)
+    {
+        UseKestrel(port);
+        StartServer();
+        return "http://127.0.0.1:" + port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing && Directory.Exists(decisions.FullName))
+        {
+            decisions.Delete(recursive: true);
+        }
+    }
+}
+
+/// <summary>The time of the machine, which a test moves on at once.</summary>
+internal sealed class ShiftedTime : TimeProvider
+{
+    private TimeSpan shift = TimeSpan.Zero;
+
+    public void Advance(TimeSpan by) => shift += by;
+
+    public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + shift;
+}

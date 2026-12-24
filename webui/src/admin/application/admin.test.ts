@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callTime, credentialText, enabledFor, providerRows, SDK_LANGUAGE, sdkApis, sdkRows } from './admin';
+import { callTime, credentialText, enabledFor, providerRows, refusedField, SDK_LANGUAGE, sdkApis, sdkRows } from './admin';
 import { labelOf } from '../../shared/kernel/labels';
 
 const labels = {
@@ -57,5 +57,15 @@ describe('the SDK repositories of the Administration (EP-007)', () => {
     const api = (name: string) => ({ name } as never);
     expect(sdkApis({ apis: [api('acme-payments'), api('acme-orders'), api('acme-payments')] } as never)).toEqual(['acme-orders', 'acme-payments']);
     expect(SDK_LANGUAGE).toBe('csharp');
+  });
+});
+
+describe('the refusals of a partner company (FR-603)', () => {
+  it.each([
+    ['PartnerCompanyAlreadyDeclared', 'name'], ['PartnerCompanyNameUnreadable', 'name'], ['PartnerPortalAddressTaken', 'address'], ['PartnerPortalAddressUnreadable', 'address'],
+    ['PartnerIssuerTaken', 'issuer'], ['PartnerIssuerReserved', 'issuer'], ['PartnerIssuerUnreadable', 'issuer'], ['PartnerAdministratorUnreadable', 'administrator'],
+    ['PartnerCompanyChanged', undefined], [undefined, undefined]
+  ])('%s is about the field %s', (reason, field) => {
+    expect(refusedField(reason)).toBe(field);
   });
 });

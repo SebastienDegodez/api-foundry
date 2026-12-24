@@ -34,4 +34,7 @@ internal static class PostgresLockKinds
 
     /// <summary>One proposal of a team space, held while its automatic merge or the cancellation of an acceptance runs (<c>automatic_merges</c>).</summary>
     internal const int AutomaticMerges = 9;
+
+    /// <summary>The journal of the partner companies of the instance, read before a decision is appended to it (<c>partner_companies</c>).</summary>
+    internal const int PartnerCompanies = 10;
 }

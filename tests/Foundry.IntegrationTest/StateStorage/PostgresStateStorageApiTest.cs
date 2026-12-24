@@ -222,7 +222,7 @@ public sealed class PostgresStateStorageApiTest(SharedInfrastructure infrastruct
         var refused = Record.Exception(() => replica.CreateClient());
 
         Assert.Contains("schema version " + found, refused?.Message ?? "(Foundry started)", StringComparison.Ordinal);
-        Assert.Contains("expects version 19", refused?.Message ?? "(Foundry started)", StringComparison.Ordinal);
+        Assert.Contains("expects version 21", refused?.Message ?? "(Foundry started)", StringComparison.Ordinal);
         Assert.Equal(before, await postgres.TablesOfAsync(database));
     }
 

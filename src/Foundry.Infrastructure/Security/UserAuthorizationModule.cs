@@ -48,7 +48,8 @@ public static class UserAuthorizationModule
     }
 
     /// <summary>
-    /// Marks the identity the entry point has just validated as one of this partner company (<c>partner:&lt;slug&gt;</c>), or as
+    /// Marks the identity the entry point has just validated as one of this partner company (<c>partner:</c> and
+    /// <see cref="PartnerCompanyId.Text"/>, so that a company declared again never reads the marks of the former one), or as
     /// an internal one when <paramref name="company"/> is none. The mark is Foundry's alone: one the token carried, whatever
     /// its case, is dropped. An identity marked is never read as an internal one, even once its company is known no more.
     /// </summary>
@@ -65,7 +66,7 @@ public static class UserAuthorizationModule
 
         if (company is not null)
         {
-            user.Identities.First().AddClaim(new Claim(ClaimsUserAuthorization.PartnerClaim, company.Group));
+            user.Identities.First().AddClaim(new Claim(ClaimsUserAuthorization.PartnerClaim, PartnerCompanyId.GroupPrefix + company.Text));
         }
     }
 

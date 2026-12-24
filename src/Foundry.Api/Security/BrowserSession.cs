@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Cryptography;
+using Foundry.Application.Catalogue;
 using Foundry.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -189,9 +190,15 @@ internal static class BrowserSession
         {
             await renew(context);
         }
-        catch (IdentityProviderUnavailableException) when (BrowserSessionEndpoints.IsSignOut(context.Request))
+        catch (Exception unavailable) when (unavailable is IdentityProviderUnavailableException or PartnerCompaniesUnavailableException && BrowserSessionEndpoints.IsSignOut(context.Request))
         {
-            // Whoever leaves needs no fresh identity: the session ends in Foundry, whether its provider answers or not.
+            // Whoever leaves needs no fresh identity: the session ends in Foundry, whether its provider answers or not, and
+            // whether the companies can be read or not.
+        }
+        catch (PartnerCompaniesUnavailableException) when (NamesNoOne.Is(context.HttpContext))
+        {
+            // The answer is the same for anyone: this request is signed in as no one, and the session stays.
+            context.RejectPrincipal();
         }
     }
 

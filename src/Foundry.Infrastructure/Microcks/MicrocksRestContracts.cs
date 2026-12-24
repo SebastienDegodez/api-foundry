@@ -101,8 +101,17 @@ internal sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicroc
             jobs,
             UnlinkedRepositories([.. jobs.Where(job => job.Path("active").AsBoolean(false))], services).Keys.ToHashSet(),
             unlinked);
-        return [.. services.Select(service => Imported(service, imported, unlinked))];
+        var files = ContractFilesOf(jobs);
+        return [.. services.Select(service => Imported(service, imported, unlinked) with { ContractFiles = files.GetValueOrDefault(Identity(service)) ?? [] })];
     }
+
+    /// <summary>The files the main-artifact importers of each API read, those of the active importers first (EP-007).</summary>
+    private Dictionary<ApiIdentity, List<PublishedContractFile>> ContractFilesOf(List<JsonTree> jobs) =>
+        jobs.OrderByDescending(job => job.Path("active").AsBoolean(false))
+            .SelectMany(job => job.Path("serviceRefs").Elements().Select(service => (Api: Identity(service), File: repositories.FileOf(job.Path("repositoryUrl").AsText()))))
+            .Where(read => read.File is not null)
+            .GroupBy(read => read.Api, read => read.File!)
+            .ToDictionary(files => files.Key, files => files.Distinct().ToList());
 
     private static ImportedApi Imported(JsonTree service, Dictionary<ApiIdentity, List<RepositoryName>> imported, Dictionary<ApiIdentity, List<RepositoryName>> unlinked)
     {

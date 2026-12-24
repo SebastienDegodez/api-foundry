@@ -56,6 +56,22 @@ public sealed class ClientContractVersionsTests
         Assert.Empty(VersionsInForce.None.SeenIn(CatalogueEntries.Of([proposed], []), VersionComparisons.None));
     }
 
+    // EP-007: the version an SDK follows.
+    [Fact]
+    public void The_version_in_force_of_an_API_is_the_one_the_catalogue_holds_unless_a_pull_request_alone_proposes_it()
+    {
+        var api = new ApiName("acme-payments");
+
+        Assert.Equal("2.4.0", Catalogue("2.4.0").VersionInForceOf(api)?.Value);
+        Assert.Equal("2.4.0", Catalogue("2.4.0", Proposal(42, "2.4.0", merged: true)).VersionInForceOf(api)?.Value);
+        Assert.Null(Catalogue("2.4.0", Proposal(42, "2.4.0", merged: false)).VersionInForceOf(api));
+        Assert.Equal("2.4.0", Catalogue("2.4.0").RememberingInForce(null).VersionInForceOf(api)?.Value);
+        Assert.Null(Catalogue("2.4.0").VersionInForceOf(new ApiName("acme-ledger")));
+        var proposed = CatalogueEntry.WithoutContract(new ServedApi(ApiIdentity.Of("acme-payments", "1.0.0"), ApiProtocol.Rest), ApiOwner.Common(),
+            new ContractProposal(new Foundry.Domain.Catalogue.ProposalReview(ProposalReviewState.InReview, new ReviewDates(PassedAt, null)), new ProposedShape([])));
+        Assert.Null(InternalCatalogue.Of([proposed], PassedAt).VersionInForceOf(api));
+    }
+
     [Fact]
     public void A_version_is_required() =>
         Assert.Throws<ArgumentNullException>(() => Catalogue("2.3.0").HasBeenInForce(null!));

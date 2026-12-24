@@ -65,7 +65,8 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "redirectUris": [
-        "https://localhost/bff/partners/norda-bank/callback"
+        "https://localhost/bff/partners/norda-bank/callback",
+        "https://localhost/bff/partners/lumen-bank/callback"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",

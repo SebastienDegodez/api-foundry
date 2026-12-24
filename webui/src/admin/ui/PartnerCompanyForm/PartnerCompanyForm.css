@@ -1,0 +1,32 @@
+@scope (form.partner-company-form) {
+  :scope {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18em, 1fr));
+    gap: 0.75em 1em;
+    align-items: start;
+    padding: 1em;
+    margin-bottom: 1em;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+  }
+  h4,
+  .actions,
+  .refusal {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  h4 {
+    font-size: 0.95em;
+  }
+  .field {
+    display: grid;
+    gap: 0.35em;
+  }
+  .hint {
+    margin: 0;
+  }
+  .actions {
+    display: flex;
+    gap: 0.6em;
+  }
+}

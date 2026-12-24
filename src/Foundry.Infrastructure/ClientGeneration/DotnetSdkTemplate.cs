@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Text.Json;
@@ -17,7 +18,9 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// hyphens (<see cref="SdkProject.Contract"/>), is what the tests import into a Microcks started by Testcontainers (Q2), never
 /// the Microcks of the instance. The CI also has the pinned Kiota generate the client again from that contract, with the options
 /// of <see cref="KiotaOnPath"/> written in the workflow, and refuses a generated file or a lock that differs: both change
-/// together. What the contract declares (its title, its version, the name of an operation or of an
+/// together. Another workflow regenerates the client when a new contract is in force, with the command line of the Foundry that
+/// initialised the repository, at its public address (<see cref="SdkRegenerationSettings"/>), both of which a variable of the
+/// repository replaces. What the contract declares (its title, its version, the name of an operation or of an
 /// example) is written escaped for where it lands (<c>{{Api|xml}}</c> in XML, <c>{{Api|xmlComment}}</c> in an XML comment,
 /// <c>{{Api|cs}}</c> in a C# string, <c>{{Api|doc}}</c> in a C# documentation comment, <c>{{Api|line}}</c> in a comment or a
 /// text of one line), never as it is; each value is put in once, so that no value fills in another.
@@ -27,12 +30,17 @@ internal static class DotnetSdkTemplate
     /// <summary>The Microcks the tests of the SDK start, the one Foundry's own tests run.</summary>
     public const string MicrocksImage = "microcks/microcks-uber:1.16.0";
 
-    private const string KiotaTool = "microsoft.openapi.kiota";
+    /// <summary>The .NET tools of the repository, Kiota pinned among them.</summary>
+    internal const string ToolsPath = ".config/dotnet-tools.json";
+
+    /// <summary>Kiota among the .NET tools of a repository.</summary>
+    internal const string KiotaTool = "microsoft.openapi.kiota";
 
     /// <summary>The files created once of the project of the SDK of this contract.</summary>
-    public static SdkFiles CreatedOnce(SdkProject project, SdkContract contract, IPinnedClientGenerator pinned)
+    public static SdkFiles CreatedOnce(SdkProject project, SdkContract contract, IPinnedClientGenerator pinned, SdkRegenerationSettings foundry)
     {
-        var values = ValuesOf(project, contract, pinned);
+        ArgumentNullException.ThrowIfNull(foundry);
+        var values = ValuesOf(project, contract, pinned, foundry);
         var tests = project.Tests;
         var aot = "tests/" + project.Value + ".AotCheck";
         return new SdkFiles(
@@ -45,15 +53,16 @@ internal static class DotnetSdkTemplate
             new SdkFile(aot + "/" + project.Value + ".AotCheck.csproj", Render("AotCheck.csproj.txt", values)),
             new SdkFile(aot + "/Program.cs", Render("AotCheck-Program.txt", values)),
             new SdkFile(".github/workflows/ci.yml", Render("ci.yml", values)),
+            new SdkFile(".github/workflows/regenerate.yml", Render("regenerate.yml", values)),
             new SdkFile(".github/dependabot.yml", Render("dependabot.yml", values)),
             new SdkFile("global.json", Resource("sdk/global.json")),
-            new SdkFile(".config/dotnet-tools.json", Tools(pinned.Generator().Version)),
+            new SdkFile(ToolsPath, Tools(pinned.Generator().Version)),
             new SdkFile("README.md", Render("README.md", values)),
             new SdkFile("CHANGELOG.md", Render("CHANGELOG.md", values)),
         ]);
     }
 
-    private static TemplateValues ValuesOf(SdkProject project, SdkContract contract, IPinnedClientGenerator pinned)
+    private static TemplateValues ValuesOf(SdkProject project, SdkContract contract, IPinnedClientGenerator pinned, SdkRegenerationSettings foundry)
     {
         var packages = Directory();
         var trusted = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -69,6 +78,9 @@ internal static class DotnetSdkTemplate
             ["XunitVersion"] = packages["xunit.v3"],
             ["MicrocksTestcontainersVersion"] = packages["Microcks.Testcontainers"],
             ["MicrocksImage"] = MicrocksImage,
+            // Written between the quotes of an expression of the workflow.
+            ["FoundryUrl"] = (foundry.Address ?? string.Empty).Replace("'", "%27", StringComparison.Ordinal),
+            ["FoundryVersion"] = foundry.Version,
         };
         var declared = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -172,6 +184,17 @@ internal static class DotnetSdkTemplate
         using var reader = new StreamReader(stream, Encoding.UTF8);
         return reader.ReadToEnd();
     }
+}
+
+/// <summary>
+/// What the workflow that regenerates an SDK is initialised with (EP-007): the public address of this Foundry, none when it is not
+/// set (the repository then names it in a variable), and its version, that of the command line the workflow installs.
+/// </summary>
+internal sealed record SdkRegenerationSettings(string? Address, string Version)
+{
+    /// <summary>The address given, and the version of this build without the commit it was built from.</summary>
+    public static SdkRegenerationSettings Of(string? address) =>
+        new(address, (typeof(SdkRegenerationSettings).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? string.Empty).Split('+')[0]);
 }
 
 /// <summary>

@@ -352,8 +352,16 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     proposedApiContract: async () => ({ name: null, version: null, operations: [] }),
     searchCatalogue: async () => ({ results: [], total: 0 }),
     aiProviders: async () => ({ providers: [] }),
-    partnerCompanies: async () => ({ companies: [] }),
-    declarePartnerCompany: async ({ name, issuer, administrator }) => ({ companies: [{ company: 'lumen-bank', name, issuer, administrator, declaredBy: 'Nadia', declaredAt: '2027-01-06T10:00:00Z' }] }),
+    partnerCompanies: async () => ({ companies: [], decisions: [] }),
+    declarePartnerCompany: async ({ name, issuer, administrator }) => ({
+      companies: [{
+        company: 'lumen-bank', name, address: 'lumen-bank', issuer, administrator, declaredBy: 'Nadia', declaredAt: '2027-01-06T10:00:00Z',
+        changedBy: null, changedAt: null, revision: 'd1', openApis: 0
+      }],
+      decisions: [{ by: 'Nadia', at: '2027-01-06T10:00:00Z', company: name, kind: 'declaration', changes: [] }]
+    }),
+    changePartnerCompany: async () => ({ companies: [], decisions: [] }),
+    withdrawPartnerCompany: async () => ({ companies: [], decisions: [] }),
     myTeamSpaces: async () => ({ spaces: [{ name: 'payments-team', changeable: true, changeableApis: [] }] }),
     teamSpaces: async () => ({ spaces: [] }),
     spaceRoles: async space => ({ space, manageable: true, roles: [], decisions: [] }),

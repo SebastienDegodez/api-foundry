@@ -6,7 +6,8 @@ import { portalCompany } from '../../partners/application/partners';
 
 // The portal at the address of the page (FR-603, NFR-07): none when the address names no portal, « #portal/<company> »; else what
 // Foundry answers for that company: its sign-in while no one is signed in, the portal once a person of it is, a refusal
-// otherwise, the same whether the company exists or not. Asked again when the address names another company.
+// otherwise, the same whether the company exists or not. Asked again when the address names another company. A former address of
+// a portal leads to the present one, which the page then shows in its place.
 export type PartnerPortal =
   | { kind: 'none' }
   | { kind: 'reading' }
@@ -32,7 +33,12 @@ export function usePartnerPortal(api: FoundryApi, wanted: boolean): PartnerPorta
     let current = true;
     const answer = (portal: PartnerPortal) => current && setAnswered({ api, company, portal });
     api.partnerPortal(company).then(
-      ({ signIn, ...portal }) => answer(signIn ? { kind: 'signIn', portal: { ...portal, signIn } } : { kind: 'entered' }),
+      ({ signIn, ...portal }) => {
+        answer(signIn ? { kind: 'signIn', portal: { ...portal, signIn } } : { kind: 'entered' });
+        if (current && portal.address && portal.address !== company) {
+          window.history.replaceState(null, '', `#portal/${portal.address}`);
+        }
+      },
       (error: unknown) => answer({ kind: 'refused', refusal: refusalOf(error) })
     );
     return () => {

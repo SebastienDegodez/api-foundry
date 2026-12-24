@@ -329,6 +329,8 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     aiUsage: () => ask<AiUsage>('/api/admin/ai-usage'),
     partnerCompanies: () => ask<PartnerCompanies>('/api/admin/partner-companies'),
     declarePartnerCompany: company => ask<PartnerCompanies>('/api/admin/partner-companies', { json: company }),
+    changePartnerCompany: (company, form) => ask<PartnerCompanies>(partnerCompanyPath(company), { json: form, method: 'PUT' }),
+    withdrawPartnerCompany: (company, revision) => ask<PartnerCompanies>(`${partnerCompanyPath(company)}?revision=${encodeURIComponent(revision)}`, 'delete'),
     myTeamSpaces: () => ask<MyTeamSpaces>('/api/my-team-spaces'),
     teamSpaces: () => ask<TeamSpaces>('/api/admin/team-spaces'),
     spaceRoles: space => ask<SpaceRoles>(`/api/admin/team-spaces/${encodeURIComponent(space)}/roles`),
@@ -487,6 +489,7 @@ const migrationGuidesPath = (name: string) => `/api/portal/apis/${encodeURICompo
 const subscriptionsPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/subscriptions`;
 const calendarPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/calendar`;
 const recettePath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/recette`;
+const partnerCompanyPath = (company: string) => `/api/admin/partner-companies/${encodeURIComponent(company)}`;
 const partnersPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/partners`;
 const partnerOperationPath = (name: string, operation: string) => `/api/partner/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}`;
 

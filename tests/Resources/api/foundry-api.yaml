@@ -51,7 +51,7 @@ paths:
   /api/admin/partner-companies:
     get:
       operationId: "PartnerCompanyResource_list"
-      description: "FR-603: every partner company the platform welcomes, by name: its slug, its name, the issuer that federates its people, its administrator, and who declared it and when (none of the three for a company the settings of the platform seed). 403 NotAnAdministrator for anyone else."
+      description: "FR-603: every partner company the platform welcomes, by name: its slug, its name, the address of its portal, its issuer, its administrator, who declared and last changed it and when, and its last decision (none of these for a company the settings seed); then every decision on them, the most recent first. 403 NotAnAdministrator for anyone else."
       responses:
         "200":
           description: "OK"
@@ -76,7 +76,7 @@ paths:
         - "partner"
     post:
       operationId: "PartnerCompanyResource_declare"
-      description: "FR-603 (principle 7, Q1, Q2, Q4): an administrator of the instance declares a partner company by the issuer that federates its people and the e-mail address of its administrator, by a decision traced with the name of the caller, who and when; answered with every partner company. Its people sign in from then on. 422 PartnerIssuerReserved for an internal issuer, PartnerIssuerUnreadable for an address that is not https or carries credentials, parameters or a fragment, PartnerAdministratorUnreadable, PartnerCompanyNameUnreadable; 409 PartnerIssuerTaken, PartnerCompanyAlreadyDeclared (seeded or declared); 403 NotAnAdministrator."
+      description: "FR-603 (principle 7, Q1, Q2, Q4): an administrator of the instance declares a partner company by the issuer that federates its people and the e-mail address of its administrator, by a decision traced with the name of the caller, who and when; answered with every partner company. Its people sign in from then on. 422 PartnerIssuerReserved for an internal issuer, PartnerIssuerUnreadable for an address that is not https or carries credentials, parameters or a fragment, PartnerAdministratorUnreadable, PartnerCompanyNameUnreadable; 409 PartnerIssuerTaken, PartnerCompanyAlreadyDeclared (seeded or declared), PartnerPortalAddressTaken; 403 NotAnAdministrator."
       requestBody:
         required: true
         content:
@@ -114,7 +114,7 @@ paths:
                       reason:
                         enum: ["NotAnAdministrator"]
         "409":
-          description: "PartnerIssuerTaken, PartnerCompanyAlreadyDeclared"
+          description: "PartnerIssuerTaken, PartnerCompanyAlreadyDeclared, PartnerPortalAddressTaken"
           content:
             application/problem+json:
               schema:
@@ -123,7 +123,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerIssuerTaken", "PartnerCompanyAlreadyDeclared"]
+                        enum: ["PartnerIssuerTaken", "PartnerCompanyAlreadyDeclared", "PartnerPortalAddressTaken"]
         "422":
           description: "PartnerIssuerReserved, PartnerIssuerUnreadable, PartnerAdministratorUnreadable, PartnerCompanyNameUnreadable"
           content:
@@ -135,6 +135,147 @@ paths:
                     properties:
                       reason:
                         enum: ["PartnerIssuerReserved", "PartnerIssuerUnreadable", "PartnerAdministratorUnreadable", "PartnerCompanyNameUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "partner"
+  /api/admin/partner-companies/{company}:
+    put:
+      operationId: "PartnerCompanyResource_change"
+      description: "FR-603: an administrator of the instance changes a partner company, by the rules of the declaration and a traced decision; a former address leads to the new one, and another issuer ends the sessions within a minute. 409 PartnerCompanyChanged when it was decided on since revision, PartnerCompanySeeded for one the settings seed."
+      parameters:
+        - name: "company"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["name", "address", "issuer", "administrator", "revision"]
+              properties:
+                name:
+                  type: "string"
+                address:
+                  type: "string"
+                issuer:
+                  type: "string"
+                administrator:
+                  type: "string"
+                revision:
+                  type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerCompanies"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "404":
+          description: "PartnerCompanyUnknown"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerCompanyUnknown"]
+        "409":
+          description: "PartnerIssuerTaken, PartnerCompanyAlreadyDeclared, PartnerPortalAddressTaken, PartnerCompanySeeded, PartnerCompanyChanged"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerIssuerTaken", "PartnerCompanyAlreadyDeclared", "PartnerPortalAddressTaken", "PartnerCompanySeeded", "PartnerCompanyChanged"]
+        "422":
+          description: "PartnerIssuerReserved, PartnerIssuerUnreadable, PartnerAdministratorUnreadable, PartnerCompanyNameUnreadable, PartnerPortalAddressUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerIssuerReserved", "PartnerIssuerUnreadable", "PartnerAdministratorUnreadable", "PartnerCompanyNameUnreadable", "PartnerPortalAddressUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "partner"
+    delete:
+      operationId: "PartnerCompanyResource_withdraw"
+      description: "FR-603: an administrator of the instance withdraws a partner company, by a traced decision: within a minute its people have no access; declared again, it starts from nothing."
+      parameters:
+        - name: "company"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "revision"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerCompanies"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "404":
+          description: "PartnerCompanyUnknown"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerCompanyUnknown"]
+        "409":
+          description: "PartnerCompanySeeded, PartnerCompanyChanged"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerCompanySeeded", "PartnerCompanyChanged"]
         default:
           description: "Error answered by the host"
       tags:
@@ -1951,6 +2092,110 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /api/portal/apis/{name}/sdk-repositories/{language}/contract:
+    get:
+      operationId: "SdkContractResource_described"
+      description: "EP-007: the contract the SDK is generated from: the last version Foundry imported, or the one of this repository at this commit (both or none), with the address of its mock. For a member of the owner team, or the CI of the SDK repository by the OIDC token its forge signs for this Foundry (signature, issuer, audience, time, repository_id, default branch), which opens these two routes alone. 403 SdkContractReserved, whatever the API; 404 SdkContractNotImported; 400 ContractCommitInvalid, RepositoryLocationInvalid, ClientLanguageNotAvailable; 503 IdentityProviderUnavailable, SdkRepositoryForgeUnavailable, SdkContractUnreadable."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "language"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "repository"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+        - name: "commit"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["api", "version", "repository", "commit", "mock"]
+                properties:
+                  api:
+                    type: "string"
+                  version:
+                    type: "string"
+                  repository:
+                    type: "string"
+                  commit:
+                    type: "string"
+                  mock:
+                    type: "string"
+        "403":
+          description: "The caller is neither the CI of the SDK repository on its default branch nor of the owner team"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Foundry imported no such contract for this SDK"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      tags:
+        - "client-generation"
+  /api/portal/apis/{name}/sdk-repositories/{language}/contract/{commit}:
+    get:
+      operationId: "SdkContractResource_file"
+      description: "EP-007: the bytes git holds of that contract, read by Foundry with its own rights; only a repository and a commit it imported for this SDK. Same callers and refusals as the route above."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "language"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "commit"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "repository"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/yaml:
+              schema:
+                type: "string"
+        "403":
+          description: "The caller is neither the CI of the SDK repository on its default branch nor of the owner team"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Foundry imported no such contract for this SDK"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      tags:
+        - "client-generation"
   /api/portal/client-generator:
     get:
       operationId: "CatalogueResource_clientGenerator"
@@ -6851,26 +7096,28 @@ components:
           type: "boolean"
     PartnerPortalAddress:
       type: "object"
-      description: "FR-603: the company whose portal is at this address, and the address that signs its people in; null once signed in."
-      required: ["company", "name", "signIn"]
+      description: "FR-603: the company whose portal is at this address, or was, its present address, and the one that signs its people in; null once signed in."
+      required: ["company", "name", "address", "signIn"]
       properties:
         company:
           type: "string"
         name:
+          type: "string"
+        address:
           type: "string"
         signIn:
           type: "string"
           nullable: true
     PartnerCompanies:
       type: "object"
-      description: "FR-603: the partner companies of the platform, by name."
-      required: ["companies"]
+      description: "FR-603: the partner companies of the platform, by name, and the decisions on them, the most recent first."
+      required: ["companies", "decisions"]
       properties:
         companies:
           type: "array"
           items:
             type: "object"
-            required: ["company", "name", "issuer", "administrator", "declaredBy", "declaredAt"]
+            required: ["company", "name", "issuer", "administrator", "declaredBy", "declaredAt", "address", "changedBy", "changedAt", "revision", "openApis"]
             properties:
               company:
                 type: "string"
@@ -6888,6 +7135,52 @@ components:
                 type: "string"
                 format: "date-time"
                 nullable: true
+              address:
+                type: "string"
+              changedBy:
+                type: "string"
+                nullable: true
+              changedAt:
+                type: "string"
+                format: "date-time"
+                nullable: true
+              revision:
+                type: "string"
+                nullable: true
+              openApis:
+                type: "integer"
+                nullable: true
+        decisions:
+          type: "array"
+          items:
+            type: "object"
+            required: ["by", "at", "company", "kind", "changes"]
+            properties:
+              by:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              company:
+                type: "string"
+              kind:
+                type: "string"
+                enum: ["declaration", "change", "withdrawal"]
+              changes:
+                type: "array"
+                items:
+                  type: "object"
+                  required: ["subject", "from", "to"]
+                  properties:
+                    subject:
+                      type: "string"
+                      enum: ["name", "address", "issuer", "administrator"]
+                    from:
+                      type: "string"
+                      nullable: true
+                    to:
+                      type: "string"
+                      nullable: true
     SpaceRoles:
       type: "object"
       description: "A2.2: who has a role in a team space, the team's own group first, then the groups by name, then the persons by address, and the decisions on them, the most recent first; from or to is null for no role. manageable says whether the caller may change them, and the rights on the APIs of the space, with the rights they had when the request began: read the roles again after a decision on oneself."

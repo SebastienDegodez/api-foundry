@@ -6,11 +6,12 @@ using Foundry.Infrastructure.Stores;
 namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
-/// The partner companies an administrator declared in the folder the replicas share (FR-603):
-/// <c>&lt;foundry.decisions.directory&gt;/.catalogue/partner-companies.jsonl</c>, one line per declaration
-/// (<see cref="PartnerCompanyLines"/>), appended under the exclusive lock of the file after the declarations it holds admitted
-/// it under the same lock, so that two administrators never both declare one company or one issuer; never rewritten, never
-/// through a link. No file is no company until this replica has read or written it once; gone after that, its volume is gone
+/// The decisions about the partner companies in the folder the replicas share (FR-603):
+/// <c>&lt;foundry.decisions.directory&gt;/.catalogue/partner-companies.jsonl</c>, one line per declaration, change or withdrawal
+/// (<see cref="PartnerCompanyLines"/>), appended under the exclusive lock of the file after the decisions it holds admitted
+/// it under the same lock, so that two administrators never both declare one company or one issuer, nor one overwrite what the
+/// other decided; never rewritten, never through a link. The last line, when a crash tore it, was never acknowledged: it is skipped,
+/// and the next decision takes its place. No file is no company until this replica has read or written it once; gone after that, its volume is gone
 /// with it, and reading it fails rather than telling that no company is declared, as it does when the file cannot be opened.
 /// </summary>
 internal sealed class FilePartnerCompanyJournal(string directory, Action<string>? skipped = null) : IPartnerCompanyJournalGateway
@@ -34,10 +35,9 @@ internal sealed class FilePartnerCompanyJournal(string directory, Action<string>
         }
     }
 
-    public async Task RecordAsync(PartnerDeclarationId id, PartnerDeclaration declaration, CancellationToken cancellationToken)
+    public async Task RecordAsync(PartnerCompanyDecision decision, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(id);
-        ArgumentNullException.ThrowIfNull(declaration);
+        ArgumentNullException.ThrowIfNull(decision);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         var gate = StoreFiles.InProcess(file);
         await gate.WaitAsync(cancellationToken);
@@ -46,12 +46,15 @@ internal sealed class FilePartnerCompanyJournal(string directory, Action<string>
             StoreFiles.RefuseLinks(file);
             await using var stream = await StoreFiles.OpenAsync(file, held ? FileMode.Open : FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, cancellationToken);
             held = true;
-            if (!PartnerCompanyLines.Admits(await LinesAsync(stream, cancellationToken), id, declaration, skipped))
+            var lines = await LinesAsync(stream, cancellationToken);
+            if (!PartnerCompanyLines.Admits(lines, decision, skipped))
             {
                 return;
             }
 
-            var line = Encoding.UTF8.GetBytes(PartnerCompanyLines.LineOf(id, declaration) + "\n");
+            await CutTornLineAsync(stream, cancellationToken);
+            // A last line whole but without its line break: this decision starts a line of its own, never the end of that one.
+            var line = Encoding.UTF8.GetBytes((await StoreFiles.EndsWithALineAsync(stream, cancellationToken) ? string.Empty : "\n") + PartnerCompanyLines.LineOf(decision) + "\n");
             stream.Seek(0, SeekOrigin.End);
             await stream.WriteAsync(line, cancellationToken);
             await stream.FlushAsync(cancellationToken);
@@ -63,11 +66,38 @@ internal sealed class FilePartnerCompanyJournal(string directory, Action<string>
         }
     }
 
-    /// <summary>The lines that are not blank, read from the start; a line torn by a crash is skipped as unreadable.</summary>
-    private static async Task<List<string>> LinesAsync(Stream stream, CancellationToken cancellationToken)
+    /// <summary>The lines that are not blank, read from the start, but the last one when a crash tore it.</summary>
+    private async Task<IEnumerable<string>> LinesAsync(Stream stream, CancellationToken cancellationToken)
+    {
+        var lines = (await TextAsync(stream, cancellationToken)).Split('\n');
+        if (!IsTorn(lines[^1]))
+        {
+            return lines.Where(line => !string.IsNullOrWhiteSpace(line));
+        }
+
+        skipped("the last line of the journal of the partner companies was torn by a crash: its decision was never made");
+        return lines[..^1].Where(line => !string.IsNullOrWhiteSpace(line));
+    }
+
+    /// <summary>Takes off the last line when a crash tore it: left there, it would be read as a whole one once another follows it.</summary>
+    private static async Task CutTornLineAsync(Stream stream, CancellationToken cancellationToken)
+    {
+        var bytes = new byte[stream.Length];
+        stream.Seek(0, SeekOrigin.Begin);
+        await stream.ReadExactlyAsync(bytes, cancellationToken);
+        var last = bytes.AsSpan().LastIndexOf((byte)'\n') + 1;
+        if (IsTorn(Encoding.UTF8.GetString(bytes.AsSpan(last))))
+        {
+            stream.SetLength(last);
+        }
+    }
+
+    private static async Task<string> TextAsync(Stream stream, CancellationToken cancellationToken)
     {
         using var reader = new StreamReader(stream, new UTF8Encoding(false, false), detectEncodingFromByteOrderMarks: false, leaveOpen: true);
-        var text = await reader.ReadToEndAsync(cancellationToken);
-        return [.. text.Split('\n').Where(line => !string.IsNullOrWhiteSpace(line))];
+        return await reader.ReadToEndAsync(cancellationToken);
     }
+
+    /// <summary>Whether what follows the last line break is the beginning of a line, never ended.</summary>
+    private static bool IsTorn(string last) => !string.IsNullOrWhiteSpace(last) && !PartnerCompanyLines.IsWhole(last);
 }

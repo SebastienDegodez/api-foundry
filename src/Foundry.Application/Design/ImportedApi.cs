@@ -1,3 +1,4 @@
+using Foundry.Application.Design.Published;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Design;
@@ -34,6 +35,9 @@ public sealed record ImportedApi
 
     /// <summary>How Microcks serves it: REST unless the catalogue's reading tells otherwise (FR-101).</summary>
     public ImportedApiProtocol Protocol { get; init; } = ImportedApiProtocol.Rest;
+
+    /// <summary>The files its main-artifact importers read, those of the active ones first (EP-007); none for an address that names no file.</summary>
+    public IReadOnlyList<PublishedContractFile> ContractFiles { get; init; } = [];
 
     /// <summary>An API imported without a repository (an uploaded file), without label.</summary>
     public static ImportedApi Of(ApiIdentity api) => new(api, [], []);

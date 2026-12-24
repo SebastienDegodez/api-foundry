@@ -67,6 +67,8 @@ internal static partial class FoundrySecurity
             IssuerOf(context.Request) is { } named && context.RequestServices.GetRequiredService<PartnerProviders>().BearerSchemeOf(named) is { } partner
                 ? partner
                 : internalScheme);
+        // EP-007 (Q3): the token of the CI of an SDK repository, for the contract it is generated from and nothing else.
+        authentication.AddSdkPipelines(configuration);
         services.AddSingleton(rules);
         services.AddSingleton<PartnerSchemes>();
         services.AddSingleton<PartnerProviders>();
@@ -142,11 +144,12 @@ internal static partial class FoundrySecurity
 
     /// <summary>
     /// Before the request is signed in (FR-603, Q5): a partner company this replica does not know yet, named by the issuer of
-    /// a bearer token or by the address of its sign-in, is looked for, so that it needs no restart.
+    /// a bearer token or by the address of its sign-in, is looked for, so that it needs no restart; not for a route that names
+    /// no one (<see cref="NamesNoOne"/>).
     /// </summary>
     private static async Task LookForPartnersAsync(HttpContext context, RequestDelegate next)
     {
-        if (IssuerOf(context.Request) is { } issuer)
+        if (!NamesNoOne.Is(context) && IssuerOf(context.Request) is { } issuer)
         {
             await context.RequestServices.GetRequiredService<PartnerProviders>().LookForAsync(issuer, context.RequestAborted);
         }
@@ -179,6 +182,19 @@ internal static partial class FoundrySecurity
     /// </summary>
     private static PartnerIssuer? IssuerOf(HttpRequest request)
     {
+        try
+        {
+            return BearerOf(request)?.Issuer is { } named ? PartnerIssuer.Read(named) : null;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The bearer token of a request, read without checking it: to pick a scheme and the keys to look for, and nothing else; none.</summary>
+    internal static JsonWebToken? BearerOf(HttpRequest request)
+    {
         var authorization = request.Headers.Authorization.ToString();
         if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
         {
@@ -189,7 +205,7 @@ internal static partial class FoundrySecurity
         var handler = new JsonWebTokenHandler();
         try
         {
-            return handler.CanReadToken(token) ? PartnerIssuer.Read(handler.ReadJsonWebToken(token).Issuer) : null;
+            return handler.CanReadToken(token) ? handler.ReadJsonWebToken(token) : null;
         }
         catch (Exception unreadable) when (unreadable is ArgumentException or SecurityTokenException)
         {

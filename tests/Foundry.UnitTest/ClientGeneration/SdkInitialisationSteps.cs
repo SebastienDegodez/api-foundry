@@ -141,15 +141,15 @@ public sealed class SdkInitialisationSteps : IDisposable
         Assert.All([.. files.Split(", "), last], file => Assert.Contains(file, paths));
     }
 
-    [Then(@"^le manifeste classe ([\w/.]+) en « généré » et les autres fichiers en « créé une fois »$")]
-    public void TheManifestSaysWhoOwnsWhat(string generated)
+    [Then(@"^le manifeste classe ([\w/.]+) et ([\w/.-]+) en « généré » et les autres fichiers en « créé une fois »$")]
+    public void TheManifestSaysWhoOwnsWhat(string generated, string contract)
     {
         using var manifest = JsonDocument.Parse(File(ForgeSdkInitialisations.ManifestPath));
         var listed = manifest.RootElement.GetProperty("files").EnumerateArray()
             .Select(entry => (entry.GetProperty("path").GetString()!, entry.GetProperty("owner").GetString()!)).ToList();
-        Assert.Equal((generated, "generated"), listed[0]);
-        var createdOnce = Paths().Where(path => !path.StartsWith(generated, StringComparison.Ordinal) && path != ForgeSdkInitialisations.ManifestPath);
-        Assert.Equal([.. createdOnce.Select(path => (path, "createdOnce"))], listed.Skip(1));
+        Assert.Equal([(generated, "generated"), (contract, "generated")], listed.Take(2));
+        var createdOnce = Paths().Where(path => !path.StartsWith(generated, StringComparison.Ordinal) && path != contract && path != ForgeSdkInitialisations.ManifestPath);
+        Assert.Equal([.. createdOnce.Select(path => (path, "createdOnce"))], listed.Skip(2));
         Assert.Equal(("acme-payments", "2.3.0"), (manifest.RootElement.GetProperty("api").GetString(), manifest.RootElement.GetProperty("contract").GetString()));
     }
 

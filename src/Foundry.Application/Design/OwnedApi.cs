@@ -32,18 +32,23 @@ public sealed record OwnedApi
     /// </summary>
     public IReadOnlyList<RepositoryName> BoundRepositories { get; init; } = [];
 
+    /// <summary>The files its importers read in its bound repositories, never another one (EP-007).</summary>
+    public IReadOnlyList<PublishedContractFile> ContractFiles { get; init; } = [];
+
     /// <summary>
     /// The owned view of an imported API (API ownership rule, §11 Isolation): its owner is the teams its importer's bound
     /// repositories are bound to, and an unlinked repository adds its teams too; its bound repositories are those with a team.
     /// </summary>
     public static OwnedApi Of(ImportedApi imported, Func<RepositoryName, ApiOwner> ownerOf)
     {
+        var bound = imported.Repositories.Where(repository => ownerOf(repository).Teams.Count > 0).ToList();
         var owner = ApiOwner.OfImporter(TeamsOf(imported.Repositories, ownerOf), TeamsOf(imported.UnlinkedRepositories, ownerOf));
         return new OwnedApi(imported.Api, owner, imported.Labels)
         {
             ImportedAt = imported.ImportedAt,
             Protocol = imported.Protocol,
-            BoundRepositories = [.. imported.Repositories.Where(repository => ownerOf(repository).Teams.Count > 0)],
+            BoundRepositories = bound,
+            ContractFiles = [.. imported.ContractFiles.Where(file => bound.Contains(file.Repository))],
         };
     }
 

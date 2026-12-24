@@ -12,11 +12,16 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// the code; every file Kiota wrote is read back as it wrote it, its log <c>.kiota.log</c> left out. The files created once
 /// come from the model of <see cref="DotnetSdkTemplate"/>.
 /// </summary>
-internal sealed class KiotaSdkProjects(Func<ApiClientPlanViewModel, string, CancellationToken, Task> generate, IPinnedClientGenerator pinned) : ISdkProjectsGateway
+internal sealed class KiotaSdkProjects(Func<ApiClientPlanViewModel, string, CancellationToken, Task> generate, IPinnedClientGenerator pinned, SdkRegenerationSettings? foundry = null) : ISdkProjectsGateway
 {
     private const string Log = ".kiota.log";
 
-    public async Task<SdkFiles> GeneratedAsync(SdkProject project, SdkContract contract, CancellationToken cancellationToken)
+    public Task<SdkFiles> GeneratedAsync(SdkProject project, SdkContract contract, CancellationToken cancellationToken) =>
+        GeneratedAsync(generate, project, contract, pinned.Generator().Version, cancellationToken);
+
+    /// <summary>The same by this Kiota, that of the repository a regeneration runs in.</summary>
+    internal static async Task<SdkFiles> GeneratedAsync(
+        Func<ApiClientPlanViewModel, string, CancellationToken, Task> generate, SdkProject project, SdkContract contract, GeneratorVersion kiota, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(contract);
@@ -24,7 +29,7 @@ internal sealed class KiotaSdkProjects(Func<ApiClientPlanViewModel, string, Canc
         try
         {
             var plan = new ApiClientPlanViewModel(contract.Api, contract.Content, ClientLanguage.CSharp.Value, project.ClassName, project.Value,
-                project.Generated, pinned.Generator().Version.Value)
+                project.Generated, kiota.Value)
             {
                 ContractFile = project.Contract,
             };
@@ -47,5 +52,5 @@ internal sealed class KiotaSdkProjects(Func<ApiClientPlanViewModel, string, Canc
         }
     }
 
-    public SdkFiles CreatedOnce(SdkProject project, SdkContract contract) => DotnetSdkTemplate.CreatedOnce(project, contract, pinned);
+    public SdkFiles CreatedOnce(SdkProject project, SdkContract contract) => DotnetSdkTemplate.CreatedOnce(project, contract, pinned, foundry ?? SdkRegenerationSettings.Of(null));
 }

@@ -36,20 +36,47 @@ paths:
                       "ui.admin.calls.when": "When",
                       "ui.admin.crumbs": "Administration / Foundry",
                       "ui.admin.intro": "Configured by the instance administrator only, in the settings of Foundry. Spaces choose among the providers enabled for them, or none.",
+                      "ui.admin.partners.actions": "Actions",
                       "ui.admin.partners.administrator": "Administrator",
+                      "ui.admin.partners.cancel": "Cancel",
+                      "ui.admin.partners.change": "Change",
+                      "ui.admin.partners.change.address.hint": "The former address keeps leading to the new one.",
+                      "ui.admin.partners.change.administrator.hint": "The role passes to this person within a minute. The former administrator still enters the portal if the provider of the company gives them the group {0}: only that provider takes a person off.",
+                      "ui.admin.partners.change.issuer.hint": "Another issuer ends the sessions of the people of the company within a minute.",
+                      "ui.admin.partners.change.title": "Change {0}",
+                      "ui.admin.partners.change.unsaved": "The change of {0} is not saved: save it or cancel it first",
+                      "ui.admin.partners.changed": "changed by {0} on {1}",
                       "ui.admin.partners.company": "Company",
                       "ui.admin.partners.declaration": "Declaration",
                       "ui.admin.partners.declare": "Declare the company",
                       "ui.admin.partners.declared": "declared by {0} on {1}",
+                      "ui.admin.partners.field.address": "Address of the portal",
                       "ui.admin.partners.field.administrator": "E-mail of the administrator",
                       "ui.admin.partners.field.issuer": "Address of the issuer",
                       "ui.admin.partners.field.name": "Name of the company",
                       "ui.admin.partners.intro": "Declare a partner company by its identity issuer: its people enter their portal with the account of their company, Foundry keeps none for them.",
                       "ui.admin.partners.issuer": "Identity issuer",
+                      "ui.admin.partners.journal": "Journal of the partner companies",
+                      "ui.admin.partners.journal.address": "address of the portal",
+                      "ui.admin.partners.journal.administrator": "administrator",
+                      "ui.admin.partners.journal.change": "{0}: {1} → {2}",
+                      "ui.admin.partners.journal.declaration": "declaration",
+                      "ui.admin.partners.journal.issuer": "issuer",
+                      "ui.admin.partners.journal.line": "{0} · {1} · {2}",
+                      "ui.admin.partners.journal.name": "name",
+                      "ui.admin.partners.journal.withdrawal": "withdrawal",
                       "ui.admin.partners.none": "No partner company declared yet",
                       "ui.admin.partners.portal": "Portal address",
+                      "ui.admin.partners.save": "Save",
                       "ui.admin.partners.seeded": "seeded by the settings of the platform",
                       "ui.admin.partners.title": "Partner companies",
+                      "ui.admin.partners.withdraw": "Withdraw",
+                      "ui.admin.partners.withdraw.consequence": "Its people are signed out within a minute. The past decisions stay readable. Declared again, the company starts from nothing.",
+                      "ui.admin.partners.withdraw.loss.many": "{0} loses access to {1} APIs",
+                      "ui.admin.partners.withdraw.loss.none": "{0} loses its portal; no API is open to it",
+                      "ui.admin.partners.withdraw.loss.one": "{0} loses access to 1 API",
+                      "ui.admin.partners.withdraw.loss.unknown": "{0} loses its portal and the APIs open to it, whose number cannot be read for now",
+                      "ui.admin.partners.withdraw.title": "Withdraw {0}",
                       "ui.admin.providers": "Providers",
                       "ui.admin.providers.allSpaces": "All spaces",
                       "ui.admin.providers.connection": "Connection",
@@ -1570,7 +1597,9 @@ paths:
                       "ui.refusal.PartnerAdministratorUnreadable": "The administrator is named by their e-mail address",
                       "ui.refusal.PartnerCompaniesUnavailable": "The partner companies cannot be read for now: try again in a moment",
                       "ui.refusal.PartnerCompanyAlreadyDeclared": "{0} is already a partner company",
+                      "ui.refusal.PartnerCompanyChanged": "{0} has changed since you read it: read it again, then start over",
                       "ui.refusal.PartnerCompanyNameUnreadable": "The name of the company holds at least one letter or digit",
+                      "ui.refusal.PartnerCompanySeeded": "{0} comes from the settings of the platform: it is changed and withdrawn there",
                       "ui.refusal.PartnerCompanyUnknown": "No partner company {0} is declared",
                       "ui.refusal.PartnerIssuerReserved": "This issuer is reserved for internal use",
                       "ui.refusal.PartnerIssuerTaken": "This issuer is already the one of {0}",
@@ -1578,6 +1607,8 @@ paths:
                       "ui.refusal.PartnerMaskRequiredField": "A request of {1} requires the field {0}: without it, a partner could no longer call the operation. Mask the whole operation, or make the field optional in the contract",
                       "ui.refusal.PartnerMaskTargetUnknown": "The contract in force has no such part of {0} to mask",
                       "ui.refusal.PartnerOpeningReservedToOwnerTeam": "Reserved to the owner team: only an administrator of the space that owns {0} decides what the partners see of it",
+                      "ui.refusal.PartnerPortalAddressTaken": "This address is already the one of {0}",
+                      "ui.refusal.PartnerPortalAddressUnreadable": "The address of the portal is written with lower-case letters without accent, digits and hyphens",
                       "ui.refusal.PartnersManagementMissing": "You do not manage the partners of {0}: the right « Partners: Manage » is missing, an administrator of the space or of the instance can give it to you",
                       "ui.refusal.ReaderMayNotChange": "You are a reader of {0}: the right « API: Modify » is missing, an administrator can give it to you",
                       "ui.refusal.RecetteAddressRefused": "The recette address must be an absolute https address, without credentials, parameters, fragment or space",
@@ -6006,13 +6037,13 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [companies]
+                required: [companies, decisions]
                 properties:
                   companies:
                     type: array
                     items:
                       type: object
-                      required: [company, name, issuer, administrator, declaredBy, declaredAt]
+                      required: [company, name, issuer, administrator, declaredBy, declaredAt, address, changedBy, changedAt, revision, openApis]
                       properties:
                         company: {type: string}
                         name: {type: string}
@@ -6020,9 +6051,33 @@ paths:
                         administrator: {type: string, nullable: true}
                         declaredBy: {type: string, nullable: true}
                         declaredAt: {type: string, nullable: true}
+                        address: {type: string}
+                        changedBy: {type: string, nullable: true}
+                        changedAt: {type: string, nullable: true}
+                        revision: {type: string, nullable: true}
+                        openApis: {type: integer, nullable: true}
+                  decisions:
+                    type: array
+                    items:
+                      type: object
+                      required: [by, at, company, kind, changes]
+                      properties:
+                        by: {type: string}
+                        at: {type: string}
+                        company: {type: string}
+                        kind: {type: string, enum: [declaration, change, withdrawal]}
+                        changes:
+                          type: array
+                          items:
+                            type: object
+                            required: [subject, from, to]
+                            properties:
+                              subject: {type: string, enum: [name, address, issuer, administrator]}
+                              from: {type: string, nullable: true}
+                              to: {type: string, nullable: true}
               examples:
                 seeded:
-                  value: {"companies": [{"company": "norda-bank", "name": "Norda Bank", "issuer": "https://id.nordabank.example", "administrator": null, "declaredBy": null, "declaredAt": null}]}
+                  value: {"companies": [{"company": "norda-bank", "name": "Norda Bank", "issuer": "https://id.nordabank.example", "administrator": null, "declaredBy": null, "declaredAt": null, "address": "norda-bank", "changedBy": null, "changedAt": null, "revision": null, "openApis": 0}], "decisions": []}
     post:
       operationId: declarePartnerCompany
       summary: 'Declares a partner company by its identity issuer and its administrator (FR-603), answering every partner company. One example: Lumen Bank, declared by Nadia on 2027-01-06.'
@@ -6045,13 +6100,13 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [companies]
+                required: [companies, decisions]
                 properties:
                   companies:
                     type: array
                     items:
                       type: object
-                      required: [company, name, issuer, administrator, declaredBy, declaredAt]
+                      required: [company, name, issuer, administrator, declaredBy, declaredAt, address, changedBy, changedAt, revision, openApis]
                       properties:
                         company: {type: string}
                         name: {type: string}
@@ -6059,9 +6114,173 @@ paths:
                         administrator: {type: string, nullable: true}
                         declaredBy: {type: string, nullable: true}
                         declaredAt: {type: string, nullable: true}
+                        address: {type: string}
+                        changedBy: {type: string, nullable: true}
+                        changedAt: {type: string, nullable: true}
+                        revision: {type: string, nullable: true}
+                        openApis: {type: integer, nullable: true}
+                  decisions:
+                    type: array
+                    items:
+                      type: object
+                      required: [by, at, company, kind, changes]
+                      properties:
+                        by: {type: string}
+                        at: {type: string}
+                        company: {type: string}
+                        kind: {type: string, enum: [declaration, change, withdrawal]}
+                        changes:
+                          type: array
+                          items:
+                            type: object
+                            required: [subject, from, to]
+                            properties:
+                              subject: {type: string, enum: [name, address, issuer, administrator]}
+                              from: {type: string, nullable: true}
+                              to: {type: string, nullable: true}
               examples:
                 declared:
-                  value: {"companies": [{"company": "lumen-bank", "name": "Lumen Bank", "issuer": "https://login.lumenbank.example", "administrator": "marc.roy@lumenbank.example", "declaredBy": "Nadia", "declaredAt": "2027-01-06T10:00:00Z"}, {"company": "norda-bank", "name": "Norda Bank", "issuer": "https://id.nordabank.example", "administrator": null, "declaredBy": null, "declaredAt": null}]}
+                  value: {"companies": [{"company": "lumen-bank", "name": "Lumen Bank", "issuer": "https://login.lumenbank.example", "administrator": "marc.roy@lumenbank.example", "declaredBy": "Nadia", "declaredAt": "2027-01-06T10:00:00Z", "address": "lumen-bank", "changedBy": null, "changedAt": null, "revision": "0197f0c2a1b34d5e8f60718293a4b5c6", "openApis": 0}, {"company": "norda-bank", "name": "Norda Bank", "issuer": "https://id.nordabank.example", "administrator": null, "declaredBy": null, "declaredAt": null, "address": "norda-bank", "changedBy": null, "changedAt": null, "revision": null, "openApis": 0}], "decisions": [{"by": "Nadia", "at": "2027-01-06T10:00:00Z", "company": "Lumen Bank", "kind": "declaration", "changes": []}]}
+  /api/admin/partner-companies/{company}:
+    put:
+      operationId: changePartnerCompany
+      summary: 'Changes the name, the portal address, the issuer or the administrator of a partner company (FR-603), answering every partner company. One example: Léa becomes the administrator of Lumen Bank on 2027-02-03.'
+      parameters:
+        - name: company
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            changed:
+              value: lumen-bank
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: {type: string}
+                address: {type: string}
+                issuer: {type: string}
+                administrator: {type: string}
+                revision: {type: string}
+            examples:
+              changed:
+                value: {"name": "Lumen Bank", "address": "lumen-bank", "issuer": "https://login.lumenbank.example", "administrator": "lea.martin@lumenbank.example", "revision": "0197f0c2a1b34d5e8f60718293a4b5c6"}
+      responses:
+        '200':
+          description: The partner companies
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [companies, decisions]
+                properties:
+                  companies:
+                    type: array
+                    items:
+                      type: object
+                      required: [company, name, issuer, administrator, declaredBy, declaredAt, address, changedBy, changedAt, revision, openApis]
+                      properties:
+                        company: {type: string}
+                        name: {type: string}
+                        issuer: {type: string}
+                        administrator: {type: string, nullable: true}
+                        declaredBy: {type: string, nullable: true}
+                        declaredAt: {type: string, nullable: true}
+                        address: {type: string}
+                        changedBy: {type: string, nullable: true}
+                        changedAt: {type: string, nullable: true}
+                        revision: {type: string, nullable: true}
+                        openApis: {type: integer, nullable: true}
+                  decisions:
+                    type: array
+                    items:
+                      type: object
+                      required: [by, at, company, kind, changes]
+                      properties:
+                        by: {type: string}
+                        at: {type: string}
+                        company: {type: string}
+                        kind: {type: string, enum: [declaration, change, withdrawal]}
+                        changes:
+                          type: array
+                          items:
+                            type: object
+                            required: [subject, from, to]
+                            properties:
+                              subject: {type: string, enum: [name, address, issuer, administrator]}
+                              from: {type: string, nullable: true}
+                              to: {type: string, nullable: true}
+              examples:
+                changed:
+                  value: {"companies": [{"company": "lumen-bank", "name": "Lumen Bank", "issuer": "https://login.lumenbank.example", "administrator": "lea.martin@lumenbank.example", "declaredBy": "Nadia", "declaredAt": "2027-01-06T10:00:00Z", "address": "lumen-bank", "changedBy": "Nadia", "changedAt": "2027-02-03T10:00:00Z", "revision": "0197f0c2a1b34d5e8f60718293a4b5c7", "openApis": 0}, {"company": "norda-bank", "name": "Norda Bank", "issuer": "https://id.nordabank.example", "administrator": null, "declaredBy": null, "declaredAt": null, "address": "norda-bank", "changedBy": null, "changedAt": null, "revision": null, "openApis": 0}], "decisions": [{"by": "Nadia", "at": "2027-02-03T10:00:00Z", "company": "Lumen Bank", "kind": "change", "changes": [{"subject": "administrator", "from": "marc.roy@lumenbank.example", "to": "lea.martin@lumenbank.example"}]}, {"by": "Nadia", "at": "2027-01-06T10:00:00Z", "company": "Lumen Bank", "kind": "declaration", "changes": []}]}
+    delete:
+      operationId: withdrawPartnerCompany
+      summary: 'Withdraws a partner company (FR-603), answering every partner company left. One example: Lumen Bank, withdrawn on 2027-02-10.'
+      parameters:
+        - name: company
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            withdrawn:
+              value: lumen-bank
+        - name: revision
+          in: query
+          required: true
+          schema: {type: string}
+          examples:
+            withdrawn:
+              value: 0197f0c2a1b34d5e8f60718293a4b5c6
+      responses:
+        '200':
+          description: The partner companies
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [companies, decisions]
+                properties:
+                  companies:
+                    type: array
+                    items:
+                      type: object
+                      required: [company, name, issuer, administrator, declaredBy, declaredAt, address, changedBy, changedAt, revision, openApis]
+                      properties:
+                        company: {type: string}
+                        name: {type: string}
+                        issuer: {type: string}
+                        administrator: {type: string, nullable: true}
+                        declaredBy: {type: string, nullable: true}
+                        declaredAt: {type: string, nullable: true}
+                        address: {type: string}
+                        changedBy: {type: string, nullable: true}
+                        changedAt: {type: string, nullable: true}
+                        revision: {type: string, nullable: true}
+                        openApis: {type: integer, nullable: true}
+                  decisions:
+                    type: array
+                    items:
+                      type: object
+                      required: [by, at, company, kind, changes]
+                      properties:
+                        by: {type: string}
+                        at: {type: string}
+                        company: {type: string}
+                        kind: {type: string, enum: [declaration, change, withdrawal]}
+                        changes:
+                          type: array
+                          items:
+                            type: object
+                            required: [subject, from, to]
+                            properties:
+                              subject: {type: string, enum: [name, address, issuer, administrator]}
+                              from: {type: string, nullable: true}
+                              to: {type: string, nullable: true}
+              examples:
+                withdrawn:
+                  value: {"companies": [{"company": "norda-bank", "name": "Norda Bank", "issuer": "https://id.nordabank.example", "administrator": null, "declaredBy": null, "declaredAt": null, "address": "norda-bank", "changedBy": null, "changedAt": null, "revision": null, "openApis": 0}], "decisions": [{"by": "Nadia", "at": "2027-02-10T10:00:00Z", "company": "Lumen Bank", "kind": "withdrawal", "changes": []}, {"by": "Nadia", "at": "2027-01-06T10:00:00Z", "company": "Lumen Bank", "kind": "declaration", "changes": []}]}
   /api/admin/sdk-repositories:
     get:
       operationId: sdkRepositories

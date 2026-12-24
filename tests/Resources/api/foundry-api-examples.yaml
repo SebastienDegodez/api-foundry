@@ -1001,6 +1001,7 @@ operations:
         mediaType: application/json
         body:
           companies: []
+          decisions: []
   POST /api/admin/partner-companies:
     declared:
       request:
@@ -1023,6 +1024,17 @@ operations:
               administrator: marc.roy@lumenbank.example
               declaredBy: karim
               declaredAt: "2027-01-06T10:00:00+00:00"
+              address: lumen-bank
+              changedBy: null
+              changedAt: null
+              revision: 0197f0c2a1b34d5e8f60718293a4b5c6
+              openApis: 0
+          decisions:
+            - by: karim
+              at: "2027-01-06T10:00:00+00:00"
+              company: Lumen Bank
+              kind: declaration
+              changes: []
     withoutHttps:
       request:
         headers:
@@ -1042,6 +1054,52 @@ operations:
           detail: "the issuer is an https address, without credentials, parameters or fragment"
           reason: PartnerIssuerUnreadable
           parameters: []
+  # FR-603: no such company to change or withdraw; one declared needs the last decision about it, which the answer to its
+  # declaration alone tells.
+  PUT /api/admin/partner-companies/{company}:
+    unknown:
+      request:
+        parameters:
+          company: unknown-bank
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+          Test-Groups: foundry-admins
+        body:
+          name: Unknown Bank
+          address: unknown-bank
+          issuer: https://login.unknownbank.example
+          administrator: marc.roy@unknownbank.example
+          revision: 0197f0c2a1b34d5e8f60718293a4b5c6
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: "no partner company unknown-bank is declared"
+          reason: PartnerCompanyUnknown
+          parameters:
+            - unknown-bank
+  DELETE /api/admin/partner-companies/{company}:
+    unknown:
+      request:
+        parameters:
+          company: unknown-bank
+          revision: 0197f0c2a1b34d5e8f60718293a4b5c6
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: "no partner company unknown-bank is declared"
+          reason: PartnerCompanyUnknown
+          parameters:
+            - unknown-bank
   # A2.2: the team spaces of the caller, a member of payments-team no role was decided for.
   GET /api/my-team-spaces:
     member:
@@ -1289,6 +1347,43 @@ operations:
           detail: "reserved to the owner team: only a member of the team that owns Foundry HTTP API initialises its SDK repository"
           reason: SdkInitialisationReservedToOwnerTeam
           parameters: [Foundry HTTP API]
+  # EP-007: the contract an SDK is generated from, reserved to the CI of its repository and to the owner team.
+  GET /api/portal/apis/{name}/sdk-repositories/{language}/contract:
+    reserved:
+      request:
+        parameters:
+          name: acme-payments
+          language: csharp
+        headers:
+          Accept: application/json
+      response:
+        status: 403
+        mediaType: application/problem+json
+        body:
+          title: Forbidden
+          status: 403
+          detail: "reserved to the CI of the SDK repository of acme-payments, on its default branch, and to the team that owns acme-payments"
+          reason: SdkContractReserved
+          parameters: [acme-payments]
+  GET /api/portal/apis/{name}/sdk-repositories/{language}/contract/{commit}:
+    reserved:
+      request:
+        parameters:
+          name: acme-payments
+          language: csharp
+          commit: 3f9c2a10b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6
+          repository: payments-team/acme-payments-api
+        headers:
+          Accept: application/json
+      response:
+        status: 403
+        mediaType: application/problem+json
+        body:
+          title: Forbidden
+          status: 403
+          detail: "reserved to the CI of the SDK repository of acme-payments, on its default branch, and to the team that owns acme-payments"
+          reason: SdkContractReserved
+          parameters: [acme-payments]
   # EP-004-S02: Kiota, the version Foundry pins, and the packages of its .NET client.
   GET /api/portal/client-generator:
     kiota:

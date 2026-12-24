@@ -1,3 +1,4 @@
+using Foundry.Api.Security;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Messages;
 
@@ -18,7 +19,7 @@ internal static class MessagesEndpoints
 
     public static RouteGroupBuilder MapMessages(this RouteGroupBuilder api)
     {
-        api.MapGet("/messages", (HttpRequest request) => Labels(RequestLanguage.Of(request))).AllowAnonymous();
+        NamesNoOne.On(api.MapGet("/messages", (HttpRequest request) => Labels(RequestLanguage.Of(request))));
         return api;
     }
 

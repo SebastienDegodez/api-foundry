@@ -90,9 +90,11 @@ GET /api/portal/apis/{name}/proposed-contract
 # client's generator, and the generator Foundry pins with the packages of its client.
 GET /api/portal/apis/{name}/client-contract
 GET /api/portal/client-generator
-# FR-603: the partner companies of the platform, one declared by an administrator, one refused.
+# FR-603: the partner companies of the platform, one declared by an administrator, one refused, none changed nor withdrawn.
 GET /api/admin/partner-companies
 POST /api/admin/partner-companies
+PUT /api/admin/partner-companies/{company}
+DELETE /api/admin/partner-companies/{company}
 # A2.2: the roles of a team space, for an administrator: read, given to a group, withdrawn.
 GET /api/my-team-spaces
 GET /api/admin/team-spaces
@@ -108,6 +110,8 @@ GET /api/admin/sdk-repositories
 PUT /api/admin/sdk-repositories/{name}/{language}
 GET /api/portal/apis/{name}/sdk-repositories
 POST /api/portal/apis/{name}/sdk-repositories/{language}/initialisation
+GET /api/portal/apis/{name}/sdk-repositories/{language}/contract
+GET /api/portal/apis/{name}/sdk-repositories/{language}/contract/{commit}
 # EP-001-S05 (FR-106): the search of the catalogue, among the names the parity host's catalogue holds.
 GET /api/portal/search
 # EP-002-S03 (FR-206): the page « Pour les agents »; no address of API Foundry MCP published by the parity host.

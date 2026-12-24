@@ -47,6 +47,6 @@ internal sealed class FilePartnerCatalogueStore(string directory, Action<string>
         return PartnerCatalogueDocuments.ViewOf(await File.ReadAllBytesAsync(file, cancellationToken), company, skipped);
     }
 
-    /// <summary>The file of the view of this company: its slug names it, which holds neither a separator nor a dot.</summary>
-    private string FileOf(PartnerCompanyId company) => Path.Combine(folder, company.Value + ".json");
+    /// <summary>The file of the view of this company: the text of its partnership names it, which holds neither a separator nor a dot.</summary>
+    private string FileOf(PartnerCompanyId company) => Path.Combine(folder, company.Text + ".json");
 }

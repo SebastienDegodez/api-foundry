@@ -7,9 +7,10 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Foundry.IntegrationTest.StateStorage;
 
 /// <summary>
-/// The partner companies an administrator declared (FR-603), in the PostgreSQL database every replica shares, its schema
+/// The decisions about the partner companies (FR-603), in the PostgreSQL database every replica shares, its schema
 /// applied from the chart's schema project: a declaration reads back on another replica as made, one identifier is kept once,
-/// and of two replicas declaring one company or one issuer at once, one is refused.
+/// of two replicas declaring one company or one issuer at once, one is refused, and so is one of two that change or withdraw the
+/// same company at once.
 /// </summary>
 public sealed class PostgresPartnerCompaniesTests(PostgresServer postgres) : IClassFixture<PostgresServer>, IAsyncLifetime
 {
@@ -45,9 +46,9 @@ public sealed class PostgresPartnerCompaniesTests(PostgresServer postgres) : ICl
         var (first, second) = (Replica(), Replica());
         Assert.Empty(await second.ReadAsync(Token));
 
-        await first.RecordAsync(id, norda, Token);
-        await second.RecordAsync(id, norda, Token);
-        await second.RecordAsync(new PartnerDeclarationId(Guid.NewGuid()), lumen, Token);
+        await first.RecordAsync(Decision(id, PartnerCompanyChange.Declaring(norda.Declared)), Token);
+        await second.RecordAsync(Decision(id, PartnerCompanyChange.Declaring(norda.Declared)), Token);
+        await second.RecordAsync(Decision(new PartnerDeclarationId(Guid.NewGuid()), PartnerCompanyChange.Declaring(lumen.Declared)), Token);
 
         Assert.Equal([lumen, norda], await first.ReadAsync(Token));
         Assert.Equal("2", await postgres.ExecuteAsync(database, "SELECT count(*) FROM partner_companies"));
@@ -73,18 +74,70 @@ public sealed class PostgresPartnerCompaniesTests(PostgresServer postgres) : ICl
     }
 
     [Fact]
-    public async Task A_declaration_a_row_that_cannot_be_read_keeps_out_is_an_error_never_a_success()
+    public async Task Of_a_change_and_a_withdrawal_made_at_once_on_two_replicas_one_is_refused_and_the_journal_keeps_the_other()
     {
-        await postgres.ExecuteAsync(database, "INSERT INTO partner_companies (id, company, issuer, line) VALUES ('1', 'lumen-bank', 'https://a.example', '{ torn')");
+        var (first, second) = (Replica(), Replica());
+        foreach (var round in Enumerable.Range(1, Rounds))
+        {
+            var lumen = Declaration($"Lumen {round}", $"https://lumen{round}.example").Declared;
+            Assert.Null(await RefusalOf(first, new PartnerDeclaration(lumen, Trace)));
+            lumen = (await first.ReadAsync(Token)).WithSlugOf(lumen.Id.Value)!.Declared;
+            var moved = lumen.Become(lumen.Portal.MovedTo(PortalAddress.Of($"moved-{round}")), lumen.Federation);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            Replica().RecordAsync(new PartnerDeclarationId(Guid.NewGuid()), Declaration("Lumen Bank", "https://login.lumenbank.example"), Token));
+            var refusals = await Task.WhenAll(
+                RefusalOf(first, PartnerCompanyChange.Changing(lumen, moved)), RefusalOf(second, PartnerCompanyChange.Withdrawing(lumen)));
+
+            Assert.IsType<PartnerCompanyChangedException>(Assert.Single(refusals, refusal => refusal is not null));
+            Assert.Equal(2 * round, (await second.ReadAsync(Token)).Journal.Count());
+        }
+    }
+
+    [Fact]
+    public async Task A_company_withdrawn_by_one_replica_and_declared_by_the_other_is_another_company()
+    {
+        var (first, second) = (Replica(), Replica());
+        var lumen = Declaration("Lumen Bank", "https://login.lumenbank.example");
+        Assert.Null(await RefusalOf(first, lumen));
+        Assert.Null(await RefusalOf(second, PartnerCompanyChange.Withdrawing(lumen.Declared)));
+        Assert.Empty(await first.ReadAsync(Token));
+
+        Assert.Null(await RefusalOf(first, lumen));
+
+        var again = Assert.Single(await second.ReadAsync(Token)).Declared;
+        Assert.Equal((true, false), (again.Id.Value == lumen.Declared.Id.Value, again.Id == lumen.Declared.Id));
+        Assert.Equal("3", await postgres.ExecuteAsync(database, "SELECT count(*) FROM partner_companies"));
+    }
+
+    // What a row that cannot be applied was, a withdrawal perhaps, nobody can tell: its company is closed until it is declared
+    // again, on every replica alike; a row that names none fails the reading.
+    [Fact]
+    public async Task A_row_that_cannot_be_applied_closes_its_company_until_it_is_declared_again()
+    {
+        var lumen = Declaration("Lumen Bank", "https://login.lumenbank.example");
+        Assert.Null(await RefusalOf(Replica(), lumen));
+        await postgres.ExecuteAsync(database, "INSERT INTO partner_companies (id, line) VALUES ('1', '{\"kind\":\"suspension\",\"company\":\"lumen-bank\"}')");
+        Assert.Empty(await Replica().ReadAsync(Token));
+
+        Assert.Null(await RefusalOf(Replica(), lumen));
+        var (first, second) = (Assert.Single(await Replica().ReadAsync(Token)), Assert.Single(await Replica().ReadAsync(Token)));
+        await postgres.ExecuteAsync(database, "INSERT INTO partner_companies (id, line) VALUES ('2', '{ torn')");
+
+        Assert.Equal(first, second);
+        Assert.NotNull(first.Declared.Id.After);
+        await Assert.ThrowsAsync<PartnerCompaniesUnavailableException>(() => Replica().ReadAsync(Token));
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private static Task<Exception?> RefusalOf(IPartnerCompanyJournalGateway replica, PartnerDeclaration declaration) =>
-        Task.Run(async () => await Record.ExceptionAsync(() => replica.RecordAsync(new PartnerDeclarationId(Guid.NewGuid()), declaration, Token)), Token);
+        RefusalOf(replica, PartnerCompanyChange.Declaring(declaration.Declared));
+
+    private static Task<Exception?> RefusalOf(IPartnerCompanyJournalGateway replica, PartnerCompanyChange change) =>
+        Task.Run(async () => await Record.ExceptionAsync(() => replica.RecordAsync(Decision(new PartnerDeclarationId(Guid.NewGuid()), change), Token)), Token);
+
+    private static PartnerDecisionTrace Trace => new(new PartnerDecider("Nadia"), new DateTimeOffset(2027, 1, 6, 10, 0, 0, TimeSpan.Zero));
+
+    private static PartnerCompanyDecision Decision(PartnerDeclarationId id, PartnerCompanyChange change) => new(change, new PartnerSignature(id, Trace));
 
     private IPartnerCompanyJournalGateway Replica()
     {
@@ -100,5 +153,5 @@ public sealed class PostgresPartnerCompaniesTests(PostgresServer postgres) : ICl
 
     private static PartnerDeclaration Declaration(string name, string issuer) => new(
         new FederatedCompany(PartnerCompany.Named(name), new PartnerFederation(PartnerIssuer.Of(issuer), PartnerAdministrator.Of("marc.roy@lumenbank.example"))),
-        new PartnerDecisionTrace(new PartnerDecider("Nadia"), new DateTimeOffset(2027, 1, 6, 10, 0, 0, TimeSpan.Zero)));
+        Trace);
 }

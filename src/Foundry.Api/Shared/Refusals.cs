@@ -225,6 +225,9 @@ internal static class Refusals
         ClientFolderLinkedException refusal => (422, ClientFolderLinkedException.Reason, [refusal.Link]),
         SdkRepositoryStateUnknownException refusal => (503, SdkRepositoryStateUnknownException.Reason, [refusal.Repository.Forge.DisplayName]),
         SdkContractNotInForceException refusal => (409, SdkContractNotInForceException.Reason, [refusal.Api.Value]),
+        SdkContractReservedException refusal => (403, SdkContractReservedException.Reason, [refusal.Api.Value]),
+        SdkContractNotImportedException refusal => (404, SdkContractNotImportedException.Reason, [refusal.Api.Value]),
+        ContractCommitInvalidException => (400, ContractCommitInvalidException.Reason, []),
         SdkContractUnreadableException refusal => (503, SdkContractUnreadableException.Reason, [refusal.Api.Value]),
 
         // The openings to partner companies (FR-601) and the « Portail partenaires »: an API not open answers as one that
@@ -239,6 +242,10 @@ internal static class Refusals
         PartnerCompanyNameUnreadableException => (422, PartnerCompanyNameUnreadableException.Reason, []),
         PartnerIssuerTakenException refusal => (409, PartnerIssuerTakenException.Reason, [refusal.Company]),
         PartnerCompanyAlreadyDeclaredException refusal => (409, PartnerCompanyAlreadyDeclaredException.Reason, [refusal.Company]),
+        PartnerPortalAddressUnreadableException => (422, PartnerPortalAddressUnreadableException.Reason, []),
+        PartnerPortalAddressTakenException refusal => (409, PartnerPortalAddressTakenException.Reason, [refusal.Company]),
+        PartnerCompanySeededException refusal => (409, PartnerCompanySeededException.Reason, [refusal.Company]),
+        PartnerCompanyChangedException refusal => (409, PartnerCompanyChangedException.Reason, [refusal.Company]),
         PartnerPageNotFoundException => (404, PartnerPageNotFoundException.Reason, []),
 
         // Contracts.
