@@ -96,6 +96,20 @@ describe('the « Droits » screen of the Administration (A2.2)', () => {
     expect(await rows()).toEqual(['checkout-team · Groupe · Contributeur · Au départ']);
   });
 
+  it('stays on the space shown when the one the person works in is known late, and clears the refusal of another space', async () => {
+    const api = foundry('checkout-team', 'payments-team');
+    const refused = fakeFoundryApi({ ...api, spaceRoles: space => (space === 'payments-team' ? Promise.reject(new FoundryRefusal('no', 'MalformedRequest', [])) : api.spaceRoles(space)) });
+    const onRefusal = vi.fn();
+    const view = render(<RightsScreen api={refused} labels={labels} onRefusal={onRefusal} />);
+    expect(await rows()).toEqual(['checkout-team · Groupe · Contributeur · Au départ']);
+    view.rerender(<RightsScreen api={refused} labels={labels} teamSpace="payments-team" onRefusal={onRefusal} />);
+    expect(screen.getByRole('combobox', { name: 'Espace' })).toHaveProperty('value', 'checkout-team');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Espace' }), { target: { value: 'payments-team' } });
+    await waitFor(() => expect(onRefusal).toHaveBeenLastCalledWith(expect.objectContaining({ reason: 'MalformedRequest' })));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Espace' }), { target: { value: 'checkout-team' } });
+    await waitFor(() => expect(onRefusal).toHaveBeenLastCalledWith(null));
+  });
+
   it('takes one decision at a time, keeps what was typed when Foundry refuses it and writes why', async () => {
     let refuse: (why: Error) => void = () => {};
     mount({ ...foundry('payments-team'), giveRole: () => new Promise((_, reject) => { refuse = reject; }) });

@@ -25,7 +25,7 @@ describe('the space shown', () => {
 });
 
 describe('who is named', () => {
-  it.each([[' karim@acme.example ', 'person', 'karim@acme.example'], ['GRP-SEC-AUDIT', 'group', 'GRP-SEC-AUDIT'], ['acme/audit team', 'group', 'acme/audit team'], ['@acme', 'group', '@acme']])(
+  it.each([[' karim@acme.example ', 'person', 'karim@acme.example'], ['GRP-SEC-AUDIT', 'group', 'GRP-SEC-AUDIT'], ['acme/audit team', 'group', 'acme/audit team'], ['karim @acme.example', 'person', 'karim @acme.example']])(
     '« %s » is a %s', (text, kind, name) => expect(typedHolder(text)).toEqual({ kind, name }));
 });
 

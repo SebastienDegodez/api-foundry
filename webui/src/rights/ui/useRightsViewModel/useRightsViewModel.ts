@@ -11,7 +11,8 @@ import { holderRows, journalLines, permissionRows, ROLES, shownSpace, typedHolde
 export type RightsViewModelInput = {
   api: RightsGateway;
   labels: Labels;
-  // The team space the person works in, shown first when it is one of those they may choose.
+  // The team space the person works in, shown first when it is one of those they may choose; the space shown then changes
+  // only when they choose another, so that a role is never given in a space they are not looking at.
   teamSpace?: string | undefined;
   onRefusal: (refusal: Refusal | null) => void;
 };
@@ -46,7 +47,7 @@ export type RightsViewModel = {
 
 export function useRightsViewModel({ api, labels, teamSpace = '', onRefusal }: RightsViewModelInput): RightsViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
-  const reportRefusal = useEffectEvent((error: unknown) => onRefusal(refusalOf(error)));
+  const reportRefusal = useEffectEvent((error: unknown) => onRefusal(error === null ? null : refusalOf(error)));
   const [spaces, setSpaces] = useState<string[] | null>(null);
   const [chosen, setChosen] = useState('');
   const [read, setRead] = useState<SpaceRoles | null>(null);
@@ -57,22 +58,29 @@ export function useRightsViewModel({ api, labels, teamSpace = '', onRefusal }: R
   // The roles of one space: another space, a new API, or the end of the screen, closes them.
   const scope = useRef(0);
 
+  const show = useEffectEvent((all: string[]) => {
+    setSpaces(all);
+    setChosen(before => shownSpace(all, before, teamSpace));
+  });
+
   useEffect(() => {
     let open = true;
     setSpaces(null);
-    api.teamSpaces().then(answer => open && setSpaces(answer.spaces), (error: unknown) => open && reportRefusal(error));
+    api.teamSpaces().then(answer => open && show(answer.spaces), (error: unknown) => open && reportRefusal(error));
     return () => {
       open = false;
     };
   }, [api]);
 
-  const space = shownSpace(spaces ?? [], chosen, teamSpace);
+  const space = spaces ? chosen : '';
   useEffect(() => {
     const mine = ++scope.current;
     setRead(null);
     setRefusal(null);
     setDeciding(false);
     if (space) {
+      // The refusal of the previous space does not stay above this one.
+      reportRefusal(null);
       api.spaceRoles(space).then(roles => mine === scope.current && setRead(roles), (error: unknown) => mine === scope.current && reportRefusal(error));
     }
     return () => {

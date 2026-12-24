@@ -37,9 +37,10 @@ export const App = ({ base, host, language, session }: AppProps) => {
   const atTheGate = portal.kind !== 'none' && portal.kind !== 'entered';
   // Standalone, the page waits to know who opened it, so that a partner never sees the workspace nor asks what it reads.
   const audience = usePartnerCatalogue(person, host !== 'microcks' && !administration && !atTheGate);
-  // The team space they work in: named in every request of the workspace once they belong to several (§11 Isolation).
+  // The team space they work in, named in every request of the workspace, even their only one: a role given meanwhile in a
+  // second space does not stop the page (§11 Isolation).
   const space = useWorkingSpace(person, !atTheGate && audience.kind === 'internal');
-  const teamSpace = space.spaces.length > 1 ? space.chosen : undefined;
+  const teamSpace = space.chosen;
   const api = useMemo(
     () => (teamSpace ? httpFoundryApi({ base, language: () => languageNow.current, token: () => bearerToken(session, host), teamSpace }) : person),
     [base, host, session, teamSpace, person]

@@ -35,6 +35,12 @@ describe('useWorkingSpace', () => {
     await waitFor(() => expect(result.current).toMatchObject({ reading: false, spaces: [], chosen: undefined, readOnly: false }));
   });
 
+  it('keeps the space chosen last when Foundry does not say which are theirs', async () => {
+    window.localStorage.setItem('foundry.team-space', 'payments-team');
+    const { result } = read(async () => { throw new Error('down'); });
+    await waitFor(() => expect(result.current).toMatchObject({ reading: false, spaces: [], chosen: 'payments-team', readOnly: false }));
+  });
+
   it('asks nothing until the page is a workspace', () => {
     const asked = vi.fn(both);
     expect(read(asked, false).result.current.reading).toBe(true);

@@ -35,9 +35,11 @@ test('a person of two spaces chooses the one they work in, named in each request
   const picker = page.getByRole('combobox', { name: 'Space' });
   await expect(picker).toHaveValue('checkout-team');
   await expect(page.getByText(why)).toHaveCount(0);
-  const read = page.waitForRequest(request => request.url().endsWith('/api/team-space'));
+  // The page may still be reading the settings of the first space: only the request that names the new one counts.
+  const read = page.waitForRequest(request =>
+    request.url().endsWith('/api/team-space') && request.headers()['foundry-team-space'] === 'payments-team');
   await picker.selectOption('payments-team');
-  expect((await read).headers()['foundry-team-space']).toBe('payments-team');
+  await read;
   await expect(page.getByText(why)).toBeVisible();
   await page.reload();
   await expect(picker).toHaveValue('payments-team');

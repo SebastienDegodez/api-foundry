@@ -66,6 +66,7 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   }
   if (url.includes('/api/partner/apis/')) return { status: 404, body: { title: 'Refused', status: 404, detail: 'Page introuvable', reason: 'PageNotFound', parameters: [] } };
   if (url.endsWith('/api/messages')) return { status: 200, body: { language: 'en', messages: labels } };
+  if (url.endsWith('/api/admin/team-spaces')) return { status: 200, body: { spaces: [] } };
   if (url.endsWith('/api/my-team-spaces')) return { status: 200, body: { spaces: mySpaces } };
   if (url.endsWith('/api/team-space')) return teamSpace();
   if (method === 'GET' && url.endsWith('/api/team-space/setup')) return setup();
@@ -195,10 +196,10 @@ describe('App', () => {
       return all;
     };
 
-    it('is no choice for a person of one space, whose requests name none', async () => {
+    it('is no choice for a person of one space, whose requests name it all the same', async () => {
       await mount();
       expect(picker()).toBeNull();
-      expect([...namedSpaces()]).toEqual([undefined]);
+      expect([...namedSpaces()]).toEqual(['acme-payments']);
     });
 
     it('is the first of several, named in each request, then the one chosen, kept for the next visit', async () => {
@@ -214,6 +215,32 @@ describe('App', () => {
       await mount();
       expect(picker()?.value).toBe('checkout-team');
       expect([...namedSpaces()]).toEqual(['checkout-team']);
+    });
+
+    it('names it in a download too, once there are several, and leaves the proposal of a link behind with its space', async () => {
+      mySpaces = [{ name: 'acme-payments', changeable: true }, { name: 'checkout-team', changeable: false }];
+      vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:zip', revokeObjectURL: () => {} }));
+      window.history.replaceState(null, '', '/?proposal=prop-9');
+      const { container } = await mount();
+      await screen.findByRole('button', { name: 'ui.approve' });
+      const link = document.createElement('a');
+      link.href = 'http://foundry/api/proposals/prop-9/archive';
+      link.dataset.download = '';
+      container.querySelector('.foundry')!.append(link);
+      fireEvent.click(link);
+      await waitFor(() => expect(asked.find(call => call.url.endsWith('/archive'))?.headers?.['Foundry-Team-Space']).toBe('acme-payments'));
+      fireEvent.change(picker()!, { target: { value: 'checkout-team' } });
+      await waitFor(() => expect(namedSpaces().has('checkout-team')).toBe(true));
+      expect(window.location.search).toBe('');
+      expect(asked.some(call => call.url.endsWith('/prop-9') && call.headers?.['Foundry-Team-Space'] === 'checkout-team')).toBe(false);
+    });
+
+    it('tells a reader nothing on the Administration, which is not about their space', async () => {
+      mySpaces = [{ name: 'acme-payments', changeable: false }];
+      await mount();
+      expect(screen.getByText('Missing right: API: Modify')).not.toBeNull();
+      fireEvent.click(tab('AI providers'));
+      expect(screen.queryByText('Missing right: API: Modify')).toBeNull();
     });
 
     it('AC-02: a reader sees the proposal, its actions disabled and described by the right missing', async () => {

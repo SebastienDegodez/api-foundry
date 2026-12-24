@@ -45,6 +45,9 @@ import { useTeamSpace } from '../useTeamSpace';
 import type { WorkingSpace } from '../useWorkingSpace/useWorkingSpace';
 import { WithoutMicrocksBanner } from '../WithoutMicrocksBanner/WithoutMicrocksBanner';
 
+// The screens about the instance, not about the team space the person works in: a reader of it is told nothing there.
+const ADMINISTRATION = ['admin', 'rights'];
+
 export type WorkspaceProps = {
   api: FoundryApi;
   host: string;
@@ -137,6 +140,15 @@ export const Workspace = ({ api, host, language, session, administration, space 
   const { settings, reread } = useTeamSpace(api, administration, setRefusal);
   const frame = useDownloadLinks<HTMLDivElement>(host, session, space.spaces.length > 1 ? space.chosen : undefined, setRefusal);
 
+  // Another space opens a new workspace. The proposal a review link opened stays in the space left; one that could not be read
+  // here is asked again there, since the link does not name its space.
+  const chooseSpace = (chosen: string) => {
+    if (proposalId) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+    space.choose(chosen);
+  };
+
   // The tutorial, on demand: the tour the person chose (the tour of a page or a main journey) and its step, null while it
   // is closed. Each step shows its screen, unless that screen waits for a proposal.
   const [tour, setTour] = useState<{ id: string; index: number } | null>(null);
@@ -178,7 +190,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
   return (
     <div ref={frame} className={`foundry${standalone ? ' standalone' : ''}${sidebar ? '' : ' without-navigation'}${portal ? ' portal' : ''}`} lang={speech.language}>
       <TopBar standalone={standalone} label={label} teamSpace={settings?.teamSpace}
-        picker={space.spaces.length > 1 ? <SpacePicker label={label} spaces={space.spaces} chosen={space.chosen} onSpace={space.choose} /> : null} onHome={() => setScreen(HOME)}
+        picker={space.spaces.length > 1 ? <SpacePicker label={label} spaces={space.spaces} chosen={space.chosen} onSpace={chooseSpace} /> : null} onHome={() => setScreen(HOME)}
         portal={portal ? <PortalNavigation label={label} entries={portalEntries(label, screen)} onEntry={openPortalPage} /> : null}>
         {navigation ? (
           <TutorialLauncherScreen labels={speech.labels} screen={shown} standalone={standalone} onStart={id => goToStep(id, 0)} />
@@ -215,7 +227,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
         </div>
       ) : null}
       <main>
-        {space.readOnly && space.chosen ? <ReaderNotice label={label} teamSpace={space.chosen} /> : null}
+        {space.readOnly && space.chosen && !ADMINISTRATION.includes(screen) ? <ReaderNotice label={label} teamSpace={space.chosen} /> : null}
         {showsWithoutMicrocks(connections.setup, screen) ? (
           <WithoutMicrocksBanner label={label} onConnect={() => setScreen('onboarding')} />
         ) : null}
@@ -335,7 +347,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
           />
         ) : null}
         {screen === 'rights' ? (
-          <RightsScreen api={api} labels={speech.labels} teamSpace={settings?.teamSpace} onRefusal={setRefusal} />
+          <RightsScreen api={api} labels={speech.labels} teamSpace={space.chosen} onRefusal={setRefusal} />
         ) : null}
         {screen === 'catalogue' || screen === 'changes' ? (
           <CatalogueWithChanges key={`${screen} ${visit} ${found?.round ?? 0}`} api={api} labels={speech.labels} onRefusal={setRefusal}

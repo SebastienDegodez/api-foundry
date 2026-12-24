@@ -12,10 +12,10 @@ export function shownSpace(spaces: string[], chosen: string, working: string): s
   return [chosen, working].find(space => spaces.includes(space)) ?? spaces[0] ?? '';
 }
 
-// A person when an address is typed, a group otherwise.
+// A person as soon as an « @ » is typed, a group otherwise: a mistyped address is refused by Foundry, never kept as a group.
 export function typedHolder(text: string): RoleHolder {
   const name = text.trim();
-  return { kind: /^[^\s@]+@[^\s@]+$/.test(name) ? 'person' : 'group', name };
+  return { kind: name.includes('@') ? 'person' : 'group', name };
 }
 
 export type HolderRow = { key: string; holder: RoleHolder; kind: string; role: SpaceRole; givenBy: string; team: boolean };
