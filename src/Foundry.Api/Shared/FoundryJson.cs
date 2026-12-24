@@ -43,6 +43,7 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(PartnerOpeningsView))]
 [JsonSerializable(typeof(TeamPartnerDecisionsView))]
 [JsonSerializable(typeof(PartnerCompaniesViewModel))]
+[JsonSerializable(typeof(PartnerCompanyImportedView))]
 [JsonSerializable(typeof(PartnerCompanyBody))]
 [JsonSerializable(typeof(PartnerCompanyFormBody))]
 [JsonSerializable(typeof(PartnerPortalView))]

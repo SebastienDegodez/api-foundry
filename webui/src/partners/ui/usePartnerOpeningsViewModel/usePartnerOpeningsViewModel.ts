@@ -14,7 +14,7 @@ import {
   decidePartnerMask, decisionText, journalLines, maskDecision, maskLines, operationChoices, partGroups, readMaskableParts, WHOLE, withheldText,
   type MaskChoice, type MaskDecision, type MaskLine, type MaskPartGroup
 } from '../../application/masks';
-import { decidePartnerOpening, partnerRows, readPartnerOpenings, type DecisionLine, type PartnerRow } from '../../application/partners';
+import { answerPartnerProposal, decidePartnerOpening, partnerRows, readPartnerOpenings, type DecisionLine, type PartnerRow } from '../../application/partners';
 
 export type PartnerOpeningsViewModelInput = {
   api: PartnerOpeningsGateway;
@@ -36,6 +36,13 @@ export type PartnerOpeningsViewModel = {
   // While a move is sent, every move waits.
   busy: boolean;
   decide: (company: string, open: boolean) => void;
+  // « Confirmer » and « Écarter » of a company that came back by an import, and what a screen reader hears once answered.
+  answer: (row: PartnerRow, confirmed: boolean) => void;
+  answered: string;
+  // Whether a company awaits an answer: what « à confirmer » means is then said.
+  awaiting: boolean;
+  // The title of the tab, where the focus goes when the buttons pressed are gone.
+  titleNode: FocusNode;
   // « Inès · 2026-12-10 · Lumen Bank · ouverture », « Inès · masque methods.delete · 2026-12-14 10:05 », the most recent first.
   journal: DecisionLine[];
   // What no partner sees, for anyone of the company; who manages the partners alone may lift a mask or put one.
@@ -79,6 +86,7 @@ export function usePartnerOpeningsViewModel({ api, name, labels, onRefusal }: Pa
   const [choice, setChoice] = useState(FIRST);
   const [parts, setParts] = useState<Parts | null>(null);
   const [done, setDone] = useState<MaskDecision | null>(null);
+  const [answered, setAnswered] = useState('');
   const { nodeOf, focusOn } = useFocus();
   // The reading of one API through one gateway: another API, a new gateway, or the end of the screen, closes it.
   const reading = useRef(0);
@@ -89,6 +97,7 @@ export function usePartnerOpeningsViewModel({ api, name, labels, onRefusal }: Pa
     setBusy(false);
     setChoice(FIRST);
     setDone(null);
+    setAnswered('');
     readPartnerOpenings(api, name).then(read => {
       if (thisReading === reading.current) {
         setOpenings(read);
@@ -122,6 +131,7 @@ export function usePartnerOpeningsViewModel({ api, name, labels, onRefusal }: Pa
     const thisReading = reading.current;
     setBusy(true);
     setDone(null);
+    setAnswered('');
     onRefusal(null);
     move().then(answer => {
       if (thisReading === reading.current) {
@@ -137,6 +147,10 @@ export function usePartnerOpeningsViewModel({ api, name, labels, onRefusal }: Pa
       }
     });
   };
+  const answer = (row: PartnerRow, confirmed: boolean) => send(() => answerPartnerProposal(api, name, row.company, confirmed), () => {
+    setAnswered(label(`ui.partners.answered.${confirmed ? 'confirmed' : 'dismissed'}`, row.name));
+    focusOn('title');
+  });
   // Said once done, the focus kept near what was pressed: the button of a lifted mask is gone, the form too once all is masked.
   const sendMask = (decision: MaskDecision) => send(() => decidePartnerMask(api, name, decision.move), () => {
     setDone(decision);
@@ -154,6 +168,10 @@ export function usePartnerOpeningsViewModel({ api, name, labels, onRefusal }: Pa
     busy,
     journal: openings ? journalLines(labels, openings) : [],
     decide: (company, open) => send(() => decidePartnerOpening(api, name, company, open)),
+    answer,
+    answered,
+    awaiting: openings?.companies.some(company => company.awaiting) ?? false,
+    titleNode: nodeOf('title'),
     masks: openings ? maskLines(labels, openings) : [],
     withheld: openings ? withheldText(labels, openings) : null,
     lift: line => sendMask(line.lift),

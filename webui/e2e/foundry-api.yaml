@@ -50,10 +50,30 @@ paths:
                       "ui.admin.partners.declaration": "Declaration",
                       "ui.admin.partners.declare": "Declare the company",
                       "ui.admin.partners.declared": "declared by {0} on {1}",
+                      "ui.admin.partners.export": "Export",
+                      "ui.admin.partners.export.done": "{0} is exported to {1}. This file holds the e-mail of its administrator: keep it somewhere safe, Foundry does not keep it.",
+                      "ui.admin.partners.export.unnamed.many": "It counts {0} other APIs without naming them, private or absent from the catalogue today: no import takes them, their teams open them again themselves.",
+                      "ui.admin.partners.export.unnamed.one": "It counts 1 other API without naming it, private or absent from the catalogue today: no import takes it, its team opens it again itself.",
                       "ui.admin.partners.field.address": "Address of the portal",
                       "ui.admin.partners.field.administrator": "E-mail of the administrator",
                       "ui.admin.partners.field.issuer": "Address of the issuer",
                       "ui.admin.partners.field.name": "Name of the company",
+                      "ui.admin.partners.import.awaiting": "{0}: to be confirmed by its team",
+                      "ui.admin.partners.import.choose": "Choose a file",
+                      "ui.admin.partners.import.decided": "{0}: already decided by its team, nothing to confirm",
+                      "ui.admin.partners.import.done": "{0} is imported",
+                      "ui.admin.partners.import.file": "File of the company",
+                      "ui.admin.partners.import.hint": "The company is declared as its file says. No API opens: each owner team confirms its own, in the « Partners » tab of the API.",
+                      "ui.admin.partners.import.noFile": "No file chosen",
+                      "ui.admin.partners.import.none": "The file names no API.",
+                      "ui.admin.partners.import.notFound": "{0}: not found in the catalogue, not taken",
+                      "ui.admin.partners.import.submit": "Import",
+                      "ui.admin.partners.import.title": "Import an exported company",
+                      "ui.admin.partners.import.unnamed.many": "{0} APIs, which the file counts without naming them, are not taken: private or absent from the catalogue at the export, their teams open them again themselves",
+                      "ui.admin.partners.import.unnamed.one": "1 API, which the file counts without naming it, is not taken: private or absent from the catalogue at the export, its team opens it again itself",
+                      "ui.admin.partners.import.unread": "What became of its APIs cannot be read for now. Each owner team finds its own to confirm, in the « Partners » tab of the API.",
+                      "ui.admin.partners.import.unread.title": "The company is imported",
+                      "ui.admin.partners.import.withoutOwner": "{0}: no owner team, not taken",
                       "ui.admin.partners.intro": "Declare a partner company by its identity issuer: its people enter their portal with the account of their company, Foundry keeps none for them.",
                       "ui.admin.partners.issuer": "Identity issuer",
                       "ui.admin.partners.journal": "Journal of the partner companies",
@@ -71,7 +91,7 @@ paths:
                       "ui.admin.partners.seeded": "seeded by the settings of the platform",
                       "ui.admin.partners.title": "Partner companies",
                       "ui.admin.partners.withdraw": "Withdraw",
-                      "ui.admin.partners.withdraw.consequence": "Its people are signed out within a minute. The past decisions stay readable. Declared again, the company starts from nothing.",
+                      "ui.admin.partners.withdraw.consequence": "Its people are signed out within a minute. The past decisions stay readable. Declared again, the company starts from nothing: export it first if it may come back.",
                       "ui.admin.partners.withdraw.loss.many": "{0} loses access to {1} APIs",
                       "ui.admin.partners.withdraw.loss.none": "{0} loses its portal; no API is open to it",
                       "ui.admin.partners.withdraw.loss.one": "{0} loses access to 1 API",
@@ -1362,6 +1382,7 @@ paths:
                       "ui.overview.log.mergeRuleSummary": "auto-merged {0} pull requests",
                       "ui.overview.log.none": "No decision yet",
                       "ui.overview.log.partner_closing": "closed {0} to {1}",
+                      "ui.overview.log.partner_dismissal": "dismissed the opening of {0} to {1}",
                       "ui.overview.log.partner_lifting": "lifted the mask of {0} ({1})",
                       "ui.overview.log.partner_masking": "masked {0} from the partners ({1})",
                       "ui.overview.log.partner_opening": "opened {0} to {1}",
@@ -1447,12 +1468,18 @@ paths:
                       "ui.partnerPortal.title": "Partner portal",
                       "ui.partnerPortal.verified": "verified on {0}",
                       "ui.partnerPortal.version": "version {0}",
+                      "ui.partners.answered.confirmed": "{0}: opening confirmed",
+                      "ui.partners.answered.dismissed": "{0}: opening dismissed",
+                      "ui.partners.awaiting": "To confirm: the company came back by an import, and this API was open to it. Nothing opens before an administrator of the owner team answers.",
                       "ui.partners.close": "Close to {0}",
                       "ui.partners.company": "Company",
+                      "ui.partners.confirm": "Confirm",
                       "ui.partners.decision": "{0} · {1} · {2} · {3}",
                       "ui.partners.decision.closing": "closing",
+                      "ui.partners.decision.dismissal": "opening dismissed",
                       "ui.partners.decision.opening": "opening",
                       "ui.partners.delay": "The partner portal shows the change within 5 minutes.",
+                      "ui.partners.dismiss": "Dismiss",
                       "ui.partners.intro": "Internal by default: only an administrator of the owner team opens this API to a named partner company, by a traced decision.",
                       "ui.partners.journal": "Decision journal",
                       "ui.partners.journal.empty": "No decision yet: the API is internal.",
@@ -1484,6 +1511,7 @@ paths:
                       "ui.partners.none": "No partner company is declared.",
                       "ui.partners.open": "Open to {0}",
                       "ui.partners.state": "State",
+                      "ui.partners.state.awaiting": "to confirm",
                       "ui.partners.state.internal": "not open",
                       "ui.partners.state.open": "open",
                       "ui.partners.title": "Partner openings",
@@ -1579,6 +1607,7 @@ paths:
                       "ui.refusal.ApiManagementMissing": "You do not manage the APIs of {0}: the right « API: Manage » is missing, an administrator can give it to you",
                       "ui.refusal.ApiNotInCatalogue": "No API of this name in the catalogue",
                       "ui.refusal.ApiNotOwnedBySpace": "{0} is not an API of {1}, or Foundry does not know it: a right on a single API is given in the team space that owns it",
+                      "ui.refusal.CatalogueNotReadYet": "The catalogue has not been read yet: try again in a few minutes",
                       "ui.refusal.ClientFolderLinked": "{0} is a link: Kiota would write the client where it leads; nothing was written",
                       "ui.refusal.ClientGenerationFailed": "Kiota stopped with the exit code {0}: nothing was written",
                       "ui.refusal.ClientGeneratorMissing": "Kiota {0} is not installed beside Foundry: nothing was written",
@@ -1598,14 +1627,18 @@ paths:
                       "ui.refusal.PartnerCompaniesUnavailable": "The partner companies cannot be read for now: try again in a moment",
                       "ui.refusal.PartnerCompanyAlreadyDeclared": "{0} is already a partner company",
                       "ui.refusal.PartnerCompanyChanged": "{0} has changed since you read it: read it again, then start over",
-                      "ui.refusal.PartnerCompanyNameUnreadable": "The name of the company holds at least one letter or digit",
+                      "ui.refusal.PartnerCompanyNameUnreadable": "The name of the company holds at least one letter or digit, 100 characters at most and no invisible one",
                       "ui.refusal.PartnerCompanySeeded": "{0} comes from the settings of the platform: it is changed and withdrawn there",
                       "ui.refusal.PartnerCompanyUnknown": "No partner company {0} is declared",
+                      "ui.refusal.PartnerFileTooLarge": "This file is larger than {0} KiB: it is not the one of a partner company exported by Foundry",
+                      "ui.refusal.PartnerFileUnreadable": "This file is not the one of a partner company exported by Foundry, or it was damaged",
+                      "ui.refusal.PartnerFileVersionUnknown": "This file is of version {0}, which this instance does not read: it reads version 1",
                       "ui.refusal.PartnerIssuerReserved": "This issuer is reserved for internal use",
                       "ui.refusal.PartnerIssuerTaken": "This issuer is already the one of {0}",
                       "ui.refusal.PartnerIssuerUnreadable": "The issuer is an https address, without credentials, parameters or fragment",
                       "ui.refusal.PartnerMaskRequiredField": "A request of {1} requires the field {0}: without it, a partner could no longer call the operation. Mask the whole operation, or make the field optional in the contract",
                       "ui.refusal.PartnerMaskTargetUnknown": "The contract in force has no such part of {0} to mask",
+                      "ui.refusal.PartnerOpeningNotAwaited": "The opening of {0} to {1} is no longer to be confirmed",
                       "ui.refusal.PartnerOpeningReservedToOwnerTeam": "Reserved to the owner team: only an administrator of the space that owns {0} decides what the partners see of it",
                       "ui.refusal.PartnerPortalAddressTaken": "This address is already the one of {0}",
                       "ui.refusal.PartnerPortalAddressUnreadable": "The address of the portal is written with lower-case letters without accent, digits and hyphens",
@@ -2224,7 +2257,7 @@ paths:
                       "ui.tutorial.step.api.migrations.title": "Team migrations",
                       "ui.tutorial.step.api.mock.text": "The address of the mock answers like the API, with its examples, so you can build and test your code before the real API is reachable. Copy it into your configuration.\n\nTry opens a panel under the examples to send one of them to the mock and read its answer.",
                       "ui.tutorial.step.api.mock.title": "Mock address",
-                      "ui.tutorial.step.api.partners.text": "An API is internal by default. Only an administrator of the space that owns it opens it to a named partner company, one decision at a time, and closes it the same way.\n\nThe partner portal shows the change within minutes.",
+                      "ui.tutorial.step.api.partners.text": "An API is internal by default. Only an administrator of the space that owns it opens it to a named partner company, one decision at a time, and closes it the same way. An opening « to confirm » came with an imported company: confirm it, or dismiss it.\n\nThe partner portal shows the change within minutes.",
                       "ui.tutorial.step.api.partners.title": "Partner openings",
                       "ui.tutorial.step.api.partnersTab.text": "For its owner team, this tab says to which partner companies the API is open, outside the company.\n\nClick the tab to open it.",
                       "ui.tutorial.step.api.partnersTab.title": "The Partners tab",
@@ -2706,7 +2739,7 @@ paths:
                         at: {type: string, format: date-time}
                         company: {type: string}
                         companyName: {type: string}
-                        kind: {type: string, enum: [opening, closing]}
+                        kind: {type: string, enum: [opening, closing, dismissal]}
               examples:
                 none:
                   value:
@@ -9215,6 +9248,7 @@ components:
               company: {type: string}
               name: {type: string}
               open: {type: boolean}
+              awaiting: {type: boolean}
         decisions:
           type: array
           items:
@@ -9225,7 +9259,7 @@ components:
               at: {type: string, format: date-time}
               company: {type: string}
               companyName: {type: string}
-              kind: {type: string, enum: [opening, closing]}
+              kind: {type: string, enum: [opening, closing, dismissal]}
     PartnerApiPage:
       type: object
       required: [name, version, verifiedAt, description, operations]

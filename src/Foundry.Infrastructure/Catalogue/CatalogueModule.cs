@@ -227,6 +227,11 @@ public static class CatalogueModule
         services.TryAddSingleton<DeclarePartnerCompanyUseCase>();
         services.TryAddSingleton<ChangePartnerCompanyUseCase>();
         services.TryAddSingleton<WithdrawPartnerCompanyUseCase>();
+        services.TryAddSingleton<IPartnerCompanyFilesGateway, PartnerCompanyFiles>();
+        services.TryAddSingleton<IPartnerImportSources, PartnerImportSources>();
+        services.TryAddSingleton<ExportPartnerCompanyUseCase>();
+        services.TryAddSingleton<ImportPartnerCompanyUseCase>();
+        services.TryAddSingleton<ReadPartnerCompanyImportUseCase>();
         services.TryAddSingleton<ListPartnerCompaniesUseCase>();
         services.TryAddSingleton<ReadPartnerPortalUseCase>();
         services.TryAddSingleton<ReadPartnerSignInUseCase>();
@@ -243,6 +248,7 @@ public static class CatalogueModule
         services.TryAddSingleton<IPartnerCatalogueStoreGateway>(_ => new FilePartnerCatalogueStore(StoresModule.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IKeptPartnerCataloguesGateway>(provider => provider.GetRequiredService<IPartnerCatalogueStoreGateway>());
         services.TryAddSingleton<DecidePartnerOpeningUseCase>();
+        services.TryAddSingleton<AnswerPartnerProposalUseCase>();
         // EP-006-S03 (FR-602): what the owner team masks from every partner, in the same journal.
         services.TryAddSingleton<DecidePartnerMaskUseCase>();
         services.TryAddSingleton<ReadPartnerOpeningsUseCase>();

@@ -7,5 +7,5 @@ namespace Foundry.UnitTest.DeclaredPartners;
 internal static class PartnerJournals
 {
     public static Task RecordAsync(this IPartnerCompanyJournalGateway journal, PartnerDeclarationId id, PartnerDeclaration declaration, CancellationToken cancellationToken) =>
-        journal.RecordAsync(new PartnerCompanyDecision(PartnerCompanyChange.Declaring(declaration.Declared), new PartnerSignature(id, declaration.Trace!)), cancellationToken);
+        journal.RecordAsync(new OrdinaryPartnerCompanyDecision(PartnerCompanyChange.Declaring(declaration.Declared), new PartnerSignature(id, declaration.Trace!)), cancellationToken);
 }

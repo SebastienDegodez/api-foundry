@@ -339,6 +339,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
         {screen === 'admin' ? (
           <AdminScreen
             api={api}
+            saveFile={saveText}
             labels={speech.labels}
             language={speech.language}
             teamSpace={settings?.teamSpace}

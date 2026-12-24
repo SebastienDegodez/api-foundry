@@ -71,27 +71,54 @@ public sealed class PartnerCompanies : IEnumerable<PartnerDeclaration>
     };
 
     /// <summary>
-    /// The company an administrator changes or withdraws: one the platform knows, else <see cref="PartnerCompanyUnknownException"/>;
-    /// one an administrator declared, else <see cref="PartnerCompanySeededException"/>; and one no decision was made about since
+    /// The company an administrator changes or withdraws: one declared here (<see cref="DeclaredHere"/>), and no decision was made about since
     /// they read it, else <see cref="PartnerCompanyChangedException"/>.
     /// </summary>
     public FederatedCompany Decidable(PartnerCompanyRead read)
     {
-        var named = WithSlugOf(read.Company);
-        var (company, _) = named ?? throw new PartnerCompanyUnknownException(read.Company);
-        if (named.IsSeeded)
+        var company = DeclaredHere(read.Company);
+        return Journal.LastAbout(company.Id)?.By.Id.Text == read.Revision ? company : throw new PartnerCompanyChangedException(company.Company.Name);
+    }
+
+    /// <summary>
+    /// The company of this slug an administrator declared, which alone is changed, withdrawn and exported: one the platform knows,
+    /// else <see cref="PartnerCompanyUnknownException"/>; and none the settings seed, else <see cref="PartnerCompanySeededException"/>:
+    /// they are the file of those.
+    /// </summary>
+    public FederatedCompany DeclaredHere(string slug) => WithSlugOf(slug) switch
+    {
+        null => throw new PartnerCompanyUnknownException(slug),
+        { IsSeeded: true, Declared: var seeded } => throw new PartnerCompanySeededException(seeded.Company.Name),
+        { Declared: var company } => company,
+    };
+
+    /// <summary>
+    /// Whether the API of this entry awaits the confirmation of its owner team before it opens to this company (FR-601): the
+    /// import the present partnership was declared by proposes it to this team, which decided nothing about it since.
+    /// </summary>
+    public bool Awaits(PartnerCompanyId company, CatalogueEntry entry, PartnerDecisions decided) =>
+        Find(company) is { IsSeeded: false } && Journal.ProposedTo(company).Hold(entry) && !decided.Concern(new PartnerOpening(entry.Name(), company));
+
+    /// <summary>
+    /// Whether this answer to the opening an import proposed is new: not when the last decision is already this very one; refused
+    /// with <see cref="PartnerOpeningNotAwaitedException"/> when the API of this entry does not await it, or no more.
+    /// </summary>
+    public bool AdmitsAnswer(PartnerMove answer, CatalogueEntry entry, PartnerDecisions decided)
+    {
+        if (decided.EndWith(answer))
         {
-            throw new PartnerCompanySeededException(company.Company.Name);
+            return false;
         }
 
-        return Journal.LastAbout(company.Id)?.By.Id.Text == read.Revision ? company : throw new PartnerCompanyChangedException(company.Company.Name);
+        var (api, company) = answer.Opening;
+        return Awaits(company, entry, decided) ? true : throw new PartnerOpeningNotAwaitedException(api, NameOf(company));
     }
 
     /// <summary>
     /// Admits what this change makes of a company, beside the others: refused with
     /// <see cref="PartnerCompanyChangedException"/> when the company is not what the change was decided on,
     /// <see cref="PartnerCompanyAlreadyDeclaredException"/> when another one has its name, seeded or declared,
-    /// <see cref="PartnerPortalAddressTakenException"/> when another one has or had its address, and
+    /// <see cref="PartnerPortalAddressTakenException"/> when another one has or had one of the addresses it takes, and
     /// <see cref="PartnerIssuerTakenException"/> when its issuer federates another one.
     /// </summary>
     public void Admit(PartnerCompanyChange change)
@@ -147,7 +174,7 @@ public sealed class PartnerCompanies : IEnumerable<PartnerDeclaration>
             throw new PartnerCompanyAlreadyDeclaredException(namesake.Company.Name);
         }
 
-        if (change.Moves && others.FirstOrDefault(other => other.Portal.Addresses.Contains(company.Portal.Addresses.Current)) is { } neighbour)
+        if (others.FirstOrDefault(other => other.Portal.Addresses.Intersect(change.TakenAddresses).Any()) is { } neighbour)
         {
             throw new PartnerPortalAddressTakenException(neighbour.Company.Name);
         }

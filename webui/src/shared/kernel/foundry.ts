@@ -1196,8 +1196,10 @@ export type AgentConnection = {
 // The « Partenaires » tab of the page of an API (FR-601), GET /api/portal/apis/{name}/partners, and what PUT and DELETE
 // …/partners/{company} answer once they opened or closed it: each partner company the platform declares, whether the API is
 // open to it, whether the person, of its owner team, may change it, and the journal of its decisions, the most recent first.
-export type PartnerCompanyOpening = { company: string; name: string; open: boolean };
-export type PartnerDecisionKind = 'opening' | 'closing';
+// « awaiting »: the import of the company proposed to open the API, and its owner team has yet to confirm it (PUT) or to dismiss it
+// (DELETE …/partners/{company}/proposal); absent from an older Foundry.
+export type PartnerCompanyOpening = { company: string; name: string; open: boolean; awaiting?: boolean };
+export type PartnerDecisionKind = 'opening' | 'closing' | 'dismissal';
 export type PartnerDecision = { by: string; at: string; company: string; companyName: string; kind: PartnerDecisionKind };
 // What the owner team masks from every partner (FR-602): an operation, by its verb and path and its name; one of its fields, at
 // its place in the request or in a response, with its status; or one of its examples. Neither a field nor an example: the whole
@@ -1281,6 +1283,12 @@ export type PartnerCompanyDecision = {
   changes: { subject: 'name' | 'address' | 'issuer' | 'administrator'; from: string | null; to: string | null }[];
 };
 export type PartnerCompanies = { companies: PartnerCompany[]; decisions: PartnerCompanyDecision[] };
+// POST /api/admin/partner-companies/import, once the company is declared: what became of each API the file names: to be confirmed by
+// its owner team, decided by it already, owned by no team, or not found in the catalogue; then how many it counts without naming
+// them. None when that could not be read: the company is declared all the same.
+export type PartnerCompanyImported = {
+  imported: { name: string; awaiting: string[]; decided: string[]; withoutOwner: string[]; notFound: string[]; unnamed: number } | null;
+};
 export type PartnerCompanyDeclaration = { name: string; issuer: string; administrator: string };
 // PUT /api/admin/partner-companies/{company}: what the company becomes, and the decision its form was read at.
 export type PartnerCompanyForm = PartnerCompanyDeclaration & { address: string; revision: string };

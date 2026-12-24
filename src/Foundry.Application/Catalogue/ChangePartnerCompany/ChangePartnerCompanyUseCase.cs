@@ -6,8 +6,8 @@ namespace Foundry.Application.Catalogue;
 /// <summary>
 /// Handles <see cref="ChangePartnerCompanyCommand"/> (FR-603): for an administrator of the instance alone
 /// (<see cref="IUserAuthorization.RequireAdministrator"/>). The company is one an administrator declared, not decided on since it
-/// was read (<see cref="PartnerCompanies.Decidable"/>); what changes follows the rules of the declaration: another issuer must be
-/// one that may federate a partner (<see cref="PartnerIssuerRules.Admit"/>), and the name, the address and the issuer be no other
+/// was read (<see cref="PartnerCompanies.Decidable"/>); what changes follows the rules of the declaration: another name must be
+/// legible and another issuer one that may federate a partner (<see cref="PartnerDeclarationRules.Admit(PartnerCompanyChange)"/>), and the name, the address and the issuer be no other
 /// company's (<see cref="PartnerCompanies.Admit"/>). The change is appended to the journal; a form that changes nothing traces
 /// nothing. Its identifier stays, so do the APIs open to it; its people stay signed in, unless their issuer is another one.
 /// </summary>
@@ -26,13 +26,9 @@ public sealed class ChangePartnerCompanyUseCase(
             return;
         }
 
-        if (change.Federates)
-        {
-            issuers.Rules().Admit(form.Federation.Issuer);
-        }
-
+        issuers.Rules().Admit(change);
         known.Admit(change);
         using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
-        await companies.RecordAsync(new PartnerCompanyDecision(change, new PartnerSignature(id, new PartnerDecisionTrace(by, clock.GetUtcNow()))), budget.Token);
+        await companies.RecordAsync(new OrdinaryPartnerCompanyDecision(change, new PartnerSignature(id, new PartnerDecisionTrace(by, clock.GetUtcNow()))), budget.Token);
     }
 }

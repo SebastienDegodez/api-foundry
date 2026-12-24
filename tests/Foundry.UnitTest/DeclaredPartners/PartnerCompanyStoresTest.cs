@@ -89,6 +89,39 @@ public sealed class PartnerCompanyStoresTest : IDisposable
         Assert.Empty(skipped);
     }
 
+    // #884: one line holds the declaration of a file, its address apart from its slug, and what it proposes, even nothing.
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task An_import_reads_back_with_its_address_and_the_openings_it_proposes_once(string mode)
+    {
+        var journal = JournalOf(mode);
+        var (_, federation) = Declaration("Lumen Bank", "https://login.lumenbank.example").Declared;
+        var lumen = new FederatedCompany(PartnerCompany.At(new PartnerCompanyId("lumen-bank"), "Lumen Group", PortalAddress.Of("lumen-group")), federation);
+        var (_, signed) = Decided(PartnerCompanyChange.Declaring(lumen), 6);
+        var opening = new ProposedOpening(new ApiName("acme-payments"), ApiOwner.Of([new TeamSpaceId("payments-team"), new TeamSpaceId("billing-team")]));
+        var bare = Decided(PartnerCompanyChange.Declaring(Declaration("Norda Bank", "https://id.nordabank.example").Declared), 7);
+
+        await journal.RecordAsync(new PartnerCompanyImport(PartnerCompanyChange.Declaring(lumen), signed, ProposedOpenings.Of([opening])), Token);
+        await journal.RecordAsync(new PartnerCompanyImport(PartnerCompanyChange.Declaring(lumen), signed, ProposedOpenings.None), Token);
+        await journal.RecordAsync(new PartnerCompanyImport(bare.Change, bare.By, ProposedOpenings.None), Token);
+
+        var known = await journal.ReadAsync(Token);
+        Assert.Equal([lumen, bare.Change.Known], known.Select(declaration => declaration.Declared));
+        Assert.Equal([opening], known.Journal.ProposedTo(lumen.Id));
+        Assert.Equal([1, 0], known.Journal.Cast<PartnerCompanyImport>().Select(import => import.Proposed.Count()));
+        Assert.Empty(skipped);
+    }
+
+    // A declaration typed keeps the line it had before the imports: an older Foundry reads it.
+    [Fact]
+    public async Task A_declaration_typed_says_neither_its_address_nor_an_opening()
+    {
+        await JournalOf("file").RecordAsync(new PartnerDeclarationId(new Guid("00000000-0000-0000-0000-000000000001")), Declaration("Lumen Bank", "https://login.lumenbank.example"), Token);
+
+        var line = await File.ReadAllTextAsync(JournalFile, Token);
+        Assert.Equal(["id", "company", "by", "at", "name", "issuer", "administrator"], System.Text.Json.Nodes.JsonNode.Parse(line)!.AsObject().Select(member => member.Key));
+    }
+
     // Lumen Bank withdrawn, then declared again: its identifier tells it from the one that had its slug, in both storages.
     [Theory]
     [MemberData(nameof(Modes))]
@@ -139,6 +172,16 @@ public sealed class PartnerCompanyStoresTest : IDisposable
         Assert.Equal([Declaration("Norda Bank", "https://id.nordabank.example")], known);
         Assert.Contains("lumen-bank", Assert.Single(skipped), StringComparison.Ordinal);
         Assert.Equal("Lumen Bank", known.NameOf(new PartnerCompanyId("lumen-bank")));
+    }
+
+    [Theory]
+    [MemberData(nameof(ImportsNothingCanApply))]
+    public async Task An_import_that_cannot_be_applied_leaves_its_company_closed(string mode, string line)
+    {
+        await KeepAsync(mode, DeclarationLine(2, "norda-bank", "Norda Bank", "https://id.nordabank.example"), line);
+
+        Assert.Equal([Declaration("Norda Bank", "https://id.nordabank.example")], await JournalOf(mode).ReadAsync(Token));
+        Assert.Contains("lumen-bank", Assert.Single(skipped), StringComparison.Ordinal);
     }
 
     // Closed, the company stays so for the lines about it that follow; a new declaration is another partnership, which has neither
@@ -459,6 +502,13 @@ public sealed class PartnerCompanyStoresTest : IDisposable
         DeclarationLine(7, "lumen-bank", "Lumen Bank", "https://new.example"),
         DeclarationLine(7, "lumen-bank", " ", "https://new.example"));
 
+    /// <summary>A declaration from a file whose address or openings cannot be read: nobody could tell what awaits an answer.</summary>
+    public static TheoryData<string, string> ImportsNothingCanApply() => Both(
+        [.. new[] { "\"address\":\"Lumen/Group\"", "\"address\":\"norda-bank\"", "\"proposed\":{}", "\"proposed\":[null]", "\"proposed\":[{}]", Proposed("", "\"payments-team\""), Proposed("acme", ""), Proposed("acme", "\"Payments Team\"") }
+            .Select(import => DeclarationLine(7, "lumen-bank", "Lumen Bank", "https://login.lumenbank.example").TrimEnd('}') + "," + import + "}")]);
+
+    private static string Proposed(string api, string teams) => $"\"proposed\":[{{\"api\":\"{api}\",\"teams\":[{teams}]}}]";
+
     public static TheoryData<string, string> LinesThatNameNoCompany() => Both(
         "{ not json", "null", "[]", "\"lumen-bank\"",
         """{"id":"00000000000000000000000000000007","kind":"withdrawal",""" + Rest + "}",
@@ -510,7 +560,7 @@ public sealed class PartnerCompanyStoresTest : IDisposable
         new FederatedCompany(PartnerCompany.Named(name), new PartnerFederation(PartnerIssuer.Of(issuer), PartnerAdministrator.Of("marc.roy@lumenbank.example"))),
         new PartnerDecisionTrace(new PartnerDecider("Nadia"), Declared));
 
-    private static PartnerCompanyDecision Decided(PartnerCompanyChange change, int day) => new(change,
+    private static OrdinaryPartnerCompanyDecision Decided(PartnerCompanyChange change, int day) => new(change,
         new PartnerSignature(new PartnerDeclarationId(Guid.NewGuid()), new PartnerDecisionTrace(new PartnerDecider("Nadia"), new DateTimeOffset(2027, 1, day, 10, 0, 0, TimeSpan.Zero))));
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;

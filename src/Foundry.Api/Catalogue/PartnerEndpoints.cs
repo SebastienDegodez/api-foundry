@@ -13,7 +13,9 @@ namespace Foundry.Api.Catalogue;
 /// is open to each, whether the caller may change it, or the owner team where the right is missing to them, and the journal of its decisions.
 /// <c>PUT …/partners/{company}</c> opens the API to the company and <c>DELETE …/partners/{company}</c> closes it again, by a
 /// decision traced with the name of the caller (<c>preferred_username</c>), and answer the tab as it now is; refused with
-/// <c>PartnerOpeningReservedToOwnerTeam</c> (403), <c>PartnersManagementMissing</c> (403, a member of the owner team without « Partners: Manage ») and <c>PartnerCompanyUnknown</c> (404). <c>PUT /api/portal/apis/{name}/partner-masks</c>
+/// <c>PartnerOpeningReservedToOwnerTeam</c> (403), <c>PartnersManagementMissing</c> (403, a member of the owner team without « Partners: Manage ») and <c>PartnerCompanyUnknown</c> (404). <c>PUT …/partners/{company}/proposal</c> confirms the opening the import of the company proposed, the usual opening, and
+/// <c>DELETE …/partners/{company}/proposal</c> dismisses it, answered and refused alike, and with <c>PartnerOpeningNotAwaited</c> (409)
+/// once nothing is to be confirmed. <c>PUT /api/portal/apis/{name}/partner-masks</c>
 /// (FR-602) masks an operation, a field or an example from every partner, or lifts the mask, by a decision traced alike, writes
 /// the views the partners read again at once and answers the same tab; refused with <c>MalformedRequest</c> (400),
 /// <c>PartnerOpeningReservedToOwnerTeam</c> and <c>PartnersManagementMissing</c> (403), <c>PartnerMaskTargetUnknown</c> (404) and <c>PartnerMaskRequiredField</c> (422).
@@ -40,6 +42,11 @@ internal static class PartnerEndpoints
             IHostApplicationLifetime lifetime) => DecideAsync(name, company, PartnerDecisionKind.Opening, context, decide, read, lifetime));
         partners.MapDelete("/{company}", (string name, string company, HttpContext context, DecidePartnerOpeningUseCase decide, ReadPartnerOpeningsUseCase read,
             IHostApplicationLifetime lifetime) => DecideAsync(name, company, PartnerDecisionKind.Closing, context, decide, read, lifetime));
+        // #884: the opening an import proposed, confirmed or dismissed by its owner team; the use case alone asks for the right.
+        partners.MapPut("/{company}/proposal", (string name, string company, HttpContext context, AnswerPartnerProposalUseCase answer, ReadPartnerOpeningsUseCase read,
+            IHostApplicationLifetime lifetime) => AnswerAsync(new PartnerOpening(new ApiName(name), CompanyOf(company)), true, context, answer, read, lifetime));
+        partners.MapDelete("/{company}/proposal", (string name, string company, HttpContext context, AnswerPartnerProposalUseCase answer, ReadPartnerOpeningsUseCase read,
+            IHostApplicationLifetime lifetime) => AnswerAsync(new PartnerOpening(new ApiName(name), CompanyOf(company)), false, context, answer, read, lifetime));
         // EP-006-S03 (FR-602): what the owner team masks from every partner, or shows them again.
         api.MapGet("/portal/apis/{name}/partner-masks", async (string name, string? operation, ReadMaskablePartsUseCase read, CancellationToken cancellationToken) =>
             await read.HandleAsync(new ReadMaskablePartsQuery(new ApiName(name), new OperationKey(PartnerMaskBody.Written(operation, "operation"))), cancellationToken));
@@ -77,12 +84,22 @@ internal static class PartnerEndpoints
         DecidePartnerOpeningUseCase decide, ReadPartnerOpeningsUseCase read, IHostApplicationLifetime lifetime)
     {
         var api = new ApiName(name);
-        // A text that is no slug names no company the platform declares.
-        var partner = PartnerCompanyId.IsPartnerCompany(company) ? new PartnerCompanyId(company) : throw new PartnerCompanyUnknownException(company);
-        var move = new PartnerMove(new PartnerOpening(api, partner), kind);
+        var move = new PartnerMove(new PartnerOpening(api, CompanyOf(company)), kind);
         await decide.HandleAsync(new DecidePartnerOpeningCommand(new PartnerDecisionId(Guid.NewGuid()), move, new PartnerDecider(CallerName.Of(context).Name)), lifetime.ApplicationStopping);
         return PartnerOpeningsView.Of(await read.HandleAsync(new ReadPartnerOpeningsQuery(api), context.RequestAborted));
     }
+
+    private static async Task<PartnerOpeningsView> AnswerAsync(PartnerOpening opening, bool confirmed, HttpContext context,
+        AnswerPartnerProposalUseCase answer, ReadPartnerOpeningsUseCase read, IHostApplicationLifetime lifetime)
+    {
+        var command = new AnswerPartnerProposalCommand(new PartnerDecisionId(Guid.NewGuid()), opening, confirmed, new PartnerDecider(CallerName.Of(context).Name));
+        await answer.HandleAsync(command, lifetime.ApplicationStopping);
+        return PartnerOpeningsView.Of(await read.HandleAsync(new ReadPartnerOpeningsQuery(opening.Api), context.RequestAborted));
+    }
+
+    /// <summary>The company this segment names: a text that is no slug names none the platform declares.</summary>
+    private static PartnerCompanyId CompanyOf(string company) =>
+        PartnerCompanyId.IsPartnerCompany(company) ? new PartnerCompanyId(company) : throw new PartnerCompanyUnknownException(company);
 
     /// <summary>
     /// Masks a part of the API from the partners, or lifts the mask, then writes at once the views they read, those of the

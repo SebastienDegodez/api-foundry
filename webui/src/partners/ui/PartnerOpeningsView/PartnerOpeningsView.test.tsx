@@ -6,6 +6,7 @@ import { PartnerOpeningsView } from './PartnerOpeningsView';
 const labels: Record<string, string> = {
   'ui.partners.title': 'Ouverture aux partenaires', 'ui.partners.intro': 'Interne par défaut.', 'ui.partners.company': 'Entreprise', 'ui.partners.state': 'État',
   'ui.partners.none': 'Aucune entreprise partenaire n\'est déclarée.', 'ui.partners.delay': 'Dans les 5 minutes.', 'ui.partners.journal': 'Journal des décisions',
+  'ui.partners.confirm': 'Confirmer', 'ui.partners.dismiss': 'Écarter', 'ui.partners.awaiting': 'À confirmer : revenue par un import.',
   'ui.partners.journal.empty': 'Aucune décision : l\'API est interne.'
 };
 
@@ -14,13 +15,17 @@ function viewModel(overrides: Partial<PartnerOpeningsViewModel> = {}): PartnerOp
     label: key => labels[key] ?? key,
     shown: true,
     rows: [
-      { company: 'lumen-bank', name: 'Lumen Bank', open: true, state: 'ouverte', action: 'Refermer à Lumen Bank' },
-      { company: 'orion-credit', name: 'Orion Credit', open: false, state: 'non ouverte', action: 'Ouvrir à Orion Credit' }
+      { company: 'lumen-bank', name: 'Lumen Bank', open: true, awaiting: false, state: 'ouverte', action: 'Refermer à Lumen Bank' },
+      { company: 'orion-credit', name: 'Orion Credit', open: false, awaiting: false, state: 'non ouverte', action: 'Ouvrir à Orion Credit' }
     ],
     changeable: true,
     missingRight: null,
     busy: false,
     decide: vi.fn(),
+    answer: vi.fn(),
+    answered: '',
+    awaiting: false,
+    titleNode: () => {},
     journal: [{ key: 'one', text: 'Inès · 2026-12-10 · Lumen Bank · ouverture' }],
     masks: [],
     lift: vi.fn(), withheld: null, status: '', headingNode: () => {},
@@ -66,6 +71,24 @@ describe('PartnerOpeningsView', () => {
     expect(moves.map(move => move.textContent)).toEqual(['Refermer à Lumen Bank', 'Ouvrir à Orion Credit']);
     expect(moves.map(move => [(move as HTMLButtonElement).disabled, move.getAttribute('aria-describedby')])).toEqual(moves.map(() => [true, screen.getByText(reason).id]));
     expect(screen.queryByText('Dans les 5 minutes.')).toBeNull();
+  });
+
+  it('#884: an opening an import proposed is confirmed or dismissed, each button named by its company, what it means said', () => {
+    const awaiting = { company: 'lumen-bank', name: 'Lumen Bank', open: false, awaiting: true, state: 'à confirmer', action: 'Ouvrir à Lumen Bank' };
+    const vm = viewModel({ rows: [awaiting], awaiting: true, answered: 'Orion Credit : ouverture confirmée' });
+    const { rerender } = render(<PartnerOpeningsView viewModel={vm} />);
+    expect(screen.getByRole('cell', { name: 'à confirmer' })).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ouvrir à Lumen Bank' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmer', description: 'Lumen Bank' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Écarter', description: 'Lumen Bank' }));
+    expect(vi.mocked(vm.answer).mock.calls).toEqual([[awaiting, true], [awaiting, false]]);
+    expect(screen.getByText('À confirmer : revenue par un import.')).not.toBeNull();
+    expect(screen.getAllByRole('status')[0]!.textContent).toBe('Orion Credit : ouverture confirmée');
+    rerender(<PartnerOpeningsView viewModel={{ ...vm, changeable: false, missingRight: 'Il vous manque le droit' }} />);
+    const answers = screen.getAllByRole('button', { description: 'Lumen Bank Il vous manque le droit' });
+    expect(answers.map(answer => [answer.textContent, (answer as HTMLButtonElement).disabled])).toEqual([['Confirmer', true], ['Écarter', true]]);
+    rerender(<PartnerOpeningsView viewModel={{ ...vm, changeable: false, missingRight: null }} />);
+    expect(screen.queryAllByRole('button')).toEqual([]);
   });
 
   it('says when no company is declared and when no decision was made', () => {

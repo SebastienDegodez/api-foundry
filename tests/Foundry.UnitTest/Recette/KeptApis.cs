@@ -21,6 +21,9 @@ internal sealed class KeptApis : IKeptCatalogueGateway
         entries.Add(new CatalogueEntry(new ServedApi(ApiIdentity.Of(api.Value, "2.3.0"), ApiProtocol.Rest), new ApiImport(owner, new ImportDate(null))));
     }
 
+    /// <summary>The API is no longer in the catalogue; once it holds none, no pass ever read it.</summary>
+    public void Forget(ApiName api) => entries.RemoveAll(entry => entry.Api.Identity.Name == api);
+
     public void MakePrivate(ApiName api, string team) => privates = PrivateApis.Of([KeyValuePair.Create(api, VisibilityDecisions.Of([
         new VisibilityDecision(new VisibilityChange(ApiVisibility.Internal, ApiVisibility.Private), new VisibilityTrace(new VisibilityDecider("Inès", new TeamSpaceId(team)), Pass)),
     ]))]);

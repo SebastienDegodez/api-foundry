@@ -36,4 +36,14 @@ describe('FilePicker', () => {
     expect(container.querySelector<HTMLInputElement>('#f')!.disabled).toBe(true);
     expect(container.querySelector('label.file-picker-button')!.getAttribute('aria-disabled')).toBe('true');
   });
+
+  it('gives its input to the page, with what describes it and whether its file was refused', () => {
+    const node = vi.fn();
+    const props = { id: 'f', accept: '.json', chooseText: 'Choose', noneText: 'none', onChoose: vi.fn(), node };
+    const { container, rerender } = render(<FilePicker {...props} describedBy="why" invalid />);
+    const input = container.querySelector('#f')!;
+    expect([node.mock.calls[0]![0], input.getAttribute('aria-describedby'), input.getAttribute('aria-invalid')]).toEqual([input, 'why', 'true']);
+    rerender(<FilePicker {...props} invalid={false} />);
+    expect([input.getAttribute('aria-describedby'), input.getAttribute('aria-invalid')]).toEqual([null, null]);
+  });
 });

@@ -18,6 +18,13 @@ public sealed record PartnerCompany(PartnerCompanyId Id, PartnerPortal Portal)
     public string Name => Portal.Name;
 
     /// <summary>
+    /// The company of this identifier under this name, its portal at this address, that of its identifier leading to it; refused
+    /// with <see cref="PartnerCompanyNameUnreadableException"/> when no slug can be read from the name.
+    /// </summary>
+    public static PartnerCompany At(PartnerCompanyId id, string? name, PortalAddress address) =>
+        new(id, new PartnerPortal(id.Value, PortalAddresses.Of(id)).Renamed(name).MovedTo(address));
+
+    /// <summary>
     /// The company of this name, its slug read from it: « Lumen Bank » is <c>lumen-bank</c>, « Crédit Orion » is
     /// <c>credit-orion</c>. Refused with <see cref="PartnerCompanyNameUnreadableException"/> when no slug can be read from it.
     /// </summary>

@@ -7,7 +7,7 @@ namespace Foundry.Application.Catalogue;
 /// <summary>
 /// Handles <see cref="ReadPartnerOpeningsQuery"/> (FR-601, FR-602, Q1): for an internal person alone
 /// (<see cref="IUserAuthorization.RequireInternalUser"/>), each company the platform declares and whether the journal opens
-/// the API to it, what is masked from every partner, the decisions about the API, the most recent first, and whether the
+/// the API to it or its owner team has yet to confirm it, imported with the company, what is masked from every partner, the decisions about the API, the most recent first, and whether the
 /// caller manages the partners for a team that owns it in the catalogue the last pass kept, the one condition to decide, or which of these teams they belong to without that right; for who decides alone,
 /// the operations that may still be masked in the contract in force, and how many texts name what is masked. An API the caller does not see in that catalogue, private to another
 /// team (A5.2) or absent from it, answers as one that does not exist: no opening, no mask, no decision.
@@ -25,7 +25,7 @@ public sealed class ReadPartnerOpeningsUseCase(
         // An API the caller does not see, private to another team (A5.2) or absent, has neither opening, mask nor decision for them.
         if (seen?.Entries.Named(api) is not { } entry)
         {
-            return new(api, false, Openings(declared, PartnerDecisions.None, api));
+            return new(api, false, Openings(declared, PartnerDecisions.None, api, _ => false));
         }
 
         var decisions = await journal.ReadAsync(cancellationToken);
@@ -35,7 +35,7 @@ public sealed class ReadPartnerOpeningsUseCase(
         var right = OwnerTeamRight.ToManagePartners(api, seen, authorization);
         var changeable = right.Team is not null;
         var inForce = masks.InForce(api);
-        return new(api, changeable, Openings(declared, decisions, api))
+        return new(api, changeable, Openings(declared, decisions, api, company => declared.Awaits(company, entry, decisions)))
         {
             MissingRightIn = right.MissingIn,
             Decisions = [.. decisions.About(api).Select(decision => new PartnerDecisionViewModel(
@@ -48,7 +48,7 @@ public sealed class ReadPartnerOpeningsUseCase(
         };
     }
 
-    private static IReadOnlyList<PartnerCompanyOpeningViewModel> Openings(PartnerCompanies declared, PartnerDecisions decisions, ApiName api) =>
+    private static IReadOnlyList<PartnerCompanyOpeningViewModel> Openings(PartnerCompanies declared, PartnerDecisions decisions, ApiName api, Func<PartnerCompanyId, bool> awaits) =>
         [.. declared.Select(declaration => declaration.Declared.Company)
-            .Select(company => new PartnerCompanyOpeningViewModel(company.Id.Value, company.Name, decisions.IsOpen(new PartnerOpening(api, company.Id))))];
+            .Select(company => new PartnerCompanyOpeningViewModel(company.Id.Value, company.Name, decisions.IsOpen(new PartnerOpening(api, company.Id)), awaits(company.Id)))];
 }

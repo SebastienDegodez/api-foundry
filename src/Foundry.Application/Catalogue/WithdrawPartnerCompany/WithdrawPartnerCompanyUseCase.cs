@@ -19,6 +19,6 @@ public sealed class WithdrawPartnerCompanyUseCase(IUserAuthorization authorizati
         var company = (await companies.ReadAsync(cancellationToken)).Decidable(read);
         using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
         await companies.RecordAsync(
-            new PartnerCompanyDecision(PartnerCompanyChange.Withdrawing(company), new PartnerSignature(id, new PartnerDecisionTrace(by, clock.GetUtcNow()))), budget.Token);
+            new OrdinaryPartnerCompanyDecision(PartnerCompanyChange.Withdrawing(company), new PartnerSignature(id, new PartnerDecisionTrace(by, clock.GetUtcNow()))), budget.Token);
     }
 }

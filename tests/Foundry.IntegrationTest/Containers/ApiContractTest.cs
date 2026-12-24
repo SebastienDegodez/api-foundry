@@ -5,6 +5,7 @@ using System.Text;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Proposal;
+using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -71,6 +72,12 @@ public sealed class ApiContractTest(SharedInfrastructure infrastructure) : IClas
         await host.Services.GetRequiredService<IRoleJournalGateway>().RecordAsync(new TeamSpaceId(Proposals.TeamSpace), new RoleDecisionId(Guid.NewGuid()),
             new RoleDecision(new RoleChange(GroupName.Named(Proposals.TeamSpace)!, new RoleReplacement(null, SpaceRole.Administrator)), new RoleTrace("Thomas", DateTimeOffset.UnixEpoch)),
             TestContext.Current.CancellationToken);
+
+        // FR-603: a partner company declared, so that its export answers 200.
+        await host.Services.GetRequiredService<IPartnerCompanyJournalGateway>().RecordAsync(new OrdinaryPartnerCompanyDecision(
+            PartnerCompanyChange.Declaring(new FederatedCompany(
+                PartnerCompany.Named("Norda Bank"), new PartnerFederation(PartnerIssuer.Of("https://id.nordabank.example"), PartnerAdministrator.Of("ana.silva@nordabank.example")))),
+            new PartnerSignature(new PartnerDeclarationId(Guid.NewGuid()), new PartnerDecisionTrace(new PartnerDecider("Nadia"), DateTimeOffset.UnixEpoch))), TestContext.Current.CancellationToken);
 
         var result = await infrastructure.Microcks.TestEndpointAsync(new TestRequest
         {

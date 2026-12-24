@@ -15,7 +15,8 @@ namespace Foundry.Infrastructure.Catalogue;
 /// identifier, the slug and the name of the company, its issuer, its administrator, who decided and the instant. A line without
 /// <c>kind</c> declares the company, as every line did before one could be changed; a <c>change</c> carries all the company became, the
 /// address of its portal with it; a <c>withdrawal</c> takes the company of that slug off. The companies are what these lines make
-/// of them, one after the other. A line that cannot be applied, damaged or of a later version, may be a withdrawal: it closes the
+/// of them, one after the other. A declaration from a file also carries the address of the portal when it is not the slug, and the
+/// openings <c>proposed</c>, each API with its owner teams then: an empty list tells an import from a declaration typed. A line that cannot be applied, damaged or of a later version, may be a withdrawal: it closes the
 /// company it names, until a declaration after it (<see cref="PartnerCompanies.Closed"/>), and is reported; one that names no
 /// company fails the reading, since any of them may be concerned.
 /// </summary>
@@ -29,7 +30,8 @@ internal static class PartnerCompanyLines
     {
         var (change, (id, trace)) = decision;
         var line = new PartnerCompanyLine(id.Text, KindOf(change), change.Id.Value, trace.By.Name, StoreFiles.InstantText(trace.At));
-        return JsonSerializer.Serialize(change.To is { } company ? Holding(line, change, company) : line, PartnerCompanyLineJson.Default.PartnerCompanyLine);
+        var written = (change.To is { } company ? Holding(line, change, company) : line) with { Proposed = ProposedIn(decision) };
+        return JsonSerializer.Serialize(written, PartnerCompanyLineJson.Default.PartnerCompanyLine);
     }
 
     /// <summary>Whether this text is a whole line, rather than one a crash tore: JSON to its end.</summary>
@@ -87,11 +89,15 @@ internal static class PartnerCompanyLines
         return change.Withdraws ? Withdrawal : Change;
     }
 
-    /// <summary>The line with what the company is; a declaration says no address, its slug being the address.</summary>
+    private static IReadOnlyList<ProposedOpeningLine>? ProposedIn(PartnerCompanyDecision decision) => decision is PartnerCompanyImport import
+        ? [.. import.Proposed.Select(opening => new ProposedOpeningLine(opening.Api.Value, [.. opening.Owner.Teams.Select(team => team.Value)]))]
+        : null;
+
+    /// <summary>The line with what the company is; a declaration says no address when its slug is the address.</summary>
     private static PartnerCompanyLine Holding(PartnerCompanyLine line, PartnerCompanyChange change, FederatedCompany company) => line with
     {
         Name = company.Portal.Name,
-        Address = change.Declares ? null : company.Portal.Addresses.Current.Value,
+        Address = change.Declares && company.Portal.Addresses.Count() == 1 ? null : company.Portal.Addresses.Current.Value,
         Issuer = company.Issuer.Value,
         Administrator = company.Federation.Administrator!.Email,
     };
@@ -111,7 +117,8 @@ internal static class PartnerCompanyLines
             }
 
             known.Admit(change);
-            return new PartnerCompanyDecision(change, new PartnerSignature(new PartnerDeclarationId(identifier), new PartnerDecisionTrace(new PartnerDecider(by), StoreFiles.Instant(at))));
+            var signed = new PartnerSignature(new PartnerDeclarationId(identifier), new PartnerDecisionTrace(new PartnerDecider(by), StoreFiles.Instant(at)));
+            return read is { Kind: null, Proposed: { } proposed } ? new PartnerCompanyImport(change, signed, ProposedOpenings.Of(proposed.Select(OpeningOf))) : new OrdinaryPartnerCompanyDecision(change, signed);
         }
         catch (Exception error) when (error is JsonException or FormatException or ArgumentException
             or PartnerIssuerUnreadableException or PartnerAdministratorUnreadableException or PartnerPortalAddressUnreadableException or PartnerCompanyNameUnreadableException
@@ -126,12 +133,18 @@ internal static class PartnerCompanyLines
         var company = new PartnerCompanyId(line.Company!);
         return (line.Kind, known.WithSlugOf(company.Value)?.Declared) switch
         {
-            (null, _) => PartnerCompanyChange.Declaring(new FederatedCompany(new PartnerCompany(known.Journal.Beginning(company), line.Name!), FederationOf(line))),
+            (null, _) => PartnerCompanyChange.Declaring(new FederatedCompany(
+                PartnerCompany.At(known.Journal.Beginning(company), line.Name, PortalAddress.Of(line.Address ?? company.Value)), FederationOf(line))),
             (Change, { } from) => PartnerCompanyChange.Changing(from, from.Become(from.Portal.Renamed(line.Name).MovedTo(PortalAddress.Of(line.Address)), FederationOf(line))),
             (Withdrawal, { } from) => PartnerCompanyChange.Withdrawing(from),
             _ => null,
         };
     }
+
+    /// <summary>The opening proposed; refused with <see cref="FormatException"/> when it names no API or no team, which nobody could answer.</summary>
+    private static ProposedOpening OpeningOf(ProposedOpeningLine? line) => line is { Api.Length: > 0, Teams.Count: > 0 }
+        ? new ProposedOpening(new ApiName(line.Api), ApiOwner.Of(line.Teams.Select(team => new TeamSpaceId(team))))
+        : throw new FormatException();
 
     private static PartnerFederation FederationOf(PartnerCompanyLine line) => new(PartnerIssuer.Of(line.Issuer), PartnerAdministrator.Of(line.Administrator));
 
@@ -169,7 +182,7 @@ internal static class PartnerCompanyLines
         new(SHA256.HashData(Encoding.UTF8.GetBytes(position.ToString(CultureInfo.InvariantCulture) + "\n" + line)).AsSpan(0, 16));
 }
 
-/// <summary>One decision as a line. Additions only: a line without <c>kind</c> nor <c>address</c> declares the company.</summary>
+/// <summary>One decision as a line. Additions only: a line without <c>kind</c> declares the company.</summary>
 internal sealed record PartnerCompanyLine(string? Id, string? Kind, string? Company, string? By, string? At)
 {
     public string? Name { get; init; }
@@ -179,7 +192,12 @@ internal sealed record PartnerCompanyLine(string? Id, string? Kind, string? Comp
     public string? Issuer { get; init; }
 
     public string? Administrator { get; init; }
+
+    public IReadOnlyList<ProposedOpeningLine>? Proposed { get; init; }
 }
+
+/// <summary>An opening an import proposed: the API, and the teams that owned it then.</summary>
+internal sealed record ProposedOpeningLine(string Api, IReadOnlyList<string> Teams);
 
 /// <summary>The JSON of a line, generated at build time (Native AOT, no reflection): camel-case names, what a kind of decision does not carry left out.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]

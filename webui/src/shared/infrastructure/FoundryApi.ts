@@ -60,6 +60,7 @@ import type {
   PartnerCompanies,
   PartnerCompanyDeclaration,
   PartnerCompanyForm,
+  PartnerCompanyImported,
   PartnerMaskMove,
   PartnerOpenings,
   PartnerOperation,
@@ -227,6 +228,9 @@ export interface FoundryApi {
   partnerOpenings(name: string): Promise<PartnerOpenings>;
   openToPartner(name: string, company: string): Promise<PartnerOpenings>;
   closeToPartner(name: string, company: string): Promise<PartnerOpenings>;
+  // Confirms or dismisses the opening the import of the company proposed.
+  confirmPartnerOpening(name: string, company: string): Promise<PartnerOpenings>;
+  dismissPartnerOpening(name: string, company: string): Promise<PartnerOpenings>;
   // Masks an operation, a field or an example of it from every partner, or lifts the mask (FR-602).
   maskFromPartners(name: string, move: PartnerMaskMove): Promise<PartnerOpenings>;
   // What may still be masked in one of its operations, named by its verb and path.
@@ -274,6 +278,9 @@ export interface FoundryApi {
   // The change and the withdrawal of a declared one, named by its slug, as it was read at that revision.
   changePartnerCompany(company: string, form: PartnerCompanyForm): Promise<PartnerCompanies>;
   withdrawPartnerCompany(company: string, revision: string): Promise<PartnerCompanies>;
+  // The file of a declared one, and the import of such a file, sent as it is (FR-601).
+  exportPartnerCompany(company: string): Promise<BuiltFile>;
+  importPartnerCompany(file: Blob): Promise<PartnerCompanyImported>;
   // The team spaces where the person has a role (A2.2), and whether they may change each.
   myTeamSpaces(): Promise<MyTeamSpaces>;
   // The team spaces whose rights the person may read, the roles in one, and each decision on them (A2.2).

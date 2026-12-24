@@ -100,7 +100,7 @@ test.describe('a partner company welcomed by its federated identity', () => {
       await companies(page).getByRole('button', { name: 'Declare the company' }).click();
       expect((await declared).postDataJSON()).toEqual({ name: 'Lumen Bank', issuer: 'https://login.lumenbank.example', administrator: 'marc.roy@lumenbank.example' });
       await expect(table.getByRole('row', { name: /Lumen Bank/ }).getByRole('cell'))
-        .toHaveText(['https://login.lumenbank.example', 'marc.roy@lumenbank.example', '/#portal/lumen-bank', 'declared by Nadia on 2027-01-06', 'ChangeWithdraw']);
+        .toHaveText(['https://login.lumenbank.example', 'marc.roy@lumenbank.example', '/#portal/lumen-bank', 'declared by Nadia on 2027-01-06', 'ChangeExportWithdraw']);
       await expect(companies(page).getByRole('textbox', { name: 'Name of the company' })).toHaveValue('');
       await companies(page).screenshot({ path: `e2e-captures/partner-federation-declared-${name}.png` });
     });

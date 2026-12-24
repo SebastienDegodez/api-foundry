@@ -10,9 +10,11 @@ import { useFocus, type FocusNode } from '../../../shared/useFocus/useFocus';
 import type { AdminGateway } from '../../application/AdminGateway';
 import { partnerCompanyJournal, partnerCompanyRows, type PartnerCompanyJournalLine, type PartnerCompanyRow } from '../../application/admin';
 import { usePartnerCompanyChange, type Asked, type PartnerCompanyChangeViewModel } from '../usePartnerCompanyChange/usePartnerCompanyChange';
+import { usePartnerCompanyExport, type SaveFile } from '../usePartnerCompanyExport/usePartnerCompanyExport';
+import { usePartnerCompanyImport, type PartnerCompanyImportViewModel } from '../usePartnerCompanyImport/usePartnerCompanyImport';
 import { usePartnerCompanyWithdrawal, type PartnerCompanyWithdrawalViewModel } from '../usePartnerCompanyWithdrawal/usePartnerCompanyWithdrawal';
 
-export type PartnerCompaniesViewModelInput = { api: AdminGateway; labels: Labels };
+export type PartnerCompaniesViewModelInput = { api: AdminGateway; labels: Labels; saveFile: SaveFile };
 
 export type PartnerCompanyField = { key: 'name' | 'issuer' | 'administrator'; label: string; type: 'text' | 'url' | 'email'; example: string; value: string; write: (value: string) => void };
 
@@ -23,6 +25,10 @@ export type PartnerCompaniesViewModel = {
   // « Modifier » and « Retirer » of a row: the companies are read again first, so that the form and the window hold what is.
   change: (company: string) => void;
   withdraw: (company: string) => void;
+  // « Exporter » of a row, and what is said once its file is saved; empty before.
+  exportOf: (company: string) => void;
+  exported: string;
+  importing: PartnerCompanyImportViewModel;
   form: PartnerCompanyChangeViewModel | null;
   // The window that confirms a withdrawal, while it is open.
   confirmation: PartnerCompanyWithdrawalViewModel | null;
@@ -44,7 +50,7 @@ const FIELDS = [
   { key: 'administrator', type: 'email', example: 'marc.roy@lumenbank.example' }
 ] as const;
 
-export function usePartnerCompaniesViewModel({ api, labels }: PartnerCompaniesViewModelInput): PartnerCompaniesViewModel | null {
+export function usePartnerCompaniesViewModel({ api, labels, saveFile }: PartnerCompaniesViewModelInput): PartnerCompaniesViewModel | null {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const [companies, setCompanies] = useState<PartnerCompanies | null>(null);
   const [typed, setTyped] = useState(BLANK);
@@ -67,12 +73,11 @@ export function usePartnerCompaniesViewModel({ api, labels }: PartnerCompaniesVi
   }, [api]);
 
   // Every answer, unless the screen was left or reads another Foundry: the companies as they now are, or what was refused.
-  const decide = ({ ask, done, refused }: Asked) => {
+  const whileHere = <T,>({ ask, done, refused }: { ask: Promise<T>; done: (answer: T) => void; refused: (refusal: Refusal) => void }) => {
     const mine = scope.current;
-    ask.then(read => {
+    ask.then(answer => {
       if (mine === scope.current) {
-        setCompanies(read);
-        done(read);
+        done(answer);
       }
     }, (error: unknown) => {
       if (mine === scope.current) {
@@ -80,6 +85,28 @@ export function usePartnerCompaniesViewModel({ api, labels }: PartnerCompaniesVi
       }
     });
   };
+  // What was said of an export or of an import is no longer the last word once another decision is made.
+  const decide = <T extends PartnerCompanies>({ ask, done, refused }: Asked<T>) => whileHere({
+    ask,
+    done: (read: T) => {
+      setCompanies(read);
+      exporting.forget();
+      importing.forget();
+      done(read);
+    },
+    refused
+  });
+  const refresh = () => whileHere({
+    ask: api.partnerCompanies(),
+    done: read => {
+      setCompanies(read);
+      setUnread(null);
+      exporting.forget();
+    },
+    refused: setUnread
+  });
+  const exporting = usePartnerCompanyExport({ api, label, saveFile, whileHere, onRefused: setUnread });
+  const importing = usePartnerCompanyImport({ api, labels, label, whileHere, refresh, nodeOf, focusOn });
   const changing = usePartnerCompanyChange({ api, labels, label, decide, onClosed: company => focusOn(`change:${company}`, 'title') });
   const withdrawing = usePartnerCompanyWithdrawal({
     api, labels, label, decide, onClosed: company => focusOn(`withdraw:${company}`, 'title'), onWithdrawn: () => focusOn('title')
@@ -131,6 +158,12 @@ export function usePartnerCompaniesViewModel({ api, labels }: PartnerCompaniesVi
     journal: partnerCompanyJournal(label, companies.decisions),
     change,
     withdraw: reading(withdrawing.start),
+    exportOf: slug => {
+      setUnread(null);
+      exporting.start(slug, companies.companies.find(known => known.company === slug)!.name);
+    },
+    exported: exporting.exported,
+    importing: importing.viewModel,
     form: changing.form,
     confirmation: withdrawing.confirmation,
     unread: held && unsaved ? label('ui.admin.partners.change.unsaved', unsaved) : unread && refusalText(labels, unread),

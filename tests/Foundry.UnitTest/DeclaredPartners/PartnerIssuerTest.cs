@@ -103,7 +103,7 @@ public sealed class PartnerIssuerTest
         Assert.Contains("foundry.partner-issuers.test-network: maybe is neither true nor false", refused.Message, StringComparison.Ordinal);
     }
 
-    private static PartnerIssuerRules RulesOf(Dictionary<string, string?> settings, string? administratorIssuer)
+    private static PartnerDeclarationRules RulesOf(Dictionary<string, string?> settings, string? administratorIssuer)
     {
         settings["FOUNDRY_OIDC_AUTH_SERVER_URL"] = "https://login.acme.example";
         var administrator = new ClaimsPrincipal(new ClaimsIdentity(administratorIssuer is null ? [] : [new Claim("iss", administratorIssuer)]));

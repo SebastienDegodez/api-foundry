@@ -37,6 +37,14 @@ public sealed class PartnerCompanyDecisions : IEnumerable<PartnerCompanyDecision
     /// <summary>The last decision about this company, in this very partnership; none for a company the settings seed.</summary>
     public PartnerCompanyDecision? LastAbout(PartnerCompanyId company) => decisions.LastOrDefault(decision => decision.Change.Id == company);
 
+    /// <summary>The openings this company was imported with, in this very partnership; none when it was declared without a file.</summary>
+    public ProposedOpenings ProposedTo(PartnerCompanyId company) =>
+        ProposedOpenings.Of(Imports().Where(import => import.Change.Id == company).SelectMany(import => import.Proposed));
+
+    /// <summary>The openings the import of this identifier proposed, each to the company it declared; none for any other decision.</summary>
+    public IReadOnlyList<PartnerOpening> ProposedBy(PartnerDeclarationId id) =>
+        [.. Imports().Where(import => import.By.Id == id).SelectMany(import => import.Proposed.Select(proposed => new PartnerOpening(proposed.Api, import.Change.Id)))];
+
     /// <summary>The last withdrawal of a company of this slug; none when none ever left.</summary>
     public PartnerCompanyDecision? LastWithdrawalOf(PartnerCompanyId company) =>
         decisions.LastOrDefault(decision => decision.Change.Withdraws && decision.Change.Id.Value == company.Value);
@@ -55,6 +63,8 @@ public sealed class PartnerCompanyDecisions : IEnumerable<PartnerCompanyDecision
     public IEnumerator<PartnerCompanyDecision> GetEnumerator() => decisions.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+    private IEnumerable<PartnerCompanyImport> Imports() => decisions.OfType<PartnerCompanyImport>();
 
     private static bool IsTheFirstDeclaration(PartnerCompanyChange change) => change.Declares && change.Id.After is null;
 

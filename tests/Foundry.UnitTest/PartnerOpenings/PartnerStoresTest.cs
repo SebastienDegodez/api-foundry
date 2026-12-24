@@ -30,14 +30,16 @@ public sealed class PartnerStoresTest : IDisposable
         var journal = JournalOf(mode);
         var opened = Decision("acme-payments", PartnerDecisionKind.Opening, Pass);
         var closed = Decision("acme-payments", PartnerDecisionKind.Closing, Pass.AddDays(2));
+        var dismissed = Decision("acme-orders", PartnerDecisionKind.Dismissal, Pass.AddDays(3));
         var id = new PartnerDecisionId(Guid.NewGuid());
         Assert.Empty(await journal.ReadAsync(Token));
 
         await journal.RecordAsync(id, opened, Token);
         await journal.RecordAsync(new PartnerDecisionId(Guid.NewGuid()), closed, Token);
         await journal.RecordAsync(id, closed, Token);
+        await journal.RecordAsync(new PartnerDecisionId(Guid.NewGuid()), dismissed, Token);
 
-        Assert.Equal([opened, closed], await journal.ReadAsync(Token));
+        Assert.Equal([opened, closed, dismissed], await journal.ReadAsync(Token));
         Assert.Empty(skipped);
     }
 
@@ -70,6 +72,35 @@ public sealed class PartnerStoresTest : IDisposable
         Assert.Empty(skipped);
     }
 
+    // The store asks while it holds the journal: each answer is admitted on all those kept before it.
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task Of_answers_given_at_once_one_is_kept_and_each_other_is_decided_on_it(string mode)
+    {
+        PartnerDecision[] answers = [Decision("acme-payments", PartnerDecisionKind.Opening, Pass), Decision("acme-payments", PartnerDecisionKind.Dismissal, Pass)];
+        var journal = JournalOf(mode);
+        await journal.RecordAsync(new PartnerDecisionId(Guid.NewGuid()), Decision("acme-orders", PartnerDecisionKind.Opening, Pass), Token);
+
+        var refusals = await Task.WhenAll(Enumerable.Range(0, 8).Select(index => Task.Run(async () => await Record.ExceptionAsync(() => journal.RecordAsync(
+            new PartnerDecisionId(Guid.NewGuid()), answers[index % 2],
+            decided => decided.About(answers[0].Api).Count == 0 ? true : throw new PartnerOpeningNotAwaitedException(answers[0].Api, "Lumen Bank"), Token)), Token)));
+
+        Assert.Equal(7, refusals.Count(refusal => refusal is PartnerOpeningNotAwaitedException));
+        Assert.Equal(2, (await journal.ReadAsync(Token)).Count());
+    }
+
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task An_answer_that_is_not_new_is_not_traced(string mode)
+    {
+        var journal = JournalOf(mode);
+        await journal.RecordAsync(new PartnerDecisionId(Guid.NewGuid()), Decision("acme-payments", PartnerDecisionKind.Opening, Pass), _ => true, Token);
+
+        await journal.RecordAsync(new PartnerDecisionId(Guid.NewGuid()), Decision("acme-payments", PartnerDecisionKind.Opening, Pass), decided => !decided.Any(), Token);
+
+        Assert.Single(await journal.ReadAsync(Token));
+    }
+
     [Theory]
     [MemberData(nameof(Modes))]
     public async Task A_view_reads_back_as_written_one_per_company_and_the_next_pass_replaces_it(string mode)
@@ -99,10 +130,11 @@ public sealed class PartnerStoresTest : IDisposable
             """{"id":"3","api":"acme-payments","company":"lumen-bank","kind":"opening","by":" ","at":"2026-12-10T10:00:00Z"}""",
             """{"id":"4","api":"acme-payments","company":"lumen-bank","kind":"opening","by":"Inès","at":"10/12/2026"}""",
             """{"id":"5","api":"","company":"lumen-bank","kind":"opening","by":"Inès","at":"2026-12-10T10:00:00Z"}""",
+            """{"id":"7","api":"acme-payments","kind":"dismissal","by":"Inès","at":"2026-12-10T10:00:00Z"}""",
             """{"id":"6","api":"acme-payments","company":"lumen-bank","kind":"closing","by":"Inès","at":"2026-12-10T10:00:00Z"}""") + "\n", Token);
 
         Assert.Equal([Decision("acme-payments", PartnerDecisionKind.Closing, new DateTimeOffset(2026, 12, 10, 10, 0, 0, TimeSpan.Zero))], await journal.ReadAsync(Token));
-        Assert.Equal(6, skipped.Count);
+        Assert.Equal(7, skipped.Count);
     }
 
     [Fact]
