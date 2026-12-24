@@ -32,14 +32,15 @@ public sealed record PartnerCompanyViewModel(string Company, string Name, string
     internal static PartnerCompanyViewModel Of(PartnerCompanies companies, PartnerDeclaration declaration, int? openApis)
     {
         var (company, federation) = declaration.Declared;
-        var last = companies.Journal.LastAbout(company.Id);
+        // One seeded over a company declared before under the same slug: what was decided about that one is not about it.
+        var last = declaration.IsSeeded ? null : companies.Journal.LastAbout(company.Id);
         var changed = last is { Change.Declares: false } ? last.By.Trace : null;
         return new(company.Id.Value, company.Name, federation.Issuer.Value, federation.Administrator?.Email, declaration.Trace?.By.Name, declaration.Trace?.At)
         {
             Address = companies.AddressOf(declaration.Declared).Value,
             ChangedBy = changed?.By.Name,
             ChangedAt = changed?.At,
-            Revision = declaration.IsSeeded ? null : last?.By.Id.Text,
+            Revision = last?.By.Id.Text,
             OpenApis = openApis,
         };
     }

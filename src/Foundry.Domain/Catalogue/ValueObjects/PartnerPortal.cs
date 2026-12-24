@@ -10,7 +10,8 @@ public sealed record PartnerPortal
 {
     public PartnerPortal(string name, PortalAddresses addresses)
     {
-        Name = string.IsNullOrWhiteSpace(name) ? throw new ArgumentException("A partner company has a name", nameof(name)) : name.Trim();
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        Name = name.Trim();
         Addresses = addresses;
     }
 

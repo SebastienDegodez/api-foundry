@@ -124,7 +124,7 @@ internal static class PartnerCompanyLines
     private static PartnerCompanyChange? ChangeOf(PartnerCompanyLine line, PartnerCompanies known)
     {
         var company = new PartnerCompanyId(line.Company!);
-        return (line.Kind, known.WithSlugOf(company)?.Declared) switch
+        return (line.Kind, known.WithSlugOf(company.Value)?.Declared) switch
         {
             (null, _) => PartnerCompanyChange.Declaring(new FederatedCompany(new PartnerCompany(known.Journal.Beginning(company), line.Name!), FederationOf(line))),
             (Change, { } from) => PartnerCompanyChange.Changing(from, from.Become(from.Portal.Renamed(line.Name).MovedTo(PortalAddress.Of(line.Address)), FederationOf(line))),

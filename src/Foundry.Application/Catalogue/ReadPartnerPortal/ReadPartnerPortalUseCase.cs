@@ -12,7 +12,6 @@ public sealed class ReadPartnerPortalUseCase(IRecentPartnerCompaniesGateway comp
 {
     public async Task<PartnerPortalViewModel> HandleAsync(ReadPartnerPortalQuery query, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(query);
         var known = await companies.ReadRecentAsync(cancellationToken);
         return known.At(query.Company) is { Declared: var company } && company.Id == authorization.PartnerCompany()
             ? PartnerPortalViewModel.Of(known, company)

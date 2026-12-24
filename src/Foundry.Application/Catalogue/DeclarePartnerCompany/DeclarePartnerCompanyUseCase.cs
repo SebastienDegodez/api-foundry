@@ -16,7 +16,6 @@ public sealed class DeclarePartnerCompanyUseCase(
 {
     public async Task HandleAsync(DeclarePartnerCompanyCommand command, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(command);
         authorization.RequireAdministrator();
         var (id, company, by) = command;
         issuers.Rules().Admit(company.Issuer);

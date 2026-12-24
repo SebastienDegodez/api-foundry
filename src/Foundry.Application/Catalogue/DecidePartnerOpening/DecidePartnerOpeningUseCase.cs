@@ -20,7 +20,7 @@ public sealed class DecidePartnerOpeningUseCase(
         var api = move.Opening.Api;
         var kept = await catalogue.ReadAsync(cancellationToken);
         _ = OwnerTeamRight.ToManagePartners(api, kept, authorization).DecidingTeam() ?? throw new PartnerOpeningReservedToOwnerTeamException(api);
-        var company = (await companies.ReadAsync(cancellationToken)).WithSlugOf(move.Opening.Company)?.Declared.Id
+        var company = (await companies.ReadAsync(cancellationToken)).WithSlugOf(move.Opening.Company.Value)?.Declared.Id
             ?? throw new PartnerCompanyUnknownException(move.Opening.Company.Value);
         var decided = move with { Opening = move.Opening with { Company = company } };
         var decisions = await journal.ReadAsync(cancellationToken);

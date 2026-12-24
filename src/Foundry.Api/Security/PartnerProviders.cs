@@ -59,7 +59,7 @@ internal sealed partial class PartnerProviders : IDisposable
 
     /// <summary>The provider of the company of this slug, in its present partnership; none for a company that is not known here, or no more, or by another issuer.</summary>
     public PartnerProvider? Of(string? slug) =>
-        PartnerCompanyId.IsPartnerCompany(slug) && known?.WithSlugOf(new PartnerCompanyId(slug!))?.Declared is { } company
+        known?.WithSlugOf(slug)?.Declared is { } company
         && providers.GetValueOrDefault(company.Id) is { } provider && company.Issuer == provider.Company.Issuer ? provider : null;
 
     /// <summary>

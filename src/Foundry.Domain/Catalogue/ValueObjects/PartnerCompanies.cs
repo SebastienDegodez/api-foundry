@@ -14,8 +14,7 @@ public sealed class PartnerCompanies : IEnumerable<PartnerDeclaration>
 
     private PartnerCompanies(IEnumerable<PartnerDeclaration> declarations, PartnerCompanyDecisions journal)
     {
-        this.declarations = [.. declarations.OrderBy(declaration => declaration.Declared.Company.Name, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(declaration => declaration.Declared.Id.Value, StringComparer.Ordinal)];
+        this.declarations = [.. declarations.OrderBy(declaration => declaration.Declared.Company.Name, StringComparer.OrdinalIgnoreCase)];
         Journal = journal;
     }
 
@@ -30,8 +29,8 @@ public sealed class PartnerCompanies : IEnumerable<PartnerDeclaration>
     /// <summary>This very company, in the same partnership; none when the platform does not know it, or no more.</summary>
     public PartnerDeclaration? Find(PartnerCompanyId company) => declarations.FirstOrDefault(declaration => declaration.Declared.Id == company);
 
-    /// <summary>The company that has this slug now, whatever its partnership; none when no company has it.</summary>
-    public PartnerDeclaration? WithSlugOf(PartnerCompanyId company) => declarations.FirstOrDefault(declaration => declaration.Declared.Id.Value == company.Value);
+    /// <summary>The company that has this slug now, whatever its partnership; none when no company has it, nor for a text that is no slug.</summary>
+    public PartnerDeclaration? WithSlugOf(string? slug) => declarations.FirstOrDefault(declaration => declaration.Declared.Id.Value == slug);
 
     /// <summary>The company whose people this issuer federates; none for any other issuer.</summary>
     public PartnerDeclaration? FederatedBy(PartnerIssuer issuer) => declarations.FirstOrDefault(declaration => declaration.Declared.Issuer == issuer);
@@ -53,11 +52,11 @@ public sealed class PartnerCompanies : IEnumerable<PartnerDeclaration>
         company.Portal.Addresses.FirstOrDefault(address => At(address.Value)?.Declared.Id == company.Id) ?? company.Portal.Addresses.Current;
 
     /// <summary>
-    /// The name of a company (« Lumen Bank »), the last one it had when it was withdrawn since; its slug for a company the
+    /// The name of a company (« Lumen Bank »), the last one it had when it was withdrawn or closed since; its slug for a company the
     /// platform never knew.
     /// </summary>
     public string NameOf(PartnerCompanyId company) =>
-        (Find(company)?.Declared ?? Journal.LastAbout(company)?.Change.Known)?.Company.Name ?? company.Value;
+        (Find(company)?.Declared ?? Journal.LastAbout(company)?.Change.Latest)?.Company.Name ?? company.Value;
 
     /// <summary>
     /// The instant the issuer of this company began to federate it, when it had another one before, or had been withdrawn: no
@@ -67,7 +66,7 @@ public sealed class PartnerCompanies : IEnumerable<PartnerDeclaration>
     public DateTimeOffset? BeginningOf(PartnerCompanyId company) => Find(company) switch
     {
         null => null,
-        { IsSeeded: true } => company.After is null ? null : Journal.LastWithdrawalOf(company)?.By.Trace.At,
+        { IsSeeded: true } => Journal.LastWithdrawalOf(company)?.By.Trace.At,
         _ => Journal.LastFederationOf(company)?.By.Trace.At,
     };
 
@@ -78,8 +77,7 @@ public sealed class PartnerCompanies : IEnumerable<PartnerDeclaration>
     /// </summary>
     public FederatedCompany Decidable(PartnerCompanyRead read)
     {
-        ArgumentNullException.ThrowIfNull(read);
-        var named = PartnerCompanyId.IsPartnerCompany(read.Company) ? WithSlugOf(new PartnerCompanyId(read.Company)) : null;
+        var named = WithSlugOf(read.Company);
         var (company, _) = named ?? throw new PartnerCompanyUnknownException(read.Company);
         if (named.IsSeeded)
         {
@@ -98,7 +96,6 @@ public sealed class PartnerCompanies : IEnumerable<PartnerDeclaration>
     /// </summary>
     public void Admit(PartnerCompanyChange change)
     {
-        ArgumentNullException.ThrowIfNull(change);
         if (change.From is { } decidedOn && Find(decidedOn.Id)?.Declared != decidedOn)
         {
             throw new PartnerCompanyChangedException(NameOf(decidedOn.Id));
@@ -113,11 +110,10 @@ public sealed class PartnerCompanies : IEnumerable<PartnerDeclaration>
     /// <summary>These companies once this decision is made.</summary>
     public PartnerCompanies Once(PartnerCompanyDecision decision)
     {
-        ArgumentNullException.ThrowIfNull(decision);
         var change = decision.Change;
         var trace = change.Declares ? decision.By.Trace : Find(change.Id)?.Trace;
         var others = declarations.Where(declaration => declaration.Declared.Id != change.Id);
-        return new PartnerCompanies(change.To is { } company ? others.Append(new PartnerDeclaration(company, trace)) : others, Journal.Then(decision));
+        return new PartnerCompanies(change.To is { } company ? [.. others, new PartnerDeclaration(company, trace)] : others, Journal.Then(decision));
     }
 
     /// <summary>

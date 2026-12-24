@@ -14,7 +14,6 @@ public sealed class WithdrawPartnerCompanyUseCase(IUserAuthorization authorizati
 {
     public async Task HandleAsync(WithdrawPartnerCompanyCommand command, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(command);
         authorization.RequireAdministrator();
         var (id, read, by) = command;
         var company = (await companies.ReadAsync(cancellationToken)).Decidable(read);

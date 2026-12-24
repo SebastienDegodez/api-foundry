@@ -1,23 +1,24 @@
+using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.DeclaredPartners;
 
 /// <summary>
 /// The partner companies as the decisions leave them (FR-603): since when an issuer federates a company, what the settings seed
-/// after a withdrawal, the addresses of a portal, and the company a decision is about.
+/// after a withdrawal, the addresses of a portal, the company a decision is about, and what the Administration tells of them.
 /// </summary>
 public sealed class PartnerCompaniesTest
 {
     private static readonly FederatedCompany Lumen = Company("Lumen Bank", "https://login.lumenbank.example");
+    private static readonly FederatedCompany Renamed = Lumen.Become(Lumen.Portal.Renamed("Lumen Group"), Lumen.Federation);
 
     // What was issued before the first declaration may be its own: its people could be signed in before it was told.
     [Fact]
     public void A_company_declared_once_and_whose_issuer_never_changed_has_no_beginning()
     {
-        var renamed = Lumen.Become(Lumen.Portal.Renamed("Lumen Group"), Lumen.Federation);
-
-        var known = Known(Decided(PartnerCompanyChange.Declaring(Lumen), 1), Decided(PartnerCompanyChange.Changing(Lumen, renamed), 2));
+        var known = Known(Decided(PartnerCompanyChange.Declaring(Lumen), 1), Decided(PartnerCompanyChange.Changing(Lumen, Renamed), 2));
 
         Assert.Null(known.BeginningOf(Lumen.Id));
         Assert.Null(known.BeginningOf(new PartnerCompanyId("orion")));
@@ -84,8 +85,74 @@ public sealed class PartnerCompaniesTest
         Assert.Equal(["lumen-bank", "lumen-bank"], known.Select(company => known.AddressOf(company.Declared).Value));
     }
 
+    // Its decisions stay in the journal, and name it as it was last.
+    [Fact]
+    public void A_company_closed_after_it_was_renamed_is_named_by_its_last_name()
+    {
+        var known = Known(Decided(PartnerCompanyChange.Declaring(Lumen), 1), Decided(PartnerCompanyChange.Changing(Lumen, Renamed), 2)).Closed(Lumen.Id, Guid.NewGuid());
+
+        Assert.Equal("Lumen Group", known.NameOf(Lumen.Id));
+    }
+
+    [Theory]
+    [InlineData("orion")]
+    [InlineData("Lumen Bank")]
+    public void No_decision_is_made_about_a_company_the_platform_does_not_know(string company)
+    {
+        var refused = Assert.Throws<PartnerCompanyUnknownException>(() => Known(Decided(PartnerCompanyChange.Declaring(Lumen), 1)).Decidable(new PartnerCompanyRead(company, null)));
+
+        Assert.Equal(company, refused.Company);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(" … ")]
+    public void A_company_without_a_name_to_read_is_refused(string? name)
+    {
+        Assert.Throws<PartnerCompanyNameUnreadableException>(() => PartnerCompany.Named(name));
+        Assert.Throws<PartnerCompanyNameUnreadableException>(() => Lumen.Portal.Renamed(name));
+    }
+
+    [Fact]
+    public async Task A_change_is_told_by_the_name_the_company_had_then_with_each_thing_it_changed()
+    {
+        var group = Renamed.Become(Renamed.Portal, Lumen.Federation with { Issuer = PartnerIssuer.Of("https://sso.lumenbank.example") });
+
+        var listed = await ListedAsync(Known(Decided(PartnerCompanyChange.Declaring(Lumen), 1), Decided(PartnerCompanyChange.Changing(Lumen, group), 2)));
+
+        Assert.Equal(("Lumen Bank", "change"), (listed.Decisions[0].Company, listed.Decisions[0].Kind));
+        Assert.Equal([new("name", "Lumen Bank", "Lumen Group"), new("issuer", "https://login.lumenbank.example", "https://sso.lumenbank.example")], listed.Decisions[0].Changes);
+    }
+
+    // The settings seed Lumen Bank after Nadia declared it and changed it: her decisions are not about the one the settings seed.
+    [Fact]
+    public async Task A_company_seeded_over_a_declared_one_tells_neither_its_change_nor_a_decision_to_give_back()
+    {
+        var kept = Known(Decided(PartnerCompanyChange.Declaring(Lumen), 1), Decided(PartnerCompanyChange.Changing(Lumen, Renamed), 2));
+
+        var before = Assert.Single((await ListedAsync(kept)).Companies);
+        var seeded = Assert.Single((await ListedAsync(kept.Beside([new(Lumen, null)]))).Companies);
+
+        Assert.Equal(("Lumen Group", "Nadia", Day(2), true), (before.Name, before.ChangedBy, before.ChangedAt, before.Revision is not null));
+        Assert.Equal(("Lumen Bank", null, null, null), (seeded.Name, seeded.ChangedBy, seeded.ChangedAt, seeded.Revision));
+    }
+
+    // Who leaves before the count is not told that it cannot be read.
+    [Fact]
+    public async Task The_count_of_the_apis_given_up_by_who_asked_is_no_unreadable_count()
+    {
+        using var leaving = new CancellationTokenSource();
+        await leaving.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => ListedAsync(Known(), leaving.Token));
+    }
+
     private static FederatedCompany Company(string name, string issuer) =>
         new(PartnerCompany.Named(name), new PartnerFederation(PartnerIssuer.Of(issuer), PartnerAdministrator.Of("marc.roy@lumenbank.example")));
+
+    private static Task<PartnerCompaniesViewModel> ListedAsync(PartnerCompanies known, CancellationToken? cancellation = null) =>
+        new ListPartnerCompaniesUseCase(SignedInUser.Administrator(), new Kept(known), new Kept(known), new Kept(known))
+            .HandleAsync(new ListPartnerCompaniesQuery(), cancellation ?? TestContext.Current.CancellationToken);
 
     private static PartnerCompanies Known(params PartnerCompanyDecision[] decisions) =>
         decisions.Aggregate(PartnerCompanies.None, (known, decision) => known.Once(decision));
@@ -94,4 +161,20 @@ public sealed class PartnerCompaniesTest
         new(change, new PartnerSignature(new PartnerDeclarationId(Guid.NewGuid()), new PartnerDecisionTrace(new PartnerDecider("Nadia"), Day(day))));
 
     private static DateTimeOffset Day(int day) => new(2027, 2, day, 10, 0, 0, TimeSpan.Zero);
+
+    /// <summary>These companies, without a catalogue nor an opening; the catalogue is given up with its caller.</summary>
+    private sealed class Kept(PartnerCompanies known) : IPartnerCompaniesGateway, IKeptCatalogueGateway, IKeptPartnerDecisionsGateway
+    {
+        Task<PartnerCompanies> IPartnerCompaniesGateway.ReadAsync(CancellationToken cancellationToken) => Task.FromResult(known);
+
+        Task<InternalCatalogue?> IKeptCatalogueGateway.ReadAsync(CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult<InternalCatalogue?>(null);
+        }
+
+        Task<PartnerDecisions> IKeptPartnerDecisionsGateway.ReadAsync(CancellationToken cancellationToken) => Task.FromResult(PartnerDecisions.None);
+
+        Task<PartnerMaskDecisions> IKeptPartnerDecisionsGateway.ReadMasksAsync(CancellationToken cancellationToken) => Task.FromResult(PartnerMaskDecisions.None);
+    }
 }

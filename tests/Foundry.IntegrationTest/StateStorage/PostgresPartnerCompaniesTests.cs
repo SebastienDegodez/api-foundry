@@ -81,7 +81,7 @@ public sealed class PostgresPartnerCompaniesTests(PostgresServer postgres) : ICl
         {
             var lumen = Declaration($"Lumen {round}", $"https://lumen{round}.example").Declared;
             Assert.Null(await RefusalOf(first, new PartnerDeclaration(lumen, Trace)));
-            lumen = (await first.ReadAsync(Token)).WithSlugOf(lumen.Id)!.Declared;
+            lumen = (await first.ReadAsync(Token)).WithSlugOf(lumen.Id.Value)!.Declared;
             var moved = lumen.Become(lumen.Portal.MovedTo(PortalAddress.Of($"moved-{round}")), lumen.Federation);
 
             var refusals = await Task.WhenAll(

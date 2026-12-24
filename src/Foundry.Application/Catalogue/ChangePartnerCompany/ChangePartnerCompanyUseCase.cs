@@ -16,7 +16,6 @@ public sealed class ChangePartnerCompanyUseCase(
 {
     public async Task HandleAsync(ChangePartnerCompanyCommand command, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(command);
         authorization.RequireAdministrator();
         var (id, read, form, by) = command;
         var known = await companies.ReadAsync(cancellationToken);

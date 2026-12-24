@@ -24,6 +24,9 @@ public sealed record PartnerCompanyChange
     /// <summary>The company as it was, or as it is declared.</summary>
     public FederatedCompany Known => (From ?? To)!;
 
+    /// <summary>The company as it is now, or as it was when it was withdrawn.</summary>
+    public FederatedCompany Latest => (To ?? From)!;
+
     public bool Declares => From is null;
 
     public bool Withdraws => To is null;
