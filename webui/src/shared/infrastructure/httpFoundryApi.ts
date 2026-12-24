@@ -9,6 +9,7 @@ import {
   type ApiChanges,
   type ApiSubscriptions,
   type ApiPage,
+  type ApiRecette,
   type ApiVisibility,
   type ProposedApiContract,
   type AuditOverview,
@@ -293,6 +294,9 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     apiVisibility: name => ask<ApiVisibility>(`/api/portal/apis/${encodeURIComponent(name)}/visibility`),
     chooseVisibility: (name, visibility) =>
       ask<ApiVisibility>(`/api/portal/apis/${encodeURIComponent(name)}/visibility`, { json: { visibility }, method: 'PUT' }),
+    apiRecette: name => ask<ApiRecette>(recettePath(name)),
+    declareRecette: (name, address) => ask<ApiRecette>(recettePath(name), { json: { address }, method: 'PUT' }),
+    withdrawRecette: name => ask<ApiRecette>(recettePath(name), 'delete'),
     partnerOpenings: name => ask<PartnerOpenings>(partnersPath(name)),
     openToPartner: (name, company) => ask<PartnerOpenings>(`${partnersPath(name)}/${encodeURIComponent(company)}`, { json: {}, method: 'PUT' }),
     closeToPartner: (name, company) => ask<PartnerOpenings>(`${partnersPath(name)}/${encodeURIComponent(company)}`, 'delete'),
@@ -473,6 +477,7 @@ const proposedContractPath = (id: string) => `/api/proposed-contracts/${encodeUR
 const migrationGuidesPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/migration-guides`;
 const subscriptionsPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/subscriptions`;
 const calendarPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/calendar`;
+const recettePath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/recette`;
 const partnersPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/partners`;
 const partnerOperationPath = (name: string, operation: string) => `/api/partner/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}`;
 

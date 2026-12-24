@@ -50,14 +50,19 @@ internal sealed record PartnerMaskDecisionView(string Api, string By, DateTimeOf
         new(decision.Api.Value, decision.By, decision.At, decision.Kind == PartnerMaskKind.Masking ? "masking" : "lifting", decision.Mask);
 }
 
-/// <summary>The openings, the closings and the masks of the APIs of a team space, for its decision journal.</summary>
-internal sealed record TeamPartnerDecisionsView(IReadOnlyList<TeamPartnerDecisionView> Decisions, IReadOnlyList<PartnerMaskDecisionView> Masks)
+/// <summary>The openings, the closings, the masks and the recette addresses (FR-502) of the APIs of a team space, for its decision journal.</summary>
+internal sealed record TeamPartnerDecisionsView(
+    IReadOnlyList<TeamPartnerDecisionView> Decisions, IReadOnlyList<PartnerMaskDecisionView> Masks, IReadOnlyList<TeamRecetteDecisionView> Recettes)
 {
     public static TeamPartnerDecisionsView Of(TeamPartnerDecisionsViewModel decisions) => new(
         [.. decisions.Decisions.Select(decision => new TeamPartnerDecisionView(
             decision.Api.Value, decision.By, decision.At, decision.Company, decision.CompanyName, PartnerOpeningsView.KindOf(decision.Kind)))],
-        [.. decisions.Masks.Select(PartnerMaskDecisionView.Of)]);
+        [.. decisions.Masks.Select(PartnerMaskDecisionView.Of)],
+        [.. decisions.Recettes.Select(decision => new TeamRecetteDecisionView(decision.Api.Value, decision.By, decision.At, decision.Declared ? "declaration" : "withdrawal"))]);
 }
+
+/// <summary>One of the decisions on a recette address: the API, who, when, <c>declaration</c> or <c>withdrawal</c>; the address is on the page of the API alone.</summary>
+internal sealed record TeamRecetteDecisionView(string Api, string By, DateTimeOffset At, string Kind);
 
 /// <summary>One of the openings and closings: the API, who, when, which company, <c>opening</c> or <c>closing</c>.</summary>
 internal sealed record TeamPartnerDecisionView(string Api, string By, DateTimeOffset At, string Company, string CompanyName, string Kind);

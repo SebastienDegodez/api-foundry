@@ -402,6 +402,15 @@ describe('OperationPageView', () => {
     expect(screen.getByRole('tabpanel', { name: 'SDK' }).textContent).not.toContain('Visibilité');
   });
 
+  it('shows the recette address app/ builds among the operations of the API, once its card is read, and in no other tab (FR-502)', () => {
+    const operations = render(<OperationPageView viewModel={viewModel()} recettePanel={<p>recette of acme-payments</p>} />);
+    expect(screen.getByText('recette of acme-payments')).toBeTruthy();
+    operations.rerender(<OperationPageView viewModel={viewModel({ card: null })} recettePanel={<p>recette of acme-payments</p>} />);
+    expect(screen.queryByText('recette of acme-payments')).toBeNull();
+    operations.rerender(<OperationPageView viewModel={viewModel({ tab: 'sdk', tabs: [{ key: 'sdk', label: 'SDK' }] })} recettePanel={<p>recette of acme-payments</p>} />);
+    expect(screen.queryByText('recette of acme-payments')).toBeNull();
+  });
+
   // EP-001-S24 (AC-04, Q4): an operation Événements is listed by its direction and its channel, without link.
   it('lists an operation Événements by its direction and its channel, without link', () => {
     render(<OperationPageView viewModel={viewModel({ groups: [{ name: 'Événements', operations: [

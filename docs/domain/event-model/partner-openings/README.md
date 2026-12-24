@@ -128,6 +128,7 @@ space being the one of the request (`Foundry-Team-Space`).
 | Reads | Port | `IUserAuthorization.RequireInternalUser`, `RequireTeamMember` | a partner refused first (`NotAnInternalUser`, 403), then anyone outside the team space (`NotATeamSpaceMember`, 403) |
 | Reads | Gateway | `IKeptCatalogueGateway.Read` | `CatalogueEntries.OwnedBy` (new): the APIs the team owns, alone or with others, private ones included; none before the first pass |
 | Reads | Gateway | `IKeptPartnerDecisionsGateway.Read`, `IPartnerCompaniesGateway.Read` | `PartnerDecisions.About` (a set of APIs, new): their decisions, the most recent first; the names of the companies |
+| Reads | Gateway | `IKeptRecettesGateway.About` | the declarations and withdrawals of their [recette addresses](../recette-addresses/README.md), told without the address |
 | Outcome | Read Model | `TeamPartnerDecisionsViewModel` (new) | `Decisions` (`Api`, `By`, `At`, `Company`, `CompanyName`, `Kind`), the most recent first |
 
 Rules:

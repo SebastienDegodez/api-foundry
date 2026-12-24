@@ -77,6 +77,26 @@ describe('useOverviewViewModel', () => {
     unmount();
   });
 
+  it('writes the recette addresses declared and withdrawn in the journal of the team, by day and without the address (FR-502)', async () => {
+    const api = fakeFoundryApi({
+      partnerDecisions: async () => ({
+        decisions: [], masks: [], recettes: [
+          { api: 'acme-payments', by: 'Inès', at: '2026-12-15T10:05:00Z', kind: 'declaration' },
+          { api: 'acme-payments', by: 'Inès', at: '2026-12-16T10:05:00Z', kind: 'withdrawal' }
+        ]
+      })
+    });
+    const { result, unmount } = renderHook(() => useOverviewViewModel({
+      api, language: 'en',
+      labels: { ...labels, 'ui.overview.log.recette_declaration': 'declared the recette of {0}', 'ui.overview.log.recette_withdrawal': 'withdrew the recette of {0}' }
+    }));
+    await waitFor(() => expect(result.current.log).toHaveLength(2));
+    expect(result.current.log.map(row => `${row.who} ${row.what} · ${row.when}`)).toEqual([
+      'Inès withdrew the recette of acme-payments · 2026-12-16', 'Inès declared the recette of acme-payments · 2026-12-15'
+    ]);
+    unmount();
+  });
+
   it('offers the heading actions the page gave a screen to, each opening it', async () => {
     const opened: string[] = [];
     const api = fakeFoundryApi({});

@@ -11,6 +11,18 @@ public sealed record CallableOperation(OperationName Name, CallableContract Cont
     public string Method => Parts()[0];
 
     /// <summary>
+    /// Refuses with <see cref="WriteOnRecetteRefusedException"/> an operation that is not a reading (<c>GET</c>, <c>HEAD</c>):
+    /// what a call writes on a recette stays there for its other callers.
+    /// </summary>
+    public void RequireReading()
+    {
+        if (Method is not ("GET" or "HEAD"))
+        {
+            throw new WriteOnRecetteRefusedException(Name.Shown(), Method);
+        }
+    }
+
+    /// <summary>
     /// The request these arguments make; refused with <see cref="CallArgumentRefusedException"/> when the contract does not
     /// take them.
     /// </summary>

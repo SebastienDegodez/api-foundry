@@ -41,8 +41,8 @@ namespace Foundry.Infrastructure.Catalogue;
 /// </summary>
 public static class CatalogueModule
 {
-    /// <summary>How long the command line waits for the answer of a mock, as it waits for the instance.</summary>
-    private static readonly TimeSpan MockPatience = TimeSpan.FromSeconds(30);
+    /// <summary>How long the command line waits for the answer of a mock or of a recette, as it waits for the instance.</summary>
+    private static readonly TimeSpan TargetPatience = TimeSpan.FromSeconds(30);
 
     public const string StaleAfter = "foundry.catalogue.stale-after";
 
@@ -96,7 +96,15 @@ public static class CatalogueModule
     /// with the person's identity, the request sent to the mock of the API, which receives no identity.
     /// </summary>
     public static CallOperationUseCase Calling(FoundryInstance foundry) =>
-        new(new PortalCallableOperations(foundry), new JsonCallBodies(), new MicrocksMocks(MockPatience));
+        new(new PortalCallableOperations(foundry), new JsonCallBodies(), new MicrocksMocks(TargetPatience));
+
+    /// <summary>
+    /// The call of an operation of the recette of an API from the command line (FR-502, NFR-04): the operation and the address its
+    /// owner team declared read in the catalogue of this instance with the identity of the person, the request sent to that address
+    /// with their secret, which the instance never receives.
+    /// </summary>
+    public static CallRecetteOperationUseCase CallingRecette(FoundryInstance foundry) =>
+        new(new PortalCallableOperations(foundry), new PortalDeclaredRecettes(foundry), new PortalDiscoverableApis(foundry), new JsonCallBodies(), new HttpRecettes(TargetPatience));
 
     /// <summary>The APIs of the catalogue of this instance a person may see, listed by the command line (FR-501).</summary>
     public static DiscoverApisUseCase Discovering(FoundryInstance foundry) => new(new PortalDiscoverableApis(foundry));
@@ -175,6 +183,16 @@ public static class CatalogueModule
         services.TryAddSingleton(provider => (IKeptVisibilitiesGateway)provider.GetRequiredService<IApiVisibilityJournalGateway>());
         services.TryAddSingleton<ChooseApiVisibilityUseCase>();
         services.TryAddSingleton<ReadApiVisibilityUseCase>();
+        // EP-005-S06 (FR-502): the recette address of each API, declared by its owner team, the decisions journaled.
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            services.TryAddSingleton<IRecetteJournalGateway>(provider => new DatabaseRecetteJournal(provider.GetRequiredService<IStateDatabase>()));
+        }
+
+        services.TryAddSingleton<IRecetteJournalGateway>(_ => new FileRecetteJournal(StoresModule.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton(provider => (IKeptRecettesGateway)provider.GetRequiredService<IRecetteJournalGateway>());
+        services.TryAddSingleton<DecideApiRecetteUseCase>();
+        services.TryAddSingleton<ReadApiRecetteUseCase>();
         // A5.2: the « public » view of the catalogue, written at each pass and after each decision, read without signing in.
         if (services.TryAddDatabaseOfState(configuration))
         {

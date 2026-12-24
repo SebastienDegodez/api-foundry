@@ -14,6 +14,8 @@ import { PartnerOpeningsScreen } from '../../partners/ui/PartnerOpeningsScreen/P
 import type { PartnerOpeningsViewModelInput } from '../../partners/ui/usePartnerOpeningsViewModel/usePartnerOpeningsViewModel';
 import { ProposedContractScreen } from '../../proposedContract/ui/ProposedContractScreen/ProposedContractScreen';
 import type { ProposedContractViewModelInput } from '../../proposedContract/ui/useProposedContractViewModel/useProposedContractViewModel';
+import { ApiRecetteScreen } from '../../recette/ui/ApiRecetteScreen/ApiRecetteScreen';
+import type { ApiRecetteViewModelInput } from '../../recette/ui/useApiRecetteViewModel/useApiRecetteViewModel';
 import { SdkScreen } from '../../sdk/ui/SdkScreen/SdkScreen';
 import type { SdkViewModelInput } from '../../sdk/ui/useSdkViewModel/useSdkViewModel';
 import { ApiVisibilityScreen } from '../../visibility/ui/ApiVisibilityScreen/ApiVisibilityScreen';
@@ -22,7 +24,7 @@ import type { ApiVisibilityViewModelInput } from '../../visibility/ui/useApiVisi
 export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onChanges' | 'onOperations' | 'onProposed' | 'api'> & {
   api: CatalogueViewModelInput['api'] & ApiChangesViewModelInput['api'] & MigrationGuidesViewModelInput['api'] & OperationPageViewModelInput['api']
     & ProposedContractViewModelInput['api'] & ApiCalendarViewModelInput['api'] & SdkViewModelInput['api'] & PartnerOpeningsViewModelInput['api']
-    & ApiVisibilityViewModelInput['api'];
+    & ApiVisibilityViewModelInput['api'] & ApiRecetteViewModelInput['api'];
   // The page of an API, or of one of its operations, the search of the top bar found (EP-001-S05): the catalogue opens on it;
   // or the « Changements » page of an API a notice to the consumers points to (FR-303).
   opening?: { page?: 'operations' | 'changes'; name: string; operation: string | null } | null;
@@ -77,6 +79,7 @@ export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, h
       onBack={back} tab={opened.page} changesPanel={changes}
       sdkPanel={<SdkScreen key={`sdk-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />}
       partnersPanel={<PartnerOpeningsScreen key={`partners-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />}
+      recettePanel={<ApiRecetteScreen key={`recette-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />}
       visibilityPanel={<ApiVisibilityScreen key={`visibility-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />} />
   );
 };

@@ -111,10 +111,10 @@ Rules:
   it leaves that space as it is; the use cases that generate and review examples or subscribe the team ask the same right themselves.
 - **Three use cases rely on the API alone:** `CorrectItem`, `OpenPullRequest` and `CancelAutomaticAcceptance` do not ask the
   right yet, nor do the ones `UseCaseKnownGaps.NotCheckingTheUser` lists.
-- **An API is managed by an administrator of the space that owns it.** Its visibility and the end of a version ask the right
-  « API: Manage », which adds to the ownership of the API and never replaces it: administering another space, or the
+- **An API is managed by an administrator of the space that owns it.** Its visibility, its recette address and the end of a version
+  ask the right « API: Manage », which adds to the ownership of the API and never replaces it: administering another space, or the
   instance, does not give it, and making an API public asks for an administrator of the instance too. A member of the owner
-  team without the right reads both, and the pages show the action disabled with the right missing.
+  team without the right reads them, and the pages show the action disabled with the right missing.
 - **The rest of an API is changed by its owner.** Its partners, its migration guides and its SDK
   repository are decided by a person who may change the team space that owns it; a reader of that space is answered as anyone
   outside the owner team, and the pages offer them no change.
