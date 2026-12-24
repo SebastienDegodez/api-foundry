@@ -125,6 +125,9 @@ Rules:
   them, and the « Droits » screen shows a member the changes disabled with the right missing.
 - **What partners see is decided by an administrator of the space that owns the API**: « Partners: Manage », for its openings and
   its masks. It is not given with a single API; the other members of the owner team see the openings.
+- **The traffic is changed by a contributor**: « Traffic: Modify », to import a HAR file, decide a divergence, confirm or correct a path
+  pattern. The right given on a single API does not give it: the traffic belongs to the team space. Accepting a contract proposed from the
+  traffic, auditing the contracts and opening the pull request that corrects or updates one ask « API: Modify ».
 - **The settings of the space are changed by an administrator of it**: « Team context: Manage », for the language of its pull
   requests, the retention of its traffic, and its setup once made. The rest of the team context (dictionaries, memory, confidence threshold, first
   launch) is changed by a contributor.

@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.Proposal;
 
 namespace Foundry.Application.Proposal;
@@ -7,7 +8,8 @@ namespace Foundry.Application.Proposal;
 /// traffic in place of the audit. Contract governance updates the contract (<see cref="IContractTrafficUpdates"/>);
 /// its preview is that of any correction: file, diff, why each change, title and body in the team space's language,
 /// compatibility (E1.14), checks of E1.10, and whether it can be delivered, only onto the repository it was read from
-/// (E2.4). Nothing is written.
+/// (E2.4). Nothing is written: any member of the
+/// team space previews (<see cref="IUserAuthorization.RequireTeamMember"/>).
 /// </summary>
 public sealed class PreviewContractUpdateUseCase
 {
@@ -27,6 +29,7 @@ public sealed class PreviewContractUpdateUseCase
 
     public async ValueTask<ContractCorrectionPreviewViewModel> PreviewAsync(PreviewContractUpdateQuery query, CancellationToken cancellationToken)
     {
+        sources.User().RequireTeamMember(query.TeamSpaceId);
         var correction = await update.UpdateAsync(query.TeamSpaceId, query.Api, cancellationToken);
         return await CorrectionPreviews.PreviewAsync(
             query.TeamSpaceId,

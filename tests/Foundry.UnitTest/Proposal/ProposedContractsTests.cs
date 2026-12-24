@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
@@ -150,7 +151,7 @@ public sealed class ProposedContractsTests
                 await Accept(teamSpace, id);
                 break;
             case "reject":
-                await new RejectProposedContractUseCase(proposedContracts, journal, clock)
+                await new RejectProposedContractUseCase(proposedContracts, journal, clock, Contributor.OfTheTeam)
                     .HandleAsync(new RejectProposedContractCommand(teamSpace, new ProposedContractId(id), Ines, DecisionReason.None()), TestContext.Current.CancellationToken);
                 break;
             default:
@@ -160,7 +161,7 @@ public sealed class ProposedContractsTests
     }
 
     private async Task Accept(TeamSpaceId teamSpace, string id) =>
-        await new AcceptProposedContractUseCase(proposedContracts, journal, clock)
+        await new AcceptProposedContractUseCase(proposedContracts, journal, clock, Contributor.OfTheTeam)
             .HandleAsync(new AcceptProposedContractCommand(teamSpace, new ProposedContractId(id), Ines), TestContext.Current.CancellationToken);
 
     private async Task<ProposedContractViewModel> Retrieve(TeamSpaceId teamSpace, string id) =>

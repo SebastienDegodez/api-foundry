@@ -53,12 +53,17 @@ public sealed class HarImportSteps
     private RecordedSession? session;
     private Func<Task<HarImportReport>>? importing;
 
-    public HarImportSteps()
+    private readonly UserRefusal refusedUser;
+    private readonly ServedHostsOfDesign servedHosts;
+
+    public HarImportSteps(UserRefusal refusedUser)
     {
+        this.refusedUser = refusedUser;
         var teamContracts = new TeamContractSourcesReader(
             new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader()), contracts,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), contracts, contracts, contracts);
-        importHarFile = new ImportHarFileUseCase(recordings, new ContractServedHosts(new ServedHostsOfDesign(teamContracts, servers)), traffic, traffic, traffic);
+        servedHosts = new ServedHostsOfDesign(teamContracts, servers);
+        importHarFile = ImportingAs(SignedInUser.MemberOf(PaymentsTeam.Value));
         listObservedExchanges = new ListObservedExchangesUseCase(new TrafficObservations(traffic, traffic, traffic));
         trafficSources = TrafficProposalWiring.Sources(contracts, contractReader, traffic);
         listTrafficCandidates = new ListTrafficCandidatesUseCase(trafficSources);
@@ -113,6 +118,13 @@ public sealed class HarImportSteps
     [When(@"^Claire importe « (\S+) » dans l'espace de payments-team$")]
     public void ClaireImportsTheFile(string file)
         => importing = () => importHarFile.ImportAsync(PaymentsTeam, recordings.File(file, Session().Recording()), TestContext.Current.CancellationToken).AsTask();
+
+    [When(@"^Karim, Lecteur de payments-team, importe « (\S+) »$")]
+    public async Task AReaderImportsTheFile(string file) =>
+        refusedUser.Refused = await Record.ExceptionAsync(() => ImportingAs(SignedInUser.ReaderOf(PaymentsTeam.Value))
+            .ImportAsync(PaymentsTeam, recordings.File(file, Session().Recording()), TestContext.Current.CancellationToken).AsTask());
+
+    private ImportHarFileUseCase ImportingAs(SignedInUser user) => new(recordings, new HarImportSources(servedHosts, user), traffic, traffic, traffic);
 
     [Then(@"^le rapport d'import compte (-?\d+) échanges ajoutés$")]
     public async Task TheReportCountsTheAddedExchanges(int exchanges) => Assert.Equal(exchanges, (await Importing()()).Exchanges);

@@ -69,7 +69,7 @@ describe('the journal of the roles and of the exceptions', () => {
 describe('what each role allows', () => {
   it('lets a reader see and nothing else, and a contributor work', () => {
     expect(permissionRows(label).map(row => [row.key, ...row.allowed.map(cell => cell.yes)])).toEqual([
-      ['see', true, true, true], ['work', false, true, true], ['context', false, true, true], ['share', false, true, true], ['settings', false, false, true], ['manage', false, false, true],
+      ['see', true, true, true], ['work', false, true, true], ['traffic', false, true, true], ['context', false, true, true], ['share', false, true, true], ['settings', false, false, true], ['manage', false, false, true],
       ['partners', false, false, true],
       ['members', false, false, true]
     ]);

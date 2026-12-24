@@ -1,3 +1,5 @@
+using Foundry.Application.Shared;
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Traffic;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.Traffic;
@@ -35,8 +37,10 @@ public sealed class HarImportRetentionTests
         Assert.Equal(2, traffic.History(PaymentsTeam).Exchanges().Count);
     }
 
-    private sealed class PastryHosts : IApiHosts
+    private sealed class PastryHosts : IHarImportSources
     {
+        public IUserAuthorization User() => SignedInUser.MemberOf(PaymentsTeam.Value);
+
         public ValueTask<ServedHosts> ServedToAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(ServedHosts.Named([Host]));
     }
 }

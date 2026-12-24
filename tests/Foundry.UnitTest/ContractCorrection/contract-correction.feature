@@ -166,3 +166,14 @@ Feature: Corriger son contrat par un patch minimal
     And Microcks qui liste encore Order API 1.3 mais ne livre plus son contrat depuis l'audit
     When Inès demande la correction de « microcks:Order API-1.3.yaml »
     Then la correction est refusée : Microcks est indisponible
+
+  @A2.2 @error-case
+  Scenario: Un Lecteur n'ouvre pas la pull request d'une correction, et une autre équipe ne la voit pas
+    Given Order API 1.3 dans « openapi.yaml » du dépôt payments/order-api de payments-team, avec son extension x-microcks-operation, ses quatre $ref vers common.yaml, la référence mal orthographiée et la création de commande sans réponse 4xx
+    And l'audit des contrats de payments-team
+    And Inès a prévisualisé la correction de « git:openapi.yaml »
+    When Karim, Lecteur de payments-team, ouvre la pull request que Inès a prévisualisée
+    Then il est refusé car il lui manque « API : Modifier » dans payments-team
+    And aucun changement de contrat n'est tracé
+    When Léa, Contributrice de checkout-team, demande la correction de « git:openapi.yaml » de payments-team
+    Then il est refusé car il n'est pas membre de payments-team

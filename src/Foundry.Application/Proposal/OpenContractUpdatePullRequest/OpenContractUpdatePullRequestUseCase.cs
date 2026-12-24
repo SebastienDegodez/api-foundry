@@ -1,6 +1,7 @@
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared;
 using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Proposal;
 
@@ -10,6 +11,7 @@ namespace Foundry.Application.Proposal;
 /// team space allows (E2.4, §11 Isolation), only with the digest previewed (<see cref="ContractCorrectionOutdatedException"/>),
 /// only when something changes (<see cref="ContractCorrectionEmptyException"/>), only once the checks of E1.10 find no
 /// failure (<c>DeliveryBlockedException</c>). A person opens it; Foundry never does by itself.
+/// The user must be one who may change the team space (<see cref="IUserAuthorization.RequireChange(TeamSpaceId)"/>, A2.2).
 /// The command returns nothing: the entry point reads the opening back with <see cref="RetrieveOpenedContractUpdateQuery"/>, by the same identifier.
 /// </summary>
 public sealed class OpenContractUpdatePullRequestUseCase
@@ -39,6 +41,7 @@ public sealed class OpenContractUpdatePullRequestUseCase
 
     public async Task HandleAsync(OpenContractUpdatePullRequestCommand command, CancellationToken cancellationToken)
     {
+        sources.User().RequireChange(command.TeamSpaceId);
         var correction = await update.UpdateAsync(command.TeamSpaceId, command.Update.Api, cancellationToken);
         var prepared = ContractCorrections.Prepared(
             correction,

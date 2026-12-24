@@ -7,6 +7,7 @@
 // the scenarios that need a real database are the integration tests of Foundry.IntegrationTest/StateStorage. A label of
 // the team space is rendered with the product's French labels (MessageBundle). Scenario names start with their number
 // (S1_, S3_).
+using Foundry.UnitTest.Authorization;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Security.Cryptography;
@@ -55,7 +56,7 @@ public sealed class PostgresqlStateStorageSteps : IDisposable
         foreach (var name in Enumerable.Range(0, count).Select(index => ((char)('A' + index)).ToString()))
         {
             replicas[name] = new Replica(
-                new AcceptProposedContractUseCase(sharedContracts, sharedJournal, decisionClock),
+                new AcceptProposedContractUseCase(sharedContracts, sharedJournal, decisionClock, Contributor.OfTheTeam),
                 new ListProposedContractsUseCase(sharedContracts));
         }
     }

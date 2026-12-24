@@ -120,3 +120,15 @@ Feature: Confirmer les paramètres de chemin nommés
       | var1       |
       | variable   |
       | p3         |
+
+  @A2.2 @error-case
+  Scenario Outline: Un Lecteur voit les motifs mais n'en décide pas
+    Given payments-team a reçu les appels « GET /carts/7f3a » et « GET /carts/9b2c »
+    When Noé, Lecteur de payments-team, <décide> le motif « /carts/{cartId} »
+    Then il est refusé car il lui manque « Trafic : Modifier » dans payments-team
+    And le journal des motifs est vide
+
+    Examples:
+      | décide   |
+      | confirme |
+      | corrige  |
