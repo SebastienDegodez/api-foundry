@@ -31,6 +31,22 @@ internal sealed class KiotaMigration(KiotaCode before, KiotaCode after)
     /// <summary>What this change touches; nothing when Kiota writes no name for it, as a header.</summary>
     public ChangeTrace TraceOf(ClassifiedChange change) => new(change, SymbolsOf(change).Distinct().ToValueList());
 
+    /// <summary>
+    /// The member of the client a guide of this change adds to a call or removes from it, by the full name of its type: a field of
+    /// the body, or a parameter of the query, as the client that has it names it; none for a change of anything else.
+    /// </summary>
+    public (string Type, string Member)? MemberOf(ClassifiedChange change)
+    {
+        var location = change.Place.Part.Location;
+        if (!change.Place.Part.IsInRequest() || location.Count < 2)
+        {
+            return null;
+        }
+        return new[] { after, before }.SelectMany(code => location[0] == "query"
+            ? Parameters(code, change.Place.Operation.Address, location[1])
+            : new[] { FieldOf(code, change) }.OfType<(KiotaType, KiotaMember)>()).Select(field => ((string, string)?)(field.Item1.Name, field.Item2.Name)).FirstOrDefault();
+    }
+
     /// <summary>The files of the client to compile the consumer against, by their path in its folder.</summary>
     public Dictionary<string, string> Files(IEnumerable<ClassifiedChange> breaking)
     {
@@ -104,8 +120,12 @@ internal sealed class KiotaMigration(KiotaCode before, KiotaCode after)
     }
 
     private IEnumerable<ClientSymbol> Query(OperationAddress address, string name) =>
-        new[] { before, after }.SelectMany(code => code.Types.Where(type => code.BuilderOf(address.Path) is { } builder && type.Simple == builder.Simple + VerbOf(address) + "QueryParameters")
-            .SelectMany(type => type.Members.Where(member => string.Equals(member.Wire, name, StringComparison.OrdinalIgnoreCase)).Select(member => new ClientSymbol(type.Simple, member.Name))));
+        new[] { before, after }.SelectMany(code => Parameters(code, address, name)).Select(parameter => new ClientSymbol(parameter.Holder.Simple, parameter.Member.Name));
+
+    /// <summary>The parameter of the query of this operation, as this client names it.</summary>
+    private static IEnumerable<(KiotaType Holder, KiotaMember Member)> Parameters(KiotaCode code, OperationAddress address, string name) =>
+        code.Types.Where(type => code.BuilderOf(address.Path) is { } builder && type.Simple == builder.Simple + VerbOf(address) + "QueryParameters")
+            .SelectMany(type => type.Members.Where(member => string.Equals(member.Wire, name, StringComparison.OrdinalIgnoreCase)).Select(member => (type, member)));
 
     /// <summary>A field of the body: its property, the value of its enumeration when that is what changed, and the types only it led to.</summary>
     private IEnumerable<ClientSymbol> Field(KiotaCode code, ClassifiedChange change)

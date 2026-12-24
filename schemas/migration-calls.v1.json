@@ -2,14 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/SebastienDegodez/api-foundry/schemas/migration-calls.v1.json",
   "title": "List of foundry migrate --json",
-  "description": "The lines of a repository that the breaking changes of a version of an API touch, or why there is no list. A list that may miss calls says what was not read, in unread; one that could not be made is a refusal, never an empty list. Every key is always there, null when it has nothing to say. A key is never removed nor renamed without a new schemaVersion; a later document of the same version may add keys, and values to outcome, part, kind, sign and reason: treat an unknown value as such.",
+  "description": "The lines of a repository that the breaking changes of a version of an API touch, with the fix the published migration guide of each change gives, or why there is no list. A list that may miss calls says what was not read, in unread; one that could not be made is a refusal, never an empty list. Every key is always there, null when it has nothing to say. A key is never removed nor renamed without a new schemaVersion; a later document of the same version may add keys, and values to outcome, part, kind, sign, noFix and reason: treat an unknown value as such.",
   "type": "object",
-  "required": ["schemaVersion", "outcome", "api", "from", "to", "touchedCalls", "calls", "toCheck", "unexplained", "alreadyFailing", "unread", "refusal"],
+  "required": ["schemaVersion", "outcome", "api", "from", "to", "touchedCalls", "calls", "fixes", "applied", "toCheck", "unexplained", "alreadyFailing", "unread", "refusal"],
   "properties": {
     "schemaVersion": { "const": 1 },
     "outcome": {
       "type": "string",
-      "description": "listed: the list, which may be empty (exit code 0). usage-error: nothing was analysed, as the command is not one it accepts (exit code 64). unavailable: no list could be made: no client here, a version not merged, a build that fails, an instance that does not answer (exit code 1)."
+      "description": "listed: the list, which may be empty (exit code 0). usage-error: nothing was analysed, as the command is not one it accepts (exit code 64). unavailable: no list could be made: no client here, a version not merged, a build that fails, an instance that does not answer; or, with --apply, the fixes could not be written (exit code 1)."
     },
     "api": { "type": "string", "description": "The API, by its name in the catalogue." },
     "from": { "type": ["string", "null"], "description": "The version of the client of the repository, read in its lock; null without a list." },
@@ -20,14 +20,26 @@
       "description": "The lines that compile against the client of the repository, no longer against that of the version aimed at, and that a breaking change explains; by file and line. Null without a list.",
       "items": {
         "type": "object",
-        "required": ["file", "line", "changes"],
+        "required": ["file", "line", "changes", "fix", "noFix"],
         "properties": {
           "file": { "type": "string", "description": "The file, from the folder the command runs in, with forward slashes." },
           "line": { "type": "integer", "description": "The line, from 1." },
-          "changes": { "type": "array", "items": { "$ref": "#/$defs/change" }, "description": "The breaking changes that touch it, at least one." }
+          "changes": { "type": "array", "items": { "$ref": "#/$defs/change" }, "description": "The breaking changes that touch it, at least one." },
+          "fix": {
+            "type": ["object", "null"],
+            "description": "The lines of the file the fix changes, whole and without their end, as the text of the consumer's file writes them; null for a call without fix. Two calls of one line show the same lines.",
+            "required": ["before", "after"],
+            "properties": {
+              "before": { "type": "array", "items": { "type": "string" }, "description": "The lines as they are, or as they were with --apply; empty when lines are only added." },
+              "after": { "type": "array", "items": { "type": "string" }, "description": "The lines once fixed; empty when they are only removed." }
+            }
+          },
+          "noFix": { "type": ["string", "null"], "description": "Why the call has no fix: NoPublishedGuide (one of its changes has no migration guide published), GuideNotApplicable (what the guide changes cannot be made to this call, or would not compile), FileNotChangeable (generated, reached by a link, of another repository or of an unknown encoding), NotLookedFor (the compiler of this machine could not look for one); null with a fix." }
         }
       }
     },
+    "fixes": { "type": ["integer", "null"], "description": "The number of calls that have a fix; null without a list." },
+    "applied": { "type": ["boolean", "null"], "description": "Whether the fixes were written in the repository, all of them, as --apply asks; null without a list." },
     "toCheck": {
       "type": ["array", "null"],
       "items": { "$ref": "#/$defs/change" },

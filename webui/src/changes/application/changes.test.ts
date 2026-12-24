@@ -336,6 +336,7 @@ describe('migrationBlock', () => {
     const block = migrationBlock(words, 'acme-orders', aVersionComparison({ state: 'merged', operations: [operation('compatible'), operation('breaking')] }));
     expect(block).toMatchObject({
       command: 'foundry migrate acme-orders --to 3.0.0',
+      apply: { command: 'foundry migrate acme-orders --to 3.0.0 --apply' },
       client: { text: 'le code de v2.4.1 généré par', command: 'foundry client generate acme-orders --lang csharp' }
     });
   });

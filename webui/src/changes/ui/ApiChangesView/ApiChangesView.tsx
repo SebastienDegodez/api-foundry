@@ -135,7 +135,7 @@ export const ApiChangesView = ({ viewModel: vm }: ApiChangesViewProps) => {
           ) : null}
           {comparison.migration ? (
             <MigrationPanel id={`changes-migration-${index}`} comparisonId={`changes-comparison-${index}`} migration={comparison.migration}
-              copied={vm.copied === comparison.key} label={label} onCopy={() => vm.copy(comparison)} />
+              copied={vm.copied?.key === comparison.key ? vm.copied.which : null} label={label} onCopy={which => vm.copy(comparison, which)} />
           ) : null}
         </article>
       ))}

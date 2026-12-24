@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
@@ -9,11 +10,14 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// files and its report in the SARIF format, which <c>Foundry.Migration.targets</c> asks for. The places are given from the
 /// folder the command runs in, <paramref name="folder"/>; what is reported of the client itself or of a file a build writes is
 /// left out, and so are the files of Foundry, <paramref name="added"/>, whose witness tells that the compiler read a project to
-/// the end: it reports a type marked as those gone from the client are.
+/// the end: it reports a type marked as those gone from the client are. The generator of Foundry (<c>Foundry.MigrationFixes</c>)
+/// reports there too, without a place, what the migration guides make of the calls.
 /// </summary>
 internal sealed class CompilerObservations(string observations, string folder, string client, string added)
 {
     private const string OnAType = "' is ";
+    private const string FixRule = "FoundryFix";
+    private const string FixesReadRule = "FoundryFixRead";
 
     private readonly IReadOnlyList<Observation> read = [.. Directory.EnumerateFiles(observations, "*.txt").Order(StringComparer.Ordinal)
         .Where(file => File.Exists(Path.ChangeExtension(file, ".sarif")))
@@ -26,6 +30,16 @@ internal sealed class CompilerObservations(string observations, string folder, s
     public CompilerRun Run(IEnumerable<ConsumerProject> projects) => new(
         read.SelectMany(observation => observation.Reports).Where(IsOfTheConsumer).Select(Finding).Distinct().ToValueList(),
         projects.SelectMany(Unread).ToValueList());
+
+    /// <summary>
+    /// What the guides of these changes make of the calls, each change by its rank in the list. A call without an edit has no fix
+    /// its guide applies to; or it was not looked for, when a compiler here did not run the generator, as one older than it.
+    /// </summary>
+    public FoundEdits Fixes(IReadOnlyList<ClassifiedChange> asked) => new(
+        read.SelectMany(observation => observation.Fixes).Select(fix => new FoundEdit(
+            new EditedCall(new SourceLine(PathOf(fix["file"]), Number(fix["line"])), asked[Number(fix["change"])]),
+            new CodeEdit(new CodeSpan(Number(fix["start"]), Number(fix["end"])), fix["text"]))).Distinct(),
+        asked.Count == 0 || read.All(observation => observation.LookedForFixes) ? MissingFix.GuideNotApplicable : MissingFix.NotLookedFor);
 
     /// <summary>The files the compiler was given for this framework of the project; none when it did not compile it.</summary>
     public HashSet<string> FilesOf(ConsumerProject project, string framework) => [.. Of(project, framework).SelectMany(observation => observation.Files)];
@@ -63,11 +77,21 @@ internal sealed class CompilerObservations(string observations, string folder, s
         var files = facts.Values("compile");
         var written = files.ToLookup(UriOf);
         using var sarif = JsonDocument.Parse(File.ReadAllBytes(report).AsMemory().TrimStart("\uFEFF"u8.ToArray()));
-        return new Observation(facts.Project, facts.Frameworks.First(), files, [.. sarif.RootElement.GetProperty("runs").EnumerateArray()
-            .SelectMany(run => run.GetProperty("results").EnumerateArray())
+        var results = sarif.RootElement.GetProperty("runs").EnumerateArray().SelectMany(run => run.GetProperty("results").EnumerateArray()).ToLookup(result => result.GetProperty("ruleId").GetString()!);
+        return new Observation(facts.Project, facts.Frameworks.First(), files, [.. results.SelectMany(rule => rule)
             .Where(result => result.TryGetProperty("locations", out var places) && places.GetArrayLength() > 0)
-            .Select(result => ReportOf(result, written))]);
+            .Select(result => ReportOf(result, written))])
+        {
+            Fixes = [.. results[FixRule].Select(FixOf)],
+            LookedForFixes = results.Contains(FixesReadRule),
+        };
     }
+
+    /// <summary>The content of an edit, by the name of its properties.</summary>
+    private static Dictionary<string, string> FixOf(JsonElement result) =>
+        result.GetProperty("properties").GetProperty("customProperties").EnumerateObject().ToDictionary(property => property.Name, property => property.Value.GetString() ?? string.Empty);
+
+    private static int Number(string number) => int.Parse(number, CultureInfo.InvariantCulture);
 
     private static Report ReportOf(JsonElement result, ILookup<string, string> written)
     {
@@ -90,7 +114,14 @@ internal sealed class CompilerObservations(string observations, string folder, s
 
     private static string UriOf(string file) => Uri.TryCreate(file, UriKind.Absolute, out var address) ? address.AbsoluteUri : file;
 
-    private sealed record Observation(string Project, string Framework, IReadOnlyList<string> Files, IReadOnlyList<Report> Reports);
+    private sealed record Observation(string Project, string Framework, IReadOnlyList<string> Files, IReadOnlyList<Report> Reports)
+    {
+        /// <summary>The edits the generator of Foundry found.</summary>
+        public IReadOnlyList<Dictionary<string, string>> Fixes { get; init; } = [];
+
+        /// <summary>Whether that generator ran.</summary>
+        public bool LookedForFixes { get; init; }
+    }
 
     private sealed record Report(string Rule, bool Error, string Message, string File, Region Region);
 

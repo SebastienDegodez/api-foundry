@@ -20,6 +20,12 @@ internal sealed record MigrationReport(string Outcome, string Api, string? From,
 
     public IReadOnlyList<TouchedCallReport>? Calls { get; init; }
 
+    /// <summary>How many of them have a fix, drawn from the published guide of their change; none without a list.</summary>
+    public int? Fixes { get; init; }
+
+    /// <summary>Whether the fixes were written in the repository, as <c>--apply</c> asks; none without a list.</summary>
+    public bool? Applied { get; init; }
+
     /// <summary>The breaking changes of the operations used that no line shows, which are not counted.</summary>
     public IReadOnlyList<BreakingChangeReport>? ToCheck { get; init; }
 
@@ -34,11 +40,13 @@ internal sealed record MigrationReport(string Outcome, string Api, string? From,
 
     public CallRefusalReport? Refusal { get; init; }
 
-    public static MigrationReport Of(TouchedCallsViewModel touched) =>
+    public static MigrationReport Of(TouchedCallsViewModel touched, bool applied) =>
         new(ApiListReport.Listed, touched.Migration.From.Name.Value, touched.Migration.From.Version.Value, touched.Migration.To.Value)
         {
             TouchedCalls = touched.Calls.Count,
-            Calls = [.. touched.Calls.Select(call => new TouchedCallReport(call.Line.File.Value, call.Line.Number, [.. call.Changes.Select(BreakingChangeReport.Of)]))],
+            Calls = [.. touched.Fixes.Select(TouchedCallReport.Of)],
+            Fixes = touched.Fixes.Count(fix => fix.Lines is not null),
+            Applied = applied,
             ToCheck = [.. touched.ToCheck.Select(BreakingChangeReport.Of)],
             Unexplained = [.. touched.Unexplained.Select(line => new UnexplainedLineReport(line.Line.File.Value, line.Line.Number, line.Message))],
             AlreadyFailing = touched.AlreadyFailing,
@@ -50,7 +58,23 @@ internal sealed record MigrationReport(string Outcome, string Api, string? From,
 }
 
 /// <summary>A touched call: its file, from the folder the command runs in, its line, and the breaking changes that touch it.</summary>
-internal sealed record TouchedCallReport(string File, int Line, IReadOnlyList<BreakingChangeReport> Changes);
+internal sealed record TouchedCallReport(string File, int Line, IReadOnlyList<BreakingChangeReport> Changes)
+{
+    /// <summary>The lines its fix changes; none for a call without fix.</summary>
+    public FixReport? Fix { get; init; }
+
+    /// <summary>Why it has no fix, by its code (<c>NoPublishedGuide</c>); none for a call that has one.</summary>
+    public string? NoFix { get; init; }
+
+    public static TouchedCallReport Of(CallFixViewModel fix) => new(fix.Call.Line.File.Value, fix.Call.Line.Number, [.. fix.Call.Changes.Select(BreakingChangeReport.Of)])
+    {
+        Fix = fix.Lines is { } lines ? new FixReport([.. lines.Before], [.. lines.After]) : null,
+        NoFix = fix.Lines is null ? fix.Missing.ToString() : null,
+    };
+}
+
+/// <summary>The lines of a file a fix changes, whole, as they are and as they become.</summary>
+internal sealed record FixReport(IReadOnlyList<string> Before, IReadOnlyList<string> After);
 
 /// <summary>A breaking change, as the « Changements » page of the portal gives it: its operation, its place and what changed there.</summary>
 internal sealed record BreakingChangeReport(string Operation, string Key, string Part, IReadOnlyList<string> Location, string Kind, string Sign)

@@ -1,0 +1,206 @@
+using System.Diagnostics;
+using System.Text;
+using Foundry.Application.Catalogue;
+
+namespace Foundry.IntegrationTest.Cli;
+
+/// <summary>
+/// The fixes of <c>foundry migrate acme-orders --to 3.0.0</c> (FR-505) on the repository checkout of Karim, by the Kiota and the
+/// .NET SDK of the PATH: the change a published guide describes, made to his own lines, shown and written only with
+/// <c>--apply</c>. The guides hold the calls Foundry writes; in version 3.0.0, <c>coupon</c> leaves the request too.
+/// </summary>
+public sealed class MigrateFixesTests(CheckoutRepository checkout) : IClassFixture<CheckoutRepository>
+{
+    private const string Listed = """
+        acme-orders 2.4.1 → 3.0.0 · 4 appels touchés
+        src/Api.cs:118 customerId requis · orders.create, requête
+          -        var created = await orders.Orders.PostAsync(new OrderRequest { Amount = amount }, cancellationToken: cancellation);
+          +        var created = await orders.Orders.PostAsync(new OrderRequest { Amount = amount, CustomerId = customerId }, cancellationToken: cancellation);
+        src/Api.cs:131 customerId requis · orders.create, requête
+          -        var created = await orders.Orders.PostAsync(new OrderRequest { Amount = amount }, cancellationToken: cancellation);
+          +        var created = await orders.Orders.PostAsync(new OrderRequest { Amount = amount, CustomerId = customerId }, cancellationToken: cancellation);
+        src/Api.cs:140 coupon retiré · orders.create, requête
+          -        var created = await orders.Orders.PostAsync(new OrderRequest { CustomerId = customer, Coupon = coupon, Amount = amount }, cancellationToken: cancellation);
+          +        var created = await orders.Orders.PostAsync(new OrderRequest { CustomerId = customer, Amount = amount }, cancellationToken: cancellation);
+        src/OrderView.cs:42 status PENDING retiré · orders.get, réponse 200
+          sans correctif : transformation du guide inapplicable
+
+        """;
+
+    private const string Without = "await client.Orders.PostAsync(new()\n{\n    Amount = \"42.00\",\n});";
+    private const string Read = "await client.Orders[\"ord-1042\"].GetAsync();";
+
+    private static readonly Dictionary<string, ChangeGuideViewModel> Guides = new()
+    {
+        ["body/customerId"] = OrdersPortal.Guide(Without, "await client.Orders.PostAsync(new()\n{\n    CustomerId = \"cus-77\",\n    Amount = \"42.00\",\n});"),
+        ["body/coupon"] = OrdersPortal.Guide("await client.Orders.PostAsync(new()\n{\n    Amount = \"42.00\",\n    Coupon = \"NOEL\",\n});", Without),
+        ["body/status"] = OrdersPortal.Guide(Read, Read),
+    };
+
+    // AC-01
+    [Fact]
+    public async Task Karim_sees_the_fix_of_each_call_and_nothing_is_written()
+    {
+        var repository = checkout.Cloned();
+        using var portal = await PortalAsync(Guides);
+        var before = CheckoutRepository.Fingerprint(repository);
+
+        var run = await MigrateAsync(repository, portal);
+
+        Assert.Equal((0, string.Empty), (run.ExitCode, run.Errors));
+        Assert.Equal((Listed + "3 correctifs proposés, rien n'est appliqué sans --apply\n").ReplaceLineEndings("\n"), run.Output);
+        Assert.Equal(before, CheckoutRepository.Fingerprint(repository));
+    }
+
+    // AC-02: what git tells of the repository is what was shown, line for line.
+    [Fact]
+    public async Task With_apply_the_changes_of_the_repository_are_the_diffs_shown()
+    {
+        var repository = checkout.Cloned();
+        Directory.Delete(Path.Combine(repository, ".git"));
+        await GitAsync(repository, "init", "-q");
+        await GitAsync(repository, "add", ".");
+        await GitAsync(repository, "-c", "user.name=Karim", "-c", "user.email=karim@checkout.example", "commit", "-q", "-m", "checkout");
+        using var portal = await PortalAsync(Guides);
+
+        var run = await MigrateAsync(repository, portal, "--apply");
+
+        Assert.Equal((0, string.Empty), (run.ExitCode, run.Errors));
+        Assert.Equal((Listed + """
+            3 correctifs appliqués : src/Api.cs
+            Ensuite : le client de src/Generated/AcmeOrders/ est toujours celui de la version 2.4.1. Générez-le de nouveau avec foundry client generate acme-orders --lang csharp --update, qui prend la version en vigueur. Les appels sans correctif restent à adapter à la main.
+
+            """).ReplaceLineEndings("\n"), run.Output);
+        Assert.Equal(" M src/Api.cs\n", await GitAsync(repository, "status", "--porcelain"));
+        Assert.Equal(Changes(run.Output, "  "), Changes(await GitAsync(repository, "diff", "-U0"), string.Empty));
+        Assert.Equal(6, Changes(run.Output, "  ").Count);
+        // Nothing is left to fix, but for the call without fix.
+        Assert.StartsWith("acme-orders 2.4.1 → 3.0.0 · 1 appel touché\n", (await MigrateAsync(repository, portal, "--apply")).Output, StringComparison.Ordinal);
+        Assert.Equal(" M src/Api.cs\n", await GitAsync(repository, "status", "--porcelain"));
+    }
+
+    // AC-03
+    [Fact]
+    public async Task A_call_whose_change_has_no_published_guide_is_told_without_fix_and_left_as_it_is()
+    {
+        var repository = checkout.Cloned();
+        using var portal = await PortalAsync(new Dictionary<string, ChangeGuideViewModel> { ["body/customerId"] = Guides["body/customerId"] });
+        var before = await File.ReadAllLinesAsync(Path.Combine(repository, "src/Api.cs"), TestContext.Current.CancellationToken);
+
+        var run = await MigrateAsync(repository, portal, "--apply");
+
+        Assert.Equal((0, string.Empty), (run.ExitCode, run.Errors));
+        Assert.Contains("src/Api.cs:140 coupon retiré · orders.create, requête\n  sans correctif : aucun guide de migration publié\n", run.Output, StringComparison.Ordinal);
+        Assert.Contains("\n2 correctifs appliqués : src/Api.cs\n", run.Output, StringComparison.Ordinal);
+        var after = await File.ReadAllLinesAsync(Path.Combine(repository, "src/Api.cs"), TestContext.Current.CancellationToken);
+        Assert.Equal([118, 131], Enumerable.Range(1, before.Length).Where(line => before[line - 1] != after[line - 1]));
+    }
+
+    // The person's own code: written otherwise, in a file of another encoding, or where the value of the field is not there. Each fix
+    // is made as they write, compiles against 3.0.0, or is absent; a generated file is never one.
+    [Fact]
+    public async Task A_fix_is_made_as_the_person_writes_or_not_at_all()
+    {
+        var repository = checkout.Cloned();
+        byte[] windows = [0xEF, 0xBB, 0xBF, .. Encoding.UTF8.GetBytes("""
+            using AcmeOrders.Models;
+
+            namespace Checkout;
+
+            public sealed class Shapes
+            {
+                private readonly string _customerId = "é";
+
+                public OrderRequest Lines(string amount) => new()
+                {
+                    Amount = amount, // en euros
+                };
+
+                public static OrderRequest Static(string amount) => new() { Amount = amount };
+
+                public static OrderRequest Other(string amount, string customer) => new OrderRequest { Amount = amount };
+
+                public static OrderRequest Later(string customerId)
+                {
+                    var request = new OrderRequest();
+                    request.CustomerId = customerId;
+                    return request;
+                }
+            }
+            """.ReplaceLineEndings("\r\n"))];
+        await File.WriteAllBytesAsync(Path.Combine(repository, "src/Shapes.cs"), windows, TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(repository, "src/Made.g.cs"), "namespace Checkout; public static class Made { public static AcmeOrders.Models.OrderRequest Of(string customerId) => new AcmeOrders.Models.OrderRequest(); }\n", TestContext.Current.CancellationToken);
+        using var portal = await PortalAsync(Guides);
+
+        var run = await MigrateAsync(repository, portal, "--apply", "--json");
+
+        Assert.Equal((0, string.Empty), (run.ExitCode, run.Errors));
+        var document = await PublishedDocument.ReadAsync("migration-calls", run.Output);
+        Assert.Equal((4, true), (document.GetProperty("fixes").GetInt32(), document.GetProperty("applied").GetBoolean()));
+        Assert.Equal(
+        [
+            "src/Api.cs:118 ", "src/Api.cs:131 ", "src/Api.cs:140 ", "src/Made.g.cs:1 FileNotChangeable", "src/OrderView.cs:42 GuideNotApplicable",
+            "src/Shapes.cs:9 ", "src/Shapes.cs:14 GuideNotApplicable", "src/Shapes.cs:16 GuideNotApplicable", "src/Shapes.cs:20 GuideNotApplicable",
+        ], document.GetProperty("calls").EnumerateArray().Select(call => call.GetProperty("file").GetString() + ":" + call.GetProperty("line").GetInt32() + " " + call.GetProperty("noFix").GetString()));
+        Assert.Equal("""{"before":[],"after":["        CustomerId = _customerId,"]}""", document.GetProperty("calls")[5].GetProperty("fix").GetRawText());
+        Assert.Equal(Encoding.UTF8.GetString(windows).Replace("// en euros\r\n", "// en euros\r\n        CustomerId = _customerId,\r\n", StringComparison.Ordinal), Encoding.UTF8.GetString(await File.ReadAllBytesAsync(Path.Combine(repository, "src/Shapes.cs"), TestContext.Current.CancellationToken)));
+    }
+
+    // Once the client is generated again at 3.0.0, the code fixed compiles: that is what the next step told is for.
+    [Fact]
+    public async Task What_apply_leaves_compiles_once_the_client_is_generated_again()
+    {
+        var repository = checkout.Cloned();
+        using var portal = await PortalAsync(Guides);
+        Assert.Equal(0, (await MigrateAsync(repository, portal, "--apply")).ExitCode);
+        // The one call without fix, which the command leaves to the person.
+        var view = Path.Combine(repository, "src/OrderView.cs");
+        await File.WriteAllTextAsync(view, (await File.ReadAllTextAsync(view, TestContext.Current.CancellationToken)).Replace("Order_status.PENDING", "Order_status.PAID", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+
+        var updated = await CliRun.In(repository, ClientGenerateTests.Variables(portal.Address, ClientGenerateTests.MachinePath()), "client", "generate", "acme-orders", "--lang", "csharp", "--update");
+        using var build = Process.Start(new ProcessStartInfo("dotnet", ["build", "-v:q", "-nologo", "-p:UseSharedCompilation=false", "-nodeReuse:false"]) { WorkingDirectory = repository, RedirectStandardOutput = true, Environment = { ["PATH"] = ClientGenerateTests.MachinePath() } })!;
+        var output = await build.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+        await build.WaitForExitAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(updated.ExitCode == 0, updated.Described);
+        Assert.True(build.ExitCode == 0, output);
+    }
+
+    [Fact]
+    public async Task A_read_only_file_refuses_them_all()
+    {
+        var repository = checkout.Cloned();
+        using var portal = await PortalAsync(Guides);
+        File.SetAttributes(Path.Combine(repository, "src/Api.cs"), FileAttributes.ReadOnly);
+        var before = CheckoutRepository.Fingerprint(repository);
+
+        var run = await MigrateAsync(repository, portal, "--apply");
+
+        Assert.Equal((1, string.Empty, "rien n'a été écrit : ces fichiers ont changé depuis leur lecture, sont en lecture seule ou ne peuvent pas être écrits : src/Api.cs. Relancez la commande une fois qu'ils peuvent l'être.\n"), (run.ExitCode, run.Output, run.Errors));
+        Assert.Equal(before, CheckoutRepository.Fingerprint(repository));
+        File.SetAttributes(Path.Combine(repository, "src/Api.cs"), FileAttributes.Normal);
+    }
+
+    private static async Task<LocalAnswers> PortalAsync(Dictionary<string, ChangeGuideViewModel> guides)
+    {
+        var target = OrdersPortal.Contract("3.0.0").ReplaceLineEndings("\n").Replace("        coupon:\n          type: \"string\"\n", string.Empty, StringComparison.Ordinal);
+        return OrdersPortal.Serving(target, await OrdersPortal.ChangesTo(target, guides: guides));
+    }
+
+    private static List<string> Changes(string text, string margin) =>
+        [.. text.Split('\n').Where(line => (line.StartsWith(margin + "-", StringComparison.Ordinal) || line.StartsWith(margin + "+", StringComparison.Ordinal)) && !line.StartsWith("---", StringComparison.Ordinal) && !line.StartsWith("+++", StringComparison.Ordinal))
+            .Select(line => line[margin.Length..])];
+
+    private static async Task<string> GitAsync(string repository, params string[] arguments)
+    {
+        using var git = Process.Start(new ProcessStartInfo("git", arguments) { WorkingDirectory = repository, RedirectStandardOutput = true, StandardOutputEncoding = Encoding.UTF8 })!;
+        var output = await git.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+        await git.WaitForExitAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(0, git.ExitCode);
+        return output;
+    }
+
+    private static Task<CliRun> MigrateAsync(string repository, LocalAnswers portal, params string[] options) =>
+        CliRun.In(repository, new Dictionary<string, string> { ["LANG"] = "fr_FR.UTF-8", ["FOUNDRY_URL"] = portal.Address, ["FOUNDRY_TOKEN"] = "jeton-de-karim", ["PATH"] = ClientGenerateTests.MachinePath() },
+            ["migrate", "acme-orders", "--to", "3.0.0", .. options]);
+}

@@ -67,6 +67,15 @@
     <EmbeddedResource Include="Resources/migration/added/*.txt" LogicalName="migration/added/%(Filename).cs" />
     <EmbeddedResource Include="../../Directory.Packages.props" LogicalName="sdk/Directory.Packages.props" />
   </ItemGroup>
+  <!-- FR-505: what foundry migrate has the compiler of the person's machine load to read their calls. Embedded, never linked: Roslyn is no dependency of Foundry (Native AOT). -->
+  <ItemGroup>
+    <ProjectReference Include="../Foundry.MigrationFixes/Foundry.MigrationFixes.csproj" ReferenceOutputAssembly="false" OutputItemType="MigrationFixes" SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="PublishAot;RuntimeIdentifier;SelfContained;PublishTrimmed;PublishSingleFile" />
+  </ItemGroup>
+  <Target Name="EmbedMigrationFixes" AfterTargets="ResolveProjectReferences" BeforeTargets="PrepareResources;AssignTargetPaths">
+    <ItemGroup>
+      <EmbeddedResource Include="@(MigrationFixes)" LogicalName="migration/fixes/%(Filename)%(Extension)" Type="Non-Resx" WithCulture="false" />
+    </ItemGroup>
+  </Target>
   <!-- The message files of the host and of the command line, embedded under i18n/. -->
   <ItemGroup>
     <EmbeddedResource Include="Resources/i18n/messages.properties"

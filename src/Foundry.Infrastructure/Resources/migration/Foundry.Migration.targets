@@ -16,7 +16,8 @@
     when a declaration is wrong, and the other lines it would refuse are then missing), and the attributes an older framework
     lacks, but those the project declares itself. The warnings are neither errors nor silenced, so that the witness and the types
     gone from the client are always reported; the compiler reads the last version of the language, as it needs « required »
-    (C# 11) in the client.
+    (C# 11) in the client. When fixes are looked for ($(FoundryAsked)), the compiler also loads the generator of Foundry
+    (Foundry.MigrationFixes), which generates nothing and writes what it finds in that report.
   -->
   <Target Name="FoundryDescribe">
     <ItemGroup>
@@ -65,6 +66,8 @@
       <FoundryObserved Include="framework" Value="$(TargetFramework)" />
       <FoundryObserved Include="compile" Value="%(Compile.FullPath)" />
       <Compile Include="$(FoundryAdded)/*.cs" Exclude="@(FoundryDeclared)" />
+      <Analyzer Include="$(FoundryAdded)/../fixes/Foundry.MigrationFixes.dll" Condition="'$(FoundryAsked)' != ''" />
+      <AdditionalFiles Include="$(FoundryAsked)" Condition="'$(FoundryAsked)' != ''" />
       <EditorConfigFiles Remove="@(EditorConfigFiles)" Condition="!$([System.String]::new('%(Filename)').EndsWith('GeneratedMSBuildEditorConfig'))" />
     </ItemGroup>
     <WriteLinesToFile File="$(FoundryObservation).txt" Lines="@(FoundryObserved->'%(Identity)=%(Value)')" Overwrite="true" />

@@ -41,7 +41,27 @@
     margin: 0.3em 0 0;
     padding-left: 1.2em;
   }
-  .migration p + p:not(.copied) {
+  .migration .command + p,
+  .migration figure + p {
+    margin: 0.6em 0;
+  }
+  .migration figure {
+    margin: 0.8em 0;
+  }
+  .migration figcaption {
+    margin-bottom: 0.4em;
+    color: #b9c4d6;
+  }
+  .migration pre {
+    margin: 0;
+    padding: 0.7em 0.9em;
+    border: 1px solid #2a3c5a;
+    border-radius: 8px;
+    background: #06101f;
+    color: inherit;
+    white-space: pre-wrap;
+  }
+  .migration li p {
     margin-top: 0.6em;
   }
 }
