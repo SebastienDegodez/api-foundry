@@ -90,10 +90,10 @@ person.
 | --- | --- | --- | --- |
 | Reads | Gateway | `IKeptRolesGateway.ReadAll` (new) | `InstanceRoles` (new): the roles decided in every team space, once per request |
 | Decision | Domain | `InstanceRights.HeldBy` | the groups and the verified address of the person give `UserRights`: the team spaces they belong to, those they may change, those whose APIs they manage, and the [rights on single APIs](../api-rights/README.md) |
-| Reads | Port | `IUserAuthorization.RequireChange` (new), `ChangeableTeamSpaces` (new) | asked by the use cases that change something |
+| Reads | Port | `IUserAuthorization.RequireChange` (new), `ChangeableTeamSpaces` (new) | asked by the use cases that change something; with an API, they also let through a reader who was given it |
 | Reads | Port | `IUserAuthorization.ManageableTeamSpaces` (new) | asked by the use cases that manage an API: the team spaces the person administers, and those where they were given this API |
 | Refusal | Exception | `NotATeamSpaceMember` (403) | neither the person nor their groups have a role in the team space |
-| Refusal | Exception | `ReaderMayNotChange` (403, new) | the person only reads the team space: the right « API: Modify » is missing |
+| Refusal | Exception | `ReaderMayNotChange` (403, new) | the person only reads the team space: the right « API: Modify » is missing, on the API too when the request is about one |
 | Refusal | Exception | `ApiManagementMissing` (403, new) | the person belongs to the team that owns the API, neither administers its space nor was given this API: the right « API: Manage » is missing |
 
 ```mermaid
@@ -108,9 +108,9 @@ flowchart LR
 Rules:
 
 - **Two barriers.** The API refuses to a reader every route that writes in the team space they work in, unless the route says
-  it leaves that space as it is; the use cases that generate and review examples or subscribe the team ask the same right themselves.
-- **Three use cases rely on the API alone:** `CorrectItem`, `OpenPullRequest` and `CancelAutomaticAcceptance` do not ask the
-  right yet, nor do the ones `UseCaseKnownGaps.NotCheckingTheUser` lists.
+  it leaves that space as it is; the use cases that generate and review examples or subscribe the team ask the same right themselves. For what is about one API, the first barrier
+  lets through a reader who was given an API of the space, and the use case tells which.
+- **Some use cases rely on the API alone:** those `UseCaseKnownGaps.NotCheckingTheUser` lists do not ask the right yet.
 - **An API is managed by an administrator of the space that owns it**, or by someone given this very API ([rights on a single API](../api-rights/README.md)). Its visibility, its recette address and the end of a version
   ask the right « API: Manage », which adds to the ownership of the API and never replaces it: administering another space, or the
   instance, does not give it, and making an API public asks for an administrator of the instance too. A member of the owner

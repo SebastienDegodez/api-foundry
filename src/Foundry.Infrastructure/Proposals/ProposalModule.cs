@@ -211,16 +211,17 @@ public static class ProposalModule
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<ITeamAcceptanceRules>()));
         services.TryAddSingleton(provider => new SummarizeOpenProposalsUseCase(
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IConfidenceThresholds>()));
+        services.TryAddSingleton<IProposalAccess, ProposalAccess>();
         services.TryAddSingleton<AcceptItemUseCase>();
         services.TryAddSingleton<RejectItemUseCase>();
         services.TryAddSingleton<ICorrectionSources>(provider => new ProposalCorrectionSources(provider.GetRequiredService<IDecisionClock>(),
             new ExampleEditing(provider.GetRequiredService<IValueConformance>(), provider.GetRequiredService<IExampleCorrector>())));
         // Scoped: the publisher of the domain events is scoped, so that its handlers resolve in the request's scope.
         services.TryAddScoped(provider => new CorrectItemUseCase(
-            provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<IDecisionJournalGateway>(),
+            provider.GetRequiredService<IProposalAccess>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<IDecisionJournalGateway>(),
             provider.GetRequiredService<ICorrectionSources>(), provider.GetRequiredService<IDomainEventPublisher>()));
         services.TryAddSingleton(provider => new CancelAutomaticAcceptanceUseCase(
-            provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<IDecisionJournals>(),
+            provider.GetRequiredService<IProposalAccess>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<IDecisionJournals>(),
             provider.GetRequiredService<IRejectionFilter>(), provider.GetRequiredService<ProposalLocks>()));
         // One journal, one instance per process: each read port is the same instance as its gateway.
         services.TryAddSingleton<IKeptDecisionsGateway>(provider => provider.GetRequiredService<IDecisionJournalGateway>());

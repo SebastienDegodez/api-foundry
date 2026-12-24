@@ -179,7 +179,7 @@ public sealed class WriteBudgetTests
         {
             Stand stand = await Of(First, Second);
             await stand.Accept().HandleAsync(new AcceptAutomaticallyCommand(Submitted, Payments), TestContext.Current.CancellationToken);
-            await new ApproveProposalUseCase(stand.Proposals, stand.Proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()), Contributor.OfTheTeam)
+            await new ApproveProposalUseCase(stand.Proposals.ToChange(), stand.Proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()))
                 .HandleAsync(new ApproveProposalCommand(Submitted, Payments), TestContext.Current.CancellationToken);
             stand.Order.Clear();
             return stand;
@@ -210,7 +210,7 @@ public sealed class WriteBudgetTests
             { JournalBudget = journalBudget ?? WriteBudget.Default };
 
         public CancelAutomaticAcceptanceUseCase Cancel() =>
-            new(Proposals, Commits, new DecisionJournals(Journal, clock, new NoAutomaticMergeLog()), filter, new ProposalLocks());
+            new(Proposals.ToChange(), Commits, new DecisionJournals(Journal, clock, new NoAutomaticMergeLog()), filter, new ProposalLocks());
     }
 
     private sealed class Allowing : ITeamAcceptanceRules

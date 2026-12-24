@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Proposal;
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.TeamSpace;
@@ -38,7 +39,7 @@ public sealed class CorrectItemTests
         services.AddScoped<IDomainEventHandler<ProposalItemCorrected>>(_ => new RememberProposalCorrectionHandler(new BrokenJournal()));
         await using var container = services.BuildServiceProvider();
         await using var scope = container.CreateAsyncScope();
-        CorrectItemUseCase correctItem = new(proposals, proposals, journal,
+        CorrectItemUseCase correctItem = new(proposals.ToChange(), proposals, journal,
             new CorrectionSourcesDouble(new FixedDecisionClock(), new ExampleEditing(new Conformance((delivery, key, edit) => ConformanceFindings.None()),
                 new Corrector((files, key, correction) => files))),
             scope.ServiceProvider.GetRequiredService<IDomainEventPublisher>());

@@ -135,11 +135,16 @@ public sealed partial class MigrationGuidesSteps
     }
 
     [When(@"^Inès le rejette le " + Day + "$")]
-    public async Task InesRejectsIt(string day)
+    public Task InesRejectsIt(string day) => RejectAsync(day, SignedInUser.MemberOf(PaymentsTeam.Value));
+
+    [When(@"^Karim, Lecteur de payments-team à qui (\S+) est confiée, le rejette le " + Day + "$")]
+    public Task KarimRejectsIt(string api, string day) => RejectAsync(day, SignedInUser.ReaderGiven(new ApiName(api), PaymentsTeam.Value));
+
+    private async Task RejectAsync(string day, SignedInUser reader)
     {
         clock.Now = At(day, "10:00");
         var guide = RemovalOf(review!, "refunds.cancel");
-        await new RejectMigrationGuideUseCase(Catalogue(), requests, reviews, clock, SignedInUser.MemberOf(PaymentsTeam.Value))
+        await new RejectMigrationGuideUseCase(Catalogue(), requests, reviews, clock, reader)
             .HandleAsync(new RejectMigrationGuideCommand(AcmePayments, new MigrationGuideId(guide.Id)), CancellationToken.None);
     }
 
@@ -149,6 +154,10 @@ public sealed partial class MigrationGuidesSteps
         review = await ReviewOf(PaymentsTeam);
         proposed = GuideOf(review, operation, field);
     }
+
+    [When(@"^Karim, Lecteur de payments-team à qui (\S+) est confiée, accepte ce guide le " + Day + "$")]
+    public async Task KarimAcceptsThisGuide(string api, string day) =>
+        await AcceptAsync(proposed!, "Envoyez désormais reason.", day, SignedInUser.ReaderGiven(new ApiName(api), PaymentsTeam.Value));
 
     [When(@"^Inès accepte ce guide le " + Day + "$")]
     public async Task InesAcceptsThisGuide(string day) =>
@@ -287,10 +296,10 @@ public sealed partial class MigrationGuidesSteps
         Assert.All(LiteralsOf(proposed).Concat(LiteralsOf(published)), literal => Assert.Contains(literal, verifiedValues[example].Values));
     }
 
-    private async Task AcceptAsync(MigrationGuideViewModel guide, string explanation, string day)
+    private async Task AcceptAsync(MigrationGuideViewModel guide, string explanation, string day, SignedInUser? reader = null)
     {
         clock.Now = At(day, "10:00");
-        await new AcceptMigrationGuideUseCase(Catalogue(), requests, reviews, clock, SignedInUser.MemberOf(PaymentsTeam.Value)).HandleAsync(
+        await new AcceptMigrationGuideUseCase(Catalogue(), requests, reviews, clock, reader ?? SignedInUser.MemberOf(PaymentsTeam.Value)).HandleAsync(
             new AcceptMigrationGuideCommand(AcmePayments, new MigrationGuideId(guide.Id), new GuideExplanation(explanation)), CancellationToken.None);
     }
 

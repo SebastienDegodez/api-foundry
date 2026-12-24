@@ -19,6 +19,14 @@ public sealed class UserRights
     /// <summary>Their role in each team space.</summary>
     public UserRoles Roles { get; }
 
+    /// <summary>The team spaces for which the person may change what is about this API: those they change as a whole and those where they were given it.</summary>
+    public IReadOnlyList<TeamSpaceId> SpacesChanging(ApiName api) =>
+        [.. Roles.Spaces.Where(space => Roles.ChangeableSpaces.Contains(space) || IsGiven(space, api, ApiRight.Modify))];
+
+    /// <summary>The team spaces where the person may change something, be it a single API.</summary>
+    public IReadOnlyList<TeamSpaceId> SpacesChangingAnApi =>
+        [.. Roles.Spaces.Where(space => Roles.ChangeableSpaces.Contains(space) || onApis.Any(one => one.Space == space && one.Given.Change.Right.To >= ApiRight.Modify))];
+
     /// <summary>The team spaces for which the person manages this API, if the space owns it: those they administer and those where they were given it.</summary>
     public IReadOnlyList<TeamSpaceId> SpacesManaging(ApiName api) =>
         [.. Roles.Spaces.Where(space => Roles.ManageableSpaces.Contains(space) || IsGiven(space, api, ApiRight.Manage))];

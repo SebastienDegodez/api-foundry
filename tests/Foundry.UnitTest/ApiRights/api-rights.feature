@@ -32,6 +32,37 @@ Fonctionnalité: Confier une seule API à une personne
       | payments-team      | Contributeur | Modifier | son rôle dans l'espace |
       | karim@acme.example | Lecteur      | Lire     | son rôle dans l'espace |
 
+  Scénario: Un Lecteur travaille sur la seule API qu'on lui confie
+    Étant donné une proposition d'exemples d'acme-payments et une d'acme-refunds à relire
+    Et que Thomas a donné « API : Modifier » sur acme-payments à karim@acme.example le 2026-12-23
+    Quand karim@acme.example accepte l'exemple proposé pour acme-payments
+    Alors l'exemple d'acme-payments est accepté
+    Quand karim@acme.example tente d'accepter l'exemple proposé pour acme-refunds
+    Alors la demande est refusée car il ne fait que lire acme-refunds
+    Et l'exemple d'acme-refunds reste à relire
+    Et karim@acme.example ne peut toujours pas changer l'espace payments-team
+
+  Scénario: Modifier une API n'est pas la gérer, et la gérer permet de la modifier
+    Étant donné une proposition d'exemples d'acme-payments et une d'acme-refunds à relire
+    Et que Thomas a donné « API : Modifier » sur acme-payments à karim@acme.example le 2026-12-22
+    Quand karim@acme.example tente de rendre acme-payments privée
+    Alors la demande est refusée car « API : Gérer » lui manque dans payments-team
+    Étant donné que Thomas a donné « API : Gérer » sur acme-payments à karim@acme.example le 2026-12-23
+    Quand karim@acme.example accepte l'exemple proposé pour acme-payments
+    Alors l'exemple d'acme-payments est accepté
+
+  Plan du Scénario: Un Lecteur ne change quelque chose que là où une API lui est confiée
+    Étant donné que karim@acme.example est Lecteur de checkout-team
+    Et que Thomas a donné « API : <droit> » sur acme-payments à karim@acme.example le 2026-12-23
+    Alors karim@acme.example <résultat> dans payments-team
+    Et karim@acme.example ne peut rien changer dans checkout-team
+
+    Exemples:
+      | droit    | résultat                         |
+      | Lire     | ne peut rien changer             |
+      | Modifier | peut changer au moins une API    |
+      | Gérer    | peut changer au moins une API    |
+
   Scénario: AC-04 Une exception retirée ne sert plus
     Étant donné que Thomas a donné « API : Gérer » sur acme-payments à karim@acme.example le 2026-12-22
     Et que Thomas a retiré l'exception de karim@acme.example sur acme-payments le 2026-12-23

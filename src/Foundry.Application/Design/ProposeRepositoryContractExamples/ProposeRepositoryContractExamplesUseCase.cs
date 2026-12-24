@@ -15,11 +15,12 @@ public sealed class ProposeRepositoryContractExamplesUseCase(IExampleGenerationS
 {
     public async ValueTask<ProposedExamples> HandleAsync(ProposeRepositoryContractExamplesQuery query, CancellationToken cancellationToken)
     {
-        authorization.RequireChange(query.TeamSpaceId);
+        authorization.RequireTeamMember(query.TeamSpaceId);
         var contract = await ReachedRepositoryContracts.ChangeableAsync(sources, query.TeamSpaceId, query.Location, cancellationToken);
         var generate = new GenerateExamplesQuery(query.ProposalId, query.TeamSpaceId, contract, query.Techniques);
-        var settings = await sources.SettingsAsync(generate.TeamSpaceId, cancellationToken);
         var read = await sources.ReadAsync(generate.Contract, cancellationToken);
+        authorization.RequireChange(query.TeamSpaceId, read.Api.Name);
+        var settings = await sources.SettingsAsync(generate.TeamSpaceId, cancellationToken);
         var draws = sources.Draws();
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
         var design = await answers.DesignAsync(

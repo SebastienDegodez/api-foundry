@@ -44,10 +44,10 @@ public sealed class ExampleEditorSteps
     public ExampleEditorSteps()
     {
         validate = new ValidateEditedValueUseCase(proposals, contract);
-        correctItem = new CorrectItemUseCase(proposals, proposals, journal,
+        correctItem = new CorrectItemUseCase(proposals.ToChange(), proposals, journal,
             new CorrectionSourcesDouble(clock, new ExampleEditing(contract, examples)),
             new CorrectionEvents(new RememberProposalCorrectionHandler(memory)));
-        acceptItem = new AcceptItemUseCase(proposals, proposals, journal, clock, Contributor.OfTheTeam);
+        acceptItem = new AcceptItemUseCase(proposals.ToChange(), proposals, journal, clock);
         retrieveProposal = new RetrieveProposalUseCase(proposals);
         listDecisions = new ListDecisionsUseCase(journal, proposals);
     }

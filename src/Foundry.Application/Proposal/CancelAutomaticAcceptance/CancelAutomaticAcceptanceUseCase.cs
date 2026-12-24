@@ -15,7 +15,7 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class CancelAutomaticAcceptanceUseCase
 {
-    private readonly IProposalRepository proposals;
+    private readonly IProposalAccess proposals;
     private readonly IUnitOfWork unitOfWork;
     private readonly IDecisionJournals journal;
     private readonly IRejectionFilter filter;
@@ -25,7 +25,7 @@ public sealed class CancelAutomaticAcceptanceUseCase
     /// A cancellation that waits for the automatic merge of the same proposal, which shares these locks, and that merge
     /// for it (E4.3).
     /// </summary>
-    public CancelAutomaticAcceptanceUseCase(IProposalRepository proposals, IUnitOfWork unitOfWork,
+    public CancelAutomaticAcceptanceUseCase(IProposalAccess proposals, IUnitOfWork unitOfWork,
         IDecisionJournals journal, IRejectionFilter filter, ProposalLocks locks)
     {
         this.locks = locks;
@@ -44,7 +44,7 @@ public sealed class CancelAutomaticAcceptanceUseCase
     }
 
     private async Task<Domain.Proposal.Proposal> FoundAsync(CancelAutomaticAcceptanceCommand command, CancellationToken cancellationToken) =>
-        await proposals.FindAsync(command.ProposalId, command.TeamSpaceId, cancellationToken) ?? throw new ProposalNotFoundException(command.ProposalId);
+        await proposals.ToChangeAsync(command.ProposalId, command.TeamSpaceId, cancellationToken);
 
     private async Task CancelAsync(CancelAutomaticAcceptanceCommand command, CancellationToken cancellationToken)
     {

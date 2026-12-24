@@ -37,7 +37,7 @@ public sealed class OpenPullRequestTests
         await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Claims, ClaimsQa, "Claims API", "0.9", Claims.Value,
             [new SubmittedFile("examples/claims-api-0.9.examples.yaml", "kind: APIExamples\n")],
             [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "nominal")]), TestContext.Current.CancellationToken);
-        await new AcceptItemUseCase(proposals, proposals, journal, clock, Contributor.OfTheTeam).HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")), TestContext.Current.CancellationToken);
+        await new AcceptItemUseCase(proposals.ToChange(), proposals, journal, clock).HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")), TestContext.Current.CancellationToken);
         PublishedEvents events = new();
         var openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
             new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
@@ -66,7 +66,7 @@ public sealed class OpenPullRequestTests
         await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Claims, ClaimsQa, "Claims API", "0.9", Claims.Value,
             [new SubmittedFile("examples/claims-api-0.9.examples.yaml", "kind: APIExamples\n")],
             [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "nominal")]), TestContext.Current.CancellationToken);
-        await new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), clock, Contributor.OfTheTeam)
+        await new AcceptItemUseCase(proposals.ToChange(), proposals, new InMemoryDecisionJournal(), clock)
             .HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")), TestContext.Current.CancellationToken);
         FullJournal full = new();
         RecordedWarnings log = new();
@@ -99,7 +99,7 @@ public sealed class OpenPullRequestTests
         await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Claims, ClaimsQa, "Claims API", "0.9", Claims.Value,
             [new SubmittedFile("examples/claims-api-0.9.examples.yaml", "kind: APIExamples\n")],
             [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "nominal")]), TestContext.Current.CancellationToken);
-        await new AcceptItemUseCase(proposals, proposals, journal, clock, Contributor.OfTheTeam).HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")), TestContext.Current.CancellationToken);
+        await new AcceptItemUseCase(proposals.ToChange(), proposals, journal, clock).HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")), TestContext.Current.CancellationToken);
         RecordedWarnings log = new();
         var openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
             new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
@@ -128,10 +128,10 @@ public sealed class OpenPullRequestTests
         await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Claims, ClaimsQa, "Claims API", "0.9", Claims.Value,
             [new SubmittedFile("examples/claims-api-0.9.examples.yaml", "kind: APIExamples\noperations:\n  POST /claims:\n    claim 1:\n      response:\n        status: 422\n")],
             [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "declared-error")]), TestContext.Current.CancellationToken);
-        await new AcceptItemUseCase(proposals, proposals, journal, clock, Contributor.OfTheTeam).HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Hugo")), TestContext.Current.CancellationToken);
+        await new AcceptItemUseCase(proposals.ToChange(), proposals, journal, clock).HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Hugo")), TestContext.Current.CancellationToken);
         var acceptedAt = DateTimeOffset.Parse("2026-11-17T10:30:00Z", System.Globalization.CultureInfo.InvariantCulture);
         clock.Set(acceptedAt);
-        await new AcceptItemUseCase(proposals, proposals, journal, clock, Contributor.OfTheTeam).HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")), TestContext.Current.CancellationToken);
+        await new AcceptItemUseCase(proposals.ToChange(), proposals, journal, clock).HandleAsync(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")), TestContext.Current.CancellationToken);
         RecordedWarnings log = new();
         var openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
             new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),

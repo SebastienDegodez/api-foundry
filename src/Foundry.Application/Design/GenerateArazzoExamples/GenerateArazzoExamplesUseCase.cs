@@ -33,11 +33,12 @@ public sealed class GenerateArazzoExamplesUseCase
 
     public async ValueTask<ProposedExamples?> GenerateAsync(GenerateArazzoExamplesQuery query, CancellationToken cancellationToken)
     {
-        authorization.RequireChange(query.TeamSpaceId);
+        authorization.RequireTeamMember(query.TeamSpaceId);
         await sources.RequireChangeOfAsync(query.TeamSpaceId, query.Contract, cancellationToken);
+        var rest = await sources.ContractAsync(query.Contract, cancellationToken);
+        authorization.RequireChange(query.TeamSpaceId, rest.Api.Name);
         var settings = await sources.SettingsAsync(query.TeamSpaceId, cancellationToken);
         var written = await sources.ArazzoAsync(query.Arazzo, cancellationToken);
-        var rest = await sources.ContractAsync(query.Contract, cancellationToken);
         var workflowContract = await sources.WorkflowContractAsync(query.Contract, cancellationToken);
         var completed = ArazzoCompletions.Complete(settings, written, workflowContract, rest, draws);
         return completed.Designed.IsEmpty() ? null : await proposal.DraftAsync(query, rest.Api, completed.Designed, cancellationToken);

@@ -2,16 +2,22 @@ using System.Globalization;
 using System.Security.Claims;
 using Foundry.Application.Access;
 using Foundry.Application.Catalogue;
+using Foundry.Application.Proposal;
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared;
 using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Access;
 using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Security;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
+using Foundry.UnitTest.DecisionJournal;
+using Foundry.UnitTest.NominalExamples;
 using Reqnroll;
 
 // Bindings of api-rights.feature (A2.2): Thomas, who administers the instance, decides through the use cases of the
@@ -30,6 +36,8 @@ public sealed class ApiRightsSteps : IDisposable
     private static readonly TeamSpaceId Payments = new("payments-team");
     private static readonly TeamSpaceId Checkout = new("checkout-team");
 
+    private static readonly ReviewItemKey Example = new(new OperationKey("GET /payments"), new ItemName("One payment"));
+
     private static readonly Dictionary<SpaceRole, string> Roles = new()
     {
         [SpaceRole.Reader] = "Lecteur",
@@ -45,6 +53,7 @@ public sealed class ApiRightsSteps : IDisposable
     };
 
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-api-rights-").FullName;
+    private readonly InMemoryProposalRepository proposals = new();
     private readonly PassTime clock = new();
     private readonly Dictionary<string, TeamSpaceId> owners = new(StringComparer.Ordinal);
     private readonly List<Exception?> refusals = [];
@@ -75,8 +84,47 @@ public sealed class ApiRightsSteps : IDisposable
     public Task Role(string holder, string role, string space) => new DecideSpaceRoleUseCase(roles, clock, Thomas()).HandleAsync(
         new DecideSpaceRoleCommand(new RoleDecisionId(Guid.NewGuid()), new TeamSpaceId(space), new RoleChoice(HolderNamed(holder), Roles.Single(one => one.Value == role).Key), "Thomas"), Token);
 
-    [Given(@"^(?:que )?Thomas a donné « API : Gérer » sur (\S+) à (\S+) le (\S+)$")]
-    public Task Give(string api, string holder, string day) => DecideAsync(Thomas(), api, holder, ApiRight.Manage, day);
+    [Given(@"^(?:que )?Thomas a donné « API : (Lire|Modifier|Gérer) » sur (\S+) à (\S+) le (\S+)$")]
+    public Task Give(string right, string api, string holder, string day) =>
+        DecideAsync(Thomas(), api, holder, Rights.Single(one => one.Value == right).Key, day);
+
+    [Given(@"^une proposition d'exemples d'(\S+) et une d'(\S+) à relire$")]
+    public async Task ProposalsToReview(string first, string second)
+    {
+        foreach (var api in (string[])[first, second])
+        {
+            await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(new ProposalId(api), Payments, api, "1.0", api,
+                [new SubmittedFile($"examples/{api}.examples.yaml", "kind: APIExamples\n")], [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "nominal")], [], [], [], null), Token);
+        }
+    }
+
+    [When(@"^(\S+) (?:accepte|tente d'accepter) l'exemple proposé pour (\S+)$")]
+    public async Task Accept(string holder, string api)
+    {
+        var accept = new AcceptItemUseCase(new ProposalAccess(proposals, await SignInAsync(holder)), proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
+        await TryAsync(() => accept.HandleAsync(new AcceptItemCommand(new ProposalId(api), Payments, Example, new Reviewer(holder)), Token));
+    }
+
+    [Then(@"^l'exemple d'(\S+) est accepté$")]
+    public async Task Accepted(string api)
+    {
+        Assert.Null(refusals.Last());
+        Assert.Equal(0, await PendingOf(api));
+    }
+
+    [Then(@"^l'exemple d'(\S+) reste à relire$")]
+    public async Task StillToReview(string api) => Assert.Equal(1, await PendingOf(api));
+
+    [Then(@"^la demande est refusée car il ne fait que lire \S+$")]
+    public void ReaderOfTheApi() => Assert.Equal("payments-team", Assert.IsType<ReaderMayNotChangeException>(refusals.Last()).TeamSpace);
+
+    [Then(@"^(\S+) (ne peut rien changer|peut changer au moins une API) dans (\S+)$")]
+    public async Task ChangesSomething(string holder, string outcome, string space)
+    {
+        var person = await SignInAsync(holder);
+        var refused = Record.Exception(() => person.RequireChangeOfAnApi(new TeamSpaceId(space)));
+        Assert.Equal(outcome == "ne peut rien changer" ? typeof(ReaderMayNotChangeException) : null, refused?.GetType());
+    }
 
     [StepDefinition(@"^(?:que )?Thomas (?:a retiré|retire) l'exception de (\S+) sur (\S+) le (\S+)$")]
     public async Task Withdraw(string holder, string api, string day)
@@ -190,6 +238,8 @@ public sealed class ApiRightsSteps : IDisposable
         return new DecideApiRightUseCase(given, Apis(), clock, caller).HandleAsync(
             new DecideApiRightCommand(new RoleDecisionId(Guid.NewGuid()), Payments, new ApiRightChoice(new HeldApi(HolderNamed(holder), new ApiName(api)), right), "Thomas"), Token);
     }
+
+    private async Task<int> PendingOf(string api) => (await proposals.FindAsync(new ProposalId(api), Payments, Token))!.PendingCount();
 
     private async Task OpenAsync() => shown = await ListAsync(Thomas());
 
