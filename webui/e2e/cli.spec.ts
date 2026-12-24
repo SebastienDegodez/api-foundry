@@ -18,6 +18,11 @@ import { expect, test } from './a11ylint';
 //     When il ouvre la page « La CLI de vos API »
 //     Then « D'où vient cette CLI » montre « 9 API de checkout-team et loyalty-team »
 //
+//   @AC-05 @happy-path (operation-call)
+//   Scenario: Karim lit que l'écriture est désactivée par défaut hors du mock
+//     When il ouvre la page « La CLI de vos API »
+//     Then « D'où vient cette CLI » porte la ligne « écriture désactivée par défaut hors mock »
+//
 // The page of refunds.create other journeys read has no parameter in its path: this one gives it the contract of
 // acme-payments the command line is tested with (tests/Resources/reference/foundry-call), its reviewed example included.
 // English labels only. The captures go to e2e-captures/, in Paper and Deep Ink.
@@ -86,11 +91,13 @@ test.describe('the page of the command line', () => {
       await expect(exit.getByRole('definition')).toHaveText([/^Success/, /^Usage error/, /^Declared error/, /^Undeclared response, or service unavailable/]);
       const origin = cli.getByRole('region', { name: 'Where this CLI comes from' });
       await expect(origin.getByRole('definition').first()).toHaveText('9 APIs of checkout-team and loyalty-team');
+      await expect(origin.getByRole('term')).toHaveText(['Contracts', 'Command shown', 'Access', '--allow-write']);
+      await expect(origin.getByRole('definition').last()).toContainText('writing disabled by default outside the mock');
       const brings = cli.getByRole('region', { name: 'What the CLI brings' });
       await expect(brings.getByRole('term')).toHaveText(['Mock or recette', 'One CLI', 'Discover', 'Same names']);
       await expect(brings.getByRole('definition').first()).toContainText('--target recette');
       await expect(brings.getByRole('definition').first()).toContainText('FOUNDRY_RECETTE_SECRET_');
-      expect(await cli.innerText()).not.toMatch(/--allow-write|--format|production/);
+      expect(await cli.innerText()).not.toMatch(/--format|--schema|production/);
       expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
       await page.screenshot({ path: `e2e-captures/cli-${name}.png`, fullPage: true });
 

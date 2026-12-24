@@ -50,7 +50,7 @@ export function callExample(api: string, operation: OperationPage | null): CallE
 }
 
 // The names Foundry's own options have: a field of the contract named so is written after « -- ».
-const FOUNDRY_OPTIONS = new Set(['json', 'foundry-url', 'team-space-id', 'target', 'help', 'version']);
+const FOUNDRY_OPTIONS = new Set(['json', 'foundry-url', 'team-space-id', 'target', 'allow-write', 'help', 'version']);
 const HEADERS_OF_THE_CLIENT = new Set(['accept', 'content-type', 'authorization']);
 
 type Given = { name: string; value: string };
@@ -197,12 +197,13 @@ export function exitCodes(label: Label): Fact[] {
 }
 
 // « D'où vient cette CLI »: how many APIs of the person's team spaces it calls, each space named, where the command shown
-// comes from, and whose rights it has. The APIs are left out until the catalogue is read.
+// comes from, whose rights it has, and that it writes outside the mock only when asked to (FR-506). The APIs are left out until the catalogue is read.
 export function origins(label: Label, mine: MyApis | null): Fact[] {
   return [
     ...(mine ? [{ name: label('ui.cli.origin.contracts'), value: contractsOf(label, mine) }] : []),
     { name: label('ui.cli.origin.values'), value: label('ui.cli.origin.values.value') },
-    { name: label('ui.cli.origin.access'), value: label('ui.cli.origin.access.value') }
+    { name: label('ui.cli.origin.access'), value: label('ui.cli.origin.access.value') },
+    { name: '--allow-write', value: label('ui.cli.origin.write') }
   ];
 }
 

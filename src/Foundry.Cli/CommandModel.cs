@@ -49,6 +49,9 @@ internal sealed class OptionModel
     /// <summary>Whether the flag answers on its own, as the help does: the command's required options are then not asked for.</summary>
     public bool Alone { get; init; }
 
+    /// <summary>Whether the flag allows what is refused without it: an empty value (<c>--allow-write=$ALLOW</c>, the variable not set) is then refused, where picocli reads it as true.</summary>
+    public bool Allows { get; init; }
+
     /// <summary>Whether the option may be given several times, each time one more value.</summary>
     public bool Repeatable { get; }
 
@@ -161,6 +164,9 @@ internal sealed class CommandModel
     private const string Instance = "<url>";
     private const string FileParameter = "<file>";
 
+    /// <summary>The option a write outside the mock needs (FR-506), which the list of the operations names too.</summary>
+    public const string AllowWrite = "--allow-write";
+
     public CommandModel()
     {
         var root = new RootCommand("foundry");
@@ -250,7 +256,8 @@ internal sealed class CommandModel
         CallJson = new OptionModel(["--json"], null, "option.call-json", OptionKind.Flag, false);
         // Its values are not choices of the model, whose refusal repeats what was written: CallTargetOption reads them.
         CallTarget = Text(["--target"], CallTargetOption.Mock + "|" + CallTargetOption.Recette, "option.call-target");
-        Call = Add("call", Root, "foundry.call.usage.description", [CallJson, CallTarget, FoundryUrl, TeamSpaceId])
+        CallAllowWrite = new OptionModel([AllowWrite], null, "option.call-allow-write", OptionKind.Flag, false) { Allows = true };
+        Call = Add("call", Root, "foundry.call.usage.description", [CallJson, CallTarget, CallAllowWrite, FoundryUrl, TeamSpaceId])
             .WithParameter("<api>", "parameter.api")
             .WithOptionalParameter("<operation>", "parameter.operation")
             .WithContractArguments("[<value>...] [--<field> <value>...]", "parameter.contract-arguments", ExitCode.CallUsage);
@@ -356,6 +363,9 @@ internal sealed class CommandModel
     public OptionModel CallJson { get; }
 
     public OptionModel CallTarget { get; }
+
+    /// <summary>Allows <c>foundry call</c> to write outside the mock (FR-506).</summary>
+    public OptionModel CallAllowWrite { get; }
 
     public OptionModel Contract { get; }
 

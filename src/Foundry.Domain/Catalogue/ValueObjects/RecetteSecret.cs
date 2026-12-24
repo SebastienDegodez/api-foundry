@@ -26,8 +26,13 @@ public sealed class RecetteSecret
     }
 
     /// <summary>The secret this text is; refused with <see cref="RecetteSecretRefusedException"/>, which never repeats it.</summary>
-    public static RecetteSecret Of(string written)
+    public static RecetteSecret Of(string? written)
     {
+        if (string.IsNullOrEmpty(written))
+        {
+            throw new RecetteSecretRefusedException(RecetteSecretFlaw.Missing);
+        }
+
         if (!written.All(character => character is > ' ' and <= '~'))
         {
             throw new RecetteSecretRefusedException(RecetteSecretFlaw.NotSendable);

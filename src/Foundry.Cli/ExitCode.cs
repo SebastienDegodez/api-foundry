@@ -26,7 +26,7 @@ internal static class ExitCode
 
     /// <summary>
     /// <c>foundry call</c>, an operation called or the operations of an API listed: nothing was sent, as the call is not one the contract or the catalogue takes (an argument missing or
-    /// refused, an unknown operation or API). The three codes of <c>foundry call</c> are its own: they tell what the answer is
+    /// refused, an unknown operation or API, a write outside the mock that was not allowed). The three codes of <c>foundry call</c> are its own: they tell what the answer is
     /// for the contract (FR-503), and the other commands keep theirs (<see cref="Usage"/> for a command line they do not accept).
     /// </summary>
     public const int CallUsage = 1;
@@ -43,6 +43,6 @@ internal static class ExitCode
     /// <summary>The command line is not one the command line understands (sysexits EX_USAGE).</summary>
     public const int Usage = 64;
 
-    /// <summary>The run was interrupted by Ctrl+C (SIGINT): 128 plus the signal number, the shell's convention.</summary>
+    /// <summary>The run was interrupted by Ctrl+C (SIGINT) or SIGTERM: 128 plus the number of SIGINT, the shell's convention.</summary>
     public const int Interrupted = 130;
 }

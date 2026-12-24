@@ -10,4 +10,10 @@ public sealed record OperationName(OperationKey Key, OperationId? Identifier)
 {
     /// <summary>Its <c>operationId</c>, or its verb and path when it has none.</summary>
     public string Shown() => Identifier?.Text ?? Key.Value;
+
+    /// <summary>Whether a call of it writes: every verb but <c>GET</c> and <c>HEAD</c>, a search the contract declares in <c>POST</c> included (FR-506).</summary>
+    public bool Writes() => Verb() is not ("GET" or "HEAD");
+
+    /// <summary>Its verb: <c>POST</c>.</summary>
+    internal string Verb() => Key.Value.Split(' ', 2)[0];
 }

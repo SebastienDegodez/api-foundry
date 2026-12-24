@@ -77,6 +77,8 @@ public sealed class ApiDiscoveryTests
 
         Assert.Equal(["carts", null], listed.Groups.Select(group => group.Name));
         Assert.Equal([(null, "GET /carts"), ("carts.create", "POST /carts")], listed.Groups[0].Operations.Select(operation => (operation.Operation?.Text, operation.Key.Value)));
+        // FR-506: what a call writes is told by the verb.
+        Assert.Equal([false, true], listed.Groups[0].Operations.Select(operation => operation.Writes));
         Assert.Equal("1.8.0", listed.Version.Value);
     }
 

@@ -62,16 +62,30 @@ public sealed class RecetteValuesTest
 
     [Theory]
     [InlineData("1234567", RecetteSecretFlaw.TooShort)]
-    [InlineData("", RecetteSecretFlaw.TooShort)]
+    [InlineData("", RecetteSecretFlaw.Missing)]
+    [InlineData(null, RecetteSecretFlaw.Missing)]
     [InlineData("1234 567", RecetteSecretFlaw.NotSendable)]
     [InlineData("1234567\u007f", RecetteSecretFlaw.NotSendable)]
     [InlineData("12345é78", RecetteSecretFlaw.NotSendable)]
-    public void A_text_no_header_carries_or_too_short_is_no_secret(string written, RecetteSecretFlaw flaw)
+    public void A_text_no_header_carries_or_too_short_is_no_secret(string? written, RecetteSecretFlaw flaw)
     {
         var refused = Assert.Throws<RecetteSecretRefusedException>(() => RecetteSecret.Of(written));
 
         Assert.Equal((flaw, RecetteSecretRefusedException.Reason), (refused.Flaw, refused.Message));
     }
+
+    // A record prints its members: neither the query nor what the person offered tells the secret, even one that cannot be sent.
+    [Fact]
+    public void What_a_person_offers_as_a_secret_is_never_told()
+    {
+        var offered = new OfferedSecret("rct_9Xp2Lm7Q");
+
+        Assert.Equal("***", offered.ToString());
+        Assert.True(offered.Usable().IsRepeatedIn("rct_"));
+    }
+
+    [Fact]
+    public void A_secret_of_eight_characters_is_long_enough() => Assert.True(RecetteSecret.Of("12345678").IsRepeatedIn("5678"));
 
     [Theory]
     [InlineData("", false)]

@@ -7,20 +7,29 @@ public sealed class RecetteUnreachableException(RecetteFailure failure) : Except
     public const string Reason = "RecetteUnreachable";
 
     public RecetteFailure Failure { get; } = failure;
+
+    /// <summary>Whether the recette may have received the request, and done what it asks.</summary>
+    public bool MayHaveArrived => Failure is RecetteFailure.Interrupted or RecetteFailure.TooSlow or RecetteFailure.TooLarge;
 }
 
 /// <summary>Why a recette gave no answer.</summary>
 public enum RecetteFailure
 {
-    /// <summary>No server answers at the address, or the exchange was cut.</summary>
+    /// <summary>No connection to a server at the address: nothing was sent.</summary>
     NoAnswer,
 
-    /// <summary>The recette did not answer in time.</summary>
+    /// <summary>The recette was reached, and the exchange was cut, or gave no HTTP answer, before the end of the answer.</summary>
+    Interrupted,
+
+    /// <summary>No whole answer in time, even when the time went by before the connection was made.</summary>
     TooSlow,
 
-    /// <summary>No TLS connection this machine trusts: the secret was not sent.</summary>
+    /// <summary>No TLS connection this machine trusts: nothing was sent, the secret neither.</summary>
     Untrusted,
 
     /// <summary>The answer is longer than the command line reads.</summary>
     TooLarge,
+
+    /// <summary>The person, or their pipeline, stopped the command before the end of the answer: told of a write alone (<see cref="RecetteWriteUnconfirmedException"/>).</summary>
+    Stopped,
 }

@@ -2,8 +2,8 @@
 Feature: Karim vise la recette de l'API par une option explicite, jamais la production
 
   Karim a validé son appel sur le mock. Avec --target recette, la CLI appelle l'adresse que l'équipe propriétaire a
-  déclarée dans le catalogue, avec le secret d'accès de Karim, envoyé comme le contrat le demande (FR-502, NFR-04). Seule
-  une lecture part. Rien n'est envoyé quand l'adresse, le secret ou la façon de l'envoyer manque. Ce qui répète un morceau
+  déclarée dans le catalogue, avec le secret d'accès de Karim, envoyé comme le contrat le demande (FR-502, NFR-04). Une
+  écriture demande une option de plus (recette-write.feature). Rien n'est envoyé quand l'adresse, le secret ou la façon de l'envoyer manque. Ce qui répète un morceau
   du secret dans une réponse est remplacé par une marque, et une réponse qu'on ne sait pas relire en entier n'est pas montrée. L'option, la variable d'environnement, les sorties et les codes de sortie sont
   prouvés par les tests d'intégration de la CLI.
 
@@ -69,18 +69,6 @@ Feature: Karim vise la recette de l'API par une option explicite, jamais la prod
     When Karim appelle « refunds.get » en recette avec « rf_7Hk2Qa »
     Then l'appel en recette est refusé : « RecetteAccessUnknown »
     And la recette n'a rien reçu
-
-  @AC-01 @error-case
-  Scenario Outline: S6_Une écriture sur la recette est refusée avant tout envoi
-    When Karim appelle « <opération> » en recette avec « <arguments> »
-    Then l'appel en recette est refusé : « WriteOnRecetteRefused »
-    And la recette n'a rien reçu
-
-    Examples:
-      | opération             | arguments                                                           |
-      | refunds.create        | pay_31Fz9c --amount 2500 --currency EUR --reason CUSTOMER_REQUEST   |
-      | paymentMethods.update | pm_1 --methodId pm_1 --kind CARD                                    |
-      | paymentMethods.delete | pm_1                                                                |
 
   @AC-01 @error-case
   Scenario: S7_Une API sans propriétaire n'est pas appelée en recette

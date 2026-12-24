@@ -8,17 +8,17 @@ namespace Foundry.Domain.Catalogue;
 public sealed record CallableOperation(OperationName Name, CallableContract Contract)
 {
     /// <summary>The verb of the operation: <c>POST</c>.</summary>
-    public string Method => Parts()[0];
+    public string Method => Name.Verb();
 
     /// <summary>
-    /// Refuses with <see cref="WriteOnRecetteRefusedException"/> an operation that is not a reading (<c>GET</c>, <c>HEAD</c>):
-    /// what a call writes on a recette stays there for its other callers.
+    /// Refuses with <see cref="WriteOnRecetteRefusedException"/> an operation that writes (<see cref="OperationName.Writes"/>) when
+    /// the person did not allow it (FR-506): what a call writes on a recette stays there for its other callers.
     /// </summary>
-    public void RequireReading()
+    public void RequireWriteAllowed(bool allowed)
     {
-        if (Method is not ("GET" or "HEAD"))
+        if (Name.Writes() && !allowed)
         {
-            throw new WriteOnRecetteRefusedException(Name.Shown(), Method);
+            throw new WriteOnRecetteRefusedException();
         }
     }
 
@@ -28,7 +28,7 @@ public sealed record CallableOperation(OperationName Name, CallableContract Cont
     /// </summary>
     public OperationCall Called(CallArguments arguments)
     {
-        var path = new CallablePath(Parts()[1]).Filled(arguments.Values);
+        var path = new CallablePath(Name.Key.Value.Split(' ', 2)[1]).Filled(arguments.Values);
         Contract.Fields.Require(arguments);
         return new OperationCall(
             new CallRequest(new CallAddress(new CallPath(path, []), Contract.Fields.Filled(CallPlace.Query, arguments)), Contract.Fields.Body(arguments)),
@@ -37,6 +37,4 @@ public sealed record CallableOperation(OperationName Name, CallableContract Cont
 
     /// <summary>What an answer of this status is for the contract of the operation (FR-503).</summary>
     public CallOutcome OutcomeOf(int status) => Contract.Responses.OutcomeOf(status);
-
-    private string[] Parts() => Name.Key.Value.Split(' ', 2);
 }

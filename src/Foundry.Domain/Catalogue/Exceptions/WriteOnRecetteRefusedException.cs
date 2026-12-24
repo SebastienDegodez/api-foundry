@@ -1,12 +1,8 @@
 namespace Foundry.Domain.Catalogue;
 
-/// <summary>Refusal: the operation writes, and the command line only reads on a recette (FR-502); nothing is sent.</summary>
-public sealed class WriteOnRecetteRefusedException(string operation, string method) : Exception(Reason)
+/// <summary>Refusal: the operation writes, and the person did not allow a write outside the mock (FR-506); nothing is sent.</summary>
+public sealed class WriteOnRecetteRefusedException() : Exception(Reason)
 {
-    /// <summary>The reason code of the refusal; the entry point picks the message.</summary>
+    /// <summary>The reason code of the refusal; the entry point picks the message, which names the option that allows it.</summary>
     public const string Reason = "WriteOnRecetteRefused";
-
-    public string Operation { get; } = operation;
-
-    public string Method { get; } = method;
 }
