@@ -73,7 +73,7 @@ Context: Catalogue. Trigger: the « Entreprises partenaires » panel of the Admi
 | Reads | Port | `IUserAuthorization.RequireAdministrator` | the administrators of the instance alone |
 | Reads | Gateway | `IPartnerCompaniesGateway.Read` | the companies seeded and declared |
 | Outcome | Read Model | `PartnerCompaniesViewModel` (new) | `Companies` (`Company`, `Name`, `Address`, `Issuer`, `Administrator`, `DeclaredBy`, `DeclaredAt`, `ChangedBy`, `ChangedAt`, `Revision`, `OpenApis`), by name; no administrator, nobody, no date and no revision for a seeded one. `Decisions` (`By`, `At`, `Company`, `Kind`, `Changes`: `Subject`, `From`, `To`), the most recent first |
-| Reads | Gateway | `IKeptCatalogueGateway.Read`, `IKeptPartnerDecisionsGateway.Read` | the APIs open to each company, counted as the pass of its view does |
+| Reads | Gateway | `IKeptCatalogueGateway.Read`, `IKeptPartnerDecisionsGateway.Read` | the APIs open to each company, counted as the pass of its view does; no number (`OpenApis` empty) when either cannot be read, the companies being listed all the same |
 
 Observed: « Lumen Bank », `https://login.lumenbank.example`, marc.roy@lumenbank.example, « déclarée par Nadia le 2027-01-06 »;
 « amorcée par les réglages de la plateforme » for a seeded one; once changed, « modifiée par Nadia le 2027-02-03 ».
@@ -104,9 +104,18 @@ Rules:
   a partner; no other company takes them.
 - **Only another issuer disconnects.** The sessions and the tokens of the former issuer are refused within a minute, on every
   replica; another administrator changes the role; another name or address disconnects no one.
+- **An issuer put back brings nothing back.** What began before the issuer in force began to federate the company is over, a
+  session as a token, even when that issuer had federated it before: the person signs in again.
+- **Another administrator moves the role, not the person.** The former one is no longer « administrateur »; they find nothing
+  more when they were known by their e-mail alone, but still enter as any person of the company when their provider gives them the
+  group `partner:<slug>`. Foundry holds no account: only that provider takes a person off. The form says so under the field.
 - **No one overwrites what they did not read.** A form carries the revision it was filled from; the store checks again when it
   records.
 - **Nothing changed, nothing traced.**
+- **What cannot be applied closes.** A complete line of the journal that names a company but cannot be applied may have been its
+  withdrawal: the company is closed, and so stays for the lines after it, until a declaration begins another partnership. A line
+  that names none fails the reading (`PartnerCompaniesUnavailable`), since any company may be concerned. The last line of the
+  file, torn by a crash, was never acknowledged: it is skipped.
 
 ## Withdraw a partner company
 
@@ -122,6 +131,8 @@ says how many APIs the company loses (`DELETE /api/admin/partner-companies/{comp
 
 Rules:
 
+- **Never held back by what it counts.** When the number of APIs open to the company cannot be read, the window says so and the
+  withdrawal stays possible.
 - **Nothing left to find (NFR-07).** Within a minute its sessions and its tokens are refused, and its addresses, former ones
   included, answer as the one of a company that never was.
 - **The past stays readable.** The journals go on naming the company by the last name it had.
@@ -166,7 +177,7 @@ Rules:
   carry: once the company is no longer known, the person is nobody's, never a member of an internal team.
 - **Not knowing is not « none ».** A list of the companies that cannot be read ends no session and forgets no company: a
   replica that never read it, or whose last reading is a minute old, answers `PartnerCompaniesUnavailable` (503), never as to a
-  stranger (401).
+  stranger (401). Signing out needs no fresh identity, and the texts of the screens are nobody's: both still answer.
 - **A company taken off the list** is refused within a minute, on every replica.
 - **A session its provider cannot renew** ends eight hours after the sign-in, however used. The others are renewed at their
   provider after a minute at the earliest and an hour at the latest, whatever lifetime it announces.
