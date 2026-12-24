@@ -21,5 +21,5 @@ public sealed class ListCallableOperationsUseCase(IOperationSignaturesGateway op
     }
 
     private static CallableOperationViewModel Listed(GroupedSignature operation) =>
-        new(operation.Signature.Name.Identifier, operation.Signature.Name.Key, operation.Signature.IsCallable(), operation.Signature.Arguments());
+        new(operation.Signature.Name.Identifier, operation.Signature.Name.Key, operation.Signature.IsCallable(), operation.Signature.Name.Writes(), operation.Signature.Arguments());
 }

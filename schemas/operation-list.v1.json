@@ -25,11 +25,12 @@
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["operation", "key", "callable", "arguments"],
+              "required": ["operation", "key", "callable", "writeOption", "arguments"],
               "properties": {
                 "operation": { "type": ["string", "null"], "description": "The operationId, the name foundry call takes; null when the contract gives none, the operation then cannot be called." },
                 "key": { "type": "string", "description": "The verb and the path (POST /refunds)." },
                 "callable": { "type": "boolean", "description": "Whether foundry call takes it: false without an operationId, or when the contract requires a cookie or a header it never sends." },
+                "writeOption": { "type": ["string", "null"], "description": "The option a call of it needs outside the mock, --allow-write, as it writes: the contract declares it in another method than GET or HEAD, a search in POST included. Without it the call on the recette is refused and nothing is sent. null for an operation that reads. The mock needs no option." },
                 "arguments": {
                   "type": "array",
                   "description": "The arguments of a call: the values of the path in the order they are typed, then the named fields in the order of the contract.",

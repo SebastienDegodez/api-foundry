@@ -1,6 +1,9 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CliViewModel } from '../useCliViewModel/useCliViewModel';
+import { resolve } from 'node:path';
+import { messageFile } from '../../../testing/messageFile';
+import { origins } from '../../application/cli';
 import { CliView } from './CliView';
 
 afterEach(cleanup);
@@ -35,6 +38,19 @@ describe('CliView', () => {
     expect(vm.copy).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole('button', { name: '[ui.cli.back]' }));
     expect(vm.onAgents).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['messages_fr', "D'où vient cette CLI", 'écriture désactivée par défaut hors mock'],
+    ['messages', 'Where this CLI comes from', 'writing disabled by default outside the mock']
+  ])('says where the CLI comes from, with writing off by default outside the mock and the option that allows it (%s, FR-506, AC-05)', (file, panel, announced) => {
+    const messages = messageFile(resolve(process.cwd(), '..', `src/Foundry.Infrastructure/Resources/i18n/${file}.properties`));
+    const label = (key: string) => messages[key] ?? key;
+    render(<CliView viewModel={viewModel({ label, origins: origins(label, null) })} />);
+
+    const origin = within(screen.getByRole('region', { name: panel }));
+    expect(origin.getAllByRole('term').at(-1)?.textContent).toBe('--allow-write');
+    expect(origin.getAllByRole('definition').at(-1)?.textContent).toContain(announced);
   });
 
   it('chooses another API and another operation', () => {

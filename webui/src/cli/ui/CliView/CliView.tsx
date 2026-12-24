@@ -1,7 +1,7 @@
 // The page « La CLI de vos API » of the portal (FR-501, FR-502), in the order of its mock-up: the title and its sentence, the
 // terminal with a call of the operation chosen and its answer, « Copier », then « Ce que la CLI apporte », « Lire la réponse »
-// and « Codes de sortie » (FR-503), and « D'où vient cette CLI ». The mock-up also draws what later stories bring (the schema,
-// the recette, the writes): the page shows only what the command line does today.
+// and « Codes de sortie » (FR-503), and « D'où vient cette CLI ». The mock-up also draws what a later story brings (the
+// schema): the page shows only what the command line does today.
 import { CliFacts } from '../CliFacts/CliFacts';
 import type { CliViewModel } from '../useCliViewModel/useCliViewModel';
 

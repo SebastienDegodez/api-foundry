@@ -39,11 +39,14 @@ internal sealed record OperationGroupReport(string? Group, IReadOnlyList<ListedO
     public static OperationGroupReport Of(OperationGroupViewModel group) => new(group.Name, [.. group.Operations.Select(ListedOperationReport.Of)]);
 }
 
-/// <summary>An operation: the name a call takes, its <c>operationId</c>, none when the contract gives none; its verb and path; whether a call takes it; its arguments.</summary>
-internal sealed record ListedOperationReport(string? Operation, string Key, bool Callable, IReadOnlyList<ArgumentReport> Arguments)
+/// <summary>
+/// An operation: the name a call takes, its <c>operationId</c>, none when the contract gives none; its verb and path; whether a
+/// call takes it; the option a call of it needs outside the mock, none for a reading (FR-506); its arguments.
+/// </summary>
+internal sealed record ListedOperationReport(string? Operation, string Key, bool Callable, string? WriteOption, IReadOnlyList<ArgumentReport> Arguments)
 {
     public static ListedOperationReport Of(CallableOperationViewModel operation) =>
-        new(operation.Operation?.Text, operation.Key.Value, operation.Callable, [.. operation.Arguments.Select(ArgumentReport.Of)]);
+        new(operation.Operation?.Text, operation.Key.Value, operation.Callable, operation.Writes ? CommandModel.AllowWrite : null, [.. operation.Arguments.Select(ArgumentReport.Of)]);
 }
 
 /// <summary>An argument of a call: its name, its place in the request (<c>path</c>, typed in order, else named), and whether every call gives it.</summary>

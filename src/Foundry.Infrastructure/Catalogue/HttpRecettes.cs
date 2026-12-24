@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// <summary>
 /// Adapter of <see cref="IRecettesGateway"/> (FR-502, NFR-04), for the command line alone, on the machine of the person: sends a
 /// request to a recette, at the address of the call the domain decided, over https, and brings back its answer as it is. It
-/// follows no redirect, keeps no cookie, gives no credential of the machine and writes no trace header; through a proxy, the
+/// sends a request once, whatever the answer or its absence, follows no redirect, keeps no cookie, gives no credential of the machine and writes no trace header; through a proxy, the
 /// secret is inside the TLS exchange, as no header that .NET writes in the request of the tunnel carries it (<c>HttpHeaders</c> of
 /// the domain). Nothing of the exchange is in what it throws: a <see cref="RecetteUnreachableException"/>
 /// says why there is no answer, without its cause. The exchange, body included, is bounded by <paramref name="timeout"/>, and
@@ -56,6 +56,7 @@ internal sealed class HttpRecettes(TimeSpan timeout) : IRecettesGateway
     {
         OperationCanceledException => RecetteFailure.TooSlow,
         HttpRequestException { HttpRequestError: HttpRequestError.SecureConnectionError } => RecetteFailure.Untrusted,
-        _ => RecetteFailure.NoAnswer,
+        HttpRequestException { HttpRequestError: HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError or HttpRequestError.ProxyTunnelError } => RecetteFailure.NoAnswer,
+        _ => RecetteFailure.Interrupted,
     };
 }

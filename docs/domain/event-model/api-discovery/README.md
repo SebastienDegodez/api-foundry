@@ -54,6 +54,7 @@ Context: Catalogue. Trigger: a person, or their agent, runs `foundry call acme-p
 Rules:
 
 - **The arguments are those `foundry call` takes**, by the same rule of the domain: the values of the path in order, then each named field; an object member by member, an array of objects whole; never a header the client writes, nor a cookie. One the contract does not require is between brackets. Types and bounds are not listed.
+- **An operation that writes says the option it needs outside the mock**: `writeOption` of the JSON document is `--allow-write` for any method but `GET` and `HEAD`, `null` for a reading ([the rule](../operation-call/README.md#call-an-operation-on-the-recette-of-its-api)), so that an agent does not guess it.
 - **The groups are the first tags of the contract**, in the order of the page of the API. The operations without a tag are together, without a name.
 - **An operation without `operationId` is listed and said not callable**, as no call names it; so is one that requires a cookie or a header no call sends.
 - **What cannot be called is not listed**: an API without a known owner (`ApiWithoutOwner`, as its call), an API that is not REST (`ProtocolNotCallable`; a call that names one of its operations is refused as an unknown operation).
@@ -89,5 +90,5 @@ Rules:
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | List the APIs a person may see | #586 AC-01 (« Mes API », then those without owner, then all) |
-| List the operations of an API | #586 AC-02 (three groups, fourteen operations and their arguments), AC-03 (an API out of view refused as an unknown one) |
+| List the operations of an API | #586 AC-02 (three groups, fourteen operations and their arguments), AC-03 (an API out of view refused as an unknown one), #589 (the option an operation that writes needs) |
 | Tell how many APIs the command line calls | #586 AC-04 (« 9 API de checkout-team et loyalty-team ») |

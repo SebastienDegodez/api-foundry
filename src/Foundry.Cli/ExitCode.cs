@@ -26,7 +26,7 @@ internal static class ExitCode
 
     /// <summary>
     /// <c>foundry call</c>, an operation called or the operations of an API listed: nothing was sent, as the call is not one the contract or the catalogue takes (an argument missing or
-    /// refused, an unknown operation or API). The three codes of <c>foundry call</c> are its own: they tell what the answer is
+    /// refused, an unknown operation or API, a write outside the mock that was not allowed). The three codes of <c>foundry call</c> are its own: they tell what the answer is
     /// for the contract (FR-503), and the other commands keep theirs (<see cref="Usage"/> for a command line they do not accept).
     /// </summary>
     public const int CallUsage = 1;

@@ -117,7 +117,7 @@ public sealed class RecetteCallTests
         Assert.DoesNotContain("https://", help, StringComparison.Ordinal);
     }
 
-    // Q2: without a secret, or with one no header carries or too short to be kept out of the outputs, nobody is asked anything.
+    // Q2: without a secret, or with one no header carries or too short to be kept out of the outputs, the instance alone is asked, for the operation.
     [Theory]
     [InlineData(null, "call.recetteSecretMissing", Variable + " is not set: put your access secret to the recette of acme-payments in this environment variable; nothing was sent")]
     [InlineData("", "call.recetteSecretMissing", Variable + " is not set: put your access secret to the recette of acme-payments in this environment variable; nothing was sent")]
@@ -141,7 +141,8 @@ public sealed class RecetteCallTests
         Assert.Equal((1, string.Empty, refusal + "\n"), (line.ExitCode, line.Output, line.Errors));
         var document = await PublishedAsync(json.Output);
         Assert.Equal((1, reason, "recette"), (json.ExitCode, document.GetProperty("refusal").GetProperty("reason").GetString(), document.GetProperty("target").GetString()));
-        Assert.Equal((0, 0), (foundry.Requests.Count, recette.Requests.Count));
+        Assert.Empty(recette.Requests);
+        Assert.All(foundry.Requests, asked => Assert.Equal("GET /api/portal/apis/acme-payments/operations/refunds.get", asked.Line));
     }
 
     // AC-04: the declared 404 of the recette; AC-05: an access refused, whatever the body tells; each by the exit code of its outcome.
@@ -377,21 +378,8 @@ public sealed class RecetteCallTests
         Assert.Empty(recette.Requests);
     }
 
-    // Until --allow-write exists, foundry call only reads on a recette.
-    [Fact]
-    public async Task A_write_is_refused_before_the_recette_receives_anything()
-    {
-        await using var recette = await RecetteServer.Answering(200, Accepted);
-        using var foundry = Instance(recette.Address, key: "POST /refunds/{refundId}");
-
-        var run = await CliProcess.In(Variables(foundry, recette), OnRecette);
-
-        Assert.Equal((1, string.Empty, "refunds.get writes (POST): foundry call only reads on the recette, nothing was sent\n"), (run.ExitCode, run.Output, run.Errors));
-        Assert.Empty(recette.Requests);
-    }
-
     /// <summary>Nothing the command left tells a run of 4 characters of the secret, plain or as the texts of its document.</summary>
-    private static void AssertTellsNothingOf(string secret, CliProcess run)
+    internal static void AssertTellsNothingOf(string secret, CliProcess run)
     {
         AssertNoRunOf(secret, run.Output + "\n" + run.Errors + "\n" + run.Files);
         AssertNoRunOf(secret, System.Text.RegularExpressions.Regex.Unescape(run.Output.Replace("\\\"", "\"", StringComparison.Ordinal)));
@@ -400,7 +388,7 @@ public sealed class RecetteCallTests
     private static void AssertNoRunOf(string secret, string text) =>
         Assert.All(Enumerable.Range(0, secret.Length - 3).Select(start => secret.Substring(start, 4)), run => Assert.DoesNotContain(run, text, StringComparison.Ordinal));
 
-    private static async Task<JsonElement> PublishedAsync(string document)
+    internal static async Task<JsonElement> PublishedAsync(string document)
     {
         using var written = JsonDocument.Parse(document);
         var text = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Cli", "call-answer.v1.json"), TestContext.Current.CancellationToken);
@@ -409,7 +397,7 @@ public sealed class RecetteCallTests
         return written.RootElement.Clone();
     }
 
-    private static Dictionary<string, string> Variables(LocalAnswers foundry, RecetteServer? trusted, string secret = Secret)
+    internal static Dictionary<string, string> Variables(LocalAnswers foundry, RecetteServer? trusted, string secret = Secret)
     {
         var variables = new Dictionary<string, string> { ["LANG"] = "en_US.UTF-8", ["FOUNDRY_URL"] = foundry.Address, ["FOUNDRY_TOKEN"] = "jeton-de-karim", [Variable] = secret };
         if (trusted is not null)
@@ -419,12 +407,13 @@ public sealed class RecetteCallTests
         return variables;
     }
 
-    /// <summary>The instance: the page of <c>refunds.get</c>, which declares 200, 401 and 404, and the recette of its API.</summary>
-    private static LocalAnswers Instance(string address, string mock = "http://127.0.0.1:9", string security = """["http bearer"]""", string key = "GET /refunds/{refundId}", string[]? others = null)
+    /// <summary>The instance: the page of one operation, <c>refunds.get</c> unless told, which declares 200, 401 and 404, and the recette of its API.</summary>
+    internal static LocalAnswers Instance(string address, string mock = "http://127.0.0.1:9", string security = """["http bearer"]""", string[]? others = null, string? operation = null)
     {
         var seen = JsonSerializer.Serialize(new { apis = (others ?? []).Append("acme-payments").Append("acme-payments-v2").Select(name => new { name, version = "2.3.0", protocol = "REST" }) });
-        var accesses = security == "missing" ? string.Empty : "\"security\":" + security + ",";
-        var page = $$$"""{"owner":{"kind":"team","teams":["payments-team"]},"mockUrl":{{{JsonSerializer.Serialize(mock + "/rest/acme-payments/2.3.0")}}},"operation":{"operation":"refunds.get","key":"{{{key}}}","responses":["200","401","404"],{{{accesses}}}"fields":[]}}""";
+        var accesses = security == "missing" ? string.Empty : ",\"security\":" + security;
+        var served = (operation ?? """{"operation":"refunds.get","key":"GET /refunds/{refundId}","responses":["200","401","404"],"fields":[]}""")[..^1] + accesses + "}";
+        var page = """{"owner":{"kind":"team","teams":["payments-team"]},"mockUrl":""" + JsonSerializer.Serialize(mock + "/rest/acme-payments/2.3.0") + ",\"operation\":" + served + "}";
         var recette = """{"address":""" + (address is "null" || address.StartsWith('"') ? address : JsonSerializer.Serialize(address)) + ""","team":null,"decisions":[]}""";
         return new LocalAnswers(target => (200, target.EndsWith("/recette", StringComparison.Ordinal) ? recette : target.StartsWith("/api/portal/catalogue", StringComparison.Ordinal) ? seen : page));
     }

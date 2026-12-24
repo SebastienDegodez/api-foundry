@@ -43,6 +43,7 @@ describe('the call shown on the page of the command line', () => {
     expect(command(body({ version: '3' }), [field('version')])).toBe('foundry call acme-payments refunds.create pay_31Fz9c -- --version 3');
     expect(command(body({ json: 'x' }), [field('json')])).toBe('foundry call acme-payments refunds.create pay_31Fz9c -- --json x');
     expect(command(body({ target: 'x' }), [field('target')])).toBe('foundry call acme-payments refunds.create pay_31Fz9c -- --target x');
+    expect(command(body({ 'allow-write': 'x' }), [field('allow-write')])).toBe('foundry call acme-payments refunds.create pay_31Fz9c -- --allow-write x');
   });
 
   it('gives no command the command line could not read back, nor without a nominal example', () => {
@@ -140,7 +141,7 @@ describe('the APIs the command line calls', () => {
   ])('are told with each team space of the person: %o', (mine, value) => {
     const label = (key: string, ...given: unknown[]) => (key.endsWith('.and') ? 'and' : `${key.split('.').at(-1)}(${given.join(', ')})`);
     expect(origins(label, mine)[0]?.value).toBe(value);
-    expect(origins(label, null)).toHaveLength(2);
+    expect(origins(label, null)).toHaveLength(3);
   });
 
   it('open on the operation with the most reviewed examples', async () => {

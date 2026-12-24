@@ -12,6 +12,9 @@ public sealed class RecetteSecretRefusedException(RecetteSecretFlaw flaw) : Exce
 /// <summary>What is wrong with a secret.</summary>
 public enum RecetteSecretFlaw
 {
+    /// <summary>There is none.</summary>
+    Missing,
+
     /// <summary>It holds a space or a character no header carries.</summary>
     NotSendable,
 

@@ -134,6 +134,15 @@ public sealed class CallTests(SharedInfrastructure infrastructure) : IClassFixtu
         Assert.Equal(System.Net.HttpStatusCode.OK, declared.StatusCode);
         Assert.Equal((0, "200 · refundId rf_7Hk2Qa · status ACCEPTED (recette)\n", string.Empty), (after.ExitCode, after.Output, after.Errors));
         Assert.Equal("Bearer rct_9Xp2Lm7Q", Assert.Single(recette.Requests).Headers["Authorization"]);
+
+        // FR-506: with the contract of the catalogue, a refund is refused until --allow-write, then sent once.
+        string[] create = ["call", "acme-payments", "refunds.create", .. Refund, "--target", "recette"];
+        var refused = await CliProcess.In(variables, create);
+        Assert.Equal((1, "Writing disabled outside the mock: add --allow-write to write on the recette\n"), (refused.ExitCode, refused.Errors));
+        Assert.Single(recette.Requests);
+        await CliProcess.In(variables, [.. create, "--allow-write"]);
+        Assert.Equal(("POST /v2/payments/pay_31Fz9c/refunds", """{"amount":2500,"currency":"EUR","reason":"CUSTOMER_REQUEST"}"""), (recette.Requests[^1].Line, recette.Requests[^1].Body));
+        Assert.Equal(2, recette.Requests.Count);
     }
 
     private static Dictionary<string, string> Variables(CallHost host) => new() { ["LANG"] = "en_US.UTF-8", ["FOUNDRY_URL"] = host.Address };

@@ -21,6 +21,9 @@ internal sealed class InstanceOfContracts : ICallableOperationsGateway
     /// <summary>The accesses the instance serves in place of those of the contract.</summary>
     public DeclaredAccesses? Accesses { get; set; }
 
+    /// <summary>An operation the instance serves beside those of the contract.</summary>
+    public CallableOperation? Added { get; set; }
+
     public void Serve(ApiIdentity api, ApiOwner owner) => served[api.Name.Value] = (api, owner);
 
     public string MockOf(string api) => MockAddress.Of(Microcks, served[api].Api).Value;
@@ -28,6 +31,11 @@ internal sealed class InstanceOfContracts : ICallableOperationsGateway
     public async Task<ServedOperation> ServedAsync(ApiName api, OperationId operation, CancellationToken cancellationToken)
     {
         var (identity, owner) = served[api.Value];
+        if (Added is { } added && added.Name.Identifier == operation)
+        {
+            return new ServedOperation(new CallableApi(owner, MockAddress.Of(Microcks, identity)), added) { Accesses = Accesses ?? DeclaredAccesses.Of(["http bearer"]) };
+        }
+
         var file = Path.Combine(AppContext.BaseDirectory, "Catalogue", "reference", "foundry-call", identity.Name.Value + "-" + identity.Version.Value + ".yaml");
         var described = reader.Operations(await File.ReadAllTextAsync(file, cancellationToken))!.Operations.FirstOrDefault(candidate => candidate.Id == operation.Text)
             ?? throw new OperationNotFoundException(api, operation.Text);

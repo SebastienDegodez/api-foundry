@@ -161,6 +161,9 @@ internal sealed class CommandModel
     private const string Instance = "<url>";
     private const string FileParameter = "<file>";
 
+    /// <summary>The option a write outside the mock needs (FR-506), which the list of the operations names too.</summary>
+    public const string AllowWrite = "--allow-write";
+
     public CommandModel()
     {
         var root = new RootCommand("foundry");
@@ -250,7 +253,8 @@ internal sealed class CommandModel
         CallJson = new OptionModel(["--json"], null, "option.call-json", OptionKind.Flag, false);
         // Its values are not choices of the model, whose refusal repeats what was written: CallTargetOption reads them.
         CallTarget = Text(["--target"], CallTargetOption.Mock + "|" + CallTargetOption.Recette, "option.call-target");
-        Call = Add("call", Root, "foundry.call.usage.description", [CallJson, CallTarget, FoundryUrl, TeamSpaceId])
+        CallAllowWrite = new OptionModel([AllowWrite], null, "option.call-allow-write", OptionKind.Flag, false);
+        Call = Add("call", Root, "foundry.call.usage.description", [CallJson, CallTarget, CallAllowWrite, FoundryUrl, TeamSpaceId])
             .WithParameter("<api>", "parameter.api")
             .WithOptionalParameter("<operation>", "parameter.operation")
             .WithContractArguments("[<value>...] [--<field> <value>...]", "parameter.contract-arguments", ExitCode.CallUsage);
@@ -356,6 +360,9 @@ internal sealed class CommandModel
     public OptionModel CallJson { get; }
 
     public OptionModel CallTarget { get; }
+
+    /// <summary>Allows <c>foundry call</c> to write outside the mock (FR-506).</summary>
+    public OptionModel CallAllowWrite { get; }
 
     public OptionModel Contract { get; }
 

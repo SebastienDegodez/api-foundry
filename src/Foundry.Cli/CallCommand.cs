@@ -10,7 +10,7 @@ namespace Foundry.Cli;
 /// <summary>
 /// <c>foundry call &lt;api&gt; &lt;operation&gt; [values] [--field value]</c> (FR-501, FR-502, FR-503): calls an operation of any
 /// API of the internal view of the catalogue on the mock of its API or, with <c>--target recette</c>, on the recette its owner
-/// team declared, the only two targets (<see cref="CallTargetOption"/>), and prints the answer on one line, which names the
+/// team declared, the only two targets (<see cref="CallTargetOption"/>), where it writes only with <c>--allow-write</c> (FR-506), and prints the answer on one line, which names the
 /// target, or, with <c>--json</c>, as one document for an agent (<see cref="CallReport"/>), which then also tells
 /// why a call has no answer: nothing goes to the error output. The operation is named as <c>foundry client generate --ops</c>
 /// names it; its path takes the values in order, its query, its headers and its body the named fields, as the contract declares
@@ -64,14 +64,21 @@ internal sealed class CallCommand(TextWriter output, TextWriter errors, CliEnvir
         return (CodeOf(called), CallReport.Of(query, called));
     }
 
-    /// <summary>The call on the recette; without a secret that can be sent, nobody is asked anything.</summary>
+    /// <summary>The call on the recette, a write only with <c>--allow-write</c> (FR-506); without a secret that can be sent, nothing is.</summary>
     private async Task<(int Code, CallReport Report)> OnRecetteAsync(CallOperationQuery query, CancellationToken cancellation)
     {
-        var secret = RecetteSecrets.Read(environment, query.Api);
+        var offered = RecetteSecrets.Offered(environment, query.Api);
         using var foundry = FoundryConnection.Secured(environment, model, scan, files);
-        var called = await CatalogueModule.CallingRecette(foundry).HandleAsync(new CallRecetteOperationQuery(query, secret), cancellation);
-        var report = CallReport.Of(query, called) with { Target = CallTargetOption.Recette, Notices = NoticesOf(query, called.Notices) };
-        return (CodeOf(called), Told(report, secret) ? Withheld(query, report, called.Notices) : report);
+        try
+        {
+            var called = await CatalogueModule.CallingRecette(foundry).HandleAsync(new CallRecetteOperationQuery(query, offered, scan.Flag(model.CallAllowWrite)), cancellation);
+            var report = CallReport.Of(query, called) with { Target = CallTargetOption.Recette, Notices = NoticesOf(query, called.Notices) };
+            return (CodeOf(called), Told(report, offered.Usable()) ? Withheld(query, report, called.Notices) : report);
+        }
+        catch (RecetteSecretRefusedException refused)
+        {
+            throw RecetteSecrets.Refused(refused.Flaw, query.Api);
+        }
     }
 
     /// <summary>

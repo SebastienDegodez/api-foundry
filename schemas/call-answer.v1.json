@@ -2,14 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/SebastienDegodez/api-foundry/schemas/call-answer.v1.json",
   "title": "Answer of foundry call --json",
-  "description": "What became of one call of foundry call --json: what the answer is for the contract of the operation, the answer of the API as it is, or why the call was not made. Every key is always there, null when it has nothing to say. A key is never removed nor renamed without a new schemaVersion; a later document of the same version may add keys, and values to outcome, target and reason: treat an unknown value as such.",
+  "description": "What became of one call of foundry call --json: what the answer is for the contract of the operation, the answer of the API as it is, or why there is no answer. Every key is always there, null when it has nothing to say. A key is never removed nor renamed without a new schemaVersion; a later document of the same version may add keys, and values to outcome, target and reason: treat an unknown value as such.",
   "type": "object",
   "required": ["schemaVersion", "outcome", "api", "operation", "target", "status", "error", "refusal", "mediaType", "body", "text", "notices"],
   "properties": {
     "schemaVersion": { "const": 1 },
     "outcome": {
       "type": "string",
-      "description": "success: an answer under 400 the contract declares (exit code 0). declared-error: an error the contract declares (exit code 2 for a 4xx, 3 for a 5xx). undeclared-response: an answer the contract does not declare, whatever its status (exit code 3). usage-error: nothing was sent (exit code 1). unavailable: no answer to show, as the mock, the recette or the Foundry instance did not answer, no recette is declared, or the instance does not know the mock, the responses the contract declares or how it gives access (exit code 3)."
+      "description": "success: an answer under 400 the contract declares (exit code 0). declared-error: an error the contract declares (exit code 2 for a 4xx, 3 for a 5xx). undeclared-response: an answer the contract does not declare, whatever its status (exit code 3). usage-error: nothing was sent (exit code 1). unavailable: no answer to show, as the mock, the recette or the Foundry instance did not answer, no recette is declared, or the instance does not know the mock, the responses the contract declares or how it gives access (exit code 3); a write on the recette may have been done all the same (refusal.reason RecetteWriteUnconfirmed)."
     },
     "api": { "type": "string", "description": "The API, as typed." },
     "operation": { "type": "string", "description": "The operation, as typed." },
@@ -29,7 +29,7 @@
       "description": "For a usage-error or unavailable, why there is no answer; null otherwise.",
       "required": ["reason", "message"],
       "properties": {
-        "reason": { "type": "string", "description": "The code of the reason, the same in every language (CallArgumentRefused.Missing, MockUnreachable)." },
+        "reason": { "type": "string", "description": "The code of the reason, the same in every language (CallArgumentRefused.Missing, MockUnreachable). WriteOnRecetteRefused: the operation writes and needs --allow-write on the recette, nothing was sent. RecetteWriteUnconfirmed.Interrupted, .TooSlow and .TooLarge: the write may have been done, look on the recette before sending it again." },
         "message": { "type": "string", "description": "The reason in the language of the person." }
       }
     },
