@@ -47,8 +47,8 @@ function foundry(...spaces: string[]) {
   };
 }
 
-const mount = (overrides: Parameters<typeof fakeFoundryApi>[0], teamSpace = 'payments-team', onRefusal = vi.fn()) => {
-  render(<RightsScreen api={fakeFoundryApi(overrides)} labels={labels} teamSpace={teamSpace} onRefusal={onRefusal} />);
+const mount = (overrides: Parameters<typeof fakeFoundryApi>[0], teamSpace = 'payments-team', onRefusal = vi.fn(), onDecided = vi.fn()) => {
+  render(<RightsScreen api={fakeFoundryApi(overrides)} labels={labels} teamSpace={teamSpace} onDecided={onDecided} onRefusal={onRefusal} />);
   return onRefusal;
 };
 const holders = async () => within(await screen.findByRole('table', { name: 'Qui a un rôle' }));
@@ -111,6 +111,21 @@ describe('the « Droits » screen of the Administration (A2.2)', () => {
     await waitFor(async () => expect(await rows()).toEqual(['checkout-team · Groupe · Contributeur · Au départ']));
     expect(within(screen.getByRole('combobox', { name: 'Espace' })).getAllByRole('option')).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Retirer le rôle de checkout-team' })).toHaveProperty('disabled', false);
+  });
+
+  it('#878: tells the page of each decision Foundry took, which may be about the person themselves, and of no refusal', async () => {
+    const api = apiRights(owned());
+    const onDecided = vi.fn();
+    mount({ ...api, withdrawRole: async () => { throw new FoundryRefusal('no', 'MalformedRequest', []); } }, 'payments-team', vi.fn(), onDecided);
+    await whys('acme-payments');
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer le rôle de payments-team' }));
+    expect(await screen.findByText('Demande illisible')).not.toBeNull();
+    expect(onDecided).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Rôle de karim@acme.example' }), { target: { value: 'contributor' } });
+    await waitFor(() => expect(onDecided).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Rôle de karim@acme.example' })).toHaveProperty('disabled', false));
+    add('karim@acme.example', 'manage');
+    await waitFor(() => expect(onDecided).toHaveBeenCalledTimes(2));
   });
 
   it('shows the decision made even when Foundry no longer answers what may still be done', async () => {

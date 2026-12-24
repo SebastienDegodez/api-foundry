@@ -27,7 +27,7 @@ public sealed class SpaceRolesApiTest(FoundryHost host) : IClassFixture<FoundryH
         Assert.Equal($$"""[{{Team}},{"kind":"group","name":"acme/auditors","role":"reader"}]""", roles.GetProperty("roles").GetRawText());
         Assert.Equal($"[{Team}]", left.GetProperty("roles").GetRawText());
         Assert.Equal(["acme/auditors: reader -> ", "acme/auditors:  -> reader"], left.GetProperty("decisions").EnumerateArray().Select(Told));
-        Assert.All(left.GetProperty("decisions").EnumerateArray(), decision => Assert.NotEmpty(decision.GetProperty("person").GetString()!));
+        Assert.All(left.GetProperty("decisions").EnumerateArray(), decision => Assert.Equal("nadia", decision.GetProperty("person").GetString()));
     }
 
     [Fact]

@@ -15,6 +15,7 @@ export type ApiRightsViewModelInput = {
   space: string;
   // The roles of the space, once read: a role changed may change why someone has a right.
   roles: SpaceRoles | null;
+  onDecided?: (() => void) | undefined;
 };
 
 type Withdrawable<T> = T & { withdrawLabel: string; withdraw: () => void };
@@ -47,7 +48,7 @@ export type ApiRightsViewModel = {
   decisions: ApiRightDecision[];
 };
 
-export function useApiRightsViewModel({ api, label, labels, space, roles }: ApiRightsViewModelInput): ApiRightsViewModel {
+export function useApiRightsViewModel({ api, label, labels, space, roles, onDecided }: ApiRightsViewModelInput): ApiRightsViewModel {
   const [answered, setAnswered] = useState<ApiRights | null>(null);
   const [explained, setExplained] = useState<ExplainedApiRights | null>(null);
   const [chosen, setChosen] = useState('');
@@ -92,6 +93,7 @@ export function useApiRightsViewModel({ api, label, labels, space, roles }: ApiR
     setDeciding(true);
     setRefusal(null);
     decision.then(rights => {
+      onDecided?.();
       if (mine === scope.current) {
         setAnswered(rights);
         setDeciding(false);

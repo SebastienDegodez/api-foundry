@@ -15,6 +15,8 @@ export type RightsViewModelInput = {
   // The team space the person works in, shown first when it is one of those they may choose; the space shown then changes
   // only when they choose another, so that a role is never given in a space they are not looking at.
   teamSpace?: string | undefined;
+  // A role or a right on an API was given or withdrawn: the rest of the page may show what the person may do.
+  onDecided?: (() => void) | undefined;
   onRefusal: (refusal: Refusal | null) => void;
 };
 
@@ -51,7 +53,7 @@ export type RightsViewModel = {
   journal: { lines: JournalLine[]; empty: string | null } | null;
 };
 
-export function useRightsViewModel({ api, labels, teamSpace = '', onRefusal }: RightsViewModelInput): RightsViewModel {
+export function useRightsViewModel({ api, labels, teamSpace = '', onDecided, onRefusal }: RightsViewModelInput): RightsViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const reportRefusal = useEffectEvent((error: unknown) => onRefusal(error === null ? null : refusalOf(error)));
   const [spaces, setSpaces] = useState<string[] | null>(null);
@@ -99,7 +101,10 @@ export function useRightsViewModel({ api, labels, teamSpace = '', onRefusal }: R
     const mine = scope.current;
     setDeciding(true);
     setRefusal(null);
-    decision.then(roles => afterDecision(api, space, roles)).then(({ spaces: left, roles }) => {
+    decision.then(roles => {
+      onDecided?.();
+      return afterDecision(api, space, roles);
+    }).then(({ spaces: left, roles }) => {
       if (mine === scope.current) {
         if (left) {
           setSpaces(left);
@@ -118,7 +123,7 @@ export function useRightsViewModel({ api, labels, teamSpace = '', onRefusal }: R
     });
   };
 
-  const onApis = useApiRightsViewModel({ api, label, labels, space, roles: read });
+  const onApis = useApiRightsViewModel({ api, label, labels, space, roles: read, onDecided });
   const ready = read !== null && !deciding && who.trim() !== '';
   return {
     label,

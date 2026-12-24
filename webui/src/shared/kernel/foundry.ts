@@ -1282,7 +1282,7 @@ export type PartnerOperation = {
   examples: PartnerExample[];
 };
 
-// The team spaces an administrator gives roles in (A2.2), by name.
+// The team spaces whose roles and rights the person may read (A2.2), by name.
 export type TeamSpaces = { spaces: string[] };
 // What a group or a person may do in a team space: see it, work in it, manage it.
 export type SpaceRole = 'reader' | 'contributor' | 'administrator';
