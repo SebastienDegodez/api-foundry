@@ -1,5 +1,7 @@
-// The « Droits » screen of the Administration (A2.2): the team space, who has a role there and the form that gives one, then
+// The « Droits » screen of the Administration (A2.2): the team space, who has a role there and the form that gives one, the rights on
+// one API and why each has theirs, then
 // what each role allows beside the journal of the decisions. Every expression is a field of the ViewModel.
+import { ApiRightsCard } from '../ApiRightsCard/ApiRightsCard';
 import { RoleForm } from '../RoleForm/RoleForm';
 import { RoleHolders } from '../RoleHolders/RoleHolders';
 import { RoleJournal } from '../RoleJournal/RoleJournal';
@@ -37,6 +39,7 @@ export const RightsView = ({ viewModel: vm }: RightsViewProps) => {
           <RoleForm label={label} form={vm.form} roles={vm.roles} />
         </section>
       ) : null}
+      {vm.onApi ? <ApiRightsCard label={label} card={vm.onApi} /> : null}
       <div className="columns">
         <RolePermissions label={label} roles={vm.roles} permissions={vm.permissions} />
         {vm.journal ? <RoleJournal label={label} journal={vm.journal} /> : null}

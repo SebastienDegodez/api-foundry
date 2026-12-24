@@ -1,19 +1,19 @@
 import type { SpaceRole } from '../../../shared/kernel/foundry';
 import type { RightsViewModel } from '../useRightsViewModel/useRightsViewModel';
-import './RoleHolders.css';
 
 export type RoleHoldersProps = Pick<RightsViewModel, 'label' | 'roles'> & { holders: NonNullable<RightsViewModel['holders']> };
 
-// Each group and person with a role in the space: their role, changed in place, who gave it, and its withdrawal.
+// Each group and person with a role in the space: their role, changed in place, who gave it, what they were given on single APIs, and its withdrawal.
 export const RoleHolders = ({ label, roles, holders }: RoleHoldersProps) => holders.empty ? <p className="empty">{holders.empty}</p> : (
   <div className="scroll">
-    <table className="role-holders" aria-labelledby="rights-holders-title" aria-busy={holders.deciding}>
+    <table aria-labelledby="rights-holders-title" aria-busy={holders.deciding}>
       <thead>
         <tr>
           <th scope="col">{label('ui.rights.holder')}</th>
           <th scope="col">{label('ui.rights.kind')}</th>
           <th scope="col">{label('ui.rights.role')}</th>
           <th scope="col">{label('ui.rights.by')}</th>
+          <th scope="col">{label('ui.rights.exceptions')}</th>
           <th scope="col">{label('ui.rights.action')}</th>
         </tr>
       </thead>
@@ -32,6 +32,7 @@ export const RoleHolders = ({ label, roles, holders }: RoleHoldersProps) => hold
               </select>
             </td>
             <td>{row.givenBy}</td>
+            <td>{row.exceptions.map(exception => <span key={exception} className="exception">{exception}</span>)}</td>
             <td>
               <button type="button" className="secondary small" aria-label={row.withdrawLabel} disabled={holders.deciding}
                 onClick={row.withdraw}>{label('ui.rights.withdraw')}</button>

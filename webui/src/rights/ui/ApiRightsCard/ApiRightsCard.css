@@ -1,0 +1,41 @@
+@scope (#rights .api-rights) {
+  .heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: end;
+    gap: 0.5em 1.5em;
+  }
+  .right {
+    display: inline-block;
+    padding: 0.15em 0.7em;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .right.exceptional {
+    border-color: var(--primary);
+    background: var(--selected);
+    font-weight: 600;
+  }
+  h4 {
+    margin: 1.25em 0 0.3em;
+    font-size: 0.9em;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.9em;
+  }
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5em 1em;
+    padding: 0.5em 0;
+    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+}

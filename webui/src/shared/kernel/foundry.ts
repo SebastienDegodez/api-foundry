@@ -1293,6 +1293,15 @@ export type HeldRole = RoleHolder & { role: SpaceRole };
 export type RoleDecision = RoleHolder & { person: string; at: string; from: SpaceRole | null; to: SpaceRole | null };
 // The roles in force in a team space, the team's own group first, and the decisions, the most recent first.
 export type SpaceRoles = { space: string; roles: HeldRole[]; decisions: RoleDecision[] };
+// What a person may do with one API, from the least to the most.
+export type ApiRight = 'read' | 'modify' | 'manage';
+export type GivenApiRight = RoleHolder & { api: string; right: ApiRight; person: string; at: string };
+export type ApiRightDecision = RoleHolder & { person: string; at: string; api: string; from: ApiRight | null; to: ApiRight | null };
+// The APIs of a team space, the rights given on one of them alone, and the decisions, the most recent first.
+export type ApiRights = { space: string; apis: string[]; given: GivenApiRight[]; decisions: ApiRightDecision[] };
+// Who has a right on an API and why: given is null when the right comes from the role, role is null for someone only given the API.
+export type ExplainedApiRight = RoleHolder & { role: SpaceRole | null; right: ApiRight; given: { person: string; at: string } | null };
+export type ExplainedApiRights = { space: string; api: string; rights: ExplainedApiRight[] };
 // The team spaces where the person has a role, by name: they change a changeable one and only read the others.
 export type MyTeamSpace = { name: string; changeable: boolean };
 export type MyTeamSpaces = { spaces: MyTeamSpace[] };

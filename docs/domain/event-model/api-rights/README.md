@@ -80,3 +80,11 @@ Context: Access. Trigger: `GET /api/admin/team-spaces/{space}/api-rights/explain
 
 Foundry does not know who belongs to a group: it explains the group, never its members. Someone shown
 without a role was only given the API: the right counts when one of their groups has a role in the space.
+
+## The « Droits » screen
+
+`#rights`, for an administrator of the instance. Below the roles of the space, « Droits sur {API} » shows for the API chosen who
+has which right and why, adds an exception and withdraws it. The table of the roles names the exceptions of each group and
+person, and the journal holds the decisions on the roles and on the exceptions, the most recent first. An exception on an API
+that left the space is listed apart, without effect, still to withdraw. When the rights on the APIs cannot be read, the roles stay
+shown.

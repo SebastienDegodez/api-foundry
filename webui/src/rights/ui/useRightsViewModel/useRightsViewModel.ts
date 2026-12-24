@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
 import type { SpaceRole, SpaceRoles } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
+import { useApiRightsViewModel, type ApiRightsCard } from '../useApiRightsViewModel/useApiRightsViewModel';
 import type { RightsGateway } from '../../application/RightsGateway';
 import { holderRows, journalLines, permissionRows, ROLES, shownSpace, typedHolder, type HolderRow, type JournalLine, type PermissionRow } from '../../application/rights';
 
@@ -41,6 +42,8 @@ export type RightsViewModel = {
     give: (event: FormEvent) => void;
     refusal: string | null;
   };
+  // Who has a right on one API of the space, and why.
+  onApi: ApiRightsCard | null;
   permissions: PermissionRow[];
   journal: { lines: JournalLine[]; empty: string | null } | null;
 };
@@ -107,6 +110,7 @@ export function useRightsViewModel({ api, labels, teamSpace = '', onRefusal }: R
     });
   };
 
+  const onApis = useApiRightsViewModel({ api, label, labels, space, roles: read });
   const ready = read !== null && !deciding && who.trim() !== '';
   return {
     label,
@@ -114,7 +118,7 @@ export function useRightsViewModel({ api, labels, teamSpace = '', onRefusal }: R
     noSpace: spaces?.length === 0,
     roles: ROLES.map(value => ({ value, text: label(`ui.rights.role.${value}`) })),
     holders: read && {
-      rows: holderRows(label, read).map(row => ({
+      rows: holderRows(label, read, onApis.given).map(row => ({
         ...row,
         roleLabel: label('ui.rights.roleOf', row.holder.name),
         withdrawLabel: label('ui.rights.withdrawFrom', row.holder.name),
@@ -138,7 +142,8 @@ export function useRightsViewModel({ api, labels, teamSpace = '', onRefusal }: R
       },
       refusal: refusal && refusalText(labels, refusal)
     },
+    onApi: onApis.card,
     permissions: permissionRows(label),
-    journal: read && { lines: journalLines(label, read), empty: read.decisions.length === 0 ? label('ui.rights.journal.none') : null }
+    journal: read && { lines: journalLines(label, read, onApis.decisions), empty: read.decisions.length + onApis.decisions.length === 0 ? label('ui.rights.journal.none') : null }
   };
 }
