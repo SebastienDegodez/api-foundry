@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -17,7 +18,7 @@ public sealed class DiscardLearnedValueTests
         journal.Record(Team, MemoryEntry.Confirmed(customer, "p1"), "claire");
         journal.Record(Team, MemoryEntry.Confirmed(customer, "p2"), "claire");
 
-        await Assert.ThrowsAsync<LearnedValueNotFoundException>(() => new DiscardLearnedValueUseCase(journal, new MemoryTeamFolder())
+        await Assert.ThrowsAsync<LearnedValueNotFoundException>(() => new DiscardLearnedValueUseCase(journal, new MemoryTeamFolder(), Contributor.OfTheTeam)
             .HandleAsync(new DiscardLearnedValueCommand(Team, "customer.id", "CUS-20931", "claire"), TestContext.Current.CancellationToken));
         Assert.Equal(2, journal.Memory(Team).Entries.Count);
     }

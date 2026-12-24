@@ -90,7 +90,7 @@ public sealed class TeamSpaceApiTest(TeamSpaceHost host, TeamSpaceDoublesHost do
         var answered = await recorded.TextAsync();
         var readBack = await after.TextAsync();
         Assert.Equal(
-            """{"teamSpace":"audit-team","firstLaunch":false,"forge":"github","repository":"payments/order-api","contractFiles":"api/*.yaml","delivery":"pull-requests","microcksUrl":null,"withoutMicrocks":true,"gitHubAppRequired":true,"ai":"none","gitHubAppInstallation":null}""",
+            """{"teamSpace":"audit-team","firstLaunch":false,"forge":"github","repository":"payments/order-api","contractFiles":"api/*.yaml","delivery":"pull-requests","microcksUrl":null,"withoutMicrocks":true,"gitHubAppRequired":true,"ai":"none","gitHubAppInstallation":null,"manageable":false}""",
             readBack);
         Assert.Equal(readBack, answered);
         Assert.Contains("audit-team by nadia", doubles.Setups.Journal);

@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Proposal;
@@ -8,6 +9,12 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed record SpaceSettingsEdit(string? Language, string? RetentionDays) : TeamFolderEdit
 {
+    /// <summary>
+    /// « Team context: Manage », of who administers the space: the settings decide for everyone who works in it. Refused with
+    /// <see cref="ContextManagementMissingException"/> to its other members who may change it.
+    /// </summary>
+    public override void RequireRightOf(IUserAuthorization user, TeamSpaceId teamSpaceId) => user.RequireContextManagement(teamSpaceId);
+
     public override ValueTask<TeamFolderRevision> RevisedByAsync(
         ITeamFolderRevisionSources sources, TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         TeamFolderRevisions.SpaceSettingsAsync(ConfigurationReads.Of(sources), teamSpaceId, Language, RetentionDays, cancellationToken);

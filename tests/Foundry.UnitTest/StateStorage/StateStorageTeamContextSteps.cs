@@ -5,6 +5,7 @@
 // good, and a value is discarded through DiscardLearnedValue; the AI usage is read through ListAiUsage; the AI outputs
 // through their gateway, as the generation reads them. A start in sqlite mode is given a decisions directory of its own
 // each time: what it reads after a start can only come from the database.
+using Foundry.UnitTest.Authorization;
 using System.Globalization;
 using System.Text.Json;
 using Foundry.Application.Design;
@@ -51,7 +52,7 @@ public sealed partial class StateStorageSteps
     {
         clock.Set(At(date, time));
         var context = StartTeamContext(settings);
-        await new DiscardLearnedValueUseCase(context.Memory, context.Folder).HandleAsync(new DiscardLearnedValueCommand(team, field, value, Ines.Name), CancellationToken.None);
+        await new DiscardLearnedValueUseCase(context.Memory, context.Folder, Contributor.OfTheTeam).HandleAsync(new DiscardLearnedValueCommand(team, field, value, Ines.Name), CancellationToken.None);
     }
 
     [Then("^la mémoire de ([a-z-]+) propose " + Learned + " et plus " + Learned + "$")]
@@ -80,7 +81,7 @@ public sealed partial class StateStorageSteps
             await ConfirmAsync(context.Memory, field, value, confirmer, proposals);
             await ConfirmAsync(context.Memory, discardedField, discardedValue, confirmer, discardedProposals);
             clock.Set(At(discardedDate, discardedTime));
-            await new DiscardLearnedValueUseCase(context.Memory, context.Folder)
+            await new DiscardLearnedValueUseCase(context.Memory, context.Folder, Contributor.OfTheTeam)
                 .HandleAsync(new DiscardLearnedValueCommand(team, discardedField, discardedValue, discarder), CancellationToken.None);
         }
     }

@@ -8,7 +8,7 @@ namespace Foundry.Api.TeamSpace;
 /// <summary>
 /// What the first launch shows (E5.6): the team space's setup, its fields at the top level, and
 /// where the Foundry GitHub App is installed from (<c>foundry.github-app.install-url</c>), null when
-/// unset.
+/// unset; and whether the person may run it again.
 /// </summary>
 internal sealed record SetupPage(
     string TeamSpace,
@@ -21,11 +21,12 @@ internal sealed record SetupPage(
     bool WithoutMicrocks,
     bool GitHubAppRequired,
     string Ai,
-    string? GitHubAppInstallation)
+    string? GitHubAppInstallation,
+    bool Manageable)
 {
     public static SetupPage Of(SetupOverviewViewModel setup, string? installation) => new(
         setup.TeamSpace, setup.FirstLaunch, setup.Forge, setup.Repository, setup.ContractFiles, setup.Delivery, setup.MicrocksUrl,
-        setup.WithoutMicrocks, setup.GitHubAppRequired, setup.Ai, installation);
+        setup.WithoutMicrocks, setup.GitHubAppRequired, setup.Ai, installation, setup.Manageable);
 }
 
 /// <summary>

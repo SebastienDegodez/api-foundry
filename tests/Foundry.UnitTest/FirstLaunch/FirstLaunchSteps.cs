@@ -1,6 +1,7 @@
 // Bindings of first-launch.feature: the scenarios enter through the use cases of first launch (SetUpTeamSpaceUseCase,
 // RetrieveTeamSetupUseCase, FindRepositoryContractsUseCase), with in-memory team folders, administrator bindings, setup
 // journal and repository.
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -27,8 +28,8 @@ public sealed class FirstLaunchSteps
 
     public FirstLaunchSteps()
     {
-        setUp = new SetUpTeamSpaceUseCase(setups, bindings, bindings);
-        retrieve = new RetrieveTeamSetupUseCase(setups);
+        setUp = new SetUpTeamSpaceUseCase(setups, bindings, bindings, Contributor.OfTheTeam);
+        retrieve = new RetrieveTeamSetupUseCase(setups, Contributor.OfTheTeam);
         find = new FindRepositoryContractsUseCase(files, bindings);
     }
 

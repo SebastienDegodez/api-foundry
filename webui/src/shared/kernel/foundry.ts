@@ -153,6 +153,8 @@ export type TeamSetup = {
   delivery?: string | null; microcksUrl?: string | null; withoutMicrocks: boolean; gitHubAppRequired?: boolean; ai?: string;
   // Where the Foundry GitHub App is installed from (foundry.github-app.install-url), null when the instance sets none.
   gitHubAppInstallation?: string | null;
+  // Whether the person may run it again (« Team context: Manage », A2.2).
+  manageable: boolean;
 };
 // GET /api/team-space/setup/contracts (E5.6): the contract files of a repository, on its forge, that match a pattern; and
 // what Foundry found on the branch main, truncated when the forge did not list every file.
@@ -927,6 +929,8 @@ export type SpaceSettings = {
   retentionValid: boolean;
   retentionMinimum: number;
   retentionMaximum: number;
+  // Whether who reads them may change them (« Team context: Manage », A2.2).
+  manageable: boolean;
 };
 
 // The settings a person changed, each left out when unchanged (POST /api/team-folder/settings/preview and /pull-request).

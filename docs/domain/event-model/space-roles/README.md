@@ -114,7 +114,7 @@ flowchart LR
 Rules:
 
 - **Two barriers.** The API refuses to a reader every route that writes in the team space they work in, unless the route says
-  it leaves that space as it is; the use cases that generate and review examples or subscribe the team ask the same right themselves. For what is about one API, the first barrier
+  it leaves that space as it is; the use cases that generate and review examples, change the team context or subscribe the team ask the same right themselves. For what is about one API, the first barrier
   lets through a reader who was given an API of the space, and the use case tells which.
 - **Some use cases rely on the API alone:** those `UseCaseKnownGaps.NotCheckingTheUser` lists do not ask the right yet.
 - **An API is managed by an administrator of the space that owns it**, or by someone given this very API ([rights on a single API](../api-rights/README.md)). Its visibility, its recette address and the end of a version
@@ -125,6 +125,9 @@ Rules:
   them, and the « Droits » screen shows a member the changes disabled with the right missing.
 - **What partners see is decided by an administrator of the space that owns the API**: « Partners: Manage », for its openings and
   its masks. It is not given with a single API; the other members of the owner team see the openings.
+- **The settings of the space are changed by an administrator of it**: « Team context: Manage », for the language of its pull
+  requests, the retention of its traffic, and its setup once made. The rest of the team context (dictionaries, memory, confidence threshold, first
+  launch) is changed by a contributor.
 - **The rest of an API is changed by its owner.** Its migration guides and its SDK
   repository are decided by a person who may change the team space that owns it; a reader of that space is answered as anyone
   outside the owner team, and the pages offer them no change.

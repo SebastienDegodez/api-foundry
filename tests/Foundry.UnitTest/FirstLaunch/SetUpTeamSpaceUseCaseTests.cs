@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -22,7 +23,7 @@ public sealed class SetUpTeamSpaceUseCaseTests
     {
         var setups = new Setups(SetupState.ConfiguredInRepository);
         var journal = new Journal();
-        var useCase = new SetUpTeamSpaceUseCase(setups, PaymentsBinding, journal);
+        var useCase = new SetUpTeamSpaceUseCase(setups, PaymentsBinding, journal, Contributor.OfTheTeam);
 
         await Assert.ThrowsAsync<TeamSpaceConfiguredInRepositoryException>(
             () => useCase.SetUpAsync(new SetUpTeamSpaceCommand(Payments, Nadia, Setup(OrderApi, null)), TestContext.Current.CancellationToken));
@@ -37,7 +38,7 @@ public sealed class SetUpTeamSpaceUseCaseTests
         var journal = new Journal();
         var link = MicrocksLink.Of("https://microcks.preprod.local", "foundry-reader");
 
-        await new SetUpTeamSpaceUseCase(setups, PaymentsBinding, journal)
+        await new SetUpTeamSpaceUseCase(setups, PaymentsBinding, journal, SignedInUser.ManagerOf(Payments.Value))
             .SetUpAsync(new SetUpTeamSpaceCommand(Payments, Nadia, Setup(OrderApi, link)), TestContext.Current.CancellationToken);
 
         Assert.Equal([Setup(OrderApi, link)], setups.Recorded);
@@ -51,7 +52,7 @@ public sealed class SetUpTeamSpaceUseCaseTests
         var setups = new TokenCheckingSetups();
         var journal = new StoppingJournal(stop);
 
-        await new SetUpTeamSpaceUseCase(setups, PaymentsBinding, journal)
+        await new SetUpTeamSpaceUseCase(setups, PaymentsBinding, journal, Contributor.OfTheTeam)
             .SetUpAsync(new SetUpTeamSpaceCommand(Payments, Nadia, Setup(OrderApi, null)), stop.Token);
 
         Assert.True(stop.IsCancellationRequested);
@@ -67,7 +68,7 @@ public sealed class SetUpTeamSpaceUseCaseTests
         var journal = new Journal();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => new SetUpTeamSpaceUseCase(setups, PaymentsBinding, journal)
+            () => new SetUpTeamSpaceUseCase(setups, PaymentsBinding, journal, Contributor.OfTheTeam)
                 .SetUpAsync(new SetUpTeamSpaceCommand(Payments, Nadia, Setup(OrderApi, null)), stop.Token));
 
         Assert.Empty(setups.Recorded);
@@ -79,7 +80,7 @@ public sealed class SetUpTeamSpaceUseCaseTests
     {
         var setups = new Setups(SetupState.FirstLaunch);
         var journal = new Journal();
-        var useCase = new SetUpTeamSpaceUseCase(setups, PaymentsBinding, journal);
+        var useCase = new SetUpTeamSpaceUseCase(setups, PaymentsBinding, journal, Contributor.OfTheTeam);
 
         var refusal = await Assert.ThrowsAsync<RepositoryNotReachedException>(
             () => useCase.SetUpAsync(new SetUpTeamSpaceCommand(Payments, Nadia, Setup(ClaimsApi, null)), TestContext.Current.CancellationToken));
@@ -92,7 +93,7 @@ public sealed class SetUpTeamSpaceUseCaseTests
     [Fact]
     public async Task ATeamSpaceBoundToNothingChoosesNoRepository()
     {
-        var useCase = new SetUpTeamSpaceUseCase(new Setups(SetupState.FirstLaunch), new BoundToNothing(), new Journal());
+        var useCase = new SetUpTeamSpaceUseCase(new Setups(SetupState.FirstLaunch), new BoundToNothing(), new Journal(), Contributor.OfTheTeam);
 
         await Assert.ThrowsAsync<RepositoryNotReachedException>(
             () => useCase.SetUpAsync(new SetUpTeamSpaceCommand(Payments, Nadia, Setup(OrderApi, null)), TestContext.Current.CancellationToken));

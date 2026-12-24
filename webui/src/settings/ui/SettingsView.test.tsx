@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ReadOnlyReason } from '../../shared/ChangeButton/ChangeButton';
 import { SettingsView } from './SettingsView';
 import type { SettingsViewModel } from './useSettingsViewModel';
 
@@ -24,6 +25,7 @@ const change = (overrides: Partial<Change['pullRequest']> = {}): Change => ({
 const viewModel = (overrides: Partial<SettingsViewModel> = {}): SettingsViewModel => ({
   label: key => `[${key}]`,
   intro: 'Settings of acme-payments',
+  missingRight: null,
   save: { run: noop, disabled: false, unchanged: null },
   divergences: {
     modes: [
@@ -47,6 +49,21 @@ const viewModel = (overrides: Partial<SettingsViewModel> = {}): SettingsViewMode
 afterEach(cleanup);
 
 describe('SettingsView', () => {
+  it('shows who may not change the settings why, on the action itself', () => {
+    render(<SettingsView viewModel={viewModel({ missingRight: 'The right « Team context: Manage » is missing.' })} />);
+    const save = screen.getByRole<HTMLButtonElement>('button', { name: '[ui.settings.save]', description: 'The right « Team context: Manage » is missing.' });
+    expect(save.disabled).toBe(true);
+  });
+
+  it('leaves the action to who may change the settings, and keeps the reason of a reader of the space', () => {
+    const { rerender } = render(<SettingsView viewModel={viewModel()} />);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: '[ui.settings.save]' }).disabled).toBe(false);
+    rerender(<ReadOnlyReason value="reader-notice"><SettingsView viewModel={viewModel({ missingRight: 'The right is missing.' })} /></ReadOnlyReason>);
+    const save = screen.getByRole<HTMLButtonElement>('button', { name: '[ui.settings.save]' });
+    expect([save.disabled, save.getAttribute('aria-describedby')]).toEqual([true, 'reader-notice']);
+    expect(screen.queryByText('The right is missing.')).toBeNull();
+  });
+
   it('writes the header and the six zones with their ids and classes', () => {
     const { container } = render(<SettingsView viewModel={viewModel()} />);
     expect(container.querySelector('section#settings.settings')?.getAttribute('aria-labelledby')).toBe('settings-title');

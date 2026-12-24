@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Proposal;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.TeamContext;
@@ -64,7 +65,7 @@ public sealed class TrafficValueHandlersTests
     [Fact]
     public async Task RefusesToDiscardAValueOutOfBoundsAndRecordsNothing()
     {
-        var discard = new DiscardTeamValueUseCase(journal);
+        var discard = new DiscardTeamValueUseCase(journal, Contributor.OfTheTeam);
 
         await Assert.ThrowsAsync<LearnedValueNotFoundException>(()
             => discard.HandleAsync(new DiscardTeamValueCommand(Team, "order status", "DELAYED", "Claire"), TestContext.Current.CancellationToken));

@@ -7,6 +7,7 @@ import { useOnboardingViewModel, type OnboardingViewModelInput } from './useOnbo
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const labels = {
+  'ui.settings.missing': 'Right missing in {0}',
   'ui.setup.forge.github': 'GitHub',
   'ui.setup.forge.azure-devops': 'Azure DevOps',
   'ui.setup.contracts.found': '{0} contracts found',
@@ -17,7 +18,7 @@ const labels = {
   'ui.setup.traffic.token': 'issued later'
 };
 
-const recorded = (overrides: Partial<TeamSetup> = {}): TeamSetup => ({ teamSpace: 'acme-payments', firstLaunch: true, withoutMicrocks: false, ...overrides });
+const recorded = (overrides: Partial<TeamSetup> = {}): TeamSetup => ({ teamSpace: 'acme-payments', firstLaunch: true, withoutMicrocks: false, manageable: false, ...overrides });
 
 // A promise the test settles when it wants, to make an answer arrive late or out of order.
 function deferred<T>() {
@@ -36,6 +37,14 @@ function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}, input: Part
 }
 
 describe('useOnboardingViewModel', () => {
+  it('#879: lets any contributor run the first launch, and only who manages the settings run it again', () => {
+    const missing = (read: Partial<TeamSetup>) => setup({}, { setup: recorded(read) }).result.current.missingRight;
+    expect(missing({ firstLaunch: true, manageable: false })).toBeNull();
+    expect(missing({ firstLaunch: false, manageable: false })).toBe('Right missing in acme-payments');
+    expect(missing({ firstLaunch: false, manageable: true })).toBeNull();
+    expect(setup({}, { setup: null }).result.current.missingRight).toBeNull();
+  });
+
   it('starts from what an earlier first launch recorded, and from the defaults otherwise', () => {
     const earlier = setup({}, { setup: recorded({ forge: 'azure-devops', repository: 'contoso/Payments/order-api', delivery: 'zip', microcksUrl: 'https://microcks.acme.test' }) });
     expect(earlier.result.current.contracts.forge.value).toBe('azure-devops');

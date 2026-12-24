@@ -97,6 +97,7 @@ const PERMISSIONS: { key: string; from: SpaceRole }[] = [
   { key: 'work', from: 'contributor' },
   { key: 'context', from: 'contributor' },
   { key: 'share', from: 'contributor' },
+  { key: 'settings', from: 'administrator' },
   { key: 'manage', from: 'administrator' },
   { key: 'partners', from: 'administrator' },
   { key: 'members', from: 'administrator' }

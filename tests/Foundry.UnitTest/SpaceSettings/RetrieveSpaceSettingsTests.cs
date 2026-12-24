@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.SharedKernel;
 
@@ -16,7 +17,7 @@ public sealed class RetrieveSpaceSettingsTests
     [Fact]
     public async Task ATeamSpaceWithoutConfigurationShowsTheDefaults()
     {
-        Assert.Equal(new SpaceSettingsViewModel("en", true, "7", true, 1, 30), await Retrieve());
+        Assert.Equal(new SpaceSettingsViewModel("en", true, "7", true, 1, 30, Manageable: false), await Retrieve());
     }
 
     [Fact]
@@ -29,5 +30,5 @@ public sealed class RetrieveSpaceSettingsTests
     }
 
     private Task<SpaceSettingsViewModel> Retrieve() =>
-        new RetrieveSpaceSettingsUseCase(folder).HandleAsync(new RetrieveSpaceSettingsQuery(Team), TestContext.Current.CancellationToken);
+        new RetrieveSpaceSettingsUseCase(folder, SignedInUser.MemberOf(Team.Value)).HandleAsync(new RetrieveSpaceSettingsQuery(Team), TestContext.Current.CancellationToken);
 }

@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.TeamContext;
 using Foundry.Application.TeamSpace;
@@ -116,11 +117,11 @@ public sealed class TeamFolderSecretTests
     }
 
     private PreviewTeamFolderChangeUseCase Preview(ITeamFolderWording wording) =>
-        new(TeamFolderReads.Of(folder), new French(), wording);
+        new(TeamFolderReads.Of(folder), new French(), wording, Contributor.OfTheTeam);
 
     private OpenTeamFolderPullRequestUseCase Open(RecordingPullRequestForge forge) =>
         new(new OpenTeamFolderSources(AdminBindings.DeclaredAndBound(AdminBindings.Settings(_ => new AllowedRepositories([OrderApi]))),
-                new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())), new French()),
+                new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())), new French(), Contributor.OfTheTeam),
             TeamFolderReads.Of(folder), new Wording("Modifier"), forge, new Foundry.UnitTest.Proposal.PublishedEvents());
 
     private sealed class NoOwners : IInstanceBindings
