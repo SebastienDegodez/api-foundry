@@ -13,7 +13,8 @@ namespace Foundry.Api.Catalogue;
 /// is available on the mock, the date until which the old version stays served, the date of the last verification and
 /// whether it is stale, and the team of the caller that may change the date. <c>POST …/calendar/service-end</c>, body
 /// <c>{ "version": "2.4.1", "servedUntil": "2027-06-30" }</c>, fixes or moves that date for the owner team and answers the
-/// panel as it now is; refused with <c>MalformedRequest</c> (400), <c>ServiceEndReservedToOwnerTeam</c> (403),
+/// panel as it now is; refused with <c>MalformedRequest</c> (400), <c>ApiManagementMissing</c> (403, a member of the owner team without « API: Manage »),
+/// <c>ServiceEndReservedToOwnerTeam</c> (403),
 /// <c>ServiceEndVersionUnknown</c> (404), <c>ServiceEndPassed</c> (409) and <c>ServiceEndInThePast</c> (422).
 /// <c>GET …/calendar/migrations</c>: the teams migrated to the new version over the teams seen calling either version, and
 /// for the owner team alone the teams remaining with their calls by version (EP-003-S11, FR-303, NFR-02).

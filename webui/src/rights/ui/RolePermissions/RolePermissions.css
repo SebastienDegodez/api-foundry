@@ -1,0 +1,12 @@
+@scope (#rights .role-permissions) {
+  tbody th {
+    font-weight: 400;
+  }
+  .yes {
+    font-weight: 600;
+    color: var(--accepted);
+  }
+  .no {
+    color: var(--muted);
+  }
+}

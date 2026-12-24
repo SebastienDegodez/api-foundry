@@ -1,3 +1,4 @@
+import { ChangeButton } from '../../../shared/ChangeButton/ChangeButton';
 import { FilePicker } from '../../../shared/FilePicker/FilePicker';
 import type { SourcesViewModel } from '../useSourcesViewModel';
 
@@ -14,7 +15,7 @@ export const HarImport = ({ label, har }: HarImportProps) => (
       {' '}<FilePicker id="har-file" accept=".har,.json,.gz,application/json" nameId="har-name" shown={har.fileName}
         chooseText={label('ui.sources.har.choose')} noneText={label('ui.sources.har.none')}
         onChoose={files => har.choose(files[0] ?? null)} />
-      {' '}<button type="submit" className="primary" disabled={har.submitDisabled}>{har.submitText}</button>
+      {' '}<ChangeButton type="submit" className="primary" disabled={har.submitDisabled}>{har.submitText}</ChangeButton>
       {har.report ? <p id="har-report" className="report" role="status">{har.report}</p> : null}
     </form>
   </>

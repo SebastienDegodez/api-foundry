@@ -59,6 +59,7 @@ import {
   type MaskableParts,
   type Messages,
   type MockAnswer,
+  type MyTeamSpaces,
   type OpenedPullRequest,
   type OpenProposals,
   type PathPatterns,
@@ -74,6 +75,7 @@ import {
   type ScenarioWorkflowsPreview,
   type SettingsChange,
   type SetupChoices,
+  type SpaceRoles,
   type SpaceSettings,
   type TeamFolder,
   type TeamFolderChange,
@@ -81,6 +83,7 @@ import {
   type TeamMemory,
   type TeamPartnerDecisions,
   type TeamSkills,
+  type TeamSpaces,
   type TeamSettings,
   type TeamSetup,
   type TrafficBindings,
@@ -100,17 +103,19 @@ export type HttpFoundryApiOptions = {
   base: string;
   language: () => string;
   token?: () => Promise<string | null>;
+  // The team space the person works in, when they belong to several.
+  teamSpace?: string | undefined;
   fetch?: typeof fetch;
 };
 
 // The HTTP resources of Foundry, asked in the person's language, with the person's session when a host page gives one
 // (bearer token, PRD H12). A refusal is an RFC 9457 problem (application/problem+json), thrown as a FoundryRefusal with
 // its detail (the message Foundry wrote for it), its reason and the parameters of the reason.
-export function httpFoundryApi({ base, language, token = async () => null, fetch: fetcher }: HttpFoundryApiOptions): FoundryApi {
+export function httpFoundryApi({ base, language, token = async () => null, teamSpace, fetch: fetcher }: HttpFoundryApiOptions): FoundryApi {
   // A GET, a POST of a form (uploads: the browser writes the multipart boundary itself), a POST of JSON, a PUT of JSON or
   // a POST of a file as it is.
   async function ask<T>(path: string, body?: FormData | { json: unknown; method?: 'PUT' } | { file: Blob } | 'post' | 'delete'): Promise<T> {
-    const headers: Record<string, string> = { Accept: ACCEPT, 'Accept-Language': language(), ...authorization(await token()) };
+    const headers: Record<string, string> = { Accept: ACCEPT, 'Accept-Language': language(), ...authorization(await token(), teamSpace) };
     let init: RequestInit = { headers };
     if (body instanceof FormData) {
       init = { method: 'POST', headers, body };
@@ -131,7 +136,7 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
 
   // A POST of a form whose answer is a file (a workflow built again), under the name Foundry gives it.
   async function askFile(path: string, form: FormData): Promise<BuiltFile> {
-    const headers: Record<string, string> = { 'Accept-Language': language(), ...authorization(await token()) };
+    const headers: Record<string, string> = { 'Accept-Language': language(), ...authorization(await token(), teamSpace) };
     const response = await (fetcher ?? fetch)(`${base}${path}`, { method: 'POST', headers, body: form });
     if (!response.ok) {
       throw refusalOf(response.statusText, (await response.json().catch(() => ({}))) as Record<string, unknown>);
@@ -142,7 +147,7 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
   // A GET whose answer is a text (the Markdown of the context of an operation), as Foundry writes it, or the problem of a
   // refusal.
   async function askText(path: string): Promise<string> {
-    const headers: Record<string, string> = { Accept: 'text/markdown, application/problem+json', 'Accept-Language': language(), ...authorization(await token()) };
+    const headers: Record<string, string> = { Accept: 'text/markdown, application/problem+json', 'Accept-Language': language(), ...authorization(await token(), teamSpace) };
     const response = await (fetcher ?? fetch)(`${base}${path}`, { headers });
     if (!response.ok) {
       throw refusalOf(response.statusText, (await response.json().catch(() => ({}))) as Record<string, unknown>);
@@ -153,7 +158,7 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
   // The trial of an example on the mock of its API (EP-001-S08): a POST without body; the answer of the mock in its
   // envelope, « unreachable » on the bare 502 of a mock that does not answer, the refusal of Foundry otherwise.
   async function askTrial(path: string): Promise<MockAnswer | 'unreachable'> {
-    const headers: Record<string, string> = { Accept: ACCEPT, 'Accept-Language': language(), ...authorization(await token()) };
+    const headers: Record<string, string> = { Accept: ACCEPT, 'Accept-Language': language(), ...authorization(await token(), teamSpace) };
     const response = await (fetcher ?? fetch)(`${base}${path}`, { method: 'POST', headers });
     if (response.status === 502) {
       return 'unreachable';
@@ -318,6 +323,12 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     aiUsage: () => ask<AiUsage>('/api/admin/ai-usage'),
     partnerCompanies: () => ask<PartnerCompanies>('/api/admin/partner-companies'),
     declarePartnerCompany: company => ask<PartnerCompanies>('/api/admin/partner-companies', { json: company }),
+    myTeamSpaces: () => ask<MyTeamSpaces>('/api/my-team-spaces'),
+    teamSpaces: () => ask<TeamSpaces>('/api/admin/team-spaces'),
+    spaceRoles: space => ask<SpaceRoles>(`/api/admin/team-spaces/${encodeURIComponent(space)}/roles`),
+    giveRole: (space, holder, role) => ask<SpaceRoles>(`/api/admin/team-spaces/${encodeURIComponent(space)}/roles`, { json: { ...holder, role }, method: 'PUT' }),
+    withdrawRole: (space, { kind, name }) =>
+      ask<SpaceRoles>(`/api/admin/team-spaces/${encodeURIComponent(space)}/roles?kind=${kind}&name=${encodeURIComponent(name)}`, 'delete'),
     sdkRepositories: () => ask<SdkRepositories>('/api/admin/sdk-repositories'),
     giveSdkRepository: (name, language, repository) =>
       ask<SdkRepositories>(`/api/admin/sdk-repositories/${encodeURIComponent(name)}/${encodeURIComponent(language)}`, { json: { repository }, method: 'PUT' }),

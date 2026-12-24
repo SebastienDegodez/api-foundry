@@ -21,6 +21,9 @@ public sealed class UserRoles
     /// <summary>The team spaces where the person may change something: every one where they are more than a reader.</summary>
     public IReadOnlyList<TeamSpaceId> ChangeableSpaces => [.. held.Where(one => one.Role >= SpaceRole.Contributor).Select(one => one.Space)];
 
+    /// <summary>The team spaces whose APIs the person manages: those they administer.</summary>
+    public IReadOnlyList<TeamSpaceId> ManageableSpaces => [.. held.Where(one => one.Role == SpaceRole.Administrator).Select(one => one.Space)];
+
     internal static UserRoles Of(IEnumerable<(TeamSpaceId Space, SpaceRole? Role)> roles) =>
         new(roles.SelectMany(one => one.Role is { } role ? [(one.Space, role)] : Array.Empty<(TeamSpaceId, SpaceRole)>()));
 }

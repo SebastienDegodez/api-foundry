@@ -57,9 +57,12 @@ export const ApiCalendarView = ({ viewModel: vm }: ApiCalendarViewProps) => {
       {form ? (
         <form className="announce" onSubmit={event => { event.preventDefault(); vm.save(); }}>
           <label htmlFor="api-calendar-day">{label('ui.calendar.date')}</label>
-          <input id="api-calendar-day" type="date" value={form.day} min={form.min} disabled={form.busy}
+          <input id="api-calendar-day" type="date" value={form.day} min={form.min} disabled={form.busy || form.missingRight !== null}
+            aria-describedby={form.missingRight ? 'api-calendar-missing-right' : undefined}
             onChange={event => vm.edit(event.target.value)} />
-          <button type="submit" className="primary small" disabled={!form.canSave}>{label('ui.calendar.save')}</button>
+          <button type="submit" className="primary small" disabled={!form.canSave}
+            aria-describedby={form.missingRight ? 'api-calendar-missing-right' : undefined}>{label('ui.calendar.save')}</button>
+          {form.missingRight ? <p id="api-calendar-missing-right" className="missing-right">{form.missingRight}</p> : null}
           <p className="owner">{form.owner}</p>
         </form>
       ) : null}

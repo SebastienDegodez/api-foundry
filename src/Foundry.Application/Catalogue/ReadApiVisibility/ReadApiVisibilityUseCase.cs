@@ -5,7 +5,7 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// Handles <see cref="ReadApiVisibilityQuery"/> (A5.2, principle 7): the visibility in force of the API, internal before
-/// any decision, the owner team of the caller read from their rights in the catalogue the last pass kept, and the journal of
+/// any decision, the owner team the caller manages it for read from their rights in the catalogue the last pass kept, and the journal of
 /// its decisions, the most recent first. An API not in the catalogue, or private to a team of which the caller is not, answers <see cref="ApiNotInCatalogueException"/>.
 /// </summary>
 public sealed class ReadApiVisibilityUseCase(IKeptCatalogueGateway catalogue, IKeptVisibilitiesGateway journal, IUserAuthorization authorization)
@@ -19,9 +19,13 @@ public sealed class ReadApiVisibilityUseCase(IKeptCatalogueGateway catalogue, IK
         }
 
         var decisions = await journal.ReadAsync(query.Api, cancellationToken);
+        var management = ApiManagement.Of(query.Api, kept, authorization);
         return new ApiVisibilityViewModel(
             decisions.Current,
-            kept.OwnerTeamOf(query.Api, authorization.ChangeableTeamSpaces())?.Value,
-            [.. decisions.Reverse().Select(VisibilityDecisionViewModel.Of)]);
+            management.Team?.Value,
+            [.. decisions.Reverse().Select(VisibilityDecisionViewModel.Of)])
+        {
+            MissingRightIn = management.MissingIn?.Value,
+        };
     }
 }

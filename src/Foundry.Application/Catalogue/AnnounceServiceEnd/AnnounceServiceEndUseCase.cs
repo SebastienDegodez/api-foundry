@@ -6,7 +6,8 @@ namespace Foundry.Application.Catalogue;
 /// <summary>
 /// Handles <see cref="AnnounceServiceEndCommand"/> (FR-305, Q2, Q4): the version must be the version in force of the most
 /// recent comparison the last pass kept of the API, else <see cref="ServiceEndVersionUnknownException"/>; the caller must
-/// belong to a team that owns the API, else <see cref="ServiceEndReservedToOwnerTeamException"/>; the journal of the
+/// manage the API for a team that owns it, else <see cref="ApiManagementMissingException"/> for a member of that team and
+/// <see cref="ServiceEndReservedToOwnerTeamException"/> for anyone else; the journal of the
 /// calendar decides on the date (<see cref="ServiceEndAnnouncements.Judge"/>): refused with
 /// <see cref="ServiceEndPassedException"/> or <see cref="ServiceEndInThePastException"/>, nothing recorded for the date in
 /// force, otherwise one entry appended, by the first owner team of the caller, dated by the clock.
@@ -16,13 +17,13 @@ public sealed class AnnounceServiceEndUseCase(IKeptCatalogueGateway catalogue, I
     public async Task HandleAsync(AnnounceServiceEndCommand command, CancellationToken cancellationToken)
     {
         var (id, api, end) = command;
-        var calendar = await CalendarSources.ReadAsync(catalogue, api, authorization.ChangeableTeamSpaces(), cancellationToken);
+        var calendar = await CalendarSources.ReadAsync(catalogue, api, authorization.TeamSpaces(), cancellationToken);
         if (calendar.OldVersion != end.Version)
         {
             throw new ServiceEndVersionUnknownException(api, end.Version);
         }
 
-        var team = calendar.Team ?? throw new ServiceEndReservedToOwnerTeamException(api);
+        var team = ApiManagement.Of(api, calendar.Kept, authorization).DecidingTeam() ?? throw new ServiceEndReservedToOwnerTeamException(api);
         var now = clock.GetUtcNow();
         var today = DateOnly.FromDateTime(now.UtcDateTime);
         var announcements = await journal.ReadAsync(api, cancellationToken);

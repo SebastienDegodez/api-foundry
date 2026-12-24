@@ -65,11 +65,11 @@ public sealed class PrivateApiSteps : IDisposable
         catalogue = new KeptCatalogue(InternalCatalogue.Of(CatalogueEntries.Of(entries, []), new CataloguePass(clock.Now, VersionComparisons.None)));
     }
 
-    [Given(@"^Inès, de (\S+), rend (\S+) (privée|interne) le (\d{4}-\d{2}-\d{2})$")]
+    [Given(@"^Inès, Administratrice d'espace de (\S+), rend (\S+) (privée|interne) le (\d{4}-\d{2}-\d{2})$")]
     public async Task InesChooses(string team, string name, string visibility, string day)
     {
         clock.Now = At(day, "09:00");
-        await new ChooseApiVisibilityUseCase(Visible(), Journal(), clock, SignedInUser.MemberOf(team)).HandleAsync(
+        await new ChooseApiVisibilityUseCase(Visible(), Journal(), clock, SignedInUser.ManagerOf(team)).HandleAsync(
             new ChooseApiVisibilityCommand(new VisibilityDecisionId(Guid.NewGuid()), new ApiName(name),
                 visibility == "privée" ? ApiVisibility.Private : ApiVisibility.Internal, "Inès"),
             TestContext.Current.CancellationToken);

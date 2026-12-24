@@ -1,3 +1,4 @@
+import { ChangeButton } from '../../../shared/ChangeButton/ChangeButton';
 import type { OverviewViewModel, ProposedContractsZone } from '../useOverviewViewModel';
 
 export type ProposedContractsProps = {
@@ -32,15 +33,15 @@ export const ProposedContracts = ({ zone, label }: ProposedContractsProps) => (
                   {row.read.text}
                 </button>
                 {row.decisions.map(decision => (
-                  <button
+                  <ChangeButton
                     key={decision.id}
-                    type="button"
+                   
                     className={decision.primary ? 'primary small' : 'secondary small'}
                     disabled={decision.disabled}
                     onClick={decision.run}
                   >
                     {decision.text}
-                  </button>
+                  </ChangeButton>
                 ))}
               </span>
             </div>

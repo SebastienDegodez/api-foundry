@@ -259,6 +259,61 @@ paths:
                 $ref: "#/components/schemas/Problem"
       tags:
         - "client-generation"
+  /api/my-team-spaces:
+    get:
+      operationId: "SpaceRoleResource_mine"
+      description: "A2.2: the team spaces where the caller has a role, by name, and whether they may change each or only read it; none without a role."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["spaces"]
+                properties:
+                  spaces:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["name", "changeable"]
+                      properties:
+                        name:
+                          type: "string"
+                        changeable:
+                          type: "boolean"
+      tags:
+        - "access"
+  /api/admin/team-spaces:
+    get:
+      operationId: "SpaceRoleResource_spaces"
+      description: "A2.2: the team spaces an administrator chooses among to give roles, by name: those the settings bind repositories to, those whose roles were decided and their own. 403 NotAnAdministrator for anyone else."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["spaces"]
+                properties:
+                  spaces:
+                    type: "array"
+                    items:
+                      type: "string"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+      tags:
+        - "access"
   /api/admin/team-spaces/{space}/roles:
     get:
       operationId: "SpaceRoleResource_list"
@@ -2680,12 +2735,16 @@ paths:
             application/json:
               schema:
                 type: "object"
-                description: "EP-003-S10: the « Calendrier » panel of an API: the owner team of the caller (null for anyone else), the new version and since when it is available on the mock, the old version and the day until which it is served, null without comparison; the date of the last pass and whether it is stale."
-                required: ["team", "newVersion", "oldVersion", "verifiedAt", "stale"]
+                description: "EP-003-S10: the « Calendrier » panel of an API: the owner team the caller manages the API for (null for anyone else), the new version and since when it is available on the mock, the old version and the day until which it is served, null without comparison; the date of the last pass and whether it is stale."
+                required: ["team", "missingRightIn", "newVersion", "oldVersion", "verifiedAt", "stale"]
                 properties:
                   team:
                     type: "string"
                     nullable: true
+                  missingRightIn:
+                    type: "string"
+                    nullable: true
+                    description: "the owner team the caller belongs to without the right « API: Manage »; null otherwise"
                   newVersion:
                     description: "Null without comparison. Declared without a type: Microcks refuses a null where a type is declared at this level, nullable or not."
                     nullable: true
@@ -2749,7 +2808,7 @@ paths:
   /api/portal/apis/{name}/calendar/service-end:
     post:
       operationId: "CatalogueResource_announceServiceEnd"
-      description: "EP-003-S10 (FR-305): the owner team fixes or moves the day until which the old version of the calendar is served, the day it is announced or later (Q2); each date fixed or moved is an entry of the journal of the calendar (Q4); answers the panel as it now is. 400 MalformedRequest, 403 ServiceEndReservedToOwnerTeam (« réservé à l'équipe propriétaire »), 404 ServiceEndVersionUnknown (the version is not the old version of the most recent comparison), 409 ServiceEndPassed (the day in force is passed), 422 ServiceEndInThePast."
+      description: "EP-003-S10 (FR-305): the owner team fixes or moves the day until which the old version of the calendar is served, the day it is announced or later (Q2); each date fixed or moved is an entry of the journal of the calendar (Q4); answers the panel as it now is. 400 MalformedRequest, 403 ServiceEndReservedToOwnerTeam (« réservé à l'équipe propriétaire »), 403 ApiManagementMissing (a member of the owner team without « API: Manage »), 404 ServiceEndVersionUnknown (the version is not the old version of the most recent comparison), 409 ServiceEndPassed (the day in force is passed), 422 ServiceEndInThePast."
       parameters:
         - name: "name"
           in: "path"
@@ -2795,7 +2854,7 @@ paths:
   /api/portal/apis/{name}/visibility:
     get:
       operationId: "CatalogueResource_visibility"
-      description: "A5.2 (principle 7): who may read an API, the teams of the caller's identity read: its visibility in force (internal before any decision), the owner team of the caller that may change it (null for anyone else), and the journal of the decisions that chose it, the most recent first, each with the person, the owner team, the instant, the visibility replaced and the new one. 404 ApiNotInCatalogue for an API the catalogue does not hold."
+      description: "A5.2 (principle 7): who may read an API, the teams of the caller's identity read: its visibility in force (internal before any decision), the owner team the caller manages the API for, that may change it (null for anyone else), the owner team where they miss the right « API: Manage » (null otherwise), and the journal of the decisions that chose it, the most recent first, each with the person, the owner team, the instant, the visibility replaced and the new one. 404 ApiNotInCatalogue for an API the catalogue does not hold."
       parameters:
         - name: "name"
           in: "path"
@@ -2815,7 +2874,7 @@ paths:
         - "catalogue"
     put:
       operationId: "CatalogueResource_chooseVisibility"
-      description: "A5.2 (principle 7): the owner team chooses who may read its API: public (everyone, without signing in), internal (every signed-in person of the company) or private (the owner team alone); making it public is for an administrator of the instance of the owner team. Each change is a decision of the journal, by the name of the person; the visibility in force again records nothing. Answers the visibility as it now is. 400 MalformedRequest, 403 VisibilityReservedToOwnerTeam (« réservé à l'équipe propriétaire »), 403 NotAnAdministrator."
+      description: "A5.2 (principle 7): the owner team chooses who may read its API: public (everyone, without signing in), internal (every signed-in person of the company) or private (the owner team alone); making it public is for an administrator of the instance of the owner team. Each change is a decision of the journal, by the name of the person; the visibility in force again records nothing. Answers the visibility as it now is. 400 MalformedRequest, 403 VisibilityReservedToOwnerTeam (« réservé à l'équipe propriétaire »), 403 ApiManagementMissing (a member of the owner team without « API: Manage »), 403 NotAnAdministrator."
       parameters:
         - name: "name"
           in: "path"
@@ -2841,7 +2900,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiVisibility"
         "403":
-          description: "VisibilityReservedToOwnerTeam, NotAnAdministrator"
+          description: "VisibilityReservedToOwnerTeam, ApiManagementMissing, NotAnAdministrator"
           content:
             application/problem+json:
               schema:
@@ -2850,7 +2909,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["VisibilityReservedToOwnerTeam", "NotAnAdministrator"]
+                        enum: ["VisibilityReservedToOwnerTeam", "ApiManagementMissing", "NotAnAdministrator"]
         default:
           description: "Error answered by the host"
       tags:
@@ -5793,8 +5852,8 @@ components:
   schemas:
     ApiVisibility:
       type: "object"
-      description: "A5.2: who may read an API, the owner team of the caller (null for anyone else), and the decisions that chose it, the most recent first."
-      required: ["visibility", "team", "decisions"]
+      description: "A5.2: who may read an API, the owner team the caller manages the API for (null for anyone else), and the decisions that chose it, the most recent first."
+      required: ["visibility", "team", "missingRightIn", "decisions"]
       properties:
         visibility:
           type: "string"
@@ -5802,6 +5861,10 @@ components:
         team:
           type: "string"
           nullable: true
+        missingRightIn:
+          type: "string"
+          nullable: true
+          description: "the owner team the caller belongs to without the right « API: Manage »; null otherwise"
         decisions:
           type: "array"
           items:
@@ -5823,12 +5886,16 @@ components:
                 enum: ["public", "internal", "private"]
     ApiCalendar:
       type: "object"
-      description: "EP-003-S10: the « Calendrier » panel of an API: the owner team of the caller (null for anyone else), the new version and since when it is available on the mock, the old version and the day until which it is served, null without comparison; the date of the last pass and whether it is stale."
-      required: ["team", "newVersion", "oldVersion", "verifiedAt", "stale"]
+      description: "EP-003-S10: the « Calendrier » panel of an API: the owner team the caller manages the API for (null for anyone else), the new version and since when it is available on the mock, the old version and the day until which it is served, null without comparison; the date of the last pass and whether it is stale."
+      required: ["team", "missingRightIn", "newVersion", "oldVersion", "verifiedAt", "stale"]
       properties:
         team:
           type: "string"
           nullable: true
+        missingRightIn:
+          type: "string"
+          nullable: true
+          description: "the owner team the caller belongs to without the right « API: Manage »; null otherwise"
         newVersion:
           type: "object"
           nullable: true

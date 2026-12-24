@@ -29,6 +29,8 @@ export type ServiceEndForm = {
   min: string;
   canSave: boolean;
   busy: boolean;
+  // Why a member of the owner team who does not manage its APIs cannot change it; null when they may.
+  missingRight: string | null;
 };
 
 export type ApiCalendarViewModel = {
@@ -38,7 +40,7 @@ export type ApiCalendarViewModel = {
   lines: CalendarLines | null;
   // The teams migrated, once counted; read on their own, so that a failure leaves the rest of the panel shown.
   migrations: MigrationLines | null;
-  // For the owner team only, while the day is not passed.
+  // For the owner team only, while the day is not passed; disabled for a member who does not manage its APIs.
   form: ServiceEndForm | null;
   edit: (day: string) => void;
   save: () => void;
@@ -80,8 +82,15 @@ export function useApiCalendarViewModel({ api, name, labels, onRefusal, today = 
   const lines = calendar && calendarLines(labels, calendar);
   const day = draft ?? calendar?.oldVersion?.servedUntil ?? '';
   const now = today();
-  const form = calendar?.team && lines && movable(calendar, now)
-    ? { owner: label('ui.calendar.owner', calendar.team), day, min: now, canSave: !busy && announceable(day, now) && day !== calendar.oldVersion?.servedUntil, busy }
+  const form = calendar && lines && movable(calendar, now)
+    ? {
+      owner: label('ui.calendar.owner', calendar.team ?? calendar.missingRightIn),
+      day,
+      min: now,
+      canSave: calendar.team !== null && !busy && announceable(day, now) && day !== calendar.oldVersion?.servedUntil,
+      busy,
+      missingRight: calendar.missingRightIn && label('ui.manage.missing', calendar.missingRightIn)
+    }
     : null;
 
   return {

@@ -1,0 +1,44 @@
+import type { SpaceRole } from '../../../shared/kernel/foundry';
+import type { RightsViewModel } from '../useRightsViewModel/useRightsViewModel';
+import './RoleHolders.css';
+
+export type RoleHoldersProps = Pick<RightsViewModel, 'label' | 'roles'> & { holders: NonNullable<RightsViewModel['holders']> };
+
+// Each group and person with a role in the space: their role, changed in place, who gave it, and its withdrawal.
+export const RoleHolders = ({ label, roles, holders }: RoleHoldersProps) => holders.empty ? <p className="empty">{holders.empty}</p> : (
+  <div className="scroll">
+    <table className="role-holders" aria-labelledby="rights-holders-title" aria-busy={holders.deciding}>
+      <thead>
+        <tr>
+          <th scope="col">{label('ui.rights.holder')}</th>
+          <th scope="col">{label('ui.rights.kind')}</th>
+          <th scope="col">{label('ui.rights.role')}</th>
+          <th scope="col">{label('ui.rights.by')}</th>
+          <th scope="col">{label('ui.rights.action')}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {holders.rows.map(row => (
+          <tr key={row.key}>
+            <th scope="row">
+              {row.holder.name}
+              {row.team ? <span className="detail">{label('ui.rights.team')}</span> : null}
+            </th>
+            <td>{row.kind}</td>
+            <td>
+              <select className="foundry-select" aria-label={row.roleLabel} value={row.role} disabled={holders.deciding}
+                onChange={event => row.change(event.target.value as SpaceRole)}>
+                {roles.map(role => <option key={role.value} value={role.value}>{role.text}</option>)}
+              </select>
+            </td>
+            <td>{row.givenBy}</td>
+            <td>
+              <button type="button" className="secondary small" aria-label={row.withdrawLabel} disabled={holders.deciding}
+                onClick={row.withdraw}>{label('ui.rights.withdraw')}</button>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);

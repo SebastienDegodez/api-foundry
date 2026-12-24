@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
+import { ChangeButton } from '../../../shared/ChangeButton/ChangeButton';
 
 export type SourceCardProps = {
   id: string;
   title: string;
   intro: string;
-  action: { id: string; text: string; disabled: boolean; run: () => void };
+  // An action that changes the team space (a proposal opened) is refused to its readers; the others only build a file.
+  action: { id: string; text: string; disabled: boolean; run: () => void; changes?: boolean };
   // The files the way builds from, each a SourceFile.
   children: ReactNode;
 };
@@ -16,7 +18,11 @@ export const SourceCard = ({ id, title, intro, action, children }: SourceCardPro
     <p className="intro">{intro}</p>
     {children}
     <p>
-      <button type="button" id={action.id} className="primary" disabled={action.disabled} onClick={action.run}>{action.text}</button>
+      {action.changes ? (
+        <ChangeButton id={action.id} className="primary" disabled={action.disabled} onClick={action.run}>{action.text}</ChangeButton>
+      ) : (
+        <button type="button" id={action.id} className="primary" disabled={action.disabled} onClick={action.run}>{action.text}</button>
+      )}
     </p>
   </section>
 );

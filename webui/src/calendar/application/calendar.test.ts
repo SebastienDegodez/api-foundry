@@ -68,6 +68,7 @@ describe('calendar', () => {
     expect(movable(anApiCalendar(), '2027-08-01')).toBe(false);
     expect(movable(anApiCalendar({ oldVersion: { version: '2.4.1', servedUntil: null, changedBy: null, changedAt: null } }), '2027-08-01')).toBe(true);
     expect(movable(anApiCalendar({ team: null }), '2027-03-02')).toBe(false);
+    expect(movable(anApiCalendar({ team: null, missingRightIn: 'payments-team' }), '2027-03-02')).toBe(true);
     expect(movable(anApiCalendar({ newVersion: null, oldVersion: null }), '2027-03-02')).toBe(false);
   });
 

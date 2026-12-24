@@ -1,3 +1,4 @@
+import { ChangeButton } from '../../../shared/ChangeButton/ChangeButton';
 import type { SettingsViewModel } from '../useSettingsViewModel';
 
 type SettingsHeadingProps = Pick<SettingsViewModel, 'label' | 'intro' | 'save'>;
@@ -9,9 +10,9 @@ export const SettingsHeading = ({ label, intro, save }: SettingsHeadingProps) =>
       <p>{intro}</p>
     </div>
     <div className="save">
-      <button type="button" className="primary" onClick={save.run} disabled={save.disabled}>
+      <ChangeButton className="primary" onClick={save.run} disabled={save.disabled}>
         {label('ui.settings.save')}
-      </button>
+      </ChangeButton>
       {save.unchanged ? <p className="hint" role="status">{save.unchanged}</p> : null}
     </div>
   </header>

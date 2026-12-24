@@ -21,6 +21,12 @@ public interface IUserAuthorization
     IReadOnlyList<TeamSpaceId> ChangeableTeamSpaces();
 
     /// <summary>
+    /// The team spaces whose APIs the user manages, each once (the right « API: Manage », A2.2): those of
+    /// <see cref="TeamSpaces"/> they administer. Administering the instance does not give it.
+    /// </summary>
+    IReadOnlyList<TeamSpaceId> ManageableTeamSpaces();
+
+    /// <summary>
     /// The team space the person consented an agent for, when the identity is an agent's (FR-205): none when the identity
     /// names none, or names no team space.
     /// </summary>

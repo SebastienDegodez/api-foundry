@@ -47,6 +47,7 @@ import type {
   MaskableParts,
   Messages,
   MockAnswer,
+  MyTeamSpaces,
   MicrocksConnection,
   StorageConnection,
   MicrocksTestProposal,
@@ -95,7 +96,11 @@ import type {
   TrafficCoverage,
   TrafficListener,
   TrafficWorkflowSources,
-  TrafficWorkflowsPreview
+  TrafficWorkflowsPreview,
+  RoleHolder,
+  SpaceRole,
+  SpaceRoles,
+  TeamSpaces
 } from '../kernel/foundry';
 
 // What the web UI asks of Foundry's HTTP resources: httpFoundryApi implements it, and app/ hands it to each feature as the
@@ -258,6 +263,13 @@ export interface FoundryApi {
   // Every partner company, and the declaration of one by its identity issuer (FR-603): an administrator only.
   partnerCompanies(): Promise<PartnerCompanies>;
   declarePartnerCompany(company: PartnerCompanyDeclaration): Promise<PartnerCompanies>;
+  // The team spaces where the person has a role (A2.2), and whether they may change each.
+  myTeamSpaces(): Promise<MyTeamSpaces>;
+  // The team spaces, the roles in one, and each decision on them (A2.2): an administrator only.
+  teamSpaces(): Promise<TeamSpaces>;
+  spaceRoles(space: string): Promise<SpaceRoles>;
+  giveRole(space: string, holder: RoleHolder, role: SpaceRole): Promise<SpaceRoles>;
+  withdrawRole(space: string, holder: RoleHolder): Promise<SpaceRoles>;
   aiUsage(): Promise<AiUsage>;
   teamMemory(): Promise<TeamMemory>;
   // Discards a learned value for good; answers the memory as it now reads.

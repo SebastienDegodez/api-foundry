@@ -1,5 +1,6 @@
 // The first launch of a stand-alone team space (PRD E5.6, §19 Premier lancement): markup only, every text and condition
 // comes from the ViewModel.
+import { ChangeButton } from '../../shared/ChangeButton/ChangeButton';
 import type { KeyboardEvent } from 'react';
 import { CompareTable } from './CompareTable/CompareTable';
 import { SetupStep } from './SetupStep/SetupStep';
@@ -26,7 +27,7 @@ export const OnboardingView = ({ viewModel: vm }: OnboardingViewProps) => {
         </div>
         <div className="actions">
           <button type="button" className="secondary" onClick={vm.skip}>{label('ui.setup.skipForNow')}</button>
-          {' '}<button type="button" className="primary" onClick={vm.finish}>{label('ui.setup.finish')}</button>
+          {' '}<ChangeButton className="primary" onClick={vm.finish}>{label('ui.setup.finish')}</ChangeButton>
         </div>
       </div>
 

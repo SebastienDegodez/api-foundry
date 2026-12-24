@@ -69,7 +69,7 @@ public sealed class PublicCatalogueSteps : IDisposable
             "privée" => ApiVisibility.Private,
             _ => ApiVisibility.Internal,
         };
-        await new ChooseApiVisibilityUseCase(catalogue, Journal(), clock, new SignedInUser([new TeamSpaceId("payments-team")], administrator: true))
+        await new ChooseApiVisibilityUseCase(catalogue, Journal(), clock, new SignedInUser([new TeamSpaceId("payments-team")], administrator: true) { Manages = true })
             .HandleAsync(new ChooseApiVisibilityCommand(new VisibilityDecisionId(Guid.NewGuid()), new ApiName(name), visibilityOf, "Inès"), TestContext.Current.CancellationToken);
         await Project();
     }

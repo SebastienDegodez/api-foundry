@@ -34,6 +34,7 @@ public sealed class ReaderRightsSteps : IDisposable
     private readonly InMemoryProposalRepository proposals = new();
     private readonly FileRoleJournal journal;
     private ClaimsUserAuthorization? person;
+    private MyTeamSpacesViewModel? spaces;
     private Exception? refusal;
 
     public ReaderRightsSteps()
@@ -60,21 +61,56 @@ public sealed class ReaderRightsSteps : IDisposable
     public Task Withdrawn(string group) => DecideAsync(group, null);
 
     [When(@"^\S+, (?:du groupe|des groupes) (.+?), (?:tente d'accepter|accepte) l'exemple proposé$")]
-    public Task Accept(string groups) => AcceptAsync([.. groups.Split(" et ").Select(group => new Claim(ClaimsUserAuthorization.GroupsClaim, group))]);
+    public Task Accept(string groups) => AcceptAsync(GroupsOf(groups));
 
     [When(@"^\S+, connecté·e avec l'adresse (vérifiée|non vérifiée|à la vérification inconnue) (\S+), (?:tente d'accepter|accepte) l'exemple proposé$")]
     public Task AcceptAs(string verified, string address) => AcceptAsync([
         new Claim(ClaimsUserAuthorization.EmailClaim, address),
         .. verified == "à la vérification inconnue" ? Array.Empty<Claim>() : [new Claim(ClaimsUserAuthorization.EmailVerifiedClaim, verified == "vérifiée" ? "true" : "false")]]);
 
-    private async Task AcceptAsync(Claim[] claims)
+    [Then(@"^\S+, (?:du groupe|des groupes) (.+?), gère les API de (\S+)$")]
+    public async Task ThePersonManagesTheApisOf(string groups, string space)
+    {
+        await SignInAsync(GroupsOf(groups));
+        Assert.Equal([new TeamSpaceId(space)], person!.ManageableTeamSpaces());
+    }
+
+    [Then(@"^\S+, (?:du groupe|des groupes) (.+?), ne gère les API d'aucun espace$")]
+    public async Task ThePersonManagesTheApisOfNoSpace(string groups)
+    {
+        await SignInAsync(GroupsOf(groups));
+        Assert.Empty(person!.ManageableTeamSpaces());
+    }
+
+    [When(@"^\S+, (?:du groupe|des groupes) (.+?), ouvre ses espaces$")]
+    public async Task OpenSpaces(string groups)
+    {
+        await SignInAsync(GroupsOf(groups));
+        spaces = new ListMyTeamSpacesUseCase(person!).Handle();
+    }
+
+    private static Claim[] GroupsOf(string groups) => [.. groups.Split(" et ").Select(group => new Claim(ClaimsUserAuthorization.GroupsClaim, group))];
+
+    private async Task SignInAsync(Claim[] claims)
     {
         var roles = await journal.ReadAllAsync(Token);
         var identity = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
         person = new ClaimsUserAuthorization(() => identity, AdministratorsGroup, () => PartnerCompanies.None, () => roles);
-        var accept = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock(), person);
+    }
+
+    private async Task AcceptAsync(Claim[] claims)
+    {
+        await SignInAsync(claims);
+        var accept = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock(), person!);
         refusal = await Record.ExceptionAsync(() => accept.HandleAsync(new AcceptItemCommand(AcmePayments, Payments, Example, new Reviewer("reviewer")), Token));
     }
+
+    [Then(@"^ses espaces sont « (.+) »$")]
+    public void SpacesAre(string expected) =>
+        Assert.Equal(expected, string.Join(", ", spaces!.Spaces.Select(space => $"{space.Name} : {(space.Changeable ? "lire et modifier" : "lire")}")));
+
+    [Then(@"^aucun espace ne lui est proposé$")]
+    public void NoSpace() => Assert.Empty(spaces!.Spaces);
 
     [Then(@"^l'exemple est accepté$")]
     public async Task Accepted()

@@ -16,7 +16,8 @@ describe('useNavigationViewModel', () => {
       { key: 'configure', heading: 'Configure', entries: [{ screen: 'sources', text: 'Sources', current: false, disabled: false, count: null },
         { screen: 'context', text: 'Context', current: false, disabled: false, count: null },
         { screen: 'settings', text: 'Settings', current: false, disabled: false, count: null }] },
-      { key: 'administration', heading: 'Administration', entries: [{ screen: 'admin', text: 'AI providers', current: false, disabled: false, count: null }] }]);
+      { key: 'administration', heading: 'Administration', entries: [{ screen: 'admin', text: 'AI providers', current: false, disabled: false, count: null },
+        { screen: 'rights', text: 'ui.tab.rights', current: false, disabled: false, count: null }] }]);
     expect(result.current.label('ui.screens')).toBe('Screens');
   });
 
