@@ -1,7 +1,9 @@
 // The partner companies in the Administration (FR-603): each one with its issuer, its administrator and who declared it and
-// changed it when, « Modifier » and « Retirer » for those declared here, the declaration of a new one, then the journal. Every expression is a field of the ViewModel.
+// changed it when, « Modifier », « Exporter » and « Retirer » for those declared here, the
+// declaration of a new one, the import of one exported, then the journal. Every expression is a field of the ViewModel.
 import type { PartnerCompaniesViewModel } from '../usePartnerCompaniesViewModel/usePartnerCompaniesViewModel';
 import { PartnerCompanyForm } from '../PartnerCompanyForm/PartnerCompanyForm';
+import { PartnerCompanyImport } from '../PartnerCompanyImport/PartnerCompanyImport';
 import { WithdrawalWindow } from '../WithdrawalWindow/WithdrawalWindow';
 import './PartnerCompanies.css';
 
@@ -41,6 +43,8 @@ export const PartnerCompanies = ({ partners: vm }: PartnerCompaniesProps) => (
                   <>
                     <button type="button" className="secondary small" aria-describedby={`partner-company-${row.key}`} ref={vm.nodeOf(`change:${row.key}`)}
                       onClick={() => vm.change(row.key)}>{vm.label('ui.admin.partners.change')}</button>
+                    <button type="button" className="secondary small" aria-describedby={`partner-company-${row.key}`}
+                      onClick={() => vm.exportOf(row.key)}>{vm.label('ui.admin.partners.export')}</button>
                     <button type="button" className="secondary small" aria-describedby={`partner-company-${row.key}`} ref={vm.nodeOf(`withdraw:${row.key}`)}
                       onClick={() => vm.withdraw(row.key)}>{vm.label('ui.admin.partners.withdraw')}</button>
                   </>
@@ -51,6 +55,7 @@ export const PartnerCompanies = ({ partners: vm }: PartnerCompaniesProps) => (
         </tbody>
       </table>
     )}
+    <output className="exported">{vm.exported}</output>
     {vm.unread ? <p className="refusal" role="alert">{vm.unread}</p> : null}
     {vm.form ? <PartnerCompanyForm key={vm.form.title} form={vm.form} /> : null}
     {vm.confirmation ? <WithdrawalWindow confirmation={vm.confirmation} /> : null}
@@ -65,6 +70,7 @@ export const PartnerCompanies = ({ partners: vm }: PartnerCompaniesProps) => (
       <button type="submit" className="primary small" disabled={!vm.declarable}>{vm.label('ui.admin.partners.declare')}</button>
     </form>
     {vm.refusal ? <p className="refusal" role="alert">{vm.refusal}</p> : null}
+    <PartnerCompanyImport importing={vm.importing} />
     {vm.journal.length > 0 ? (
       <>
         <h4 id="partner-companies-journal">{vm.label('ui.admin.partners.journal')}</h4>

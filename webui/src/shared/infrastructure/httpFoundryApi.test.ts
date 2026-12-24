@@ -375,6 +375,10 @@ describe('the Review resources of the HTTP adapter', () => {
       .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments/partners/lumen-bank', method: 'PUT' });
     expect(await asked(api => api.closeToPartner('acme payments', 'lumen-bank')))
       .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments/partners/lumen-bank', method: 'DELETE', json: undefined });
+    expect(await asked(api => api.confirmPartnerOpening('acme payments', 'lumen-bank')))
+      .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments/partners/lumen-bank/proposal', method: 'PUT' });
+    expect(await asked(api => api.dismissPartnerOpening('acme payments', 'lumen-bank')))
+      .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments/partners/lumen-bank/proposal', method: 'DELETE', json: undefined });
   });
 
   it('masks a part of an API from the partners with a PUT, and searches the view of a partner with a GET (FR-602)', async () => {
@@ -581,6 +585,12 @@ describe('the resources of the Sources screen', () => {
     });
   });
 
+  it('sends the file of a partner company as it is, to import it (FR-601)', async () => {
+    const file = new Blob(['{}']);
+    const sent = await asked(api => api.importPartnerCompany(file));
+    expect([sent.method, sent.url, sent.body]).toEqual(['POST', 'http://foundry/api/admin/partner-companies/import', file]);
+  });
+
   it('confirms and corrects the pattern as listed with a POST of JSON', async () => {
     const confirmed = await asked(api => api.confirmPathPattern('/carts/{cartId}'));
     expect(confirmed).toMatchObject({ url: 'http://foundry/api/traffic/path-patterns/confirmation', method: 'POST' });
@@ -757,6 +767,12 @@ describe('the paths and forms of the Workflows screen', () => {
       expect(sent[1]?.url).toBe('http://foundry/api/workflows/traffic/file');
       expect(entries(sent[1]?.body)).toEqual([['contract', 'order-api-1.3.yaml'], ['header', 'x-correlation-id'],
         ['traceFallback', 'false'], ['workflow', 'traffic-createorder'], ['previewed', 'abc']]);
+    });
+
+    it('exports a partner company with a GET, under the name Foundry gives its file (FR-601)', async () => {
+      const sent: Sent[] = [];
+      expect(await files(sent).exportPartnerCompany('lumen/bank')).toEqual({ name: 'payer-une-commande.arazzo.yaml', text: 'arazzo: 1.0.1' });
+      expect([sent[0]?.method, sent[0]?.url, sent[0]?.body]).toEqual([undefined, 'http://foundry/api/admin/partner-companies/lumen%2Fbank/export', undefined]);
     });
 
     it('reads the context of an operation as Markdown, its names escaped in the path, in the person\'s language', async () => {

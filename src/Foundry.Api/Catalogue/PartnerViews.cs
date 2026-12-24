@@ -6,7 +6,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Api.Catalogue;
 
 /// <summary>
-/// The « Partenaires » tab of the page of an API, the kind of each opening written <c>opening</c> or <c>closing</c>, that of
+/// The « Partenaires » tab of the page of an API, the kind of each opening written <c>opening</c>, <c>closing</c> or <c>dismissal</c>, that of
 /// each mask <c>masking</c> or <c>lifting</c>.
 /// </summary>
 internal sealed record PartnerOpeningsView(
@@ -28,7 +28,12 @@ internal sealed record PartnerOpeningsView(
         openings.Maskable,
         openings.Withheld);
 
-    internal static string KindOf(PartnerDecisionKind kind) => kind == PartnerDecisionKind.Opening ? "opening" : "closing";
+    internal static string KindOf(PartnerDecisionKind kind) => kind switch
+    {
+        PartnerDecisionKind.Opening => "opening",
+        PartnerDecisionKind.Dismissal => "dismissal",
+        _ => "closing",
+    };
 
     private static string StandingOf(PartnerMaskStanding standing) => standing switch
     {
@@ -38,7 +43,7 @@ internal sealed record PartnerOpeningsView(
     };
 }
 
-/// <summary>One decision of the journal of an API: who, when, which company, <c>opening</c> or <c>closing</c>.</summary>
+/// <summary>One decision of the journal of an API: who, when, which company, <c>opening</c>, <c>closing</c> or <c>dismissal</c>.</summary>
 internal sealed record PartnerDecisionView(string By, DateTimeOffset At, string Company, string CompanyName, string Kind);
 
 /// <summary>A mask in force: <c>hiding</c>, <c>absent</c> when the contract no longer holds its part, <c>required</c> when a request now needs its field.</summary>
@@ -65,7 +70,7 @@ internal sealed record TeamPartnerDecisionsView(
 /// <summary>One of the decisions on a recette address: the API, who, when, <c>declaration</c> or <c>withdrawal</c>; the address is on the page of the API alone.</summary>
 internal sealed record TeamRecetteDecisionView(string Api, string By, DateTimeOffset At, string Kind);
 
-/// <summary>One of the openings and closings: the API, who, when, which company, <c>opening</c> or <c>closing</c>.</summary>
+/// <summary>One of the openings, closings and dismissals: the API, who, when, which company, <c>opening</c>, <c>closing</c> or <c>dismissal</c>.</summary>
 internal sealed record TeamPartnerDecisionView(string Api, string By, DateTimeOffset At, string Company, string CompanyName, string Kind);
 
 /// <summary>What the search of the « Portail partenaires » found: the results shown, and how many it found.</summary>

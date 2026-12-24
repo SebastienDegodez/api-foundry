@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SebastienDegodez/api-foundry/schemas/partner-company.v1.json",
+  "title": "Partner company exported by Foundry",
+  "description": "A partner company as an administrator of the instance exported it, and the names of the APIs open to it, to import it again later. No key, no traffic, nobody of an internal team, no date. Every key is always there. Foundry reads this version strictly: a key it does not know, or twice, and the file is refused. Any change of shape comes with a new schemaVersion.",
+  "type": "object",
+  "required": ["schemaVersion", "company", "openings", "unnamedOpenings"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "company": {
+      "type": "object",
+      "description": "Its declaration: imported, it follows the rules of a declaration typed in the Administration.",
+      "required": ["id", "name", "address", "issuer", "administrator"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "description": "The slug Foundry gave it once, that names its group at its issuer (partner:<id>) and the callback of its sign-in; it survives a change of name or address." },
+        "name": { "type": "string", "minLength": 1, "description": "The name people read." },
+        "address": { "type": "string", "description": "The slug at the end of the address of its portal, #portal/<address>." },
+        "issuer": { "type": "string", "format": "uri", "description": "The https address of its identity provider." },
+        "administrator": { "type": "string", "description": "The e-mail of its administrator, an outside person: keep the file somewhere safe." }
+      }
+    },
+    "openings": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "The names of the APIs open to it that the administrator who exported could see, sorted. Imported, none opens before its owner team confirms.",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "unnamedOpenings": { "type": "integer", "minimum": 0, "description": "How many other APIs were open to it: private to a team, and hidden from the administrator who exported. They are counted, never named, and an import takes none of them." }
+  }
+}

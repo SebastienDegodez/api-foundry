@@ -40,7 +40,7 @@ const FIELDS = [
 // What the form holds of a company, before anything is typed.
 const held = ({ name, address, issuer, administrator }: PartnerCompany): Typed => ({ name, address, issuer, administrator: administrator ?? '' });
 
-export type Asked = { ask: Promise<PartnerCompanies>; done: (answer: PartnerCompanies) => void; refused: (refusal: Refusal) => void };
+export type Asked<T extends PartnerCompanies = PartnerCompanies> = { ask: Promise<T>; done: (answer: T) => void; refused: (refusal: Refusal) => void };
 
 export type PartnerCompanyChangeInput = {
   api: AdminGateway;

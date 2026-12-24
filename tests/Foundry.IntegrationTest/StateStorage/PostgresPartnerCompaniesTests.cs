@@ -1,5 +1,6 @@
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,7 +11,7 @@ namespace Foundry.IntegrationTest.StateStorage;
 /// The decisions about the partner companies (FR-603), in the PostgreSQL database every replica shares, its schema
 /// applied from the chart's schema project: a declaration reads back on another replica as made, one identifier is kept once,
 /// of two replicas declaring one company or one issuer at once, one is refused, and so is one of two that change or withdraw the
-/// same company at once.
+/// same company at once, or that import it at once.
 /// </summary>
 public sealed class PostgresPartnerCompaniesTests(PostgresServer postgres) : IClassFixture<PostgresServer>, IAsyncLifetime
 {
@@ -127,17 +128,47 @@ public sealed class PostgresPartnerCompaniesTests(PostgresServer postgres) : ICl
         await Assert.ThrowsAsync<PartnerCompaniesUnavailableException>(() => Replica().ReadAsync(Token));
     }
 
+    [Fact]
+    public async Task Of_two_replicas_importing_one_company_at_once_one_is_refused_and_both_read_what_the_other_proposed()
+    {
+        var (first, second) = (Replica(), Replica());
+        var proposed = ProposedOpenings.Of([new ProposedOpening(new ApiName("acme-payments"), ApiOwner.Of([new TeamSpaceId("payments-team")]))]);
+        foreach (var round in Enumerable.Range(1, Rounds))
+        {
+            var lumen = PartnerCompanyChange.Declaring(new FederatedCompany(
+                PartnerCompany.At(new PartnerCompanyId($"lumen-{round}"), $"Lumen {round}", PortalAddress.Of($"moved-{round}")),
+                new PartnerFederation(PartnerIssuer.Of($"https://lumen{round}.example"), PartnerAdministrator.Of("marc.roy@lumenbank.example"))));
+
+            var refusals = await Task.WhenAll(RefusalOf(first, Import(lumen, proposed)), RefusalOf(second, Import(lumen, proposed)));
+
+            Assert.IsType<PartnerCompanyAlreadyDeclaredException>(Assert.Single(refusals, refusal => refusal is not null));
+            foreach (var replica in (IPartnerCompanyJournalGateway[])[first, second])
+            {
+                var companies = await replica.ReadAsync(Token);
+                var opening = Assert.Single(companies.Journal.ProposedTo(lumen.Id));
+                Assert.Equal((new ApiName("acme-payments"), new TeamSpaceId("payments-team")), (opening.Api, Assert.Single(opening.Owner.Teams)));
+                Assert.Equal($"moved-{round}", companies.WithSlugOf($"lumen-{round}")!.Declared.Company.Portal.Addresses.Current.Value);
+            }
+        }
+    }
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private static Task<Exception?> RefusalOf(IPartnerCompanyJournalGateway replica, PartnerDeclaration declaration) =>
         RefusalOf(replica, PartnerCompanyChange.Declaring(declaration.Declared));
 
     private static Task<Exception?> RefusalOf(IPartnerCompanyJournalGateway replica, PartnerCompanyChange change) =>
-        Task.Run(async () => await Record.ExceptionAsync(() => replica.RecordAsync(Decision(new PartnerDeclarationId(Guid.NewGuid()), change), Token)), Token);
+        RefusalOf(replica, Decision(new PartnerDeclarationId(Guid.NewGuid()), change));
+
+    private static Task<Exception?> RefusalOf(IPartnerCompanyJournalGateway replica, PartnerCompanyDecision decision) =>
+        Task.Run(async () => await Record.ExceptionAsync(() => replica.RecordAsync(decision, Token)), Token);
+
+    private static PartnerCompanyImport Import(PartnerCompanyChange declared, ProposedOpenings proposed) =>
+        new(declared, new PartnerSignature(new PartnerDeclarationId(Guid.NewGuid()), Trace), proposed);
 
     private static PartnerDecisionTrace Trace => new(new PartnerDecider("Nadia"), new DateTimeOffset(2027, 1, 6, 10, 0, 0, TimeSpan.Zero));
 
-    private static PartnerCompanyDecision Decision(PartnerDeclarationId id, PartnerCompanyChange change) => new(change, new PartnerSignature(id, Trace));
+    private static PartnerCompanyDecision Decision(PartnerDeclarationId id, PartnerCompanyChange change) => new OrdinaryPartnerCompanyDecision(change, new PartnerSignature(id, Trace));
 
     private IPartnerCompanyJournalGateway Replica()
     {

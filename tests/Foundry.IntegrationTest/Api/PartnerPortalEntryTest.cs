@@ -40,7 +40,7 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
 
         var tab = await ContractApiTest.Body(await lucas.GetAsync(Openings, Token));
         Assert.True(tab.GetProperty("changeable").GetBoolean());
-        Assert.Equal("""[{"company":"lumen-bank","name":"Lumen Bank","open":false}]""", tab.GetProperty("companies").GetRawText());
+        Assert.Equal("""[{"company":"lumen-bank","name":"Lumen Bank","open":false,"awaiting":false}]""", tab.GetProperty("companies").GetRawText());
         Assert.Empty(tab.GetProperty("decisions").EnumerateArray());
         await Eventually(() => ApisOf(lea), []);
     }

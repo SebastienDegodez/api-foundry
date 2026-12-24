@@ -280,6 +280,147 @@ paths:
           description: "Error answered by the host"
       tags:
         - "partner"
+  /api/admin/partner-companies/import:
+    post:
+      operationId: "PartnerCompanyResource_import"
+      description: "FR-601, FR-603, NFR-A02: an administrator of the instance declares a partner company again from the file it was exported to (schemas/partner-company.v1.json, whatever its content type, at most 256 KiB), by the rules of the declaration and one traced decision, and proposes the openings of the file to the teams that own the APIs: none opens before its team confirms it. Answered with every partner company and what became of each API of the file: awaiting its owner team, owned by no team, not found in the catalogue (private to a team or absent, alike), and how many the file counts without naming them. Neither the file nor its e-mail address is kept beside the declaration, nor stored by a cache (no-store). A refusal changes nothing: 413 PartnerFileTooLarge; 422 PartnerFileUnreadable, PartnerFileVersionUnknown, or as a declaration; 409 PartnerCompanyAlreadyDeclared once imported; 503 CatalogueNotReadYet before the first pass."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PartnerCompanyFile"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerCompaniesImported"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "409":
+          description: "PartnerIssuerTaken, PartnerCompanyAlreadyDeclared, PartnerPortalAddressTaken"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerIssuerTaken", "PartnerCompanyAlreadyDeclared", "PartnerPortalAddressTaken"]
+        "413":
+          description: "PartnerFileTooLarge"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerFileTooLarge"]
+        "422":
+          description: "PartnerFileUnreadable, PartnerFileVersionUnknown, PartnerIssuerReserved, PartnerIssuerUnreadable, PartnerAdministratorUnreadable, PartnerCompanyNameUnreadable, PartnerPortalAddressUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerFileUnreadable", "PartnerFileVersionUnknown", "PartnerIssuerReserved", "PartnerIssuerUnreadable", "PartnerAdministratorUnreadable", "PartnerCompanyNameUnreadable", "PartnerPortalAddressUnreadable"]
+        "503":
+          description: "CatalogueNotReadYet"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["CatalogueNotReadYet"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "partner"
+  /api/admin/partner-companies/{company}/export:
+    get:
+      operationId: "PartnerCompanyResource_export"
+      description: "FR-601, FR-603, NFR-A02: the file of a partner company an administrator declared and of the APIs open to it, to download (partner-<company>.json, schemas/partner-company.v1.json) and to import again: no key, no traffic, nobody of an internal team; an API private to a team the caller is not of is counted, never named. It holds the e-mail address of the administrator of the company: not stored by a cache (no-store). 404 PartnerCompanyUnknown, 409 PartnerCompanySeeded for one the settings seed, 503 CatalogueNotReadYet before the first pass of the catalogue."
+      parameters:
+        - name: "company"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerCompanyFile"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "404":
+          description: "PartnerCompanyUnknown"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerCompanyUnknown"]
+        "409":
+          description: "PartnerCompanySeeded"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerCompanySeeded"]
+        "503":
+          description: "CatalogueNotReadYet"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["CatalogueNotReadYet"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "partner"
   /api/admin/sdk-repositories:
     get:
       operationId: "SdkRepositoryResource_list"
@@ -3458,7 +3599,7 @@ paths:
   /api/portal/apis/{name}/partners:
     get:
       operationId: "CatalogueResource_partners"
-      description: "FR-601 (P6.1, principle 7): the « Partenaires » tab of the page of an API, for a person of the company: each partner company the platform declares and whether the API is open to it (internal by default), whether the caller may open or close it, which asks « Partners: Manage » (an administrator of the space that owns it), and the journal of its decisions, the most recent first: who, when, which company (its name, its slug when no longer declared), opening or closing. FR-602: what is masked from every partner, the journal of the masks, and, for who holds that right alone, the operations that may still be masked and how many texts no partner reads because they name what is masked. 403 NotAnInternalUser for a person of a partner company."
+      description: "FR-601 (P6.1, principle 7): the « Partenaires » tab of the page of an API, for a person of the company: each partner company the platform declares and whether the API is open to it (internal by default) or awaits the confirmation of its owner team, imported with the company, whether the caller may open or close it, which asks « Partners: Manage » (an administrator of the space that owns it), and the journal of its decisions, the most recent first: who, when, which company (its name, its slug when no longer declared), opening or closing. FR-602: what is masked from every partner, the journal of the masks, and, for who holds that right alone, the operations that may still be masked and how many texts no partner reads because they name what is masked. 403 NotAnInternalUser for a person of a partner company."
       parameters:
         - name: "name"
           in: "path"
@@ -3578,6 +3719,123 @@ paths:
                     properties:
                       reason:
                         enum: ["PartnerCompanyUnknown"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+  /api/portal/apis/{name}/partners/{company}/proposal:
+    put:
+      operationId: "CatalogueResource_confirmPartnerOpening"
+      description: "FR-601 (P6.1, A2.2): who manages the partners (« Partners: Manage ») for the team that owns the API confirms the opening the import of the company proposed: the API opens to it, as by any opening, by a decision traced with the name of the caller; the same answer again traces nothing; answers the tab as it now is. 403 as for an opening, 404 PartnerCompanyUnknown, 409 PartnerOpeningNotAwaited when nothing is, or no more, to be confirmed."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "company"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK: the tab as it now is"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerOpenings"
+        "403":
+          description: "PartnerOpeningReservedToOwnerTeam, PartnersManagementMissing"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerOpeningReservedToOwnerTeam", "PartnersManagementMissing"]
+        "404":
+          description: "PartnerCompanyUnknown"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerCompanyUnknown"]
+        "409":
+          description: "PartnerOpeningNotAwaited"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerOpeningNotAwaited"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+    delete:
+      operationId: "CatalogueResource_dismissPartnerOpening"
+      description: "FR-601 (P6.1, A2.2): who manages the partners (« Partners: Manage ») for the team that owns the API dismisses the opening the import of the company proposed: the API stays closed to it, by a decision traced with the name of the caller; the same answer again traces nothing; answers the tab as it now is. 403 as for an opening, 404 PartnerCompanyUnknown, 409 PartnerOpeningNotAwaited when nothing is, or no more, to be confirmed."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "company"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK: the tab as it now is"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerOpenings"
+        "403":
+          description: "PartnerOpeningReservedToOwnerTeam, PartnersManagementMissing"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerOpeningReservedToOwnerTeam", "PartnersManagementMissing"]
+        "404":
+          description: "PartnerCompanyUnknown"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerCompanyUnknown"]
+        "409":
+          description: "PartnerOpeningNotAwaited"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerOpeningNotAwaited"]
         default:
           description: "Error answered by the host"
       tags:
@@ -6630,7 +6888,7 @@ components:
           type: "array"
           items:
             type: "object"
-            required: ["company", "name", "open"]
+            required: ["company", "name", "open", "awaiting"]
             properties:
               company:
                 type: "string"
@@ -6638,6 +6896,9 @@ components:
                 type: "string"
               open:
                 type: "boolean"
+              awaiting:
+                type: "boolean"
+                description: "Whether the import of the company proposed to open the API to it, and its owner team has yet to confirm or dismiss it."
         decisions:
           type: "array"
           items:
@@ -6655,7 +6916,7 @@ components:
                 type: "string"
               kind:
                 type: "string"
-                enum: ["opening", "closing"]
+                enum: ["opening", "closing", "dismissal"]
         masks:
           type: "array"
           description: "FR-602: what no partner sees, in the order it was masked: hiding, also where a field went in the request or in the responses; absent when the operation no longer holds it; required when a request now needs the field."
@@ -6812,7 +7073,7 @@ components:
                 type: "string"
               kind:
                 type: "string"
-                enum: ["opening", "closing"]
+                enum: ["opening", "closing", "dismissal"]
     PartnerApi:
       type: "object"
       description: "FR-601 (principle 7): an API as the « Portail partenaires » shows it: its name, its version and the date it was verified, nothing else."
@@ -7009,6 +7270,66 @@ components:
         signIn:
           type: "string"
           nullable: true
+    PartnerCompanyFile:
+      type: "object"
+      description: "FR-601, FR-603: the file of an exported partner company, published as schemas/partner-company.v1.json, read strictly: a key unknown, missing or twice is refused."
+      required: ["schemaVersion", "company", "openings", "unnamedOpenings"]
+      properties:
+        schemaVersion:
+          type: "integer"
+          example: 1
+        company:
+          type: "object"
+          required: ["id", "name", "address", "issuer", "administrator"]
+          properties:
+            id:
+              type: "string"
+              example: "lumen-bank"
+            name:
+              type: "string"
+              example: "Lumen Bank"
+            address:
+              type: "string"
+              example: "lumen-bank"
+            issuer:
+              type: "string"
+              example: "https://sso.lumenbank.example"
+            administrator:
+              type: "string"
+              example: "marc.leroy@lumenbank.example"
+        openings:
+          type: "array"
+          items:
+            type: "string"
+        unnamedOpenings:
+          type: "integer"
+    PartnerCompaniesImported:
+      allOf:
+        - $ref: "#/components/schemas/PartnerCompanies"
+        - type: "object"
+          description: "FR-601: what became of the APIs of the file: awaiting the confirmation of their owner team, owned by no team, not found in the catalogue, and how many the file counts without naming them."
+          required: ["imported"]
+          properties:
+            imported:
+              type: "object"
+              required: ["name", "awaiting", "withoutOwner", "notFound", "unnamed"]
+              properties:
+                name:
+                  type: "string"
+                awaiting:
+                  type: "array"
+                  items:
+                    type: "string"
+                withoutOwner:
+                  type: "array"
+                  items:
+                    type: "string"
+                notFound:
+                  type: "array"
+                  items:
+                    type: "string"
+                unnamed:
+                  type: "integer"
     PartnerCompanies:
       type: "object"
       description: "FR-603: the partner companies of the platform, by name, and the decisions on them, the most recent first."

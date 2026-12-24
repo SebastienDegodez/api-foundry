@@ -1,4 +1,4 @@
-import type { AiProvider, AiProviders, Catalogue, PartnerCompany, PartnerCompanyDecision, SdkRepository } from '../../shared/kernel/foundry';
+import type { AiProvider, AiProviders, Catalogue, PartnerCompany, PartnerCompanyDecision, PartnerCompanyImported, SdkRepository } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import { dayAndTime } from '../../shared/kernel/written';
 // The Administration screen of the AI providers (PRD §19, Administration :
@@ -113,6 +113,17 @@ export function partnerCompanyJournal(label: Label, decisions: PartnerCompanyDec
     // Counted from the oldest: a decision keeps its key when another one is made.
     return { key: decisions.length - index, text: label('ui.admin.partners.journal.line', by, dayOf(at), [...(named ? [] : [company]), ...decided].join(' · ')) };
   });
+}
+
+// What became of each API the file of an imported company names, then those it only counts: « acme-payments : à confirmer par son équipe ».
+export function partnerCompanyImportLines(label: Label, { awaiting, withoutOwner, notFound, unnamed }: PartnerCompanyImported['imported']): string[] {
+  const lines = [
+    ...awaiting.map(api => label('ui.admin.partners.import.awaiting', api)),
+    ...withoutOwner.map(api => label('ui.admin.partners.import.withoutOwner', api)),
+    ...notFound.map(api => label('ui.admin.partners.import.notFound', api)),
+    ...(unnamed > 0 ? [label(`ui.admin.partners.import.unnamed.${unnamed === 1 ? 'one' : 'many'}`, unnamed)] : [])
+  ];
+  return lines.length > 0 ? lines : [label('ui.admin.partners.import.none')];
 }
 
 // What a company loses when it is withdrawn, as Foundry counted it: « Lumen Bank perd l'accès à 1 API »; or that it could not be

@@ -5,7 +5,8 @@ address of its administrator, by a decision traced with who made it and when. Fr
 that company signs in at their own provider, « Se connecter avec Lumen Bank », and arrives on the portal of their company,
 without an account or a password in Foundry. The address of the portal of another company answers exactly as the one of a
 company that does not exist (NFR-07). An administrator then changes the company, its administrator, its issuer, its name or the
-address of its portal, or withdraws it, by decisions the journal keeps; the access follows within a minute.
+address of its portal, or withdraws it, by decisions the journal keeps; the access follows within a minute. Exported to a file
+before it leaves, a company comes back from that file with its declaration, and with its openings for each owner team to confirm.
 
 Contexts: [Catalogue](../catalogue.md), which keeps the declarations through its port `IPartnerCompanyJournalGateway` (new);
 the identity of a person of a partner company is read by the security adapter behind `IUserAuthorization` (Shared); the
@@ -20,7 +21,10 @@ timeline
     DeclarePartnerCompany : an administrator of the instance declares a company, its issuer and its administrator
     ChangePartnerCompany : an administrator of the instance changes its administrator, its issuer, its name or the address of its portal
     WithdrawPartnerCompany : an administrator of the instance withdraws a company, whose access is cut
+    ImportPartnerCompany : an administrator of the instance declares a company from its file and proposes its openings
   section Query
+    ExportPartnerCompany : the file of a company and of the APIs open to it
+    ReadPartnerCompanyImport : what became of each API of the file
     ListPartnerCompanies : the « Entreprises partenaires » of the Administration and their journal
     ReadPartnerSignIn : the company whose portal is at an address, before anyone is signed in
     ReadPartnerPortal : the portal of the caller's company at its own address, PageNotFound at any other
@@ -142,6 +146,61 @@ Rules:
 - **The settings win.** A company the settings seed later under the same slug, or with the same issuer, hides the one declared as
   long as the setting is there; at an address a declared company had moved to, the seeded one answers.
 
+## Export a partner company
+
+Context: Catalogue. Trigger: an administrator of the instance chooses « Exporter » on the line of a company
+(`GET /api/admin/partner-companies/{company}/export`).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ExportPartnerCompany` (new) | `Company: text`, the slug |
+| Reads | Port | `IUserAuthorization.RequireAdministrator`, `TeamSpaces` | the administrators of the instance alone; their teams, for the private APIs they see |
+| Reads | Gateway | `IPartnerCompaniesGateway.Read`, `IKeptCatalogueGateway.Read`, `IKeptPartnerDecisionsGateway.Read` | the company, the APIs and the openings |
+| Outcome | Read Model | `PartnerCompanyExport` (new), written by `IPartnerCompanyFilesGateway` (new) | the document of `schemas/partner-company.v1.json`: `schemaVersion`, `company` (`id`, `name`, `address`, `issuer`, `administrator`), `openings`, the names of the APIs open to it, and `unnamedOpenings`, a number |
+| Refusal | Exception | `NotAnAdministrator` (403), `PartnerCompanyUnknown` (404), `PartnerCompanySeeded` (409) | a company the settings seed has no declaration to export |
+| Refusal | Exception | `CatalogueNotReadYet` (503, new) | no parameter: before the first pass of the catalogue, the file would say that no API is open |
+
+Rules:
+
+- **What the partner was, and nothing else.** No key, no traffic, no name of a person of an internal team, no journal.
+- **A private API is counted, never named (A5.2).** The administrator does not see an API private to a team they are not of: the
+  file says how many are open to the company, and nothing about them.
+- **The file is theirs.** It holds the e-mail address of a person: Foundry neither keeps nor logs it, no cache stores the answer
+  (`no-store`), and its name is made of the slug alone, `partner-lumen-bank.json`.
+
+## Import a partner company
+
+Context: Catalogue. Trigger: an administrator of the instance chooses « Importer », then the file, in « Entreprises partenaires »
+(`POST /api/admin/partner-companies/import`).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `ImportPartnerCompany` (new) | `Id: PartnerDeclarationId`, `File: bytes`, `By: PartnerDecider` |
+| Reads | Port, setting, gateway, clock | those of the declaration, `IPartnerCompanyFilesGateway.Read`, `IKeptCatalogueGateway.Read` | what the file says; the APIs the administrator sees, and the teams that own them |
+| State change | Journal | `IPartnerCompanyJournalGateway.Record` | `PartnerCompanyImport` (new): the declaration, and `ProposedOpenings` (new), each API with its owner teams, in one line |
+| Outcome | Read Model | `ReadPartnerCompanyImport` (new): `PartnerCompanyImportViewModel` | `Name`, `Awaiting`, `WithoutOwner`, `NotFound`, the names of the APIs of the file, and `Unnamed`, the number it holds |
+| Refusal | Exception | `PartnerFileTooLarge` (413, new) | `[kibibytes]`: the largest file read, 256 KiB |
+| Refusal | Exception | `PartnerFileUnreadable` (422, new) | no parameter: no JSON of this format, a key unknown, missing or twice, an API twice |
+| Refusal | Exception | `PartnerFileVersionUnknown` (422, new) | `[version]`: the version of the file, which this instance does not read |
+| Refusal | Exception | those of the declaration, `PartnerPortalAddressUnreadable`, `CatalogueNotReadYet` | as at the declaration |
+
+Rules:
+
+- **The rules of the declaration.** The company of the file is admitted where any declaration is (`PartnerIssuerRules.Admit`,
+  `PartnerCompanies.Admit`), its slug and its address both free. It keeps the slug it had, so that the group `partner:<slug>` and
+  the callback at its provider stay right after another name.
+- **All or nothing.** The declaration and the openings proposed are one line of the journal: a refusal keeps nothing, and of two
+  administrators importing at once one is refused. The same file twice is `PartnerCompanyAlreadyDeclared`.
+- **It opens nothing.** Each opening awaits its owner team
+  ([Answer an opening an import proposed](../partner-openings/README.md#answer-an-opening-an-import-proposed)).
+- **No oracle (A5.2, NFR-A02).** An API private to a team the administrator is not of and one that does not exist are told alike,
+  « introuvable au catalogue, non reprise », and neither is proposed. An API no team owns is told apart: nobody could confirm it.
+- **What was only counted is only recalled.** The file cannot say which private APIs it counts: the result says how many, for
+  their teams to open again themselves.
+
+Observed: « Lumen Bank est importée », « acme-payments : à confirmer par son équipe », « acme-orders : introuvable au
+catalogue, non reprise ».
+
 ## Sign in at the provider of the company
 
 Context: Shared (security), entry point. Trigger: a person opens the address of the portal of their company
@@ -216,6 +275,8 @@ Rules:
 | Declare a partner company | #604 AC-01, AC-04; Q1, Q2, Q4 |
 | Change a partner company | #867 AC-01, AC-02, AC-03, AC-07, AC-08, AC-09, AC-10 |
 | Withdraw a partner company | #867 AC-04, AC-05, AC-07 |
+| Export a partner company | #884 AC-01, AC-06 |
+| Import a partner company | #884 AC-02, AC-04, AC-05, AC-06; Q1 |
 | List the partner companies | #604 AC-01, AC-04; Q4; #867 AC-01, AC-04, AC-06 |
 | Sign in at the provider of the company | #604 AC-02; Q3, Q5 |
 | Open the portal at its address | #604 AC-02, AC-03; #867 AC-04, AC-09 |

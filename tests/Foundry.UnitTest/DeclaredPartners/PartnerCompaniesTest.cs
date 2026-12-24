@@ -157,7 +157,7 @@ public sealed class PartnerCompaniesTest
     private static PartnerCompanies Known(params PartnerCompanyDecision[] decisions) =>
         decisions.Aggregate(PartnerCompanies.None, (known, decision) => known.Once(decision));
 
-    private static PartnerCompanyDecision Decided(PartnerCompanyChange change, int day) =>
+    private static OrdinaryPartnerCompanyDecision Decided(PartnerCompanyChange change, int day) =>
         new(change, new PartnerSignature(new PartnerDeclarationId(Guid.NewGuid()), new PartnerDecisionTrace(new PartnerDecider("Nadia"), Day(day))));
 
     private static DateTimeOffset Day(int day) => new(2027, 2, day, 10, 0, 0, TimeSpan.Zero);

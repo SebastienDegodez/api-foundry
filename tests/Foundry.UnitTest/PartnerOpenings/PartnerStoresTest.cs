@@ -30,14 +30,16 @@ public sealed class PartnerStoresTest : IDisposable
         var journal = JournalOf(mode);
         var opened = Decision("acme-payments", PartnerDecisionKind.Opening, Pass);
         var closed = Decision("acme-payments", PartnerDecisionKind.Closing, Pass.AddDays(2));
+        var dismissed = Decision("acme-orders", PartnerDecisionKind.Dismissal, Pass.AddDays(3));
         var id = new PartnerDecisionId(Guid.NewGuid());
         Assert.Empty(await journal.ReadAsync(Token));
 
         await journal.RecordAsync(id, opened, Token);
         await journal.RecordAsync(new PartnerDecisionId(Guid.NewGuid()), closed, Token);
         await journal.RecordAsync(id, closed, Token);
+        await journal.RecordAsync(new PartnerDecisionId(Guid.NewGuid()), dismissed, Token);
 
-        Assert.Equal([opened, closed], await journal.ReadAsync(Token));
+        Assert.Equal([opened, closed, dismissed], await journal.ReadAsync(Token));
         Assert.Empty(skipped);
     }
 
@@ -99,10 +101,11 @@ public sealed class PartnerStoresTest : IDisposable
             """{"id":"3","api":"acme-payments","company":"lumen-bank","kind":"opening","by":" ","at":"2026-12-10T10:00:00Z"}""",
             """{"id":"4","api":"acme-payments","company":"lumen-bank","kind":"opening","by":"Inès","at":"10/12/2026"}""",
             """{"id":"5","api":"","company":"lumen-bank","kind":"opening","by":"Inès","at":"2026-12-10T10:00:00Z"}""",
+            """{"id":"7","api":"acme-payments","kind":"dismissal","by":"Inès","at":"2026-12-10T10:00:00Z"}""",
             """{"id":"6","api":"acme-payments","company":"lumen-bank","kind":"closing","by":"Inès","at":"2026-12-10T10:00:00Z"}""") + "\n", Token);
 
         Assert.Equal([Decision("acme-payments", PartnerDecisionKind.Closing, new DateTimeOffset(2026, 12, 10, 10, 0, 0, TimeSpan.Zero))], await journal.ReadAsync(Token));
-        Assert.Equal(6, skipped.Count);
+        Assert.Equal(7, skipped.Count);
     }
 
     [Fact]

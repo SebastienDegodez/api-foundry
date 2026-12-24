@@ -24,7 +24,13 @@ public sealed class PartnerDecisions : IEnumerable<PartnerDecision>
     public static PartnerDecisions Of(IEnumerable<PartnerDecision> decisions) => new(decisions);
 
     /// <summary>Whether the API is open to the company: the last decision about them opened it; never before the first one.</summary>
-    public bool IsOpen(PartnerOpening opening) => decisions.LastOrDefault(decision => decision.Concerns(opening))?.Opens ?? false;
+    public bool IsOpen(PartnerOpening opening) => LastAbout(opening)?.Opens ?? false;
+
+    /// <summary>Whether a decision was made about this API and this company, whatever it was.</summary>
+    public bool Concern(PartnerOpening opening) => LastAbout(opening) is not null;
+
+    /// <summary>Whether the last decision about this API and this company was this very move.</summary>
+    public bool EndWith(PartnerMove move) => LastAbout(move.Opening)?.Move == move;
 
     /// <summary>The APIs open to this company.</summary>
     public IReadOnlySet<ApiName> OpenTo(PartnerCompanyId company) =>
@@ -46,6 +52,8 @@ public sealed class PartnerDecisions : IEnumerable<PartnerDecision>
     /// </summary>
     public PartnerDecision? Decide(PartnerMove move, PartnerDecisionTrace trace) =>
         IsOpen(move.Opening) == move.Opens ? null : new PartnerDecision(move, trace);
+
+    private PartnerDecision? LastAbout(PartnerOpening opening) => decisions.LastOrDefault(decision => decision.Concerns(opening));
 
     public IEnumerator<PartnerDecision> GetEnumerator() => decisions.GetEnumerator();
 

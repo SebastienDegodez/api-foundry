@@ -18,7 +18,7 @@ const masked = { key: 'one', text: 'methods.delete', note: null, action: 'Lever 
 function viewModel(overrides: Partial<PartnerOpeningsViewModel> = {}): PartnerOpeningsViewModel {
   return {
     label: key => labels[key] ?? key,
-    shown: true, rows: [], changeable: true, missingRight: null, busy: false, decide: vi.fn(), journal: [],
+    shown: true, rows: [], changeable: true, missingRight: null, busy: false, decide: vi.fn(), answer: vi.fn(), answered: '', awaiting: false, titleNode: () => {}, journal: [],
     masks: [masked, { ...masked, key: 'two', text: 'gone.get', note: 'absent du contrat en vigueur', action: 'Lever le masque de gone.get' }],
     lift: vi.fn(), withheld: null, status: '', headingNode: () => {},
     masking: {

@@ -38,6 +38,7 @@ import {
   type PartnerApiPage,
   type PartnerCatalogue,
   type PartnerCompanies,
+  type PartnerCompanyImported,
   type PartnerOpenings,
   type PartnerOperation,
   type PartnerPortalAddress,
@@ -137,10 +138,10 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     return answer as T;
   }
 
-  // A POST of a form whose answer is a file (a workflow built again), under the name Foundry gives it.
-  async function askFile(path: string, form: FormData): Promise<BuiltFile> {
+  // A GET, or a POST of a form, whose answer is a file (a partner company, a workflow built again), under the name Foundry gives it.
+  async function askFile(path: string, form?: FormData): Promise<BuiltFile> {
     const headers: Record<string, string> = { 'Accept-Language': language(), ...authorization(await token(), teamSpace) };
-    const response = await (fetcher ?? fetch)(`${base}${path}`, { method: 'POST', headers, body: form });
+    const response = await (fetcher ?? fetch)(`${base}${path}`, form ? { method: 'POST', headers, body: form } : { headers });
     if (!response.ok) {
       throw refusalOf(response.statusText, (await response.json().catch(() => ({}))) as Record<string, unknown>);
     }
@@ -302,6 +303,8 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     partnerOpenings: name => ask<PartnerOpenings>(partnersPath(name)),
     openToPartner: (name, company) => ask<PartnerOpenings>(`${partnersPath(name)}/${encodeURIComponent(company)}`, { json: {}, method: 'PUT' }),
     closeToPartner: (name, company) => ask<PartnerOpenings>(`${partnersPath(name)}/${encodeURIComponent(company)}`, 'delete'),
+    confirmPartnerOpening: (name, company) => ask<PartnerOpenings>(proposalAt(name, company), { json: {}, method: 'PUT' }),
+    dismissPartnerOpening: (name, company) => ask<PartnerOpenings>(proposalAt(name, company), 'delete'),
     maskFromPartners: (name, move) =>
       ask<PartnerOpenings>(`/api/portal/apis/${encodeURIComponent(name)}/partner-masks`, { json: move, method: 'PUT' }),
     maskableParts: (name, operation) =>
@@ -331,6 +334,8 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     declarePartnerCompany: company => ask<PartnerCompanies>('/api/admin/partner-companies', { json: company }),
     changePartnerCompany: (company, form) => ask<PartnerCompanies>(partnerCompanyPath(company), { json: form, method: 'PUT' }),
     withdrawPartnerCompany: (company, revision) => ask<PartnerCompanies>(`${partnerCompanyPath(company)}?revision=${encodeURIComponent(revision)}`, 'delete'),
+    exportPartnerCompany: company => askFile(`${partnerCompanyPath(company)}/export`),
+    importPartnerCompany: file => ask<PartnerCompanyImported>('/api/admin/partner-companies/import', { file }),
     myTeamSpaces: () => ask<MyTeamSpaces>('/api/my-team-spaces'),
     teamSpaces: () => ask<TeamSpaces>('/api/admin/team-spaces'),
     spaceRoles: space => ask<SpaceRoles>(`/api/admin/team-spaces/${encodeURIComponent(space)}/roles`),
@@ -491,6 +496,7 @@ const calendarPath = (name: string) => `/api/portal/apis/${encodeURIComponent(na
 const recettePath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/recette`;
 const partnerCompanyPath = (company: string) => `/api/admin/partner-companies/${encodeURIComponent(company)}`;
 const partnersPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/partners`;
+const proposalAt = (name: string, company: string) => `${partnersPath(name)}/${encodeURIComponent(company)}/proposal`;
 const partnerOperationPath = (name: string, operation: string) => `/api/partner/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}`;
 
 // The chosen contract in a form: the API Microcks imported (name, version), else the file.

@@ -23,7 +23,7 @@ const held = (...companies: PartnerCompany[]): PartnerCompanies => ({ companies,
 const submit = { preventDefault: vi.fn() } as never;
 
 function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}) {
-  return renderHook(({ api }) => usePartnerCompaniesViewModel({ api, labels }), { initialProps: { api: fakeFoundryApi(overrides) } });
+  return renderHook(({ api }) => usePartnerCompaniesViewModel({ api, labels, saveFile: vi.fn() }), { initialProps: { api: fakeFoundryApi(overrides) } });
 }
 
 type Hook = ReturnType<typeof setup>;

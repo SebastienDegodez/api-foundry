@@ -16,6 +16,7 @@ timeline
   title Openings of an API to partner companies
   section Command
     DecidePartnerOpening : who manages the partners of the owner team opens or closes the API to a declared partner company
+    AnswerPartnerProposal : who manages the partners of the owner team confirms or dismisses an opening an import proposed
     ProjectPartnerCatalogues : a pass writes the view of each partner company from the last catalogue and the journal
   section Query
     ReadPartnerOpenings : the « Partenaires » tab of the page of an API and the journal of its decisions
@@ -76,6 +77,28 @@ Rules:
 - **In the journal of the owner team.** The decision shows in the decision journal of each team that owns the API (the
   Overview), besides the « Partenaires » tab of the API ([Read the openings in the journal of the team](#read-the-openings-in-the-journal-of-the-team)).
 
+## Answer an opening an import proposed
+
+Context: Catalogue. Trigger: an administrator of the space of the owner team chooses « Confirmer » or « Écarter » on the line
+« Lumen Bank · à confirmer » of the « Partenaires » tab (`PUT` or `DELETE /api/portal/apis/{name}/partners/{company}/proposal`),
+after the [import of the company](../partner-companies/README.md#import-a-partner-company).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `AnswerPartnerProposal` (new) | `Id: PartnerDecisionId`, `Opening: PartnerOpening`, `Confirmed: bool`, `By: PartnerDecider` |
+| Reads | Port, gateway, clock | those of an opening | |
+| State change | Journal | `IPartnerDecisionJournalGateway.Record` | `PartnerDecision`: confirmed, the usual opening; dismissed, the kind `dismissal` (new) |
+| Refusal | Exception | `PartnerOpeningReservedToOwnerTeam`, `PartnersManagementMissing` (403), `PartnerCompanyUnknown` (404) | as for an opening |
+| Refusal | Exception | `PartnerOpeningNotAwaited` (409, new) | `[api, company]`: nothing awaits an answer, or another one was given |
+
+Rules:
+
+- **Deduced, never kept.** An opening awaits an answer while the company is the one the import declared, the API is still owned by a
+  team it was proposed to, and no opening, closing or dismissal of it was decided since. A withdrawal, a direct opening, another
+  owner or an API gone from the catalogue ends it without a decision.
+- **It opens nothing and tells the partner nothing (NFR-07).** The view of the company is written from the openings alone.
+- **The same answer again traces nothing**; a different one is refused. Of two made at once, the last recorded decides.
+
 ## Write the view of each partner company
 
 Context: Catalogue. Trigger: a hosted worker, every minute by default (`foundry.catalogue.partner-projection-interval`,
@@ -111,7 +134,7 @@ Context: Catalogue. Trigger: `GET /api/portal/apis/{name}/partners`, a person of
 | Trigger | Query | `ReadPartnerOpenings` (new) | `Api: ApiName` |
 | Reads | Port | `IUserAuthorization.RequireInternalUser`, `TeamSpaces` | refused to a partner; the teams of the caller |
 | Reads | Gateway | `IKeptCatalogueGateway.Read`, `IPartnerDecisionJournalGateway.Read`, `IPartnerCompaniesGateway.Read` | the owner, the journal, the companies |
-| Outcome | Read Model | `PartnerOpeningsViewModel` (new) | `Api`, `Changeable: bool` (the caller manages the partners for the owner team), `MissingRightIn` (the owner team they belong to without that right), `Companies` (`Company`, `Name`, `Open`), `Decisions` (`By`, `At`, `Company`, `CompanyName`, `Kind`), the most recent first |
+| Outcome | Read Model | `PartnerOpeningsViewModel` (new) | `Api`, `Changeable: bool` (the caller manages the partners for the owner team), `MissingRightIn` (the owner team they belong to without that right), `Companies` (`Company`, `Name`, `Open`, `Awaiting`, an opening an import proposed that awaits its answer), `Decisions` (`By`, `At`, `Company`, `CompanyName`, `Kind`), the most recent first |
 
 An API the caller does not see in the catalogue, private to another team (A5.2) or absent from it, answers as one that
 does not exist: every company closed, no decision. The tab also shows what is masked from the partners
@@ -182,6 +205,7 @@ address they open, never the workspace.
 | --- | --- |
 | Who is a partner | #593 AC-04; Q2 (Lumen Bank and its issuer seeded as test data) |
 | Open or close an API to a partner company | #593 AC-02, AC-05, Q3; #879 AC-04 (closing will revoke the keys, a rule for the later stories) |
+| Answer an opening an import proposed | #884 AC-02, AC-03; Q1 |
 | Write the view of each partner company | #593 AC-01, AC-02, AC-05; Q4 |
 | Read the « Partenaires » tab | #593 AC-02, AC-05; #879 AC-04 |
 | Read the openings in the journal of the team | #593 AC-02, AC-05 (« journal de décisions de son équipe ») |

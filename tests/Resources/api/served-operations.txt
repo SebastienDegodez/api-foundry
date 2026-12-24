@@ -58,6 +58,8 @@ DELETE /api/portal/apis/{name}/recette
 GET /api/portal/apis/{name}/partners
 PUT /api/portal/apis/{name}/partners/{company}
 DELETE /api/portal/apis/{name}/partners/{company}
+PUT /api/portal/apis/{name}/partners/{company}/proposal
+DELETE /api/portal/apis/{name}/partners/{company}/proposal
 # EP-006-S03 (FR-602): what the owner team masks from the partners, an operation, a field or an example, or shows them again.
 PUT /api/portal/apis/{name}/partner-masks
 # What may still be masked in one operation, for its owner team.
@@ -95,6 +97,8 @@ GET /api/admin/partner-companies
 POST /api/admin/partner-companies
 PUT /api/admin/partner-companies/{company}
 DELETE /api/admin/partner-companies/{company}
+GET /api/admin/partner-companies/{company}/export
+POST /api/admin/partner-companies/import
 # A2.2: the roles of a team space, for an administrator: read, given to a group, withdrawn.
 GET /api/my-team-spaces
 GET /api/admin/team-spaces

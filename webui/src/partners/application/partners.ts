@@ -1,7 +1,7 @@
 // The openings of an API to named partner companies (FR-601, principle 7) and the « Portail partenaires » of a person of
 // such a company, as use cases and pure functions. Foundry decides who may open an API and what a partner sees; the page
 // only writes what it answers.
-import type { PartnerApi, PartnerApiPage, PartnerCatalogue, PartnerExample, PartnerOpenings, PartnerOperation, PartnerSearch } from '../../shared/kernel/foundry';
+import type { PartnerApi, PartnerApiPage, PartnerCatalogue, PartnerCompanyOpening, PartnerExample, PartnerOpenings, PartnerOperation, PartnerSearch } from '../../shared/kernel/foundry';
 import { fieldTypeText, ruleText } from '../../shared/kernel/fields';
 import { labelOf, type Label, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { dayAndTime, dayInUtc } from '../../shared/kernel/written';
@@ -12,7 +12,9 @@ export type PartnerRow = {
   // « Lumen Bank ».
   name: string;
   open: boolean;
-  // « ouverte » or « non ouverte ».
+  // Whether the import of the company proposed to open it, and nobody answered yet: confirmed or dismissed, not simply opened.
+  awaiting: boolean;
+  // « ouverte », « non ouverte » or « à confirmer ».
   state: string;
   // « Ouvrir à Lumen Bank » or « Refermer à Lumen Bank ».
   action: string;
@@ -34,6 +36,11 @@ export function readPartnerOpenings(gateway: PartnerOpeningsGateway, name: strin
 // Opens the API to the company, or closes it again: only who manages the partners of its owner team may, Foundry refuses anyone else.
 export function decidePartnerOpening(gateway: PartnerOpeningsGateway, name: string, company: string, open: boolean): Promise<PartnerOpenings> {
   return open ? gateway.openToPartner(name, company) : gateway.closeToPartner(name, company);
+}
+
+// Confirms the opening an import proposed, or dismisses it: the same right as to open it.
+export function answerPartnerProposal(gateway: PartnerOpeningsGateway, name: string, company: string, confirmed: boolean): Promise<PartnerOpenings> {
+  return confirmed ? gateway.confirmPartnerOpening(name, company) : gateway.dismissPartnerOpening(name, company);
 }
 
 // One API of the portal of the person's company.
@@ -75,13 +82,21 @@ export function partnerFindings(labels: Labels, search: PartnerSearch): PartnerF
   });
 }
 
+const stateOf = ({ open, awaiting }: PartnerCompanyOpening) => {
+  if (awaiting) {
+    return 'awaiting';
+  }
+  return open ? 'open' : 'internal';
+};
+
 // Each company the platform declares, whether the API is open to it, and what the owner team may do.
 export function partnerRows(labels: Labels, openings: PartnerOpenings): PartnerRow[] {
   return openings.companies.map(company => ({
     company: company.company,
     name: company.name,
     open: company.open,
-    state: labelOf(labels, company.open ? 'ui.partners.state.open' : 'ui.partners.state.internal'),
+    awaiting: company.awaiting === true,
+    state: labelOf(labels, `ui.partners.state.${stateOf(company)}`),
     action: labelOf(labels, company.open ? 'ui.partners.close' : 'ui.partners.open', company.name)
   }));
 }

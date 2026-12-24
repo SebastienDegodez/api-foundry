@@ -249,7 +249,8 @@ CREATE TABLE public_catalogue (
 );
 
 -- The decisions of the owner teams opening their APIs to named partner companies, or closing them again (FR-601): one
--- decision per row, the JSON line the file mode appends (the API, the company, opening or closing, who and when), never
+-- decision per row, the JSON line the file mode appends (the API, the company, opening, closing or dismissal of an opening an
+-- import proposed, who and when), never
 -- rewritten; the identifier of the decision refuses it twice.
 CREATE TABLE partner_decisions (
   position INTEGER NOT NULL PRIMARY KEY,

@@ -3,8 +3,8 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Domain.Catalogue;
 
 /// <summary>
-/// One entry of the journal of the openings to partner companies (FR-601, Q1): the API, the company, whether it was opened
-/// or closed, who decided it and when. Appended, never rewritten: « Inès · 2026-12-10 · Lumen Bank · ouverture ».
+/// One entry of the journal of the openings to partner companies (FR-601, Q1): the API, the company, whether it was opened,
+/// closed or left closed, who decided it and when. Appended, never rewritten: « Inès · 2026-12-10 · Lumen Bank · ouverture ».
 /// </summary>
 public sealed record PartnerDecision(PartnerMove Move, PartnerDecisionTrace Trace)
 {

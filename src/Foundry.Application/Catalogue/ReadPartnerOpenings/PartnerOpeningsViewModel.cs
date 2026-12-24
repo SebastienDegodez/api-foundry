@@ -35,11 +35,11 @@ public sealed record PartnerMaskInForceViewModel(PartnerMaskViewModel Mask, Part
 /// <summary>An operation partners see: its verb and path, and its name.</summary>
 public sealed record MaskableOperationViewModel(string Operation, string Name);
 
-/// <summary>A partner company, its name, and whether the API is open to it.</summary>
-public sealed record PartnerCompanyOpeningViewModel(string Company, string Name, bool Open);
+/// <summary>A partner company, its name, whether the API is open to it, and whether the opening an import proposed awaits the owner team (« à confirmer »).</summary>
+public sealed record PartnerCompanyOpeningViewModel(string Company, string Name, bool Open, bool Awaiting);
 
 /// <summary>
 /// One decision of the journal: who made it, when, for which company (its name, the last one it had when it was withdrawn
-/// since) and whether it opened or closed the API.
+/// since) and whether it opened or closed the API, or dismissed what an import proposed.
 /// </summary>
 public sealed record PartnerDecisionViewModel(string By, DateTimeOffset At, string Company, string CompanyName, PartnerDecisionKind Kind);

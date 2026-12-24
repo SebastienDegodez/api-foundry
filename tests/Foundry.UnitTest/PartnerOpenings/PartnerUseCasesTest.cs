@@ -139,7 +139,7 @@ public sealed class PartnerUseCasesTest
         Assert.True(ines.Changeable);
         Assert.False(karim.Changeable);
         Assert.Equal((null, null), (ines.MissingRightIn, karim.MissingRightIn));
-        Assert.Equal([new PartnerCompanyOpeningViewModel("lumen-bank", "Lumen Bank", false)], ines.Companies);
+        Assert.Equal([new PartnerCompanyOpeningViewModel("lumen-bank", "Lumen Bank", false, false)], ines.Companies);
         Assert.Equal([new PartnerDecisionViewModel("Inès", Pass, "orion-credit", "orion-credit", PartnerDecisionKind.Opening)], karim.Decisions);
         await Assert.ThrowsAsync<NotAnInternalUserException>(() =>
             new ReadPartnerOpeningsUseCase(kept, new NoKeptOperations(), Companies(Lumen), kept, PartnerUser.Of("lumen-bank")).HandleAsync(new ReadPartnerOpeningsQuery(Payments), Token));
@@ -171,10 +171,10 @@ public sealed class PartnerUseCasesTest
 
         Assert.False(karim.Changeable);
         Assert.Equal(missing.Companies, karim.Companies);
-        Assert.Equal([new PartnerCompanyOpeningViewModel("lumen-bank", "Lumen Bank", false)], karim.Companies);
+        Assert.Equal([new PartnerCompanyOpeningViewModel("lumen-bank", "Lumen Bank", false, false)], karim.Companies);
         Assert.Empty(karim.Decisions);
         Assert.True(ines.Changeable);
-        Assert.Equal([new PartnerCompanyOpeningViewModel("lumen-bank", "Lumen Bank", true)], ines.Companies);
+        Assert.Equal([new PartnerCompanyOpeningViewModel("lumen-bank", "Lumen Bank", true, false)], ines.Companies);
         Assert.Single(ines.Decisions);
     }
 

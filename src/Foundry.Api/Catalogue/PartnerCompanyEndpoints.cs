@@ -1,6 +1,7 @@
 using Foundry.Api.Security;
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Api.Catalogue;
 
@@ -15,7 +16,11 @@ namespace Foundry.Api.Catalogue;
 /// <c>PartnerPortalAddressUnreadable</c> or <c>PartnerCompanyNameUnreadable</c> (422), <c>PartnerIssuerTaken</c>,
 /// <c>PartnerPortalAddressTaken</c> or <c>PartnerCompanyAlreadyDeclared</c> (409), and, for a company that is there already,
 /// <c>PartnerCompanyUnknown</c> (404), <c>PartnerCompanySeeded</c> or <c>PartnerCompanyChanged</c> (409), another decision having
-/// been made since the one its <c>revision</c> names. At the
+/// been made since the one its <c>revision</c> names. <c>GET /api/admin/partner-companies/{company}/export</c> gives one as a file
+/// (<c>schemas/partner-company.v1.json</c>), to download; <c>POST /api/admin/partner-companies/import</c>, that file as its body, declares
+/// it again and proposes its openings to the owner teams, answered as the list is with what became of each API; refused with
+/// <c>PartnerFileUnreadable</c> or <c>PartnerFileVersionUnknown</c> (422), <c>PartnerFileTooLarge</c> (413), as a declaration, or with
+/// <c>CatalogueNotReadYet</c> (503). The file holds the e-mail of a person: neither is stored by a cache on the way. At the
 /// address of a portal, for anyone: <c>GET /api/partner/portals/{company}</c>, signed out, names the company and the address of
 /// its sign-in; signed in, the portal of one's own company. A former address of a portal answers as the present one, which it
 /// names. Any other address answers <c>PageNotFound</c> (404), the same whether the company exists, was withdrawn or never was, and whether its browser sign-in is on or not; a client that asks too often is told to wait
@@ -23,6 +28,8 @@ namespace Foundry.Api.Catalogue;
 /// </summary>
 internal static class PartnerCompanyEndpoints
 {
+    private const string NotStored = "no-store";
+
     public static RouteGroupBuilder MapPartnerCompanies(this RouteGroupBuilder api)
     {
         var administration = api.MapAdministration();
@@ -49,6 +56,14 @@ internal static class PartnerCompanyEndpoints
             await withdraw.HandleAsync(new WithdrawPartnerCompanyCommand(NewId(), new PartnerCompanyRead(company, revision), CallerOf(context)), lifetime.ApplicationStopping);
             return await DecidedAsync(context, list, partners, lifetime);
         });
+        administration.MapGet("/partner-companies/{company}/export", async (string company, HttpContext context, ExportPartnerCompanyUseCase export, CancellationToken cancellationToken) =>
+        {
+            context.Response.Headers.CacheControl = NotStored;
+            var exported = await export.HandleAsync(new ExportPartnerCompanyQuery(company), cancellationToken);
+            context.Response.Headers.ContentDisposition = $"attachment; filename=\"partner-{exported.Company}.json\"";
+            return Results.Text(exported.Document, "application/json");
+        });
+        administration.MapPost("/partner-companies/import", ImportAsync);
         return api;
     }
 
@@ -70,6 +85,24 @@ internal static class PartnerCompanyEndpoints
         return partner;
     }
 
+    /// <summary>Imports the file of the body: what it says is read here alone, and forgotten with the request.</summary>
+    private static async Task<PartnerCompanyImportedView> ImportAsync(HttpContext context, ImportPartnerCompanyUseCase import, ReadPartnerCompanyImportUseCase read,
+        ListPartnerCompaniesUseCase list, PartnerProviders partners, IHostApplicationLifetime lifetime)
+    {
+        context.Response.Headers.CacheControl = NotStored;
+        var (id, file) = (NewId(), await FileOf(context));
+        await import.HandleAsync(new ImportPartnerCompanyCommand(id, file, CallerOf(context)), lifetime.ApplicationStopping);
+        var known = await DecidedAsync(context, list, partners, lifetime);
+        return PartnerCompanyImportedView.Of(known, await read.HandleAsync(new ReadPartnerCompanyImportQuery(id, file), context.RequestAborted));
+    }
+
+    /// <summary>The file of the body, and no more than a byte beyond the largest one read, which tells it is too large.</summary>
+    private static async Task<ReadOnlyMemory<byte>> FileOf(HttpContext context)
+    {
+        var file = new byte[(IPartnerCompanyFilesGateway.LargestKibibytes * 1024) + 1];
+        return file.AsMemory(0, await context.Request.Body.ReadAtLeastAsync(file, file.Length, throwOnEndOfStream: false, context.RequestAborted));
+    }
+
     private static PartnerDeclarationId NewId() => new(Guid.NewGuid());
 
     private static PartnerDecider CallerOf(HttpContext context) => new(CallerName.Of(context).Name);
@@ -82,6 +115,23 @@ internal static class PartnerCompanyEndpoints
         return await list.HandleAsync(new ListPartnerCompaniesQuery(), context.RequestAborted);
     }
 }
+
+/// <summary>The partner companies once one is imported, and what became of the APIs its file names.</summary>
+internal sealed record PartnerCompanyImportedView(
+    PartnerCompanyImportView Imported, IReadOnlyList<PartnerCompanyViewModel> Companies, IReadOnlyList<PartnerCompanyDecisionViewModel> Decisions)
+{
+    public static PartnerCompanyImportedView Of(PartnerCompaniesViewModel known, PartnerCompanyImportViewModel imported) => new(
+        new PartnerCompanyImportView(imported.Name, Names(imported.Awaiting), Names(imported.WithoutOwner), Names(imported.NotFound), imported.Unnamed),
+        known.Companies, known.Decisions);
+
+    private static IReadOnlyList<string> Names(IReadOnlyList<ApiName> apis) => [.. apis.Select(api => api.Value)];
+}
+
+/// <summary>
+/// The company imported, the names of the APIs that await their owner team, those no team owns, those not found in the catalogue, and
+/// how many the file counted without naming them.
+/// </summary>
+internal sealed record PartnerCompanyImportView(string Name, IReadOnlyList<string> Awaiting, IReadOnlyList<string> WithoutOwner, IReadOnlyList<string> NotFound, int Unnamed);
 
 /// <summary>The partner company an administrator declares: its name, the address of its issuer, the e-mail address of its administrator.</summary>
 internal sealed record PartnerCompanyBody(string? Name, string? Issuer, string? Administrator)

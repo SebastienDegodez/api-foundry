@@ -23,6 +23,6 @@ public sealed class DeclarePartnerCompanyUseCase(
         var declared = PartnerCompanyChange.Declaring(company.Beginning(known.Journal));
         known.Admit(declared);
         using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
-        await companies.RecordAsync(new PartnerCompanyDecision(declared, new PartnerSignature(id, new PartnerDecisionTrace(by, clock.GetUtcNow()))), budget.Token);
+        await companies.RecordAsync(new OrdinaryPartnerCompanyDecision(declared, new PartnerSignature(id, new PartnerDecisionTrace(by, clock.GetUtcNow()))), budget.Token);
     }
 }

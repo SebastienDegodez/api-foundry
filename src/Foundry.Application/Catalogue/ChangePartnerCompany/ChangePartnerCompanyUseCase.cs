@@ -33,6 +33,6 @@ public sealed class ChangePartnerCompanyUseCase(
 
         known.Admit(change);
         using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
-        await companies.RecordAsync(new PartnerCompanyDecision(change, new PartnerSignature(id, new PartnerDecisionTrace(by, clock.GetUtcNow()))), budget.Token);
+        await companies.RecordAsync(new OrdinaryPartnerCompanyDecision(change, new PartnerSignature(id, new PartnerDecisionTrace(by, clock.GetUtcNow()))), budget.Token);
     }
 }

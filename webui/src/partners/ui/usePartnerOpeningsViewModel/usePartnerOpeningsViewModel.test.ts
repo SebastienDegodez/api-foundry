@@ -8,7 +8,8 @@ import { usePartnerOpeningsViewModel, type PartnerOpeningsViewModelInput } from 
 
 const labels = {
   'ui.partners.missing': 'Il manque « Partenaires : Gérer » dans {0}',
-  'ui.partners.state.open': 'ouverte', 'ui.partners.state.internal': 'non ouverte', 'ui.partners.open': 'Ouvrir à {0}', 'ui.partners.close': 'Refermer à {0}',
+  'ui.partners.state.open': 'ouverte', 'ui.partners.state.awaiting': 'à confirmer', 'ui.partners.decision.dismissal': 'ouverture écartée',
+  'ui.partners.answered.confirmed': '{0} : confirmée', 'ui.partners.answered.dismissed': '{0} : écartée', 'ui.partners.state.internal': 'non ouverte', 'ui.partners.open': 'Ouvrir à {0}', 'ui.partners.close': 'Refermer à {0}',
   'ui.partners.decision': '{0} · {1} · {2} · {3}', 'ui.partners.decision.opening': 'ouverture', 'ui.partners.decision.closing': 'fermeture',
   'ui.partners.mask.done.masking': 'Masqué : {0}', 'ui.partners.mask.done.lifting': 'Levé : {0}', 'ui.partners.masks.withheld': 'Textes retirés : {0}',
   'ui.partners.mask.request': '{0} de {1}', 'ui.partners.mask.part.request': 'Requête', 'ui.partners.mask.part.examples': 'Exemples',
@@ -55,7 +56,7 @@ describe('usePartnerOpeningsViewModel', () => {
     const hook = setup({ partnerOpenings });
     await waitFor(() => expect(hook.result.current.shown).toBe(true));
     expect(partnerOpenings).toHaveBeenCalledWith('acme-payments');
-    expect(hook.result.current.rows).toEqual([{ company: 'lumen-bank', name: 'Lumen Bank', open: false, state: 'non ouverte', action: 'Ouvrir à Lumen Bank' }]);
+    expect(hook.result.current.rows).toEqual([{ company: 'lumen-bank', name: 'Lumen Bank', open: false, awaiting: false, state: 'non ouverte', action: 'Ouvrir à Lumen Bank' }]);
     expect([hook.result.current.changeable, hook.result.current.missingRight, hook.result.current.journal, hook.result.current.busy]).toEqual([true, null, [], false]);
     hook.unmount();
   });
@@ -83,6 +84,27 @@ describe('usePartnerOpeningsViewModel', () => {
     act(() => hook.result.current.decide('lumen-bank', false));
     await waitFor(() => expect(hook.result.current.rows[0]?.open).toBe(false));
     expect(closeToPartner).toHaveBeenCalledWith('acme-payments', 'lumen-bank');
+    hook.unmount();
+  });
+
+  it.each([
+    { confirmed: true, move: 'confirmPartnerOpening', answer: opened, state: 'ouverte', said: 'Lumen Bank : confirmée' },
+    { confirmed: false, move: 'dismissPartnerOpening', answer: internal, state: 'non ouverte', said: 'Lumen Bank : écartée' }
+  ])('#884: answers what an import proposed, then says it and gives the focus to the title ($move)', async ({ confirmed, move, answer, state, said }) => {
+    const proposed = { ...internal, companies: [{ company: 'lumen-bank', name: 'Lumen Bank', open: false, awaiting: true }] };
+    const sent = vi.fn(async () => answer);
+    const hook = setup({ partnerOpenings: async () => proposed, [move]: sent });
+    const title = document.body.appendChild(document.createElement('h2'));
+    title.tabIndex = -1;
+    await waitFor(() => expect(hook.result.current.rows[0]).toMatchObject({ awaiting: true, state: 'à confirmer' }));
+    hook.result.current.titleNode(title);
+    expect(hook.result.current).toMatchObject({ awaiting: true, answered: '' });
+    act(() => hook.result.current.answer(hook.result.current.rows[0]!, confirmed));
+    await waitFor(() => expect(hook.result.current.answered).toBe(said));
+    expect(sent).toHaveBeenCalledExactlyOnceWith('acme-payments', 'lumen-bank');
+    expect(hook.result.current).toMatchObject({ awaiting: false, rows: [{ state, awaiting: false }] });
+    expect(document.activeElement).toBe(title);
+    title.remove();
     hook.unmount();
   });
 

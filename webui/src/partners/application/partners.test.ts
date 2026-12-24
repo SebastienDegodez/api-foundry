@@ -52,8 +52,8 @@ describe('the openings of an API to partner companies', () => {
 
   it('writes each company, whether the API is open to it, and the move its owner team may make', () => {
     expect(partnerRows(labels, openings)).toEqual([
-      { company: 'lumen-bank', name: 'Lumen Bank', open: true, state: 'ouverte', action: 'Refermer à Lumen Bank' },
-      { company: 'orion-credit', name: 'Orion Credit', open: false, state: 'non ouverte', action: 'Ouvrir à Orion Credit' }
+      { company: 'lumen-bank', name: 'Lumen Bank', open: true, awaiting: false, state: 'ouverte', action: 'Refermer à Lumen Bank' },
+      { company: 'orion-credit', name: 'Orion Credit', open: false, awaiting: false, state: 'non ouverte', action: 'Ouvrir à Orion Credit' }
     ]);
   });
 

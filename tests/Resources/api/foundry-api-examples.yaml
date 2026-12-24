@@ -579,6 +579,7 @@ operations:
             - company: lumen-bank
               name: Lumen Bank
               open: true
+              awaiting: false
           decisions:
             - by: Inès
               at: "2026-12-10T10:00:00Z"
@@ -660,6 +661,41 @@ operations:
           reason: PartnerOpeningReservedToOwnerTeam
           parameters: [Foundry HTTP API]
   DELETE /api/portal/apis/{name}/partners/{company}:
+    notOwner:
+      request:
+        parameters:
+          name: Foundry HTTP API
+          company: lumen-bank
+        headers:
+          Accept: application/json
+      response:
+        status: 403
+        mediaType: application/problem+json
+        body:
+          title: Forbidden
+          status: 403
+          detail: "reserved to the owner team: only an administrator of the space that owns Foundry HTTP API decides what the partners see of it"
+          reason: PartnerOpeningReservedToOwnerTeam
+          parameters: [Foundry HTTP API]
+  # FR-601: the opening an import proposed, its answer refused to Karim alike.
+  PUT /api/portal/apis/{name}/partners/{company}/proposal:
+    notOwner:
+      request:
+        parameters:
+          name: Foundry HTTP API
+          company: lumen-bank
+        headers:
+          Accept: application/json
+      response:
+        status: 403
+        mediaType: application/problem+json
+        body:
+          title: Forbidden
+          status: 403
+          detail: "reserved to the owner team: only an administrator of the space that owns Foundry HTTP API decides what the partners see of it"
+          reason: PartnerOpeningReservedToOwnerTeam
+          parameters: [Foundry HTTP API]
+  DELETE /api/portal/apis/{name}/partners/{company}/proposal:
     notOwner:
       request:
         parameters:
@@ -1100,6 +1136,52 @@ operations:
           reason: PartnerCompanyUnknown
           parameters:
             - unknown-bank
+  # FR-601: no such company to export; a file of a later version, refused before anything of it is read.
+  GET /api/admin/partner-companies/{company}/export:
+    unknown:
+      request:
+        parameters:
+          company: unknown-bank
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: "no partner company unknown-bank is declared"
+          reason: PartnerCompanyUnknown
+          parameters:
+            - unknown-bank
+  POST /api/admin/partner-companies/import:
+    laterVersion:
+      request:
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+          Test-Groups: foundry-admins
+        body:
+          schemaVersion: 7
+          company:
+            id: orion-credit
+            name: Orion Credit
+            address: orion-credit
+            issuer: https://sso.orioncredit.example
+            administrator: eva.klein@orioncredit.example
+          openings: []
+          unnamedOpenings: 0
+      response:
+        status: 422
+        mediaType: application/problem+json
+        body:
+          title: Unprocessable Entity
+          status: 422
+          detail: "this file is of version 7, which this instance does not read: it reads version 1"
+          reason: PartnerFileVersionUnknown
+          parameters:
+            - 7
   # A2.2: the team spaces of the caller, a member of payments-team no role was decided for.
   GET /api/my-team-spaces:
     member:

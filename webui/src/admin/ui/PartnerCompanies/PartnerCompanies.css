@@ -97,6 +97,16 @@
     color: var(--muted);
     opacity: 1;
   }
+  .exported {
+    display: block;
+    font-size: 0.85em;
+    border-left: 3px solid var(--accepted);
+    padding-left: 0.6em;
+    margin: 0 0 0.75em;
+  }
+  .exported:empty {
+    display: none;
+  }
   .refusal {
     color: var(--ink);
     font-size: 0.85em;

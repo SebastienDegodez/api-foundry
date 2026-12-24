@@ -1,4 +1,4 @@
-import type { AiProviders, AiUsage, Catalogue, CatalogueFilter, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, SdkRepositories } from '../../shared/kernel/foundry';
+import type { AiProviders, AiUsage, BuiltFile, Catalogue, CatalogueFilter, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SdkRepositories } from '../../shared/kernel/foundry';
 
 // What the Administration screen asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface AdminGateway {
@@ -14,6 +14,10 @@ export interface AdminGateway {
   // The change and the withdrawal of a declared one, named by its slug, as it was read at that revision.
   changePartnerCompany(company: string, form: PartnerCompanyForm): Promise<PartnerCompanies>;
   withdrawPartnerCompany(company: string, revision: string): Promise<PartnerCompanies>;
+  // The file of a declared one and of the APIs open to it, then that file, as it is, to declare it again: its openings are proposed
+  // to the teams that own the APIs (FR-601).
+  exportPartnerCompany(company: string): Promise<BuiltFile>;
+  importPartnerCompany(file: Blob): Promise<PartnerCompanyImported>;
   // The catalogue, whose APIs are those an SDK repository is given for.
   catalogue(filter: CatalogueFilter): Promise<Catalogue>;
 }
