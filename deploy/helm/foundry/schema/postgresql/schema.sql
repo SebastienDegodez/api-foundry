@@ -7,7 +7,7 @@
 -- The version of this schema, one per dialect: the default of its only column, so that the schema alone carries it, no
 -- row needed. Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version bigint NOT NULL DEFAULT 20
+  version bigint NOT NULL DEFAULT 21
 );
 
 -- One proposal per row (EP-008-S06): the JSON document the file mode writes, as text (jsonb would rewrite it), and the
@@ -316,14 +316,12 @@ CREATE TABLE sdk_contracts (
   line text NOT NULL
 );
 
--- The partner companies an administrator declared (FR-603): one per row, in the order they were declared, the JSON line the
--- file mode appends (the identifier, the company, its issuer and its administrator, who declared it and when), never
--- rewritten; one row per company and per issuer.
+-- The decisions about the partner companies (FR-603): one per row, a declaration, a change or a withdrawal, in the order
+-- they were made, the JSON line the file mode appends (the identifier, the company, its issuer and its administrator, who
+-- decided and when), never rewritten; the companies are what the rows make of them, read under the lock of the journal.
 CREATE TABLE partner_companies (
   position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   id text NOT NULL UNIQUE,
-  company text NOT NULL UNIQUE,
-  issuer text NOT NULL UNIQUE,
   line text NOT NULL
 );
 

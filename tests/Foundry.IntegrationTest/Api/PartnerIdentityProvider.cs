@@ -43,7 +43,10 @@ internal sealed class PartnerIdentityProvider : IAsyncDisposable
     public string Issuer => server.Urls.First();
 
     /// <summary>The claims of the person every token is of.</summary>
-    public Dictionary<string, object> Person { get; init; } = [];
+    public Dictionary<string, object> Person { get; set; } = [];
+
+    /// <summary>The clock the tokens are dated by.</summary>
+    public TimeProvider Clock { get; set; } = TimeProvider.System;
 
     /// <summary>Whether a sign-in gives a refresh token.</summary>
     public bool Refreshes { get; init; } = true;
@@ -143,8 +146,8 @@ internal sealed class PartnerIdentityProvider : IAsyncDisposable
         {
             Issuer = issuer,
             Audience = audience,
-            IssuedAt = DateTime.UtcNow,
-            Expires = DateTime.UtcNow.AddHours(1),
+            IssuedAt = Clock.GetUtcNow().UtcDateTime,
+            Expires = Clock.GetUtcNow().UtcDateTime.AddHours(1),
             Claims = claims,
             SigningCredentials = new SigningCredentials(new RsaSecurityKey(rsa) { KeyId = KeyId }, SecurityAlgorithms.RsaSha256),
         });

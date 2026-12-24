@@ -40,7 +40,29 @@
     border-bottom: 1px solid var(--line);
     overflow-wrap: anywhere;
   }
-  form {
+  .change {
+    display: block;
+    color: var(--muted);
+  }
+  td.actions {
+    white-space: nowrap;
+  }
+  td.actions button + button {
+    margin-left: 0.5em;
+  }
+  h4 {
+    margin: 1.5em 0 0.4em;
+    font-size: 0.95em;
+  }
+  .journal {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.85em;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
+  form.declaration {
     display: flex;
     flex-wrap: wrap;
     gap: 0.75em;
@@ -67,7 +89,7 @@
     border-radius: 4px;
     background: var(--soft);
   }
-  input {
+  form.declaration input {
     min-width: 18em;
   }
   /* The browser's own grey is not legible on the soft tint of a field, in light nor in dark. */

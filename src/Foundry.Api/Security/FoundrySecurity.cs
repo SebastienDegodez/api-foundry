@@ -144,11 +144,12 @@ internal static partial class FoundrySecurity
 
     /// <summary>
     /// Before the request is signed in (FR-603, Q5): a partner company this replica does not know yet, named by the issuer of
-    /// a bearer token or by the address of its sign-in, is looked for, so that it needs no restart.
+    /// a bearer token or by the address of its sign-in, is looked for, so that it needs no restart; not for a route that names
+    /// no one (<see cref="NamesNoOne"/>).
     /// </summary>
     private static async Task LookForPartnersAsync(HttpContext context, RequestDelegate next)
     {
-        if (IssuerOf(context.Request) is { } issuer)
+        if (!NamesNoOne.Is(context) && IssuerOf(context.Request) is { } issuer)
         {
             await context.RequestServices.GetRequiredService<PartnerProviders>().LookForAsync(issuer, context.RequestAborted);
         }

@@ -59,6 +59,7 @@ import type {
   PartnerCatalogue,
   PartnerCompanies,
   PartnerCompanyDeclaration,
+  PartnerCompanyForm,
   PartnerMaskMove,
   PartnerOpenings,
   PartnerOperation,
@@ -270,6 +271,9 @@ export interface FoundryApi {
   // Every partner company, and the declaration of one by its identity issuer (FR-603): an administrator only.
   partnerCompanies(): Promise<PartnerCompanies>;
   declarePartnerCompany(company: PartnerCompanyDeclaration): Promise<PartnerCompanies>;
+  // The change and the withdrawal of a declared one, named by its slug, as it was read at that revision.
+  changePartnerCompany(company: string, form: PartnerCompanyForm): Promise<PartnerCompanies>;
+  withdrawPartnerCompany(company: string, revision: string): Promise<PartnerCompanies>;
   // The team spaces where the person has a role (A2.2), and whether they may change each.
   myTeamSpaces(): Promise<MyTeamSpaces>;
   // The team spaces whose rights the person may read, the roles in one, and each decision on them (A2.2).

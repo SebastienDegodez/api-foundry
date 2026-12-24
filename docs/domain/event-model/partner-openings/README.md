@@ -36,7 +36,7 @@ Context: Shared (security), read by every use case below.
   ([Partner companies](../partner-companies/README.md)), and the platform may seed some by settings (`foundry.partners`, a
   list of slugs, and for each `foundry.partner.<slug>.name` and `foundry.partner.<slug>.issuer`); each company has its own
   OIDC issuer, distinct from the internal one (`FOUNDRY_OIDC_AUTH_SERVER_URL`), and the same issuer seeded twice stops the
-  start.
+  start. A company withdrawn, then declared again, has none of the openings it had.
 - **Then the group.** A token of that issuer is a person of the company only when its groups name `partner:<slug>`, or when
   it is the administrator declared for the company; any other token of that issuer is nobody's: no team, no company.
 - **Never an internal team (AC-04).** Every other group of a partner identity (`payments-team`, the administrators'

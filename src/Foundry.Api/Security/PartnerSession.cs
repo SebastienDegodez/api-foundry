@@ -1,3 +1,4 @@
+using System.Globalization;
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -17,6 +18,9 @@ internal static partial class PartnerSession
 {
     /// <summary>The key of the company in the session's properties; an internal session has none.</summary>
     private const string CompanyItem = ".foundry.partner";
+
+    /// <summary>The key of the instant the issuer it was signed in at began to federate the company; absent for one that never changed.</summary>
+    private const string SinceItem = ".foundry.partner.since";
 
     private const string Routes = "/bff/partners";
 
@@ -48,19 +52,30 @@ internal static partial class PartnerSession
     public static string? CompanyOf(PathString path) =>
         path.StartsWithSegments(Routes, StringComparison.OrdinalIgnoreCase, out var rest) && rest.Value?.Split('/') is [_, var company, ..] ? company : null;
 
-    public static void Mark(AuthenticationProperties session, PartnerCompanyId company) => session.Items[CompanyItem] = company.Value;
+    /// <summary>Marks the session as one of this company, signed in at this provider.</summary>
+    public static void Mark(AuthenticationProperties session, PartnerProvider provider)
+    {
+        session.Items[CompanyItem] = provider.Company.Id.Text;
+        session.SetString(SinceItem, SinceOf(provider));
+    }
 
     /// <summary>The company a session is of; none for an internal one.</summary>
     public static PartnerCompanyId? CompanyOf(AuthenticationProperties session) =>
-        session.Items.TryGetValue(CompanyItem, out var company) && company is not null ? new PartnerCompanyId(company) : null;
+        session.Items.TryGetValue(CompanyItem, out var company) && company is not null
+            ? PartnerCompanyId.Read(company) ?? throw new ArgumentException(PartnerCompanyId.NotAPartnerCompany, nameof(session)) : null;
 
     /// <summary>The scheme whose provider this session was signed in at, which renews and ends it.</summary>
     public static string SignInSchemeOf(AuthenticationProperties session) =>
         CompanyOf(session) is { } company ? PartnerSchemes.SignInOf(company) : BrowserSession.SignInScheme;
 
+    /// <summary>Whether this replica knows the provider the session was signed in at: not that of a company, before it could read them once.</summary>
+    public static bool IsProviderKnown(AuthenticationProperties session, PartnerProviders partners) =>
+        CompanyOf(session) is not { } company || partners.Behind(company) is not null;
+
     /// <summary>
-    /// Whether the session is an internal one, or of a company the platform still federates by the issuer it was signed in at. A
-    /// platform that cannot tell, its storage failing, fails the request and ends no session.
+    /// Whether the session is an internal one, or of a company the platform still federates by the issuer it was signed in at, in
+    /// the same partnership: one declared again after its withdrawal takes up no session of before, nor does an issuer left then
+    /// put back. A platform that cannot tell, its storage failing, fails the request and ends no session.
     /// </summary>
     public static async Task<bool> HoldsAsync(CookieValidatePrincipalContext context)
     {
@@ -75,8 +90,9 @@ internal static partial class PartnerSession
             return true;
         }
 
-        var provider = await context.HttpContext.RequestServices.GetRequiredService<PartnerProviders>().FindAsync(company.Value, context.HttpContext.RequestAborted);
-        return provider is not null && PartnerIssuer.Read(context.Principal?.FindFirst("iss")?.Value) == provider.Company.Issuer;
+        var provider = await context.HttpContext.RequestServices.GetRequiredService<PartnerProviders>().OfSessionAsync(company, context.HttpContext.RequestAborted);
+        return provider?.Company.Id == company && PartnerIssuer.Read(context.Principal?.FindFirst("iss")?.Value) == provider.Company.Issuer
+            && context.Properties.GetString(SinceItem) == SinceOf(provider);
     }
 
     /// <summary>
@@ -87,7 +103,7 @@ internal static partial class PartnerSession
     public static async Task<IResult> SignInAsync(string company, string? returnUrl, PartnerProviders partners, ILoggerFactory logs, CancellationToken cancellationToken)
     {
         // Already looked for on the way in, as the address names it (FoundrySecurity).
-        var provider = (PartnerCompanyId.IsPartnerCompany(company) ? partners.Of(new PartnerCompanyId(company)) : null) ?? throw new PartnerPageNotFoundException();
+        var provider = partners.Of(company) ?? throw new PartnerPageNotFoundException();
         var known = provider.Company.Id;
         var back = BrowserSessionEndpoints.LocalPathOf(returnUrl, PortalOf(known));
         try
@@ -102,6 +118,8 @@ internal static partial class PartnerSession
 
         return Results.Challenge(new AuthenticationProperties { RedirectUri = back }, [PartnerSchemes.SignInOf(known)]);
     }
+
+    private static string? SinceOf(PartnerProvider provider) => provider.Since?.UtcTicks.ToString(CultureInfo.InvariantCulture);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The identity provider of the partner company {Company} cannot be used")]
     private static partial void LogUnavailable(ILogger logger, string company, Exception failure);

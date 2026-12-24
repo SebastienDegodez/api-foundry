@@ -211,7 +211,7 @@ public static class CatalogueModule
         services.TryAddSingleton<WritePublicCatalogueIndexUseCase>();
         services.TryAddSingleton<WritePublicApiContextUseCase>();
         // EP-006-S16 (FR-603): the partner companies, those the settings seed (foundry.partners, one that cannot be read stops
-        // the start) and those an administrator declares, each traced in a journal.
+        // the start) and those an administrator declares, changes and withdraws, each decision traced in a journal.
         var seeded = SeededPartners.Of(configuration);
         if (services.TryAddDatabaseOfState(configuration))
         {
@@ -225,6 +225,8 @@ public static class CatalogueModule
         services.TryAddSingleton<IRecentPartnerCompaniesGateway>(provider => provider.GetRequiredService<KnownPartnerCompanies>());
         services.TryAddSingleton<IPartnerCompaniesGateway>(provider => provider.GetRequiredService<IPartnerCompanyJournalGateway>());
         services.TryAddSingleton<DeclarePartnerCompanyUseCase>();
+        services.TryAddSingleton<ChangePartnerCompanyUseCase>();
+        services.TryAddSingleton<WithdrawPartnerCompanyUseCase>();
         services.TryAddSingleton<ListPartnerCompaniesUseCase>();
         services.TryAddSingleton<ReadPartnerPortalUseCase>();
         services.TryAddSingleton<ReadPartnerSignInUseCase>();

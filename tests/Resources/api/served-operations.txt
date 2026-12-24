@@ -90,9 +90,11 @@ GET /api/portal/apis/{name}/proposed-contract
 # client's generator, and the generator Foundry pins with the packages of its client.
 GET /api/portal/apis/{name}/client-contract
 GET /api/portal/client-generator
-# FR-603: the partner companies of the platform, one declared by an administrator, one refused.
+# FR-603: the partner companies of the platform, one declared by an administrator, one refused, none changed nor withdrawn.
 GET /api/admin/partner-companies
 POST /api/admin/partner-companies
+PUT /api/admin/partner-companies/{company}
+DELETE /api/admin/partner-companies/{company}
 # A2.2: the roles of a team space, for an administrator: read, given to a group, withdrawn.
 GET /api/my-team-spaces
 GET /api/admin/team-spaces

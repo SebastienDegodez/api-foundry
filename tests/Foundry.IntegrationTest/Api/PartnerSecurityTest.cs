@@ -550,6 +550,62 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
         Assert.All(await Task.WhenAll(asked), status => Assert.Equal(HttpStatusCode.OK, status));
     }
 
+    // The people signed in and the tokens of a partner share the one reading of a list a minute old: however many wait for it,
+    // each is answered by it, while the names anyone may ask stay a hundred at most.
+    [Fact]
+    public async Task The_people_and_the_tokens_of_a_partner_that_wait_for_one_reading_are_all_answered_however_many()
+    {
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var companies = new CountedCompanies { Declared = [Company("lumen-bank", lumen.Issuer, seeded: true)] };
+        using var host = Host(companies, clock);
+        using var marc = await SignedInAsync(host);
+        using var agent = Bearer(host, lumen.Bearer());
+        clock.Advance(TimeSpan.FromMinutes(1));
+        var reads = companies.Reads.Count;
+        companies.Held = new TaskCompletionSource();
+
+        var asked = Enumerable.Range(0, 240).Select(number => StatusAsync(number % 2 == 0 ? marc : agent, "/api/traffic")).ToList();
+        await Task.WhenAny(Task.WhenAny(asked), Task.Delay(TimeSpan.FromSeconds(3), Token));
+        companies.Held.SetResult();
+
+        Assert.All(await Task.WhenAll(asked), status => Assert.Equal(HttpStatusCode.Forbidden, status));
+        Assert.Equal(reads + 1, companies.Reads.Count);
+    }
+
+    // Whoever leaves needs no company to be known: the session ends in Foundry, on a replica whose list is a minute old and on one
+    // that never read it. The labels of the page name no one and are read all the same, so that it can say what is wrong.
+    [Fact]
+    public async Task A_partner_signs_out_and_reads_the_labels_while_the_companies_cannot_be_read()
+    {
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        using var first = Host(clock);
+        await DeclareAsync(first, "Lumen Bank", lumen.Issuer);
+        using var marc = await SignedInAsync(first);
+        var logout = await LogoutOfAsync(marc);
+        var (_, cookie) = await SignInAsync(first);
+        using var kept = WithCookie(first, cookie);
+        var logoutElsewhere = await LogoutOfAsync(kept);
+        using var second = Host(clock);
+        using var elsewhere = WithCookie(second, cookie);
+        using var agent = Bearer(first, lumen.Bearer());
+        File.Move(Journal, Journal + ".away");
+        File.CreateSymbolicLink(Journal, Journal + ".away");
+        clock.Advance(TimeSpan.FromMinutes(1));
+
+        var catalogues = (await StatusAsync(marc, Catalogue), await StatusAsync(elsewhere, Catalogue));
+        var labels = new[] { await StatusAsync(marc, "/api/messages"), await StatusAsync(elsewhere, "/api/messages"), await StatusAsync(agent, "/api/messages") };
+        using var left = await marc.PostAsync(logout, null, Token);
+        using var leftElsewhere = await elsewhere.PostAsync(logoutElsewhere, null, Token);
+        File.Delete(Journal);
+        File.Move(Journal + ".away", Journal);
+        clock.Advance(TimeSpan.FromSeconds(1));
+
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, HttpStatusCode.ServiceUnavailable), catalogues);
+        Assert.All(labels, status => Assert.Equal(HttpStatusCode.OK, status));
+        Assert.Equal((HttpStatusCode.Redirect, HttpStatusCode.Redirect), (left.StatusCode, leftElsewhere.StatusCode));
+        Assert.Equal((HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized), (await StatusAsync(marc, Catalogue), await StatusAsync(elsewhere, Catalogue)));
+    }
+
     // The names anyone may ask are bounded from the first reading on, and take no place from the tokens of the instance.
     [Fact]
     public async Task A_hundred_names_on_a_replica_that_starts_keep_the_next_name_out_and_no_internal_token()
@@ -669,6 +725,25 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
         new(acme.Issuer, folder, [("foundry:catalogue:partner-projection-interval", "PT0S"), ("foundry:partner-issuers:test-network", "false")],
             services => services.Replace(ServiceDescriptor.Singleton<IPartnerCompaniesGateway>(companies)));
 
+    private SecuredHost Host(CountedCompanies companies, TimeProvider clock) =>
+        new(acme.Issuer, folder, [("foundry:catalogue:partner-projection-interval", "PT0S")],
+            services => services.Replace(ServiceDescriptor.Singleton<IPartnerCompaniesGateway>(companies)).Replace(ServiceDescriptor.Singleton(clock)));
+
+    /// <summary>A browser that sends this cookie, given by another replica, and keeps none.</summary>
+    private static HttpClient WithCookie(SecuredHost host, string cookie)
+    {
+        var client = host.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false, HandleCookies = false });
+        client.DefaultRequestHeaders.Add("Cookie", cookie);
+        return client;
+    }
+
+    /// <summary>The address that ends the session of this browser.</summary>
+    private static async Task<string> LogoutOfAsync(HttpClient browser)
+    {
+        using var user = await browser.SendAsync(Asked("/bff/user", null), Token);
+        return (await user.Content.ReadFromJsonAsync<JsonElement>(Token)).GetProperty("logoutUrl").GetString()!;
+    }
+
     private async Task DeclareAsync(SecuredHost host, string name, string issuer)
     {
         using var administrator = Bearer(host, acme.Bearer());
@@ -698,21 +773,21 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
         return (back.StatusCode, string.Join("; ", back.Headers.GetValues("Set-Cookie").Select(cookie => cookie.Split(';')[0])));
     }
 
-    private static async Task<HttpStatusCode> StatusAsync(HttpClient client, string path, string? forwardedFor = null)
+    internal static async Task<HttpStatusCode> StatusAsync(HttpClient client, string path, string? forwardedFor = null)
     {
         using var request = Asked(path, forwardedFor);
         using var response = await client.SendAsync(request, Token);
         return response.StatusCode;
     }
 
-    private static async Task<string> TextAsync(HttpClient client, string path)
+    internal static async Task<string> TextAsync(HttpClient client, string path)
     {
         using var request = Asked(path, null);
         using var response = await client.SendAsync(request, Token);
         return await response.Content.ReadAsStringAsync(Token);
     }
 
-    private static HttpRequestMessage Asked(string path, string? forwardedFor)
+    internal static HttpRequestMessage Asked(string path, string? forwardedFor)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, path);
         request.Headers.Add(BrowserSession.CsrfHeader, "1");
@@ -724,10 +799,10 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
         return request;
     }
 
-    private static HttpClient Browser(SecuredHost host) =>
+    internal static HttpClient Browser(SecuredHost host) =>
         host.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false, HandleCookies = true });
 
-    private static HttpClient Bearer(SecuredHost host, string token)
+    internal static HttpClient Bearer(SecuredHost host, string token)
     {
         var client = host.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -735,7 +810,7 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
     }
 
     /// <summary>The host with the browser session on, on a test network, its state and its keys in the folder of the test.</summary>
-    private sealed class SecuredHost(string issuer, string folder, (string Name, string Value)[] settings, Action<IServiceCollection>? services) : WebApplicationFactory<Program>
+    internal sealed class SecuredHost(string issuer, string folder, (string Name, string Value)[] settings, Action<IServiceCollection>? services) : WebApplicationFactory<Program>
     {
         private readonly WarningsKept warnings = new();
 
@@ -789,7 +864,7 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
     }
 
     /// <summary>The warnings a host logged.</summary>
-    private sealed class WarningsKept : ILoggerProvider, ILogger
+    internal sealed class WarningsKept : ILoggerProvider, ILogger
     {
         private readonly List<string> kept = [];
 

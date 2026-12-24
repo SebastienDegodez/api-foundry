@@ -241,6 +241,10 @@ internal static class Refusals
         PartnerCompanyNameUnreadableException => (422, PartnerCompanyNameUnreadableException.Reason, []),
         PartnerIssuerTakenException refusal => (409, PartnerIssuerTakenException.Reason, [refusal.Company]),
         PartnerCompanyAlreadyDeclaredException refusal => (409, PartnerCompanyAlreadyDeclaredException.Reason, [refusal.Company]),
+        PartnerPortalAddressUnreadableException => (422, PartnerPortalAddressUnreadableException.Reason, []),
+        PartnerPortalAddressTakenException refusal => (409, PartnerPortalAddressTakenException.Reason, [refusal.Company]),
+        PartnerCompanySeededException refusal => (409, PartnerCompanySeededException.Reason, [refusal.Company]),
+        PartnerCompanyChangedException refusal => (409, PartnerCompanyChangedException.Reason, [refusal.Company]),
         PartnerPageNotFoundException => (404, PartnerPageNotFoundException.Reason, []),
 
         // Contracts.

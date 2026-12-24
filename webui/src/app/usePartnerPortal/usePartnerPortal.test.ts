@@ -42,6 +42,16 @@ describe('usePartnerPortal', () => {
     hook.unmount();
   });
 
+  it('shows the present address of a portal in place of the former one that was opened, and stays there', async () => {
+    window.history.replaceState(null, '', '/?login_error=access_denied#portal/lumen-bank');
+    const portal = { company: 'lumen-bank', name: 'Lumen Bank', address: 'lumen-group' };
+    const api = fakeFoundryApi({ partnerPortal: async () => ({ ...portal, signIn: '/bff/partners/lumen-bank/login' }) });
+    const hook = renderHook(() => usePartnerPortal(api, true));
+    await waitFor(() => expect(hook.result.current).toMatchObject({ kind: 'signIn', portal }));
+    expect(`${window.location.search}${window.location.hash}`).toBe('?login_error=access_denied#portal/lumen-group');
+    hook.unmount();
+  });
+
   it('asks again for the address of another company, whose refusal replaces what was shown, a late answer dropped', async () => {
     window.history.replaceState(null, '', '/#portal/lumen-bank');
     const answers = new Map<string, (answer: PartnerPortalAddress) => void>();

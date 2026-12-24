@@ -64,7 +64,7 @@ internal sealed class FilePartnerDecisionJournal(string directory, Action<string
             }
 
             // A line a crash tore has no line break: this decision starts a line of its own, never the end of that one.
-            var line = Encoding.UTF8.GetBytes((await EndsWithALineAsync(stream, cancellationToken) ? string.Empty : "\n") + decision + "\n");
+            var line = Encoding.UTF8.GetBytes((await StoreFiles.EndsWithALineAsync(stream, cancellationToken) ? string.Empty : "\n") + decision + "\n");
             stream.Seek(0, SeekOrigin.End);
             await stream.WriteAsync(line, cancellationToken);
             await stream.FlushAsync(cancellationToken);
@@ -74,20 +74,6 @@ internal sealed class FilePartnerDecisionJournal(string directory, Action<string
         {
             gate.Release();
         }
-    }
-
-    /// <summary>Whether the file is empty, or ends with a line break.</summary>
-    private static async Task<bool> EndsWithALineAsync(Stream stream, CancellationToken cancellationToken)
-    {
-        if (stream.Length == 0)
-        {
-            return true;
-        }
-
-        stream.Seek(-1, SeekOrigin.End);
-        var last = new byte[1];
-        await stream.ReadExactlyAsync(last, cancellationToken);
-        return last[0] == (byte)'\n';
     }
 
     /// <summary>The lines that are not blank, read from the start; a line torn by a crash is skipped as unreadable.</summary>

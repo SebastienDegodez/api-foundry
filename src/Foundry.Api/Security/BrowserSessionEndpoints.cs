@@ -49,7 +49,8 @@ internal static class BrowserSessionEndpoints
                 throw new MalformedRequestException("sid");
             }
 
-            string[] signedOutOf = github ? [BrowserSession.CookieScheme] : await SignedOutOfAsync(context, PartnerSession.SignInSchemeOf(session.Properties));
+            var isKnownHere = !github && PartnerSession.IsProviderKnown(session.Properties, context.RequestServices.GetRequiredService<PartnerProviders>());
+            string[] signedOutOf = isKnownHere ? await SignedOutOfAsync(context, PartnerSession.SignInSchemeOf(session.Properties)) : [BrowserSession.CookieScheme];
             var home = PartnerSession.CompanyOf(session.Properties) is { } company ? PartnerSession.PortalOf(company) : "/";
             return Results.SignOut(new AuthenticationProperties { RedirectUri = home }, signedOutOf);
         }).AllowAnonymous();

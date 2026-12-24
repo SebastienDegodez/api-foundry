@@ -108,7 +108,7 @@ internal sealed class ClaimsUserAuthorization(
     internal static bool IsPartnerMark(Claim claim) => claim.Type.Equals(PartnerClaim, StringComparison.OrdinalIgnoreCase);
 
     internal static PartnerCompanyId? MarkedPartner(ClaimsPrincipal? user) =>
-        user?.Claims.FirstOrDefault(IsPartnerMark)?.Value is { } group ? new PartnerCompanyId(group[PartnerCompanyId.GroupPrefix.Length..]) : null;
+        user?.Claims.FirstOrDefault(IsPartnerMark)?.Value is { } mark ? PartnerCompanyId.Read(mark[PartnerCompanyId.GroupPrefix.Length..]) ?? throw new ArgumentException(PartnerCompanyId.NotAPartnerCompany, nameof(user)) : null;
 
     /// <summary>Whether the identity is a partner's, by its mark or by its issuer: never an internal one, whatever is known of its company.</summary>
     private bool IsAPartner() => MarkedPartner(currentUser()) is not null || FederatedByIssuer() is not null;

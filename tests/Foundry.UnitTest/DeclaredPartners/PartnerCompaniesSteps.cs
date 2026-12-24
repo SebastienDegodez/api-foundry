@@ -243,7 +243,7 @@ public sealed class PartnerCompaniesSteps : IDisposable
     private async Task<PartnerCompanyViewModel> LineAsync(string name) => Assert.Single(await ListedAsync(nadia), company => company.Name == name);
 
     private async Task<IReadOnlyList<PartnerCompanyViewModel>> ListedAsync(ClaimsPrincipal person) =>
-        (await new ListPartnerCompaniesUseCase(Rights(person), Companies()).HandleAsync(new ListPartnerCompaniesQuery(), Token)).Companies;
+        (await new ListPartnerCompaniesUseCase(Rights(person), Companies(), catalogue, openings).HandleAsync(new ListPartnerCompaniesQuery(), Token)).Companies;
 
     private async Task<IEnumerable<string>> ApisOfMarcAsync() =>
         (await new ReadPartnerCatalogueUseCase(views, Companies(), Rights(Partner(Marc, LumenIssuer, null))).HandleAsync(new ReadPartnerCatalogueQuery(), Token)).Apis.Select(api => api.Name);

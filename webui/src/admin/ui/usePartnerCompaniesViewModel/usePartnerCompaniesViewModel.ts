@@ -1,12 +1,16 @@
 // The ViewModel of the partner companies in the Administration (FR-603): each company the platform welcomes, with the issuer
-// that federates its people, its administrator and who declared it when, and the form that declares one. Offered to an
+// that federates its people, its administrator and who declared it and changed it when, the form that declares one, the one that
+// changes one, the window that withdraws one, and the journal of what was decided. Offered to an
 // administrator only: a person Foundry refuses to read them sees nothing of the zone, the shell already showing the refusal
 // for the providers. Foundry decides what it admits; a refusal is written under the form, whose fields stay filled.
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import type { PartnerCompanies } from '../../../shared/kernel/foundry';
+import type { PartnerCompanies, PartnerCompany } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
+import { useFocus, type FocusNode } from '../../../shared/useFocus/useFocus';
 import type { AdminGateway } from '../../application/AdminGateway';
-import { partnerCompanyRows, type PartnerCompanyRow } from '../../application/admin';
+import { partnerCompanyJournal, partnerCompanyRows, type PartnerCompanyJournalLine, type PartnerCompanyRow } from '../../application/admin';
+import { usePartnerCompanyChange, type Asked, type PartnerCompanyChangeViewModel } from '../usePartnerCompanyChange/usePartnerCompanyChange';
+import { usePartnerCompanyWithdrawal, type PartnerCompanyWithdrawalViewModel } from '../usePartnerCompanyWithdrawal/usePartnerCompanyWithdrawal';
 
 export type PartnerCompaniesViewModelInput = { api: AdminGateway; labels: Labels };
 
@@ -15,6 +19,16 @@ export type PartnerCompanyField = { key: 'name' | 'issuer' | 'administrator'; la
 export type PartnerCompaniesViewModel = {
   label: Label;
   rows: PartnerCompanyRow[];
+  journal: PartnerCompanyJournalLine[];
+  // « Modifier » and « Retirer » of a row: the companies are read again first, so that the form and the window hold what is.
+  change: (company: string) => void;
+  withdraw: (company: string) => void;
+  form: PartnerCompanyChangeViewModel | null;
+  // The window that confirms a withdrawal, while it is open.
+  confirmation: PartnerCompanyWithdrawalViewModel | null;
+  // What was refused before a form or a window was there to say it, or that a change under way is to be saved or cancelled first.
+  unread: string | null;
+  nodeOf: (...keys: string[]) => FocusNode;
   empty: string | null;
   fields: PartnerCompanyField[];
   // Whether the three fields are filled and no declaration is on its way.
@@ -36,6 +50,10 @@ export function usePartnerCompaniesViewModel({ api, labels }: PartnerCompaniesVi
   const [typed, setTyped] = useState(BLANK);
   const [declaring, setDeclaring] = useState(false);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
+  const [unread, setUnread] = useState<Refusal | null>(null);
+  // Whether « Modifier » was chosen while the form open holds what was typed: it stays, and that is said until it closes.
+  const [held, setHeld] = useState(false);
+  const { nodeOf, focusOn } = useFocus();
   // The zone of one API: a new API, or the end of the screen, closes it.
   const scope = useRef(0);
 
@@ -48,23 +66,61 @@ export function usePartnerCompaniesViewModel({ api, labels }: PartnerCompaniesVi
     };
   }, [api]);
 
-  if (!companies) {
-    return null;
-  }
-  const declare = (event: FormEvent) => {
-    event.preventDefault();
+  // Every answer, unless the screen was left or reads another Foundry: the companies as they now are, or what was refused.
+  const decide = ({ ask, done, refused }: Asked) => {
     const mine = scope.current;
-    setDeclaring(true);
-    setRefusal(null);
-    api.declarePartnerCompany({ name: typed.name.trim(), issuer: typed.issuer.trim(), administrator: typed.administrator.trim() }).then(read => {
+    ask.then(read => {
       if (mine === scope.current) {
         setCompanies(read);
-        setTyped(BLANK);
-        setDeclaring(false);
+        done(read);
       }
     }, (error: unknown) => {
       if (mine === scope.current) {
-        setRefusal(refusalOf(error));
+        refused(refusalOf(error));
+      }
+    });
+  };
+  const changing = usePartnerCompanyChange({ api, labels, label, decide, onClosed: company => focusOn(`change:${company}`, 'title') });
+  const withdrawing = usePartnerCompanyWithdrawal({
+    api, labels, label, decide, onClosed: company => focusOn(`withdraw:${company}`, 'title'), onWithdrawn: () => focusOn('title')
+  });
+  if (!companies) {
+    return null;
+  }
+  const reading = (start: (company: PartnerCompany, revision: string) => void) => (slug: string) => {
+    setUnread(null);
+    decide({
+      ask: api.partnerCompanies(),
+      done: read => {
+        const company = read.companies.find(known => known.company === slug);
+        if (company?.revision) {
+          start(company, company.revision);
+        } else {
+          focusOn('title');
+        }
+      },
+      refused: setUnread
+    });
+  };
+  const { unsaved } = changing;
+  const change = (slug: string) => {
+    setHeld(unsaved !== null);
+    if (unsaved === null) {
+      reading(changing.start)(slug);
+    }
+  };
+  const declare = (event: FormEvent) => {
+    event.preventDefault();
+    setDeclaring(true);
+    setRefusal(null);
+    decide({
+      ask: api.declarePartnerCompany({ name: typed.name.trim(), issuer: typed.issuer.trim(), administrator: typed.administrator.trim() }),
+      done: () => {
+        setTyped(BLANK);
+        setDeclaring(false);
+      },
+      refused: refused => {
+        setRefusal(refused);
         setDeclaring(false);
       }
     });
@@ -72,6 +128,13 @@ export function usePartnerCompaniesViewModel({ api, labels }: PartnerCompaniesVi
   return {
     label,
     rows: partnerCompanyRows(label, companies.companies),
+    journal: partnerCompanyJournal(label, companies.decisions),
+    change,
+    withdraw: reading(withdrawing.start),
+    form: changing.form,
+    confirmation: withdrawing.confirmation,
+    unread: held && unsaved ? label('ui.admin.partners.change.unsaved', unsaved) : unread && refusalText(labels, unread),
+    nodeOf,
     empty: companies.companies.length === 0 ? label('ui.admin.partners.none') : null,
     fields: FIELDS.map(field => ({
       ...field,

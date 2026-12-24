@@ -57,9 +57,9 @@ public sealed class PartnerFederationTest(SharedInfrastructure infrastructure) :
         Assert.Equal(("lumen-bank", "Lumen Bank", Realm("lumen-bank"), "Marc.Roy@LumenBank.example", "administrator"),
             (Text(listed, "company"), Text(listed, "name"), Text(listed, "issuer"), Text(listed, "administrator"), Text(listed, "declaredBy")));
         Assert.Equal(DateTime.UtcNow, listed.GetProperty("declaredAt").GetDateTimeOffset().UtcDateTime, TimeSpan.FromMinutes(1));
-        Assert.Equal("""{"company":"lumen-bank","name":"Lumen Bank","signIn":"/bff/partners/lumen-bank/login"}""", address);
+        Assert.Equal("""{"company":"lumen-bank","name":"Lumen Bank","address":"lumen-bank","signIn":"/bff/partners/lumen-bank/login"}""", address);
         Assert.Equal("/#portal/lumen-bank", back);
-        Assert.Equal("""{"company":"lumen-bank","name":"Lumen Bank","signIn":null}""", portal);
+        Assert.Equal("""{"company":"lumen-bank","name":"Lumen Bank","address":"lumen-bank","signIn":null}""", portal);
         Assert.Equal("""{"company":"lumen-bank","name":"Lumen Bank","apis":[],"administrator":true}""", catalogue);
 
         using var person = await marc.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), Token);
@@ -110,7 +110,7 @@ public sealed class PartnerFederationTest(SharedInfrastructure infrastructure) :
         Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.StatusCode);
         var problem = await refused.Content.ReadFromJsonAsync<JsonElement>(Token);
         Assert.Equal(("PartnerIssuerReserved", "cet émetteur est réservé à l'interne"), (Text(problem, "reason"), Text(problem, "detail")));
-        Assert.Equal("""{"companies":[]}""", await administrator.GetStringAsync(new Uri(Companies, UriKind.Relative), Token));
+        Assert.Equal("""{"companies":[],"decisions":[]}""", await administrator.GetStringAsync(new Uri(Companies, UriKind.Relative), Token));
     }
 
     // Q1, principle 7: neither a partner, whatever its groups, nor an internal person declares or lists the companies.
@@ -177,6 +177,49 @@ public sealed class PartnerFederationTest(SharedInfrastructure infrastructure) :
         Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
     }
 
+    // #867, with two real providers and two replicas: the administrator changes the address, which leaves Marc where he is, then
+    // the issuer, which is over for the former realm on the other replica within a minute, then withdraws the company: neither
+    // realm opens anything any more.
+    [Fact]
+    public async Task A_company_that_moves_to_another_realm_then_is_withdrawn_takes_the_sessions_and_the_tokens_of_each_with_it()
+    {
+        var shared = Directory.CreateTempSubdirectory("foundry-partner-federation-moved-").FullName;
+        // Behind the clock of Keycloak whatever it advances by: a token issued before the issuer federates the company is refused.
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow.AddMinutes(-5));
+        using var first = await HostAsync(shared, clock: clock);
+        using var second = await HostAsync(shared, clock: clock);
+        using var administrator = await BearerOf(first, "foundry", "administrator");
+        (await DeclareAsync(administrator, "Lumen Bank", Realm("lumen-bank"), "marc.roy@lumenbank.example")).Dispose();
+        using var marc = Browser(second);
+        await SignInAsync(marc, "lumen-bank", "marc");
+        using var agentOfMarc = await BearerOf(second, "lumen-bank", "marc");
+
+        await ChangeAsync(administrator, "Lumen Bank", "lumen-group", Realm("lumen-bank"), "marc.roy@lumenbank.example");
+        clock.Advance(TimeSpan.FromMinutes(1));
+        var moved = (await ReadAsync(marc, Portals + "lumen-bank"), await StatusAsync(agentOfMarc, "/api/partner/catalogue"));
+        using var marcAgain = Browser(second);
+        var (back, _) = await SignInAsync(marcAgain, "lumen-bank", "marc");
+
+        await ChangeAsync(administrator, "Lumen Bank", "lumen-group", Realm("norda-bank"), "ana.silva@nordabank.example");
+        clock.Advance(TimeSpan.FromMinutes(1));
+        var former = (await StatusAsync(marc, "/api/partner/catalogue"), await StatusAsync(agentOfMarc, "/api/partner/catalogue"));
+        using var ana = Browser(second);
+        await SignInAsync(ana, "lumen-bank", "ana");
+        using var agentOfAna = await BearerOf(second, "norda-bank", "ana");
+        var latter = (await StatusAsync(ana, Portals + "lumen-group"), await StatusAsync(agentOfAna, "/api/partner/catalogue"));
+
+        using var withdrawn = await administrator.DeleteAsync(Companies + "/lumen-bank?revision=" + await RevisionAsync(administrator), Token);
+        clock.Advance(TimeSpan.FromMinutes(1));
+
+        Assert.Equal(("""{"company":"lumen-bank","name":"Lumen Bank","address":"lumen-group","signIn":null}""", HttpStatusCode.OK), moved);
+        Assert.Equal("/#portal/lumen-bank", back);
+        Assert.Equal((HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized), former);
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), latter);
+        Assert.Equal(HttpStatusCode.OK, withdrawn.StatusCode);
+        Assert.Equal((HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized), (await StatusAsync(ana, "/api/partner/catalogue"), await StatusAsync(agentOfAna, "/api/partner/catalogue")));
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (await StatusAsync(ana, Portals + "lumen-group"), await StatusAsync(ana, Portals + "lumen-bank")));
+    }
+
     // Security: the provider of a partner speaks for its own issuer alone. One that announces the internal issuer signs no one in.
     [Fact]
     public async Task A_provider_that_announces_another_issuer_than_the_one_declared_signs_no_one_in()
@@ -229,6 +272,22 @@ public sealed class PartnerFederationTest(SharedInfrastructure infrastructure) :
 
     private static Task<HttpResponseMessage> DeclareAsync(HttpClient caller, string name, string issuer, string administrator) =>
         caller.PostAsJsonAsync(Companies, new { name, issuer, administrator }, Token);
+
+    private static async Task ChangeAsync(HttpClient caller, string name, string address, string issuer, string administrator)
+    {
+        var form = new { name, address, issuer, administrator, revision = await RevisionAsync(caller) };
+        using var changed = await caller.PutAsJsonAsync(Companies + "/lumen-bank", form, Token);
+        Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+    }
+
+    private static async Task<string?> RevisionAsync(HttpClient caller) =>
+        Text(Assert.Single((await caller.GetFromJsonAsync<JsonElement>(Companies, Token)).GetProperty("companies").EnumerateArray()), "revision");
+
+    private static async Task<HttpStatusCode> StatusAsync(HttpClient caller, string path)
+    {
+        using var response = await caller.SendAsync(WithCsrf(HttpMethod.Get, path), Token);
+        return response.StatusCode;
+    }
 
     private static Task<(string Back, string Cookie)> SignInAsync(HttpClient browser, string company, string user) =>
         KeycloakSignIn.AsAsync(browser, $"/bff/partners/{company}/login", user, $"/bff/partners/{company}/callback");

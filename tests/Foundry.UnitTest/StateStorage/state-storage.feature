@@ -89,7 +89,7 @@ Feature: Choisir le stockage de l'état : fichiers ou SQLite
   Scenario Outline: S7_Foundry refuse de démarrer en mode sqlite sur une base d'une autre version de schéma
     Given une instance de Foundry en mode « sqlite » dont la base est <base>
     When Foundry démarre sur cette base
-    Then il refuse de démarrer en nommant la version trouvée « <trouvée> » et la version attendue « 20 »
+    Then il refuse de démarrer en nommant la version trouvée « <trouvée> » et la version attendue « 21 »
     And il ne crée ni ne modifie aucune table de la base
 
     Examples:

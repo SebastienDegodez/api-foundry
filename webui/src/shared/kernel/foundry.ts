@@ -1249,23 +1249,41 @@ export type PartnerSearchResult = PartnerApi & { kind: 'api' | 'operation' | 'fi
 export type PartnerSearch = { results: PartnerSearchResult[]; total: number };
 
 // The portal at the address of a partner company (FR-603), GET /api/partner/portals/{company}: the company, and the address of
-// the sign-in at its identity provider while no one is signed in; null once a person of that company is. Any other address is
-// refused with PageNotFound, whether the company exists or not.
-export type PartnerPortalAddress = { company: string; name: string; signIn: string | null };
+// the sign-in at its identity provider while no one is signed in; null once a person of that company is. A former address of the
+// portal answers too, and « address » names the present one (absent from an older Foundry). Any other address is refused with
+// PageNotFound, whether the company exists, was withdrawn or never was.
+export type PartnerPortalAddress = { company: string; name: string; address?: string; signIn: string | null };
 
 // GET and POST /api/admin/partner-companies (FR-603): the partner companies the platform welcomes, by name, each with the issuer
-// that federates its people, its administrator, and who declared it and when; none of the three for a company the settings of
-// the platform seed.
+// that federates its people, its administrator, the address of its portal, who declared it and when, who changed it last and
+// when, and how many APIs its people see; no administrator, nobody and no date for a company the settings of the platform seed,
+// whose « revision » is null: it is neither changed nor withdrawn here. The revision of another one is the last decision made
+// about it, which a change or a withdrawal gives back. Then the journal of what was decided, the most recent first.
 export type PartnerCompany = {
   company: string;
   name: string;
+  address: string;
   issuer: string;
   administrator: string | null;
   declaredBy: string | null;
   declaredAt: string | null;
+  changedBy: string | null;
+  changedAt: string | null;
+  revision: string | null;
+  // None when Foundry cannot count them for now.
+  openApis: number | null;
 };
-export type PartnerCompanies = { companies: PartnerCompany[] };
+export type PartnerCompanyDecision = {
+  by: string;
+  at: string;
+  company: string;
+  kind: 'declaration' | 'change' | 'withdrawal';
+  changes: { subject: 'name' | 'address' | 'issuer' | 'administrator'; from: string | null; to: string | null }[];
+};
+export type PartnerCompanies = { companies: PartnerCompany[]; decisions: PartnerCompanyDecision[] };
 export type PartnerCompanyDeclaration = { name: string; issuer: string; administrator: string };
+// PUT /api/admin/partner-companies/{company}: what the company becomes, and the decision its form was read at.
+export type PartnerCompanyForm = PartnerCompanyDeclaration & { address: string; revision: string };
 
 // The page of an API of the portal (FR-607), GET /api/partner/apis/{name}: what the contract says of it and its operations,
 // each by the name the page gives it, its key and its group; nothing of a team.

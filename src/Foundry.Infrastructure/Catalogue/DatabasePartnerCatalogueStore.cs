@@ -25,14 +25,14 @@ internal sealed class DatabasePartnerCatalogueStore(IStateDatabase database, Act
         ArgumentNullException.ThrowIfNull(view);
         await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await StateCommands.ExecuteAsync(connection, null, Upsert, cancellationToken,
-            ("@company", view.Catalogue.Company.Value), ("@document", Encoding.UTF8.GetString(PartnerCatalogueDocuments.DocumentOf(view)))).ConfigureAwait(false);
+            ("@company", view.Catalogue.Company.Text), ("@document", Encoding.UTF8.GetString(PartnerCatalogueDocuments.DocumentOf(view)))).ConfigureAwait(false);
     }
 
     public async Task<PartnerView?> ReadAsync(PartnerCompanyId company, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(company);
         await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-        var documents = await StateCommands.TextsAsync(connection, null, Select, cancellationToken, ("@company", company.Value)).ConfigureAwait(false);
+        var documents = await StateCommands.TextsAsync(connection, null, Select, cancellationToken, ("@company", company.Text)).ConfigureAwait(false);
         return documents.Count == 0 ? null : PartnerCatalogueDocuments.ViewOf(Encoding.UTF8.GetBytes(documents[0]), company, skipped);
     }
 }
