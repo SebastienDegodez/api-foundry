@@ -64,6 +64,7 @@ public sealed partial class StateStorageSteps : IDisposable
         ["les décisions d'ouverture aux partenaires"] = "partner_decisions",
         ["les vues des partenaires"] = "partner_catalogues",
         ["les entreprises partenaires"] = "partner_companies",
+        ["les décisions de rôles des espaces"] = "space_role_decisions",
         ["les clés de la session du navigateur"] = "browser_session_keys",
         ["les sessions du navigateur"] = "browser_sessions",
         ["les dépôts SDK"] = "sdk_repositories",

@@ -30,7 +30,7 @@ public sealed class PostgresTeamContextAndAiStoresTests(PostgresServer postgres)
     private const string StateTables =
         "ai_calls,ai_outputs,api_operations,api_recette_decisions,api_visibility_decisions,automatic_merges,browser_session_keys,browser_sessions,catalogue,catalogue_passes,consumer_notices,contract_audits,contract_changes,decisions,delivered_examples,"
         + "divergence_decisions,foundry_schema,microcks_readings,migration_guide_reviews,partner_catalogues,partner_companies,partner_decisions,path_decisions,proposals,proposed_contracts,public_catalogue,replica_traffic_counts,"
-        + "sdk_repositories,service_end_announcements,summed_traffic_counts,team_memory,team_setups";
+        + "sdk_repositories,service_end_announcements,space_role_decisions,summed_traffic_counts,team_memory,team_setups";
 
     private string database = "";
     private string secret = "";

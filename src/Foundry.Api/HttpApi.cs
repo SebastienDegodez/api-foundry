@@ -1,3 +1,4 @@
+using Foundry.Api.Access;
 using Foundry.Api.Catalogue;
 using Foundry.Api.ContractAudits;
 using Foundry.Api.Design;
@@ -13,6 +14,7 @@ using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Proposal;
+using Foundry.Infrastructure.Access;
 using Foundry.Infrastructure.Ai;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
@@ -53,6 +55,7 @@ internal static class HttpApi
         services.AddTeamSpaceModule(configuration);
         // EP-001-S01: the catalogue of the portal, after the proposals, whose Microcks and bindings its projection reads.
         services.AddFoundryCatalogueProjection(configuration);
+        services.AddAccessModule(configuration);
         services.AddExceptionHandler<RefusalHandler>();
         services.AddProblemDetails();
         return services;
@@ -111,6 +114,7 @@ internal static class HttpApi
             .MapRecette()
             .MapPartnerOpenings()
             .MapPartnerCompanies()
+            .MapSpaceRoles()
             .MapApiContext()
             .MapAgentConnection(app.Configuration);
         // EP-006-S01 (FR-601, FR-603): the « Portail partenaires », for the people of a partner company alone, outside the

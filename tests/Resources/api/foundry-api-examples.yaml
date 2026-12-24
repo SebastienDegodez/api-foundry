@@ -1041,6 +1041,75 @@ operations:
           detail: "the issuer is an https address, without credentials, parameters or fragment"
           reason: PartnerIssuerUnreadable
           parameters: []
+  # A2.2: the roles of a team space, for an administrator: read, one given to a group, then withdrawn.
+  GET /api/admin/team-spaces/{space}/roles:
+    administrator:
+      request:
+        parameters:
+          space: payments-team
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          space: payments-team
+          roles:
+            - group: payments-team
+              role: contributor
+          decisions: []
+  PUT /api/admin/team-spaces/{space}/roles:
+    given:
+      request:
+        parameters:
+          space: payments-team
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+          Test-Groups: foundry-admins
+        body:
+          group: GRP-SEC-AUDIT
+          role: reader
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          space: payments-team
+          roles:
+            - group: payments-team
+              role: contributor
+            - group: GRP-SEC-AUDIT
+              role: reader
+          decisions:
+            - person: karim
+              at: "2027-01-06T10:00:00+00:00"
+              group: GRP-SEC-AUDIT
+              from: null
+              to: reader
+  DELETE /api/admin/team-spaces/{space}/roles:
+    withdrawn:
+      request:
+        parameters:
+          space: payments-team
+          group: GRP-SEC-AUDIT
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          space: payments-team
+          roles:
+            - group: payments-team
+              role: contributor
+          decisions:
+            - person: karim
+              at: "2027-01-06T10:00:00+00:00"
+              group: GRP-SEC-AUDIT
+              from: reader
+              to: null
   # EP-007: the SDK repositories, none given on the parity host, which has no GitHub App: a gift is refused, its forge not served.
   GET /api/admin/sdk-repositories:
     administrator:

@@ -2,7 +2,7 @@
 
 One folder per feature, named after what the feature does (never after a story or issue number). Each folder's `README.md` holds the feature's slices: for each slice its trigger (Command or Query), state change (Domain Event), outcome (Read Model), rules, refusals and the `Observed:` fields, across every bounded context the feature touches, then a traceability table to the issues' acceptance criteria.
 
-The per-context files are indexes of the features, by context: [design.md](design.md) (Test design), [proposal.md](proposal.md) (Proposal and decision), [teamcontext.md](teamcontext.md) (Team context), [contract.md](contract.md) (Contract governance), [traffic.md](traffic.md) (Traffic observation), [catalogue.md](catalogue.md) (Catalogue).
+The per-context files are indexes of the features, by context: [design.md](design.md) (Test design), [proposal.md](proposal.md) (Proposal and decision), [teamcontext.md](teamcontext.md) (Team context), [contract.md](contract.md) (Contract governance), [traffic.md](traffic.md) (Traffic observation), [catalogue.md](catalogue.md) (Catalogue), [access.md](access.md) (Access).
 
 | Feature | Contexts |
 | --- | --- |
@@ -81,5 +81,6 @@ The per-context files are indexes of the features, by context: [design.md](desig
 | [Open part of an API at the partner portal](partner-content/README.md) | Catalogue, entry point |
 | [Partner companies welcomed by their federated identity](partner-companies/README.md) | Catalogue, Shared (security), entry point |
 | [Masks on an API for its partners](partner-masks/README.md) | Catalogue, Contract governance, entry point |
+| [Roles in a team space](space-roles/README.md) | Access, entry point |
 
 A story that extends a feature edits that feature's folder; a story that brings a new feature adds a folder and a row here and in the index of each context it touches. Slices are named by what they do, never numbered.

@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 16
+  version INTEGER NOT NULL DEFAULT 17
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -315,3 +315,15 @@ CREATE TABLE automatic_merges (
   document TEXT NOT NULL,
   PRIMARY KEY (team_space, proposal_id)
 );
+
+-- The decisions of the administrators on the roles of the team spaces (A2.2): one per row, in the order they were recorded,
+-- the JSON line the file mode appends (the identifier, the team space, the group, the role replaced and the new one, who
+-- decided it and when), never rewritten.
+CREATE TABLE space_role_decisions (
+  position INTEGER NOT NULL PRIMARY KEY,
+  id TEXT NOT NULL UNIQUE,
+  space TEXT NOT NULL,
+  line TEXT NOT NULL
+);
+
+CREATE INDEX space_role_decisions_journal ON space_role_decisions (space, position);
