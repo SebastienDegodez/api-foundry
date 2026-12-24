@@ -78,6 +78,29 @@ public sealed class SdkRepositoryRulesTests : IDisposable
         Assert.True(kept.Admits(new SdkRepository(new SdkTarget(new ApiName("acme-orders"), ClientLanguage.CSharp), Other)));
     }
 
+    // Azure DevOps names an organization, a project and a repository regardless of case.
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task A_repository_of_Azure_Repos_written_in_another_case_is_the_same_one(string mode)
+    {
+        var store = StoreOf(mode);
+        var token = TestContext.Current.CancellationToken;
+        var given = new SdkRepository(Payments, new RepositoryName(Forge.AzureDevOps, "contoso/Payments/acme-sdk"));
+        var written = new RepositoryName(Forge.AzureDevOps, "Contoso/payments/ACME-sdk");
+        await store.RecordAsync(new SdkRepositoryId(Guid.NewGuid()), given, token);
+        await store.RecordAsync(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(Payments, written), token);
+
+        var orders = new SdkTarget(new ApiName("acme-orders"), ClientLanguage.CSharp);
+        var refused = await Assert.ThrowsAsync<SdkRepositoryAlreadyGivenException>(() => store.RecordAsync(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(orders, written), token));
+
+        Assert.Equal(Payments, refused.Holder);
+        Assert.Equal([given], (await store.ReadAsync(token)).All);
+    }
+
+    [Fact]
+    public void Two_forges_never_hold_the_same_repository() =>
+        Assert.False(new RepositoryName(Forge.AzureDevOps, "contoso/payments/acme-sdk").IsThatOf(new RepositoryName(Forge.GitHub, "contoso/payments")));
+
     [Fact]
     public void The_repositories_of_an_API_are_only_its_own()
     {

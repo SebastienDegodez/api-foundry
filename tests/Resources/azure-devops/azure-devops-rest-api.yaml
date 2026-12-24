@@ -810,6 +810,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Object'
+        '404':
+          description: No such pipeline
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
         '403':
           description: An identity that may not queue builds
           content:

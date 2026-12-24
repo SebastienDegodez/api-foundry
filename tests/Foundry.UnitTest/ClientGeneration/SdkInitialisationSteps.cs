@@ -187,12 +187,15 @@ public sealed class SdkInitialisationSteps : IDisposable
 
     [Then(@"^la PR dit que ce pipeline ne régénère pas encore le client$")]
     public void ThePullRequestPromisesNoRegeneration() =>
-        Assert.Contains("Ce pipeline ne régénère pas encore le client", Assert.Single(forge.Opened).PullRequest.Body, StringComparison.Ordinal);
+        Assert.Contains("Ce pipeline ne régénère pas encore le client", AzureBody(), StringComparison.Ordinal);
+
+    [Then(@"^la PR donne le lien de l'exécution du pipeline$")]
+    public void ThePullRequestLinksItsRun() => Assert.Contains("[son exécution](https://dev.azure.com/contoso/payments/_build/results?buildId=1201)", AzureBody(), StringComparison.Ordinal);
 
     [Then(@"^elle nomme, pour l'identité de build du projet payments, les droits d'écrire le code et de contribuer aux PR$")]
     public void ThePullRequestNamesTheRights()
     {
-        var body = Assert.Single(forge.Opened).PullRequest.Body;
+        var body = AzureBody();
         Assert.Contains("« payments Build Service (contoso) »", body, StringComparison.Ordinal);
         Assert.EndsWith("- écrire le code (Contribute) ;\n- contribuer aux PR (Contribute to pull requests).", body, StringComparison.Ordinal);
     }
@@ -371,6 +374,13 @@ public sealed class SdkInitialisationSteps : IDisposable
         var yaml = new YamlStream();
         yaml.Load(new StringReader(text));
         return (YamlMappingNode)yaml.Documents[0].RootNode;
+    }
+
+    /// <summary>The description of the pull request on Azure DevOps, whose pipeline runs before it is opened.</summary>
+    private string AzureBody()
+    {
+        var opened = Assert.Single(forge.Opened).PullRequest;
+        return opened.Body + opened.OfRun(new Uri("https://dev.azure.com/contoso/payments/_build/results?buildId=1201"));
     }
 
     private YamlMappingNode AzureJob(string name) =>

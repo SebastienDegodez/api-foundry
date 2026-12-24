@@ -92,3 +92,24 @@ Feature: Donner à Foundry le dépôt SDK .NET d'une API, créé par l'administr
     When Thomas donne le dépôt Azure Repos contoso/payments/acme-payments-sdk-absent comme dépôt SDK .NET d'acme-payments
     Then Foundry refuse avec le message « le dépôt contoso/payments/acme-payments-sdk-absent n'existe pas sur Azure DevOps, ou l'identité de Foundry ne peut pas y lire le code (Read) : créez-le, puis donnez-lui ce droit »
     And rien n'est enregistré
+
+  @azure-devops @error-case
+  Scenario Outline: S11_Le même dépôt Azure Repos, écrit dans une autre casse ou par son identifiant, ne sert pas une seconde API
+    Given le dépôt Azure Repos vide contoso/Payments/acme-sdk, où l'identité de Foundry a tous les droits
+    And Azure DevOps répond aussi à <écrit> pour contoso/Payments/acme-sdk
+    And le dépôt Azure Repos contoso/Payments/acme-sdk enregistré comme dépôt SDK .NET d'acme-payments
+    When Thomas donne le dépôt Azure Repos <écrit> comme dépôt SDK .NET d'acme-orders
+    Then Foundry refuse en indiquant que ce dépôt est déjà le dépôt SDK .NET d'acme-payments
+    And rien n'est enregistré pour acme-orders
+
+    Examples:
+      | écrit                                                   |
+      | Contoso/payments/ACME-sdk                               |
+      | contoso/Payments/79500000-0000-4000-8000-000000000001   |
+
+  @azure-devops @edge-case
+  Scenario: S12_Un dépôt Azure Repos est enregistré sous le nom qu'Azure DevOps lui donne
+    Given le dépôt Azure Repos vide contoso/Payments/acme-sdk, où l'identité de Foundry a tous les droits
+    And Azure DevOps répond aussi à contoso/payments/ACME-sdk pour contoso/Payments/acme-sdk
+    When Thomas donne le dépôt Azure Repos contoso/payments/ACME-sdk comme dépôt SDK .NET d'acme-payments
+    Then le dépôt Azure Repos contoso/Payments/acme-sdk est enregistré pour acme-payments et .NET, à initialiser

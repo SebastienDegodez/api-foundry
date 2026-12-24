@@ -28,7 +28,7 @@ operations:
       if (expired) { return "signin"; }
       if (!reader) { return "unauthorized"; }
       if (!onPayments) { return "unexpected-item"; }
-      const sdk = {"79500000-0000-4000-8000-000000000001": "dotnet", "79500000-0000-4000-8000-000000000002": "empty", "79500000-0000-4000-8000-000000000003": "open", "79500000-0000-4000-8000-000000000004": "filled", "79500000-0000-4000-8000-000000000005": "left", "79500000-0000-4000-8000-000000000006": "retried", "79500000-0000-4000-8000-000000000007": "raced", "79500000-0000-4000-8000-000000000008": "read-only", "79500000-0000-4000-8000-000000000009": "guarded", "79500000-0000-4000-8000-000000000010": "moved", "79500000-0000-4000-8000-000000000011": "unrun", "79500000-0000-4000-8000-000000000012": "unopened", "79500000-0000-4000-8000-000000000013": "disabled", "79500000-0000-4000-8000-000000000014": "down"}[mockRequest.getURIParameter("repositoryId")];
+      const sdk = {"79500000-0000-4000-8000-000000000001": "dotnet", "79500000-0000-4000-8000-000000000002": "empty", "79500000-0000-4000-8000-000000000003": "open", "79500000-0000-4000-8000-000000000004": "filled", "79500000-0000-4000-8000-000000000005": "left", "79500000-0000-4000-8000-000000000006": "retried", "79500000-0000-4000-8000-000000000007": "raced", "79500000-0000-4000-8000-000000000008": "read-only", "79500000-0000-4000-8000-000000000009": "guarded", "79500000-0000-4000-8000-000000000010": "moved", "79500000-0000-4000-8000-000000000011": "unrun", "79500000-0000-4000-8000-000000000012": "unopened", "79500000-0000-4000-8000-000000000013": "disabled", "79500000-0000-4000-8000-000000000014": "down", "79500000-0000-4000-8000-000000000015": "paused", "79500000-0000-4000-8000-000000000016": "twin", "79500000-0000-4000-8000-000000000017": "overtaken", "79500000-0000-4000-8000-000000000018": "gone"}[mockRequest.getURIParameter("repositoryId")];
       if (sdk) {
         const main = one("versionDescriptor.versionType") === "branch" && one("versionDescriptor.version") === "main";
         const listed = one("scopePath") === "/" && one("path") === undefined;
@@ -77,7 +77,11 @@ operations:
       if (!suppressed) { return "unexpected-repository"; }
       if (expired) { return "signin"; }
       if (!reader) { return "unauthorized"; }
-      const sdkNames = ["dotnet", "empty", "open", "filled", "left", "retried", "raced", "read-only", "guarded", "moved", "unrun", "unopened", "disabled", "down"];
+      const sdkNames = ["dotnet", "empty", "open", "filled", "left", "retried", "raced", "read-only", "guarded", "moved", "unrun", "unopened", "disabled", "down", "paused", "twin", "overtaken", "gone"];
+      // Azure DevOps names regardless of case, and answers to the id of the repository or of its project: always by the names it holds.
+      const lower = (name) => String(mockRequest.getURIParameter(name)).toLowerCase();
+      if (lower("organization") === "contoso" && ["payments", "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b"].indexOf(lower("project")) >= 0
+          && ["acme-payments-sdk-dotnet", "79500000-0000-4000-8000-000000000001"].indexOf(lower("repositoryId")) >= 0) { return "sdk-dotnet"; }
       if ((onPayments || mockRequest.getURIParameter("organization") === "northwind") && String(repository).indexOf("acme-payments-sdk-") === 0) {
         const sdkName = String(repository).substring("acme-payments-sdk-".length);
         return sdkNames.indexOf(sdkName) >= 0 ? "sdk-" + sdkName : "unknown-repository";
@@ -142,7 +146,7 @@ operations:
       if (!suppressed) { return "unexpected-refs"; }
       if (expired) { return "signin"; }
       if (!reader) { return "unauthorized"; }
-      const sdk = {"79500000-0000-4000-8000-000000000001": "dotnet", "79500000-0000-4000-8000-000000000002": "empty", "79500000-0000-4000-8000-000000000003": "open", "79500000-0000-4000-8000-000000000004": "filled", "79500000-0000-4000-8000-000000000005": "left", "79500000-0000-4000-8000-000000000006": "retried", "79500000-0000-4000-8000-000000000007": "raced", "79500000-0000-4000-8000-000000000008": "read-only", "79500000-0000-4000-8000-000000000009": "guarded", "79500000-0000-4000-8000-000000000010": "moved", "79500000-0000-4000-8000-000000000011": "unrun", "79500000-0000-4000-8000-000000000012": "unopened", "79500000-0000-4000-8000-000000000013": "disabled", "79500000-0000-4000-8000-000000000014": "down"}[mockRequest.getURIParameter("repositoryId")];
+      const sdk = {"79500000-0000-4000-8000-000000000001": "dotnet", "79500000-0000-4000-8000-000000000002": "empty", "79500000-0000-4000-8000-000000000003": "open", "79500000-0000-4000-8000-000000000004": "filled", "79500000-0000-4000-8000-000000000005": "left", "79500000-0000-4000-8000-000000000006": "retried", "79500000-0000-4000-8000-000000000007": "raced", "79500000-0000-4000-8000-000000000008": "read-only", "79500000-0000-4000-8000-000000000009": "guarded", "79500000-0000-4000-8000-000000000010": "moved", "79500000-0000-4000-8000-000000000011": "unrun", "79500000-0000-4000-8000-000000000012": "unopened", "79500000-0000-4000-8000-000000000013": "disabled", "79500000-0000-4000-8000-000000000014": "down", "79500000-0000-4000-8000-000000000015": "paused", "79500000-0000-4000-8000-000000000016": "twin", "79500000-0000-4000-8000-000000000017": "overtaken", "79500000-0000-4000-8000-000000000018": "gone"}[mockRequest.getURIParameter("repositoryId")];
       if (sdk && filter === "heads/main") { return sdk === "empty" ? "free" : "sdk-main"; }
       if (sdk && filter === "heads/foundry/init-sdk-dotnet") { return {"open": "sdk-left", "left": "sdk-left", "retried": "sdk-at-main"}[sdk] || "sdk-none"; }
       if (!onPayments || mockRequest.getURIParameter("repositoryId") !== "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b") { return "unexpected-refs"; }
@@ -170,7 +174,7 @@ operations:
       if (expired) { return "signin"; }
       if (!writer) { return "unauthorized"; }
       const updates = JSON.parse(mockRequest.getRequestContent());
-      const sdk = {"79500000-0000-4000-8000-000000000001": "dotnet", "79500000-0000-4000-8000-000000000002": "empty", "79500000-0000-4000-8000-000000000003": "open", "79500000-0000-4000-8000-000000000004": "filled", "79500000-0000-4000-8000-000000000005": "left", "79500000-0000-4000-8000-000000000006": "retried", "79500000-0000-4000-8000-000000000007": "raced", "79500000-0000-4000-8000-000000000008": "read-only", "79500000-0000-4000-8000-000000000009": "guarded", "79500000-0000-4000-8000-000000000010": "moved", "79500000-0000-4000-8000-000000000011": "unrun", "79500000-0000-4000-8000-000000000012": "unopened", "79500000-0000-4000-8000-000000000013": "disabled", "79500000-0000-4000-8000-000000000014": "down"}[mockRequest.getURIParameter("repositoryId")];
+      const sdk = {"79500000-0000-4000-8000-000000000001": "dotnet", "79500000-0000-4000-8000-000000000002": "empty", "79500000-0000-4000-8000-000000000003": "open", "79500000-0000-4000-8000-000000000004": "filled", "79500000-0000-4000-8000-000000000005": "left", "79500000-0000-4000-8000-000000000006": "retried", "79500000-0000-4000-8000-000000000007": "raced", "79500000-0000-4000-8000-000000000008": "read-only", "79500000-0000-4000-8000-000000000009": "guarded", "79500000-0000-4000-8000-000000000010": "moved", "79500000-0000-4000-8000-000000000011": "unrun", "79500000-0000-4000-8000-000000000012": "unopened", "79500000-0000-4000-8000-000000000013": "disabled", "79500000-0000-4000-8000-000000000014": "down", "79500000-0000-4000-8000-000000000015": "paused", "79500000-0000-4000-8000-000000000016": "twin", "79500000-0000-4000-8000-000000000017": "overtaken", "79500000-0000-4000-8000-000000000018": "gone"}[mockRequest.getURIParameter("repositoryId")];
       if (sdk) {
         const from = sdk === "left" ? "1efa555555555555555555555555555555555555" : "0000000000000000000000000000000000000000";
         const to = sdk === "empty" ? "f179555555555555555555555555555555555555" : "b795000000000000000000000000000000000000";
@@ -213,7 +217,7 @@ operations:
       const request = JSON.parse(mockRequest.getRequestContent());
       const updates = request.refUpdates || [];
       const commits = request.commits || [];
-      const sdk = {"79500000-0000-4000-8000-000000000001": "dotnet", "79500000-0000-4000-8000-000000000002": "empty", "79500000-0000-4000-8000-000000000003": "open", "79500000-0000-4000-8000-000000000004": "filled", "79500000-0000-4000-8000-000000000005": "left", "79500000-0000-4000-8000-000000000006": "retried", "79500000-0000-4000-8000-000000000007": "raced", "79500000-0000-4000-8000-000000000008": "read-only", "79500000-0000-4000-8000-000000000009": "guarded", "79500000-0000-4000-8000-000000000010": "moved", "79500000-0000-4000-8000-000000000011": "unrun", "79500000-0000-4000-8000-000000000012": "unopened", "79500000-0000-4000-8000-000000000013": "disabled", "79500000-0000-4000-8000-000000000014": "down"}[mockRequest.getURIParameter("repositoryId")];
+      const sdk = {"79500000-0000-4000-8000-000000000001": "dotnet", "79500000-0000-4000-8000-000000000002": "empty", "79500000-0000-4000-8000-000000000003": "open", "79500000-0000-4000-8000-000000000004": "filled", "79500000-0000-4000-8000-000000000005": "left", "79500000-0000-4000-8000-000000000006": "retried", "79500000-0000-4000-8000-000000000007": "raced", "79500000-0000-4000-8000-000000000008": "read-only", "79500000-0000-4000-8000-000000000009": "guarded", "79500000-0000-4000-8000-000000000010": "moved", "79500000-0000-4000-8000-000000000011": "unrun", "79500000-0000-4000-8000-000000000012": "unopened", "79500000-0000-4000-8000-000000000013": "disabled", "79500000-0000-4000-8000-000000000014": "down", "79500000-0000-4000-8000-000000000015": "paused", "79500000-0000-4000-8000-000000000016": "twin", "79500000-0000-4000-8000-000000000017": "overtaken", "79500000-0000-4000-8000-000000000018": "gone"}[mockRequest.getURIParameter("repositoryId")];
       if (sdk) {
         const files = ((commits[0] || {}).changes || []).map((change) => change.changeType + " " + change.item.path + " " + change.newContent.contentType).join(",");
         const update = updates[0] || {};
@@ -221,7 +225,7 @@ operations:
         if (sdk === "empty" && update.name === "refs/heads/main" && update.oldObjectId === "0000000000000000000000000000000000000000" && files === "add /README.md rawtext"
             && commits[0].changes[0].newContent.content === "# acme-payments-sdk-empty\n") { return "sdk-first-push"; }
         return update.name === "refs/heads/foundry/init-sdk-dotnet" && update.oldObjectId === (sdk === "empty" ? "f179555555555555555555555555555555555555" : "b795000000000000000000000000000000000000")
-            && files === "add /azure-pipelines.yml rawtext,edit /README.md rawtext" ? "sdk-push" : "unexpected-push";
+            && files === "add /azure-pipelines.yml rawtext,edit /README.md rawtext" ? (sdk === "overtaken" ? "branch-moved" : "sdk-push") : "unexpected-push";
       }
       const prefix = "refs/heads/foundry/order-api-1.3-";
       const examples = (change) => change.changeType === "add" && change.item && change.item.path === "/examples/order-api-1.3.examples.yaml"
@@ -272,10 +276,10 @@ operations:
       if (!writer) { return "unauthorized"; }
       const request = JSON.parse(mockRequest.getRequestContent());
       const source = request.sourceRefName || "";
-      const sdk = {"79500000-0000-4000-8000-000000000001": "dotnet", "79500000-0000-4000-8000-000000000002": "empty", "79500000-0000-4000-8000-000000000003": "open", "79500000-0000-4000-8000-000000000004": "filled", "79500000-0000-4000-8000-000000000005": "left", "79500000-0000-4000-8000-000000000006": "retried", "79500000-0000-4000-8000-000000000007": "raced", "79500000-0000-4000-8000-000000000008": "read-only", "79500000-0000-4000-8000-000000000009": "guarded", "79500000-0000-4000-8000-000000000010": "moved", "79500000-0000-4000-8000-000000000011": "unrun", "79500000-0000-4000-8000-000000000012": "unopened", "79500000-0000-4000-8000-000000000013": "disabled", "79500000-0000-4000-8000-000000000014": "down"}[mockRequest.getURIParameter("repositoryId")];
+      const sdk = {"79500000-0000-4000-8000-000000000001": "dotnet", "79500000-0000-4000-8000-000000000002": "empty", "79500000-0000-4000-8000-000000000003": "open", "79500000-0000-4000-8000-000000000004": "filled", "79500000-0000-4000-8000-000000000005": "left", "79500000-0000-4000-8000-000000000006": "retried", "79500000-0000-4000-8000-000000000007": "raced", "79500000-0000-4000-8000-000000000008": "read-only", "79500000-0000-4000-8000-000000000009": "guarded", "79500000-0000-4000-8000-000000000010": "moved", "79500000-0000-4000-8000-000000000011": "unrun", "79500000-0000-4000-8000-000000000012": "unopened", "79500000-0000-4000-8000-000000000013": "disabled", "79500000-0000-4000-8000-000000000014": "down", "79500000-0000-4000-8000-000000000015": "paused", "79500000-0000-4000-8000-000000000016": "twin", "79500000-0000-4000-8000-000000000017": "overtaken", "79500000-0000-4000-8000-000000000018": "gone"}[mockRequest.getURIParameter("repositoryId")];
       if (sdk) {
         if (sdk === "open" || source !== "refs/heads/foundry/init-sdk-dotnet" || request.targetRefName !== "refs/heads/main" || request.title !== "Initialiser le SDK .NET d'acme-payments 2.3.0"
-            || request.description !== "Premier code du SDK .NET.") { return "unexpected-pull-request"; }
+            || request.description !== "Premier code du SDK .NET. Son exécution : https://dev.azure.com/contoso/Payments/_build/results?buildId=1201") { return "unexpected-pull-request"; }
         return {"raced": "active-pull-request", "unopened": "sdk-not-allowed"}[sdk] || "sdk-opened";
       }
       const prefix = "refs/heads/foundry/order-api-1.3-";
@@ -305,7 +309,7 @@ operations:
       const one = (name) => (query[name] || [])[0];
       if (!suppressed || !reader) { return "unauthorized-reads"; }
       if (onContracts && one("searchCriteria.status") === "active" && one("$top") === "100") { return "payments-contracts-active"; }
-      const sdk = {"79500000-0000-4000-8000-000000000001": "dotnet", "79500000-0000-4000-8000-000000000002": "empty", "79500000-0000-4000-8000-000000000003": "open", "79500000-0000-4000-8000-000000000004": "filled", "79500000-0000-4000-8000-000000000005": "left", "79500000-0000-4000-8000-000000000006": "retried", "79500000-0000-4000-8000-000000000007": "raced", "79500000-0000-4000-8000-000000000008": "read-only", "79500000-0000-4000-8000-000000000009": "guarded", "79500000-0000-4000-8000-000000000010": "moved", "79500000-0000-4000-8000-000000000011": "unrun", "79500000-0000-4000-8000-000000000012": "unopened", "79500000-0000-4000-8000-000000000013": "disabled", "79500000-0000-4000-8000-000000000014": "down"}[mockRequest.getURIParameter("repositoryId")];
+      const sdk = {"79500000-0000-4000-8000-000000000001": "dotnet", "79500000-0000-4000-8000-000000000002": "empty", "79500000-0000-4000-8000-000000000003": "open", "79500000-0000-4000-8000-000000000004": "filled", "79500000-0000-4000-8000-000000000005": "left", "79500000-0000-4000-8000-000000000006": "retried", "79500000-0000-4000-8000-000000000007": "raced", "79500000-0000-4000-8000-000000000008": "read-only", "79500000-0000-4000-8000-000000000009": "guarded", "79500000-0000-4000-8000-000000000010": "moved", "79500000-0000-4000-8000-000000000011": "unrun", "79500000-0000-4000-8000-000000000012": "unopened", "79500000-0000-4000-8000-000000000013": "disabled", "79500000-0000-4000-8000-000000000014": "down", "79500000-0000-4000-8000-000000000015": "paused", "79500000-0000-4000-8000-000000000016": "twin", "79500000-0000-4000-8000-000000000017": "overtaken", "79500000-0000-4000-8000-000000000018": "gone"}[mockRequest.getURIParameter("repositoryId")];
       if (sdk && one("searchCriteria.status") === "active" && one("searchCriteria.sourceRefName") === "refs/heads/foundry/init-sdk-dotnet") { return sdk === "open" ? "sdk-active" : "sdk-no-pull-request"; }
       const onOrderApi = mockRequest.getURIParameter("organization") === "contoso" && mockRequest.getURIParameter("project") === "Payments"
           && mockRequest.getURIParameter("repositoryId") === "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b";
@@ -412,7 +416,9 @@ operations:
       const query = mockRequest.getRequest().parameters || {};
       const one = (name) => (query[name] || [])[0];
       if (!onPayments || one("repositoryType") !== "TfsGit" || one("yamlFilename") !== "azure-pipelines.yml" || one("includeAllProperties") !== "true") { return "unexpected"; }
-      const known = {"79500000-0000-4000-8000-000000000001": "none", "79500000-0000-4000-8000-000000000008": "none", "79500000-0000-4000-8000-000000000002": "found", "79500000-0000-4000-8000-000000000005": "found", "79500000-0000-4000-8000-000000000006": "found", "79500000-0000-4000-8000-000000000007": "found", "79500000-0000-4000-8000-000000000012": "found", "79500000-0000-4000-8000-000000000013": "disabled", "79500000-0000-4000-8000-000000000011": "unrunnable", "79500000-0000-4000-8000-000000000014": "down"};
+      const known = {"79500000-0000-4000-8000-000000000001": "none", "79500000-0000-4000-8000-000000000008": "none", "79500000-0000-4000-8000-000000000002": "found", "79500000-0000-4000-8000-000000000005": "found", "79500000-0000-4000-8000-000000000006": "found", "79500000-0000-4000-8000-000000000007": "found", "79500000-0000-4000-8000-000000000012": "found", "79500000-0000-4000-8000-000000000013": "disabled", "79500000-0000-4000-8000-000000000011": "unrunnable", "79500000-0000-4000-8000-000000000014": "down", "79500000-0000-4000-8000-000000000015": "paused", "79500000-0000-4000-8000-000000000018": "gone"};
+      // Another click creates the pipeline of -twin between the first look and the creation.
+      if (one("repositoryId") === "79500000-0000-4000-8000-000000000016") { return store.get("sdk-twin") === "created" ? "found" : "none"; }
       return known[one("repositoryId")] || "unexpected";
   POST /{organization}/{project}/_apis/pipelines:
     dispatcher: JS
@@ -427,6 +433,7 @@ operations:
       const repository = configuration.repository || {};
       if (!onPayments || request.folder !== "\\" || configuration.type !== "yaml" || configuration.path !== "azure-pipelines.yml" || repository.type !== "azureReposGit") { return "unexpected"; }
       if (repository.id === "79500000-0000-4000-8000-000000000001" && request.name === "acme-payments-sdk-dotnet") { return "created"; }
+      if (repository.id === "79500000-0000-4000-8000-000000000016") { store.put("sdk-twin", "created", 600); return "name-taken"; }
       return repository.id === "79500000-0000-4000-8000-000000000008" ? "name-taken" : "unexpected";
   POST /{organization}/{project}/_apis/pipelines/{pipelineId}/runs:
     dispatcher: JS
@@ -439,4 +446,4 @@ operations:
       const request = JSON.parse(mockRequest.getRequestContent());
       const self = (((request.resources || {}).repositories || {}).self || {}).refName;
       if (!onPayments || self !== "refs/heads/foundry/init-sdk-dotnet") { return "unexpected"; }
-      return {"56": "queued", "57": "queued", "58": "disabled", "59": "not-allowed", "60": "down"}[mockRequest.getURIParameter("pipelineId")] || "unexpected";
+      return {"56": "queued", "57": "queued", "58": "disabled", "59": "not-allowed", "60": "down", "62": "gone"}[mockRequest.getURIParameter("pipelineId")] || "unexpected";

@@ -102,6 +102,48 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
     }
 
     [Fact]
+    public async Task A_repository_of_Azure_Repos_written_by_its_id_is_recorded_by_its_name_and_serves_no_second_API()
+    {
+        using var host = new SdkHost(infrastructure);
+        using var client = host.CreateClient();
+
+        var (status, given) = await Proposals.SendAsync(client, AzureRepository("79500000-0000-4000-8000-000000000001"));
+        var (second, refusal) = await Proposals.SendAsync(client, AzureRepository("ACME-payments-sdk-dotnet", "acme-orders"));
+
+        Assert.Equal((HttpStatusCode.OK, "contoso/Payments/acme-payments-sdk-dotnet"), (status, given.GetProperty("repositories")[0].GetProperty("repository").GetString()));
+        Assert.Equal((HttpStatusCode.Conflict, "SdkRepositoryAlreadyGiven"), (second, Proposals.Refusal(refusal)));
+    }
+
+    [Theory]
+    [InlineData("https://tfs.acme.example/tfs", null, "Foundry ne lit pas de dépôt SDK sur Azure DevOps Server", "SdkRepositoryForgeNotServed")]
+    [InlineData(null, AzureDevOpsSimulation.ExpiredToken, "Azure DevOps refuse le jeton de Foundry : il a expiré, a été révoqué, ou n'a pas la portée qui lit le code. Remplacez le jeton de l'instance, puis recommencez", "SdkForgeTokenRefused")]
+    public async Task An_Azure_DevOps_Server_or_a_token_expired_is_refused_in_its_own_words(string? url, string? token, string message, string reason)
+    {
+        using var host = new SdkHost(infrastructure, azureDevOps: url, azureToken: token);
+        using var client = host.CreateClient();
+        var request = AzureRepository("acme-payments-sdk-dotnet");
+        request.Headers.AcceptLanguage.Clear();
+        request.Headers.AcceptLanguage.ParseAdd("fr");
+
+        var (status, refusal) = await Proposals.SendAsync(client, request);
+
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, reason, message), (status, Proposals.Refusal(refusal), refusal.GetProperty("detail").GetString()));
+    }
+
+    [Fact]
+    public async Task A_name_with_a_space_is_refused_with_the_characters_Foundry_takes()
+    {
+        using var host = new SdkHost(infrastructure);
+        using var client = host.CreateClient();
+
+        var (status, refusal) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Put, "/api/admin/sdk-repositories/acme-payments/csharp", Administrator,
+            new { forge = "azure-devops", repository = "contoso/Acme Payments/acme-sdk" }));
+
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Contains("a name with a space or an accent is not taken", refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_repository_given_to_another_API_is_refused_naming_the_API_it_serves()
     {
         using var host = new SdkHost(infrastructure);
@@ -234,7 +276,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
         Assert.Equal(["acme-payments", ".NET"], refusal.GetProperty("parameters").EnumerateArray().Select(parameter => parameter.GetString()));
     }
 
-    private static HttpRequestMessage AzureRepository(string repository) => Proposals.Request(HttpMethod.Put, "/api/admin/sdk-repositories/acme-payments/csharp", Administrator,
+    private static HttpRequestMessage AzureRepository(string repository, string api = "acme-payments") => Proposals.Request(HttpMethod.Put, "/api/admin/sdk-repositories/" + api + "/csharp", Administrator,
         new { forge = "azure-devops", repository = "contoso/Payments/" + repository });
 
     private static Task<(HttpStatusCode Status, JsonElement Body)> Get(HttpClient client, string route, string groups) =>
@@ -244,7 +286,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
     /// The host on the simulated GitHub, as the GitHub App the simulation knows, and on the simulated Azure DevOps, with a decisions folder of its own, which may
     /// hold the catalogue of a last pass: acme-payments 2.3.0, owned by payments-team.
     /// </summary>
-    private sealed class SdkHost(SharedInfrastructure infrastructure, string? microcks = null) : FoundryHost
+    private sealed class SdkHost(SharedInfrastructure infrastructure, string? microcks = null, string? azureDevOps = null, string? azureToken = null) : FoundryHost
     {
         private readonly DirectoryInfo decisions = Directory.CreateTempSubdirectory("foundry-sdk-repositories-");
 
@@ -262,8 +304,8 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
             ["foundry.github-app.id"] = GitHubSimulation.AppId,
             ["foundry.github-app.private-key-path"] = GitHubAppKeys.Pkcs1File(),
             ["foundry.github.url"] = GitHubSimulation.Simulation.Url(infrastructure).ToString(),
-            ["foundry.azure-devops.url"] = AzureDevOpsSimulation.Simulation.Url(infrastructure).ToString(),
-            ["foundry.azure-devops.token-path"] = AzureDevOpsSimulation.TokenFile(AzureDevOpsSimulation.WriteToken),
+            ["foundry.azure-devops.url"] = azureDevOps ?? AzureDevOpsSimulation.Simulation.Url(infrastructure).ToString(),
+            ["foundry.azure-devops.token-path"] = AzureDevOpsSimulation.TokenFile(azureToken ?? AzureDevOpsSimulation.WriteToken),
             ["foundry.decisions.directory"] = decisions.FullName,
             // No pass of the catalogue: the one seeded is the one read.
             ["foundry.catalogue.projection-interval"] = "PT0S",

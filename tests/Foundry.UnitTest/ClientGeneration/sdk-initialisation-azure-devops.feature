@@ -39,3 +39,8 @@ Feature: Initialiser le dépôt SDK .NET d'une API sur Azure DevOps
     And aucune nouvelle PR n'est ouverte
     When Inès, membre de payments-team, ouvre l'onglet « SDK » d'acme-payments
     Then l'initialisation lui est proposée
+
+  @AC-02 @happy-path
+  Scenario: A5_La PR mène à l'exécution du pipeline qui la contrôle
+    When Inès, membre de payments-team, initialise le dépôt SDK .NET d'acme-payments
+    Then la PR donne le lien de l'exécution du pipeline

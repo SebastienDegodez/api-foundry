@@ -4,7 +4,8 @@ namespace Foundry.Application.ClientGeneration;
 
 /// <summary>
 /// Handles <see cref="GiveSdkRepositoryCommand"/> (EP-007 AC-01 to AC-04, Q1): only an administrator gives a repository
-/// (<see cref="IUserAuthorization.RequireAdministrator"/>). The repositories already given decide first
+/// (<see cref="IUserAuthorization.RequireAdministrator"/>). The repository is the one its forge names, whatever the way it is
+/// written, and is recorded under that name. The repositories already given decide first
 /// (<c>SdkRepositories.Admits</c>): one repository serves one API in one language, the same gift made again records nothing.
 /// Then the forge, as Foundry's application: refused when the application is not installed on the repository
 /// (<see cref="SdkRepositoryNotReachableException"/>), when it lacks a right the initialisation needs, each one named
@@ -17,7 +18,9 @@ public sealed class GiveSdkRepositoryUseCase(IUserAuthorization authorization, I
     {
         ArgumentNullException.ThrowIfNull(command);
         authorization.RequireAdministrator();
-        var gift = command.Repository;
+        var written = command.Repository.Repository;
+        var named = await forges.NameOfAsync(written, cancellationToken) ?? throw new SdkRepositoryNotReachableException(written);
+        var gift = command.Repository with { Repository = named };
         if (!(await repositories.ReadAsync(cancellationToken)).Admits(gift))
         {
             return;

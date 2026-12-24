@@ -47,6 +47,13 @@ public sealed class SdkRepositorySteps : IDisposable
     [Given(@"^le dépôt Azure Repos vide ([\w/.-]+), où il manque à l'identité de Foundry (.+)$")]
     public void AnAzureRepositoryWithoutRights(string repository, string missing) => forge.Grant(repository, AzureDevOpsRight.SdkNeeds.Except(missing.Split(", ")));
 
+    [Given(@"^Azure DevOps répond aussi à ([\w/.-]+) pour ([\w/.-]+)$")]
+    public void AlsoAnswersTo(string written, string repository) => forge.AnswerAlsoTo(written, repository);
+
+    [Given(@"^le dépôt Azure Repos ([\w/.-]+) enregistré comme dépôt SDK \.NET d'([\w-]+)$")]
+    public Task AnAzureRepositoryAlreadyGiven(string repository, string api) =>
+        GiveAsync(SignedInUser.Administrator(), new RepositoryName(Forge.AzureDevOps, repository), api);
+
     [Given(@"^aucun dépôt Azure Repos visible de l'identité de Foundry$")]
     public void NoAzureRepository() => Assert.Empty(forge.Calls);
 
@@ -152,6 +159,7 @@ public sealed class SdkRepositorySteps : IDisposable
     private sealed class ReadingForge : ISdkRepositoryForgesGateway
     {
         private readonly Dictionary<RepositoryName, (ForgeRights Rights, RootEntry[] Root)> installed = [];
+        private readonly Dictionary<RepositoryName, RepositoryName> aliases = [];
 
         public List<string> Calls { get; } = [];
 
@@ -159,6 +167,17 @@ public sealed class SdkRepositorySteps : IDisposable
 
         public void Grant(string repository, IEnumerable<string> rights) =>
             installed[new RepositoryName(Forge.AzureDevOps, repository)] = (ForgeRights.OnAzureDevOps(rights), []);
+
+        /// <summary>Azure DevOps answers to a repository written in another case, or by its id.</summary>
+        public void AnswerAlsoTo(string written, string repository) =>
+            aliases[new RepositoryName(Forge.AzureDevOps, written)] = new RepositoryName(Forge.AzureDevOps, repository);
+
+        public Task<RepositoryName?> NameOfAsync(RepositoryName repository, CancellationToken cancellationToken)
+        {
+            Calls.Add("read name " + repository.Value);
+            var named = aliases.GetValueOrDefault(repository, repository);
+            return Task.FromResult(installed.ContainsKey(named) ? named : null);
+        }
 
         public Task<ForgeRights?> RightsOnAsync(RepositoryName repository, CancellationToken cancellationToken)
         {

@@ -17,7 +17,8 @@ namespace Foundry.Infrastructure.AzureDevOps;
 /// pull request closed without a merge; one push of one commit of every file, titled as the pull request; the pipeline of
 /// <c>azure-pipelines.yml</c>, found or created, then run on the branch (<see cref="AzureDevOpsSdkPipelines"/>); the pull request
 /// last. A write is never made twice: whatever fails before the pull request, the repository is still to initialise, and asking
-/// again starts from the branch. A branch already open in a pull request, which another click opened meanwhile, stops the writes.
+/// again starts from the branch. A branch already open in a pull request, which another click opened meanwhile, stops the writes;
+/// one that changes while it is written, most often by another click, is <see cref="SdkInitialisationOvertakenException"/>.
 /// A write Azure DevOps forbids is <see cref="SdkRepositoryRightMissingException"/>, naming the right it needs; any other answer,
 /// or none, <see cref="SdkRepositoryForgeUnavailableException"/>.
 /// </summary>
@@ -34,7 +35,7 @@ internal sealed class AzureDevOpsSdkInitialisations(AzureDevOpsApi api) : ISdkRe
                         : new SdkRepositoryReading(null, await OpenFromAsync(api, found, branch, cancellationToken).ConfigureAwait(false))
                     : null;
             }
-            catch (SdkRepositoryRightMissingException)
+            catch (Exception refused) when (refused is SdkRepositoryRightMissingException or SdkForgeTokenRefusedException)
             {
                 return null;
             }
@@ -45,7 +46,7 @@ internal sealed class AzureDevOpsSdkInitialisations(AzureDevOpsApi api) : ISdkRe
         {
             var found = await AzureDevOpsSdkRepository.FindAsync(api, repository, cancellationToken).ConfigureAwait(false)
                 ?? throw new SdkRepositoryNotReachableException(repository);
-            await new Writing(api, found, pullRequest).OpenAsync(new AzureDevOpsSdkPipelines(api, repository, found), cancellationToken).ConfigureAwait(false);
+            await new Writing(api, repository, found, pullRequest).OpenAsync(new AzureDevOpsSdkPipelines(api, repository, found), cancellationToken).ConfigureAwait(false);
             return true;
         });
 
@@ -67,12 +68,15 @@ internal sealed class AzureDevOpsSdkInitialisations(AzureDevOpsApi api) : ISdkRe
     }
 
     /// <summary>The writes of one initialisation, in order, on one repository.</summary>
-    private sealed record Writing(AzureDevOpsApi Api, AzureDevOpsSdkRepository Repository, SdkPullRequest PullRequest)
+    private sealed record Writing(AzureDevOpsApi Api, RepositoryName Asked, AzureDevOpsSdkRepository Repository, SdkPullRequest PullRequest)
     {
         private const string NoCommit = "0000000000000000000000000000000000000000";
 
         /// <summary>A pull request is active from that branch already.</summary>
         private const string AlreadyActive = "TF401179";
+
+        /// <summary>The branch is no longer at the commit the push starts from.</summary>
+        private const string AlreadyUpdated = "TF401028";
 
         /// <summary>What Azure DevOps answers of a branch Foundry's identity may not create or move.</summary>
         private static readonly string[] NotAllowed = ["createBranchPermissionRequired", "writePermissionRequired", "forcePushRequired"];
@@ -96,13 +100,13 @@ internal sealed class AzureDevOpsSdkInitialisations(AzureDevOpsApi api) : ISdkRe
 
             var held = await HeldAtAsync(main, cancellation).ConfigureAwait(false);
             await PushAsync(Branch, main, [.. PullRequest.Files.Select(file => Change(file, held.Contains("/" + file.Path)))], cancellation).ConfigureAwait(false);
-            await pipelines.RunAsync(Branch, cancellation).ConfigureAwait(false);
+            var run = await pipelines.RunAsync(Branch, cancellation).ConfigureAwait(false);
             var opened = await Api.PostAsync(Repository.Path + "/pullrequests", new JsonObject
             {
                 ["sourceRefName"] = Branch,
                 ["targetRefName"] = Repository.DefaultBranch,
                 ["title"] = PullRequest.Title,
-                ["description"] = PullRequest.Body,
+                ["description"] = PullRequest.Body + PullRequest.OfRun(run),
             }, cancellation).ConfigureAwait(false);
             if (!opened.RefusedWith(AlreadyActive))
             {
@@ -130,12 +134,17 @@ internal sealed class AzureDevOpsSdkInitialisations(AzureDevOpsApi api) : ISdkRe
                 .Select(item => item.Path("path").AsText()).ToHashSet(StringComparer.Ordinal);
 
         /// <summary>One commit of these changes on a branch, from the commit it is at; the commit pushed.</summary>
-        private async Task<string> PushAsync(string branch, string from, JsonObject[] changes, CancellationToken cancellation) =>
-            AzureDevOpsSdkRepository.Granted(await Api.PostAsync(Repository.Path + "/pushes", new JsonObject
+        private async Task<string> PushAsync(string branch, string from, JsonObject[] changes, CancellationToken cancellation)
+        {
+            var pushed = await Api.PostAsync(Repository.Path + "/pushes", new JsonObject
             {
                 ["refUpdates"] = new JsonArray(new JsonObject { ["name"] = branch, ["oldObjectId"] = from }),
                 ["commits"] = new JsonArray(new JsonObject { ["comment"] = PullRequest.Title, ["changes"] = new JsonArray(changes) }),
-            }, cancellation).ConfigureAwait(false), AzureDevOpsRight.WriteCode).Path("commits").Path(0).Path("commitId").AsText();
+            }, cancellation).ConfigureAwait(false);
+            return pushed.RefusedWith(AlreadyUpdated)
+                ? throw new SdkInitialisationOvertakenException(Asked)
+                : AzureDevOpsSdkRepository.Granted(pushed, AzureDevOpsRight.WriteCode).Path("commits").Path(0).Path("commitId").AsText();
+        }
 
         private static JsonObject Change(SdkFile file, bool held) => new JsonObject
         {
@@ -145,18 +154,17 @@ internal sealed class AzureDevOpsSdkInitialisations(AzureDevOpsApi api) : ISdkRe
         };
 
         /// <summary>Azure DevOps answers 200 whatever becomes of a branch: its update says whether it was made.</summary>
-        private static void Moved(AzureDevOpsAnswer answer)
+        private void Moved(AzureDevOpsAnswer answer)
         {
             var update = AzureDevOpsSdkRepository.Granted(answer, AzureDevOpsRight.WriteCode).Path("value").Path(0);
-            var status = update.Path("updateStatus").AsText();
-            if (NotAllowed.Contains(status))
+            if (NotAllowed.Contains(update.Path("updateStatus").AsText()))
             {
                 throw new SdkRepositoryRightMissingException([AzureDevOpsRight.WriteCode]);
             }
 
             if (!update.Path("success").AsBoolean(false))
             {
-                throw new AzureDevOpsUnreachableException("Azure DevOps did not move the branch of the initialisation: " + status);
+                throw new SdkInitialisationOvertakenException(Asked);
             }
         }
     }

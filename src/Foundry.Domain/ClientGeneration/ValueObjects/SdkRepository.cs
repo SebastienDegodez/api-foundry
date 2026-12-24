@@ -18,6 +18,6 @@ public sealed record SdkRepository(SdkTarget Target, RepositoryName Repository)
     /// <summary>Whether this repository is the one of that API in that language.</summary>
     public bool Serves(SdkTarget target) => Target == target;
 
-    /// <summary>Whether this repository is that one.</summary>
-    public bool Is(RepositoryName repository) => Repository == repository;
+    /// <summary>Whether this repository is that one, as its forge compares names.</summary>
+    public bool Is(RepositoryName repository) => Repository.IsThatOf(repository);
 }

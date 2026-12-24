@@ -123,7 +123,12 @@ On Azure DevOps, Foundry creates the pipeline of the repository, runs it on the 
 | *Project settings › Pipelines*, security of all pipelines | Create build pipeline | Create the pipeline of `azure-pipelines.yml` |
 | Same | Queue builds | Run it on the branch of the initialization |
 
-Foundry checks these permissions, and those of the repository, when the administrator gives it the repository, and names each one missing. With a personal access token, two scopes are added to *Code › Read & write*: *Build › Read & execute*, and the one that lets it ask for its own permissions. Microsoft does not document a scope of its own for that question: when Foundry answers that it may not ask for its rights, add *Security › Manage*, or use a service principal, which has no scope. The organization needs a free Microsoft-hosted agent (parallel job): without one the run stays queued.
+Foundry checks these permissions, and those of the repository, when the administrator gives it the repository, and names each one missing. With a personal access token, two scopes are added to *Code › Read & write*: *Build › Read & execute*, and the one that lets it ask for its own permissions. Microsoft does not document a scope of its own for that question: when Foundry answers that it may not ask for its rights, add *Security › Manage*, or use a service principal, which has no scope. The organization needs a Microsoft-hosted parallel job: without one the pull request opens, but its run fails at once with « No hosted parallelism has been purchased or granted ». The free one comes once an Azure subscription is linked to the organization (*Organization settings › Billing*). The description of the pull request links the run: Azure DevOps does not list it among the checks.
+
+Two limits:
+
+- Azure DevOps Services (`https://dev.azure.com`) alone holds SDK repositories: an Azure DevOps Server has no agent hosted by Microsoft. Foundry refuses to be given one there, naming *Azure DevOps Server*.
+- The names of the organization, of the project and of the repository hold unaccented letters, digits, `.`, `_` and `-` only: a project named with a space or an accent is refused. Rename it, or put the SDK repository in another project.
 
 The pipeline runs again on a pull request only with a branch policy (*Project settings › Repositories › Policies › Build validation*), which the team adds if it wants one. It does not regenerate the client.
 

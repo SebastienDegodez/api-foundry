@@ -37,7 +37,7 @@ Rules:
 
 Refusals (none changes state or raises an event):
 
-- `RepositoryLocationInvalid`: not a repository, branch or path. HTTP 400, naming the text.
+- `RepositoryLocationInvalid`: not a repository, branch or path. HTTP 400, naming the text and the characters Foundry takes.
 - `RepositoryContractNotFound`: the team space does not allow the repository, no such file on that branch, or the forge's identity does not reach the repository (the GitHub App is not installed on it, the Azure DevOps project or repository is absent or hidden from the token); one answer for all. HTTP 404, naming the path, branch and repository.
 - `RepositoryUnavailable`: the forge does not answer within its timeout, answers an error, or none is configured. HTTP 503, naming the forge: « GitHub indisponible » (« GitHub unavailable »), « Azure DevOps indisponible ». Every other contract source stays usable.
 - `ContractNotSupported`: the file is not an OpenAPI 3.x contract ([contract inspection](../contract-inspection/README.md)).

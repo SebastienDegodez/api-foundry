@@ -25,7 +25,7 @@ internal sealed class AzureDevOpsAccess
         Merges = merges;
         PullRequestReads = pullRequestReads;
         SdkRepositories = sdk is null ? null : new AzureDevOpsSdkRepositories(sdk);
-        SdkInitialisations = sdk is null ? null : new AzureDevOpsSdkInitialisations(sdk);
+        SdkInitialisations = sdk is { InTheCloud: true } ? new AzureDevOpsSdkInitialisations(sdk) : null;
     }
 
     public IRepositoryContractsGateway Contracts => reads.Contracts;
@@ -47,7 +47,7 @@ internal sealed class AzureDevOpsAccess
     /// <summary>The gateway that reads the rights and the root of an SDK repository (EP-007); none without a token.</summary>
     public ISdkRepositoryForgesGateway? SdkRepositories { get; }
 
-    /// <summary>The gateway that initialises an SDK repository (EP-007); none without a token.</summary>
+    /// <summary>The gateway that initialises an SDK repository (EP-007); none without a token, nor on an Azure DevOps Server.</summary>
     public ISdkRepositoryForge? SdkInitialisations { get; }
 
     /// <summary>No Azure DevOps token: every read and every pull request is unavailable.</summary>

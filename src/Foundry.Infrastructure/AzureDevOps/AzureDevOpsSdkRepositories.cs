@@ -7,7 +7,8 @@ using Foundry.Infrastructure.JsonTrees;
 namespace Foundry.Infrastructure.AzureDevOps;
 
 /// <summary>
-/// An SDK repository on Azure DevOps, as Foundry's identity reads it (EP-007), with its PAT or its Entra token. Its rights are
+/// An SDK repository on Azure DevOps, as Foundry's identity reads it (EP-007), with its PAT or its Entra token. Its name is asked
+/// first, and refused on an Azure DevOps Server, whose pipelines have no agent hosted by Microsoft. Its rights are
 /// those Azure DevOps evaluates for the identity that asks (<c>POST /{organization}/_apis/security/permissionevaluationbatch</c>):
 /// on the repository, « Read », « Contribute » with « Create branch », and « Contribute to pull requests »; on the project,
 /// « Create build pipeline » and « Queue builds », whose bits the namespace of the builds names
@@ -26,6 +27,13 @@ internal sealed class AzureDevOpsSdkRepositories(AzureDevOpsApi api) : ISdkRepos
     private static readonly string[] CreatePipeline = ["CreateBuildDefinition", "CreateBuildPipeline"];
 
     private static readonly string[] QueueBuilds = ["QueueBuilds"];
+
+    public Task<RepositoryName?> NameOfAsync(RepositoryName repository, CancellationToken cancellationToken) => api.InTheCloud
+        ? AzureDevOpsSdkRepository.AnsweredAsync(async () =>
+            await AzureDevOpsSdkRepository.FindAsync(api, repository, cancellationToken).ConfigureAwait(false) is { } found
+                ? new RepositoryName(Forge.AzureDevOps, found.Named.Named())
+                : null)
+        : throw new SdkRepositoryForgeNotServedException(Forge.AzureDevOps, " Server");
 
     public Task<ForgeRights?> RightsOnAsync(RepositoryName repository, CancellationToken cancellationToken) => AzureDevOpsSdkRepository.AnsweredAsync(async () =>
     {

@@ -83,21 +83,33 @@ public sealed class AzureDevOpsSdkInitialisationsTests(SharedInfrastructure infr
         Assert.Equal(4, calls);
     }
 
+    // The branch created, or its commit pushed, by another click meanwhile: nothing more is written.
+    [Theory]
+    [InlineData("acme-payments-sdk-moved", 4)]
+    [InlineData("acme-payments-sdk-overtaken", 6)]
+    public async Task A_branch_another_click_changes_meanwhile_stops_the_writes_and_says_so(string repository, int calls) =>
+        Assert.Equal(calls, await CallsOfAsync(async () =>
+            Assert.Equal(Named(repository), (await Assert.ThrowsAsync<SdkInitialisationOvertakenException>(() => Open(repository))).Repository)));
+
+    // repository, branch absent, main, branch created, files held, push, pipeline absent, creation refused, pipeline found, run, pull request
     [Fact]
-    public async Task A_branch_moved_by_someone_else_leaves_the_repository_to_initialise() =>
-        await Assert.ThrowsAsync<SdkRepositoryForgeUnavailableException>(() => Open("acme-payments-sdk-moved"));
+    public async Task A_pipeline_another_click_created_meanwhile_is_the_one_run() =>
+        Assert.Equal(11, await CallsOfAsync(() => Open("acme-payments-sdk-twin")));
 
     // AC-02: without a pipeline that runs, no pull request is opened.
     [Theory]
     [InlineData("acme-payments-sdk-disabled", 8)]
-    [InlineData("acme-payments-sdk-read-only", 8)]
-    public async Task A_pipeline_Azure_DevOps_does_not_run_or_whose_name_is_taken_opens_no_pull_request(string repository, int calls) =>
+    [InlineData("acme-payments-sdk-paused", 7)]
+    [InlineData("acme-payments-sdk-read-only", 9)]
+    public async Task A_pipeline_disabled_or_paused_or_whose_name_is_taken_opens_no_pull_request(string repository, int calls) =>
         Assert.Equal(calls, await CallsOfAsync(async () =>
             Assert.Equal(Named(repository), (await Assert.ThrowsAsync<SdkPipelineRefusedException>(() => Open(repository))).Repository)));
 
-    [Fact]
-    public async Task A_failure_of_Azure_DevOps_to_run_the_pipeline_is_not_a_refusal_and_opens_no_pull_request() =>
-        Assert.Equal(8, await CallsOfAsync(() => Assert.ThrowsAsync<SdkRepositoryForgeUnavailableException>(() => Open("acme-payments-sdk-down"))));
+    [Theory]
+    [InlineData("acme-payments-sdk-down")]
+    [InlineData("acme-payments-sdk-gone")]
+    public async Task A_failure_of_Azure_DevOps_to_run_the_pipeline_is_not_a_refusal_and_opens_no_pull_request(string repository) =>
+        Assert.Equal(8, await CallsOfAsync(() => Assert.ThrowsAsync<SdkRepositoryForgeUnavailableException>(() => Open(repository))));
 
     [Fact]
     public async Task A_run_the_identity_may_not_queue_names_that_right() =>
@@ -142,7 +154,7 @@ public sealed class AzureDevOpsSdkInitialisationsTests(SharedInfrastructure infr
     [
         new SdkFile("azure-pipelines.yml", "trigger: none\n"),
         new SdkFile("README.md", "# AcmePayments.Client\n"),
-    ]);
+    ], run => " Son exécution : " + run);
 
     private static RepositoryName Named(string repository) => new(Domain.SharedKernel.Forge.AzureDevOps, "contoso/Payments/" + repository);
 
