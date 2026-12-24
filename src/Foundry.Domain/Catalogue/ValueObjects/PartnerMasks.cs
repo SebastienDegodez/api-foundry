@@ -35,6 +35,9 @@ public sealed class PartnerMasks : IEnumerable<PartnerMask>
     /// <summary>Whether one of them, all about one operation, covers this field of it.</summary>
     public bool Cover(FieldSpot field) => masks.Any(mask => mask.Part.Covers(field));
 
+    /// <summary>Whether one of them, all about one operation, masks a field that may now be at this place (<see cref="FieldSpot.MayHaveMovedTo"/>).</summary>
+    internal bool MayHaveMovedTo(FieldSpot field) => masks.Select(mask => mask.Part).OfType<MaskedField>().Any(part => part.Field.MayHaveMovedTo(field));
+
     /// <summary>The operations masked whole, as they were named when they were.</summary>
     internal IEnumerable<NamedOperation> OperationsNamed() => masks.Where(mask => mask.Part.IsTheOperation).Select(mask => new NamedOperation(mask.Part.Operation, mask.Id));
 

@@ -1243,8 +1243,11 @@ export type TeamPartnerDecisions = { decisions: TeamPartnerDecision[]; masks: Pa
 // The « Portail partenaires » (FR-601, principle 7), GET /api/partner/catalogue, for a person of a partner company alone: their
 // company and the APIs open to it, by name, each with its version and the date the projection verified it; nothing else.
 export type PartnerApi = { name: string; version: string; verifiedAt: string };
-// Whether the person is the administrator declared for their company (FR-603); absent from an older Foundry.
-export type PartnerCatalogue = { company: string; name: string; apis: PartnerApi[]; administrator?: boolean };
+// Whether the person is the administrator declared for their company (FR-603), and the notices of the breaking changes of these
+// APIs (FR-609), the most recent first; both absent from an older Foundry.
+export type PartnerCatalogue = { company: string; name: string; apis: PartnerApi[]; administrator?: boolean; notices?: PartnerNotice[] };
+// A breaking change of an operation of an API open to the company, the day the owner team published its migration guide.
+export type PartnerNotice = { api: string; operation: string; publishedOn: string };
 
 // GET /api/partner/search (FR-106, FR-602): the APIs, the operations and the fields of that view a term finds, and how many.
 export type PartnerSearchResult = PartnerApi & { kind: 'api' | 'operation' | 'field'; operation: string | null; field: string | null };
@@ -1297,6 +1300,15 @@ export type PartnerCompanyForm = PartnerCompanyDeclaration & { address: string; 
 // each by the name the page gives it, its key and its group; nothing of a team.
 export type PartnerOperationEntry = { operation: string; key: string; group: string | null };
 export type PartnerApiPage = PartnerApi & { description: string | null; operations: PartnerOperationEntry[] };
+
+// The « Changements » page of an API of the portal (FR-609, FR-607), GET /api/partner/apis/{name}/changes: version by version, the
+// most recent first, the breaking changes whose migration guide is published, and the date until which the version in force
+// stays served, null while none is announced; an explanation or a call is null where the guide holds none a partner may read.
+// Nothing of a team, a consumer, a repository nor the traffic.
+export type PartnerGuide = { reviewedOn: string; explanation: string | null; before: string | null; after: string | null };
+export type PartnerChange = { operation: string; change: ApiChange; guide: PartnerGuide };
+export type PartnerVersionChanges = { currentVersion: string; proposedVersion: string; servedUntil: string | null; changes: PartnerChange[] };
+export type PartnerChanges = { api: string; versions: PartnerVersionChanges[] };
 
 // The page of an operation of the portal (FR-607, FR-104), GET /api/partner/apis/{name}/operations/{operation}: the API, the
 // operation, the fields of its request with their type and rules, and its verified examples, each with the day the owner

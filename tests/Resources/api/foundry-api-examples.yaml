@@ -759,6 +759,22 @@ operations:
           detail: "reserved to the people of a partner company: the partner portal shows the APIs open to their company"
           reason: NotAPartner
           parameters: []
+  GET /api/partner/apis/{name}/changes:
+    internal:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 403
+        mediaType: application/problem+json
+        body:
+          title: Forbidden
+          status: 403
+          detail: "reserved to the people of a partner company: the partner portal shows the APIs open to their company"
+          reason: NotAPartner
+          parameters: []
   GET /api/partner/apis/{name}/operations/{operation}:
     internal:
       request:

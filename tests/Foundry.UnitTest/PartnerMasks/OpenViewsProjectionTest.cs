@@ -3,6 +3,7 @@ using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.PartnerChanges;
 using Foundry.UnitTest.Catalogue;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -40,7 +41,7 @@ public sealed class OpenViewsProjectionTest : IDisposable
     {
         await SeedAsync();
         var store = new FilePartnerCatalogueStore(folder);
-        var project = new ProjectPartnerCataloguesUseCase(catalogue, operations, journal, new PartnersOf(Lumen), store);
+        var project = new ProjectPartnerCataloguesUseCase(catalogue, PartnerContentOf.Of(operations), journal, new PartnersOf(Lumen), store);
 
         await MaskDuringAsync(() => project.HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token));
 
@@ -64,7 +65,7 @@ public sealed class OpenViewsProjectionTest : IDisposable
     {
         await SeedAsync();
         var store = new FilePartnerCatalogueStore(folder);
-        var project = new ProjectPartnerCataloguesUseCase(catalogue, operations, journal, new PartnersOf(Lumen), store);
+        var project = new ProjectPartnerCataloguesUseCase(catalogue, PartnerContentOf.Of(operations), journal, new PartnersOf(Lumen), store);
         operations.Fails = true;
         await Assert.ThrowsAsync<IOException>(() => project.HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token));
         operations.Fails = false;
@@ -83,7 +84,7 @@ public sealed class OpenViewsProjectionTest : IDisposable
         var (partners, open) = (new FilePartnerCatalogueStore(folder), new FilePublicCatalogueStore(folder));
         var (failing, sound) = (new HeldOperations(operations) { Fails = true }, operations);
         using var provider = new ServiceCollection()
-            .AddSingleton(new ProjectPartnerCataloguesUseCase(catalogue, partnersFail ? failing : sound, journal, new PartnersOf(Lumen), partners))
+            .AddSingleton(new ProjectPartnerCataloguesUseCase(catalogue, PartnerContentOf.Of(partnersFail ? failing : sound), journal, new PartnersOf(Lumen), partners))
             .AddSingleton(new ProjectPublicCatalogueUseCase(catalogue, partnersFail ? sound : failing, visibilities, journal, open))
             .BuildServiceProvider();
 

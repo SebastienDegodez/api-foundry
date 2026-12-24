@@ -254,9 +254,11 @@ public static class CatalogueModule
         services.TryAddSingleton<ReadPartnerOpeningsUseCase>();
         services.TryAddSingleton<ReadMaskablePartsUseCase>();
         services.TryAddSingleton<ListTeamPartnerDecisionsUseCase>();
+        services.TryAddSingleton<IPartnerContentSources, PartnerContentSources>();
         services.TryAddSingleton<ProjectPartnerCataloguesUseCase>();
         services.TryAddSingleton<ReadPartnerCatalogueUseCase>();
         services.TryAddSingleton<ReadPartnerApiUseCase>();
+        services.TryAddSingleton<ReadPartnerChangesUseCase>();
         services.TryAddSingleton<SearchPartnerCatalogueUseCase>();
         services.TryAddSingleton<ReadPartnerOperationUseCase>();
         services.TryAddSingleton<WritePartnerOperationContextUseCase>();

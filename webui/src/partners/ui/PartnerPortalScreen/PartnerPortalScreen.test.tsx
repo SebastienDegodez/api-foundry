@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FoundryRefusal, type PartnerOperation } from '../../../shared/kernel/foundry';
+import { FoundryRefusal, type PartnerChanges, type PartnerOperation } from '../../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../../testing/fakeFoundryApi';
 import { PartnerPortalScreen } from './PartnerPortalScreen';
 
@@ -9,6 +9,11 @@ import { PartnerPortalScreen } from './PartnerPortalScreen';
 const labels = {
   'ui.partnerPortal.intro': 'Vous voyez seulement les API ouvertes à {0}.', 'ui.partnerPortal.apis': 'API ouvertes à {0}',
   'ui.partnerPortal.empty': 'Aucune API n\'est encore ouverte à {0}.', 'ui.partnerPortal.version': 'version {0}', 'ui.partnerPortal.verified': 'vérifiée le {0}',
+  'ui.partnerPortal.notices': 'Avis de changement', 'ui.partnerPortal.notice': 'Changement cassant sur {0} · {1} · {2}',
+  'ui.partnerPortal.changes': 'Changements', 'ui.partnerPortal.changes.required': '{0} devient obligatoire dans {1}',
+  'ui.partnerPortal.changes.removed': '{0} est retirée', 'ui.partnerPortal.changes.none': 'Aucun changement cassant publié pour {0}.',
+  'ui.changes.versions': '{0} → {1}', 'ui.calendar.servedUntil': '{0} servie jusqu\'au {1}', 'ui.migrationGuides.before': 'Avant ({0})',
+  'ui.migrationGuides.after': 'Après ({0})', 'ui.migrationGuides.removed': 'cette opération n\'existe plus dans {0}',
   'ui.partnerPortal.notFound': 'Page introuvable', 'ui.partnerPortal.back': 'Retour au portail partenaires',
   'ui.partnerPortal.operations': 'Opérations', 'ui.partnerPortal.operations.none': 'Aucune opération ouverte pour cette version.',
   'ui.partnerPortal.fields': 'Champs de la requête', 'ui.partnerPortal.examples': 'Exemples vérifiés',
@@ -31,6 +36,17 @@ const refunds: PartnerOperation = {
   examples: [{ example: 'remboursement-partiel-25-eur', kind: 'nominal', status: null, technique: 'boundary-values', reviewedAt: '2027-01-05T10:00:00Z' }]
 };
 
+const changes: PartnerChanges = {
+  api: 'acme-payments',
+  versions: [{
+    currentVersion: '2.3.0', proposedVersion: '3.0.0', servedUntil: '2027-03-31',
+    changes: [{
+      operation: 'refunds.create', change: { part: 'request', location: ['body', 'reason'], kind: 'required', value: '', sign: 'added', verdict: 'breaking' },
+      guide: { reviewedOn: '2026-12-15', explanation: 'Envoyez reason à chaque remboursement.', before: 'Amount = 1250', after: 'Reason = RefundReason.CustomerRequest' }
+    }]
+  }]
+};
+
 afterEach(cleanup);
 
 describe('PartnerPortalScreen', () => {
@@ -44,6 +60,62 @@ describe('PartnerPortalScreen', () => {
     expect(screen.getByText('Vous voyez seulement les API ouvertes à Lumen Bank.')).not.toBeNull();
   });
 
+  it('lists the notices of the breaking changes, each a link to the changes of its API, and no list without any', () => {
+    const notices = [{ api: 'acme-payments', operation: 'refunds.create', publishedOn: '2026-12-15' }];
+    render(<PartnerPortalScreen api={fakeFoundryApi()} catalogue={{ ...catalogue, notices }} labels={labels} opened={null} onRefusal={vi.fn()} />);
+    const notice = within(screen.getByRole('list', { name: 'Avis de changement' })).getByRole('listitem');
+    expect(within(notice).getByRole('link', { name: 'Changement cassant sur acme-payments · refunds.create · 2026-12-15' }).getAttribute('href'))
+      .toBe('#partner-changes/acme-payments');
+    cleanup();
+    render(<PartnerPortalScreen api={fakeFoundryApi()} catalogue={catalogue} labels={labels} opened={null} onRefusal={vi.fn()} />);
+    expect(screen.queryByRole('list', { name: 'Avis de changement' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Avis de changement' })).toBeNull();
+  });
+
+  it('opens the breaking changes of an API: the end of the version in force, each change with its calls and the day of its review', async () => {
+    render(<PartnerPortalScreen api={fakeFoundryApi({ partnerChanges: async () => changes })} catalogue={catalogue} labels={labels}
+      opened={{ api: 'acme-payments', operation: null, changes: true }} onRefusal={vi.fn()} />);
+    expect(await screen.findByRole('heading', { level: 2, name: 'acme-payments · Changements' })).not.toBeNull();
+    const version = screen.getByRole('region', { name: 'v2.3.0 → v3.0.0' });
+    expect(within(version).getByText('v2.3.0 servie jusqu\'au 2027-03-31')).not.toBeNull();
+    const change = within(version).getByRole('article', { name: 'reason devient obligatoire dans refunds.create' });
+    expect(within(change).getByText('Envoyez reason à chaque remboursement.')).not.toBeNull();
+    expect(within(change).getByRole('figure', { name: 'Avant (v2.3.0)' }).textContent).toBe('Avant (v2.3.0)Amount = 1250');
+    expect(within(change).getByRole('figure', { name: 'Après (v3.0.0)' }).textContent).toBe('Après (v3.0.0)Reason = RefundReason.CustomerRequest');
+    expect(within(change).getByText('relu par l\'équipe propriétaire le 2026-12-15')).not.toBeNull();
+    expect(screen.getByRole('link', { name: 'Retour à acme-payments' }).getAttribute('href')).toBe('#partners/acme-payments');
+  });
+
+  it('says that the operation is gone, and shows neither date nor text where Foundry gives none', async () => {
+    const gone: PartnerChanges = { api: 'acme-payments', versions: [{ ...changes.versions[0]!, servedUntil: null, changes: [
+      { operation: 'refunds.create', change: { part: 'operation', location: [], kind: 'operation', value: '', sign: 'removed', verdict: 'breaking' },
+        guide: { reviewedOn: '2026-12-15', explanation: null, before: 'PostAsync()', after: null } },
+      { ...changes.versions[0]!.changes[0]!, guide: { reviewedOn: '2026-12-15', explanation: null, before: null, after: null } }
+    ] }] };
+    render(<PartnerPortalScreen api={fakeFoundryApi({ partnerChanges: async () => gone })} catalogue={catalogue} labels={labels}
+      opened={{ api: 'acme-payments', operation: null, changes: true }} onRefusal={vi.fn()} />);
+    const removed = await screen.findByRole('article', { name: 'refunds.create est retirée' });
+    expect(within(removed).getAllByRole('figure')).toHaveLength(1);
+    expect(within(removed).getByText('cette opération n\'existe plus dans v3.0.0')).not.toBeNull();
+    const silent = screen.getByRole('article', { name: 'reason devient obligatoire dans refunds.create' });
+    expect(silent.textContent).toBe('reason devient obligatoire dans refunds.createrelu par l\'équipe propriétaire le 2026-12-15');
+    expect(screen.queryByText(/servie jusqu/)).toBeNull();
+  });
+
+  it('says when no breaking change is published, « Page introuvable » for an API not open, and nothing before Foundry answers', async () => {
+    const opened = { api: 'acme-payments', operation: null, changes: true } as const;
+    const { container } = render(<PartnerPortalScreen api={fakeFoundryApi({ partnerChanges: () => new Promise(() => {}) })} catalogue={catalogue} labels={labels} opened={opened} onRefusal={vi.fn()} />);
+    expect(container.childElementCount).toBe(0);
+    cleanup();
+    render(<PartnerPortalScreen api={fakeFoundryApi({ partnerChanges: async () => ({ ...changes, versions: [] }) })} catalogue={catalogue} labels={labels} opened={opened} onRefusal={vi.fn()} />);
+    expect(await screen.findByText('Aucun changement cassant publié pour acme-payments.')).not.toBeNull();
+    cleanup();
+    render(<PartnerPortalScreen api={fakeFoundryApi()} catalogue={catalogue} labels={labels} opened={opened} onRefusal={vi.fn()} />);
+    expect(await screen.findByRole('heading', { name: 'Page introuvable' })).not.toBeNull();
+    expect(screen.queryByText(/acme-payments/)).toBeNull();
+    expect(screen.getByRole('link', { name: 'Retour au portail partenaires' }).getAttribute('href')).toBe('#partners');
+  });
+
   it('says when no API is open yet', () => {
     render(<PartnerPortalScreen api={fakeFoundryApi()} catalogue={{ ...catalogue, apis: [] }} labels={labels} opened={null} onRefusal={vi.fn()} />);
     expect(screen.queryByRole('list')).toBeNull();
@@ -54,6 +126,7 @@ describe('PartnerPortalScreen', () => {
     render(<PartnerPortalScreen api={fakeFoundryApi({ partnerApi: async () => paymentsPage })} catalogue={catalogue} labels={labels} opened={{ api: 'acme-payments', operation: null }} onRefusal={vi.fn()} />);
     expect(await screen.findByRole('heading', { name: 'acme-payments' })).not.toBeNull();
     expect(screen.getByText('version 2.3.0')).not.toBeNull();
+    expect(screen.getByRole('link', { name: 'Changements' }).getAttribute('href')).toBe('#partner-changes/acme-payments');
     expect(screen.getByRole('link', { name: 'Retour au portail partenaires' }).getAttribute('href')).toBe('#partners');
   });
 

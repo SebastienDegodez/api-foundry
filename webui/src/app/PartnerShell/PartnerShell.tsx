@@ -15,8 +15,9 @@ export type PartnerShellProps = {
 };
 
 // The page of a person of a partner company (FR-601, principle 7): the top bar names the « Portail partenaires » and their
-// company, and the page shows the APIs open to it, or one of them at « #partners/<name> » and one of its operations at « #partners/<name>/<operation> ». No navigation, no search, no
-// team space: nothing of the workspace nor of the internal portal.
+// company, and the page shows the APIs open to it, or one of them at « #partners/<name> »,
+// its breaking changes at « #partner-changes/<name> » and one of its operations at « #partners/<name>/<operation> ». No
+// navigation, no search, no team space: nothing of the workspace nor of the internal portal.
 export const PartnerShell = ({ api, language, catalogue }: PartnerShellProps) => {
   const speech = useMessages(api, language);
   const label = (key: string, ...parameters: unknown[]) => labelOf(speech.labels, key, ...parameters);

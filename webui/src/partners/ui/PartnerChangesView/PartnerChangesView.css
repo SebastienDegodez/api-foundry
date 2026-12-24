@@ -1,0 +1,55 @@
+/* The breaking changes of an API as a partner reads them, their guide drawn as on the « Changements » page of the portal. */
+@scope (#partner-portal) {
+  .served {
+    margin: 0;
+    color: var(--muted);
+  }
+  article {
+    display: grid;
+    gap: 0.7em;
+    margin-top: 0.8em;
+    padding: 0.8em 1em;
+    border-left: 3px solid var(--accepted);
+    background: var(--soft);
+    border-radius: 4px;
+  }
+  article h4 {
+    margin: 0;
+    font-size: 1em;
+  }
+  article p {
+    margin: 0;
+  }
+  figure {
+    margin: 0;
+    min-width: 0;
+  }
+  figcaption {
+    margin-bottom: 0.3em;
+    font-size: 0.85em;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  figure pre {
+    margin: 0;
+    padding: 0.5em 0.7em;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  figure code {
+    font-family: var(--mono);
+    font-size: 0.85em;
+    color: var(--ink);
+  }
+  .removed {
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  .reviewed {
+    font-weight: 600;
+    color: var(--accepted);
+  }
+}

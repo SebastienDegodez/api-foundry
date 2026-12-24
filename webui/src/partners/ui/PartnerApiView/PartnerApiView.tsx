@@ -1,5 +1,6 @@
 // The page of one API of the « Portail partenaires » (FR-601, FR-607): its name, « version 2.3.0 » and « vérifiée le
-// 2026-12-10 », what its contract says of it, and its operations, each a link to its page with its key and its group;
+// 2026-12-10 », what its contract says of it, its breaking changes behind a link,
+// and its operations, each a link to its page with its key and its group;
 // « Page introuvable » for an API not open as for one that exists nowhere; « Retour au portail partenaires ». Every
 // expression is a field of the ViewModel.
 import type { PartnerApiViewModel } from '../usePartnerApiViewModel/usePartnerApiViewModel';
@@ -22,6 +23,7 @@ export const PartnerApiView = ({ viewModel: vm }: PartnerApiViewProps) => {
             <span className="verified">{vm.line.verified}</span>
           </p>
           {vm.description ? <p className="description">{vm.description}</p> : null}
+          <p><a href={vm.changes}>{vm.label('ui.partnerPortal.changes')}</a></p>
           <h3 id="partner-operations-title">{vm.label('ui.partnerPortal.operations')}</h3>
           {vm.operations.length === 0 ? <p className="empty">{vm.label('ui.partnerPortal.operations.none')}</p> : (
             <ul aria-labelledby="partner-operations-title">

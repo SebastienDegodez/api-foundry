@@ -12,6 +12,7 @@ using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Security;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.PartnerChanges;
 using Foundry.UnitTest.Catalogue;
 using Foundry.UnitTest.PartnerOpenings;
 using Foundry.UnitTest.Recette;
@@ -368,7 +369,7 @@ public sealed class PartnerCompanyExportSteps : IDisposable
             new AnswerPartnerProposalCommand(new PartnerDecisionId(Guid.NewGuid()), Lumen(api), answer == "confirme", new PartnerDecider(person)), Token);
 
     private async Task PassAsync() =>
-        await new ProjectPartnerCataloguesUseCase(catalogue, new NoKeptOperations(), openings, Companies(), views).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
+        await new ProjectPartnerCataloguesUseCase(catalogue, PartnerContentOf.Nothing, openings, Companies(), views).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
 
     /// <summary>What Marc, the administrator of Lumen Bank, reads of its portal once the views were written again.</summary>
     private async Task<PartnerCatalogueViewModel> PortalAsync()

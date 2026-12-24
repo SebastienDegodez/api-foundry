@@ -11,6 +11,7 @@ using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Security;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.PartnerChanges;
 using Foundry.UnitTest.Catalogue;
 using Reqnroll;
 
@@ -71,7 +72,7 @@ public sealed class PartnerOpeningsSteps : IDisposable
     public async Task APassOfThePartnerViews(string day, string time)
     {
         clock.Now = At(day, time);
-        await new ProjectPartnerCataloguesUseCase(catalogue, new NoKeptOperations(), journal, companies, views).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
+        await new ProjectPartnerCataloguesUseCase(catalogue, PartnerContentOf.Nothing, journal, companies, views).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
     }
 
     [Given(@"^Inès, de (\S+), a ouvert (\S+) à Lumen Bank le (\S+) à (\S+)$")]

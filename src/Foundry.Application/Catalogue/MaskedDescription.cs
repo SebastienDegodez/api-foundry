@@ -15,12 +15,14 @@ internal sealed class MaskedDescription
     private readonly PartnerMasks masks;
     private readonly MaskedNames names;
     private readonly MaskedNames texts;
+    private readonly OpenPart open;
     private readonly List<(CatalogueOperation Operation, MaskableOperation Maskable)> shown;
 
     internal MaskedDescription(CatalogueOperationDescription described, ApiExamples delivered, PartnerMasks put)
     {
         this.described = described;
         var contract = Maskable(described, delivered);
+        open = OpenPart.Of(contract, put);
         masks = contract.Followed(put);
         names = MaskedNames.In(contract, masks);
         texts = names.AndOfExamples(contract, masks);
@@ -46,6 +48,13 @@ internal sealed class MaskedDescription
     {
         Description = Untold(texts.ButThoseLeftIn(shown.Select(operation => operation.Maskable), masks), described.Description),
     };
+
+    /// <summary>The breaking changes of these the partners read, each with what of its published guide names nothing masked nor internal (FR-609).</summary>
+    internal IEnumerable<PartnerChange> Shown(IEnumerable<PublishedChange> published, InternalNames internals, ApiExamples delivered) => open.Shown(published, internals, delivered);
+
+    /// <summary>The names the partners read of the API: its operations, by their <c>operationId</c>, their path and each part of it, and their fields.</summary>
+    internal IEnumerable<string> Names() => Shown().Operations.SelectMany(operation => (string[])
+        [operation.Key, .. operation.Key.Split([' ', '/'], StringSplitOptions.RemoveEmptyEntries), operation.Name, .. operation.Fields.Select(field => field.Name)]);
 
     /// <summary>These examples, but those masked, those of a masked operation and those whose name tells what is.</summary>
     internal PartnerExamples Shown(PartnerExamples examples) => PartnerExamples.Of(shown.SelectMany(operation => ShownOf(operation.Maskable, examples)));

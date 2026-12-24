@@ -342,6 +342,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     searchPartnerCatalogue: async () => ({ results: [], total: 0 }),
     partnerCatalogue: async () => { throw new FoundryRefusal('Réservé aux personnes d\'une entreprise partenaire', 'NotAPartner'); },
     partnerPortal: async () => { throw new FoundryRefusal('Page introuvable', 'PageNotFound'); },
+    partnerChanges: async () => { throw new FoundryRefusal('Page introuvable', 'PageNotFound'); },
     partnerApi: async () => { throw new FoundryRefusal('Page introuvable', 'PageNotFound'); },
     partnerOperation: async () => { throw new FoundryRefusal('Page introuvable', 'PageNotFound'); },
     partnerOperationContext: async () => { throw new FoundryRefusal('Page introuvable', 'PageNotFound'); },

@@ -16,6 +16,9 @@ public sealed class ServiceTeams
 
     public static ServiceTeams Of(IEnumerable<ServiceDeclaration> declarations) => new(declarations);
 
+    /// <summary>The names these declarations hold, of the services and of the team spaces (FR-607).</summary>
+    public IEnumerable<string> Names() => declarations.SelectMany(declaration => (string[])[declaration.Service.Text, declaration.Team.Value]);
+
     /// <summary>The team spaces that declare this service, each once; none when no team declares it.</summary>
     public IReadOnlyList<TeamSpaceId> TeamsDeclaring(ServiceName service) =>
         [.. declarations.Where(declaration => declaration.Service == service).Select(declaration => declaration.Team).Distinct()];

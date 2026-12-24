@@ -44,6 +44,13 @@ public sealed class MaskedNames
         return new(operations, words.And(HiddenWords.Of(NameLetters.But(masked, shown), shown)));
     }
 
+    /// <summary>These names and those of the fields these masks hide in the requests of these operations, even when a partner reads the same name elsewhere.</summary>
+    internal MaskedNames AndOfRequests(IEnumerable<MaskableOperation> held, PartnerMasks masks)
+    {
+        List<MaskableOperation> read = [.. held];
+        return new(operations, words.And(HiddenWords.Of(read.SelectMany(operation => operation.RequestFieldNamesHiddenBy(masks)), FieldsLeftIn(read, masks))));
+    }
+
     /// <summary>These names but those of the fields these operations still hold, which tell nothing to who reads about them.</summary>
     public MaskedNames ButThoseLeftIn(IEnumerable<MaskableOperation> shown, PartnerMasks masks) => new(operations, words.But(FieldsLeftIn(shown, masks)));
 

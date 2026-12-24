@@ -30,6 +30,12 @@ public sealed record PartnerView(PartnerCatalogue Catalogue, IReadOnlyList<Partn
 /// </summary>
 public sealed record PartnerApiContent(ApiName Api, CatalogueOperationDescription Contract, PartnerExamples Examples)
 {
+    /// <summary>The breaking changes of the open part whose guide is published, version by version, the most recent first (FR-609); none in a document written before they were.</summary>
+    public IReadOnlyList<PartnerVersionChanges> Changes { get; init; } = [];
+
     /// <summary>The operation of the contract a page names so (its <c>operationId</c>, else its verb and path); none otherwise.</summary>
     public CatalogueOperation? Operation(string name) => Contract.Operations.FirstOrDefault(operation => operation.Name == name);
+
+    /// <summary>The notices of these changes.</summary>
+    public IEnumerable<PartnerNotice> Notices() => Changes.SelectMany(version => version.Notices(Api));
 }

@@ -9,6 +9,7 @@ using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Messages;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.PartnerChanges;
 using Foundry.UnitTest.Catalogue;
 using Foundry.UnitTest.PartnerOpenings;
 using Reqnroll;
@@ -382,7 +383,7 @@ public sealed class PartnerMasksSteps : IDisposable
     /// <summary>The views written again after a decision, as the entry point has them.</summary>
     private async Task ProjectAsync()
     {
-        await new ProjectPartnerCataloguesUseCase(kept, operations, journal, companies, views).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
+        await new ProjectPartnerCataloguesUseCase(kept, PartnerContentOf.Of(operations), journal, companies, views).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
         await new ProjectPublicCatalogueUseCase(kept, operations, visibilities, journal, open).HandleAsync(new ProjectPublicCatalogueCommand(PassId.New()), Token);
     }
 

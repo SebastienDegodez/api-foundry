@@ -64,7 +64,7 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
 
         await Eventually(() => ApisOf(lea), ["acme-payments"]);
         using var catalogue = await lea.GetAsync("/api/partner/catalogue", Token);
-        Assert.Equal("""{"company":"lumen-bank","name":"Lumen Bank","apis":[{"name":"acme-payments","version":"2.3.0","verifiedAt":"2026-12-10T09:00:00+00:00"}],"administrator":false}""",
+        Assert.Equal("""{"company":"lumen-bank","name":"Lumen Bank","apis":[{"name":"acme-payments","version":"2.3.0","verifiedAt":"2026-12-10T09:00:00+00:00"}],"administrator":false,"notices":[]}""",
             await catalogue.Content.ReadAsStringAsync(Token));
         using var page = await lea.GetAsync("/api/partner/apis/acme-payments", Token);
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);

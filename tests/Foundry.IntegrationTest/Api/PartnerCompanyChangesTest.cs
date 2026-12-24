@@ -190,7 +190,7 @@ public sealed class PartnerCompanyChangesTest : IAsyncLifetime
         Assert.Equal((HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized), (await StatusAsync(tom, Catalogue), await StatusAsync(agent, Catalogue)));
         using var again = await SignedInAsync(second);
         using var after = Bearer(second, login.Bearer());
-        const string Empty = """{"company":"lumen-bank","name":"Lumen Bank","apis":[],"administrator":false}""";
+        const string Empty = """{"company":"lumen-bank","name":"Lumen Bank","apis":[],"administrator":false,"notices":[]}""";
         Assert.Equal((Empty, Empty), (await TextAsync(again, Catalogue), await TextAsync(after, Catalogue)));
     }
 

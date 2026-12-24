@@ -10,6 +10,7 @@ using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Security;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.PartnerChanges;
 using Foundry.UnitTest.Catalogue;
 using Foundry.UnitTest.PartnerOpenings;
 using Microsoft.Extensions.Configuration;
@@ -279,7 +280,7 @@ public sealed class PartnerCompanyChangesSteps : IDisposable
                 new PartnerMove(new PartnerOpening(new ApiName(api), new PartnerCompanyId(company)), PartnerDecisionKind.Opening), new PartnerDecider("Inès")), Token);
 
     private async Task PassAsync() =>
-        await new ProjectPartnerCataloguesUseCase(catalogue, new NoKeptOperations(), openings, Companies(), views).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
+        await new ProjectPartnerCataloguesUseCase(catalogue, PartnerContentOf.Nothing, openings, Companies(), views).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
 
     private static PartnerCompanyViewModel With(PartnerCompanyViewModel read, string what, string value) => what switch
     {

@@ -15,6 +15,7 @@ import { expect, test } from './a11ylint';
 //   @AC-03 Scenario: S3_Une API non ouverte répond « Page introuvable » comme une API inexistante
 //   @AC-05 Scenario: S5_Inès referme acme-payments à Lumen Bank et Léa ne la voit plus
 //   @AC-02 @AC-05 the opening and the closing in the decision log of the team, on the Overview
+//   #607, partner-changes.feature: the notice Léa Martin reads, the published guide it leads to, and nothing for Ana Silva
 //   #595, partner-masks.feature: S1, S3, S5, S10 and S11, what Inès masks from the partners and what Léa no longer finds
 
 const partners = (page: Page) => page.getByRole('region', { name: 'Partner openings' });
@@ -35,8 +36,8 @@ async function openPartnersOfPayments(page: Page) {
 }
 
 // Léa of Lumen Bank: Foundry answers her the view of her company, an API not open « Page not found ».
-async function signInAsLea(page: Page, apis: typeof PAYMENTS[]) {
-  await page.route('**/api/partner/catalogue', route => route.fulfill({ json: { company: 'lumen-bank', name: 'Lumen Bank', apis } }));
+async function signInAsLea(page: Page, apis: typeof PAYMENTS[], notices: { api: string; operation: string; publishedOn: string }[] = []) {
+  await page.route('**/api/partner/catalogue', route => route.fulfill({ json: { company: 'lumen-bank', name: 'Lumen Bank', apis, notices } }));
   await page.route('**/api/partner/apis/acme-orders', route => route.fulfill({
     status: 404, contentType: 'application/problem+json',
     json: { title: 'Not Found', status: 404, detail: 'Page not found', reason: 'PageNotFound', parameters: [] }
@@ -222,6 +223,56 @@ test.describe('the openings of an API to partner companies', () => {
     await expect(page.getByText('No API is open to Lumen Bank yet.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'acme-payments' })).toHaveCount(0);
   });
+
+  // #607, tests/Foundry.UnitTest/PartnerChanges/partner-changes.feature: the owner team published the migration guide of a
+  // breaking change of acme-payments; Léa Martin of Lumen Bank is warned, Ana Silva of Norda Bank, to whom the API is not
+  // open, reads nothing of it.
+  for (const { theme, name } of THEMES) {
+    test(`Léa Martin de Lumen Bank suit l'avis de changement cassant jusqu'au guide publié (${name})`, async ({ page }) => {
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+      await signInAsLea(page, [PAYMENTS], [{ api: 'acme-payments', operation: 'refunds.create', publishedOn: '2026-12-15' }]);
+      await page.goto('/');
+      const notices = page.getByRole('list', { name: 'Change notices' });
+      await expect(notices.getByRole('listitem')).toHaveText(['Breaking change on acme-payments · refunds.create · 2026-12-15']);
+      await page.screenshot({ path: `e2e-captures/partners-notices-${name}.png`, fullPage: true });
+
+      await notices.getByRole('link', { name: 'Breaking change on acme-payments · refunds.create · 2026-12-15' }).click();
+      await expect(page.getByRole('heading', { level: 2, name: 'acme-payments · Changes' })).toBeVisible();
+      const version = page.getByRole('region', { name: 'v2.3.0 → v3.0.0' });
+      await expect(version.getByText('v2.3.0 served until 2027-03-31')).toBeVisible();
+      await expect(version.getByRole('article')).toHaveCount(1);
+      const change = version.getByRole('article', { name: 'reason becomes required in refunds.create' });
+      await expect(change.getByRole('figure', { name: 'Before (v2.3.0)' })).not.toContainText('Reason');
+      await expect(change.getByRole('figure', { name: 'After (v3.0.0)' })).toContainText('Reason = RefundReason.CustomerRequest');
+      await expect(change.getByText('reviewed by the owner team on 2026-12-15')).toBeVisible();
+      await expect(page.getByText(/payments-team|payments-contracts|checkout-service|internalRiskScore|calls/i)).toHaveCount(0);
+      await page.screenshot({ path: `e2e-captures/partners-changes-${name}.png`, fullPage: true });
+
+      await page.getByRole('link', { name: 'Back to acme-payments' }).click();
+      await expect(page.getByRole('heading', { level: 2, name: 'acme-payments' })).toBeVisible();
+      await page.getByRole('link', { name: 'Changes', exact: true }).click();
+      await expect(page.getByRole('region', { name: 'v2.3.0 → v3.0.0' })).toBeVisible();
+    });
+
+    test(`Ana Silva de Norda Bank ne lit aucun avis, et « Page not found » à l'adresse des changements d'acme-payments (${name})`, async ({ page }) => {
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+      await page.route('**/api/partner/catalogue', route => route.fulfill({ json: { company: 'norda-bank', name: 'Norda Bank', apis: [], notices: [] } }));
+      await page.route('**/api/partner/apis/acme-payments/changes', route => route.fulfill({
+        status: 404, contentType: 'application/problem+json',
+        json: { title: 'Not Found', status: 404, detail: 'Page not found', reason: 'PageNotFound', parameters: [] }
+      }));
+      await page.goto('/');
+      await expect(page.getByText('No API is open to Norda Bank yet.')).toBeVisible();
+      await expect(page.getByRole('list', { name: 'Change notices' })).toHaveCount(0);
+      await expect(page.getByText(/acme-payments/)).toHaveCount(0);
+      await page.screenshot({ path: `e2e-captures/partners-notices-none-${name}.png`, fullPage: true });
+      await page.goto('/#partner-changes/acme-payments');
+      await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+      await expect(page.getByText(/acme-payments/)).toHaveCount(0);
+      await page.getByRole('link', { name: 'Back to the partner portal' }).click();
+      await expect(page.getByText('No API is open to Norda Bank yet.')).toBeVisible();
+    });
+  }
 
   // #595, tests/Foundry.UnitTest/PartnerMasks/partner-masks.feature: Inès masks a part of acme-payments from every partner,
   // the journal keeps the decision; Léa finds and reads nothing of it, as of what exists nowhere.
