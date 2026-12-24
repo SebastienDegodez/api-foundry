@@ -27,6 +27,13 @@ Feature: Inès annonce le calendrier d'une nouvelle version d'acme-payments sur 
     Then la modification est refusée avec « réservé à l'équipe propriétaire »
     And le panneau « Calendrier » d'acme-payments affiche toujours « v2.4.1 servie jusqu'au 2027-06-30 »
 
+  @AC-04 @error-case
+  Scenario: Un Lecteur de l'équipe propriétaire ne change pas la date de fin de service
+    Given Inès, de payments-team, fixe « v2.4.1 servie jusqu'au 2027-06-30 » le 2027-01-13
+    When Karim, Lecteur de payments-team, tente de modifier cette date au 2027-09-30 le 2027-01-14
+    Then la modification est refusée avec « réservé à l'équipe propriétaire »
+    And le panneau « Calendrier » d'acme-payments affiche toujours « v2.4.1 servie jusqu'au 2027-06-30 »
+
   @AC-01 @happy-path
   Scenario: S3_Karim voit la v3.0.0 disponible sur le mock depuis le jour où le portail l'a constatée dans Microcks
     Given la PR n°42 est fusionnée le 2027-01-12 à 10:30

@@ -30,6 +30,13 @@ internal static class RoleLines
     internal static SpaceRoles RolesOf(IEnumerable<string> lines, TeamSpaceId space) =>
         SpaceRoles.Of(space, lines.Select(Read).Where(line => line.Space == space.Value).Select(DecisionOf));
 
+    /// <summary>The roles the lines give in every team space they name, each read as <see cref="RolesOf"/> does.</summary>
+    /// <exception cref="InvalidDataException">A line cannot be read.</exception>
+    internal static InstanceRoles AllRolesOf(IEnumerable<string> lines) =>
+        InstanceRoles.Of(lines.Select(Read).GroupBy(line => line.Space, StringComparer.Ordinal).Select(space => SpaceRoles.Of(SpaceOf(space.Key), space.Select(DecisionOf))));
+
+    private static TeamSpaceId SpaceOf(string space) => TeamSpaceId.IsTeamSpace(space) ? new TeamSpaceId(space) : throw Unreadable(null);
+
     private static RoleLine Read(string line)
     {
         try

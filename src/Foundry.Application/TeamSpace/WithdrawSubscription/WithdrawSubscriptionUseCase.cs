@@ -9,7 +9,7 @@ public sealed class WithdrawSubscriptionUseCase(ITeamSubscriptionFilesGateway fi
 {
     public async Task HandleAsync(WithdrawSubscriptionCommand command, CancellationToken cancellationToken)
     {
-        authorization.RequireTeamMember(command.TeamSpaceId);
+        authorization.RequireChange(command.TeamSpaceId);
         await files.ChangeAsync(command.TeamSpaceId, subscriptions => subscriptions.Withdrawing(command.Subject), cancellationToken);
     }
 }

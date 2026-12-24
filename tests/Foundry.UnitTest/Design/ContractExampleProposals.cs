@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Design;
 using Foundry.Application.Shared;
 using Foundry.Domain.Design;
@@ -16,7 +17,7 @@ internal static class ContractExampleProposals
     /// <summary>A proposal on an instance with no AI: no team space allows an AI provider.</summary>
     internal static ProposeContractExamplesUseCase Of(IGenerationSettings settings, IContractReaderGateway contractReader, IApiExamplesWriterGateway writer,
         AlgorithmCatalog catalog, IDrawSource draws) =>
-        new(SourcesOf(settings, contractReader, writer, catalog, draws), new NoGapAnswers());
+        new(SourcesOf(settings, contractReader, writer, catalog, draws), new NoGapAnswers(), Contributor.OfTheTeam);
 
     /// <summary>
     /// A generation whose team space may choose an AI provider among the engines enabled for it (E4.5): the entry point's
@@ -30,8 +31,8 @@ internal static class ContractExampleProposals
         var sources = SourcesOf(settings, contractReader, writer, catalog, draws);
         var answers = new ProposalGapAnswers(TimeProvider.System);
         return new AiGeneration(
-            new FillExampleGapsUseCase(sources, ExampleGapFillings.WithAi(choices, engine, journal, teamSkills, outputs, log, budget), answers),
-            new ProposeContractExamplesUseCase(sources, new StoredAiAnswers(answers)));
+            new FillExampleGapsUseCase(sources, ExampleGapFillings.WithAi(choices, engine, journal, teamSkills, outputs, log, budget), answers, Contributor.OfTheTeam),
+            new ProposeContractExamplesUseCase(sources, new StoredAiAnswers(answers), Contributor.OfTheTeam));
     }
 
     private static ExampleGenerationSourceReader SourcesOf(IGenerationSettings settings, IContractReaderGateway contractReader, IApiExamplesWriterGateway writer,

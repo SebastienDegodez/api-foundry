@@ -47,6 +47,7 @@ public sealed class ApiContractTest(SharedInfrastructure infrastructure) : IClas
 
         await Proposals.AcceptBoth(host.Services, "parity-approval");
         await Proposals.AcceptBoth(host.Services, "parity-archive");
+        Proposals.ActAsAMember(host.Services);
         await host.Services.GetRequiredService<ApproveProposalUseCase>().HandleAsync(new ApproveProposalCommand(new ProposalId("parity-archive"), new TeamSpaceId(Proposals.TeamSpace)),
             TestContext.Current.CancellationToken);
 

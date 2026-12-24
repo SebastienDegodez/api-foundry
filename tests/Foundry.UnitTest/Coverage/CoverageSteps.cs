@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 // Bindings of coverage.feature: the producer's submission is the given (the published records of SubmitProposal), then the
 // queries the entry point chains when Claire opens the coverage, as the CLI does: RetrieveSourceContract, the contract's
 // operations, ReportOperationCoverage, ReportScenarioTraces. The contract is read by Test design's InspectContract at the
@@ -50,7 +51,7 @@ public sealed class CoverageSteps
     public async Task ClaireRejectsTheExampleOf(string technique, int rank)
     {
         await Submit();
-        await new RejectItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock()).HandleAsync(
+        await new RejectItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock(), Contributor.OfTheTeam).HandleAsync(
             new RejectItemCommand(Proposal, Payments, new ReviewItemKey(operations[rank - 1], new ItemName(technique)),
                 new Reviewer("Claire"), new DecisionReason("doublon")), TestContext.Current.CancellationToken);
     }

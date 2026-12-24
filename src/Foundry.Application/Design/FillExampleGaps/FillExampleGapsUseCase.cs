@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.Design;
 
 namespace Foundry.Application.Design;
@@ -10,10 +11,11 @@ namespace Foundry.Application.Design;
 /// resolved under the id of its proposal (<see cref="IKeptGapAnswers"/>). It writes no proposal: the <c>Propose*</c> queries
 /// read the answers kept for the proposal, never those of another request. The thin plumbing is duplicated from them.
 /// </summary>
-public sealed class FillExampleGapsUseCase(IExampleGenerationSources sources, IExampleGapFilling gaps, IKeptGapAnswers kept)
+public sealed class FillExampleGapsUseCase(IExampleGenerationSources sources, IExampleGapFilling gaps, IKeptGapAnswers kept, IUserAuthorization authorization)
 {
     public async ValueTask HandleAsync(FillExampleGapsCommand command, CancellationToken cancellationToken)
     {
+        authorization.RequireChange(command.TeamSpaceId);
         var generate = new GenerateExamplesQuery(
             command.ProposalId.Value, command.TeamSpaceId, await DocumentOfAsync(command, cancellationToken), command.Techniques);
         var settings = await sources.SettingsAsync(command.TeamSpaceId, cancellationToken);

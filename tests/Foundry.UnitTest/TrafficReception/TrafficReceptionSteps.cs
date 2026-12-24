@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 // Bindings of traffic-reception.feature.
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Design;
@@ -71,7 +72,7 @@ public sealed class TrafficReceptionSteps
         var trafficCandidates = TrafficProposalWiring.Sources(contracts, contractReader, traffic);
         listTrafficCandidates = new ListTrafficCandidatesUseCase(trafficCandidates);
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
-            trafficCandidates, written, new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())), new SeededDrawSource());
+            trafficCandidates, written, new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())), new SeededDrawSource(), Contributor.OfTheTeam);
         retrieveProposal = new RetrieveProposalUseCase(proposals);
     }
 

@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 // Bindings of languages.feature: every scenario enters through the use cases of Test design and Proposal and decision, with
 // in-memory doubles of their gateways. The text a person reads lives in the message files of the entry point: LanguagesApiIT and
 // LanguagesJourneyIT assert it in French and in English.
@@ -52,8 +53,8 @@ public sealed class LanguagesSteps
             new FixedApiExamplesWriter(),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
-        acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
-        approveProposal = new ApproveProposalUseCase(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()));
+        acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock(), Contributor.OfTheTeam);
+        approveProposal = new ApproveProposalUseCase(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()), Contributor.OfTheTeam);
         retrieveProposal = new RetrieveProposalUseCase(proposals);
         preparePullRequestDescription = new PreparePullRequestDescriptionUseCase(proposals, DeliveryGates.Sources(pullRequestLanguages));
     }

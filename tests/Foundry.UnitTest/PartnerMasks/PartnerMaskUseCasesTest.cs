@@ -55,12 +55,17 @@ public sealed class PartnerMaskUseCasesTest : IDisposable
     }
 
     [Fact]
-    public async Task A_person_of_another_team_reads_what_is_masked_and_not_what_could_be()
+    public Task A_person_of_another_team_reads_what_is_masked_and_not_what_could_be() => ReadsWhatIsMaskedAlone(SignedInUser.MemberOf("checkout-team"));
+
+    [Fact]
+    public Task A_reader_of_the_owner_team_reads_what_is_masked_and_not_what_could_be() => ReadsWhatIsMaskedAlone(SignedInUser.ReaderOf("payments-team"));
+
+    private async Task ReadsWhatIsMaskedAlone(SignedInUser person)
     {
         await DescribeAsync(Payments);
         await DecideAsync(Kept(Payments), new MaskedField(Refund, new FieldSpot("response 201", "score")), PartnerMaskKind.Masking);
 
-        var karim = await TabAsync(Kept(Payments), SignedInUser.MemberOf("checkout-team"));
+        var karim = await TabAsync(Kept(Payments), person);
 
         Assert.False(karim.Changeable);
         Assert.Empty(karim.Maskable);

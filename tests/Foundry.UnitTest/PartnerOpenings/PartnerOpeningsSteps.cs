@@ -1,3 +1,4 @@
+using Foundry.Domain.Access;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Security.Claims;
@@ -39,6 +40,7 @@ public sealed class PartnerOpeningsSteps : IDisposable
     private readonly FilePartnerCatalogueStore views;
     private PartnersOf companies = new();
     private ClaimsPrincipal lea = Partner();
+    private InstanceRoles roles = InstanceRoles.Undecided;
     private string? refusal;
     private readonly List<Exception> answers = [];
 
@@ -84,6 +86,14 @@ public sealed class PartnerOpeningsSteps : IDisposable
     [When(@"^Karim, de (\S+), ouvre (\S+) à Lumen Bank le (\S+) à (\S+)$")]
     public async Task KarimOpens(string team, string api, string day, string time) =>
         await DecideAsync(Internal("Karim", team), api, LumenBank.Id.Value, PartnerDecisionKind.Opening, day, time);
+
+    [Given(@"^un administrateur a fait de (\S+) un Lecteur de son espace$")]
+    public void TheTeamOnlyReads(string team)
+    {
+        var undecided = Domain.Access.SpaceRoles.Of(new TeamSpaceId(team), []);
+        var lowered = undecided.Decide(GroupName.OfTeam(undecided.Space), SpaceRole.Reader, new RoleTrace("Thomas", clock.Now))!;
+        roles = InstanceRoles.Of([Domain.Access.SpaceRoles.Of(undecided.Space, [lowered])]);
+    }
 
     [When(@"^Karim, de (\S+), tente d'ouvrir (\S+) à Lumen Bank le (\S+) à (\S+)$")]
     public async Task KarimTriesToOpen(string team, string api, string day, string time) =>
@@ -260,8 +270,8 @@ public sealed class PartnerOpeningsSteps : IDisposable
     }
 
     /// <summary>The rights of this identity as the real adapter reads them, Lumen Bank's issuer federated.</summary>
-    private static ClaimsUserAuthorization Rights(ClaimsPrincipal person) =>
-        new ClaimsUserAuthorization(() => person, "foundry-admins", () => PartnersOf.Federated(LumenBank, LumenIssuer));
+    private ClaimsUserAuthorization Rights(ClaimsPrincipal person) =>
+        new ClaimsUserAuthorization(() => person, "foundry-admins", () => PartnersOf.Federated(LumenBank, LumenIssuer), () => roles);
 
     /// <summary>A person of an internal team, signed in through the internal issuer.</summary>
     private static ClaimsPrincipal Internal(string name, string team) =>

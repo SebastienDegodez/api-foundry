@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 
@@ -10,10 +11,11 @@ namespace Foundry.Application.Design;
 /// <c>RepositoryOwnedByAnotherTeam</c>, whatever the team's own settings list; the contract is then checked against the owner
 /// Microcks gives the API (<c>ApiOwnedByAnotherTeam</c>), and the examples are proposed otherwise.
 /// </summary>
-public sealed class ProposeRepositoryContractExamplesUseCase(IExampleGenerationSources sources, IExampleGapAnswers answers)
+public sealed class ProposeRepositoryContractExamplesUseCase(IExampleGenerationSources sources, IExampleGapAnswers answers, IUserAuthorization authorization)
 {
     public async ValueTask<ProposedExamples> HandleAsync(ProposeRepositoryContractExamplesQuery query, CancellationToken cancellationToken)
     {
+        authorization.RequireChange(query.TeamSpaceId);
         var contract = await ReachedRepositoryContracts.ChangeableAsync(sources, query.TeamSpaceId, query.Location, cancellationToken);
         var generate = new GenerateExamplesQuery(query.ProposalId, query.TeamSpaceId, contract, query.Techniques);
         var settings = await sources.SettingsAsync(generate.TeamSpaceId, cancellationToken);

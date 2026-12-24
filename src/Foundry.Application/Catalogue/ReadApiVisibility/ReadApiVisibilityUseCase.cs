@@ -21,7 +21,7 @@ public sealed class ReadApiVisibilityUseCase(IKeptCatalogueGateway catalogue, IK
         var decisions = await journal.ReadAsync(query.Api, cancellationToken);
         return new ApiVisibilityViewModel(
             decisions.Current,
-            kept.OwnerTeamOf(query.Api, authorization.TeamSpaces())?.Value,
+            kept.OwnerTeamOf(query.Api, authorization.ChangeableTeamSpaces())?.Value,
             [.. decisions.Reverse().Select(VisibilityDecisionViewModel.Of)]);
     }
 }

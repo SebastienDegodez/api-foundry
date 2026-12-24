@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 
@@ -8,10 +9,11 @@ namespace Foundry.Application.Proposal;
 /// with its reviewer and time (E1.13).
 /// </summary>
 public sealed class AcceptItemUseCase(
-    IProposalRepository proposals, IUnitOfWork unitOfWork, IDecisionJournalGateway journal, IDecisionClock clock)
+    IProposalRepository proposals, IUnitOfWork unitOfWork, IDecisionJournalGateway journal, IDecisionClock clock, IUserAuthorization authorization)
 {
     public async Task HandleAsync(AcceptItemCommand command, CancellationToken cancellationToken)
     {
+        authorization.RequireChange(command.TeamSpaceId);
         var verdict = Verdict.Accepted();
         var proposal = await proposals.FindAsync(command.ProposalId, command.TeamSpaceId, cancellationToken)
             ?? throw new ProposalNotFoundException(command.ProposalId);

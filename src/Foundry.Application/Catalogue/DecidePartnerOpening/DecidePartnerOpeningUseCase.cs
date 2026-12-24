@@ -19,7 +19,7 @@ public sealed class DecidePartnerOpeningUseCase(
         var (id, move, by) = command;
         var api = move.Opening.Api;
         var kept = await catalogue.ReadAsync(cancellationToken);
-        _ = kept?.OwnerTeamOf(api, authorization.TeamSpaces()) ?? throw new PartnerOpeningReservedToOwnerTeamException(api);
+        _ = kept?.OwnerTeamOf(api, authorization.ChangeableTeamSpaces()) ?? throw new PartnerOpeningReservedToOwnerTeamException(api);
         if ((await companies.ReadAsync(cancellationToken)).Find(move.Opening.Company) is null)
         {
             throw new PartnerCompanyUnknownException(move.Opening.Company.Value);

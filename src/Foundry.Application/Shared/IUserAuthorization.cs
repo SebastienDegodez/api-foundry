@@ -12,10 +12,13 @@ namespace Foundry.Application.Shared;
 public interface IUserAuthorization
 {
     /// <summary>
-    /// The team spaces the user belongs to, each once; never the administrators' group, and none for an identity issued for a
+    /// The team spaces the user belongs to, each once: those where one of their groups has a role, a reader's included (A2.2); never the administrators' group, and none for an identity issued for a
     /// partner company, whatever groups it carries (FR-603).
     /// </summary>
     IReadOnlyList<TeamSpaceId> TeamSpaces();
+
+    /// <summary>The team spaces the user may change, each once: those of <see cref="TeamSpaces"/> where they are more than a reader (A2.2).</summary>
+    IReadOnlyList<TeamSpaceId> ChangeableTeamSpaces();
 
     /// <summary>
     /// The team space the person consented an agent for, when the identity is an agent's (FR-205): none when the identity
@@ -25,6 +28,13 @@ public interface IUserAuthorization
 
     /// <summary>Refuses, with <see cref="NotATeamSpaceMemberException"/>, a user who does not belong to <paramref name="teamSpaceId"/>.</summary>
     void RequireTeamMember(TeamSpaceId teamSpaceId);
+
+    /// <summary>
+    /// Refuses a user who may not change <paramref name="teamSpaceId"/> (the right « API: Modify », A2.2): with
+    /// <see cref="NotATeamSpaceMemberException"/> when they do not belong to it, with <see cref="ReaderMayNotChangeException"/>
+    /// when they only read it.
+    /// </summary>
+    void RequireChange(TeamSpaceId teamSpaceId);
 
     /// <summary>Refuses, with <see cref="NotAnAdministratorException"/>, a user who does not administer the instance.</summary>
     void RequireAdministrator();

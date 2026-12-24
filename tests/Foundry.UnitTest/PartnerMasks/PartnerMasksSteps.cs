@@ -120,8 +120,8 @@ public sealed class PartnerMasksSteps : IDisposable
     public async Task InesTriesToMaskAField(string field, string place, string operation) =>
         await TryAsync(() => DecideAsync(FieldOf(operation, place, field), PartnerMaskKind.Masking, "2026-12-14", "10:05"));
 
-    [When(@"^Karim, de checkout-team, tente de masquer l'opération « ([^»]+) »$")]
-    public async Task KarimTries(string operation) => await TryAsync(() => DecideAsync(new MaskedOperation(new OperationKey(operation)), "Karim", SignedInUser.MemberOf("checkout-team"), journal));
+    [When(@"^Karim, (?:de )?((?:Lecteur de )?\S+), tente de masquer l'opération « ([^»]+) »$")]
+    public async Task KarimTries(string team, string operation) => await TryAsync(() => DecideAsync(new MaskedOperation(new OperationKey(operation)), "Karim", SignedInUser.Described(team), journal));
 
     [When(@"^Léa, de Lumen Bank, tente de masquer l'opération « ([^»]+) »$")]
     public async Task LeaTries(string operation) => await TryAsync(() => DecideAsync(new MaskedOperation(new OperationKey(operation)), "Léa", Lea, journal));

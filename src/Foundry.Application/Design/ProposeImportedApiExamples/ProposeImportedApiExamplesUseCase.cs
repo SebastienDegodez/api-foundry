@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 
@@ -9,10 +10,11 @@ namespace Foundry.Application.Design;
 /// read from Microcks and generated from like an uploaded file (E1.1). <c>ImportedApiNotFoundException</c> when Microcks
 /// holds no such API.
 /// </summary>
-public sealed class ProposeImportedApiExamplesUseCase(IExampleGenerationSources sources, IExampleGapAnswers answers)
+public sealed class ProposeImportedApiExamplesUseCase(IExampleGenerationSources sources, IExampleGapAnswers answers, IUserAuthorization authorization)
 {
     public async ValueTask<ProposedExamples> HandleAsync(ProposeImportedApiExamplesQuery query, CancellationToken cancellationToken)
     {
+        authorization.RequireChange(query.TeamSpaceId);
         (await sources.Owned().OfImportedAsync(query.Api, cancellationToken)).RequireChangeBy(query.TeamSpaceId, query.Api);
         var generate = new GenerateExamplesQuery(
             query.ProposalId, query.TeamSpaceId,

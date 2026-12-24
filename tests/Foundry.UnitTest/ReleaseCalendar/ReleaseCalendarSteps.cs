@@ -126,7 +126,7 @@ public sealed class ReleaseCalendarSteps : IDisposable
         await Announce("payments-team", OldVersion(), until);
     }
 
-    [When(@"^Karim, de (\S+), tente de modifier cette date au (\d{4}-\d{2}-\d{2}) le (\d{4}-\d{2}-\d{2})$")]
+    [When(@"^Karim, (?:de )?((?:Lecteur de )?\S+), tente de modifier cette date au (\d{4}-\d{2}-\d{2}) le (\d{4}-\d{2}-\d{2})$")]
     public async Task KarimTriesToChangeTheDate(string team, string until, string day)
     {
         clock.Now = At(day, "09:00");
@@ -182,11 +182,11 @@ public sealed class ReleaseCalendarSteps : IDisposable
     public void ThePanelIsMarked(string mention) => Assert.Equal(mention, Opened().Stale ? French.Text("ui.calendar.stale") : "fraîche");
 
     private async Task Announce(string team, string version, string until) =>
-        await new AnnounceServiceEndUseCase(sources, Journal(), clock, SignedInUser.MemberOf(team)).HandleAsync(new AnnounceServiceEndCommand(
+        await new AnnounceServiceEndUseCase(sources, Journal(), clock, SignedInUser.Described(team)).HandleAsync(new AnnounceServiceEndCommand(
             new AnnouncementId(Guid.NewGuid()), new ApiName(PaymentsApi), new ServiceEnd(new ApiVersion(version), Date(until))), TestContext.Current.CancellationToken);
 
     private Task<ApiCalendarViewModel> PanelOf(string name, string team) =>
-        new ReadApiCalendarUseCase(sources, Journal(), threshold, clock, SignedInUser.MemberOf(team)).HandleAsync(new ReadApiCalendarQuery(new ApiName(name)), TestContext.Current.CancellationToken);
+        new ReadApiCalendarUseCase(sources, Journal(), threshold, clock, SignedInUser.Described(team)).HandleAsync(new ReadApiCalendarQuery(new ApiName(name)), TestContext.Current.CancellationToken);
 
     private FileServiceEndJournal Journal() => new(directory);
 

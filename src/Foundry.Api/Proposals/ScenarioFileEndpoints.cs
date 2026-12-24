@@ -28,7 +28,7 @@ internal static class ScenarioFileEndpoints
             var contract = await ScenarioContracts.ToReadAsync(form, imported, context.RequestAborted);
             var summary = await check.CheckAsync(new CheckScenarioFileQuery(teamSpace, contract, feature), context.RequestAborted);
             return Results.Ok(new ScenarioFileView(summary.Path, summary.Scenarios, summary.LinkedOperations));
-        }).WithUploadLimits();
+        }).WithUploadLimits().LeavesTheWorkingSpace();
         return proposals;
     }
 }

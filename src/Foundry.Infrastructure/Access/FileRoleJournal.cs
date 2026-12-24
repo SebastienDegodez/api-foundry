@@ -20,6 +20,9 @@ internal sealed class FileRoleJournal(string directory) : IRoleJournalGateway, I
         return RoleLines.RolesOf(await file.ReadAsync(cancellationToken), space);
     }
 
+    public async Task<InstanceRoles> ReadAllAsync(CancellationToken cancellationToken) =>
+        RoleLines.AllRolesOf(await file.ReadAsync(cancellationToken));
+
     public Task RecordAsync(TeamSpaceId space, RoleDecisionId id, RoleDecision decision, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(space);

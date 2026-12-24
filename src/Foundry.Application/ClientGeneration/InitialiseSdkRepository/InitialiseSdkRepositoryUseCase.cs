@@ -29,7 +29,7 @@ public sealed class InitialiseSdkRepositoryUseCase(
     {
         ArgumentNullException.ThrowIfNull(command);
         authorization.RequireInternalUser();
-        var (target, teams) = (command.Target, authorization.TeamSpaces());
+        var (target, teams) = (command.Target, authorization.ChangeableTeamSpaces());
         var owner = await sources.OwnerTeamOfAsync(target.Api, teams, cancellationToken) ?? throw new SdkInitialisationReservedToOwnerTeamException(target.Api);
         var repository = (await repositories.ReadAsync(cancellationToken)).Serving(target) ?? throw new SdkRepositoryNotGivenException(target);
         if (!(await initialisations.StateOfAsync(repository, cancellationToken)).ShouldOpenInitialisation(repository.Repository))

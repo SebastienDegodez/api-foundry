@@ -9,14 +9,16 @@ namespace Foundry.Domain.Access;
 /// </summary>
 public sealed class SpaceRoles
 {
-    private readonly TeamSpaceId space;
     private readonly IReadOnlyList<RoleDecision> decisions;
 
     private SpaceRoles(TeamSpaceId space, IEnumerable<RoleDecision> decisions)
     {
-        this.space = space;
+        Space = space;
         this.decisions = [.. decisions];
     }
+
+    /// <summary>The team space whose roles they are.</summary>
+    public TeamSpaceId Space { get; }
 
     /// <summary>The roles these decisions, in the order they were recorded, give in this team space.</summary>
     public static SpaceRoles Of(TeamSpaceId space, IEnumerable<RoleDecision> decisions) => new(space, decisions);
@@ -41,8 +43,8 @@ public sealed class SpaceRoles
     private SpaceRole? RoleOf(GroupName group) =>
         decisions.LastOrDefault(decision => decision.Change.Group == group) is { } last ? last.Change.Role.To : BeforeAnyDecision(group);
 
-    private SpaceRole? BeforeAnyDecision(GroupName group) => group == GroupName.OfTeam(space) ? SpaceRole.Contributor : null;
+    private SpaceRole? BeforeAnyDecision(GroupName group) => group == GroupName.OfTeam(Space) ? SpaceRole.Contributor : null;
 
     private IEnumerable<GroupName> Groups() =>
-        decisions.Select(decision => decision.Change.Group).OrderBy(group => group.Value, StringComparer.Ordinal).Prepend(GroupName.OfTeam(space)).Distinct();
+        decisions.Select(decision => decision.Change.Group).OrderBy(group => group.Value, StringComparer.Ordinal).Prepend(GroupName.OfTeam(Space)).Distinct();
 }

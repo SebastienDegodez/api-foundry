@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposals;
@@ -193,7 +194,7 @@ public sealed class DeliveredExamplesSteps
         var operation = new OperationKey(Cell(row, "opération", "refunds.create"));
         await Submit(proposal, new ReviewItemDraft(operation, example, TechniqueOf(Cell(row, "technique", "")), null,
             [.. TrafficValues(Cell(row, "valeurs du trafic de recette", ""))], []), Cell(row, "API", "acme-payments"), Cell(row, "version", "2.3.0"));
-        await new AcceptItemUseCase(proposals, proposals, decisions, clock)
+        await new AcceptItemUseCase(proposals, proposals, decisions, clock, Contributor.OfTheTeam)
             .HandleAsync(new AcceptItemCommand(proposal, team, new ReviewItemKey(operation, new ItemName(example)), reviewer), TestContext.Current.CancellationToken);
         await Open(address);
     }
