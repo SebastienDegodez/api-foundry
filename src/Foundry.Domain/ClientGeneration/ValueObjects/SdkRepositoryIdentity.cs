@@ -8,9 +8,5 @@ namespace Foundry.Domain.ClientGeneration;
 public sealed record SdkRepositoryIdentity(string Id, string DefaultBranch)
 {
     /// <summary>Whether this run is a regeneration of this repository, on its default branch: what its team merged, nothing else.</summary>
-    public bool Admits(PipelineRun run)
-    {
-        ArgumentNullException.ThrowIfNull(run);
-        return run.RepositoryId == Id && run.Trigger.RegeneratesOn(DefaultBranch);
-    }
+    public bool Admits(PipelineRun run) => run.RepositoryId == Id && run.Trigger.RegeneratesOn(DefaultBranch);
 }

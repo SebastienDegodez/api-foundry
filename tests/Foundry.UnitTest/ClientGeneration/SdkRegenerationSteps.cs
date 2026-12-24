@@ -179,7 +179,11 @@ public sealed class SdkRegenerationSteps : IDisposable
     public Task TheOtherRepositoryAsks() => AsksAsync(Ci with { RepositoryId = "990001" }, "acme-payments");
 
     [Then(@"^Foundry signale que payments-team/acme-payments-sdk-dotnet n'est plus le dépôt qu'il connaissait$")]
-    public void ToldAsReplaced() => Assert.Equal(Sdk, Assert.IsType<SdkRepositoryReplacedException>(Assert.Single(Assert.IsType<AggregateException>(refusal).InnerExceptions)).Repository.Value);
+    public void ToldAsReplaced()
+    {
+        var replaced = Assert.IsType<SdkRepositoryReplacedException>(Assert.Single(Assert.IsType<AggregateException>(refusal).InnerExceptions));
+        Assert.Equal((Sdk, "990001", "SdkRepositoryReplaced: " + Sdk), (replaced.Repository.Value, replaced.Now.Id, replaced.Message));
+    }
 
     [Then(@"^Foundry a signalé une fois qu'acme-payments 2\.4\.0 n'est pas suivie$")]
     public void ToldOnce()
@@ -207,9 +211,17 @@ public sealed class SdkRegenerationSteps : IDisposable
     }
 
     [When(@"^la CI du dépôt SDK, sur sa branche par défaut, demande le contrat de ([\w/.-]+) au commit (?:de la version )?([\w.]+)$")]
-    public async Task TheCiAsksForTheContract(string repository, string commit)
+    public Task TheCiAsksForTheContract(string repository, string commit) => AsksForTheContractAsync(Ci, repository, commit);
+
+    [When(@"^la CI d'un fork du dépôt SDK demande le contrat de ([\w/.-]+) au commit (\w+)$")]
+    public Task AForkAsksForTheContract(string repository, string commit) => AsksForTheContractAsync(Ci with { RepositoryId = "990001" }, repository, commit);
+
+    [Then(@"^elle ne reçoit aucun octet du contrat$")]
+    public void NothingReceived() => Assert.Null(received);
+
+    private async Task AsksForTheContractAsync(PipelineRun run, string repository, string commit)
     {
-        running = Ci;
+        running = run;
         refusal = await Record.ExceptionAsync(async () => received = await FileAsync(new ContractReference(new RepositoryName(Forge.GitHub, repository), Commit(commit))));
         asked = commit;
     }

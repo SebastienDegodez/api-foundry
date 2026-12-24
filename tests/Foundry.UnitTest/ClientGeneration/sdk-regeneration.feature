@@ -162,3 +162,10 @@ Feature: Régénérer le SDK par une PR de la CI du dépôt quand un nouveau con
     And Foundry s'arrête dès qu'il a noté une version
     When Foundry importe acme-payments 2.4.0
     Then Foundry déclenche une fois la CI de payments-team/acme-payments-sdk-dotnet pour acme-payments 2.4.0 avec « payments-team/acme-payments-api @ 3f9c2a1 »
+
+  @Q3 @error-case
+  Scenario: S18_Un fork du dépôt SDK ne reçoit pas le contrat, même en nommant un commit suivi
+    Given Foundry a suivi le contrat 2.4.0 de payments-team/acme-payments-api au commit 3f9c2a1
+    When la CI d'un fork du dépôt SDK demande le contrat de payments-team/acme-payments-api au commit 3f9c2a1
+    Then Foundry refuse : le contrat d'acme-payments est réservé à la CI de son dépôt SDK et à son équipe
+    And elle ne reçoit aucun octet du contrat

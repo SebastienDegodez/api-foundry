@@ -25,7 +25,6 @@ public sealed class SdkRepositories
     /// </summary>
     public IReadOnlyList<SdkRepository> InTurnFor(PassId pass)
     {
-        ArgumentNullException.ThrowIfNull(pass);
         var first = given.Count == 0 ? 0 : pass.Value.ToByteArray()[0] % given.Count;
         return [.. given.Skip(first), .. given.Take(first)];
     }
