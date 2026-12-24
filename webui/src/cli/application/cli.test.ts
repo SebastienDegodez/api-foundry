@@ -42,6 +42,7 @@ describe('the call shown on the page of the command line', () => {
     expect(command(body({ reason: '--x' }))).toContain('--reason=--x');
     expect(command(body({ version: '3' }), [field('version')])).toBe('foundry call acme-payments refunds.create pay_31Fz9c -- --version 3');
     expect(command(body({ json: 'x' }), [field('json')])).toBe('foundry call acme-payments refunds.create pay_31Fz9c -- --json x');
+    expect(command(body({ target: 'x' }), [field('target')])).toBe('foundry call acme-payments refunds.create pay_31Fz9c -- --target x');
   });
 
   it('gives no command the command line could not read back, nor without a nominal example', () => {

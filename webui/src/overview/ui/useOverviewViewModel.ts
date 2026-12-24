@@ -17,7 +17,8 @@ import {
   loadOverview,
   pullRequests,
   teamJournal,
-  type OverviewData
+  type OverviewData,
+  type PartnerEntry
 } from '../application/overview';
 import { dayAndTime } from '../../shared/kernel/written';
 import { maskText } from '../../shared/kernel/partnerMasks';
@@ -148,6 +149,16 @@ export type OverviewViewModel = {
 };
 
 // A row of zone 6 that no call reached: nothing to review.
+// What an entry of the partners' portal, or of the recette address of an API, says of its author.
+function decidedText(label: (key: string, ...parameters: unknown[]) => string, decision: PartnerEntry): string {
+  if ('mask' in decision) {
+    return label(`ui.overview.log.partner_${decision.kind}`, maskText(label, decision.mask), decision.api);
+  }
+  return 'companyName' in decision
+    ? label(`ui.overview.log.partner_${decision.kind}`, decision.api, decision.companyName)
+    : label(`ui.overview.log.recette_${decision.kind}`, decision.api);
+}
+
 const quiet = (kind: string) => kind === 'unobserved' || kind === 'silent';
 
 const NOTHING_READ: OverviewData = {
@@ -446,9 +457,7 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
         ? {
             key,
             who: line.decision.by,
-            what: 'mask' in line.decision
-              ? label(`ui.overview.log.partner_${line.decision.kind}`, maskText(label, line.decision.mask), line.decision.api)
-              : label(`ui.overview.log.partner_${line.decision.kind}`, line.decision.api, line.decision.companyName),
+            what: decidedText(label, line.decision),
             when: dayAndTime(line.decision.at)?.[0] ?? line.decision.at,
             day: dayAndTime(line.decision.at)?.[0]
           }

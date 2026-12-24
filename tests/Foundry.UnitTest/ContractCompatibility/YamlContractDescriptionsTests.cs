@@ -52,6 +52,36 @@ public sealed class YamlContractDescriptionsTests
     }
 
     [Fact]
+    public void The_accesses_of_an_operation_are_its_own_else_those_of_the_contract_each_scheme_by_its_type()
+    {
+        var described = descriptions.Operations(Head + """
+            security: [{}, {token: []}, {token: []}, {key: [], login: []}]
+            paths:
+              /payments:
+                get: {}
+                post: {security: []}
+                put: {security: [{alias: [read]}, {cookie: []}, {query: []}, {openid: []}, {tls: []}, {basic: []}, {oauth2: []}]}
+            components:
+              securitySchemes:
+                token: {type: oauth2}
+                key: {type: apiKey, in: header, name: X-Api-Key}
+                login: {type: http, scheme: bearer}
+                alias: {$ref: '#/components/securitySchemes/login'}
+                cookie: {type: apiKey, in: cookie, name: session}
+                query: {type: apiKey, in: query, name: cle}
+                openid: {type: openIdConnect}
+                tls: {type: mutualTLS}
+                basic: {type: http, scheme: basic}
+            """);
+
+        Assert.Equal(["oauth2", "apiKey header X-Api-Key + http bearer"], described.Operations[0].Security);
+        Assert.Equal(
+            ["http bearer", "apiKey cookie session", "apiKey query cle", "openIdConnect", "mutualTLS", "http basic", "undefined oauth2"],
+            described.Operations.Single(operation => operation.Key.StartsWith("PUT", StringComparison.Ordinal)).Security);
+        Assert.Empty(described.Operations.Single(operation => operation.Key.StartsWith("POST", StringComparison.Ordinal)).Security);
+    }
+
+    [Fact]
     public void The_parameters_of_the_path_item_come_first_one_of_the_operation_replacing_one_of_the_same_place_and_name()
     {
         var operation = Single(Head + """

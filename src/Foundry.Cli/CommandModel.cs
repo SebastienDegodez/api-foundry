@@ -246,9 +246,11 @@ internal sealed class CommandModel
         AllApis = new OptionModel(["--all"], null, "option.apis-all", OptionKind.Flag, false);
         ApisJson = new OptionModel(["--json"], null, "option.apis-json", OptionKind.Flag, false);
         Apis = Add("apis", Root, "foundry.apis.usage.description", [MineApis, UnownedApis, AllApis, ApisJson, FoundryUrl, TeamSpaceId]);
-        // FR-501, FR-502: an operation of any API of the catalogue, called on the mock of its API; its arguments are the contract's.
+        // FR-501, FR-502: an operation of any API of the catalogue, called on the mock of its API or on its recette; its arguments are the contract's.
         CallJson = new OptionModel(["--json"], null, "option.call-json", OptionKind.Flag, false);
-        Call = Add("call", Root, "foundry.call.usage.description", [CallJson, FoundryUrl, TeamSpaceId])
+        // Its values are not choices of the model, whose refusal repeats what was written: CallTargetOption reads them.
+        CallTarget = Text(["--target"], CallTargetOption.Mock + "|" + CallTargetOption.Recette, "option.call-target");
+        Call = Add("call", Root, "foundry.call.usage.description", [CallJson, CallTarget, FoundryUrl, TeamSpaceId])
             .WithParameter("<api>", "parameter.api")
             .WithOptionalParameter("<operation>", "parameter.operation")
             .WithContractArguments("[<value>...] [--<field> <value>...]", "parameter.contract-arguments", ExitCode.CallUsage);
@@ -352,6 +354,8 @@ internal sealed class CommandModel
 
     /// <summary><c>call</c>: the answer, or the list of the operations, as one JSON document (FR-503).</summary>
     public OptionModel CallJson { get; }
+
+    public OptionModel CallTarget { get; }
 
     public OptionModel Contract { get; }
 

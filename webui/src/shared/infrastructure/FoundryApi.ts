@@ -7,6 +7,7 @@ import type {
   ApiChanges,
   ApiSubscriptions,
   ApiPage,
+  ApiRecette,
   ApiVisibility,
   ProposedApiContract,
   ArazzoCompletion,
@@ -214,6 +215,9 @@ export interface FoundryApi {
   // the visibility as it now is.
   apiVisibility(name: string): Promise<ApiVisibility>;
   chooseVisibility(name: string, visibility: Visibility): Promise<ApiVisibility>;
+  apiRecette(name: string): Promise<ApiRecette>;
+  declareRecette(name: string, address: string): Promise<ApiRecette>;
+  withdrawRecette(name: string): Promise<ApiRecette>;
   // The « Partenaires » tab of the page of an API (FR-601): who it is open to outside, its owner team opening or closing it to
   // a named partner company, each answering the tab as it now is.
   partnerOpenings(name: string): Promise<PartnerOpenings>;

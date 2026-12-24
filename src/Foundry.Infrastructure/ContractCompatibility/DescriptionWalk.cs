@@ -6,7 +6,7 @@ namespace Foundry.Infrastructure.ContractCompatibility;
 
 /// <summary>
 /// One reading of the operations of a contract (FR-103): each operation of its paths, in the order of the contract, with the
-/// fields of its request and the statuses of its responses (FR-503). The parameters come first, those of the path item then those of the operation, one of the
+/// fields of its request, the statuses of its responses (FR-503) and the accesses that open it (FR-502). The parameters come first, those of the path item then those of the operation, one of the
 /// operation replacing one of the path item of the same place and name; then the properties of the body of its first media
 /// type, a property of a property named <c>parent.child</c>, a property of the items of an array <c>parent[].child</c>. The
 /// walk follows the local references of <c>#/components/…</c> and the members of <c>allOf</c>; it leaves a reference to
@@ -20,6 +20,9 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
     private const string Body = "body";
     private const string Array = "array";
     private const string Null = "null";
+
+    /// <summary>The most accesses kept of an operation: an operation declares one or two.</summary>
+    private const int MostAccesses = 20;
     private static readonly string[] Combinations = ["allOf", "anyOf", "oneOf"];
 
     /// <summary>The methods of a path item, in the order the shape of a contract reads them.</summary>
@@ -46,8 +49,28 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
         {
             Description = Written(nodes.Child(operation, "description")) ?? Written(nodes.Child(operation, "summary")),
             Responses = [.. nodes.Entries(nodes.Child(operation, "responses")).Select(response => response.Key).Where(status => !status.StartsWith("x-", StringComparison.Ordinal))],
+            Security = Accesses(nodes.Child(operation, "security") ?? nodes.Child(root, "security")),
             ResponseFields = (answers ??= new DescriptionWalk(root, nodes, budget)).Answered(nodes.Child(operation, "responses")),
         };
+
+    /// <summary>The accesses of a <c>security</c>, any of which opens the operation; the empty one, which asks for nothing, is left out.</summary>
+    private List<string> Accesses(YamlNode? security) =>
+        [.. ShapeNodes.Items(security).Select(access => string.Join(" + ", nodes.Entries(access).Select(scheme => Scheme(scheme.Key))))
+            .Where(access => access.Length > 0).Distinct().Take(MostAccesses)];
+
+    /// <summary>A security scheme by its type and what tells it apart: <c>http bearer</c>, <c>apiKey header X-Api-Key</c>, <c>oauth2</c>.</summary>
+    private string Scheme(string name)
+    {
+        var declared = nodes.Child(nodes.Path(root, "components", "securitySchemes"), name);
+        var scheme = declared is null ? null : Local(declared, "securitySchemes") ?? declared;
+        return nodes.Text(scheme, "type") switch
+        {
+            null => "undefined " + name,
+            "http" => "http " + nodes.Text(scheme, "scheme"),
+            "apiKey" => "apiKey " + nodes.Text(scheme, "in") + " " + nodes.Text(scheme, "name"),
+            { } type => type,
+        };
+    }
 
     /// <summary>
     /// The fields of the body of each response, that of its first media type, each at the place <c>response 200</c> of its status

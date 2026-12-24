@@ -693,6 +693,13 @@ export type TeamMigrations = {
 export type Visibility = 'public' | 'internal' | 'private';
 export type VisibilityDecision = { person: string; team: string; at: string; from: Visibility; to: Visibility };
 export type ApiVisibility = { visibility: Visibility; team: string | null; missingRightIn: string | null; decisions: VisibilityDecision[] };
+// GET, PUT and DELETE /api/portal/apis/{name}/recette (FR-502): the address `foundry call --target recette` sends its calls
+// to, null before any declaration; the owner team the person manages the API for, who may change it (null for anyone else,
+// who only reads); the owner team they belong to without the right « API: Manage » (null otherwise); the former owner team
+// whose address lapsed as it no longer owns the API (null otherwise); and the journal of its decisions, the most recent
+// first. Foundry never calls that address.
+export type RecetteDecision = { person: string; team: string; at: string; from: string | null; to: string | null };
+export type ApiRecette = { address: string | null; team: string | null; missingRightIn: string | null; lapsed: string | null; decisions: RecetteDecision[] };
 // GET /api/portal/apis/{name}/operations[/{operation}] (FR-103, FR-105, NFR-03): the page of an API and of one of its
 // operations, as the last pass kept them: the card of the API (its owner and its version), the address of its mock in
 // Microcks (null when Foundry knows none), the date of the last pass and whether it is stale, the operations of the version
@@ -1220,7 +1227,10 @@ export type PartnerOpenings = {
 // GET /api/partner-decisions (FR-601, FR-602): the openings, the closings and the masks of the APIs of the team space, the most
 // recent first.
 export type TeamPartnerDecision = PartnerDecision & { api: string };
-export type TeamPartnerDecisions = { decisions: TeamPartnerDecision[]; masks: PartnerMaskDecision[] };
+// The recette address of an API of the team space declared, changed or withdrawn (FR-502), without the address.
+export type TeamRecetteDecision = { api: string; by: string; at: string; kind: 'declaration' | 'withdrawal' };
+// The third list is absent from an older Foundry.
+export type TeamPartnerDecisions = { decisions: TeamPartnerDecision[]; masks: PartnerMaskDecision[]; recettes?: TeamRecetteDecision[] };
 
 // The « Portail partenaires » (FR-601, principle 7), GET /api/partner/catalogue, for a person of a partner company alone: their
 // company and the APIs open to it, by name, each with its version and the date the projection verified it; nothing else.

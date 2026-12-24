@@ -461,6 +461,14 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(await asked(api => api.chooseVisibility('acme payments/v2', 'private'))).toMatchObject({ url: base, method: 'PUT', json: { visibility: 'private' } });
   });
 
+  it('reads the recette address of an API with a GET, declares it with a PUT of the address and withdraws it with a DELETE', async () => {
+    const base = 'http://foundry/api/portal/apis/acme%20payments%2Fv2/recette';
+    expect(await asked(api => api.apiRecette('acme payments/v2'))).toMatchObject({ url: base, method: undefined, body: undefined });
+    expect(await asked(api => api.declareRecette('acme payments/v2', 'https://recette.example')))
+      .toMatchObject({ url: base, method: 'PUT', json: { address: 'https://recette.example' } });
+    expect(await asked(api => api.withdrawRecette('acme payments/v2'))).toMatchObject({ url: base, method: 'DELETE', json: undefined });
+  });
+
   it('reads the client generator the « SDK » panel names, with a GET sending nothing but the session', async () => {
     expect(await asked(api => api.clientGenerator())).toMatchObject({ url: 'http://foundry/api/portal/client-generator', method: undefined, body: undefined });
   });

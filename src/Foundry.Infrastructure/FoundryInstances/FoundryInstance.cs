@@ -71,6 +71,9 @@ public sealed class FoundryInstance : IDisposable
         return new FoundryInstance(address, headers, files);
     }
 
+    /// <summary>Whether nobody on the way reads nor writes what is exchanged with this address: https, or the loopback interface.</summary>
+    public static bool IsSecure(string address) => HttpAddresses.Parts(address) is var (scheme, host) && Secure(scheme, host);
+
     /// <summary>The proposal, as the Review screen reads it.</summary>
     public JsonTree Proposal(string proposalId) => Json(Send(Get(ProposalPath(proposalId, string.Empty))));
 
@@ -260,6 +263,10 @@ public sealed class FoundryInstance : IDisposable
     /// </summary>
     public async Task<JsonTree> ApiOperationAsync(string api, string operation, CancellationToken cancellation) =>
         Json(await SendAsync(Get("/api/portal/apis/" + Encoded(api) + "/operations/" + Encoded(operation)), cancellation));
+
+    /// <summary>The recette address the owner team of an API declared in the catalogue (FR-502).</summary>
+    public async Task<JsonTree> ApiRecetteAsync(string api, CancellationToken cancellation) =>
+        Json(await SendAsync(Get("/api/portal/apis/" + Encoded(api) + "/recette"), cancellation));
 
     /// <summary>
     /// The internal view of the catalogue, as this instance serves it to the person (FR-101, FR-501), in this scope: the APIs of

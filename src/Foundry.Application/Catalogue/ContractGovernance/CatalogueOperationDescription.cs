@@ -48,6 +48,13 @@ public sealed record CatalogueOperation(string Key, string? Id, string? Group, I
     public IReadOnlyList<string>? Responses { get; init; }
 
     /// <summary>
+    /// The accesses that open the operation, as the contract declares them (<c>http bearer</c>, FR-502): empty when it declares none,
+    /// none when nothing says them: a document kept before they were, an operation of an Events API.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? Security { get; init; }
+
+    /// <summary>
     /// The parameters of its path and of its query whose type the contract combines from several schemas or types, which the client Kiota
     /// generates may type otherwise; none when there is none, or when the document was kept before it was said. Never part of
     /// a page: a field is served as the contract gives it.
