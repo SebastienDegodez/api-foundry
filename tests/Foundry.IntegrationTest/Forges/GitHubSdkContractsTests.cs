@@ -194,7 +194,7 @@ public sealed class GitHubSdkContractsTests : IAsyncLifetime
         Assert.Empty(server.Dispatches);
     }
 
-    // The repository that holds the name now is not the one the first contract was imported for: nothing is sent to it.
+    // The repository that holds the name now is not the one the first contract was imported for: nothing is sent to it, told once.
     [Fact]
     public async Task A_repository_created_again_under_the_same_name_receives_no_event()
     {
@@ -208,6 +208,9 @@ public sealed class GitHubSdkContractsTests : IAsyncLifetime
         var failed = await Assert.ThrowsAsync<AggregateException>(() => PassAsync(host));
 
         Assert.Contains(EnterpriseServer.SdkRepository, Assert.IsType<SdkRepositoryReplacedException>(Assert.Single(failed.InnerExceptions)).Message, StringComparison.Ordinal);
+        await PassAsync(host);
+        server.CreateAgain(EnterpriseServer.SdkRepository, 990002);
+        await Assert.ThrowsAsync<AggregateException>(() => PassAsync(host));
         Assert.Single(host.Followed());
         Assert.Empty(server.Dispatches);
     }

@@ -1,4 +1,5 @@
 using System.Text;
+using Foundry.Application.Catalogue;
 using Foundry.Application.ClientGeneration;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
@@ -13,6 +14,7 @@ using Foundry.Infrastructure.Stores;
 using Foundry.SharedKernel.Events;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.ProposalAdapters;
+using Foundry.UnitTest.Recette;
 using Microsoft.Extensions.Configuration;
 
 namespace Foundry.UnitTest.ClientGeneration;
@@ -360,6 +362,43 @@ public sealed class SdkRegenerationRulesTests : IDisposable
         Assert.False(new SdkCheckout(held, new SdkToolchain(ClientLanguage.CSharp, GeneratorVersion.Of("1.36.0"))).IsOn(new ApiVersion("2.4.0")));
     }
 
+    // Refused before anything is asked of Foundry: what is generated would be the code of another API.
+    [Fact]
+    public async Task The_SDK_of_another_API_is_not_regenerated()
+    {
+        var foundry = new Imported240();
+
+        var refused = await Assert.ThrowsAsync<SdkCheckoutOfAnotherApiException>(() =>
+            new PlanSdkRegenerationUseCase(new CheckoutOf(Ledger.Api), foundry, new Installed("1.35.0")).HandleAsync(new PlanSdkRegenerationQuery(Payments.Api), Token));
+
+        Assert.Equal((Payments.Api, Ledger.Api), (refused.Asked, refused.Held));
+        Assert.Empty(foundry.Asked);
+    }
+
+    // Another Kiota than the one the repository pins would write what its own check refuses.
+    [Theory]
+    [InlineData("1.36.0")]
+    [InlineData(null)]
+    public async Task Only_the_Kiota_the_repository_pins_regenerates_it(string? installed)
+    {
+        var foundry = new Imported240();
+
+        var refused = await Assert.ThrowsAsync<ClientGeneratorMissingException>(() =>
+            new PlanSdkRegenerationUseCase(new CheckoutOf(Payments.Api), foundry, new Installed(installed)).HandleAsync(new PlanSdkRegenerationQuery(Payments.Api), Token));
+
+        Assert.Equal("1.35.0", refused.Expected.Value);
+        Assert.Equal(["described"], foundry.Asked);
+    }
+
+    [Fact]
+    public void Without_an_address_of_Microcks_the_mock_of_a_contract_is_not_known() =>
+        Assert.Null(new ContractsInForce(new KeptApis(), null).MockOf(ApiIdentity.Of("acme-payments", "2.4.0")));
+
+    // Kept with each line of the journal: its form does not change.
+    [Fact]
+    public void An_import_is_identified_by_its_pass_its_API_and_its_language() => Assert.Equal(
+        "0000000000000000000000000000002a:acme-payments:csharp", new SdkContractImportId(new PassId(new Guid("00000000-0000-0000-0000-00000000002a")), Payments).Text);
+
     [Theory]
     [InlineData("src/AcmePayments.Client")]
     [InlineData("contract")]
@@ -512,5 +551,35 @@ public sealed class SdkRegenerationRulesTests : IDisposable
     private sealed class EveryTeam : ISdkApiOwners
     {
         public Task<TeamSpaceId?> OwnerTeamOfAsync(ApiName api, IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken) => Task.FromResult(teams.FirstOrDefault());
+    }
+
+    /// <summary>The repository of the SDK of this API, generated from 2.3.0 by Kiota 1.35.0.</summary>
+    private sealed class CheckoutOf(ApiName api) : ISdkCheckoutGateway
+    {
+        public Task<SdkCheckout> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(new SdkCheckout(
+            new SdkBuild(new ApiIdentity(api, new ApiVersion("2.3.0")), GeneratorVersion.Of("1.35.0")), new SdkToolchain(ClientLanguage.CSharp, GeneratorVersion.Of("1.35.0"))));
+    }
+
+    private sealed class Installed(string? version) : IInstalledClientGeneratorGateway
+    {
+        public Task<GeneratorVersion?> VersionAsync(CancellationToken cancellationToken) => Task.FromResult(version is null ? null : GeneratorVersion.Of(version));
+    }
+
+    /// <summary>Foundry, which followed acme-payments 2.4.0, and what it was asked.</summary>
+    private sealed class Imported240 : IImportedSdkContractsGateway
+    {
+        public List<string> Asked { get; } = [];
+
+        public Task<SdkContractViewModel> DescribedAsync(SdkTarget target, ContractReference? reference, CancellationToken cancellationToken)
+        {
+            Asked.Add("described");
+            return Task.FromResult(new SdkContractViewModel(target.Api.Value, "2.4.0", Contracts.Value, Hash, "http://microcks.local/rest/acme-payments/2.4.0"));
+        }
+
+        public Task<SdkContract> ContractAsync(SdkTarget target, SdkContractViewModel described, CancellationToken cancellationToken)
+        {
+            Asked.Add("text");
+            return Task.FromResult(new SdkContract(ApiIdentity.Of(described.Api, described.Version), "openapi: 3.0.3"));
+        }
     }
 }

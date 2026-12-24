@@ -98,6 +98,7 @@ public static class ClientGenerationModule
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IDomainEventHandler<SdkContractImported>, RequestSdkRegenerationHandler>());
         // One scope is one pass: what it reads of Microcks and the commits it looks for are counted there, what it found kept.
         services.TryAddSingleton(provider => new SdkContractSearches(provider.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton<SdkReplacementsTold>();
         services.TryAddScoped<ISdkContractSources>(provider => new SdkContractSourcesOfAPass(
             provider.GetRequiredService<ISdkContractsInForce>(), OriginsOf(provider), provider.GetRequiredService<ISdkRepositoryIdentitiesGateway>(), provider.GetRequiredService<SdkContractSearches>()));
         services.TryAddScoped<FollowSdkContractsUseCase>();
@@ -111,15 +112,27 @@ public static class ClientGenerationModule
 
     /// <summary>
     /// What the pass of the catalogue does for the SDK repositories, once the catalogue is kept (EP-007): follow the contracts in
-    /// force, in a scope of its own, which the handlers of the event are of.
+    /// force, in a scope of its own, which the handlers of the event are of. Its failures are thrown for the log of the pass, a
+    /// repository replaced by another only the first time (<see cref="SdkReplacementsTold"/>).
     /// </summary>
     public static Func<PassId, CancellationToken, Task> FollowingPassOf(IServiceProvider provider)
     {
         var scopes = provider.GetRequiredService<IServiceScopeFactory>();
+        var told = provider.GetRequiredService<SdkReplacementsTold>();
         return async (pass, stopping) =>
         {
             await using var scope = scopes.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<FollowSdkContractsUseCase>().HandleAsync(new FollowSdkContractsCommand(pass), stopping);
+            try
+            {
+                await scope.ServiceProvider.GetRequiredService<FollowSdkContractsUseCase>().HandleAsync(new FollowSdkContractsCommand(pass), stopping);
+            }
+            catch (AggregateException failed)
+            {
+                if (told.StillToTell(failed) is { Count: > 0 } left)
+                {
+                    throw new AggregateException(left);
+                }
+            }
         };
     }
 

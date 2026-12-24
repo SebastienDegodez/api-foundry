@@ -123,7 +123,7 @@ internal sealed class EnterpriseServer : IAsyncDisposable
     public int IssuerReadings => issuerReadings;
 
     /// <summary>A repository of this name deleted, then created again: another one, which another identifier names.</summary>
-    public void CreateAgain(string repository) => Ids[repository] = 990001;
+    public void CreateAgain(string repository, int id = 990001) => Ids[repository] = id;
 
     public static async Task<EnterpriseServer> StartAsync(CancellationToken cancellationToken)
     {

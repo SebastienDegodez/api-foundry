@@ -59,7 +59,7 @@ public sealed class FollowSdkContractsUseCase(
         var identity = await sources.IdentityOfAsync(target, cancellationToken) ?? throw new SdkRepositoryNotReachableException(repository.Repository);
         if (!imports.Recognises(target, identity))
         {
-            throw new SdkRepositoryReplacedException(repository.Repository);
+            throw new SdkRepositoryReplacedException(repository.Repository, identity);
         }
 
         var imported = new SdkContractImported(new KnownSdk(target, identity.Id), new ContractRevision(version, origin));
