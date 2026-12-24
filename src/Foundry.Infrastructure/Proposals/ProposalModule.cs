@@ -172,7 +172,11 @@ public static class ProposalModule
         services.TryAddSingleton(_ => new ReviewPage(new Uri(FoundrySettings.Text(configuration, "foundry.review-page.url") is { Length: > 0 } page ? page : "http://localhost:8080/")));
         services.TryAddSingleton<IDeliverySources, DeliverySources>();
         services.TryAddSingleton<ProposalLocks>(); // of this process, unless the storage mode holds them between replicas
-        services.TryAddSingleton<IMergeSources, MergeSourcesReader>();
+        // Read here, before the host is built: an age that is none stops the start before any merge is given up.
+        var maximumAge = AutomaticMergeAge.Of(configuration);
+        services.TryAddSingleton<IMergeSources>(provider => new MergeSourcesReader(provider.GetRequiredService<ITeamAcceptanceRules>(),
+            provider.GetRequiredService<IDeliverySources>(), provider.GetRequiredService<IProposalRepositoryReads>(),
+            provider.GetRequiredService<Application.Proposal.IRepositoryOwners>(), maximumAge));
         services.TryAddSingleton<IDecisionJournals>(provider => new DecisionJournals(provider.GetRequiredService<IDecisionJournalGateway>(),
             provider.GetRequiredService<IDecisionClock>(), provider.GetService<IAutomaticMergeLog>() ?? new NoAutomaticMergeLog()));
         services.TryAddSingleton<IMergesOnForge>(provider => new MergesOnForge(provider.GetRequiredService<IAutomaticMergeRepository>(),

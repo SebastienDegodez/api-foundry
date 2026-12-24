@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Xml;
 using Foundry.Application.Shared;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -30,9 +31,6 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class MergeAutomaticallyUseCase : IDomainEventHandler<ProposalPullRequestOpened>
 {
-    /// <summary>How long a merge awaits the forge by default before it is given up.</summary>
-    public static readonly TimeSpan DefaultMaximumAge = TimeSpan.FromDays(7);
-
     private static readonly Dictionary<MergeReadiness, MergeStopCause> ForgeStops = new()
     {
         [MergeReadiness.Closed] = MergeStopCause.PullRequestClosed,
@@ -58,7 +56,7 @@ public sealed class MergeAutomaticallyUseCase : IDomainEventHandler<ProposalPull
 
     /// <summary>
     /// Merges under these locks, shared with the cancellation of automatic acceptances, giving up a merge that awaited the
-    /// forge longer than <see cref="DefaultMaximumAge"/>; <paramref name="journal"/> also tells what it leaves to the next
+    /// forge longer than <see cref="IMergeSources.MaximumAge"/>; <paramref name="journal"/> also tells what it leaves to the next
     /// retry.
     /// </summary>
     public MergeAutomaticallyUseCase(IProposalRepository proposals, IMergesOnForge merges, IMergeSources sources,
@@ -166,9 +164,10 @@ public sealed class MergeAutomaticallyUseCase : IDomainEventHandler<ProposalPull
 
     private async Task TryMergeAsync(AutomaticMerge merge, DomainProposal proposal, CancellationToken cancellationToken)
     {
-        if (merge.AwaitedLongerThan(DefaultMaximumAge, journal.Now()))
+        // Once asked, the forge may be completing it: its word comes first, whatever the age.
+        if (!merge.MergeRequested() && merge.AwaitedLongerThan(sources.MaximumAge, journal.Now()))
         {
-            await StopAsync(merge, proposal, MergeStopCause.Expired, DurationText(DefaultMaximumAge), cancellationToken);
+            await StopAsync(merge, proposal, MergeStopCause.Expired, DurationText(sources.MaximumAge), cancellationToken);
             return;
         }
 
@@ -334,10 +333,12 @@ public sealed class MergeAutomaticallyUseCase : IDomainEventHandler<ProposalPull
     }
 
     /// <summary>
-    /// The maximum age in ISO 8601 whole hours, which the journal keeps as the reason of an expired merge: <c>PT168H</c>
-    /// for the seven days of <see cref="DefaultMaximumAge"/> (the scenarios read it so). <c>XmlConvert.ToString(TimeSpan)</c>
-    /// would write days (<c>P7D</c>).
+    /// The maximum age in ISO 8601, which the journal keeps as the reason of an expired merge: whole hours when it has no
+    /// smaller part, <c>PT168H</c> for seven days (the scenarios read it so; <c>XmlConvert</c> would write <c>P7D</c>), else
+    /// every part, <c>PT1H30M</c>.
     /// </summary>
     private static string DurationText(TimeSpan duration) =>
-        "PT" + ((long)duration.TotalHours).ToString(CultureInfo.InvariantCulture) + "H";
+        duration.Ticks % TimeSpan.TicksPerHour == 0
+            ? "PT" + ((long)duration.TotalHours).ToString(CultureInfo.InvariantCulture) + "H"
+            : XmlConvert.ToString(duration);
 }

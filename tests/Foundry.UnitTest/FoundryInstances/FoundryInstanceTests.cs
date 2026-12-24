@@ -492,15 +492,12 @@ public sealed class FoundryInstanceTests : IDisposable
 
     private sealed class Recorder : IDisposable
     {
-        private readonly HttpListener listener = new();
+        private readonly HttpListener listener;
         private readonly Task loop;
 
         public Recorder(int status, string body)
         {
-            var port = Free();
-            Address = "http://127.0.0.1:" + port;
-            listener.Prefixes.Add(Address + "/");
-            listener.Start();
+            (listener, Address) = Listening();
             loop = Task.Run(() => Serve(status, body));
         }
 
@@ -517,6 +514,26 @@ public sealed class FoundryInstanceTests : IDisposable
             }
             catch (AggregateException)
             {
+            }
+        }
+
+        /// <summary>A listener on a free port: another test may take the port between its choice and the start, then another one is tried.</summary>
+        private static (HttpListener Listener, string Address) Listening()
+        {
+            for (var attempt = 1; ; attempt++)
+            {
+                var address = "http://127.0.0.1:" + Free();
+                var started = new HttpListener();
+                started.Prefixes.Add(address + "/");
+                try
+                {
+                    started.Start();
+                    return (started, address);
+                }
+                catch (HttpListenerException) when (attempt < 10)
+                {
+                    started.Close();
+                }
             }
         }
 
