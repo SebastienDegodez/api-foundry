@@ -1,7 +1,7 @@
 namespace Foundry.Domain.Catalogue;
 
 /// <summary>
-/// The person who decided about a partner company, as the decision is traced: a member of the owner team who opened or
+/// The person who decided about a partner company, as the decision is traced: an administrator of the owner team who opened or
 /// closed an API to it (FR-601, Q1), or the administrator of the instance who declared it (FR-603). The name of their
 /// identity, never empty.
 /// </summary>

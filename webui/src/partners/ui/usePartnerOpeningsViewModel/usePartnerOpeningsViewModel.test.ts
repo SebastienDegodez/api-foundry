@@ -7,6 +7,7 @@ import { usePartnerOpeningsViewModel, type PartnerOpeningsViewModelInput } from 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const labels = {
+  'ui.partners.missing': 'Il manque « Partenaires : Gérer » dans {0}',
   'ui.partners.state.open': 'ouverte', 'ui.partners.state.internal': 'non ouverte', 'ui.partners.open': 'Ouvrir à {0}', 'ui.partners.close': 'Refermer à {0}',
   'ui.partners.decision': '{0} · {1} · {2} · {3}', 'ui.partners.decision.opening': 'ouverture', 'ui.partners.decision.closing': 'fermeture',
   'ui.partners.mask.done.masking': 'Masqué : {0}', 'ui.partners.mask.done.lifting': 'Levé : {0}', 'ui.partners.masks.withheld': 'Textes retirés : {0}',
@@ -14,7 +15,7 @@ const labels = {
   'ui.partners.mask.lift': 'Lever le masque de {0}', 'ui.partners.mask.decision.masking': '{0} · masque {1} · {2}'
 };
 
-const internal: PartnerOpenings = { api: 'acme-payments', changeable: true, companies: [{ company: 'lumen-bank', name: 'Lumen Bank', open: false }], decisions: [], masks: [], maskDecisions: [], maskable: [], withheld: 0 };
+const internal: PartnerOpenings = { api: 'acme-payments', changeable: true, missingRightIn: null, companies: [{ company: 'lumen-bank', name: 'Lumen Bank', open: false }], decisions: [], masks: [], maskDecisions: [], maskable: [], withheld: 0 };
 const opened: PartnerOpenings = {
   ...internal,
   companies: [{ company: 'lumen-bank', name: 'Lumen Bank', open: true }],
@@ -55,7 +56,7 @@ describe('usePartnerOpeningsViewModel', () => {
     await waitFor(() => expect(hook.result.current.shown).toBe(true));
     expect(partnerOpenings).toHaveBeenCalledWith('acme-payments');
     expect(hook.result.current.rows).toEqual([{ company: 'lumen-bank', name: 'Lumen Bank', open: false, state: 'non ouverte', action: 'Ouvrir à Lumen Bank' }]);
-    expect([hook.result.current.changeable, hook.result.current.journal, hook.result.current.busy]).toEqual([true, [], false]);
+    expect([hook.result.current.changeable, hook.result.current.missingRight, hook.result.current.journal, hook.result.current.busy]).toEqual([true, null, [], false]);
     hook.unmount();
   });
 
@@ -90,6 +91,15 @@ describe('usePartnerOpeningsViewModel', () => {
     const hook = setup({ partnerOpenings: async () => ({ ...internal, changeable: false }), openToPartner });
     await waitFor(() => expect(hook.result.current.shown).toBe(true));
     expect(hook.result.current.changeable).toBe(false);
+    act(() => hook.result.current.decide('lumen-bank', true));
+    expect(openToPartner).not.toHaveBeenCalled();
+    hook.unmount();
+  });
+
+  it('A2.2: tells a member of the owner team which right is missing, and sends no move', async () => {
+    const openToPartner = vi.fn(async () => opened);
+    const hook = setup({ partnerOpenings: async () => ({ ...internal, changeable: false, missingRightIn: 'payments-team' }), openToPartner });
+    await waitFor(() => expect(hook.result.current.missingRight).toBe('Il manque « Partenaires : Gérer » dans payments-team'));
     act(() => hook.result.current.decide('lumen-bank', true));
     expect(openToPartner).not.toHaveBeenCalled();
     hook.unmount();

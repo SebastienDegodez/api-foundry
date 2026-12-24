@@ -18,7 +18,7 @@ const masked = { key: 'one', text: 'methods.delete', note: null, action: 'Lever 
 function viewModel(overrides: Partial<PartnerOpeningsViewModel> = {}): PartnerOpeningsViewModel {
   return {
     label: key => labels[key] ?? key,
-    shown: true, rows: [], changeable: true, busy: false, decide: vi.fn(), journal: [],
+    shown: true, rows: [], changeable: true, missingRight: null, busy: false, decide: vi.fn(), journal: [],
     masks: [masked, { ...masked, key: 'two', text: 'gone.get', note: 'absent du contrat en vigueur', action: 'Lever le masque de gone.get' }],
     lift: vi.fn(), withheld: null, status: '', headingNode: () => {},
     masking: {
@@ -68,6 +68,14 @@ describe('PartnerMasks', () => {
     expect(screen.queryByText('Aucune opération à masquer.')).toBeNull();
   });
 
+  it('A2.2: shows a member of the owner team without the right the lifts disabled, described by the reason', () => {
+    render(<><PartnerMasks viewModel={viewModel({ changeable: false, missingRight: 'Droit manquant', masking: { ...viewModel().masking, operations: [] } })} />
+      <p id="api-partners-missing-right">Droit manquant</p></>);
+    const lifts = screen.getAllByRole<HTMLButtonElement>('button', { description: 'Droit manquant' });
+    expect(lifts.map(lift => lift.disabled)).toEqual([true, true]);
+    expect(screen.queryByRole('form')).toBeNull();
+  });
+
   it('says when nothing is masked and when nothing is left to mask, and waits while a move is sent', () => {
     const { rerender } = render(<PartnerMasks viewModel={viewModel({ masks: [], masking: { ...viewModel().masking, operations: [] } })} />);
     expect(screen.getByText('Rien n\'est masqué.')).not.toBeNull();
@@ -91,7 +99,7 @@ describe('PartnerMasks', () => {
 describe('the focus and the status once a mask is put or lifted', () => {
   const spoken = { ...labels, 'ui.partners.mask.done.masking': 'Masqué : {0}', 'ui.partners.mask.done.lifting': 'Levé : {0}', 'ui.partners.mask.lift': 'Lever le masque de {0}' };
   const [list, remove] = [{ operation: 'GET /methods', name: 'methods.list' }, { operation: 'DELETE /methods/{id}', name: 'methods.delete' }];
-  const before: PartnerOpenings = { api: 'acme-payments', changeable: true, companies: [], decisions: [], masks: [], maskDecisions: [], maskable: [remove, list], withheld: 0 };
+  const before: PartnerOpenings = { api: 'acme-payments', changeable: true, missingRightIn: null, companies: [], decisions: [], masks: [], maskDecisions: [], maskable: [remove, list], withheld: 0 };
   const after: PartnerOpenings = { ...before, masks: [{ mask: { ...remove, field: null, example: null }, standing: 'hiding' }], maskable: [list] };
   const open = (kept: PartnerOpenings, answer: () => Promise<PartnerOpenings>) => render(
     <PartnerOpeningsScreen api={fakeFoundryApi({ partnerOpenings: async () => kept, maskFromPartners: answer })} name="acme-payments" labels={spoken} onRefusal={vi.fn()} />

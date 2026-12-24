@@ -123,7 +123,9 @@ Rules:
   team without the right reads them, and the pages show the action disabled with the right missing.
 - **The members are managed by an administrator of the space**, or of the instance: « Members: Manage ». Every member sees
   them, and the « Droits » screen shows a member the changes disabled with the right missing.
-- **The rest of an API is changed by its owner.** Its partners, its migration guides and its SDK
+- **What partners see is decided by an administrator of the space that owns the API**: « Partners: Manage », for its openings and
+  its masks. It is not given with a single API; the other members of the owner team see the openings.
+- **The rest of an API is changed by its owner.** Its migration guides and its SDK
   repository are decided by a person who may change the team space that owns it; a reader of that space is answered as anyone
   outside the owner team, and the pages offer them no change.
 - **A role in a second team space asks the person to choose.** A request that names no team space is refused with

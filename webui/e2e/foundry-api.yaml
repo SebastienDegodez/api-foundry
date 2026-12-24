@@ -1426,7 +1426,7 @@ paths:
                       "ui.partners.decision.closing": "closing",
                       "ui.partners.decision.opening": "opening",
                       "ui.partners.delay": "The partner portal shows the change within 5 minutes.",
-                      "ui.partners.intro": "Internal by default: only the owner team opens this API to a named partner company, by a traced decision.",
+                      "ui.partners.intro": "Internal by default: only an administrator of the owner team opens this API to a named partner company, by a traced decision.",
                       "ui.partners.journal": "Decision journal",
                       "ui.partners.journal.empty": "No decision yet: the API is internal.",
                       "ui.partners.mask.absent": "absent from the contract in force: this mask no longer hides anything. If the part was renamed, mask it by its new name",
@@ -1453,6 +1453,7 @@ paths:
                       "ui.partners.masks.intro": "A mask holds for every partner company. What is masked no longer exists for them: no page, no Markdown, no search result. A description, a group or the name of an example that names it is no longer shown to them either: a name that is a common word withholds many.",
                       "ui.partners.masks.none": "Nothing is masked: a partner sees the whole open part of the API.",
                       "ui.partners.masks.withheld": "Texts the partners no longer read, because they name what is masked: {0}",
+                      "ui.partners.missing": "The right « Partners: Manage » is missing in {0}. An administrator of the space or of the instance can give it to you.",
                       "ui.partners.none": "No partner company is declared.",
                       "ui.partners.open": "Open to {0}",
                       "ui.partners.state": "State",
@@ -1575,7 +1576,8 @@ paths:
                       "ui.refusal.PartnerIssuerUnreadable": "The issuer is an https address, without credentials, parameters or fragment",
                       "ui.refusal.PartnerMaskRequiredField": "A request of {1} requires the field {0}: without it, a partner could no longer call the operation. Mask the whole operation, or make the field optional in the contract",
                       "ui.refusal.PartnerMaskTargetUnknown": "The contract in force has no such part of {0} to mask",
-                      "ui.refusal.PartnerOpeningReservedToOwnerTeam": "Reserved to the owner team: only a member of the team that owns {0} decides what the partners see of it",
+                      "ui.refusal.PartnerOpeningReservedToOwnerTeam": "Reserved to the owner team: only an administrator of the space that owns {0} decides what the partners see of it",
+                      "ui.refusal.PartnersManagementMissing": "You do not manage the partners of {0}: the right « Partners: Manage » is missing, an administrator of the space or of the instance can give it to you",
                       "ui.refusal.ReaderMayNotChange": "You are a reader of {0}: the right « API: Modify » is missing, an administrator can give it to you",
                       "ui.refusal.RecetteAddressRefused": "The recette address must be an absolute https address, without credentials, parameters, fragment or space",
                       "ui.refusal.RecetteReservedToOwnerTeam": "Reserved to the owner team: only the team that owns {0} declares, changes or withdraws its recette address",
@@ -1707,8 +1709,9 @@ paths:
                       "ui.rights.permission.context": "Change the team context",
                       "ui.rights.permission.manage": "Choose who may read an API, declare its recette, announce the end of a version",
                       "ui.rights.permission.members": "Name the members of the space, give and withdraw rights",
+                      "ui.rights.permission.partners": "Open an API to partners, mask a part of it from them",
                       "ui.rights.permission.see": "See the proposals, the traffic and the context",
-                      "ui.rights.permission.share": "Open an API to partners, review its migration guides, initialise its SDK",
+                      "ui.rights.permission.share": "Review the migration guides of an API, initialise its SDK",
                       "ui.rights.permission.work": "Generate, review, approve, open a PR",
                       "ui.rights.permissions.intro": "Only a Space administrator manages the APIs, except for an exception on one API.",
                       "ui.rights.permissions.title": "What each role allows",
@@ -6715,7 +6718,7 @@ paths:
                 $ref: '#/components/schemas/PartnerOpenings'
               examples:
                 internal:
-                  value: {"api": "acme-payments", "changeable": true, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": false}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [], "masks": [], "maskDecisions": [], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}, {"operation": "DELETE /methods/{id}", "name": "methods.delete"}], "withheld": 0}
+                  value: {"api": "acme-payments", "changeable": true, "missingRightIn": null, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": false}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [], "masks": [], "maskDecisions": [], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}, {"operation": "DELETE /methods/{id}", "name": "methods.delete"}], "withheld": 0}
   /api/portal/apis/{name}/partners/{company}:
     put:
       operationId: openToPartner
@@ -6742,7 +6745,7 @@ paths:
                 $ref: '#/components/schemas/PartnerOpenings'
               examples:
                 lumen:
-                  value: {"api": "acme-payments", "changeable": true, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": true}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}], "masks": [], "maskDecisions": [], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}, {"operation": "DELETE /methods/{id}", "name": "methods.delete"}], "withheld": 0}
+                  value: {"api": "acme-payments", "changeable": true, "missingRightIn": null, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": true}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}], "masks": [], "maskDecisions": [], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}, {"operation": "DELETE /methods/{id}", "name": "methods.delete"}], "withheld": 0}
     delete:
       operationId: closeToPartner
       summary: 'Closes an API again to a partner company, by its owner team (FR-601), answering the tab as it now is. One example: Inès closes acme-payments to Lumen Bank on 2026-12-10 at 10:05.'
@@ -6768,7 +6771,7 @@ paths:
                 $ref: '#/components/schemas/PartnerOpenings'
               examples:
                 lumen:
-                  value: {"api": "acme-payments", "changeable": true, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": false}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:05:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "closing"}, {"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}], "masks": [], "maskDecisions": [], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}, {"operation": "DELETE /methods/{id}", "name": "methods.delete"}], "withheld": 0}
+                  value: {"api": "acme-payments", "changeable": true, "missingRightIn": null, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": false}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:05:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "closing"}, {"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}], "masks": [], "maskDecisions": [], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}, {"operation": "DELETE /methods/{id}", "name": "methods.delete"}], "withheld": 0}
   /api/portal/apis/{name}/partner-masks:
     get:
       operationId: maskableParts
@@ -6842,7 +6845,7 @@ paths:
                 $ref: '#/components/schemas/PartnerOpenings'
               examples:
                 methodsDelete:
-                  value: {"api": "acme-payments", "changeable": true, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": true}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}], "masks": [{"mask": {"operation": "DELETE /methods/{id}", "name": "methods.delete", "field": null, "example": null}, "standing": "hiding"}], "maskDecisions": [{"api": "acme-payments", "by": "Inès", "at": "2026-12-14T10:05:00Z", "kind": "masking", "mask": {"operation": "DELETE /methods/{id}", "name": "methods.delete", "field": null, "example": null}}], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}], "withheld": 1}
+                  value: {"api": "acme-payments", "changeable": true, "missingRightIn": null, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": true}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}], "masks": [{"mask": {"operation": "DELETE /methods/{id}", "name": "methods.delete", "field": null, "example": null}, "standing": "hiding"}], "maskDecisions": [{"api": "acme-payments", "by": "Inès", "at": "2026-12-14T10:05:00Z", "kind": "masking", "mask": {"operation": "DELETE /methods/{id}", "name": "methods.delete", "field": null, "example": null}}], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}], "withheld": 1}
   /api/partner/search:
     get:
       operationId: searchPartnerCatalogue
@@ -8952,7 +8955,7 @@ components:
           items: {type: string}
     PartnerOpenings:
       type: object
-      required: [api, changeable, companies, decisions, masks, maskDecisions, maskable, withheld]
+      required: [api, changeable, missingRightIn, companies, decisions, masks, maskDecisions, maskable, withheld]
       properties:
         masks:
           type: array
@@ -8976,6 +8979,7 @@ components:
         withheld: {type: integer}
         api: {type: string}
         changeable: {type: boolean}
+        missingRightIn: {type: [string, 'null']}
         companies:
           type: array
           items:

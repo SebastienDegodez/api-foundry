@@ -19,7 +19,7 @@ public sealed class ReadApiVisibilityUseCase(IKeptCatalogueGateway catalogue, IK
         }
 
         var decisions = await journal.ReadAsync(query.Api, cancellationToken);
-        var management = ApiManagement.Of(query.Api, kept, authorization);
+        var management = OwnerTeamRight.ToManage(query.Api, kept, authorization);
         return new ApiVisibilityViewModel(
             decisions.Current,
             management.Team?.Value,

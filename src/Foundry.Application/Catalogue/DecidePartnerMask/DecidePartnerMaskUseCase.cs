@@ -4,8 +4,8 @@ using Foundry.Domain.Catalogue;
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
-/// Handles <see cref="DecidePartnerMaskCommand"/> (FR-602): the caller must belong to a team that owns the API in the catalogue
-/// the last pass kept, as for an opening, else <see cref="PartnerOpeningReservedToOwnerTeamException"/> (an identity of a
+/// Handles <see cref="DecidePartnerMaskCommand"/> (FR-602): the caller must manage the partners (« Partners: Manage », A2.2) for a team that owns the API in the catalogue
+/// the last pass kept, as for an opening, else <see cref="PartnersManagementMissingException"/> for a member of that team and <see cref="PartnerOpeningReservedToOwnerTeamException"/> for anyone else (an identity of a
 /// partner company belongs to no team). A mask is put on what the contract in force holds
 /// (<see cref="MaskableContract.Admit"/>): refused for a part it does not hold, and for a field a request requires. It holds
 /// for every partner company, whether the API is opened to it yet or not. A mask is lifted whatever the contract became.
@@ -20,9 +20,9 @@ public sealed class DecidePartnerMaskUseCase(
     {
         var (id, api, part, kind, by) = command;
         var kept = await catalogue.ReadAsync(cancellationToken);
-        _ = kept?.OwnerTeamOf(api, authorization.ChangeableTeamSpaces()) ?? throw new PartnerOpeningReservedToOwnerTeamException(api);
+        _ = OwnerTeamRight.ToManagePartners(api, kept, authorization).DecidingTeam() ?? throw new PartnerOpeningReservedToOwnerTeamException(api);
         var mask = kind == PartnerMaskKind.Masking
-            ? await AdmittedAsync(kept.Entries.Named(api)!, part, cancellationToken)
+            ? await AdmittedAsync(kept!.Entries.Named(api)!, part, cancellationToken)
             : new PartnerMask(part, null);
         var traced = await journal.ReadMasksAsync(cancellationToken);
         if (traced.Decide(new PartnerMaskMove(new ApiMask(api, mask), kind), new PartnerDecisionTrace(by, clock.GetUtcNow())) is not { } decision)

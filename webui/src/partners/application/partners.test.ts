@@ -23,6 +23,7 @@ const labels = {
 const openings: PartnerOpenings = {
   api: 'acme-payments',
   changeable: true,
+  missingRightIn: null,
   companies: [{ company: 'lumen-bank', name: 'Lumen Bank', open: true }, { company: 'orion-credit', name: 'Orion Credit', open: false }],
   decisions: [
     { by: 'Inès', at: '2026-12-10T10:00:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'opening' },

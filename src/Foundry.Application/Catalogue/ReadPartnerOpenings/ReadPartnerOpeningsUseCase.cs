@@ -8,7 +8,7 @@ namespace Foundry.Application.Catalogue;
 /// Handles <see cref="ReadPartnerOpeningsQuery"/> (FR-601, FR-602, Q1): for an internal person alone
 /// (<see cref="IUserAuthorization.RequireInternalUser"/>), each company the platform declares and whether the journal opens
 /// the API to it, what is masked from every partner, the decisions about the API, the most recent first, and whether the
-/// caller may change the team space of a team that owns it in the catalogue the last pass kept, the one condition to decide; for them alone,
+/// caller manages the partners for a team that owns it in the catalogue the last pass kept, the one condition to decide, or which of these teams they belong to without that right; for who decides alone,
 /// the operations that may still be masked in the contract in force, and how many texts name what is masked. An API the caller does not see in that catalogue, private to another
 /// team (A5.2) or absent from it, answers as one that does not exist: no opening, no mask, no decision.
 /// </summary>
@@ -32,10 +32,12 @@ public sealed class ReadPartnerOpeningsUseCase(
         var masks = await journal.ReadMasksAsync(cancellationToken);
         var described = await MaskedDescriptions.DescribedAsync(operations, entry.Api.Identity, cancellationToken);
         var contract = MaskedDescription.Maskable(described ?? new CatalogueOperationDescription([]), entry.Examples);
-        var changeable = seen.OwnerTeamOf(api, authorization.ChangeableTeamSpaces()) is not null;
+        var right = OwnerTeamRight.ToManagePartners(api, seen, authorization);
+        var changeable = right.Team is not null;
         var inForce = masks.InForce(api);
         return new(api, changeable, Openings(declared, decisions, api))
         {
+            MissingRightIn = right.MissingIn,
             Decisions = [.. decisions.About(api).Select(decision => new PartnerDecisionViewModel(
                 decision.Trace.By.Name, decision.Trace.At, decision.Company.Value,
                 declared.NameOf(decision.Company), decision.Move.Kind))],

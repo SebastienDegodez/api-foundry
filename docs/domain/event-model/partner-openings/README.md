@@ -1,6 +1,6 @@
 # Openings of an API to partner companies
 
-An API is internal by default (principle 7). A member of the team that owns it opens it to a named partner company, or
+An API is internal by default (principle 7). An administrator of the space of the team that owns it opens it to a named partner company, or
 closes it again, by a decision traced with who made it, when and for which company; within five minutes, a person of that
 company sees it in the « Portail partenaires » of their company, with its name, its version and the date it was verified,
 and nothing else. An API not open to the company answers exactly as one that exists nowhere (FR-601, P6.1, NFR-07).
@@ -15,7 +15,7 @@ is read by the security adapter behind `IUserAuthorization` (Shared). PRD: FR-60
 timeline
   title Openings of an API to partner companies
   section Command
-    DecidePartnerOpening : a member of the owner team opens or closes the API to a declared partner company
+    DecidePartnerOpening : who manages the partners of the owner team opens or closes the API to a declared partner company
     ProjectPartnerCatalogues : a pass writes the view of each partner company from the last catalogue and the journal
   section Query
     ReadPartnerOpenings : the « Partenaires » tab of the page of an API and the journal of its decisions
@@ -47,26 +47,27 @@ Context: Shared (security), read by every use case below.
 
 ## Open or close an API to a partner company
 
-Context: Catalogue. Trigger: a person of the owner team chooses « Ouvrir à Lumen Bank » or « Refermer à Lumen Bank » in
+Context: Catalogue. Trigger: an administrator of the space of the owner team chooses « Ouvrir à Lumen Bank » or « Refermer à Lumen Bank » in
 the « Partenaires » tab of the page of an API (`PUT` or `DELETE /api/portal/apis/{name}/partners/{company}`).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `DecidePartnerOpening` (new) | `Id: PartnerDecisionId` (new, given by the entry point), `Move: PartnerMove` (new: `Opening: PartnerOpening` (`Api: ApiName`, `Company: PartnerCompanyId`), `Kind: PartnerDecisionKind`, opening or closing), `By: PartnerDecider` (new, the name of the caller, `preferred_username`) |
-| Reads | Port | `IUserAuthorization.TeamSpaces` | the teams of the caller |
+| Reads | Port | `IUserAuthorization.AdministeredTeamSpaces`, `TeamSpaces` | the team spaces the caller administers, the right « Partners: Manage » ([roles](../space-roles/README.md)); the others they belong to |
 | Reads | Gateway | `IKeptCatalogueGateway.Read` | the owner of the API |
 | Reads | Gateway | `IPartnerCompaniesGateway.Read` | the partner companies of the platform, seeded or declared |
 | Reads | Gateway | `IPartnerDecisionJournalGateway.Read` (new) | `PartnerDecisions` (new): the journal of the openings |
 | Reads | Clock | `TimeProvider` | the instant of the decision |
 | State change | Journal | `IPartnerDecisionJournalGateway.Record` (new) | `PartnerDecision` (new): the move and its `PartnerDecisionTrace` (who, when). `<foundry.decisions.directory>/.catalogue/partner-decisions.jsonl`, one line per decision, appended; or one row of `partner_decisions` in the database of the state (SQLite or PostgreSQL); never rewritten |
 | Refusal | Exception | `PartnerOpeningReservedToOwnerTeam` (403) | `[api]`: « réservé à l'équipe propriétaire »; the caller belongs to no team that owns the API, or the API has none, or the catalogue does not hold it |
+| Refusal | Exception | `PartnersManagementMissing` (403, new) | `[team]`: a member of the owner team without the right « Partners: Manage » |
 | Refusal | Exception | `PartnerCompanyUnknown` (404) | `[company]`: the platform knows no such company |
 | Refusal | Exception | `NotAnInternalUser` (403) | a person of a partner company, at the route; the use case refuses them anyway, a partner having no team |
 
 Rules:
 
-- **Any member of the owner team (Q1).** A member of any team that owns the API decides; the decision is traced with
-  their name.
+- **Who administers the space of the owner team (A2.2, instead of any member, Q1).** What leaves the company asks the right
+  « Partners: Manage », which comes from that role alone, never from a right on a single API; the decision is traced with their name.
 - **The last decision decides.** An API is open to a company while the last decision about them opened it; before the
   first one, it is internal.
 - **Nothing that changes nothing.** Opening an API already open, or closing one that is not, records nothing.
@@ -110,7 +111,7 @@ Context: Catalogue. Trigger: `GET /api/portal/apis/{name}/partners`, a person of
 | Trigger | Query | `ReadPartnerOpenings` (new) | `Api: ApiName` |
 | Reads | Port | `IUserAuthorization.RequireInternalUser`, `TeamSpaces` | refused to a partner; the teams of the caller |
 | Reads | Gateway | `IKeptCatalogueGateway.Read`, `IPartnerDecisionJournalGateway.Read`, `IPartnerCompaniesGateway.Read` | the owner, the journal, the companies |
-| Outcome | Read Model | `PartnerOpeningsViewModel` (new) | `Api`, `Changeable: bool` (the caller is of the owner team), `Companies` (`Company`, `Name`, `Open`), `Decisions` (`By`, `At`, `Company`, `CompanyName`, `Kind`), the most recent first |
+| Outcome | Read Model | `PartnerOpeningsViewModel` (new) | `Api`, `Changeable: bool` (the caller manages the partners for the owner team), `MissingRightIn` (the owner team they belong to without that right), `Companies` (`Company`, `Name`, `Open`), `Decisions` (`By`, `At`, `Company`, `CompanyName`, `Kind`), the most recent first |
 
 An API the caller does not see in the catalogue, private to another team (A5.2) or absent from it, answers as one that
 does not exist: every company closed, no decision. The tab also shows what is masked from the partners
@@ -169,7 +170,7 @@ Rules:
 - **Nothing else.** The portal shows the name, the version and « vérifiée le » of each API open to the company.
 
 Observed: the « Partenaires » tab of the page of an API, after « Qualité »: each company, « ouverte » or « non ouverte »,
-« Ouvrir à … » or « Refermer à … » for the owner team with « Le portail du partenaire montre le changement dans les 5
+« Ouvrir à … » or « Refermer à … » for who manages the partners, disabled with the missing right for the other members of the owner team, with « Le portail du partenaire montre le changement dans les 5
 minutes. », and « Journal des décisions », « Inès · 2026-12-10 · Lumen Bank · ouverture ». Standalone, the page first asks
 `/api/partner/catalogue`: a person of a partner company sees the « Portail partenaires », « Partenaire · Lumen Bank » in
 the top bar, the APIs open to it and, at `#partners/<name>`, the page of one of them or « Page introuvable »; whatever
@@ -180,8 +181,8 @@ address they open, never the workspace.
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Who is a partner | #593 AC-04; Q2 (Lumen Bank and its issuer seeded as test data) |
-| Open or close an API to a partner company | #593 AC-02, AC-05; Q1, Q3 (closing will revoke the keys, a rule for the later stories) |
+| Open or close an API to a partner company | #593 AC-02, AC-05, Q3; #879 AC-04 (closing will revoke the keys, a rule for the later stories) |
 | Write the view of each partner company | #593 AC-01, AC-02, AC-05; Q4 |
-| Read the « Partenaires » tab | #593 AC-02, AC-05 |
+| Read the « Partenaires » tab | #593 AC-02, AC-05; #879 AC-04 |
 | Read the openings in the journal of the team | #593 AC-02, AC-05 (« journal de décisions de son équipe ») |
 | Read the « Portail partenaires » | #593 AC-01, AC-02, AC-03, AC-05; Q5 |

@@ -15,7 +15,7 @@ public sealed class ReadApiRecetteUseCase(IKeptCatalogueGateway catalogue, IKept
     {
         var kept = await SeenCatalogue.ReadAsync(catalogue, authorization, cancellationToken);
         var entry = kept?.Entries.Named(query.Api) ?? throw new ApiNotInCatalogueException(query.Api);
-        var management = ApiManagement.Of(query.Api, kept, authorization);
+        var management = OwnerTeamRight.ToManage(query.Api, kept, authorization);
         var decisions = await journal.ReadAsync(query.Api, cancellationToken);
         return new ApiRecetteViewModel(
             decisions.InForce(entry.Import.Owner)?.Value,
