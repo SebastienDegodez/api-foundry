@@ -1,6 +1,6 @@
 # Roles in a team space
 
-An administrator of the instance says what the members of a group, or one person named by their e-mail address, may do in a team space: read it (reader), work in it
+An administrator of the space, or of the instance, says what the members of a group, or one person named by their e-mail address, may do in a team space: read it (reader), work in it
 (contributor) or manage it (administrator of the space). Each decision is an entry of the journal of the roles: who, when, whom, the role
 replaced and the new one (principle 7 of the access PRD). A team no one set up works as before: the group the space takes
 its name from is contributor.
@@ -14,10 +14,10 @@ A2.3, A2.5.
 timeline
   title Roles in a team space
   section Command
-    DecideSpaceRole : an administrator of the instance gives a group or a person a role, or withdraws it
+    DecideSpaceRole : an administrator of the space or of the instance gives a group or a person a role, or withdraws it
   section Query
     ListMyTeamSpaces : the team spaces of a person, those they may change, and the single APIs given to them
-    ListTeamSpaces : the team spaces known to Foundry
+    ListTeamSpaces : the team spaces whose members the person may see
     ListSpaceRoles : who has a role and the journal of the decisions
   section Policy
     Rights of a role : a reader sees the team space and changes nothing there
@@ -27,22 +27,27 @@ timeline
 
 ## Give or withdraw a role
 
-Context: Access. Trigger: an administrator of the instance gives a role
+Context: Access. Trigger: an administrator of the space or of the instance gives a role
 (`PUT /api/admin/team-spaces/{space}/roles`, body `{ "kind": "group", "name": "GRP-SEC-AUDIT", "role": "reader" }`, or `"kind": "person"` with an address) or withdraws one
 (`DELETE /api/admin/team-spaces/{space}/roles?kind=group&name=GRP-SEC-AUDIT`).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `DecideSpaceRole` (new) | `Id: RoleDecisionId` (new, given by the entry point), `Space: TeamSpaceId`, `Choice: RoleChoice` (new: `Holder: RoleHolder` (new: a `GroupName` or a `PersonEmail`), `Role: SpaceRole?` (new: `Reader`, `Contributor`, `Administrator`), none to withdraw), `Person: text` (the name of the caller) |
-| Reads | Port | `IUserAuthorization.RequireAdministrator` | the administrators of the instance alone |
+| Reads | Port | `IUserAuthorization.AdministeredTeamSpaces`, `AdministersTheInstance` (new) | the right « Members: Manage »: the team spaces the person administers, every one for an administrator of the instance |
 | Reads | Gateway | `IRoleJournalGateway.Read` (new) | `SpaceRoles` (new): the roles the decisions of the space give |
 | Reads | Clock | `TimeProvider` | the instant of the decision |
 | State change | Journal | `IRoleJournalGateway.Record` (new) | `RoleDecision` (new): `RoleChange` (the group or the person, the role replaced and the new one) and `RoleTrace` (who, when). `<foundry.decisions.directory>/.access/roles.jsonl`, one line per decision, appended; or one row of `space_role_decisions` in the database of the state (SQLite or PostgreSQL); never rewritten |
-| Refusal | Exception | `NotAnAdministrator` (403) | anyone but an administrator of the instance, a member of the space included |
+| Refusal | Exception | `MembersManagementMissing` (403, new) | a member who administers neither the space nor the instance |
+| Refusal | Exception | `NotATeamSpaceMember` (403) | anyone else; the answer is the same for a team space that does not exist |
 | Refusal | Exception | `MalformedRequest` (400) | `space`, `kind`, `name` or `role` cannot be read |
 
 Rules:
 
+- **A space is run by its own administrators.** They name its members, themselves included, without the administrator of the
+  instance; and nothing of another team space is told to them.
+- **An administrator of the instance keeps the right in every team space**, so a space left without an administrator is never
+  blocked.
 - **The strongest role wins.** A person who belongs to several groups has the strongest of their roles; no role takes a right
   away.
 - **The team is contributor at the start.** Its group is a line like any other: it is lowered, raised or withdrawn as one.
@@ -63,9 +68,10 @@ Context: Access. Trigger: `GET /api/admin/team-spaces/{space}/roles`.
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ListSpaceRoles` (new) | `Space: TeamSpaceId` |
-| Reads | Port | `IUserAuthorization.RequireAdministrator` | the administrators of the instance alone |
+| Reads | Port | `IUserAuthorization.TeamSpaces`, `AdministersTheInstance` | the members of the space, and the administrators of the instance |
 | Reads | Gateway | `IKeptRolesGateway.Read` (new) | the roles the decisions of the space give |
-| Outcome | Read Model | `SpaceRolesViewModel` (new) | `Space`; `Roles` (`Kind`, `Name`, `Role`), the team's own group first, then the groups, then the persons, each by name; `Decisions` (`Person`, `At`, `Kind`, `Name`, `From`, `To`), the most recent first |
+| Outcome | Read Model | `SpaceRolesViewModel` (new) | `Space`; `Manageable`, whether the person may change them; `Roles` (`Kind`, `Name`, `Role`), the team's own group first, then the groups, then the persons, each by name; `Decisions` (`Person`, `At`, `Kind`, `Name`, `From`, `To`), the most recent first |
+| Refusal | Exception | `NotATeamSpaceMember` (403) | neither a member of the space nor an administrator of the instance |
 
 ## Choose a team space
 
@@ -74,7 +80,7 @@ Context: Access. Trigger: `GET /api/admin/team-spaces`.
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ListTeamSpaces` (new) | none |
-| Reads | Port | `IUserAuthorization.RequireAdministrator`, `TeamSpaces` | the administrators of the instance alone; their own team spaces |
+| Reads | Port | `IUserAuthorization.TeamSpaces`, `AdministersTheInstance` | the person's own team spaces; an administrator of the instance is also offered those of the two next lines |
 | Reads | Gateway | `IKeptRolesGateway.ReadAll` (new) | the team spaces whose roles were decided |
 | Reads | Port | `IBoundTeamSpaces.Bound` (new, published by Team context) | the team spaces the settings bind repositories to |
 | Outcome | Read Model | `TeamSpacesViewModel` (new) | `Spaces`, by name |
@@ -102,7 +108,7 @@ flowchart LR
   H -- none --> N[Not a member: 403]
   H -- reader --> R[Reads; a change is refused: 403]
   H -- contributor --> C[Reads and changes]
-  H -- administrator of the space --> M[Reads, changes and manages the APIs]
+  H -- administrator of the space --> M[Reads, changes, manages the APIs and the members]
 ```
 
 Rules:
@@ -115,6 +121,8 @@ Rules:
   ask the right « API: Manage », which adds to the ownership of the API and never replaces it: administering another space, or the
   instance, does not give it, and making an API public asks for an administrator of the instance too. A member of the owner
   team without the right reads them, and the pages show the action disabled with the right missing.
+- **The members are managed by an administrator of the space**, or of the instance: « Members: Manage ». Every member sees
+  them, and the « Droits » screen shows a member the changes disabled with the right missing.
 - **The rest of an API is changed by its owner.** Its partners, its migration guides and its SDK
   repository are decided by a person who may change the team space that owns it; a reader of that space is answered as anyone
   outside the owner team, and the pages offer them no change.

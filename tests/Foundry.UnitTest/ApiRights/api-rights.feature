@@ -168,7 +168,3 @@ Fonctionnalité: Confier une seule API à une personne
     Alors le journal des exceptions affiche
       | Thomas · 2026-12-22 · karim@acme.example · acme-payments : aucun → Gérer |
     Et les exceptions affichées sont « karim@acme.example · acme-payments : Gérer · Thomas · 2026-12-22 »
-
-  Scénario: Seul un administrateur de l'instance donne et lit les exceptions
-    Quand Karim, membre de payments-team, tente de donner, de lire et d'expliquer les exceptions
-    Alors les trois demandes sont refusées car réservées à un administrateur

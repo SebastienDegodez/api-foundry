@@ -1,6 +1,6 @@
 # Rights on a single API
 
-A [role](../space-roles/README.md) counts for the whole team space. An administrator of the instance may also give a group, or
+A [role](../space-roles/README.md) counts for the whole team space. An administrator of the space, or of the instance, may also give a group, or
 one person by their e-mail address, a right on a single API of the space: it adds to the role, for that API alone. Foundry then
 says where each right comes from.
 
@@ -27,11 +27,12 @@ Context: Access. Trigger: `PUT /api/admin/team-spaces/{space}/api-rights`, body
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `DecideApiRight` (new) | `Id: RoleDecisionId`, `Space: TeamSpaceId`, `Choice: ApiRightChoice` (new: `On: HeldApi` (new: a `RoleHolder` and an `ApiName`), `Right: ApiRight?` (new), none to withdraw), `Person: text` |
-| Reads | Port | `IUserAuthorization.RequireAdministrator` | the administrators of the instance alone |
+| Reads | Port | `IUserAuthorization.AdministeredTeamSpaces`, `AdministersTheInstance` (new) | the right « Members: Manage »: the team spaces the person administers, every one for an administrator of the instance |
 | Reads | Port | `ISpaceApis.OwnedBy` (new, published by Catalogue as `ITeamSpaceApis`) | to give a right: the APIs the space owns that the caller sees |
 | Reads | Gateway | `IApiRightJournalGateway.Read` (new) | `ApiRights` (new): the rights the decisions of the space give |
 | State change | Journal | `IApiRightJournalGateway.Record` (new) | `ApiRightDecision` (new): who, when, whom, the API, the right replaced and the new one. `<foundry.decisions.directory>/.access/api-rights.jsonl`, one line per decision, or one row of `api_right_decisions` in the database of the state; never rewritten |
-| Refusal | Exception | `NotAnAdministrator` (403) | anyone but an administrator of the instance |
+| Refusal | Exception | `MembersManagementMissing` (403, new) | a member who administers neither the space nor the instance |
+| Refusal | Exception | `NotATeamSpaceMember` (403) | anyone else; the answer is the same for a team space that does not exist |
 | Refusal | Exception | `ApiNotOwnedBySpace` (404, new) | the space does not own the API, or the caller does not see it |
 | Refusal | Exception | `MalformedRequest` (400) | what cannot be read, a right other than `modify` and `manage` included |
 
@@ -69,6 +70,7 @@ Context: Access. Trigger: `GET /api/admin/team-spaces/{space}/api-rights`.
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ListApiRights` (new) | `Space: TeamSpaceId` |
+| Reads | Port | `IUserAuthorization.TeamSpaces`, `AdministersTheInstance` | the members of the space, and the administrators of the instance; anyone else is refused with `NotATeamSpaceMember` (403) |
 | Reads | Port | `ISpaceApis.OwnedBy` and `HiddenFrom` (new), `IKeptApiRightsGateway.Read` (new) | the APIs a right may be given on, the decisions |
 | Outcome | Read Model | `ApiRightsViewModel` (new) | `Space`; `Apis`, by name; `Given` (`Kind`, `Name`, `Api`, `Right`, `Person`, `At`), by API; `Decisions`, the most recent first |
 
@@ -79,6 +81,7 @@ Context: Access. Trigger: `GET /api/admin/team-spaces/{space}/api-rights/explain
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ExplainApiRights` (new) | `Space: TeamSpaceId`, `Api: ApiName` |
+| Reads | Port | `IUserAuthorization.TeamSpaces`, `AdministersTheInstance` | the members of the space, and the administrators of the instance; anyone else is refused with `NotATeamSpaceMember` (403) |
 | Decision | Domain | `ApiRights.Explain` (new) | for each group and person, their role in the space and the decision on this API, kept only when it gives more than the role |
 | Outcome | Read Model | `ExplainedApiRightsViewModel` (new) | `Rights` (`Kind`, `Name`, `Role`, `Right`, `Given` (`Person`, `At`), none when the right comes from the role) |
 
@@ -87,8 +90,11 @@ without a role was only given the API: the right counts when one of their groups
 
 ## The « Droits » screen
 
-`#rights`, for an administrator of the instance. Below the roles of the space, « Droits sur {API} » shows for the API chosen who
+`#rights`, for every member of the space and the administrators of the instance. Below the roles of the space, « Droits sur {API} » shows for the API chosen who
 has which right and why, adds an exception and withdraws it. The table of the roles names the exceptions of each group and
 person, and the journal holds the decisions on the roles and on the exceptions, the most recent first. An exception on an API
 that left the space is listed apart, without effect, still to withdraw. When the rights on the APIs cannot be read, the roles stay
 shown.
+
+A member who administers neither the space nor the instance sees all of it and changes nothing: the forms are left out, the other
+actions disabled, described by the right missing, « Members: Manage », and by who can give it.

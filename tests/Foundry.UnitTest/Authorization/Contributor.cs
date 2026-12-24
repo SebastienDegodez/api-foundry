@@ -21,6 +21,10 @@ internal sealed class Contributor : IUserAuthorization
 
     public IReadOnlyList<TeamSpaceId> ManageableTeamSpaces(ApiName api) => [];
 
+    public IReadOnlyList<TeamSpaceId> AdministeredTeamSpaces() => [];
+
+    public bool AdministersTheInstance() => false;
+
     public TeamSpaceId? ConsentedTeamSpace() => null;
 
     public void RequireTeamMember(TeamSpaceId teamSpaceId)

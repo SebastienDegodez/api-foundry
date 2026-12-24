@@ -1,7 +1,7 @@
 import type { ApiRight, ApiRights, ExplainedApiRights, RoleHolder, SpaceRole, SpaceRoles, TeamSpaces } from '../../shared/kernel/foundry';
 
-// What the « Droits » screen asks of Foundry, and nothing more: app/ hands it the HTTP adapter. Only an administrator of
-// the instance is answered.
+// What the « Droits » screen asks of Foundry, and nothing more: app/ hands it the HTTP adapter. The members of
+// a team space are answered; its administrators and those of the instance change it.
 export interface RightsGateway {
   teamSpaces(): Promise<TeamSpaces>;
   spaceRoles(space: string): Promise<SpaceRoles>;

@@ -131,7 +131,7 @@ export function useApiRightsViewModel({ api, label, labels, space, roles }: ApiR
       lost: read ? lostRights(label, read).map(withdrawable) : [],
       deciding,
       rights: GIVEN_RIGHTS.map(value => ({ value, text: label(`ui.rights.right.${value}`) })),
-      form: shown ? {
+      form: shown && roles.manageable ? {
         who,
         right,
         writeWho: setWho,

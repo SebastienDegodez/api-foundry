@@ -1556,6 +1556,7 @@ paths:
                       "ui.refusal.ClientGeneratorMissing": "Kiota {0} is not installed beside Foundry: nothing was written",
                       "ui.refusal.ExampleNotTryable": "The operation {1} of {0} offers no trial of the example {2}",
                       "ui.refusal.IdentityProviderUnavailable": "The identity provider does not answer for now: try again in a moment",
+                      "ui.refusal.MembersManagementMissing": "You do not manage the members of {0}: the right « Members: Manage » is missing, an administrator of the space or of the instance can give it to you",
                       "ui.refusal.MigrationGuideAlreadyReviewed": "The migration guide {1} of {0} was already reviewed",
                       "ui.refusal.MigrationGuideNotFound": "No migration guide {1} to review for {0}",
                       "ui.refusal.MockAddressUnknown": "Foundry knows no address of Microcks: no mock to try",
@@ -1699,17 +1700,19 @@ paths:
                       "ui.rights.noApi": "This space owns no API yet",
                       "ui.rights.nobody": "Nobody has a role in this space",
                       "ui.rights.noRole": "none",
-                      "ui.rights.noSpace": "No team space yet: bind a repository to a team in the settings of Foundry.",
+                      "ui.rights.noSpace": "No team space to show: you have no role in any, or no repository is bound to a team in the settings of Foundry yet.",
                       "ui.rights.onApi.intro": "Everyone keeps their role in the space. An exception adds a right on this API only, it never takes one away.",
                       "ui.rights.onApi.title": "Rights on {0}",
                       "ui.rights.onApis.title": "Rights on an API",
                       "ui.rights.permission.context": "Change the team context",
                       "ui.rights.permission.manage": "Choose who may read an API, declare its recette, announce the end of a version",
+                      "ui.rights.permission.members": "Name the members of the space, give and withdraw rights",
                       "ui.rights.permission.see": "See the proposals, the traffic and the context",
                       "ui.rights.permission.share": "Open an API to partners, review its migration guides, initialise its SDK",
                       "ui.rights.permission.work": "Generate, review, approve, open a PR",
                       "ui.rights.permissions.intro": "Only a Space administrator manages the APIs, except for an exception on one API.",
                       "ui.rights.permissions.title": "What each role allows",
+                      "ui.rights.readOnly": "You see who has which right in {0}, without changing it. Missing right: « Members: Manage ». An administrator of the space or of the instance can give it to you.",
                       "ui.rights.right.manage": "Manage",
                       "ui.rights.right.modify": "Modify",
                       "ui.rights.right.read": "Read",
@@ -5846,7 +5849,7 @@ paths:
                 $ref: '#/components/schemas/SpaceRoles'
               examples:
                 named:
-                  value: {"space": "payments-team", "roles": [{"kind": "group", "name": "payments-team", "role": "contributor"}, {"kind": "group", "name": "GRP-SEC-AUDIT", "role": "reader"}, {"kind": "person", "name": "ines@acme.example", "role": "administrator"}], "decisions": [{"person": "Thomas", "at": "2026-12-22T09:00:00Z", "kind": "person", "name": "ines@acme.example", "from": null, "to": "administrator"}, {"person": "Thomas", "at": "2026-12-21T09:00:00Z", "kind": "group", "name": "GRP-SEC-AUDIT", "from": null, "to": "reader"}]}
+                  value: {"space": "payments-team", "manageable": true, "roles": [{"kind": "group", "name": "payments-team", "role": "contributor"}, {"kind": "group", "name": "GRP-SEC-AUDIT", "role": "reader"}, {"kind": "person", "name": "ines@acme.example", "role": "administrator"}], "decisions": [{"person": "Thomas", "at": "2026-12-22T09:00:00Z", "kind": "person", "name": "ines@acme.example", "from": null, "to": "administrator"}, {"person": "Thomas", "at": "2026-12-21T09:00:00Z", "kind": "group", "name": "GRP-SEC-AUDIT", "from": null, "to": "reader"}]}
     put:
       operationId: giveRole
       summary: 'Gives a role (A2.2). One example: Karim, named Reader by their address.'
@@ -5873,7 +5876,7 @@ paths:
                 $ref: '#/components/schemas/SpaceRoles'
               examples:
                 given:
-                  value: {"space": "payments-team", "roles": [{"kind": "group", "name": "payments-team", "role": "contributor"}, {"kind": "group", "name": "GRP-SEC-AUDIT", "role": "reader"}, {"kind": "person", "name": "ines@acme.example", "role": "administrator"}, {"kind": "person", "name": "karim@acme.example", "role": "reader"}], "decisions": [{"person": "Thomas", "at": "2026-12-23T09:00:00Z", "kind": "person", "name": "karim@acme.example", "from": null, "to": "reader"}, {"person": "Thomas", "at": "2026-12-22T09:00:00Z", "kind": "person", "name": "ines@acme.example", "from": null, "to": "administrator"}, {"person": "Thomas", "at": "2026-12-21T09:00:00Z", "kind": "group", "name": "GRP-SEC-AUDIT", "from": null, "to": "reader"}]}
+                  value: {"space": "payments-team", "manageable": true, "roles": [{"kind": "group", "name": "payments-team", "role": "contributor"}, {"kind": "group", "name": "GRP-SEC-AUDIT", "role": "reader"}, {"kind": "person", "name": "ines@acme.example", "role": "administrator"}, {"kind": "person", "name": "karim@acme.example", "role": "reader"}], "decisions": [{"person": "Thomas", "at": "2026-12-23T09:00:00Z", "kind": "person", "name": "karim@acme.example", "from": null, "to": "reader"}, {"person": "Thomas", "at": "2026-12-22T09:00:00Z", "kind": "person", "name": "ines@acme.example", "from": null, "to": "administrator"}, {"person": "Thomas", "at": "2026-12-21T09:00:00Z", "kind": "group", "name": "GRP-SEC-AUDIT", "from": null, "to": "reader"}]}
     delete:
       operationId: withdrawRole
       summary: 'Withdraws a role (A2.2). One example: the group GRP-SEC-AUDIT.'
@@ -5893,7 +5896,7 @@ paths:
                 $ref: '#/components/schemas/SpaceRoles'
               examples:
                 withdrawn:
-                  value: {"space": "payments-team", "roles": [{"kind": "group", "name": "payments-team", "role": "contributor"}, {"kind": "person", "name": "ines@acme.example", "role": "administrator"}], "decisions": [{"person": "Thomas", "at": "2026-12-23T09:00:00Z", "kind": "group", "name": "GRP-SEC-AUDIT", "from": "reader", "to": null}, {"person": "Thomas", "at": "2026-12-22T09:00:00Z", "kind": "person", "name": "ines@acme.example", "from": null, "to": "administrator"}, {"person": "Thomas", "at": "2026-12-21T09:00:00Z", "kind": "group", "name": "GRP-SEC-AUDIT", "from": null, "to": "reader"}]}
+                  value: {"space": "payments-team", "manageable": true, "roles": [{"kind": "group", "name": "payments-team", "role": "contributor"}, {"kind": "person", "name": "ines@acme.example", "role": "administrator"}], "decisions": [{"person": "Thomas", "at": "2026-12-23T09:00:00Z", "kind": "group", "name": "GRP-SEC-AUDIT", "from": "reader", "to": null}, {"person": "Thomas", "at": "2026-12-22T09:00:00Z", "kind": "person", "name": "ines@acme.example", "from": null, "to": "administrator"}, {"person": "Thomas", "at": "2026-12-21T09:00:00Z", "kind": "group", "name": "GRP-SEC-AUDIT", "from": null, "to": "reader"}]}
   /api/admin/team-spaces/{space}/api-rights:
     get:
       operationId: apiRights
@@ -8863,9 +8866,10 @@ components:
                   at: {type: string}
     SpaceRoles:
       type: object
-      required: [space, roles, decisions]
+      required: [space, manageable, roles, decisions]
       properties:
         space: {type: string}
+        manageable: {type: boolean}
         roles:
           type: array
           items:

@@ -63,6 +63,10 @@ internal sealed class SignedInUser(IReadOnlyList<TeamSpaceId> teamSpaces, bool a
 
     public IReadOnlyList<TeamSpaceId> ManageableTeamSpaces(ApiName api) => Manages ? teamSpaces : ManagedOnly is { } space ? [space] : [];
 
+    public IReadOnlyList<TeamSpaceId> AdministeredTeamSpaces() => Manages ? teamSpaces : ManagedOnly is { } space ? [space] : [];
+
+    public bool AdministersTheInstance() => administrator;
+
     public TeamSpaceId? ConsentedTeamSpace() => consented;
 
     public void RequireTeamMember(TeamSpaceId teamSpaceId)

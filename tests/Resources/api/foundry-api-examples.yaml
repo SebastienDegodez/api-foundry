@@ -1082,6 +1082,7 @@ operations:
         mediaType: application/json
         body:
           space: payments-team
+          manageable: true
           roles:
             - kind: group
               name: payments-team
@@ -1105,6 +1106,7 @@ operations:
         mediaType: application/json
         body:
           space: payments-team
+          manageable: true
           roles:
             - kind: group
               name: payments-team
@@ -1134,6 +1136,7 @@ operations:
         mediaType: application/json
         body:
           space: payments-team
+          manageable: true
           roles:
             - kind: group
               name: payments-team

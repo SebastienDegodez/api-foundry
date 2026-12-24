@@ -5,6 +5,7 @@ import { holderRows, journalLines, permissionRows, shownSpace, typedHolder } fro
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
 const payments: SpaceRoles = {
   space: 'payments-team',
+  manageable: true,
   roles: [{ kind: 'group', name: 'payments-team', role: 'contributor' }, { kind: 'person', name: 'karim@acme.example', role: 'contributor' }],
   decisions: [
     { person: 'Thomas', at: '2026-12-23T10:00:00Z', kind: 'person', name: 'karim@acme.example', from: 'reader', to: 'contributor' },
@@ -59,7 +60,7 @@ describe('the journal of the roles and of the exceptions', () => {
     [['01'], ['01'], ['role 1', 'right 1']]
   ])('are one list, the most recent first (%s, %s)', (roles, rights, keys) => {
     const at = (day: string) => `2026-12-${day}T10:00:00Z`;
-    const lines = journalLines(label, { space: 's', roles: [], decisions: roles.map(day => ({ ...role, at: at(day) })) }, rights.map(day => ({ ...right, at: at(day) })));
+    const lines = journalLines(label, { space: 's', manageable: true, roles: [], decisions: roles.map(day => ({ ...role, at: at(day) })) }, rights.map(day => ({ ...right, at: at(day) })));
     expect(lines.map(line => line.key)).toEqual(keys);
     expect(lines.find(line => line.key === 'right 1')?.what).toBe('ui.rights.journal.line|ui.rights.journal.onApi|k|acme-payments|ui.rights.noRole|ui.rights.right.manage');
   });
@@ -68,7 +69,8 @@ describe('the journal of the roles and of the exceptions', () => {
 describe('what each role allows', () => {
   it('lets a reader see and nothing else, and a contributor work', () => {
     expect(permissionRows(label).map(row => [row.key, ...row.allowed.map(cell => cell.yes)])).toEqual([
-      ['see', true, true, true], ['work', false, true, true], ['context', false, true, true], ['share', false, true, true], ['manage', false, false, true]
+      ['see', true, true, true], ['work', false, true, true], ['context', false, true, true], ['share', false, true, true], ['manage', false, false, true],
+      ['members', false, false, true]
     ]);
   });
 });
