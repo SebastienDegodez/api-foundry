@@ -10,7 +10,7 @@ namespace Foundry.Cli;
 /// <c>foundry call &lt;api&gt; [--json]</c>, without an operation (FR-501): calls nothing and lists the operations of the version
 /// in force of the API, by group, each with the arguments a call of it takes, as lines (<see cref="OperationLines"/>) or as one
 /// document (<see cref="OperationListReport"/>). It answers with the exit codes of <c>foundry call</c>: 0 for the list,
-/// <see cref="ExitCode.CallUsage"/> for an API it does not call, <see cref="ExitCode.CallUnexpected"/> without an answer of the
+/// <see cref="ExitCode.CallUsage"/> for an API it does not call or a target that does not exist, <see cref="ExitCode.CallUnexpected"/> without an answer of the
 /// instance.
 /// </summary>
 internal sealed class OperationsCommand(TextWriter output, TextWriter errors, CliEnvironment environment, CommandFiles files, CommandModel model, ArgumentScan scan) : ICommandRun
@@ -34,6 +34,7 @@ internal sealed class OperationsCommand(TextWriter output, TextWriter errors, Cl
     {
         try
         {
+            CallTargetOption.Of(scan.Value(model.CallTarget));
             using var foundry = FoundryConnection.Connected(environment, model, scan, files);
             var listed = await CatalogueModule.ListingOperations(foundry).HandleAsync(new ListCallableOperationsQuery(new ApiName(api)), cancellation);
             return (ExitCode.Valid, OperationListReport.Of(api, listed));

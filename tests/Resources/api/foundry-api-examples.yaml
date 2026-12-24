@@ -1760,6 +1760,59 @@ operations:
           detail: "reserved to the owner team: only the team that owns Foundry HTTP API chooses who may read it"
           reason: VisibilityReservedToOwnerTeam
           parameters: [Foundry HTTP API]
+  # FR-502: the recette address of an API the parity host's catalogue holds, none declared, and its declaration and its
+  # withdrawal refused to a caller of no owner team.
+  GET /api/portal/apis/{name}/recette:
+    none:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          address: null
+          team: null
+          missingRightIn: null
+          lapsed: null
+          decisions: []
+  PUT /api/portal/apis/{name}/recette:
+    notOwner:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+        body:
+          address: https://recette.acme-payments.example/v2
+      response:
+        status: 403
+        mediaType: application/problem+json
+        body:
+          title: Forbidden
+          status: 403
+          detail: "reserved to the owner team: only the team that owns Foundry HTTP API declares, changes or withdraws its recette address"
+          reason: RecetteReservedToOwnerTeam
+          parameters: [Foundry HTTP API]
+  DELETE /api/portal/apis/{name}/recette:
+    notOwner:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 403
+        mediaType: application/problem+json
+        body:
+          title: Forbidden
+          status: 403
+          detail: "reserved to the owner team: only the team that owns Foundry HTTP API declares, changes or withdraws its recette address"
+          reason: RecetteReservedToOwnerTeam
+          parameters: [Foundry HTTP API]
   GET /api/algorithms:
     catalogue:
       request:
@@ -1939,6 +1992,7 @@ operations:
         body:
           decisions: []
           masks: []
+          recettes: []
   GET /api/contract-changes:
     none:
       request:

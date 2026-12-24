@@ -41,8 +41,8 @@ Rules:
 - **It opens no team space.** Someone without a role in the space is given nothing by it: their role is given first.
 - **It counts while the space owns the API.** Once the API belongs to another team, the right gives nothing; it is still shown
   and can be withdrawn.
-- **« API: Manage » is the only right given on a single API today.** It lets a reader choose who may read the API and announce
-  the end of a version, not yet work on its examples and proposals.
+- **« API: Manage » is the only right given on a single API today.** It lets a reader choose who may read the API, declare
+  its recette address and announce the end of a version, not yet work on its examples and proposals.
 - **A private API is not told to an administrator who is not of its team**: refused as one that does not
   exist, and what was decided on it is left out of the rights and of the journal they read. Someone of its team who administers the
   instance sees and withdraws it.

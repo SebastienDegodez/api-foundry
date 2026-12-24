@@ -59,6 +59,7 @@ public sealed partial class StateStorageSteps : IDisposable
         ["les avis aux consommateurs"] = "consumer_notices",
         ["les dates de fin de service des versions"] = "service_end_announcements",
         ["les décisions de visibilité des API"] = "api_visibility_decisions",
+        ["les adresses de recette des API"] = "api_recette_decisions",
         ["la vue publique du catalogue"] = "public_catalogue",
         ["les décisions d'ouverture aux partenaires"] = "partner_decisions",
         ["les vues des partenaires"] = "partner_catalogues",

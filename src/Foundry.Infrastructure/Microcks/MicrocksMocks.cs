@@ -37,13 +37,14 @@ internal sealed class MicrocksMocks(TimeSpan timeout) : IMicrocksMocksGateway
     {
         ArgumentNullException.ThrowIfNull(call);
         ArgumentNullException.ThrowIfNull(request);
-        using var message = Message(call, request);
+        using var message = TargetMessages.Of(call.Address, request, request.Headers.Where(header => !Withheld.Contains(header.Key)));
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(timeout);
         try
         {
             using var response = await Client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, deadline.Token).ConfigureAwait(false);
-            var body = await BoundedAsync(response.Content, deadline.Token).ConfigureAwait(false);
+            var body = await TargetMessages.BodyAsync(response.Content, BodyBound, deadline.Token).ConfigureAwait(false)
+                ?? throw new IOException($"the answer of the mock is beyond {BodyBound} bytes");
             var type = response.Content.Headers.ContentType;
             return new MockAnswer((int)response.StatusCode, type?.MediaType ?? string.Empty, ResponseText.Of(body, type?.ToString()));
         }
@@ -51,50 +52,5 @@ internal sealed class MicrocksMocks(TimeSpan timeout) : IMicrocksMocksGateway
         {
             throw new MockUnreachableException(unreachable);
         }
-    }
-
-    private static HttpRequestMessage Message(MockCall call, MockRequest request)
-    {
-        var message = new HttpRequestMessage(new HttpMethod(request.Method), call.Address);
-        if (request.Body.Length > 0)
-        {
-            message.Content = new StringContent(request.Body);
-            message.Content.Headers.ContentType = null;
-        }
-
-        foreach (var (name, value) in request.Headers.Where(header => !Withheld.Contains(header.Key)))
-        {
-            if (!message.Headers.TryAddWithoutValidation(name, value))
-            {
-                message.Content?.Headers.TryAddWithoutValidation(name, value);
-            }
-        }
-
-        return message;
-    }
-
-    /// <summary>The body of the answer, read up to the bound; beyond it, the mock is out of reach: no answer is cut.</summary>
-    private static async Task<byte[]> BoundedAsync(HttpContent content, CancellationToken cancellationToken)
-    {
-        if (content.Headers.ContentLength > BodyBound)
-        {
-            throw new IOException($"the answer of the mock is beyond {BodyBound} bytes");
-        }
-
-        await using var stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        using var read = new MemoryStream();
-        var buffer = new byte[81920];
-        int count;
-        while ((count = await stream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
-        {
-            if (read.Length + count > BodyBound)
-            {
-                throw new IOException($"the answer of the mock is beyond {BodyBound} bytes");
-            }
-
-            await read.WriteAsync(buffer.AsMemory(0, count), cancellationToken).ConfigureAwait(false);
-        }
-
-        return read.ToArray();
     }
 }

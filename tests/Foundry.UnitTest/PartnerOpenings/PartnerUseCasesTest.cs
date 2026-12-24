@@ -213,7 +213,7 @@ public sealed class PartnerUseCasesTest
     {
         kept.Decisions = PartnerDecisions.Of([Opened("acme-payments")]);
 
-        var listed = await new ListTeamPartnerDecisionsUseCase(kept, Companies(Lumen), kept, SignedInUser.MemberOf("payments-team"))
+        var listed = await new ListTeamPartnerDecisionsUseCase(kept, Companies(Lumen), kept, NoRecettes.Instance, SignedInUser.MemberOf("payments-team"))
             .HandleAsync(new ListTeamPartnerDecisionsQuery(new TeamSpaceId("payments-team")), Token);
 
         Assert.Empty(listed.Decisions);
@@ -237,7 +237,7 @@ public sealed class PartnerUseCasesTest
                 new PartnerDecisionTrace(new PartnerDecider("Inès"), Pass.AddDays(2))),
         ]);
 
-        var listed = await new ListTeamPartnerDecisionsUseCase(kept, Companies(Lumen), kept, SignedInUser.MemberOf("payments-team"))
+        var listed = await new ListTeamPartnerDecisionsUseCase(kept, Companies(Lumen), kept, NoRecettes.Instance, SignedInUser.MemberOf("payments-team"))
             .HandleAsync(new ListTeamPartnerDecisionsQuery(new TeamSpaceId("payments-team")), Token);
 
         Assert.Equal([
@@ -251,7 +251,7 @@ public sealed class PartnerUseCasesTest
     [Fact]
     public async Task The_journal_of_a_team_is_read_by_its_members_alone()
     {
-        var read = (IUserAuthorization user) => new ListTeamPartnerDecisionsUseCase(kept, Companies(Lumen), kept, user)
+        var read = (IUserAuthorization user) => new ListTeamPartnerDecisionsUseCase(kept, Companies(Lumen), kept, NoRecettes.Instance, user)
             .HandleAsync(new ListTeamPartnerDecisionsQuery(new TeamSpaceId("payments-team")), Token);
 
         await Assert.ThrowsAsync<NotATeamSpaceMemberException>(() => read(SignedInUser.MemberOf("checkout-team")));

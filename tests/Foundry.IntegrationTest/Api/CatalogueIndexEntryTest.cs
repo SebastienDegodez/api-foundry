@@ -184,6 +184,110 @@ public sealed partial class CatalogueIndexEntryTest
         Assert.NotEmpty(explained.GetProperty("given").GetProperty("person").GetString()!);
     }
 
+    // #588: the recette address is on the page of the API, for a person of the company alone: no other answer of the instance holds it,
+    // signed in or not, not even once the API is public
+    [Fact]
+    public async Task The_recette_address_its_owner_team_declares_is_read_signed_in_on_the_page_of_the_API_and_nowhere_else()
+    {
+        using var host = new IndexHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+        await SpaceAdministrators.NameAsync(client, "payments-team");
+        const string page = "/api/portal/apis/acme-payments/recette";
+        async Task<(HttpStatusCode, string)> Decide(HttpMethod method, string groups, object? body)
+        {
+            using var request = ContractApiTest.Request(method, page, groups);
+            request.Headers.Add("Accept-Language", "en");
+            request.Content = body is null ? null : System.Net.Http.Json.JsonContent.Create(body);
+            using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+            return (response.StatusCode, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        }
+
+        var (declared, answer) = await Decide(HttpMethod.Put, "payments-team", new Dictionary<string, string> { ["address"] = "https://sentinelle.example/v2" });
+        var (refused, _) = await Decide(HttpMethod.Put, "team-1", new Dictionary<string, string> { ["address"] = "https://pirate.example" });
+        var (unread, said) = await Decide(HttpMethod.Put, "payments-team", new Dictionary<string, string> { ["address"] = "https://ines:motdepasse@sentinelle.example" });
+        var (malformed, _) = await Decide(HttpMethod.Put, "payments-team", new Dictionary<string, string>());
+        using var choice = ContractApiTest.Request(HttpMethod.Put, "/api/portal/apis/acme-payments/visibility", "payments-team,foundry-admins");
+        choice.Content = System.Net.Http.Json.JsonContent.Create(new Dictionary<string, string> { ["visibility"] = "public" });
+        using var chosen = await client.SendAsync(choice, TestContext.Current.CancellationToken);
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Forbidden, HttpStatusCode.UnprocessableEntity, HttpStatusCode.BadRequest, HttpStatusCode.OK), (declared, refused, unread, malformed, chosen.StatusCode));
+        Assert.Contains("\"address\":\"https://sentinelle.example/v2\",\"team\":\"payments-team\"", answer, StringComparison.Ordinal);
+        Assert.DoesNotContain("motdepasse", said, StringComparison.Ordinal);
+        Assert.Contains("\"address\":\"https://sentinelle.example/v2\",\"team\":null", (await Read(client, page)).Text, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Read(client, page, groups: null)).Status);
+        string[] others =
+        [
+            "/api/portal/catalogue?scope=all", "/api/portal/search?q=sentinelle", "/api/portal/apis/acme-payments/operations", "/api/portal/apis/acme-payments/operations/refunds.get",
+            "/api/portal/apis/acme-payments/context.md", "/api/portal/apis/acme-payments/operations/refunds.get/context.md", "/api/portal/apis/acme-payments/changes.md",
+            "/api/portal/apis/acme-payments/visibility", "/api/public/catalogue", "/api/public/apis/acme-payments", "/llms.txt",
+        ];
+        foreach (var other in others)
+        {
+            Assert.DoesNotContain("sentinelle", (await Read(client, other, groups: "payments-team")).Text, StringComparison.Ordinal);
+            Assert.DoesNotContain("sentinelle", (await Read(client, other, groups: null)).Text, StringComparison.Ordinal);
+        }
+
+        var (_, _, journal) = await Read(client, "/api/partner-decisions", "payments-team");
+        Assert.Contains("\"recettes\":[{\"api\":\"acme-payments\"", journal, StringComparison.Ordinal);
+        Assert.DoesNotContain("sentinelle", journal, StringComparison.Ordinal);
+
+        var (withdrawn, none) = await Decide(HttpMethod.Delete, "payments-team", null);
+        Assert.Equal(HttpStatusCode.OK, withdrawn);
+        Assert.StartsWith("{\"address\":null", none, StringComparison.Ordinal);
+    }
+
+    // #588, « API: Manage » (A2.2): the use case decides from the team that owns the API, whatever team space the person works in: an
+    // administrator of the owner team declares while working in a space they only read; a contributor and a reader of the owner team read
+    // the address and are told the right they miss; the administrator of the instance alone is answered as anyone outside the owner team
+    [Fact]
+    public async Task Only_who_manages_the_API_for_its_owner_team_declares_or_withdraws_its_recette_address()
+    {
+        using var host = new IndexHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+        const string page = "/api/portal/apis/acme-payments/recette";
+        const string leads = "acme/payments-leads";
+        const string auditors = "acme/auditors";
+        var declaration = new Dictionary<string, string> { ["address"] = "https://recette.acme-payments.example/v2" };
+        async Task<(HttpStatusCode Status, System.Text.Json.JsonElement Body)> Send(HttpMethod method, string route, string groups, object? body = null, string? space = null)
+        {
+            using var request = Proposals.Request(method, route, groups, body);
+            if (space is not null)
+            {
+                request.Headers.Add("Foundry-Team-Space", space);
+            }
+
+            return await Proposals.SendAsync(client, request);
+        }
+
+        foreach (var (space, name, role) in new[] { ("payments-team", leads, "administrator"), ("team-1", leads, "reader"), ("payments-team", auditors, "reader") })
+        {
+            var (given, _) = await Send(HttpMethod.Put, $"/api/admin/team-spaces/{space}/roles", "foundry-admins", new { kind = "group", name, role });
+            Assert.Equal(HttpStatusCode.OK, given);
+        }
+
+        var (declared, _) = await Send(HttpMethod.Put, page, leads, declaration, space: "team-1");
+        Assert.Equal(HttpStatusCode.OK, declared);
+
+        foreach (var (groups, space, reason, missing) in new[]
+        {
+            ("payments-team", "payments-team", "ApiManagementMissing", "payments-team"),
+            (auditors, "payments-team", "ApiManagementMissing", "payments-team"),
+            ("foundry-admins", null, "RecetteReservedToOwnerTeam", (string?)null),
+        })
+        {
+            var (changed, change) = await Send(HttpMethod.Put, page, groups, new Dictionary<string, string> { ["address"] = "https://pirate.example" }, space);
+            var (withdrawn, withdrawal) = await Send(HttpMethod.Delete, page, groups, space: space);
+            var (read, recette) = await Send(HttpMethod.Get, page, groups);
+
+            Assert.Equal((HttpStatusCode.Forbidden, HttpStatusCode.Forbidden, HttpStatusCode.OK), (changed, withdrawn, read));
+            Assert.Equal((reason, reason), (Proposals.Refusal(change), Proposals.Refusal(withdrawal)));
+            Assert.Equal((declaration["address"], null, missing), (recette.GetProperty("address").GetString(), recette.GetProperty("team").GetString(), recette.GetProperty("missingRightIn").GetString()));
+            Assert.Equal(1, recette.GetProperty("decisions").GetArrayLength());
+        }
+    }
+
     // #810 AC-03: once acme-payments is private to payments-team, a person of another team finds it nowhere: its page answers
     // as an API that does not exist, and neither the catalogue, nor the search, nor /llms.txt names it; its owner team reads it
     [Fact]

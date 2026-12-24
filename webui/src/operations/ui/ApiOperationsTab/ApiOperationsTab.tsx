@@ -5,9 +5,9 @@ import { ExampleItems } from '../ExampleItems/ExampleItems';
 import { ExampleTabs } from '../ExampleTabs/ExampleTabs';
 import { VerbChip } from '../VerbChip/VerbChip';
 
-// « Opérations »: the operations of the API on the left, the operation chosen in the middle, the card of the API, its mock
-// and its context for an agent on the right.
-export const ApiOperationsTab = ({ vm, trialPanel }: { vm: OperationPageViewModel; trialPanel: ReactNode }) => {
+// « Opérations »: the operations of the API on the left, the operation chosen in the middle, the card of the API, its mock,
+// its recette address, which app/ builds, and its context for an agent on the right.
+export const ApiOperationsTab = ({ vm, trialPanel, recettePanel = null }: { vm: OperationPageViewModel; trialPanel: ReactNode; recettePanel?: ReactNode }) => {
   const { label } = vm;
   return (
     <div className="columns">
@@ -139,6 +139,7 @@ export const ApiOperationsTab = ({ vm, trialPanel }: { vm: OperationPageViewMode
             ) : <p className="none">{label('ui.operations.noMock')}</p>}
           </section>
         ) : null}
+        {vm.card ? recettePanel : null}
         {vm.operation ? (
           <section className="card agent">
             <h4 id="api-agent-title">{label('ui.operations.agent.title')}</h4>

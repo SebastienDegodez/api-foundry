@@ -29,11 +29,11 @@ import { ApiQualityTab } from '../ApiQualityTab/ApiQualityTab';
 // (EP-004-S02).
 export type OperationPageViewProps = {
   viewModel: OperationPageViewModel; trialPanel?: ReactNode; changesPanel?: ReactNode; sdkPanel?: ReactNode; partnersPanel?: ReactNode;
-  visibilityPanel?: ReactNode;
+  visibilityPanel?: ReactNode; recettePanel?: ReactNode;
 };
 
 export const OperationPageView = ({
-  viewModel: vm, trialPanel = null, changesPanel = null, sdkPanel = null, partnersPanel = null, visibilityPanel = null,
+  viewModel: vm, trialPanel = null, changesPanel = null, sdkPanel = null, partnersPanel = null, visibilityPanel = null, recettePanel = null,
 }: OperationPageViewProps) => {
   const { label } = vm;
   const tabs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -82,7 +82,7 @@ export const OperationPageView = ({
         ))}
       </div>
       <div className="panel" role="tabpanel" id={`api-panel-${vm.tab}`} aria-labelledby={`api-tab-${vm.tab}`}>
-        {vm.tab === 'operations' ? <ApiOperationsTab vm={vm} trialPanel={trialPanel} /> : null}
+        {vm.tab === 'operations' ? <ApiOperationsTab vm={vm} trialPanel={trialPanel} recettePanel={recettePanel} /> : null}
         {vm.tab === 'examples' ? <ApiExamplesTab vm={vm} /> : null}
         {vm.tab === 'sdk' ? sdkPanel : null}
         {vm.tab === 'changes' ? changesPanel : null}
