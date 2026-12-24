@@ -297,8 +297,8 @@ internal sealed partial class SdkRegenerationRun : IAsyncDisposable
     private Task<ProcessRun> ShellAsync(string clone, string command, IReadOnlyList<string> variables)
     {
         var dotnet = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") is { Length: > 0 } host ? Path.GetDirectoryName(host) + ":" : string.Empty;
-        return ProcessRun.Of("env", [$"PATH={Path.Combine(folder.FullName, "tools")}:{dotnet}{Environment.GetEnvironmentVariable("PATH")}", "MSBUILDDISABLENODEREUSE=1", .. variables, "bash", "-e", "-c", command],
-            clone, Bound, Token);
+        return ToolRestores.RunAsync(command, () => ProcessRun.Of("env", [$"PATH={Path.Combine(folder.FullName, "tools")}:{dotnet}{Environment.GetEnvironmentVariable("PATH")}", "MSBUILDDISABLENODEREUSE=1", .. variables, "bash", "-e", "-c", command],
+            clone, Bound, Token), Token);
     }
 
     /// <summary>The steps of a job of a workflow of the clone, each with the variables of the workflow, of the job and its own.</summary>

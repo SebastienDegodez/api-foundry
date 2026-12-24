@@ -100,8 +100,8 @@ internal sealed class SdkRepositoryFolder(Forge forge) : IDisposable
     public Task<ProcessRun> RunAsync(CiStep step, CancellationToken token)
     {
         var dotnet = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") is { Length: > 0 } host ? Path.GetDirectoryName(host) + ":" : string.Empty;
-        return ProcessRun.Of("env", [$"PATH={dotnet}{Environment.GetEnvironmentVariable("PATH")}", "MSBUILDDISABLENODEREUSE=1", .. step.Variables, "bash", "-e", "-c", step.Command],
-            folder.FullName, Bound, token);
+        return ToolRestores.RunAsync(step.Command, () => ProcessRun.Of("env", [$"PATH={dotnet}{Environment.GetEnvironmentVariable("PATH")}", "MSBUILDDISABLENODEREUSE=1", .. step.Variables, "bash", "-e", "-c", step.Command],
+            folder.FullName, Bound, token), token);
     }
 
     private static IEnumerable<string> Variables(YamlMappingNode node) =>
