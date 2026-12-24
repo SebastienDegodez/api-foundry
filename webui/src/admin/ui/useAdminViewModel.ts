@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
 import type { AiProviders, AiUsage, SdkRepositories } from '../../shared/kernel/foundry';
 import type { AdminGateway } from '../application/AdminGateway';
-import { callTime, credentialText, enabledFor, providerRows, SDK_LANGUAGE, sdkApis, sdkRows, type SdkRow } from '../application/admin';
+import { callTime, credentialText, enabledFor, providerRows, SDK_FORGES, SDK_LANGUAGE, sdkApis, sdkRows, type SdkRow } from '../application/admin';
 import { engineName } from '../../shared/application/engine';
 import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
 
@@ -51,10 +51,15 @@ export type AdminViewModel = {
     empty: string | null;
     apis: string[];
     api: string;
+    // The forges Foundry initialises a repository on, the one chosen and how it names a repository.
+    forges: { value: string; name: string }[];
+    forge: string;
+    example: string | undefined;
     repository: string;
     giving: boolean;
     refusal: string | null;
     chooseApi: (api: string) => void;
+    chooseForge: (forge: string) => void;
     typeRepository: (repository: string) => void;
     give: (event: FormEvent) => void;
   } | null;
@@ -74,6 +79,7 @@ export function useAdminViewModel({ api, labels, language = 'en', teamSpace = ''
   const [repositories, setRepositories] = useState<SdkRepositories | null>(null);
   const [apis, setApis] = useState<string[]>([]);
   const [chosenApi, setChosenApi] = useState('');
+  const [forge, setForge] = useState('github');
   const [repository, setRepository] = useState('');
   const [giving, setGiving] = useState(false);
   const [sdkRefusal, setSdkRefusal] = useState<Refusal | null>(null);
@@ -104,7 +110,7 @@ export function useAdminViewModel({ api, labels, language = 'en', teamSpace = ''
     const mine = scope.current;
     setGiving(true);
     setSdkRefusal(null);
-    api.giveSdkRepository(chosen, SDK_LANGUAGE, repository.trim()).then(read => {
+    api.giveSdkRepository(chosen, SDK_LANGUAGE, { forge, repository: repository.trim() }).then(read => {
       if (mine === scope.current) {
         setRepositories(read);
         setRepository('');
@@ -151,10 +157,14 @@ export function useAdminViewModel({ api, labels, language = 'en', teamSpace = ''
       empty: repositories.repositories.length === 0 ? label('ui.admin.sdk.none') : null,
       apis,
       api: chosen,
+      forges: Object.keys(SDK_FORGES).map(value => ({ value, name: label(`ui.setup.forge.${value}`) })),
+      forge,
+      example: SDK_FORGES[forge],
       repository,
       giving,
       refusal: sdkRefusal && refusalText(labels, sdkRefusal),
       chooseApi: setChosenApi,
+      chooseForge: setForge,
       typeRepository: setRepository,
       give
     },

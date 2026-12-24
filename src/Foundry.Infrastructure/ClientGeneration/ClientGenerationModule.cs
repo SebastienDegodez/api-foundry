@@ -7,6 +7,7 @@ using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design.Published;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.AzureDevOps;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.DomainEvents;
@@ -62,7 +63,7 @@ public static class ClientGenerationModule
         services.TryAddSingleton<ISdkProjectsGateway>(provider => new KiotaSdkProjects(kiota.GenerateAsync, provider.GetRequiredService<IPinnedClientGenerator>(),
             SdkRegenerationSettings.Of(GitHubWorkflows.AddressOf(configuration))));
         services.TryAddSingleton<ISdkInitialisationsGateway>(provider => new ForgeSdkInitialisations(
-            ForgesModule.SdkForgesOf(provider.GetRequiredService<GitHubAccess>()), provider.GetRequiredService<ITeamSpaceSettings>(),
+            ForgesModule.SdkForgesOf(provider.GetRequiredService<GitHubAccess>(), provider.GetRequiredService<AzureDevOpsAccess>()), provider.GetRequiredService<ITeamSpaceSettings>(),
             provider.GetRequiredService<GitHubAccess>().Web));
         services.TryAddSingleton<ISdkRepositoryStatesGateway>(provider => provider.GetRequiredService<ISdkInitialisationsGateway>());
         services.TryAddSingleton<InitialiseSdkRepositoryUseCase>();

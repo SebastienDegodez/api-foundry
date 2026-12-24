@@ -41,9 +41,15 @@ export const SdkRepositories = ({ label, sdk }: SdkRepositoriesProps) => (
         </select>
       </label>
       <label>
+        {label('ui.setup.contracts.forge')}
+        <select value={sdk.forge} onChange={event => sdk.chooseForge(event.target.value)}>
+          {sdk.forges.map(served => <option key={served.value} value={served.value}>{served.name}</option>)}
+        </select>
+      </label>
+      <label>
         {label('ui.admin.sdk.field.csharp')}
         <input type="text" value={sdk.repository} onChange={event => sdk.typeRepository(event.target.value)}
-          placeholder="payments-team/acme-payments-sdk-dotnet" spellCheck={false} autoComplete="off" />
+          placeholder={sdk.example} spellCheck={false} autoComplete="off" />
       </label>
       <button type="submit" className="primary small" disabled={sdk.giving || !sdk.api || !sdk.repository.trim()}>{label('ui.admin.sdk.give')}</button>
     </form>

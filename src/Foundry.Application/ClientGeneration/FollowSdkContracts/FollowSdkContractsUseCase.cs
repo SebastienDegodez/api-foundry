@@ -6,7 +6,8 @@ using Foundry.SharedKernel.Events;
 namespace Foundry.Application.ClientGeneration;
 
 /// <summary>
-/// Handles <see cref="FollowSdkContractsCommand"/> (EP-007 AC-01, AC-03): for each SDK repository given to Foundry, the version of
+/// Handles <see cref="FollowSdkContractsCommand"/> (EP-007 AC-01, AC-03): for each SDK repository given to Foundry whose CI regenerates it
+/// (<c>SdkRepository.RegeneratesItself</c>), the version of
 /// its API now in force, never one only proposed (Q4), when it is not the last one imported (<c>SdkContractImports.ShouldImport</c>):
 /// its text is found in git, journaled with its repository, its commit and the identifier of the SDK repository, then told
 /// (<see cref="SdkContractImported"/>), both within one <see cref="WriteBudget"/>, so that a stop of Foundry does not come between
@@ -27,7 +28,7 @@ public sealed class FollowSdkContractsUseCase(
         ArgumentNullException.ThrowIfNull(command);
         var imports = await journal.ReadAsync(cancellationToken);
         var failures = new List<Exception>();
-        foreach (var repository in (await repositories.ReadAsync(cancellationToken)).InTurnFor(command.Pass))
+        foreach (var repository in (await repositories.ReadAsync(cancellationToken)).InTurnFor(command.Pass).Where(given => given.RegeneratesItself))
         {
             try
             {

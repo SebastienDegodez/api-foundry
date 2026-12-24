@@ -73,6 +73,13 @@ public sealed class SdkInitialisationSteps : IDisposable
     public Task Given(string repository, string api) =>
         Store.RecordAsync(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(Target(api), new RepositoryName(Forge.GitHub, repository)), TestContext.Current.CancellationToken);
 
+    [Given(@"^([\w/.-]+), sur Azure DevOps, donné comme dépôt SDK \.NET d'([\w-]+)$")]
+    public Task GivenOnAzureDevOps(string repository, string api) =>
+        Store.RecordAsync(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(Target(api), new RepositoryName(Forge.AzureDevOps, repository)), TestContext.Current.CancellationToken);
+
+    [Given(@"^Azure DevOps refuse le pipeline$")]
+    public void AzureDevOpsRefusesThePipeline() => forge.RefusesPipelines = true;
+
     [Given(@"^Kiota est installé à la version épinglée par Foundry$")]
     public void KiotaIsInstalled() => installed.Version = new PinnedKiota().Generator().Version;
 
@@ -140,6 +147,58 @@ public sealed class SdkInitialisationSteps : IDisposable
         var paths = Paths();
         Assert.All([.. files.Split(", "), last], file => Assert.Contains(file, paths));
     }
+
+    [Then(@"^elle ne contient rien de GitHub$")]
+    public void ItHoldsNothingOfGitHub() => Assert.All(Assert.Single(forge.Opened).PullRequest.Files, file =>
+    {
+        Assert.DoesNotContain(".github", file.Path, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("github", file.Content, StringComparison.OrdinalIgnoreCase);
+    });
+
+    [Then(@"^l'onglet « SDK » d'([\w-]+) montre la PR ouverte sur Azure DevOps$")]
+    public async Task TheTabShowsTheAzurePullRequest(string api)
+    {
+        var shown = Assert.Single(await ReadAsync("payments-team", api));
+        Assert.Equal((SdkRepositoryViewModel.Initializing, "https://dev.azure.com/contoso/payments/_git/acme-payments-sdk-dotnet"), (shown.State, shown.Address));
+        Assert.NotNull(shown.PullRequest);
+    }
+
+    [Then(@"^le pipeline lance les mêmes commandes de publication et de test que la CI de GitHub$")]
+    public void ThePipelineRunsTheSameCommands()
+    {
+        var contract = new SdkContract(ApiIdentity.Of("acme-payments", "2.3.0"), Assert.Single(kiota.Plans).Contract);
+        var gitHub = new KiotaSdkProjects(kiota.GenerateAsync, new PinnedKiota()).CreatedOnce(SdkProject.Of(contract.Api.Name), contract, Forge.GitHub);
+        var ci = Yaml(Assert.Single(gitHub.All, file => file.Path == ".github/workflows/ci.yml").Content);
+
+        Assert.Equal(Script(Assert.Single(Jobs(ci), job => job.Children["name"].ToString() == "Native AOT and tests against the mock")), AzureScript("Native AOT and tests against the mock"));
+    }
+
+    [Then(@"^il porte le contrôle « (.+) », avec les options que Foundry a données à Kiota$")]
+    public void ThePipelineHoldsTheCheck(string check)
+    {
+        var plan = Assert.Single(kiota.Plans);
+        var variables = (YamlMappingNode)((YamlSequenceNode)AzureJob(check).Children["steps"]).Children.Cast<YamlMappingNode>().Last().Children["env"];
+
+        Assert.Equal((plan.Folder, plan.ContractFile), (variables.Children["GENERATED"].ToString(), variables.Children["CONTRACT"].ToString()));
+        Assert.Equal("src/AcmePayments.Client/Custom", variables.Children["CUSTOM"].ToString());
+        Assert.Contains($"-l {plan.Language} ", AzureScript(check), StringComparison.Ordinal);
+        Assert.Contains($"-c {plan.ClassName} -n {plan.Namespace} --clean-output --exclude-backward-compatible", AzureScript(check), StringComparison.Ordinal);
+    }
+
+    [Then(@"^la PR dit que ce pipeline ne régénère pas encore le client$")]
+    public void ThePullRequestPromisesNoRegeneration() =>
+        Assert.Contains("Ce pipeline ne régénère pas encore le client", Assert.Single(forge.Opened).PullRequest.Body, StringComparison.Ordinal);
+
+    [Then(@"^elle nomme, pour l'identité de build du projet payments, les droits d'écrire le code et de contribuer aux PR$")]
+    public void ThePullRequestNamesTheRights()
+    {
+        var body = Assert.Single(forge.Opened).PullRequest.Body;
+        Assert.Contains("« payments Build Service (contoso) »", body, StringComparison.Ordinal);
+        Assert.EndsWith("- écrire le code (Contribute) ;\n- contribuer aux PR (Contribute to pull requests).", body, StringComparison.Ordinal);
+    }
+
+    [Then(@"^Foundry refuse : Azure DevOps n'a pas pris le pipeline de ([\w/.-]+)$")]
+    public void RefusedAsPipeline(string repository) => Assert.Equal(repository, Assert.IsType<SdkPipelineRefusedException>(refusal).Repository.Value);
 
     [Then(@"^le manifeste classe ([\w/.]+) et ([\w/.-]+) en « généré » et les autres fichiers en « créé une fois »$")]
     public void TheManifestSaysWhoOwnsWhat(string generated, string contract)
@@ -295,7 +354,7 @@ public sealed class SdkInitialisationSteps : IDisposable
             new PinnedKiota(), installed);
 
     private ForgeSdkInitialisations Initialisations() =>
-        new(new Dictionary<Forge, ISdkRepositoryForge> { [Forge.GitHub] = forge }, new FrenchTeams(), new Uri("https://github.com/"));
+        new(new Dictionary<Forge, ISdkRepositoryForge> { [Forge.GitHub] = forge, [Forge.AzureDevOps] = forge }, new FrenchTeams(), new Uri("https://github.com/"));
 
     private InternalCatalogue Catalogue() => InternalCatalogue.Of(entries, PassedAt);
 
@@ -305,12 +364,19 @@ public sealed class SdkInitialisationSteps : IDisposable
 
     private DependabotUpdates NuGetUpdates() => DependabotUpdates.Of(File(".github/dependabot.yml"), "nuget");
 
-    private YamlMappingNode Workflow()
+    private YamlMappingNode Workflow() => Yaml(File(".github/workflows/ci.yml"));
+
+    private static YamlMappingNode Yaml(string text)
     {
-        var ci = new YamlStream();
-        ci.Load(new StringReader(File(".github/workflows/ci.yml")));
-        return (YamlMappingNode)ci.Documents[0].RootNode;
+        var yaml = new YamlStream();
+        yaml.Load(new StringReader(text));
+        return (YamlMappingNode)yaml.Documents[0].RootNode;
     }
+
+    private YamlMappingNode AzureJob(string name) =>
+        Assert.Single(((YamlSequenceNode)Yaml(File("azure-pipelines.yml")).Children["jobs"]).Children.Cast<YamlMappingNode>(), job => job.Children["displayName"].ToString() == name);
+
+    private string AzureScript(string job) => Commands(AzureJob(job), "bash");
 
     private YamlMappingNode GeneratedCodeCheck() => Assert.Single(Jobs(Workflow()), job => job.Children["name"].ToString() == "Code généré intact");
 
@@ -318,9 +384,11 @@ public sealed class SdkInitialisationSteps : IDisposable
 
     private static string Variable(YamlMappingNode job, string name) => ((YamlMappingNode)job.Children["env"]).Children[name].ToString();
 
-    private static string Script(YamlMappingNode job) =>
+    private static string Script(YamlMappingNode job) => Commands(job, "run");
+
+    private static string Commands(YamlMappingNode job, string kind) =>
         string.Join('\n', ((YamlSequenceNode)job.Children["steps"]).Children.Cast<YamlMappingNode>()
-            .Where(step => step.Children.ContainsKey("run")).Select(step => step.Children["run"].ToString()));
+            .Where(step => step.Children.ContainsKey(kind)).Select(step => step.Children[kind].ToString()));
 
     private static SdkTarget Target(string api) => new(new ApiName(api), ClientLanguage.CSharp);
 
@@ -367,6 +435,8 @@ public sealed class SdkInitialisationSteps : IDisposable
 
         public bool Silent { get; set; }
 
+        public bool RefusesPipelines { get; set; }
+
         public Task<SdkRepositoryReading?> ReadAsync(RepositoryName repository, string manifest, BranchName branch, CancellationToken cancellationToken) =>
             Silent
                 ? throw new SdkRepositoryForgeUnavailableException(Forge.GitHub)
@@ -374,6 +444,11 @@ public sealed class SdkInitialisationSteps : IDisposable
 
         public Task OpenAsync(RepositoryName repository, SdkPullRequest pullRequest, CancellationToken cancellationToken)
         {
+            if (RefusesPipelines)
+            {
+                throw new SdkPipelineRefusedException(repository);
+            }
+
             Opened.Add((repository, pullRequest));
             all.Add((repository, pullRequest));
             open[(repository, pullRequest.Branch)] = PullRequest;

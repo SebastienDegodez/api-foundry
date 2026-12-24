@@ -3,7 +3,7 @@ info:
   title: Azure DevOps REST API
   version: '7.1'
   description: 'The endpoints of the Azure DevOps REST API Foundry calls, written by hand for Microcks (PRD §11 Tests): Microsoft
-    describes them in two services, Git and Security, that Microcks would mock at two URLs where Foundry has one. The answers
+    describes them in four services, Git, Security, Build and Pipelines, that Microcks would mock at two URLs where Foundry has one. The answers
     of the simulated Azure DevOps are in azure-devops-examples.yaml (APIExamples), its JS dispatchers in azure-devops-metadata.yaml
     (APIMetadata).'
 servers:
@@ -377,6 +377,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Object'
+        '403':
+          description: An identity that may not contribute to pull requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
         '409':
           description: An active pull request already exists for this source and target
           content:
@@ -623,6 +629,195 @@ paths:
                 $ref: '#/components/schemas/Object'
         '400':
           description: An artifact this simulation does not know
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+  /{organization}/_apis/securitynamespaces/{securityNamespaceId}:
+    get:
+      operationId: querySecurityNamespace
+      summary: Security Namespaces - Query, the rights of a namespace and their bits
+      parameters:
+      - name: organization
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: securityNamespaceId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The namespace and its actions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '400':
+          description: A request this simulation does not expect
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '401':
+          description: A token Azure DevOps does not know, or one without the scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+  /{organization}/{project}/_apis/build/definitions:
+    get:
+      operationId: listDefinitions
+      summary: Definitions - List, the pipelines of a file of a repository
+      parameters:
+      - name: organization
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: repositoryId
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: repositoryType
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: yamlFilename
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: includeAllProperties
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The pipelines found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '400':
+          description: A request this simulation does not expect
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '401':
+          description: A token Azure DevOps does not know, or one without the scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+  /{organization}/{project}/_apis/pipelines:
+    post:
+      operationId: createPipeline
+      summary: Pipelines - Create
+      parameters:
+      - name: organization
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Object'
+      responses:
+        '200':
+          description: The pipeline created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '400':
+          description: A request this simulation does not expect
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '401':
+          description: A token Azure DevOps does not know, or one without the scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '409':
+          description: A pipeline of that name exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+  /{organization}/{project}/_apis/pipelines/{pipelineId}/runs:
+    post:
+      operationId: runPipeline
+      summary: Runs - Run Pipeline, on a branch
+      parameters:
+      - name: organization
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: pipelineId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Object'
+      responses:
+        '200':
+          description: The run queued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '400':
+          description: A request this simulation does not expect
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '401':
+          description: A token Azure DevOps does not know, or one without the scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '403':
+          description: An identity that may not queue builds
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '500':
+          description: Azure DevOps in failure
           content:
             application/json:
               schema:

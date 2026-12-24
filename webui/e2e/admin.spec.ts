@@ -152,6 +152,23 @@ test.describe('standalone Administration', () => {
     });
   }
 
+  test('Thomas gives Foundry a repository of Azure Repos, named by its organisation and its project', async ({ page }) => {
+    const repository = 'contoso/Payments/acme-payments-sdk-dotnet';
+    await page.route('**/api/admin/sdk-repositories/**', route => route.fulfill({
+      json: { repositories: [{ api: 'acme-payments', language: 'csharp', forge: 'azure-devops', repository, state: 'toInitialize' }] }
+    }));
+    await page.goto('/#admin');
+    const zone = sdkZone(page);
+    await zone.getByRole('combobox', { name: 'API' }).selectOption('acme-payments');
+    await zone.getByRole('combobox', { name: 'Forge' }).selectOption({ label: 'Azure DevOps' });
+    await expect(zone.getByRole('textbox', { name: '.NET SDK repository' })).toHaveAttribute('placeholder', repository);
+    await zone.getByRole('textbox', { name: '.NET SDK repository' }).fill(repository);
+    const given = page.waitForRequest(request => request.method() === 'PUT');
+    await zone.getByRole('button', { name: 'Give to Foundry' }).click();
+    expect((await given).postDataJSON()).toEqual({ forge: 'azure-devops', repository });
+    await expect(zone.getByRole('row').nth(1)).toHaveText(`acme-payments.NET${repository}to initialise`);
+  });
+
   test('writes the refusal of a repository Foundry cannot take, naming the right missing', async ({ page }) => {
     await page.route('**/api/admin/sdk-repositories/**', route => route.fulfill({
       status: 422,

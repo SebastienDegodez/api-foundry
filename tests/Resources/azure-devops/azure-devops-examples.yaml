@@ -41,7 +41,15 @@
 # is completed without a closedDate. The replay pull request #31 of order-api 1.4 is active from foundry/replay/order-api-1.4,
 # at 1b3d5f7, which holds examples/order-api-1.4.examples.yaml: it is rewritten (FR-302) only by one push from that head,
 # titled "Replay order-api 1.4", that edits that file alone, then by its new title and description; no pull request is
-# active from foundry/replay/order-api-2.0. Anything else is refused.
+# active from foundry/replay/order-api-2.0. The SDK repositories acme-payments-sdk-* (EP-007) hold main at b7950000… with a
+# README, and are initialised from the branch foundry/init-sdk-dotnet in the order branch, push, pipeline, run, pull request:
+# -dotnet has neither branch nor pipeline (#56 is created); -empty no commit; -open a pull request active from the branch (#7,
+# every write refused); -filled the manifest on main; -left a branch at 1efa5555…, moved to main; -retried the branch at main
+# and its pipeline (#57); -raced a pull request opened meanwhile (TF401179); -disabled a pipeline Azure DevOps does not run (#58),
+# -down one it fails to run (#60, 500);
+# -guarded and -moved a branch it does not create; -read-only no « Create branch », and its pipeline's name taken; -unrun a run
+# (#59) and -unopened a pull request forbidden (403). On northwind, the builds name no right to create a pipeline. Anything else
+# is refused.
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIExamples
 metadata:
@@ -49,6 +57,75 @@ metadata:
   version: '7.1'
 operations:
   GET /{organization}/{project}/_apis/git/repositories/{repositoryId}/items:
+    sdk-starter-root:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 79500000-0000-4000-8000-000000000001
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 2
+          value:
+          - path: /
+            gitObjectType: tree
+            isFolder: true
+          - path: /README.md
+            gitObjectType: blob
+    sdk-filled-root:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 79500000-0000-4000-8000-000000000001
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 3
+          value:
+          - path: /
+            gitObjectType: tree
+            isFolder: true
+          - path: /README.md
+            gitObjectType: blob
+          - path: /docs
+            gitObjectType: tree
+            isFolder: true
+    sdk-held:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 79500000-0000-4000-8000-000000000001
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 2
+          value:
+          - path: /
+            gitObjectType: tree
+            isFolder: true
+          - path: /README.md
+            gitObjectType: blob
+    sdk-manifest:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 79500000-0000-4000-8000-000000000001
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          path: /.foundry/manifest.json
+          gitObjectType: blob
+          content: '{"api": "acme-payments", "contract": "2.3.0"}
+
+            '
     replay-examples-at-head:
       request:
         parameters:
@@ -360,6 +437,243 @@ operations:
           commitId: 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e
           path: /.foundry/dictionaries/pastry-names.csv
   GET /{organization}/{project}/_apis/git/repositories/{repositoryId}:
+    sdk-dotnet:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: acme-payments-sdk-dotnet
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 79500000-0000-4000-8000-000000000001
+          name: acme-payments-sdk-dotnet
+          project:
+            id: 9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b
+            name: Payments
+          webUrl: https://dev.azure.com/contoso/Payments/_git/acme-payments-sdk-dotnet
+          defaultBranch: refs/heads/main
+    sdk-empty:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: acme-payments-sdk-empty
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 79500000-0000-4000-8000-000000000002
+          name: acme-payments-sdk-empty
+          project:
+            id: 9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b
+            name: Payments
+          webUrl: https://dev.azure.com/contoso/Payments/_git/acme-payments-sdk-empty
+    sdk-open:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: acme-payments-sdk-open
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 79500000-0000-4000-8000-000000000003
+          name: acme-payments-sdk-open
+          project:
+            id: 9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b
+            name: Payments
+          webUrl: https://dev.azure.com/contoso/Payments/_git/acme-payments-sdk-open
+          defaultBranch: refs/heads/main
+    sdk-filled:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: acme-payments-sdk-filled
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 79500000-0000-4000-8000-000000000004
+          name: acme-payments-sdk-filled
+          project:
+            id: 9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b
+            name: Payments
+          webUrl: https://dev.azure.com/contoso/Payments/_git/acme-payments-sdk-filled
+          defaultBranch: refs/heads/main
+    sdk-left:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: acme-payments-sdk-left
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 79500000-0000-4000-8000-000000000005
+          name: acme-payments-sdk-left
+          project:
+            id: 9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b
+            name: Payments
+          webUrl: https://dev.azure.com/contoso/Payments/_git/acme-payments-sdk-left
+          defaultBranch: refs/heads/main
+    sdk-retried:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: acme-payments-sdk-retried
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 79500000-0000-4000-8000-000000000006
+          name: acme-payments-sdk-retried
+          project:
+            id: 9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b
+            name: Payments
+          webUrl: https://dev.azure.com/contoso/Payments/_git/acme-payments-sdk-retried
+          defaultBranch: refs/heads/main
+    sdk-raced:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: acme-payments-sdk-raced
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 79500000-0000-4000-8000-000000000007
+          name: acme-payments-sdk-raced
+          project:
+            id: 9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b
+            name: Payments
+          webUrl: https://dev.azure.com/contoso/Payments/_git/acme-payments-sdk-raced
+          defaultBranch: refs/heads/main
+    sdk-read-only:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: acme-payments-sdk-read-only
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 79500000-0000-4000-8000-000000000008
+          name: acme-payments-sdk-read-only
+          project:
+            id: 9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b
+            name: Payments
+          webUrl: https://dev.azure.com/contoso/Payments/_git/acme-payments-sdk-read-only
+          defaultBranch: refs/heads/main
+    sdk-guarded:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: acme-payments-sdk-guarded
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 79500000-0000-4000-8000-000000000009
+          name: acme-payments-sdk-guarded
+          project:
+            id: 9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b
+            name: Payments
+          webUrl: https://dev.azure.com/contoso/Payments/_git/acme-payments-sdk-guarded
+          defaultBranch: refs/heads/main
+    sdk-moved:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: acme-payments-sdk-moved
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 79500000-0000-4000-8000-000000000010
+          name: acme-payments-sdk-moved
+          project:
+            id: 9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b
+            name: Payments
+          webUrl: https://dev.azure.com/contoso/Payments/_git/acme-payments-sdk-moved
+          defaultBranch: refs/heads/main
+    sdk-unrun:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: acme-payments-sdk-unrun
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 79500000-0000-4000-8000-000000000011
+          name: acme-payments-sdk-unrun
+          project:
+            id: 9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b
+            name: Payments
+          webUrl: https://dev.azure.com/contoso/Payments/_git/acme-payments-sdk-unrun
+          defaultBranch: refs/heads/main
+    sdk-unopened:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: acme-payments-sdk-unopened
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 79500000-0000-4000-8000-000000000012
+          name: acme-payments-sdk-unopened
+          project:
+            id: 9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b
+            name: Payments
+          webUrl: https://dev.azure.com/contoso/Payments/_git/acme-payments-sdk-unopened
+          defaultBranch: refs/heads/main
+    sdk-disabled:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: acme-payments-sdk-disabled
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 79500000-0000-4000-8000-000000000013
+          name: acme-payments-sdk-disabled
+          project:
+            id: 9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b
+            name: Payments
+          webUrl: https://dev.azure.com/contoso/Payments/_git/acme-payments-sdk-disabled
+          defaultBranch: refs/heads/main
+    sdk-down:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: acme-payments-sdk-down
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 79500000-0000-4000-8000-000000000014
+          name: acme-payments-sdk-down
+          project:
+            id: 9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b
+            name: Payments
+          webUrl: https://dev.azure.com/contoso/Payments/_git/acme-payments-sdk-down
+          defaultBranch: refs/heads/main
     order-api:
       request:
         parameters:
@@ -463,6 +777,72 @@ operations:
         mediaType: text/html
         body: <!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head><body>Sign in</body></html>
   POST /{organization}/_apis/security/permissionevaluationbatch:
+    sdk-every-right:
+      request:
+        parameters:
+          organization: contoso
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          alwaysAllowAdministrators: false
+          evaluations:
+          - permissions: 2
+            value: true
+          - permissions: 4
+            value: true
+          - permissions: 16
+            value: true
+          - permissions: 16384
+            value: true
+          - permissions: 32768
+            value: true
+          - permissions: 128
+            value: true
+    sdk-read-only-rights:
+      request:
+        parameters:
+          organization: contoso
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          alwaysAllowAdministrators: false
+          evaluations:
+          - permissions: 2
+            value: true
+          - permissions: 4
+            value: true
+          - permissions: 16
+            value: false
+          - permissions: 16384
+            value: true
+          - permissions: 32768
+            value: true
+          - permissions: 128
+            value: true
+    sdk-no-pipeline-rights:
+      request:
+        parameters:
+          organization: contoso
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          alwaysAllowAdministrators: false
+          evaluations:
+          - permissions: 2
+            value: true
+          - permissions: 4
+            value: true
+          - permissions: 16
+            value: true
+          - permissions: 16384
+            value: true
+          - permissions: 32768
+            value: false
+          - permissions: 128
+            value: false
     order-api-rights:
       request:
         parameters:
@@ -535,6 +915,64 @@ operations:
         mediaType: text/html
         body: <!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head><body>Sign in</body></html>
   GET /{organization}/{project}/_apis/git/repositories/{repositoryId}/refs:
+    sdk-main:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 79500000-0000-4000-8000-000000000001
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 2
+          value:
+          - name: refs/heads/main-legacy
+            objectId: 1efa555555555555555555555555555555555555
+          - name: refs/heads/main
+            objectId: b795000000000000000000000000000000000000
+    sdk-none:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 79500000-0000-4000-8000-000000000001
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 1
+          value:
+          - name: refs/heads/foundry/init-sdk-dotnet-old
+            objectId: b795000000000000000000000000000000000000
+    sdk-left:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 79500000-0000-4000-8000-000000000001
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 1
+          value:
+          - name: refs/heads/foundry/init-sdk-dotnet
+            objectId: 1efa555555555555555555555555555555555555
+    sdk-at-main:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 79500000-0000-4000-8000-000000000001
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 1
+          value:
+          - name: refs/heads/foundry/init-sdk-dotnet
+            objectId: b795000000000000000000000000000000000000
     replay-branch:
       request:
         parameters:
@@ -633,6 +1071,51 @@ operations:
         mediaType: text/html
         body: <!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head><body>Sign in</body></html>
   POST /{organization}/{project}/_apis/git/repositories/{repositoryId}/refs:
+    sdk-moved:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 79500000-0000-4000-8000-000000000001
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 1
+          value:
+          - name: refs/heads/foundry/init-sdk-dotnet
+            success: true
+            updateStatus: succeeded
+    sdk-not-allowed:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 79500000-0000-4000-8000-000000000001
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 1
+          value:
+          - name: refs/heads/foundry/init-sdk-dotnet
+            success: false
+            updateStatus: createBranchPermissionRequired
+    sdk-stale:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 79500000-0000-4000-8000-000000000001
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 1
+          value:
+          - name: refs/heads/foundry/init-sdk-dotnet
+            success: false
+            updateStatus: staleOldObjectId
     created:
       request:
         parameters:
@@ -759,6 +1242,32 @@ operations:
         mediaType: text/html
         body: <!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head><body>Sign in</body></html>
   POST /{organization}/{project}/_apis/git/repositories/{repositoryId}/pushes:
+    sdk-first-push:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 79500000-0000-4000-8000-000000000001
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          pushId: 1
+          commits:
+          - commitId: f179555555555555555555555555555555555555
+    sdk-push:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 79500000-0000-4000-8000-000000000001
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          pushId: 2
+          commits:
+          - commitId: c079555555555555555555555555555555555555
     replay-push:
       request:
         parameters:
@@ -864,6 +1373,33 @@ operations:
         mediaType: text/html
         body: <!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head><body>Sign in</body></html>
   GET /{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests:
+    sdk-active:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 79500000-0000-4000-8000-000000000001
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 1
+          value:
+          - pullRequestId: 7
+            status: active
+            sourceRefName: refs/heads/foundry/init-sdk-dotnet
+    sdk-no-pull-request:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 79500000-0000-4000-8000-000000000001
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 0
+          value: []
     order-api-replay-active:
       request:
         parameters:
@@ -944,6 +1480,31 @@ operations:
         body:
           message: Unauthorized
   POST /{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests:
+    sdk-opened:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 79500000-0000-4000-8000-000000000001
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          pullRequestId: 7
+          status: active
+    sdk-not-allowed:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 79500000-0000-4000-8000-000000000001
+      response:
+        status: '403'
+        mediaType: application/json
+        body:
+          $id: '1'
+          innerException: null
+          message: 'TF401027: You need the Git ''PullRequestContribute'' permission to perform this action.'
     order-api-pull-request:
       request:
         parameters:
@@ -1577,3 +2138,269 @@ operations:
         mediaType: application/json
         body:
           message: 'TF400813: this simulation does not take this completion'
+  GET /{organization}/_apis/securitynamespaces/{securityNamespaceId}:
+    builds:
+      request:
+        parameters:
+          organization: contoso
+          securityNamespaceId: 33344d9c-fc72-4d6f-aba5-fa317101a7e9
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 1
+          value:
+          - namespaceId: 33344d9c-fc72-4d6f-aba5-fa317101a7e9
+            name: Build
+            actions:
+            - bit: 1
+              name: ViewBuilds
+            - bit: 128
+              name: QueueBuilds
+            - bit: 1024
+              name: ViewBuildDefinition
+            - bit: 2048
+              name: EditBuildDefinition
+            - bit: 32768
+              name: CreateBuildDefinition
+    builds-without-creation:
+      request:
+        parameters:
+          organization: contoso
+          securityNamespaceId: 33344d9c-fc72-4d6f-aba5-fa317101a7e9
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 1
+          value:
+          - namespaceId: 33344d9c-fc72-4d6f-aba5-fa317101a7e9
+            name: Build
+            actions:
+            - bit: 1
+              name: ViewBuilds
+            - bit: 128
+              name: QueueBuilds
+    unauthorized:
+      request:
+        parameters:
+          organization: contoso
+          securityNamespaceId: 33344d9c-fc72-4d6f-aba5-fa317101a7e9
+      response:
+        status: '401'
+        mediaType: application/json
+        body:
+          message: 'TF400813: The user is not authorized to access this resource: the token lacks the scope'
+    unexpected:
+      request:
+        parameters:
+          organization: contoso
+          securityNamespaceId: 33344d9c-fc72-4d6f-aba5-fa317101a7e9
+      response:
+        status: '400'
+        mediaType: application/json
+        body:
+          message: unexpected namespace
+  GET /{organization}/{project}/_apis/build/definitions:
+    none:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 0
+          value: []
+    found:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 1
+          value:
+          - id: 57
+            name: acme-payments-sdk-dotnet
+    disabled:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 1
+          value:
+          - id: 58
+            name: acme-payments-sdk-disabled
+    down:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 1
+          value:
+          - id: 60
+            name: acme-payments-sdk-down
+    unrunnable:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 1
+          value:
+          - id: 59
+            name: acme-payments-sdk-unrun
+    unauthorized:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '401'
+        mediaType: application/json
+        body:
+          message: Unauthorized
+    unexpected:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '400'
+        mediaType: application/json
+        body:
+          message: unexpected request
+  POST /{organization}/{project}/_apis/pipelines:
+    created:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 56
+          name: acme-payments-sdk-dotnet
+          folder: \
+    name-taken:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '409'
+        mediaType: application/json
+        body:
+          $id: '1'
+          innerException: null
+          message: The pipeline acme-payments-sdk-raced already exists in folder \.
+    unauthorized:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '401'
+        mediaType: application/json
+        body:
+          message: Unauthorized
+    unexpected:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '400'
+        mediaType: application/json
+        body:
+          message: unexpected request
+  POST /{organization}/{project}/_apis/pipelines/{pipelineId}/runs:
+    queued:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          pipelineId: '56'
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1201
+          state: inProgress
+    disabled:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          pipelineId: '56'
+      response:
+        status: '400'
+        mediaType: application/json
+        body:
+          $id: '1'
+          innerException: null
+          message: The pipeline is disabled.
+    not-allowed:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          pipelineId: '56'
+      response:
+        status: '403'
+        mediaType: application/json
+        body:
+          $id: '1'
+          innerException: null
+          message: 'TF215106: Access denied. Foundry needs Queue builds permissions.'
+    down:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          pipelineId: '56'
+      response:
+        status: '500'
+        mediaType: application/json
+        body:
+          $id: '1'
+          innerException: null
+          message: The service is unavailable.
+    unauthorized:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          pipelineId: '56'
+      response:
+        status: '401'
+        mediaType: application/json
+        body:
+          message: Unauthorized
+    unexpected:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          pipelineId: '56'
+      response:
+        status: '400'
+        mediaType: application/json
+        body:
+          message: unexpected request

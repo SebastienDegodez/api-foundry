@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.IntegrationTest.ClientGeneration;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace Foundry.IntegrationTest.ClientGeneration;
 /// contract under <c>src/&lt;Client&gt;.Client/Generated/</c>, beside the files of the .NET model, all written as the pull
 /// request holds them; then each step <c>run</c> of the job <c>build</c> of its own <c>.github/workflows/ci.yml</c>, read
 /// from the file the pull request proposes, runs in order: the client published in Native AOT without a warning, and its tests passed against a
-/// Microcks that Testcontainers starts with the contract of the repository, never another one. So for acme-payments 2.3.0,
+/// Microcks that Testcontainers starts with the contract of the repository, never another one, on GitHub as on Azure Repos. So for acme-payments 2.3.0,
 /// whose test calls its nominal example, and for acme-ledger 1.0.0, whose contract has no example of a 2xx answer; a hostile
 /// contract (quotes, line breaks, XML and a placeholder in its title and version, an operation named with a leading digit, an
 /// integer in its path) builds its client and its tests, every warning an error. The tests of a contract whose path takes a
@@ -17,19 +19,35 @@ public sealed class SdkRepositoryProofTests : IDisposable
 {
     private const string Hostile = "Hostile\" --> </Description><Evil/> {{Project}} \\\n# injected: true";
 
-    private readonly SdkRepositoryFolder repository = new();
+    private readonly SdkRepositoryFolder repository = new(Forge.GitHub);
 
     [Theory]
     [InlineData("acme-payments", "2.3.0", "acme-payments-2.3.0.yaml", "AcmePayments")]
     [InlineData("acme-ledger", "1.0.0", "acme-ledger-1.0.0.yaml", "AcmeLedger")]
-    public async Task The_repository_of_the_pull_request_runs_the_steps_of_its_own_CI(string api, string version, string contract, string client)
+    public async Task The_repository_of_the_pull_request_runs_the_steps_of_its_own_CI(string api, string version, string contract, string client) =>
+        await RunsItsOwnCiAsync(repository, api, version, contract, client);
+
+    // On Azure Repos: the job build of azure-pipelines.yml, whose test expects 201 and the refund rf_7Hk2Qa of the example.
+    [Fact]
+    public async Task The_repository_of_Azure_Repos_runs_the_steps_of_its_own_pipeline()
+    {
+        using var azure = new SdkRepositoryFolder(Forge.AzureDevOps);
+
+        await RunsItsOwnCiAsync(azure, "acme-payments", "2.3.0", "acme-payments-2.3.0.yaml", "AcmePayments");
+
+        var tests = await File.ReadAllTextAsync(azure.Place("tests/AcmePayments.Client.Tests/MockTests.cs"), TestContext.Current.CancellationToken);
+        Assert.Contains("rf_7Hk2Qa", tests, StringComparison.Ordinal);
+        Assert.Contains("201", tests, StringComparison.Ordinal);
+    }
+
+    private static async Task RunsItsOwnCiAsync(SdkRepositoryFolder repository, string api, string version, string contract, string client)
     {
         var token = TestContext.Current.CancellationToken;
         var files = await repository.InitialisedAsync(api, version, contract, token);
         Assert.Contains($"\"descriptionLocation\": \"../../../contract/{contract.Replace("-" + version, string.Empty, StringComparison.Ordinal)}\"",
             Assert.Single(files.All, file => file.Path == $"src/{client}.Client/Generated/kiota-lock.json").Content, StringComparison.Ordinal);
 
-        var steps = SdkRepositoryFolder.Steps(files, "build").Select(step => step.Command).ToList();
+        var steps = repository.Steps(files, "build").Select(step => step.Command).ToList();
         Assert.Equal([$"dotnet publish tests/{client}.Client.AotCheck -c Release -r linux-x64 -o out/aot", $"dotnet test --project tests/{client}.Client.Tests -c Release"], steps);
         var published = await repository.RunAsync(steps[0], token);
         Assert.True(published.ExitCode == 0, published.Output);

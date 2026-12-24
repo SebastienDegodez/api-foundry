@@ -1,4 +1,5 @@
 using Foundry.Application.Catalogue;
+using Foundry.Application.ClientGeneration;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Infrastructure.Forges;
@@ -8,20 +9,23 @@ namespace Foundry.Infrastructure.AzureDevOps;
 /// <summary>
 /// Foundry's access to Azure DevOps, built once when it starts: with one token at an explicit URL, or none. It hands out
 /// the gateways that read contracts and the pull requests of a bound repository (Test design) and the one that opens pull
-/// requests (Proposal and decision). A bad configuration (a URL that is not HTTPS, a token file without a token, an unknown
-/// token kind) is refused here, so Foundry does not start with it.
+/// requests (Proposal and decision), and those of the SDK repositories (typed clients). A bad configuration (a
+/// URL that is not HTTPS, a token file without a token, an unknown token kind) is refused here, so Foundry does not start with it.
 /// </summary>
 internal sealed class AzureDevOpsAccess
 {
     private readonly AzureDevOpsReads reads;
 
-    private AzureDevOpsAccess(AzureDevOpsReads reads, IForgePullRequests pullRequests, IPullRequestMergesGateway merges, IRepositoryPullRequestsGateway pullRequestReads)
+    private AzureDevOpsAccess(AzureDevOpsReads reads, IForgePullRequests pullRequests, IPullRequestMergesGateway merges, IRepositoryPullRequestsGateway pullRequestReads,
+        AzureDevOpsApi? sdk)
     {
         this.reads = reads;
         PullRequests = pullRequests;
         Updates = pullRequests;
         Merges = merges;
         PullRequestReads = pullRequestReads;
+        SdkRepositories = sdk is null ? null : new AzureDevOpsSdkRepositories(sdk);
+        SdkInitialisations = sdk is null ? null : new AzureDevOpsSdkInitialisations(sdk);
     }
 
     public IRepositoryContractsGateway Contracts => reads.Contracts;
@@ -40,11 +44,17 @@ internal sealed class AzureDevOpsAccess
     /// <summary>The gateway that reads the pull requests of a bound repository and their contract files (FR-301).</summary>
     public IRepositoryPullRequestsGateway PullRequestReads { get; }
 
+    /// <summary>The gateway that reads the rights and the root of an SDK repository (EP-007); none without a token.</summary>
+    public ISdkRepositoryForgesGateway? SdkRepositories { get; }
+
+    /// <summary>The gateway that initialises an SDK repository (EP-007); none without a token.</summary>
+    public ISdkRepositoryForge? SdkInitialisations { get; }
+
     /// <summary>No Azure DevOps token: every read and every pull request is unavailable.</summary>
     public static AzureDevOpsAccess None()
     {
         var none = new NoAzureDevOps();
-        return new AzureDevOpsAccess(new AzureDevOpsReads(none, none), none, none, none);
+        return new AzureDevOpsAccess(new AzureDevOpsReads(none, none), none, none, none, null);
     }
 
     /// <summary>Azure DevOps at this URL (<c>https://dev.azure.com</c>), with this token, every exchange bounded by the timeout.</summary>
@@ -55,6 +65,7 @@ internal sealed class AzureDevOpsAccess
     {
         var api = new AzureDevOpsApi(url, timeout, token);
         var contracts = new AzureDevOpsContracts(api);
-        return new AzureDevOpsAccess(new AzureDevOpsReads(contracts, contracts), new AzureDevOpsPullRequests(api, log), new AzureDevOpsPullRequestMerges(api), new AzureDevOpsOpenPullRequests(api));
+        return new AzureDevOpsAccess(new AzureDevOpsReads(contracts, contracts), new AzureDevOpsPullRequests(api, log), new AzureDevOpsPullRequestMerges(api),
+            new AzureDevOpsOpenPullRequests(api), api);
     }
 }

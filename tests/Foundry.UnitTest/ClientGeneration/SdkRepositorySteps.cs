@@ -41,6 +41,15 @@ public sealed class SdkRepositorySteps : IDisposable
     public void ARepositoryHolding(string repository, string content) => forge.Install(repository, ["contents", "pull_requests", "workflows"],
         [.. content.Split(", ").Select(name => name.EndsWith('/') ? new RootEntry(name.TrimEnd('/'), true) : new RootEntry(name, false))]);
 
+    [Given(@"^le dépôt Azure Repos vide ([\w/.-]+), où l'identité de Foundry a tous les droits$")]
+    public void AnEmptyAzureRepository(string repository) => forge.Grant(repository, AzureDevOpsRight.SdkNeeds);
+
+    [Given(@"^le dépôt Azure Repos vide ([\w/.-]+), où il manque à l'identité de Foundry (.+)$")]
+    public void AnAzureRepositoryWithoutRights(string repository, string missing) => forge.Grant(repository, AzureDevOpsRight.SdkNeeds.Except(missing.Split(", ")));
+
+    [Given(@"^aucun dépôt Azure Repos visible de l'identité de Foundry$")]
+    public void NoAzureRepository() => Assert.Empty(forge.Calls);
+
     [Given(@"^le dépôt ([\w/.-]+), où l'application de Foundry n'est pas installée$")]
     public void ARepositoryWithoutTheApplication(string repository) => _ = repository;
 
@@ -52,6 +61,10 @@ public sealed class SdkRepositorySteps : IDisposable
 
     [When(@"^Thomas donne ([\w/.-]+) comme dépôt SDK \.NET d'([\w-]+)$")]
     public async Task ThomasGives(string repository, string api) => refusal = await Record.ExceptionAsync(() => GiveAsync(SignedInUser.Administrator(), repository, api));
+
+    [When(@"^Thomas donne le dépôt Azure Repos ([\w/.-]+) comme dépôt SDK \.NET d'([\w-]+)$")]
+    public async Task ThomasGivesAnAzureRepository(string repository, string api) =>
+        refusal = await Record.ExceptionAsync(() => GiveAsync(SignedInUser.Administrator(), new RepositoryName(Forge.AzureDevOps, repository), api));
 
     [When(@"^Inès, membre de payments-team sans rôle d'administrateur, donne ([\w/.-]+) comme dépôt SDK \.NET d'([\w-]+)$")]
     public async Task InesGives(string repository, string api)
@@ -75,6 +88,14 @@ public sealed class SdkRepositorySteps : IDisposable
     [Then(@"^l'onglet « SDK » d'([\w-]+) montre \.NET à initialiser dans ([\w/.-]+)$")]
     public async Task TheSdkTabShows(string api, string repository) =>
         Assert.Equal([new SdkRepositoryViewModel(api, "csharp", "github", repository, SdkRepositoryViewModel.ToInitialize) { Address = NeverInitialised.Address(repository) }], await ReadAsync(api));
+
+    [Then(@"^le dépôt Azure Repos ([\w/.-]+) est enregistré pour ([\w-]+) et \.NET, à initialiser$")]
+    public async Task TheAzureRepositoryIsRecorded(string repository, string api)
+    {
+        Assert.Null(refusal);
+        var shown = Assert.Single(await ReadAsync(api));
+        Assert.Equal(("azure-devops", repository, SdkRepositoryViewModel.ToInitialize), (shown.Forge, shown.Repository, shown.State));
+    }
 
     [Then(@"^aucun dépôt n'a été créé par Foundry$")]
     public void NoRepositoryWasCreated() => Assert.All(forge.Calls, call => Assert.StartsWith("read ", call, StringComparison.Ordinal));
@@ -101,9 +122,11 @@ public sealed class SdkRepositorySteps : IDisposable
     [Then(@"^rien n'est enregistré pour ([\w-]+)$")]
     public async Task NothingIsRecordedFor(string api) => Assert.Empty(await ReadAsync(api));
 
-    private Task GiveAsync(IUserAuthorization user, string repository, string api) =>
+    private Task GiveAsync(IUserAuthorization user, string repository, string api) => GiveAsync(user, Named(repository), api);
+
+    private Task GiveAsync(IUserAuthorization user, RepositoryName repository, string api) =>
         new GiveSdkRepositoryUseCase(user, forge, Store).HandleAsync(
-            new GiveSdkRepositoryCommand(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(new SdkTarget(new ApiName(api), ClientLanguage.CSharp), Named(repository))),
+            new GiveSdkRepositoryCommand(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(new SdkTarget(new ApiName(api), ClientLanguage.CSharp), repository)),
             TestContext.Current.CancellationToken);
 
     private Task<IReadOnlyList<SdkRepositoryViewModel>> ReadAsync(string api) =>
@@ -118,9 +141,9 @@ public sealed class SdkRepositorySteps : IDisposable
         var messages = MessageBundle.For(Language.French);
         return refused switch
         {
-            SdkRepositoryRightMissingException missing => messages.Text(SdkRepositoryRightMissingException.Reason, string.Join(", ", missing.Missing)),
+            SdkRepositoryRightMissingException missing => messages.Text(SdkRepositoryRightMissingException.Reason, string.Join(", ", missing.Missing.Select(right => messages.TextOr("sdk.right." + right, right)))),
             SdkRepositoryNotEmptyException filled => messages.Text(SdkRepositoryNotEmptyException.Reason, string.Join(", ", filled.Extra)),
-            SdkRepositoryNotReachableException absent => messages.Text(SdkRepositoryNotReachableException.Reason, absent.Repository.Value),
+            SdkRepositoryNotReachableException absent => messages.Text(absent.Code, absent.Repository.Value),
             _ => refused?.ToString() ?? "(accepted)",
         };
     }
@@ -128,16 +151,19 @@ public sealed class SdkRepositorySteps : IDisposable
     /// <summary>A forge that only answers what the application's installations hold, and records each read.</summary>
     private sealed class ReadingForge : ISdkRepositoryForgesGateway
     {
-        private readonly Dictionary<RepositoryName, (string[] Writes, RootEntry[] Root)> installed = [];
+        private readonly Dictionary<RepositoryName, (ForgeRights Rights, RootEntry[] Root)> installed = [];
 
         public List<string> Calls { get; } = [];
 
-        public void Install(string repository, string[] writes, RootEntry[] root) => installed[Named(repository)] = (writes, root);
+        public void Install(string repository, string[] writes, RootEntry[] root) => installed[Named(repository)] = (new ForgeRights(writes), root);
+
+        public void Grant(string repository, IEnumerable<string> rights) =>
+            installed[new RepositoryName(Forge.AzureDevOps, repository)] = (ForgeRights.OnAzureDevOps(rights), []);
 
         public Task<ForgeRights?> RightsOnAsync(RepositoryName repository, CancellationToken cancellationToken)
         {
             Calls.Add("read rights " + repository.Value);
-            return Task.FromResult(installed.TryGetValue(repository, out var found) ? new ForgeRights(found.Writes) : null);
+            return Task.FromResult(installed.TryGetValue(repository, out var found) ? found.Rights : null);
         }
 
         public Task<RepositoryRoot> RootOfAsync(RepositoryName repository, CancellationToken cancellationToken)

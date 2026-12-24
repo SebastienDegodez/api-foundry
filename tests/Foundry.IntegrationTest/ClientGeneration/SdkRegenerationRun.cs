@@ -199,7 +199,7 @@ internal sealed partial class SdkRegenerationRun : IAsyncDisposable
         var project = SdkProject.Of(api.Name);
         var kiota = new PinnedKiota();
         var projects = new KiotaSdkProjects((plan, repository, cancellation) => ClientGenerationModule.GenerateAsync(plan, Environment.GetEnvironmentVariable("PATH"), repository, cancellation), kiota);
-        var files = (await projects.GeneratedAsync(project, contract, Token)).And(projects.CreatedOnce(project, contract));
+        var files = (await projects.GeneratedAsync(project, contract, Token)).And(projects.CreatedOnce(project, contract, Forge.GitHub));
         var target = new SdkRepository(new SdkTarget(api.Name, ClientLanguage.CSharp), new RepositoryName(Forge.GitHub, EnterpriseServer.SdkRepository));
         var proposed = new Proposed();
         await new ForgeSdkInitialisations(new Dictionary<Forge, ISdkRepositoryForge> { [Forge.GitHub] = proposed }, new FrenchPullRequests(), new Uri(forge.Address))

@@ -63,3 +63,32 @@ Feature: Donner à Foundry le dépôt SDK .NET d'une API, créé par l'administr
     And payments-team/acme-payments-sdk-dotnet enregistré comme dépôt SDK .NET d'acme-payments
     When Thomas donne payments-team/acme-payments-sdk-dotnet comme dépôt SDK .NET d'acme-payments
     Then le dépôt payments-team/acme-payments-sdk-dotnet est enregistré pour acme-payments et .NET, une seule fois
+
+  @AC-01 @azure-devops @happy-path
+  Scenario: S8_Thomas donne un dépôt Azure Repos qu'il a créé, Foundry l'enregistre pour acme-payments et .NET
+    Given le dépôt Azure Repos vide contoso/payments/acme-payments-sdk-dotnet, où l'identité de Foundry a tous les droits
+    And l'API acme-payments sans dépôt SDK
+    When Thomas donne le dépôt Azure Repos contoso/payments/acme-payments-sdk-dotnet comme dépôt SDK .NET d'acme-payments
+    Then le dépôt Azure Repos contoso/payments/acme-payments-sdk-dotnet est enregistré pour acme-payments et .NET, à initialiser
+    And aucun dépôt n'a été créé par Foundry
+
+  @AC-03 @azure-devops @error-case
+  Scenario Outline: S9_Chaque droit qui manque à l'identité Azure DevOps de Foundry est nommé et rien n'est enregistré
+    Given le dépôt Azure Repos vide contoso/payments/acme-payments-sdk-dotnet, où il manque à l'identité de Foundry <manque>
+    When Thomas donne le dépôt Azure Repos contoso/payments/acme-payments-sdk-dotnet comme dépôt SDK .NET d'acme-payments
+    Then Foundry refuse avec le message « Droit manquant pour l'application Foundry : <nommé> »
+    And rien n'est enregistré
+
+    Examples:
+      | manque                       | nommé                                                                                       |
+      | code.write                   | écrire le code (Contribute et Create branch)                                                 |
+      | code.read                    | lire le code (Read)                                                                         |
+      | pullRequests.contribute      | contribuer aux PR (Contribute to pull requests)                                             |
+      | pipelines.create, builds.run | créer un pipeline (Create build pipeline), lancer un build (Queue builds)                   |
+
+  @azure-devops @error-case
+  Scenario: S10_Un dépôt Azure Repos que l'identité de Foundry ne voit pas est refusé sans parler d'application à installer
+    Given aucun dépôt Azure Repos visible de l'identité de Foundry
+    When Thomas donne le dépôt Azure Repos contoso/payments/acme-payments-sdk-absent comme dépôt SDK .NET d'acme-payments
+    Then Foundry refuse avec le message « le dépôt contoso/payments/acme-payments-sdk-absent n'existe pas sur Azure DevOps, ou l'identité de Foundry ne peut pas y lire le code (Read) : créez-le, puis donnez-lui ce droit »
+    And rien n'est enregistré

@@ -57,7 +57,7 @@ public sealed class SdkRepositoryRulesTests : IDisposable
     [Fact]
     public void Every_right_missing_is_named_in_the_order_of_the_initialisation() =>
         Assert.Equal(["contents: write", "pull_requests: write", "workflows: write"],
-            Assert.Throws<SdkRepositoryRightMissingException>(() => new ForgeRights(["metadata", "Workflows"]).RequireSdkWrites()).Missing);
+            Assert.Throws<SdkRepositoryRightMissingException>(() => new ForgeRights(["metadata", "Workflows"]).RequireSdkRights()).Missing);
 
     [Fact]
     public void An_API_keeps_the_repository_it_was_given_first_in_a_language()

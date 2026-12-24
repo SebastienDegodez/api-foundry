@@ -92,7 +92,7 @@ Foundry uses one identity on Azure DevOps Services (`https://dev.azure.com`) or 
 `azureDevOps.tokenKind: pat`. Create it with a dedicated service account, never a person's account: the pull requests carry its name.
 
 - Organization: the one of the teams' repositories, or *All accessible organizations*.
-- Scope: *Code › Read & write*. *Code › Read* is enough for an instance that only reads contracts.
+- Scope: *Code › Read & write*. *Code › Read* is enough for an instance that only reads contracts. SDK repositories also need *Build › Read & execute* and the scope the evaluation of its own rights asks for ([SDK repositories](#sdk-repositories)).
 - Expiration: the longest the organization allows; replace the Secret before it expires.
 
 The account needs the same repository permissions as the service principal.
@@ -114,7 +114,18 @@ Then bind the repositories to the team spaces (`teamSpaces.azureDevOpsBindings`)
 
 ## SDK repositories
 
-To initialize an SDK repository, an administrator creates it empty on the forge, gives it to Foundry (GitHub: add it to the App's installation; Azure DevOps: the permissions above), and binds it to the team space. Foundry then opens the first pull request in it. On GitHub this needs the *Workflows* permission above; on Azure DevOps the administrator creates the pipeline from the YAML file once the pull request is merged.
+To initialize an SDK repository, an administrator creates it empty on the forge, gives it to Foundry (GitHub: add it to the App's installation; Azure DevOps: the permissions above), and binds it to the team space. Foundry then opens the first pull request in it. On GitHub this needs the *Workflows* permission above.
+
+On Azure DevOps, Foundry creates the pipeline of the repository, runs it on the branch, then opens the pull request. Give its identity, beside the repository permissions above:
+
+| Where | Permission | Used for |
+|---|---|---|
+| *Project settings › Pipelines*, security of all pipelines | Create build pipeline | Create the pipeline of `azure-pipelines.yml` |
+| Same | Queue builds | Run it on the branch of the initialization |
+
+Foundry checks these permissions, and those of the repository, when the administrator gives it the repository, and names each one missing. With a personal access token, two scopes are added to *Code › Read & write*: *Build › Read & execute*, and the one that lets it ask for its own permissions. Microsoft does not document a scope of its own for that question: when Foundry answers that it may not ask for its rights, add *Security › Manage*, or use a service principal, which has no scope. The organization needs a free Microsoft-hosted agent (parallel job): without one the run stays queued.
+
+The pipeline runs again on a pull request only with a branch policy (*Project settings › Repositories › Policies › Build validation*), which the team adds if it wants one. It does not regenerate the client.
 
 On GitHub, an SDK repository regenerates itself by its own workflow. Its administrator does once, in the settings of the repository: *Actions › General › Workflow permissions*, tick *Allow GitHub Actions to create and approve pull requests* (an organization may forbid it); *Secrets and variables › Actions › Variables*, set `FOUNDRY_URL` and `FOUNDRY_CLI_VERSION` only when they differ from the ones written in `.github/workflows/regenerate.yml`. The repository of the contract must be bound to the team space (`teamSpaces.githubBindings`): Foundry looks for the commit of the contract there.
 

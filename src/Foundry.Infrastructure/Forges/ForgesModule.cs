@@ -36,14 +36,13 @@ public static class ForgesModule
             [Forge.GitHub] = provider.GetRequiredService<GitHubAccess>().Updates,
             [Forge.AzureDevOps] = provider.GetRequiredService<AzureDevOpsAccess>().Updates,
         }));
-        // EP-007: the SDK repositories are read on GitHub only for now; Azure DevOps comes with its own story.
-        services.TryAddSingleton<ISdkRepositoryForgesGateway>(provider => SdkRepositoriesOf(provider.GetRequiredService<GitHubAccess>()));
+        services.TryAddSingleton<ISdkRepositoryForgesGateway>(provider => SdkRepositoriesOf(provider.GetRequiredService<GitHubAccess>(), provider.GetRequiredService<AzureDevOpsAccess>()));
         return services;
     }
 
-    /// <summary>The forges an SDK repository is initialised on (EP-007): GitHub, when a GitHub App is configured.</summary>
-    internal static IReadOnlyDictionary<Forge, ISdkRepositoryForge> SdkForgesOf(GitHubAccess gitHub) =>
-        gitHub.SdkInitialisations is { } forge ? new Dictionary<Forge, ISdkRepositoryForge> { [Forge.GitHub] = forge } : [];
+    /// <summary>The forges an SDK repository is initialised on (EP-007): GitHub with a GitHub App, Azure DevOps with a token.</summary>
+    internal static IReadOnlyDictionary<Forge, ISdkRepositoryForge> SdkForgesOf(GitHubAccess gitHub, AzureDevOpsAccess azureDevOps) =>
+        Configured((Forge.GitHub, gitHub.SdkInitialisations), (Forge.AzureDevOps, azureDevOps.SdkInitialisations));
 
     /// <summary>The forges a contract is followed on, and the CI of an SDK repository started (EP-007): GitHub, when a GitHub App is configured.</summary>
     internal static IReadOnlyDictionary<Forge, ISdkContractForge> SdkContractForgesOf(GitHubAccess gitHub) =>
@@ -56,8 +55,12 @@ public static class ForgesModule
     public static (string Issuer, string Audience)? SdkPipelineTokensOf(IConfiguration configuration) =>
         GitHubWorkflows.Of(configuration) is { } workflows ? (workflows.Issuer, workflows.Foundry) : null;
 
-    private static SdkRepositoryForgeRoutes SdkRepositoriesOf(GitHubAccess gitHub) =>
-        new(gitHub.SdkRepositories is { } reader ? new Dictionary<Forge, ISdkRepositoryForgesGateway> { [Forge.GitHub] = reader } : []);
+    private static SdkRepositoryForgeRoutes SdkRepositoriesOf(GitHubAccess gitHub, AzureDevOpsAccess azureDevOps) =>
+        new(Configured((Forge.GitHub, gitHub.SdkRepositories), (Forge.AzureDevOps, azureDevOps.SdkRepositories)));
+
+    /// <summary>The adapters of the forges that have one, by forge.</summary>
+    private static Dictionary<Forge, T> Configured<T>(params (Forge Forge, T? Adapter)[] forges)
+        where T : class => forges.Where(forge => forge.Adapter is not null).ToDictionary(forge => forge.Forge, forge => forge.Adapter!);
 
     private static GitHubAccess GitHubOf(IConfiguration configuration)
     {

@@ -32,9 +32,10 @@ namespace Foundry.Api.Shared;
 /// The refusals of the core and of the entry point as HTTP answers (RFC 9457 problems), in one place, with the statuses,
 /// reasons and parameters of the HTTP API contract; the detail is the reason's text in the request's language. A refusal that
 /// names several things (fields, sources, credentials, findings) gives each as a parameter of its own, the detail listing
-/// them for people. Three refusals carry parameters worded in that language: <c>DeliveryBlocked</c> (each failed check and
-/// what it found), <c>CorrectedValueOutOfContract</c> (why the schema refuses the value) and <c>HarCarriesCredentials</c>
-/// (each credential the file carries). Any other exception is no refusal: the host answers it.
+/// them for people. Four refusals carry parameters worded in that language: <c>DeliveryBlocked</c> (each failed check and
+/// what it found), <c>CorrectedValueOutOfContract</c> (why the schema refuses the value), <c>HarCarriesCredentials</c>
+/// (each credential the file carries) and <c>SdkRepositoryRightMissing</c> (each right missing on Azure DevOps). Any other
+/// exception is no refusal: the host answers it.
 /// </summary>
 internal static class Refusals
 {
@@ -100,7 +101,8 @@ internal static class Refusals
 
         if (exception is SdkRepositoryRightMissingException rights)
         {
-            return Listing(StatusCodes.Status422UnprocessableEntity, SdkRepositoryRightMissingException.Reason, [], rights.Missing, Listed, language);
+            return Listing(StatusCodes.Status422UnprocessableEntity, SdkRepositoryRightMissingException.Reason, [],
+                [.. rights.Missing.Select(right => MessageBundle.For(language).TextOr("sdk.right." + right, right))], Listed, language);
         }
 
         if (exception is SdkRepositoryNotEmptyException filled)
@@ -212,7 +214,8 @@ internal static class Refusals
             [refusal.Repository.Value, refusal.Holder.Api.Value, LanguageName(refusal.Holder.Language)]),
         SdkTargetAlreadyServedException refusal => (409, SdkTargetAlreadyServedException.Reason,
             [refusal.Target.Api.Value, LanguageName(refusal.Target.Language), refusal.Repository.Value]),
-        SdkRepositoryNotReachableException refusal => (422, SdkRepositoryNotReachableException.Reason, [refusal.Repository.Value]),
+        SdkRepositoryNotReachableException refusal => (422, refusal.Code, [refusal.Repository.Value]),
+        SdkPipelineRefusedException refusal => (422, SdkPipelineRefusedException.Reason, [refusal.Repository.Value]),
         SdkRepositoryForgeNotServedException refusal => (422, SdkRepositoryForgeNotServedException.Reason, [refusal.Forge.DisplayName]),
         SdkRepositoryForgeUnavailableException refusal => (503, SdkRepositoryForgeUnavailableException.Reason, [refusal.Forge.DisplayName]),
         SdkInitialisationReservedToOwnerTeamException refusal => (403, SdkInitialisationReservedToOwnerTeamException.Reason, [refusal.Api.Value]),

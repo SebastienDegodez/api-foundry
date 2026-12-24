@@ -10,7 +10,7 @@ namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
 /// The SDK repositories the administrators give to Foundry (EP-007), through the HTTP API of a host on GitHub simulated by a
-/// real Microcks (<see cref="GitHubSimulation"/>): an administrator gives a repository they created, which the « SDK » tab
+/// real Microcks (<see cref="GitHubSimulation"/>), and on Azure DevOps simulated likewise: an administrator gives a repository they created, which the « SDK » tab
 /// of the API then shows to initialise; a repository without <c>workflows</c> in writing is refused naming it, as
 /// ProblemDetails in the language of the request; a person who does not administer the instance neither reads nor gives one
 /// (403). Foundry never asks GitHub to create a repository. The owner team of the API is offered its initialisation, which
@@ -54,6 +54,51 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "SdkRepositoryRightMissing"), (status, Proposals.Refusal(refusal)));
         Assert.Equal("Droit manquant pour l'application Foundry : workflows: write", refusal.GetProperty("detail").GetString());
         Assert.Equal("""{"repositories":[]}""", kept.GetRawText());
+    }
+
+    // AC-01 on Azure Repos
+    [Fact]
+    public async Task An_administrator_gives_a_repository_of_Azure_Repos_and_the_SDK_tab_shows_it_to_initialise()
+    {
+        using var host = new SdkHost(infrastructure);
+        using var client = host.CreateClient();
+
+        var (status, given) = await Proposals.SendAsync(client, AzureRepository("acme-payments-sdk-dotnet"));
+        var (_, tab) = await Get(client, "/api/portal/apis/acme-payments/sdk-repositories", Proposals.TeamSpace);
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        const string Expected = """{"repositories":[{"api":"acme-payments","language":"csharp","forge":"azure-devops","repository":"contoso/Payments/acme-payments-sdk-dotnet","state":"toInitialize","address":null,"pullRequest":null,"contract":null,"initializable":false}]}""";
+        Assert.Equal(Expected, given.GetRawText());
+        Assert.Equal(Expected.Replace("\"address\":null", "\"address\":\"https://dev.azure.com/contoso/Payments/_git/acme-payments-sdk-dotnet\"", StringComparison.Ordinal), tab.GetRawText());
+    }
+
+    // AC-03
+    [Fact]
+    public async Task A_repository_of_Azure_Repos_Foundry_may_not_write_is_refused_naming_the_right_and_nothing_is_kept()
+    {
+        using var host = new SdkHost(infrastructure);
+        using var client = host.CreateClient();
+        var request = AzureRepository("acme-payments-sdk-read-only");
+        request.Headers.AcceptLanguage.Clear();
+        request.Headers.AcceptLanguage.ParseAdd("fr");
+
+        var (status, refusal) = await Proposals.SendAsync(client, request);
+        var (_, kept) = await Get(client, "/api/admin/sdk-repositories", Administrator);
+
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "SdkRepositoryRightMissing"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal("Droit manquant pour l'application Foundry : écrire le code (Contribute et Create branch)", refusal.GetProperty("detail").GetString());
+        Assert.Equal("""{"repositories":[]}""", kept.GetRawText());
+    }
+
+    [Fact]
+    public async Task A_repository_of_Azure_Repos_the_identity_does_not_see_is_refused_in_its_own_words()
+    {
+        using var host = new SdkHost(infrastructure);
+        using var client = host.CreateClient();
+
+        var (status, refusal) = await Proposals.SendAsync(client, AzureRepository("unknown-api"));
+
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "SdkRepositoryNotVisible"), (status, Proposals.Refusal(refusal)));
     }
 
     [Fact]
@@ -189,11 +234,14 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
         Assert.Equal(["acme-payments", ".NET"], refusal.GetProperty("parameters").EnumerateArray().Select(parameter => parameter.GetString()));
     }
 
+    private static HttpRequestMessage AzureRepository(string repository) => Proposals.Request(HttpMethod.Put, "/api/admin/sdk-repositories/acme-payments/csharp", Administrator,
+        new { forge = "azure-devops", repository = "contoso/Payments/" + repository });
+
     private static Task<(HttpStatusCode Status, JsonElement Body)> Get(HttpClient client, string route, string groups) =>
         Proposals.SendAsync(client, Proposals.Request(HttpMethod.Get, route, groups));
 
     /// <summary>
-    /// The host on the simulated GitHub, as the GitHub App the simulation knows, with a decisions folder of its own, which may
+    /// The host on the simulated GitHub, as the GitHub App the simulation knows, and on the simulated Azure DevOps, with a decisions folder of its own, which may
     /// hold the catalogue of a last pass: acme-payments 2.3.0, owned by payments-team.
     /// </summary>
     private sealed class SdkHost(SharedInfrastructure infrastructure, string? microcks = null) : FoundryHost
@@ -214,6 +262,8 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
             ["foundry.github-app.id"] = GitHubSimulation.AppId,
             ["foundry.github-app.private-key-path"] = GitHubAppKeys.Pkcs1File(),
             ["foundry.github.url"] = GitHubSimulation.Simulation.Url(infrastructure).ToString(),
+            ["foundry.azure-devops.url"] = AzureDevOpsSimulation.Simulation.Url(infrastructure).ToString(),
+            ["foundry.azure-devops.token-path"] = AzureDevOpsSimulation.TokenFile(AzureDevOpsSimulation.WriteToken),
             ["foundry.decisions.directory"] = decisions.FullName,
             // No pass of the catalogue: the one seeded is the one read.
             ["foundry.catalogue.projection-interval"] = "PT0S",

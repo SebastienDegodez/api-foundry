@@ -23,7 +23,7 @@ public sealed class GitHubSdkRepositoriesTests(SharedInfrastructure infrastructu
         var rights = await Reader().RightsOnAsync(Named("acme-payments-sdk-dotnet"), TestContext.Current.CancellationToken);
 
         Assert.NotNull(rights);
-        rights.RequireSdkWrites();
+        rights.RequireSdkRights();
     }
 
     [Fact]
@@ -31,7 +31,7 @@ public sealed class GitHubSdkRepositoriesTests(SharedInfrastructure infrastructu
     {
         var rights = await Reader().RightsOnAsync(Named("acme-payments-sdk-java"), TestContext.Current.CancellationToken);
 
-        Assert.Equal(["workflows: write"], Assert.Throws<SdkRepositoryRightMissingException>(() => rights!.RequireSdkWrites()).Missing);
+        Assert.Equal(["workflows: write"], Assert.Throws<SdkRepositoryRightMissingException>(() => rights!.RequireSdkRights()).Missing);
     }
 
     [Fact]
