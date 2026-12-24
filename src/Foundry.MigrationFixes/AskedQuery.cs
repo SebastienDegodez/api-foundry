@@ -7,14 +7,18 @@ namespace Foundry.MigrationFixes;
 
 /// <summary>
 /// A parameter the consumer gives to the query of a call, <c>config.QueryParameters.Channel = channel;</c>, and what a guide that
-/// removes it makes of the call: the configuration without this line, or the call without its configuration when it held nothing else.
+/// removes it makes of the call: the configuration without this line, or the call without its configuration when it held nothing
+/// else; <paramref name="added"/>, the parameters the version adds to this query.
 /// </summary>
-internal static class AskedQuery
+internal sealed class AskedQuery(AssignmentExpressionSyntax given, SemanticModel model, IReadOnlyList<string> added)
 {
-    /// <summary>The call without the parameter this gives; none when its value calls something, when a comment is beside it, or when it is written otherwise.</summary>
-    public static CallEdits? Without(AssignmentExpressionSyntax given, Asked change)
+    /// <summary>
+    /// The call without the parameter this gives; none when its value calls something, when a comment is beside it, when it is
+    /// written otherwise, when the call is not one of the client, or when a parameter it does not give may be its new name.
+    /// </summary>
+    public CallEdits? Without(Asked change)
     {
-        if (!given.IsKind(SyntaxKind.SimpleAssignmentExpression) || !Values.IsQuiet(given.Right))
+        if (!given.IsKind(SyntaxKind.SimpleAssignmentExpression) || !Values.IsQuiet(given.Right) || !IsGivenToTheClient() || !added.All(IsGiven))
         {
             return null;
         }
@@ -27,6 +31,23 @@ internal static class AskedQuery
         };
         return edit is { } made ? new CallEdits(change, ((MemberAccessExpressionSyntax)given.Left).Name.SpanStart, [made]) : null;
     }
+
+    /// <summary>
+    /// Whether the method that takes this configuration is of the builder the query is nested in, as Kiota writes them: a method
+    /// of the person's may mean something else by a call without it.
+    /// </summary>
+    private bool IsGivenToTheClient()
+    {
+        var called = given.FirstAncestorOrSelf<LambdaExpressionSyntax>()?.FirstAncestorOrSelf<InvocationExpressionSyntax>();
+        var query = model.GetTypeInfo(((MemberAccessExpressionSyntax)given.Left).Expression).Type?.ContainingType;
+        var method = called is null ? default : model.GetSymbolInfo(called);
+        var methods = method.Symbol is { } one ? [one] : method.CandidateSymbols;
+        return query is not null && !methods.IsDefaultOrEmpty && methods.All(symbol => SymbolEqualityComparer.Default.Equals(symbol.ContainingType, query));
+    }
+
+    /// <summary>Whether the same configuration gives this parameter too.</summary>
+    private bool IsGiven(string parameter) => given.FirstAncestorOrSelf<LambdaExpressionSyntax>()!.DescendantNodes().OfType<AssignmentExpressionSyntax>()
+        .Any(other => other.Left is MemberAccessExpressionSyntax { Name.Identifier.ValueText: var name } && name == parameter);
 
     private static Edit? WithoutArgument(ArgumentSyntax argument)
     {

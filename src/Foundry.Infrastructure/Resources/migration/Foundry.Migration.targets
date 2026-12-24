@@ -16,7 +16,8 @@
     when a declaration is wrong, and the other lines it would refuse are then missing), and the attributes an older framework
     lacks, but those the project declares itself. The warnings are neither errors nor silenced, so that the witness and the types
     gone from the client are always reported; the compiler reads the last version of the language, as it needs « required »
-    (C# 11) in the client. When fixes are looked for ($(FoundryAsked)), the compiler also loads the generator of Foundry
+    (C# 11) in the client. Once the fixes are made ($(FoundryFixed)), the warnings are those of the person's own build, errors when
+    it refuses them: a fix it would refuse is not proposed. When fixes are looked for ($(FoundryAsked)), the compiler also loads the generator of Foundry
     (Foundry.MigrationFixes), which generates nothing and writes what it finds in that report.
   -->
   <Target Name="FoundryDescribe">
@@ -45,11 +46,12 @@
 
   <Target Name="FoundryObserve" BeforeTargets="CoreCompile" Condition="'$(MSBuildProjectExtension)' == '.csproj'">
     <PropertyGroup>
-      <NoWarn></NoWarn>
-      <WarningsAsErrors></WarningsAsErrors>
-      <WarningsNotAsErrors>FoundryAbsent</WarningsNotAsErrors>
-      <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
-      <WarningLevel>4</WarningLevel>
+      <NoWarn Condition="'$(FoundryFixed)' == ''"></NoWarn>
+      <WarningsAsErrors Condition="'$(FoundryFixed)' == ''"></WarningsAsErrors>
+      <WarningsNotAsErrors Condition="'$(FoundryFixed)' == ''"></WarningsNotAsErrors>
+      <WarningsNotAsErrors>$(WarningsNotAsErrors);FoundryAbsent</WarningsNotAsErrors>
+      <TreatWarningsAsErrors Condition="'$(FoundryFixed)' == ''">false</TreatWarningsAsErrors>
+      <WarningLevel Condition="'$(FoundryFixed)' == ''">4</WarningLevel>
       <LangVersion Condition="'$(LangVersion)' != 'preview'">latest</LangVersion>
       <PreferredUILang>en-US</PreferredUILang>
       <FoundryObservation>$(FoundryObservations)/$([System.Guid]::NewGuid())</FoundryObservation>
@@ -68,7 +70,7 @@
       <Compile Include="$(FoundryAdded)/*.cs" Exclude="@(FoundryDeclared)" />
       <Analyzer Include="$(FoundryAdded)/../fixes/Foundry.MigrationFixes.dll" Condition="'$(FoundryAsked)' != ''" />
       <AdditionalFiles Include="$(FoundryAsked)" Condition="'$(FoundryAsked)' != ''" />
-      <EditorConfigFiles Remove="@(EditorConfigFiles)" Condition="!$([System.String]::new('%(Filename)').EndsWith('GeneratedMSBuildEditorConfig'))" />
+      <EditorConfigFiles Remove="@(EditorConfigFiles)" Condition="'$(FoundryFixed)' == '' And !$([System.String]::new('%(Filename)').EndsWith('GeneratedMSBuildEditorConfig'))" />
     </ItemGroup>
     <WriteLinesToFile File="$(FoundryObservation).txt" Lines="@(FoundryObserved->'%(Identity)=%(Value)')" Overwrite="true" />
   </Target>

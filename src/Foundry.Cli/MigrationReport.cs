@@ -23,7 +23,7 @@ internal sealed record MigrationReport(string Outcome, string Api, string? From,
     /// <summary>How many of them have a fix, drawn from the published guide of their change; none without a list.</summary>
     public int? Fixes { get; init; }
 
-    /// <summary>Whether the fixes were written in the repository, as <c>--apply</c> asks; none without a list.</summary>
+    /// <summary>Whether fixes were written in the repository, as <c>--apply</c> asks: false when there was none to write; none without a list.</summary>
     public bool? Applied { get; init; }
 
     /// <summary>The breaking changes of the operations used that no line shows, which are not counted.</summary>
@@ -46,7 +46,7 @@ internal sealed record MigrationReport(string Outcome, string Api, string? From,
             TouchedCalls = touched.Calls.Count,
             Calls = [.. touched.Fixes.Select(TouchedCallReport.Of)],
             Fixes = touched.Fixes.Count(fix => fix.Lines is not null),
-            Applied = applied,
+            Applied = applied && touched.Files.Count > 0,
             ToCheck = [.. touched.ToCheck.Select(BreakingChangeReport.Of)],
             Unexplained = [.. touched.Unexplained.Select(line => new UnexplainedLineReport(line.Line.File.Value, line.Line.Number, line.Message))],
             AlreadyFailing = touched.AlreadyFailing,

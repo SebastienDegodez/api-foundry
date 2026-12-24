@@ -7,7 +7,8 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// Writes the fixes of a migration in the repository, from the folder the command runs in, <paramref name="folder"/> (FR-505).
 /// All or none: every file is checked first, still the text the fixes were made on, and its new content is written whole beside it;
 /// only then does each take the place of its file, at once, so that a file is never half written, even by a run killed. When one
-/// cannot, those already in place are put back. Each keeps its encoding and its rights. Git is not asked: work not committed is
+/// cannot, those already in place are put back; a run killed between two files cannot, and the next one fixes those left. Each keeps
+/// its encoding and its Unix rights, but it is another file: a hard link, an owner or a Windows access list is not kept. Git is not asked: work not committed is
 /// left as it is around the lines fixed.
 /// </summary>
 internal sealed class FixedRepositoryFiles(string folder)

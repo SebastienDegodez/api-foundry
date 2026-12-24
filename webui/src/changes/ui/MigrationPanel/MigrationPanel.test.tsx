@@ -56,7 +56,7 @@ describe.each(LANGUAGES)('the panel « Migrer depuis votre poste » in $language
     expect(panel.getByText('foundry migrate acme-orders --to 3.0.0')).toBeTruthy();
     expect(panel.getByText(words.does)).toBeTruthy();
     expect(within(panel.getByRole('list', { name: words.needs })).getAllByRole('listitem').map(item => item.textContent)).toEqual([`${words.client}${words.lock}`, words.tools]);
-    expect(panel.getByRole('status').textContent).toBe('');
+    expect(panel.getAllByRole('status').map(status => status.textContent)).toEqual(['', '']);
 
     fireEvent.click(panel.getByRole('button', { name: words.copy }));
     expect(onCopy).toHaveBeenCalledExactlyOnceWith('list');
@@ -78,12 +78,12 @@ describe.each(LANGUAGES)('the panel « Migrer depuis votre poste » in $language
     expect(onCopy).toHaveBeenCalledExactlyOnceWith('apply');
   });
 
-  it('announces the command copied', () => {
+  it('announces the command copied beside its own button', () => {
     shown(words.file, 'merged', 'list');
-    expect(screen.getByRole('status').textContent).toBe(words.copied);
+    expect(screen.getAllByRole('status').map(status => status.textContent)).toEqual([words.copied, '']);
     cleanup();
     shown(words.file, 'merged', 'apply');
-    expect(screen.getByRole('status').textContent).toBe(words.copiedApply);
+    expect(screen.getAllByRole('status').map(status => status.textContent)).toEqual(['', words.copiedApply]);
   });
 
   it('gives no command for a version only proposed, and says why', () => {

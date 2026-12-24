@@ -23,9 +23,6 @@ internal sealed class DotnetConsumerCompilations(string? path, string folder) : 
     private const string Added = "added";
     private const string Fixes = "fixes/Foundry.MigrationFixes.dll";
 
-    /// <summary>How many times the code is compiled with fixes, fewer each time, before none is proposed.</summary>
-    private const int Trials = 3;
-
     private static readonly TimeSpan EvaluationTimeout = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan RestoreTimeout = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan CompilationTimeout = TimeSpan.FromMinutes(10);
@@ -92,36 +89,16 @@ internal sealed class DotnetConsumerCompilations(string? path, string folder) : 
         var after = await CompileAsync(asked.Count == 0 ? build : build with { Asked = AskedFile(build, asked, breaking.Guides, migration) }, used, "after", cancellationToken);
         var compiled = new MigrationCompilation(new CompilerRuns(current with { Unread = current.Unread.Union(unread).ToValueList() }, after.Run(used)), new ChangeTraces(breaking.Select(migration.TraceOf)));
         var calls = compiled.TouchedCalls();
-        var fixes = CallFixes.Of(calls, breaking.Guides, after.Fixes(asked), new ConsumerFiles(build.Folder, folder).Read(calls.Select(call => call.Line.File)));
-        return new MigrationAnalysis(compiled, await ProvenAsync(build, used, fixes, compiled.Runs, cancellationToken));
-    }
-
-    /// <summary>
-    /// The fixes this compiler accepts: made in the copy, whose code is compiled again against the client of the version aimed at.
-    /// Those it refuses are taken away and the others compiled again, a few times at most; then none is proposed.
-    /// </summary>
-    private async Task<CallFixes> ProvenAsync(Build build, IReadOnlyList<ConsumerProject> projects, CallFixes fixes, CompilerRuns runs, CancellationToken cancellationToken)
-    {
-        var copy = new ConsumerFiles(build.Folder, folder);
-        for (var trial = 0; trial < Trials && fixes.Count() > 0; trial++)
-        {
-            var files = fixes.Files();
-            files.ToList().ForEach(file => copy.Write(file.Read.Path, file.Text));
-            var made = (await CompileAsync(build, projects, "fixed-" + trial.ToString(CultureInfo.InvariantCulture), cancellationToken)).Run(projects);
-            var accepted = fixes.Accepted(runs, made);
-            if (accepted.Count() == fixes.Count())
-            {
-                return fixes;
-            }
-            files.ToList().ForEach(file => copy.Write(file.Read.Path, file.Read.Text));
-            fixes = accepted;
-        }
-        return fixes.Refused();
+        var files = new ConsumerFiles(build.Folder, folder);
+        var fixes = CallFixes.Of(calls, breaking.Guides, after.Fixes(asked), files.Read(calls.Select(call => call.Line.File)));
+        var trials = new FixTrials((file, text) => files.Write(file.Path, text),
+            async trial => (await CompileAsync(build with { Fixed = true }, used, "fixed-" + trial.ToString(CultureInfo.InvariantCulture), cancellationToken)).Run(used));
+        return new MigrationAnalysis(compiled, await trials.AcceptedAsync(fixes, compiled.Runs, after.Warnings()));
     }
 
     /// <summary>
     /// What the generator of Foundry is asked, beside it: a line per change, its rank, the member of the client it changes and the
-    /// calls of its guide, in Base64, as they are text written by others.
+    /// calls of its guide, in Base64, as they are text written by others; then a line per member the version adds to the client.
     /// </summary>
     private static string AskedFile(Build build, IReadOnlyList<ClassifiedChange> asked, PublishedGuides guides, KiotaMigration migration)
     {
@@ -130,11 +107,12 @@ internal sealed class DotnetConsumerCompilations(string? path, string folder) : 
         {
             generator.CopyTo(file);
         }
-        return build.Workspace.Written("foundry-migration.asked", string.Join('\n', asked.Select((change, rank) =>
+        var changes = asked.Select((change, rank) =>
         {
             var ((type, member), (before, after)) = (migration.MemberOf(change)!.Value, guides.Of(change)!);
             return string.Join('\t', rank.ToString(CultureInfo.InvariantCulture), type, member, Encoded(before), Encoded(after));
-        })));
+        });
+        return build.Workspace.Written("foundry-migration.asked", string.Join('\n', changes.Concat(migration.Added().Select(added => added.Type + "\t" + added.Member))));
     }
 
     private static string Encoded(string text) => Convert.ToBase64String(Encoding.UTF8.GetBytes(text));
@@ -163,7 +141,9 @@ internal sealed class DotnetConsumerCompilations(string? path, string folder) : 
     /// <summary>
     /// Compiles each project, whatever becomes of the others, and reads what the compiler reported. The files of Foundry are
     /// written again first, so that no project is skipped as already up to date. A run that never reached the compiler with the
-    /// client is the failure of a build, told with what it wrote. A project in another language is not compiled, only told.
+    /// client is the failure of a build, told with what it wrote. A project in another language is not compiled, only told. When
+    /// the compiler stops halfway with the generator of Foundry, it is run again without: no fix is looked for, but the list of
+    /// the calls is whole.
     /// </summary>
     private static async Task<CompilerObservations> CompileAsync(Build build, IReadOnlyList<ConsumerProject> projects, string name, CancellationToken cancellationToken)
     {
@@ -172,17 +152,25 @@ internal sealed class DotnetConsumerCompilations(string? path, string folder) : 
         var output = string.Empty;
         foreach (var project in projects.Where(project => project.IsInCSharp))
         {
-            var run = await MsBuildAsync(build, project.File, "FoundryMigration", ["-p:FoundryObservations=" + observations, "-p:FoundryAdded=" + added, .. build.Asked is { } asked ? ["-p:FoundryAsked=" + asked] : Array.Empty<string>()], CompilationTimeout, cancellationToken);
+            var run = await MsBuildAsync(build, project.File, "FoundryMigration", ["-p:FoundryObservations=" + observations, "-p:FoundryAdded=" + added, .. Options(build)], CompilationTimeout, cancellationToken);
             output += run.ExitCode == 0 ? string.Empty : run.Output;
         }
 
         var observed = new CompilerObservations(observations, build.Folder, build.Client, added);
+        if (build.Asked is not null && !observed.AreWhole())
+        {
+            return await CompileAsync(build with { Asked = null }, projects, name + "-alone", cancellationToken);
+        }
         if (!observed.HoldTheClient())
         {
             throw output.Length > 0 ? Failed(build, output) : new ConsumerProjectMissingException(PathIn(build, build.Client));
         }
         return observed;
     }
+
+    /// <summary>What this compilation is for: to look for fixes, to prove them with what the person's build refuses, or neither.</summary>
+    private static string[] Options(Build build) =>
+        [.. build.Asked is { } asked ? ["-p:FoundryAsked=" + asked] : Array.Empty<string>(), .. build.Fixed ? ["-p:FoundryFixed=true"] : Array.Empty<string>()];
 
     /// <summary>
     /// The files the projects compile in the repository and that the compiler was not given in the copy, as those out of the
@@ -303,5 +291,8 @@ internal sealed class DotnetConsumerCompilations(string? path, string folder) : 
 
         /// <summary>The file of what the generator of Foundry is asked, for the one compilation it runs in.</summary>
         public string? Asked { get; init; }
+
+        /// <summary>Whether the fixes are made in the copy: it is then compiled with the warnings the person's own build refuses.</summary>
+        public bool Fixed { get; init; }
     }
 }

@@ -47,6 +47,13 @@ internal sealed class KiotaMigration(KiotaCode before, KiotaCode after)
             : new[] { FieldOf(code, change) }.OfType<(KiotaType, KiotaMember)>()).Select(field => ((string, string)?)(field.Item1.Name, field.Item2.Name)).FirstOrDefault();
     }
 
+    /// <summary>
+    /// The members this version adds to the types of the client, by the full name of their type, optional ones included: a
+    /// client tells them all, where the breaking changes only hold those that are required.
+    /// </summary>
+    public IEnumerable<(string Type, string Member)> Added() => after.Types.SelectMany(type =>
+        type.Members.Select(member => member.Name).Except(before.Type(type.Name)?.Members.Select(member => member.Name) ?? []).Select(member => (type.Name, member)));
+
     /// <summary>The files of the client to compile the consumer against, by their path in its folder.</summary>
     public Dictionary<string, string> Files(IEnumerable<ClassifiedChange> breaking)
     {

@@ -91,7 +91,7 @@ describe('ApiChangesView', () => {
     const vm = viewModel({ comparisons: [{ ...comparison, migration }, { ...older, migration }, { ...older, key: 'none' }], copied: { key: 'other', which: 'list' } });
     render(<ApiChangesView viewModel={vm} />);
     const panels = screen.getAllByRole('region', { name: /^\[ui\.changes\.migration\.title\]/ });
-    expect(panels.map(panel => within(panel).getByRole('status').textContent)).toEqual(['', '[ui.changes.migration.copied]']);
+    expect(panels.map(panel => within(panel).getAllByRole('status').map(status => status.textContent))).toEqual([['', ''], ['[ui.changes.migration.copied]', '']]);
     const second = screen.getByRole('region', { name: '[ui.changes.migration.title] v2.4.0 → v2.4.1' });
     fireEvent.click(within(second).getByRole('button', { name: '[ui.changes.migration.copy]' }));
     expect(vm.copy).toHaveBeenCalledWith(vm.comparisons![1], 'list');

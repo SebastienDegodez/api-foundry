@@ -23,16 +23,17 @@ public sealed class FixGeneratorTests
         namespace Acme.Client
         {
             public class Party { public string? Name { get; set; } }
-            public class Request { public string? Amount { get; set; } public string? Coupon { get; set; } public string? CustomerId { get; set; } public long? Rank { get; set; } public Party? Buyer { get; set; } }
+            public class Request { public string? Amount { get; set; } public string? Coupon { get; set; } public string? CustomerId { get; set; } public long? Rank { get; set; } public Party? Buyer { get; set; } public string? Voucher { get; set; } }
             public class Special : Request { }
-            public class Query { public string? Since { get; set; } }
-            public class Config { public Query QueryParameters { get; set; } = new Query(); }
-            public class Api { public void Post(Request request, int retries = 0) { } public void Get(System.Action<Config>? config = null, int retries = 0) { } }
+            public class Config { public Api.Query QueryParameters { get; set; } = new Api.Query(); }
+            public class Api { public class Query { public string? Since { get; set; } public string? SalesChannel { get; set; } } public void Post(Request request, int retries = 0) { } public void Get(System.Action<Config>? config = null, int retries = 0) { } }
         }
         """;
 
     private static readonly (string Type, string Member, string Before, string After) Customer = ("Acme.Client.Request", "CustomerId", OldCall, NewCall);
     private static readonly (string Type, string Member, string Before, string After) NoCoupon = ("Acme.Client.Request", "Coupon", OldCall.Replace("Amount", "Coupon", StringComparison.Ordinal), "await client.Orders.PostAsync(new() {});");
+    private static readonly (string Type, string Member, string Before, string After) Voucher = ("Acme.Client.Request", "Voucher", OldCall, NewCall.Replace("CustomerId", "Voucher", StringComparison.Ordinal));
+    private static readonly (string Type, string Member) NewVoucher = ("Acme.Client.Request", "Voucher");
     private static readonly (string Type, string Member, string Before, string After) NoChannel = ("Acme.Client.Query", "Channel", FilteredCall, UnfilteredCall);
 
     [Theory]
@@ -65,9 +66,68 @@ public sealed class FixGeneratorTests
     [Theory]
     [InlineData("private readonly string _customerId = string.Empty;", "_customerId")]
     [InlineData("private string CustomerId => string.Empty;", "CustomerId")]
-    [InlineData("private const string customerID = \"\";", "customerID")]
+    [InlineData("private string CustomerId { get; } = string.Empty; private const string customerID = \"\";", "CustomerId")]
     public void The_value_may_be_a_member_of_the_class(string member, string value) =>
         Assert.Equal("api.Post(new Request { Amount = amount, CustomerId = " + value + " });", Fixed("api.Post(new Request { Amount = amount });", "string amount", member, Customer));
+
+    // A constant is the name of a header, of a claim, of a form key: it compiles, and says "customer_id" for the customer.
+    [Theory]
+    [InlineData("", "private const string CustomerId = \"customer_id\";")]
+    [InlineData("", "private static readonly string CustomerId = \"customer_id\";")]
+    [InlineData("const string customerId = \"customer_id\"; ", "")]
+    public void A_constant_is_not_the_value(string before, string member) =>
+        Assert.Null(Fixed(before + "api.Post(new Request { Amount = amount });", "string amount", member, Customer));
+
+    [Fact]
+    public void A_constant_of_a_class_imported_is_not_either() =>
+        Assert.DoesNotContain(Reports("using static Names;\n" + Class("api.Post(new Request());", string.Empty, string.Empty) + "internal static class Names { public const string CustomerId = \"customer_id\"; }", Customer), report => report.Id == FixGenerator.Found);
+
+    // The compiler knows what a local holds where it is read, whatever its type says: « var » is string? for it.
+    [Theory]
+    [InlineData("var customerId = amount.Trim(); ", "string amount")]
+    [InlineData("if (customerId is null) { return; } ", "string amount, string? customerId")]
+    [InlineData("string? customerId = null; customerId = amount; ", "string amount")]
+    public void A_value_that_is_not_null_here_is_given(string before, string parameters) =>
+        Assert.Equal(before + "api.Post(new Request { Amount = amount, CustomerId = customerId });", Fixed(before + "api.Post(new Request { Amount = amount });", parameters, string.Empty, Customer));
+
+    [Theory]
+    [InlineData("var customerId = Found(); ", "private string? Found() => null;")]
+    [InlineData("string? customerId = amount; customerId = null; ", "")]
+    [InlineData("", "[System.Diagnostics.CodeAnalysis.MaybeNull] private string CustomerId => null;")]
+    [InlineData("\n#nullable disable\n string customerId = null; ", "")]
+    public void A_value_that_may_be_null_here_is_not(string before, string member) =>
+        Assert.Null(Fixed(before + "api.Post(new Request { Amount = amount });", "string amount", member, Customer));
+
+    [Fact]
+    public void A_number_is_never_null_whatever_the_code_says_of_nulls()
+    {
+        var rank = ("Acme.Client.Request", "Rank", OldCall, OldCall.Replace("});", "    Rank = 1,\n});", StringComparison.Ordinal));
+
+        Assert.EndsWith("api.Post(new Request { Rank = rank });", Fixed("\n#nullable disable\n api.Post(new Request { });", "int rank", string.Empty, rank), StringComparison.Ordinal);
+    }
+
+    // The most useful thing to tell of a call without fix: nothing here has that name.
+    [Fact]
+    public void A_field_of_the_object_is_nothing_in_a_static_method()
+    {
+        const string held = "private readonly string _customerId = string.Empty; private static void Other(Api api, string amount) { ";
+
+        Assert.Equal([FixGenerator.NoValue, FixGenerator.Read], Reports(Class("api.Get();", string.Empty, held + "api.Post(new Request { Amount = amount }); }"), Customer).Select(report => report.Id));
+        Assert.Equal([FixGenerator.Found, FixGenerator.Read], Reports(Class("api.Get();", string.Empty, held + "var customerId = amount; api.Post(new Request { Amount = amount }); }"), Customer).Select(report => report.Id));
+    }
+
+    [Theory]
+    [InlineData("string amount", "", true)]
+    [InlineData("string amount", "string CustomerId() => string.Empty;", true)]
+    [InlineData("string amount, string? customerId", "", false)]
+    [InlineData("string amount", "private const string CustomerId = \"customer_id\";", false)]
+    [InlineData("string amount, string customerId", "", false)]
+    public void A_call_with_nothing_of_the_name_of_the_member_is_told_so(string parameters, string member, bool told)
+    {
+        var report = Reports(Class("api.Post(new Request { Amount = amount });", parameters, member), Customer).Where(report => report.Id == FixGenerator.NoValue).ToList();
+
+        Assert.Equal(told ? [("0", "/repo/Code.cs", "7")] : [], report.Select(found => (found.Properties["change"], found.Properties["file"], found.Properties["line"])));
+    }
 
     [Fact]
     public void A_value_declared_after_the_call_is_not_one() =>
@@ -119,6 +179,45 @@ public sealed class FixGeneratorTests
     public void Two_changes_of_one_object_are_both_made(string code, string becomes) =>
         Assert.Equal("api.Post(" + becomes + ");", Fixed("api.Post(" + code + ");", "string amount, string coupon, string customerId", string.Empty, Customer, NoCoupon));
 
+    // coupon becomes voucher: the value of the one is not lost because the other has no fix.
+    [Theory]
+    [InlineData("new Request { Amount = amount, Coupon = coupon }")]
+    [InlineData("new Request\n{\n    Amount = amount,\n    Coupon = coupon,\n}")]
+    [InlineData("new Special { Coupon = coupon }")]
+    public void A_member_whose_new_name_may_be_one_the_version_adds_stays(string code)
+    {
+        Assert.Null(Fixed("api.Post(" + code + ");", "string amount, string coupon", string.Empty, [NewVoucher], NoCoupon, Voucher));
+        Assert.Null(Fixed("api.Post(" + code + ");", "string amount, string coupon", string.Empty, [NewVoucher], NoCoupon));
+        Assert.Null(Fixed("api.Post(" + code + ");", "string amount, string coupon, string customerId", string.Empty, [NewVoucher], NoCoupon, Customer));
+    }
+
+    [Theory]
+    [InlineData("new Request { Coupon = coupon, Voucher = amount }", "new Request { Voucher = amount }", "Acme.Client.Request")]
+    [InlineData("new Request { Coupon = coupon }", "new Request { }", "Acme.Client.Party")]
+    [InlineData("new Request { Coupon = coupon }", "new Request { }", "Acme.Client.Special")]
+    public void A_member_goes_when_the_object_has_the_new_one_or_when_another_type_gets_it(string code, string becomes, string holder) =>
+        Assert.Equal("api.Post(" + becomes + ");", Fixed("api.Post(" + code + ");", "string amount, string coupon", string.Empty, [(holder, "Voucher")], NoCoupon));
+
+    // Both halves of the rename are made, and each line of the object tells both: the compiler cannot refuse one and leave the other.
+    [Fact]
+    public void Both_halves_of_a_rename_are_one_fix()
+    {
+        const string code = "api.Post(new Request\n{\n    Amount = amount,\n    Coupon = coupon,\n});";
+
+        Assert.Equal("api.Post(new Request\n{\n    Amount = amount,\n    Voucher = voucher,\n});", Fixed(code, "string amount, string coupon, string voucher", string.Empty, [NewVoucher], NoCoupon, Voucher));
+        var found = Reports(Class(code, "string amount, string coupon, string voucher", string.Empty), [NewVoucher], NoCoupon, Voucher).Where(report => report.Id == FixGenerator.Found).ToLookup(report => report.Properties["change"], report => (report.Properties["start"], report.Properties["text"]));
+        Assert.Equal(["7", "10"], Reports(Class(code, "string amount, string coupon, string voucher", string.Empty), [NewVoucher], NoCoupon, Voucher).Where(report => report.Id == FixGenerator.Found).Select(report => report.Properties["line"]!).Distinct().OrderBy(Number));
+        Assert.Equal(2, found["0"].Count());
+        Assert.Equal(found["0"], found["1"]);
+    }
+
+    // An object one of whose changes cannot be made keeps its other lines too.
+    [Theory]
+    [InlineData("new Request { Coupon = coupon /* theirs */, Amount = amount }", "string amount, string coupon, string customerId")]
+    [InlineData("new Request { Coupon = coupon, Amount = amount }", "string amount, string coupon")]
+    public void An_object_is_fixed_whole_or_not_at_all(string code, string parameters) =>
+        Assert.Null(Fixed("api.Post(" + code + ");", parameters, string.Empty, Customer, NoCoupon));
+
     // Two members required at once: the compiler refuses the object until it has both.
     [Fact]
     public void Two_members_added_are_added_together_or_not_at_all()
@@ -137,6 +236,17 @@ public sealed class FixGeneratorTests
     [InlineData("api.Get(c =>\n{\n    c.QueryParameters.Since = channel;\n    c.QueryParameters.Channel = channel;\n});", "api.Get(c =>\n{\n    c.QueryParameters.Since = channel;\n});")]
     public void The_parameter_removed_goes_with_its_line_and_an_empty_configuration_with_it(string code, string becomes) =>
         Assert.Equal(becomes, Fixed(code, "string channel", string.Empty, NoChannel));
+
+    [Theory]
+    [InlineData("api.Get(c => c.QueryParameters.Channel = channel);", null)]
+    [InlineData("api.Get(c =>\n{\n    c.QueryParameters.SalesChannel = channel;\n    c.QueryParameters.Channel = channel;\n});", "api.Get(c =>\n{\n    c.QueryParameters.SalesChannel = channel;\n});")]
+    public void A_parameter_whose_new_name_may_be_one_the_version_adds_stays(string code, string? becomes) =>
+        Assert.Equal(becomes, Fixed(code, "string channel", string.Empty, [("Acme.Client.Query", "SalesChannel")], NoChannel));
+
+    // The person's own method takes the same configuration: without it, another of their methods may be the one called.
+    [Fact]
+    public void A_configuration_given_to_a_method_that_is_not_of_the_client_stays() =>
+        Assert.Null(Fixed("Search(c => c.QueryParameters.Channel = channel);", "string channel", "private void Search(System.Action<Config> config) { } private void Search() { }", NoChannel));
 
     [Theory]
     [InlineData("api.Get(c => c.QueryParameters.Channel = Next());")]
@@ -164,6 +274,17 @@ public sealed class FixGeneratorTests
     [InlineData(OldCall, "await client.Orders.PostAsync(new()\n{\n    Amount = \"12.00\",\n}, CustomerId);")]
     public void A_guide_that_says_anything_else_applies_to_nothing(string before, string after) =>
         Assert.Null(Fixed("api.Post(new Request { Amount = amount });", ("Acme.Client.Request", "CustomerId", before, after)));
+
+    // Text of an instance that may be hostile: nothing in it takes the compiler down with it.
+    [Fact]
+    public void A_guide_nested_out_of_all_proportion_applies_to_nothing()
+    {
+        var bangs = new string('!', 9_000);
+        var objects = string.Concat(Enumerable.Repeat("new(){A=", 1_500)) + "1" + new string('}', 1_500);
+
+        Assert.Null(Fixed("api.Post(new Request { Amount = amount });", ("Acme.Client.Request", "CustomerId", "await client.O.PostAsync(" + bangs + "a, new() {});", "await client.O.PostAsync(" + bangs + "a, new() { CustomerId = 1 });")));
+        Assert.Null(Fixed("api.Post(new Request { Amount = amount });", ("Acme.Client.Request", "CustomerId", "await client.O.PostAsync(new() {});", "await client.O.PostAsync(new() { CustomerId = " + objects + " });")));
+    }
 
     [Fact]
     public void A_member_that_is_an_object_is_removed_with_what_it_holds()
@@ -209,10 +330,13 @@ public sealed class FixGeneratorTests
     private static string? Fixed(string code, params (string Type, string Member, string Before, string After)[] changes) => Fixed(code, "string amount, string customerId", string.Empty, changes);
 
     /// <summary>The statements once the edits found are made; none without an edit.</summary>
-    private static string? Fixed(string statements, string parameters, string member, params (string Type, string Member, string Before, string After)[] changes)
+    private static string? Fixed(string statements, string parameters, string member, params (string Type, string Member, string Before, string After)[] changes) => Fixed(statements, parameters, member, [], changes);
+
+    /// <summary>The same, when the version aimed at also adds these members to the client.</summary>
+    private static string? Fixed(string statements, string parameters, string member, (string Type, string Member)[] news, params (string Type, string Member, string Before, string After)[] changes)
     {
         var code = Class(statements, parameters, member);
-        var edits = Reports(code, changes).Where(report => report.Id == FixGenerator.Found).Select(report => report.Properties)
+        var edits = Reports(code, news, changes).Where(report => report.Id == FixGenerator.Found).Select(report => report.Properties)
             .Select(edit => new TextChange(TextSpan.FromBounds(Number(edit["start"]), Number(edit["end"])), edit["text"]!)).Distinct().ToList();
         var made = SourceText.From(code).WithChanges(edits).ToString();
         return edits.Count == 0 ? null : made[Class(string.Empty, parameters, member).IndexOf("/**/", StringComparison.Ordinal)..].Split("/**/")[1];
@@ -223,10 +347,12 @@ public sealed class FixGeneratorTests
 
     private static int Number(string? number) => int.Parse(number!, CultureInfo.InvariantCulture);
 
-    private static List<Diagnostic> Reports(string code, params (string Type, string Member, string Before, string After)[] changes)
+    private static List<Diagnostic> Reports(string code, params (string Type, string Member, string Before, string After)[] changes) => Reports(code, [], changes);
+
+    private static List<Diagnostic> Reports(string code, (string Type, string Member)[] news, params (string Type, string Member, string Before, string After)[] changes)
     {
         var token = TestContext.Current.CancellationToken;
-        var asked = string.Join('\n', changes.Select((change, rank) => string.Join('\t', rank, change.Type, change.Member, Encoded(change.Before), Encoded(change.After))));
+        var asked = string.Join('\n', changes.Select((change, rank) => string.Join('\t', rank, change.Type, change.Member, Encoded(change.Before), Encoded(change.After))).Concat(news.Select(added => added.Type + "\t" + added.Member)));
         var compilation = CSharpCompilation.Create("checkout", [CSharpSyntaxTree.ParseText(code, path: "/repo/Code.cs", cancellationToken: token), CSharpSyntaxTree.ParseText(Client, path: "/repo/Client.cs", cancellationToken: token)],
             ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator).Where(file => Path.GetFileName(file).StartsWith("System.", StringComparison.Ordinal)).Select(file => MetadataReference.CreateFromFile(file)),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));

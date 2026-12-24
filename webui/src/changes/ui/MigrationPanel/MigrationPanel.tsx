@@ -2,6 +2,7 @@
 // that lists the calls of the person's .NET code the breaking changes touch, « Copier la commande », what it does, its variant
 // that writes the fixes, the shape of the result and what it needs; or why there is no command yet. Named with the versions compared, as the page may hold several comparisons.
 import type { MigrationBlock, MigrationCopy } from '../../application/changes';
+import { CommandToCopy } from '../CommandToCopy/CommandToCopy';
 
 export type MigrationPanelProps = {
   // The id of its title, and that of the heading of its comparison.
@@ -13,28 +14,21 @@ export type MigrationPanelProps = {
   onCopy: (which: MigrationCopy) => void;
 };
 
-const COPIED = { list: 'ui.changes.migration.copied', apply: 'ui.changes.migration.apply.copied' };
-
 export const MigrationPanel = ({ id, comparisonId, migration, copied, label, onCopy }: MigrationPanelProps) => (
   <section className="migration" aria-labelledby={`${id} ${comparisonId}`}>
     <h4 id={id}>{label('ui.changes.migration.title')}</h4>
     {migration.command === null ? <p>{migration.waiting}</p> : (
       <>
-        <div className="command">
-          <p><span aria-hidden="true">$ </span><code>{migration.command}</code></p>
-          <button type="button" className="secondary small" onClick={() => onCopy('list')}>{label('ui.changes.migration.copy')}</button>
-        </div>
+        <CommandToCopy command={migration.command} copy={label('ui.changes.migration.copy')}
+          copied={copied === 'list' ? label('ui.changes.migration.copied') : ''} onCopy={() => onCopy('list')} />
         <p>{migration.does}</p>
         <figure aria-labelledby={`${id}-result`}>
           <figcaption id={`${id}-result`}>{label('ui.changes.migration.result')}</figcaption>
           <pre><code>{migration.result}</code></pre>
         </figure>
         <p>{migration.apply.does}</p>
-        <div className="command">
-          <p><span aria-hidden="true">$ </span><code>{migration.apply.command}</code></p>
-          <button type="button" className="secondary small" onClick={() => onCopy('apply')}>{label('ui.changes.migration.apply.copy')}</button>
-        </div>
-        <p className="copied" role="status">{copied ? label(COPIED[copied]) : ''}</p>
+        <CommandToCopy command={migration.apply.command} copy={label('ui.changes.migration.apply.copy')}
+          copied={copied === 'apply' ? label('ui.changes.migration.apply.copied') : ''} onCopy={() => onCopy('apply')} />
         <p id={`${id}-needs`}>{label('ui.changes.migration.needs')}</p>
         <ul aria-labelledby={`${id}-needs`}>
           <li>

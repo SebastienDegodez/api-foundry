@@ -92,6 +92,17 @@ public sealed class KiotaMigrationTests : IDisposable
         Assert.NotEmpty(breaking);
     }
 
+    // Optional or not, in the body or in the query: each may be the new name of a member gone.
+    [Fact]
+    public async Task What_a_version_adds_to_the_client_is_read_from_its_types()
+    {
+        var target = Indented(Before).Replace("name: page-size", "name: limit", StringComparison.Ordinal).Replace("Address: { type: object, properties: { city", "Address: { type: object, properties: { town: { type: string }, city", StringComparison.Ordinal);
+
+        var (migration, _) = await MigratedAsync(Before, target);
+
+        Assert.Equal([("Shop.Carts.CartsRequestBuilderGetQueryParameters", "Limit"), ("Shop.Models.Address", "Town")], migration.Added().OrderBy(added => added.Type, StringComparer.Ordinal));
+    }
+
     // The builders that only led to the operation are gone with it: the property and the indexer above them are where the code breaks.
     [Fact]
     public async Task An_operation_gone_leads_to_its_method_and_to_what_led_to_it()

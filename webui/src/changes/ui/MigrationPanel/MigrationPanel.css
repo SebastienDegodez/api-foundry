@@ -19,23 +19,11 @@
   .migration p {
     margin: 0;
   }
-  .migration .command {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.6em 1em;
-  }
   .migration .command span,
   .migration code {
     font-family: var(--mono);
     font-size: 0.95em;
     overflow-wrap: anywhere;
-  }
-  .migration .copied {
-    min-height: 1.4em;
-    margin: 0.4em 0;
-    color: #a6e3b0;
   }
   .migration ul {
     margin: 0.3em 0 0;

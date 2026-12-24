@@ -34,12 +34,12 @@
               "after": { "type": "array", "items": { "type": "string" }, "description": "The lines once fixed; empty when they are only removed." }
             }
           },
-          "noFix": { "type": ["string", "null"], "description": "Why the call has no fix: NoPublishedGuide (one of its changes has no migration guide published), GuideNotApplicable (what the guide changes cannot be made to this call, or would not compile), FileNotChangeable (generated, reached by a link, of another repository or of an unknown encoding), NotLookedFor (the compiler of this machine could not look for one); null with a fix." }
+          "noFix": { "type": ["string", "null"], "description": "Why the call has no fix: NoPublishedGuide (one of its changes has no migration guide published), GuideNotApplicable (what the guide changes cannot be made to this call, or would not compile), NoValueOfItsName (the same, as nothing in scope at the call has the name of the field to add), FileNotChangeable (generated, reached by a link, of another repository or of an unknown encoding), NotLookedFor (the compiler of this machine could not look for one); null with a fix." }
         }
       }
     },
     "fixes": { "type": ["integer", "null"], "description": "The number of calls that have a fix; null without a list." },
-    "applied": { "type": ["boolean", "null"], "description": "Whether the fixes were written in the repository, all of them, as --apply asks; null without a list." },
+    "applied": { "type": ["boolean", "null"], "description": "Whether the fixes were written in the repository, all of them, as --apply asks; false when there was none to write; null without a list." },
     "toCheck": {
       "type": ["array", "null"],
       "items": { "$ref": "#/$defs/change" },

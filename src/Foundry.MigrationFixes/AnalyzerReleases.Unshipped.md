@@ -6,4 +6,5 @@
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 FoundryFix | Foundry | Warning | FixGenerator, what a migration guide makes of a call
+FoundryFixNoValue | Foundry | Warning | Nothing in scope has the name of the member a guide adds
 FoundryFixRead | Foundry | Warning | FixGenerator, the code was read

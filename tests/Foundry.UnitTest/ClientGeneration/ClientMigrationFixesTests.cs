@@ -78,7 +78,7 @@ public sealed class ClientMigrationFixesTests
     {
         var removed = new CodeEdit(new CodeSpan(4, 5), string.Empty);
 
-        Assert.Equal(2, Fixes(Text, (1, removed), (2, Insert("one(", "x"))).Count());
+        Assert.StartsWith("one(x);", Assert.Single(Fixes(Text, (1, removed), (2, Insert("one(", "x"))).Files()).Text, StringComparison.Ordinal);
         Assert.Equal(2, Fixes(Text, (1, removed), (2, Insert("one(a", "x"))).Count());
         Assert.Equal(0, Fixes(Text, (1, removed), (2, new CodeEdit(new CodeSpan(3, 6), string.Empty))).Count());
         Assert.Equal(1, Assert.Single(Fixes(Text, (1, removed), (2, removed)).Files()).Text.Split("one();").Length - 1);
@@ -88,7 +88,7 @@ public sealed class ClientMigrationFixesTests
     public void Edits_of_one_call_that_contradict_each_other_are_no_fix()
     {
         var call = Call(1);
-        var found = new FoundEdits([new(new(call.Line, call.Changes[0]), Insert("one(", "x")), new(new(call.Line, call.Changes[0]), Insert("one(", "y"))], MissingFix.GuideNotApplicable);
+        var found = new FoundEdits([new(new(call.Line, call.Changes[0]), Insert("one(", "x")), new(new(call.Line, call.Changes[0]), Insert("one(", "y"))], Otherwise(MissingFix.GuideNotApplicable));
 
         Assert.Equal(MissingFix.GuideNotApplicable, Assert.Single(CallFixes.Of([call], Published(call), found, Files(Text))).Answer.Missing);
     }
@@ -100,9 +100,41 @@ public sealed class ClientMigrationFixesTests
     {
         var call = Call(1);
 
-        var fix = Assert.Single(CallFixes.Of([call], Published(call), new FoundEdits([], missing), Files(Text)));
+        var fix = Assert.Single(CallFixes.Of([call], Published(call), new FoundEdits([], Otherwise(missing)), Files(Text)));
 
         Assert.Equal((missing, false), (fix.Answer.Missing, fix.IsProposed()));
+    }
+
+    [Fact]
+    public void A_call_with_nothing_of_the_name_of_the_field_says_so_and_the_others_do_not()
+    {
+        var (call, other) = (Call(1), Call(2));
+
+        var fixes = CallFixes.Of([call, other], Published(call), new FoundEdits([], new MissingFixes([new EditedCall(call.Line, call.Changes[0])], MissingFix.GuideNotApplicable)), Files(Text));
+
+        Assert.Equal([MissingFix.NoValueOfItsName, MissingFix.GuideNotApplicable], fixes.Select(fix => fix.Answer.Missing));
+    }
+
+    // An edit on several lines brings its own, and those another edit made in them brings in its turn, before or after.
+    [Fact]
+    public void The_lines_shown_hold_each_edit_that_reaches_them_whole()
+    {
+        const string text = "a(\n  b);c(\n  d);e(\n  f);\n";
+        CodeEdit Joined(string word) => new(new CodeSpan(text.IndexOf(word, StringComparison.Ordinal) - 3, text.IndexOf(word, StringComparison.Ordinal)), string.Empty);
+
+        Assert.All(Shown(Fixes(text, (1, Joined("b")), (2, Joined("d")), (3, Joined("f")))), shown => Assert.Equal("-a(-  b);c(-  d);e(-  f);+a(b);c(d);e(f);", shown));
+    }
+
+    // A project whose build refuses warnings: one the fix causes is a refusal, one the code already had is not.
+    [Fact]
+    public void A_warning_the_build_refuses_is_blamed_on_a_fix_when_it_was_not_there()
+    {
+        var fixes = Fixes(Text, (2, Insert("(b", ",\n  x")));
+        var made = Run(Refusal(5, "x is never used"));
+
+        Assert.Equal(0, fixes.Accepted(Runs(), CompilerWarnings.None, made).Count());
+        Assert.Equal(0, fixes.Accepted(Runs(), new CompilerWarnings([Refusal(3, "x is never used"), Refusal(4, "y is never used"), Refusal(4, "x is never used", "src/Other.cs")]), made).Count());
+        Assert.Equal(1, fixes.Accepted(Runs(), new CompilerWarnings([Refusal(4, "x is never used")]), made).Count());
     }
 
     // The compiler reads the code with the fixes: its lines are those of that text, which has one more after the first fix.
@@ -115,14 +147,14 @@ public sealed class ClientMigrationFixesTests
     {
         var fixes = Fixes(Text, (2, Insert("(b", ",\n  x")), (4, Insert("(d", ", x")));
 
-        var accepted = fixes.Accepted(Runs(Refusal(2, "missing"), Refusal(4, "missing")), Run(Refusal(line, "cannot convert")));
+        var accepted = fixes.Accepted(Runs(Refusal(2, "missing"), Refusal(4, "missing")), CompilerWarnings.None, Run(Refusal(line, "cannot convert")));
 
         Assert.Equal(refused, accepted.Where(fix => !fix.IsProposed()).Select(fix => fix.Call.Line.Number));
     }
 
     [Fact]
     public void A_refusal_in_a_file_no_fix_changes_is_blamed_on_all() =>
-        Assert.Equal(0, Fixes(Text, (2, Insert("(b", ", x")), (4, Insert("(d", ", x"))).Accepted(Runs(), Run(Refusal(1, "gone", "src/Other.cs"))).Count());
+        Assert.Equal(0, Fixes(Text, (2, Insert("(b", ", x")), (4, Insert("(d", ", x"))).Accepted(Runs(), CompilerWarnings.None, Run(Refusal(1, "gone", "src/Other.cs"))).Count());
 
     [Fact]
     public void What_the_compiler_already_refused_is_not_blamed_on_a_fix()
@@ -130,13 +162,13 @@ public sealed class ClientMigrationFixesTests
         var fixes = Fixes(Text, (2, Insert("(b", ",\n  x")));
         var runs = new CompilerRuns(Run(Refusal(3, "old")), Run(Refusal(2, "missing"), Refusal(4, "other call"), Refusal(7, "elsewhere", "src/Other.cs")));
 
-        Assert.Equal(1, fixes.Accepted(runs, Run(Refusal(4, "old"), Refusal(5, "other call"), Refusal(7, "elsewhere", "src/Other.cs"))).Count());
-        Assert.Equal(0, fixes.Accepted(runs, Run(Refusal(8, "elsewhere", "src/Other.cs"))).Count());
+        Assert.Equal(1, fixes.Accepted(runs, CompilerWarnings.None, Run(Refusal(4, "old"), Refusal(5, "other call"), Refusal(7, "elsewhere", "src/Other.cs"))).Count());
+        Assert.Equal(0, fixes.Accepted(runs, CompilerWarnings.None, Run(Refusal(8, "elsewhere", "src/Other.cs"))).Count());
     }
 
     [Fact]
     public void A_fix_that_leaves_its_call_refused_is_refused() =>
-        Assert.Equal(0, Fixes(Text, (2, Insert("(b", ", x"))).Accepted(Runs(Refusal(2, "missing")), Run(Refusal(2, "missing"))).Count());
+        Assert.Equal(0, Fixes(Text, (2, Insert("(b", ", x"))).Accepted(Runs(Refusal(2, "missing")), CompilerWarnings.None, Run(Refusal(2, "missing"))).Count());
 
     [Fact]
     public void A_project_no_longer_read_to_the_end_refuses_them_all()
@@ -145,15 +177,17 @@ public sealed class ClientMigrationFixesTests
         ValueList<UnreadPlace> unread = [UnreadPlace.Whole(new RepositoryPath("App.csproj"))];
         CompilerRun cut = new([], unread), whole = new([], []);
 
-        Assert.Equal(0, fixes.Accepted(new CompilerRuns(whole, whole), cut).Count());
-        Assert.Equal(1, fixes.Accepted(new CompilerRuns(whole, cut), cut).Count());
+        Assert.Equal(0, fixes.Accepted(new CompilerRuns(whole, whole), CompilerWarnings.None, cut).Count());
+        Assert.Equal(1, fixes.Accepted(new CompilerRuns(whole, cut), CompilerWarnings.None, cut).Count());
         Assert.Equal(0, fixes.Refused().Count());
     }
+
+    private static MissingFixes Otherwise(MissingFix missing) => new([], missing);
 
     private static CallFixes Fixes(string text, params (int Line, CodeEdit Edit)[] edits)
     {
         var calls = edits.Select(edit => Call(edit.Line)).ToList();
-        return CallFixes.Of(calls, Published([.. calls]), new FoundEdits(calls.Zip(edits, (call, edit) => new FoundEdit(new EditedCall(call.Line, call.Changes[0]), edit.Edit)), MissingFix.GuideNotApplicable), Files(text));
+        return CallFixes.Of(calls, Published([.. calls]), new FoundEdits(calls.Zip(edits, (call, edit) => new FoundEdit(new EditedCall(call.Line, call.Changes[0]), edit.Edit)), Otherwise(MissingFix.GuideNotApplicable)), Files(text));
     }
 
     /// <summary>The lines each fix shows, as a diff on one line.</summary>

@@ -250,3 +250,14 @@ Feature: Lister les appels .NET que touche une nouvelle version
     When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
     Then « src/Api.cs:118 » est sans correctif : fichier que Foundry ne modifie pas
     And 0 correctif est proposé
+
+  @fix-Q2 @edge-case
+  Scenario: S26_Un appel où rien ne porte le nom du champ à ajouter le dit
+    Given un guide est publié pour chaque changement cassant d'orders.create
+    And les guides s'appliquent à ces appels
+      | ligne          | changement      | après            | devient                  |
+      | src/Api.cs:118 | body/customerId | Amount = amount  | , CustomerId = customerId |
+    And rien, à la ligne « src/Api.cs:131 », ne porte le nom de « body/customerId »
+    When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
+    Then « src/Api.cs:131 » est sans correctif : transformation du guide inapplicable (rien à cet endroit ne porte le nom du champ à ajouter)
+    And 1 correctif est proposé

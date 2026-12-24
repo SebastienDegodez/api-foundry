@@ -8,24 +8,47 @@ namespace Foundry.MigrationFixes;
 /// <summary>
 /// The construction of an object the consumer sends, <c>new OrderRequest { Amount = amount }</c>, and what the guides make of it:
 /// the members they add, written as the last of its members are, and those they remove. Every other character stays as it is.
+/// <paramref name="news"/> names the members the version adds to its type.
 /// </summary>
-internal sealed class SentObject(BaseObjectCreationExpressionSyntax creation, SemanticModel model)
+internal sealed class SentObject(BaseObjectCreationExpressionSyntax creation, SemanticModel model, IReadOnlyList<string> news)
 {
     private const string Blank = " ";
 
     private readonly InitializerExpressionSyntax? initializer = creation.Initializer;
 
-    /// <summary>What these changes of its type make of it, each at its place.</summary>
+    /// <summary>
+    /// What these changes of its type make of it, each at its place: all of them, or none. A change that lacks a value alone says
+    /// so. When it both gains and loses members, each change tells the edits of all: a value whose member is renamed is never
+    /// taken away without the new one given, even when the compiler then refuses that one.
+    /// </summary>
     public IEnumerable<CallEdits> With(IReadOnlyList<Asked> changes)
     {
         if (initializer is not null && (!initializer.IsKind(SyntaxKind.ObjectInitializerExpression) || initializer.ContainsDirectives))
         {
             return [];
         }
-        var removed = changes.Where(change => !change.Transformation.Adds && Given(change.Member) is not null).ToList();
-        var added = changes.Where(change => change.Transformation.Adds && Given(change.Member) is null).ToList();
-        var gone = new HashSet<ExpressionSyntax>(removed.Select(change => Given(change.Member)!));
-        return Added(added, gone).Concat(removed.Select(change => Removed(change, gone)).OfType<CallEdits>());
+        var removed = changes.Where(change => !change.Transformation.Adds && Given(change.Changed.Name) is not null).ToList();
+        var added = changes.Where(change => change.Transformation.Adds && Given(change.Changed.Name) is null).ToList();
+        var members = added.Select(change => change.Changed.Name).Distinct().ToList();
+        var written = members.Select(Written).OfType<string>().ToList();
+        if (written.Count < members.Count)
+        {
+            return added.Where(change => !IsGivenLater(change.Changed.Name) && !Values.IsNamed(model, creation.SpanStart, change.Changed.Name)).Select(change => new CallEdits(change, Place, []));
+        }
+        return removed.Count > 0 && news.Any(name => !members.Contains(name) && Given(name) is null) ? [] : Fixed(added, removed, written);
+    }
+
+    private IEnumerable<CallEdits> Fixed(List<Asked> added, List<Asked> removed, List<string> written)
+    {
+        var gone = new HashSet<ExpressionSyntax>(removed.Select(change => Given(change.Changed.Name)!));
+        var inserted = added.Count == 0 ? [] : Inserted(written, gone);
+        var taken = removed.Select(change => Removed(Given(change.Changed.Name)!, gone)).OfType<Edit>().ToList();
+        if (inserted is null || taken.Count < removed.Count)
+        {
+            return [];
+        }
+        return added.Select(change => new CallEdits(change, Place, [.. inserted, .. taken]))
+            .Concat(removed.Select((change, rank) => new CallEdits(change, Given(change.Changed.Name)!.Left.SpanStart, added.Count == 0 ? [taken[rank]] : [.. inserted, .. taken])));
     }
 
     /// <summary>Where the compiler refuses an object that lacks a member: its type, or its <c>new</c>.</summary>
@@ -33,16 +56,6 @@ internal sealed class SentObject(BaseObjectCreationExpressionSyntax creation, Se
 
     private AssignmentExpressionSyntax? Given(string member) =>
         initializer?.Expressions.OfType<AssignmentExpressionSyntax>().FirstOrDefault(entry => entry.Left is IdentifierNameSyntax name && name.Identifier.ValueText == member);
-
-    /// <summary>The members added, all at once, as the compiler refuses the object until it has them all; none when one of them has no value here.</summary>
-    private IEnumerable<CallEdits> Added(List<Asked> changes, HashSet<ExpressionSyntax> gone)
-    {
-        var members = changes.Select(change => change.Member).Distinct().ToList();
-        var written = members.Select(Written).OfType<string>().ToList();
-        return members.Count > 0 && written.Count == members.Count && Inserted(written, gone) is { } edits
-            ? changes.Select(change => new CallEdits(change, Place, edits))
-            : [];
-    }
 
     /// <summary><c>CustomerId = customerId</c>; none without a value for it, or when a later line gives it.</summary>
     private string? Written(string member)
@@ -133,17 +146,12 @@ internal sealed class SentObject(BaseObjectCreationExpressionSyntax creation, Se
     /// The object without this member; none when its value calls something, which would no longer be called, or when a comment is
     /// beside it. The member goes with its comma; the last one, with the comma before it when none follows it.
     /// </summary>
-    private CallEdits? Removed(Asked change, HashSet<ExpressionSyntax> gone)
+    private Edit? Removed(AssignmentExpressionSyntax member, HashSet<ExpressionSyntax> gone)
     {
         var (members, commas) = (initializer!.Expressions, initializer.Expressions.GetSeparators().ToList());
-        var member = Given(change.Member)!;
         var rank = members.IndexOf(member);
         var comma = rank < commas.Count ? commas[rank] : default;
-        if (!Values.IsQuiet(member.Right) || !member.IsBare() || !comma.IsBare())
-        {
-            return null;
-        }
-        return new CallEdits(change, member.Left.SpanStart, [Without(members, commas, rank, gone)]);
+        return Values.IsQuiet(member.Right) && member.IsBare() && comma.IsBare() ? Without(members, commas, rank, gone) : null;
     }
 
     private Edit Without(SeparatedSyntaxList<ExpressionSyntax> members, List<SyntaxToken> commas, int rank, HashSet<ExpressionSyntax> gone)

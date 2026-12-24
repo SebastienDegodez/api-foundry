@@ -45,14 +45,14 @@ internal sealed class MigrationLines(MessageBundle messages)
         {
             return [];
         }
-        if (report is not { Applied: true, Fixes: > 0 })
+        if (report.Applied != true)
         {
             return [messages.Text("migrate.fixes", report.Fixes!)];
         }
         var files = report.Calls!.Where(call => call.Fix is not null).Select(call => TerminalText.Of(call.File)).Distinct();
         return
         [
-            messages.Text("migrate.applied", report.Fixes, string.Join(", ", files)),
+            messages.Text("migrate.applied", report.Fixes!, string.Join(", ", files)),
             messages.Text("migrate.next", ClientName.Of(new ApiName(report.Api)).Folder, TerminalText.Of(report.From!), ShellWord.Of(report.Api)),
         ];
     }

@@ -63,7 +63,7 @@ test.describe('the panel « Migrate from your machine » of the Changes page', (
       const copy = panel(page).getByRole('button', { name: 'Copy the command', exact: true });
       await copy.focus();
       await page.keyboard.press('Enter');
-      await expect(panel(page).getByRole('status')).toHaveText('Command copied');
+      await expect(panel(page).getByRole('status')).toHaveText(['Command copied', '']);
       await expect(copy).toBeFocused();
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(COMMAND);
       await page.screenshot({ path: `e2e-captures/changes-migration-${name}.png`, fullPage: true });
@@ -86,7 +86,7 @@ test.describe('the panel « Migrate from your machine » of the Changes page', (
       const copy = panel(page).getByRole('button', { name: 'Copy the command with --apply' });
       await copy.focus();
       await page.keyboard.press('Enter');
-      await expect(panel(page).getByRole('status')).toHaveText('Command with --apply copied');
+      await expect(panel(page).getByRole('status')).toHaveText(['', 'Command with --apply copied']);
       await expect(copy).toBeFocused();
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${COMMAND} --apply`);
     });

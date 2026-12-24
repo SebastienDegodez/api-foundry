@@ -126,6 +126,19 @@ public sealed class MigrateFixesTests(CheckoutRepository checkout) : IClassFixtu
                     request.CustomerId = customerId;
                     return request;
                 }
+
+                public static OrderRequest Trimmed(string amount)
+                {
+                    var customerId = amount.Trim();
+                    return new OrderRequest { Amount = amount };
+                }
+            }
+
+            internal static class Claims
+            {
+                private const string CustomerId = "customer_id";
+
+                public static OrderRequest Named(string amount) => new OrderRequest { Amount = amount };
             }
             """.ReplaceLineEndings("\r\n"))];
         await File.WriteAllBytesAsync(Path.Combine(repository, "src/Shapes.cs"), windows, TestContext.Current.CancellationToken);
@@ -136,14 +149,122 @@ public sealed class MigrateFixesTests(CheckoutRepository checkout) : IClassFixtu
 
         Assert.Equal((0, string.Empty), (run.ExitCode, run.Errors));
         var document = await PublishedDocument.ReadAsync("migration-calls", run.Output);
-        Assert.Equal((4, true), (document.GetProperty("fixes").GetInt32(), document.GetProperty("applied").GetBoolean()));
+        Assert.Equal((5, true), (document.GetProperty("fixes").GetInt32(), document.GetProperty("applied").GetBoolean()));
         Assert.Equal(
         [
             "src/Api.cs:118 ", "src/Api.cs:131 ", "src/Api.cs:140 ", "src/Made.g.cs:1 FileNotChangeable", "src/OrderView.cs:42 GuideNotApplicable",
-            "src/Shapes.cs:9 ", "src/Shapes.cs:14 GuideNotApplicable", "src/Shapes.cs:16 GuideNotApplicable", "src/Shapes.cs:20 GuideNotApplicable",
+            "src/Shapes.cs:9 ", "src/Shapes.cs:14 NoValueOfItsName", "src/Shapes.cs:16 NoValueOfItsName", "src/Shapes.cs:20 GuideNotApplicable",
+            "src/Shapes.cs:28 ", "src/Shapes.cs:36 GuideNotApplicable",
         ], document.GetProperty("calls").EnumerateArray().Select(call => call.GetProperty("file").GetString() + ":" + call.GetProperty("line").GetInt32() + " " + call.GetProperty("noFix").GetString()));
         Assert.Equal("""{"before":[],"after":["        CustomerId = _customerId,"]}""", document.GetProperty("calls")[5].GetProperty("fix").GetRawText());
-        Assert.Equal(Encoding.UTF8.GetString(windows).Replace("// en euros\r\n", "// en euros\r\n        CustomerId = _customerId,\r\n", StringComparison.Ordinal), Encoding.UTF8.GetString(await File.ReadAllBytesAsync(Path.Combine(repository, "src/Shapes.cs"), TestContext.Current.CancellationToken)));
+        Assert.Equal(Encoding.UTF8.GetString(windows).Replace("// en euros\r\n", "// en euros\r\n        CustomerId = _customerId,\r\n", StringComparison.Ordinal)
+            .Replace("return new OrderRequest { Amount = amount }", "return new OrderRequest { Amount = amount, CustomerId = customerId }", StringComparison.Ordinal), Encoding.UTF8.GetString(await File.ReadAllBytesAsync(Path.Combine(repository, "src/Shapes.cs"), TestContext.Current.CancellationToken)));
+    }
+
+    // coupon becomes voucher, required or not: the portal sees a field gone and another added. The value of the first is never
+    // taken away while the second is not given, on one line as on several.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_value_of_a_field_renamed_is_never_taken_away(bool required)
+    {
+        var repository = checkout.Cloned();
+        const string code = """
+            using AcmeOrders.Models;
+
+            namespace Checkout;
+
+            public static class Rename
+            {
+                public static OrderRequest Lines(string amount, string customer, string coupon) => new OrderRequest
+                {
+                    Amount = amount,
+                    CustomerId = customer,
+                    Coupon = coupon,
+                };
+
+                public static OrderRequest Line(string amount, string customer, string coupon) => new OrderRequest { Amount = amount, CustomerId = customer, Coupon = coupon };
+
+                public static OrderRequest Both(string amount, string customer, string coupon, string voucher) => new OrderRequest
+                {
+                    Amount = amount,
+                    CustomerId = customer,
+                    Coupon = coupon,
+                };
+            }
+
+            """;
+        await File.WriteAllTextAsync(Path.Combine(repository, "src/Rename.cs"), code, TestContext.Current.CancellationToken);
+        var target = Target().Replace("        amount:\n          type: \"string\"\n", "        amount:\n          type: \"string\"\n        voucher:\n          type: \"string\"\n", StringComparison.Ordinal);
+        target = required ? target.Replace("[\"amount\", \"customerId\"]", "[\"amount\", \"customerId\", \"voucher\"]", StringComparison.Ordinal) : target;
+        var guides = new Dictionary<string, ChangeGuideViewModel>(Guides) { ["body/voucher"] = OrdersPortal.Guide(Without, Without.Replace("});", "    Voucher = \"NOEL\",\n});", StringComparison.Ordinal)) };
+        using var portal = OrdersPortal.Serving(target, await OrdersPortal.ChangesTo(target, guides: guides));
+
+        var run = await MigrateAsync(repository, portal, "--apply", "--json");
+
+        Assert.Equal((0, string.Empty), (run.ExitCode, run.Errors));
+        var document = await PublishedDocument.ReadAsync("migration-calls", run.Output);
+        var renamed = document.GetProperty("calls").EnumerateArray().Where(call => call.GetProperty("file").GetString() == "src/Rename.cs").Select(call => call.GetProperty("line").GetInt32() + " " + call.GetProperty("noFix").GetString());
+        Assert.Equal(required
+            ? ["7 NoValueOfItsName", "11 GuideNotApplicable", "14 NoValueOfItsName", "16 ", "20 "]
+            : ["11 GuideNotApplicable", "14 GuideNotApplicable", "20 GuideNotApplicable"], renamed);
+        var (kept, both) = (code[..code.IndexOf("Both", StringComparison.Ordinal)], code[code.IndexOf("Both", StringComparison.Ordinal)..]);
+        Assert.Equal(kept + (required ? both.Replace("Coupon = coupon", "Voucher = voucher", StringComparison.Ordinal) : both), await File.ReadAllTextAsync(Path.Combine(repository, "src/Rename.cs"), TestContext.Current.CancellationToken));
+    }
+
+    // Karim's build refuses warnings: without the coupon, its variable is never used, and the build would fail, but where he asks
+    // not to be told of it.
+    [Fact]
+    public async Task A_fix_his_own_build_would_refuse_is_not_proposed()
+    {
+        var repository = checkout.Cloned();
+        await File.WriteAllTextAsync(Path.Combine(repository, "Directory.Build.props"), "<Project><PropertyGroup><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup></Project>\n", TestContext.Current.CancellationToken);
+        const string code = """
+            namespace Checkout;
+
+            public static class Noel
+            {
+                public static AcmeOrders.Models.OrderRequest Of(string amount)
+                {
+                    var coupon = "NOEL";
+                    return new AcmeOrders.Models.OrderRequest { Amount = amount, CustomerId = amount, Coupon = coupon };
+                }
+            }
+
+            """;
+        await File.WriteAllTextAsync(Path.Combine(repository, "src/Noel.cs"), code, TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(repository, "src/Noel2.cs"), "#pragma warning disable CS0219\n" + code.Replace("class Noel", "class Noel2", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+        using var portal = await PortalAsync(Guides);
+
+        var run = await MigrateAsync(repository, portal);
+
+        Assert.Equal((0, string.Empty), (run.ExitCode, run.Errors));
+        Assert.Contains("src/Noel.cs:8 coupon retiré · orders.create, requête\n  sans correctif : transformation du guide inapplicable\nsrc/Noel2.cs:9 coupon retiré · orders.create, requête\n  -", run.Output, StringComparison.Ordinal);
+        Assert.EndsWith("4 correctifs proposés, rien n'est appliqué sans --apply\n", run.Output, StringComparison.Ordinal);
+    }
+
+    // A compiler that cannot load the generator, as one of an older SDK, or that it brings down, still lists the calls.
+    [Theory]
+    [InlineData("for given; do shift; case \"$given\" in -p:FoundryAsked=*) ;; *) set -- \"$@\" \"$given\" ;; esac; done; exec \"$DOTNET\" \"$@\"")]
+    [InlineData("for given; do case \"$given\" in -p:FoundryAsked=*) asked=1 ;; -p:FoundryObservations=*) place=\"${given#*=}\" ;; esac; done; \"$DOTNET\" \"$@\"; code=$?; if [ -n \"$asked\" ]; then for report in \"$place\"/*.sarif; do : > \"$report\"; done; fi; exit $code")]
+    public async Task The_calls_are_listed_even_when_the_compiler_cannot_look_for_fixes(string script)
+    {
+        var repository = checkout.Cloned();
+        using var portal = await PortalAsync(Guides);
+        var tools = Directory.CreateDirectory(Path.Combine(repository, "..", "tools"));
+        var dotnet = ClientGenerateTests.MachinePath().Split(Path.PathSeparator).Select(folder => Path.Combine(folder, "dotnet")).First(File.Exists);
+        await File.WriteAllTextAsync(Path.Combine(tools.FullName, "dotnet"), "#!/bin/sh\nDOTNET=" + dotnet + "\n" + script + "\n", TestContext.Current.CancellationToken);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(Path.Combine(tools.FullName, "dotnet"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
+        var run = await CliRun.In(repository, Variables(portal, tools.FullName + Path.PathSeparator + ClientGenerateTests.MachinePath()), "migrate", "acme-orders", "--to", "3.0.0");
+
+        const string Unsought = "\n  sans correctif : le SDK .NET de ce poste n'a pas pu en chercher, mettez-le à jour\n";
+        Assert.Equal((0, string.Empty), (run.ExitCode, run.Errors));
+        Assert.Equal("acme-orders 2.4.1 → 3.0.0 · 4 appels touchés\nsrc/Api.cs:118 customerId requis · orders.create, requête" + Unsought + "src/Api.cs:131 customerId requis · orders.create, requête" + Unsought
+            + "src/Api.cs:140 coupon retiré · orders.create, requête" + Unsought + "src/OrderView.cs:42 status PENDING retiré · orders.get, réponse 200\n  sans correctif : transformation du guide inapplicable\naucun correctif proposé\n", run.Output);
     }
 
     // Once the client is generated again at 3.0.0, the code fixed compiles: that is what the next step told is for.
@@ -183,9 +304,12 @@ public sealed class MigrateFixesTests(CheckoutRepository checkout) : IClassFixtu
 
     private static async Task<LocalAnswers> PortalAsync(Dictionary<string, ChangeGuideViewModel> guides)
     {
-        var target = OrdersPortal.Contract("3.0.0").ReplaceLineEndings("\n").Replace("        coupon:\n          type: \"string\"\n", string.Empty, StringComparison.Ordinal);
+        var target = Target();
         return OrdersPortal.Serving(target, await OrdersPortal.ChangesTo(target, guides: guides));
     }
+
+    /// <summary>The contract 3.0.0, which coupon leaves too.</summary>
+    private static string Target() => OrdersPortal.Contract("3.0.0").ReplaceLineEndings("\n").Replace("        coupon:\n          type: \"string\"\n", string.Empty, StringComparison.Ordinal);
 
     private static List<string> Changes(string text, string margin) =>
         [.. text.Split('\n').Where(line => (line.StartsWith(margin + "-", StringComparison.Ordinal) || line.StartsWith(margin + "+", StringComparison.Ordinal)) && !line.StartsWith("---", StringComparison.Ordinal) && !line.StartsWith("+++", StringComparison.Ordinal))
@@ -201,6 +325,8 @@ public sealed class MigrateFixesTests(CheckoutRepository checkout) : IClassFixtu
     }
 
     private static Task<CliRun> MigrateAsync(string repository, LocalAnswers portal, params string[] options) =>
-        CliRun.In(repository, new Dictionary<string, string> { ["LANG"] = "fr_FR.UTF-8", ["FOUNDRY_URL"] = portal.Address, ["FOUNDRY_TOKEN"] = "jeton-de-karim", ["PATH"] = ClientGenerateTests.MachinePath() },
-            ["migrate", "acme-orders", "--to", "3.0.0", .. options]);
+        CliRun.In(repository, Variables(portal, ClientGenerateTests.MachinePath()), ["migrate", "acme-orders", "--to", "3.0.0", .. options]);
+
+    private static Dictionary<string, string> Variables(LocalAnswers portal, string path) =>
+        new() { ["LANG"] = "fr_FR.UTF-8", ["FOUNDRY_URL"] = portal.Address, ["FOUNDRY_TOKEN"] = "jeton-de-karim", ["PATH"] = path };
 }

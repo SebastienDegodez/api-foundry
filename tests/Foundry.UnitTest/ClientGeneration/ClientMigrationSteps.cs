@@ -35,6 +35,7 @@ public sealed class ClientMigrationSteps : IDisposable
     {
         ["aucun guide de migration publié"] = MissingFix.NoPublishedGuide,
         ["transformation du guide inapplicable"] = MissingFix.GuideNotApplicable,
+        ["transformation du guide inapplicable (rien à cet endroit ne porte le nom du champ à ajouter)"] = MissingFix.NoValueOfItsName,
         ["fichier que Foundry ne modifie pas"] = MissingFix.FileNotChangeable,
     };
 
@@ -108,6 +109,9 @@ public sealed class ClientMigrationSteps : IDisposable
         var end = After(line, text).End;
         compiler.Found.Add(new FoundEdit(new EditedCall(Line(line), ChangeAt(place)), new CodeEdit(new CodeSpan(end - text.Length, end + 1), string.Empty)));
     }
+
+    [Given(@"^rien, à la ligne « ([^»]+) », ne porte le nom de « ([^»]+) »$")]
+    public void NothingHasTheName(string line, string place) => compiler.WithoutValue.Add(new EditedCall(Line(line), ChangeAt(place)));
 
     [Given(@"^avec ces correctifs, le compilateur refuse « ([^»]+) »$")]
     public void TheCompilerRefusesTheFix(string line) => compiler.Fixed.Add(new CompilerFinding(Line(line), new CompilerWords("Cannot convert", "customerId")));
@@ -334,6 +338,8 @@ public sealed class ClientMigrationSteps : IDisposable
 
         public List<FoundEdit> Found { get; } = [];
 
+        public List<EditedCall> WithoutValue { get; } = [];
+
         public string? Unchangeable { get; set; }
 
         public List<UnreadPlace> Unread { get; } = [];
@@ -351,8 +357,8 @@ public sealed class ClientMigrationSteps : IDisposable
             var calls = compiled.TouchedCalls();
             var files = calls.Select(call => call.Line.File).Distinct().Where(file => file.Value != Unchangeable)
                 .Select(file => new SourceFile(file, File.ReadAllText(Path.Combine(Reference, file.Value))));
-            var fixes = CallFixes.Of(calls, breaking.Guides, new FoundEdits(Found, MissingFix.GuideNotApplicable), new SourceFiles(files));
-            return Task.FromResult(new MigrationAnalysis(compiled, fixes.Accepted(compiled.Runs, new CompilerRun(Fixed.ToValueList(), Unread.ToValueList()))));
+            var fixes = CallFixes.Of(calls, breaking.Guides, new FoundEdits(Found, new MissingFixes(WithoutValue, MissingFix.GuideNotApplicable)), new SourceFiles(files));
+            return Task.FromResult(new MigrationAnalysis(compiled, fixes.Accepted(compiled.Runs, CompilerWarnings.None, new CompilerRun(Fixed.ToValueList(), Unread.ToValueList()))));
         }
 
         private static ValueList<UnreadPlace> ValueList() => new([]);

@@ -18,6 +18,9 @@ internal enum GuidedPlace
 /// </summary>
 internal sealed class GuideTransformation
 {
+    /// <summary>How many steps deep the tree of a call is read: more than any contract nests, and few enough for the stack of a compiler that reads it.</summary>
+    private const int Deepest = 100;
+
     private const string BodyKey = "body";
     private const string QueryKey = "query";
     private const string Step = "/";
@@ -78,7 +81,7 @@ internal sealed class GuideTransformation
     private static Dictionary<string, string>? Parts(string code)
     {
         var statement = SyntaxFactory.ParseStatement(code);
-        if (statement.ContainsDiagnostics || statement.FullSpan.Length != code.Length
+        if (statement.ContainsDiagnostics || statement.FullSpan.Length != code.Length || IsDeeper(statement)
             || statement is not ExpressionStatementSyntax { Expression: AwaitExpressionSyntax { Expression: InvocationExpressionSyntax call } })
         {
             return null;
@@ -92,6 +95,17 @@ internal sealed class GuideTransformation
             }
         }
         return parts;
+    }
+
+    /// <summary>Whether the tree is deeper than what is read, found level by level: walking down a tree of any depth takes a stack of that depth.</summary>
+    private static bool IsDeeper(SyntaxNode root)
+    {
+        List<SyntaxNode> level = [root];
+        for (var depth = 0; depth < Deepest && level.Count > 0; depth++)
+        {
+            level = [.. level.SelectMany(node => node.ChildNodes())];
+        }
+        return level.Count > 0;
     }
 
     private static bool Read(ArgumentSyntax argument, Dictionary<string, string> parts) => argument.Expression switch

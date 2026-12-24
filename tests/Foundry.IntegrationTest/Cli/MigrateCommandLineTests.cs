@@ -233,12 +233,11 @@ public sealed class MigrateCommandLineTests : IDisposable
         Assert.Equal(["one", "two" + Shown], refused);
     }
 
-    // One sentence tells how many, in the right number; with --apply and nothing to write, nothing is told as written.
+    // One sentence tells how many, in the right number.
     [Theory]
     [InlineData(0, false, "aucun correctif proposé", "no fix proposed")]
     [InlineData(1, false, "1 correctif proposé, rien n'est appliqué sans --apply", "1 fix proposed, nothing is applied without --apply")]
     [InlineData(2, false, "2 correctifs proposés, rien n'est appliqué sans --apply", "2 fixes proposed, nothing is applied without --apply")]
-    [InlineData(0, true, "aucun correctif proposé", "no fix proposed")]
     public void The_last_line_counts_the_fixes(int fixes, bool applied, string french, string english)
     {
         var report = Fixed(fixes, applied);
@@ -254,6 +253,18 @@ public sealed class MigrateCommandLineTests : IDisposable
         var report = Fixed(fixes, applied: true);
 
         Assert.Equal((french, english), (new MigrationLines(MessageBundle.ForCommandLine(Language.French)).Of(report).SkipLast(1).Last(), new MigrationLines(MessageBundle.ForCommandLine(Language.English)).Of(report).SkipLast(1).Last()));
+    }
+
+    [Fact]
+    public void With_apply_and_nothing_to_write_nothing_is_told_as_written()
+    {
+        var call = new TouchedCall(new SourceLine(new RepositoryPath("a.cs"), 1), []);
+        var touched = new TouchedCallsViewModel(new ClientMigration(ApiIdentity.Of("api", "1"), new ApiVersion("2")), [call], []) { Fixes = [new CallFixViewModel(call, MissingFix.NoPublishedGuide, null)] };
+
+        var report = MigrationReport.Of(touched, applied: true);
+
+        Assert.Equal((0, false), (report.Fixes, report.Applied));
+        Assert.Equal("no fix proposed", new MigrationLines(MessageBundle.ForCommandLine(Language.English)).Of(report).Last());
     }
 
     [Fact]

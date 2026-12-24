@@ -14,7 +14,7 @@ public sealed record SourceFile(RepositoryPath Path, string Text)
     /// </summary>
     internal ChangedLines LinesOf(CodeEdits edits, CodeEdits all)
     {
-        var piece = Widened(Lines(edits.Whole()), all);
+        var piece = Widened(edits.Whole(), all);
         return ChangedLines.Of(LinesIn(Text[piece.Start..piece.End]), LinesIn(all.In(piece).Made(Text, piece)));
     }
 
@@ -44,19 +44,18 @@ public sealed record SourceFile(RepositoryPath Path, string Text)
         return new CodeSpan(start, end < 0 ? text.Length : end);
     }
 
-    /// <summary>The whole lines that hold this piece, and each edit made in them.</summary>
-    private CodeSpan Widened(CodeSpan piece, CodeEdits all)
-    {
-        var wider = Lines(all.In(piece).Around(piece));
-        return wider == piece ? piece : Widened(wider, all);
-    }
+    /// <summary>
+    /// The whole lines that hold this piece, and each edit made in them, which may bring lines of its own: the edits are in the
+    /// order of the text, so that one way then the other meets them all.
+    /// </summary>
+    private CodeSpan Widened(CodeSpan piece, CodeEdits all) => all.Concat(all.Reverse()).Aggregate(Lines(piece), (wider, edit) => edit.Span.Meets(wider) ? Lines(wider.With(edit.Span)) : wider);
 
     /// <summary>The whole lines that hold this piece, the end of the last one included.</summary>
     private CodeSpan Lines(CodeSpan piece) =>
         new(Text.AsSpan(0, piece.Start).LastIndexOf(NewLine) + 1, After(Text, Math.Max(piece.End - 1, piece.Start)));
 
     /// <summary>Where the line after this place starts; the end of the text after the last one.</summary>
-    private static int After(string text, int place) => text.IndexOf(NewLine, Math.Min(place, text.Length)) is >= 0 and var end ? end + 1 : text.Length;
+    private static int After(string text, int place) => text.IndexOf(NewLine, place) is >= 0 and var end ? end + 1 : text.Length;
 
     private static List<string> LinesIn(string text) =>
         [.. (text.EndsWith(NewLine) ? text[..^1] : text).Split(NewLine).Take(text.Length == 0 ? 0 : int.MaxValue).Select(line => line.TrimEnd('\r'))];

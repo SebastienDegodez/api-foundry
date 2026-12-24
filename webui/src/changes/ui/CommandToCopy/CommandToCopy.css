@@ -1,0 +1,15 @@
+/* A command of the panel « Migrer depuis votre poste »: its button beside it, what the button did right under. */
+@scope (#changes) {
+  .migration .command {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6em 1em;
+  }
+  .migration .copied {
+    flex-basis: 100%;
+    min-height: 1.4em;
+    color: #a6e3b0;
+  }
+}
