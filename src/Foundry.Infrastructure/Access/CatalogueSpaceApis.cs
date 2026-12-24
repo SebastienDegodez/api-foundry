@@ -9,4 +9,7 @@ internal sealed class CatalogueSpaceApis(ITeamSpaceApis catalogue) : ISpaceApis
 {
     public Task<IReadOnlyList<ApiName>> OwnedByAsync(TeamSpaceId space, IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken) =>
         catalogue.OwnedByAsync(space, teams, cancellationToken);
+
+    public Task<IReadOnlySet<ApiName>> HiddenFromAsync(IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken) =>
+        catalogue.HiddenFromAsync(teams, cancellationToken);
 }

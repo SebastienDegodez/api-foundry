@@ -43,7 +43,9 @@ Rules:
   and can be withdrawn.
 - **« API: Manage » is the only right given on a single API today.** It lets a reader choose who may read the API and announce
   the end of a version, not yet work on its examples and proposals.
-- **A private API is not told to an administrator who is not of its team**: refused as one that does not exist.
+- **A private API is not told to an administrator who is not of its team**: refused as one that does not
+  exist, and what was decided on it is left out of the rights and of the journal they read. Someone of its team who administers the
+  instance sees and withdraws it.
 - **Withdrawn, it stops at the next request.** The rights are read again at each request; a journal that cannot be read fails
   every request that asks a right (500), as the journal of the roles does.
 - **The decisions have a journal of their own.** In that of the roles, a replica of an earlier version would read one as the
@@ -56,7 +58,7 @@ Context: Access. Trigger: `GET /api/admin/team-spaces/{space}/api-rights`.
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ListApiRights` (new) | `Space: TeamSpaceId` |
-| Reads | Port | `ISpaceApis.OwnedBy` (new), `IKeptApiRightsGateway.Read` (new) | the APIs a right may be given on, the decisions |
+| Reads | Port | `ISpaceApis.OwnedBy` and `HiddenFrom` (new), `IKeptApiRightsGateway.Read` (new) | the APIs a right may be given on, the decisions |
 | Outcome | Read Model | `ApiRightsViewModel` (new) | `Space`; `Apis`, by name; `Given` (`Kind`, `Name`, `Api`, `Right`, `Person`, `At`), by API; `Decisions`, the most recent first |
 
 ## Say where a right comes from
@@ -69,4 +71,5 @@ Context: Access. Trigger: `GET /api/admin/team-spaces/{space}/api-rights/explain
 | Decision | Domain | `ApiRights.Explain` (new) | for each group and person, their role in the space and the decision on this API, kept only when it gives more than the role |
 | Outcome | Read Model | `ExplainedApiRightsViewModel` (new) | `Rights` (`Kind`, `Name`, `Role`, `Right`, `Given` (`Person`, `At`), none when the right comes from the role) |
 
-Foundry does not know who belongs to a group: it explains the group, never its members.
+Foundry does not know who belongs to a group: it explains the group, never its members. Someone shown
+without a role was only given the API: the right counts when one of their groups has a role in the space.

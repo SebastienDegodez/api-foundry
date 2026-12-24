@@ -86,6 +86,24 @@ Fonctionnalité: Confier une seule API à une personne
     Quand Thomas tente de donner « API : Gérer » sur acme-refunds à karim@acme.example
     Alors la demande est refusée car acme-refunds n'est pas une API de payments-team
 
+  Scénario: Une API devenue privée n'est plus nommée à qui n'est pas de l'équipe
+    Étant donné que Thomas a donné « API : Gérer » sur acme-refunds à karim@acme.example le 2026-12-22
+    Et que Thomas a donné « API : Gérer » sur acme-payments à karim@acme.example le 2026-12-23
+    Et qu'acme-refunds est privée
+    Quand Thomas ouvre les exceptions de payments-team
+    Alors les exceptions affichées sont « karim@acme.example · acme-payments : Gérer · Thomas · 2026-12-23 »
+    Et le journal des exceptions affiche
+      | Thomas · 2026-12-23 · karim@acme.example · acme-payments : aucun → Gérer |
+    Quand Thomas, aussi membre de payments-team, ouvre les exceptions
+    Alors les exceptions affichées sont « karim@acme.example · acme-payments : Gérer · Thomas · 2026-12-23, karim@acme.example · acme-refunds : Gérer · Thomas · 2026-12-22 »
+
+  Scénario: Une exception ne suit pas l'API dans l'espace d'une autre équipe
+    Étant donné que Thomas a donné « API : Gérer » sur acme-payments à karim@acme.example le 2026-12-22
+    Et que karim@acme.example est Lecteur de checkout-team
+    Et qu'acme-payments est passée à checkout-team
+    Quand karim@acme.example tente de rendre acme-payments privée
+    Alors la demande est refusée car « API : Gérer » lui manque dans checkout-team
+
   Scénario: Une exception se retire même si l'API a quitté l'espace
     Étant donné que Thomas a donné « API : Gérer » sur acme-payments à karim@acme.example le 2026-12-22
     Et qu'acme-payments est passée à checkout-team

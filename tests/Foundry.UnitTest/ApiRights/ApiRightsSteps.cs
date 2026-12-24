@@ -71,9 +71,9 @@ public sealed class ApiRightsSteps : IDisposable
     public Task PrivateApi(string api) => new ChooseApiVisibilityUseCase(Catalogue(), Visibilities(), clock, SignedInUser.ManagerOf(owners[api].Value)).HandleAsync(
         new ChooseApiVisibilityCommand(new VisibilityDecisionId(Guid.NewGuid()), new ApiName(api), ApiVisibility.Private, "Inès"), Token);
 
-    [Given(@"^(?:que )?(\S+) est (Lecteur|Administrateur d'espace) de payments-team$")]
-    public Task Role(string holder, string role) => new DecideSpaceRoleUseCase(roles, clock, Thomas()).HandleAsync(
-        new DecideSpaceRoleCommand(new RoleDecisionId(Guid.NewGuid()), Payments, new RoleChoice(HolderNamed(holder), Roles.Single(one => one.Value == role).Key), "Thomas"), Token);
+    [Given(@"^(?:que )?(\S+) est (Lecteur|Administrateur d'espace) de (payments-team|checkout-team)$")]
+    public Task Role(string holder, string role, string space) => new DecideSpaceRoleUseCase(roles, clock, Thomas()).HandleAsync(
+        new DecideSpaceRoleCommand(new RoleDecisionId(Guid.NewGuid()), new TeamSpaceId(space), new RoleChoice(HolderNamed(holder), Roles.Single(one => one.Value == role).Key), "Thomas"), Token);
 
     [Given(@"^(?:que )?Thomas a donné « API : Gérer » sur (\S+) à (\S+) le (\S+)$")]
     public Task Give(string api, string holder, string day) => DecideAsync(Thomas(), api, holder, ApiRight.Manage, day);
@@ -90,6 +90,9 @@ public sealed class ApiRightsSteps : IDisposable
 
     [When(@"^Thomas ouvre les exceptions de payments-team$")]
     public Task Open() => OpenAsync();
+
+    [When(@"^Thomas, aussi membre de payments-team, ouvre les exceptions$")]
+    public async Task OpenAsAMember() => shown = await ListAsync(SignedInUser.AdministratorAndMemberOf("payments-team"));
 
     [When(@"^Thomas demande pourquoi chacun a son droit sur (\S+)$")]
     public async Task Explain(string api) => explained = await ExplainAsync(Thomas(), api);
@@ -129,8 +132,8 @@ public sealed class ApiRightsSteps : IDisposable
         Assert.Throws<ReaderMayNotChangeException>(() => person.RequireChange(Payments));
     }
 
-    [Then(@"^la demande est refusée car « API : Gérer » lui manque dans payments-team$")]
-    public void ManagementMissing() => Assert.Equal("payments-team", Assert.IsType<ApiManagementMissingException>(refusals.Last()).TeamSpace);
+    [Then(@"^la demande est refusée car « API : Gérer » lui manque dans (\S+)$")]
+    public void ManagementMissing(string space) => Assert.Equal(space, Assert.IsType<ApiManagementMissingException>(refusals.Last()).TeamSpace);
 
     [Then(@"^la demande est refusée car réservée à l'équipe propriétaire$")]
     public void OwnerTeamOnly() => Assert.IsType<VisibilityReservedToOwnerTeamException>(refusals.Last());

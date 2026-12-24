@@ -11,4 +11,7 @@ public sealed class TeamSpaceApis(IKeptCatalogueGateway catalogue) : ITeamSpaceA
 {
     public async Task<IReadOnlyList<ApiName>> OwnedByAsync(TeamSpaceId space, IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken) =>
         (await SeenCatalogue.ReadAsync(catalogue, teams, cancellationToken))?.ApisOf(space) ?? [];
+
+    public async Task<IReadOnlySet<ApiName>> HiddenFromAsync(IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken) =>
+        (await catalogue.ReadAsync(cancellationToken))?.HiddenFrom(teams, await catalogue.PrivateApisAsync(cancellationToken)) ?? new HashSet<ApiName>();
 }

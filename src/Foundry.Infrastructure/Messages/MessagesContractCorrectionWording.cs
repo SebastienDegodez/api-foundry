@@ -30,7 +30,7 @@ internal sealed partial class MessagesContractCorrectionWording : IContractCorre
         var end = string.Join("\n", string.Empty, Compatibility(messages, compatibility), string.Empty, messages.Text("pr.correction.outro"));
         // What is corrected takes its room first: what is left as it is can be read in the audit.
         var room = PullRequestBody.Limit - LengthOf([intro, end]);
-        var corrected = Section(messages, "pr.correction.corrected", correction, corrected: true, room - RoomOfTheCount);
+        var corrected = Section(messages, "pr.correction.corrected", correction, corrected: true, room - (correction.Corrections.All(item => item.IsCorrected()) ? 0 : RoomOfTheCount));
         var left = Section(messages, "pr.correction.left", correction, corrected: false, room - LengthOf(corrected));
         return string.Join("\n", [intro, .. corrected, .. left, end]);
     }

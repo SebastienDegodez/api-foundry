@@ -6568,7 +6568,7 @@ components:
                 enum: ["read", "modify", "manage", null]
     ExplainedApiRights:
       type: "object"
-      description: "A2.2: who has a right on an API and why: given is none when the right comes from the role."
+      description: "A2.2: who has a right on an API and why: given is none when the right comes from the role; role is none for someone only given the API, whose right counts when one of their groups has a role in the team space."
       required: ["space", "api", "rights"]
       properties:
         space:

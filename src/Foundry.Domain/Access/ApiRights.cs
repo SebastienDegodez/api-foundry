@@ -23,6 +23,9 @@ public sealed class ApiRights
     /// <summary>The rights these decisions, in the order they were recorded, give in this team space.</summary>
     public static ApiRights Of(TeamSpaceId space, IEnumerable<ApiRightDecision> decisions) => new(space, decisions);
 
+    /// <summary>The same rights but those on these APIs, as someone who must not be told of them reads them.</summary>
+    public ApiRights Except(IReadOnlySet<ApiName> apis) => new(Space, decisions.Where(decision => !apis.Contains(decision.Change.On.Api)));
+
     /// <summary>The decisions, the most recent first.</summary>
     public IReadOnlyList<ApiRightDecision> Journal() => [.. decisions.Reverse()];
 
