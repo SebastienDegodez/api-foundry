@@ -97,6 +97,14 @@
     padding: 0 0.6em;
     font-size: 13px;
   }
+  /* The right missing, under the choice it disables. */
+  .missing-right {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.9em;
+    font-weight: 600;
+    color: var(--ink);
+  }
   h3 {
     margin: 0.9em 0 0.3em;
     font-size: 1em;

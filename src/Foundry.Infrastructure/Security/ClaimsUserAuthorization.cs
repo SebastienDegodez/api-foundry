@@ -45,6 +45,8 @@ internal sealed class ClaimsUserAuthorization(
 
     public IReadOnlyList<TeamSpaceId> ChangeableTeamSpaces() => IsAPartner() ? [] : WithoutAdministrators(Held().ChangeableSpaces);
 
+    public IReadOnlyList<TeamSpaceId> ManageableTeamSpaces() => IsAPartner() ? [] : WithoutAdministrators(Held().ManageableSpaces);
+
     public TeamSpaceId? ConsentedTeamSpace() =>
         !IsAPartner() && currentUser().FindFirst(ConsentClaim)?.Value is { } space && TeamSpaceId.IsTeamSpace(space) ? new TeamSpaceId(space) : null;
 

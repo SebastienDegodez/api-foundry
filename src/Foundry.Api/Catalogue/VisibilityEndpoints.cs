@@ -12,7 +12,8 @@ namespace Foundry.Api.Catalogue;
 /// and the journal of its decisions, the most recent first. <c>PUT …/visibility</c>, body <c>{ "visibility": "public" }</c>
 /// (<c>public</c>, <c>internal</c> or <c>private</c>), chooses it for the owner team, by the name of the person, writes the
 /// « public » view again at once, so that the decision is read without signing in, and answers
-/// the visibility as it now is; refused with <c>MalformedRequest</c> (400), <c>VisibilityReservedToOwnerTeam</c> (403) and
+/// the visibility as it now is; refused with <c>MalformedRequest</c> (400), <c>ApiManagementMissing</c> (403, a member of the owner team without « API: Manage »),
+/// <c>VisibilityReservedToOwnerTeam</c> (403) and
 /// <c>NotAnAdministrator</c> (403, making it public).
 /// </summary>
 internal static class VisibilityEndpoints

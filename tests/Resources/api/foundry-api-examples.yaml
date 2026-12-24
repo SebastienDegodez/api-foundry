@@ -1662,6 +1662,7 @@ operations:
         body:
           visibility: internal
           team: null
+          missingRightIn: null
           decisions: []
   PUT /api/portal/apis/{name}/visibility:
     notOwner:

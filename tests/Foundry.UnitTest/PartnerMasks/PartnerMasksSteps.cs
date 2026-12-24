@@ -94,7 +94,7 @@ public sealed class PartnerMasksSteps : IDisposable
 
     [Given(@"^acme-payments est publique$")]
     public async Task AcmePaymentsIsPublic() =>
-        await new ChooseApiVisibilityUseCase(kept, visibilities, clock, new SignedInUser([new TeamSpaceId(Team)], administrator: true))
+        await new ChooseApiVisibilityUseCase(kept, visibilities, clock, new SignedInUser([new TeamSpaceId(Team)], administrator: true) { Manages = true })
             .HandleAsync(new ChooseApiVisibilityCommand(new VisibilityDecisionId(Guid.NewGuid()), Payments, ApiVisibility.Public, "Inès"), Token);
 
     [Given(@"^Inès, de payments-team, (masque|lève le masque de) l'opération « ([^»]+) » le (\S+) à (\S+)$")]

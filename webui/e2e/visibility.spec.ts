@@ -68,4 +68,20 @@ test.describe('the visibility of an API', () => {
     await expect(help(page).getByLabel('New visibility')).toHaveCount(0);
     await expect(help(page).getByRole('button', { name: 'Change the visibility' })).toHaveCount(0);
   });
+
+  for (const { theme, name } of THEMES) {
+    test(`Lucas, Contributeur, lit la visibilité ; la changer est désactivé, avec le droit qui lui manque (${name})`, async ({ page }) => {
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+      await page.route('**/api/portal/apis/acme-payments/visibility', route =>
+        route.fulfill({ json: { visibility: 'internal', team: null, missingRightIn: 'payments-team', decisions: [] } }));
+      await openPageOf(page, 'acme-payments');
+      await visibility(page).getByRole('button', { name: 'Who can read this API?' }).click();
+      const why = 'The right « API: Manage » is missing in payments-team. An administrator can give it to you.';
+      await expect(help(page).getByLabel('New visibility')).toBeDisabled();
+      const change = help(page).getByRole('button', { name: 'Change the visibility' });
+      await expect(change).toBeDisabled();
+      await expect(change).toHaveAccessibleDescription(why);
+      await page.screenshot({ path: `e2e-captures/visibility-missing-right-${name}.png`, fullPage: false });
+    });
+  }
 });

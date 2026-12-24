@@ -17,7 +17,7 @@ timeline
   title Release calendar
   section Command
     ProjectCatalogue : each pass dates the availability on the mock of each version proposed, from the first pass that sees it
-    AnnounceServiceEnd : the owner team fixes or moves the date until which the old version stays served
+    AnnounceServiceEnd : an administrator of the owner team's space fixes or moves the date until which the old version stays served
   section Query
     ReadApiCalendar : the « Calendrier » panel, dated by the last pass, stale beyond the threshold
   section Read Model
@@ -52,7 +52,7 @@ Rules:
 
 ## Announce the end of service of the old version
 
-Context: Catalogue. Trigger: a person of the owner team fixes or moves the date in the panel
+Context: Catalogue. Trigger: a person who manages the APIs of the owner team fixes or moves the date in the panel
 (`POST /api/portal/apis/{name}/calendar/service-end`, body `{ "version": "2.4.1", "servedUntil": "2027-06-30" }`); the
 teams of their identity are read, no team space is asked.
 
@@ -66,13 +66,15 @@ teams of their identity are read, no team space is asked.
 | Refusal | Exception | `MalformedRequest` (400) | `version` blank, `servedUntil` missing or not a day `yyyy-MM-dd` |
 | Refusal | Exception | `ServiceEndVersionUnknown` (404) | `[api, version]`: the API has no comparison kept whose version in force is that version |
 | Refusal | Exception | `ServiceEndReservedToOwnerTeam` (403) | `[api]`: « réservé à l'équipe propriétaire »; the caller belongs to no team that owns the API, or the API has none (common, unknown owner) |
+| Refusal | Exception | `ApiManagementMissing` (403) | `[team space]`: the caller belongs to the owner team without the right « API: Manage » |
 | Refusal | Exception | `ServiceEndPassed` (409) | `[version, day]`: the date in force is already passed (Q2) |
 | Refusal | Exception | `ServiceEndInThePast` (422) | `[day, today]`: the date is before the day it is announced (Q2) |
 
 Rules:
 
-- **The owner team alone (AC-03, AC-04).** The first owner team of the API the caller belongs to announces; any other team
-  reads the date and is refused, the date unchanged.
+- **The owner team alone (AC-03, AC-04).** The first owner team whose space the caller administers announces (the right
+  « API: Manage », [roles in a team space](../space-roles/README.md)); a reader or a contributor of the owner team, and any
+  other team, read the date and are refused, the date unchanged.
 - **The date (Q2, reversible).** The day it is announced or later; no minimal delay; once passed, it is not moved any more.
 - **Traced (Q4, reversible).** Each date fixed or moved is an entry of the journal of the calendar, with the owner team,
   the instant, the old and the new date, appended, never rewritten, beside the decisions of the team and never mixed with
@@ -92,7 +94,7 @@ Context: Catalogue. Trigger: a signed-in person opens the « Changements » page
 | Reads | Gateway | `IKeptServiceEndsGateway.Read` (new) | the dates announced |
 | Reads | Setting | `StalenessThreshold` | `foundry.catalogue.stale-after` (`P7D` by default, Q1) |
 | Reads | Clock | `TimeProvider` | the moment of the reading |
-| Outcome | Read Model | `ApiCalendarViewModel` (new) | `Team: TeamSpaceId?` (the owner team of the caller, who may change the date), `NewVersion: NewVersionViewModel?` (`Version`, `AvailableSince: date?`), `OldVersion: OldVersionViewModel?` (`Version`, `ServedUntil: day?`, `ChangedBy: TeamSpaceId?`, `ChangedAt: date?`), `VerifiedAt: date?`, `Stale: bool`; no version while the API has no comparison |
+| Outcome | Read Model | `ApiCalendarViewModel` (new) | `Team: TeamSpaceId?` (the owner team the caller manages the API for, who may change the date), `MissingRightIn: TeamSpaceId?` (the owner team they belong to without the right), `NewVersion: NewVersionViewModel?` (`Version`, `AvailableSince: date?`), `OldVersion: OldVersionViewModel?` (`Version`, `ServedUntil: day?`, `ChangedBy: TeamSpaceId?`, `ChangedAt: date?`), `VerifiedAt: date?`, `Stale: bool`; no version while the API has no comparison |
 
 Rules:
 
@@ -104,16 +106,17 @@ Rules:
   threshold, the panel is « ancienne », as the catalogue is.
 - Reading never reads Microcks.
 
-Observed: `team`, `newVersion` (`version`, `availableSince`), `oldVersion` (`version`, `servedUntil`, `changedBy`,
+Observed: `team`, `missingRightIn`, `newVersion` (`version`, `availableSince`), `oldVersion` (`version`, `servedUntil`, `changedBy`,
 `changedAt`), `verifiedAt`, `stale`. The page shows, between the comparisons and the migration guides, « Calendrier »:
 « v3.0.0 disponible sur le mock depuis le 2027-01-12 » or « v3.0.0 pas encore disponible sur le mock », « vérifié le
 2027-01-12 à 10:50 », « v2.4.1 servie jusqu'au 2027-07-31 » « modifiée le 2027-03-02 par payments-team », « ancienne »
-beyond the threshold, and for the owner team alone a field of the date and « Enregistrer la date ».
+beyond the threshold, and for the owner team alone a field of the date and « Enregistrer la date », disabled with the right
+missing for a member who does not manage its APIs (`missingRightIn`).
 
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Note the availability of a new version on the mock | #562 AC-01 (available, dated by the portal), AC-02 (not yet available, no date), AC-05 (Microcks stopped, the last pass kept) |
-| Announce the end of service of the old version | #562 AC-03 (fixed then moved, dated and attributed), AC-04 (another team refused, « réservé à l'équipe propriétaire »); Q2, Q3, Q4 |
-| Read the « Calendrier » panel | #562 AC-01, AC-02, AC-03, AC-05 (« vérifié le », « ancienne » beyond the threshold); Q1 |
+| Announce the end of service of the old version | #562 AC-03 (fixed then moved, dated and attributed), AC-04 (another team refused, « réservé à l'équipe propriétaire »); Q2, Q3, Q4; #876 AC-02 (a contributor refused, « API : Gérer ») |
+| Read the « Calendrier » panel | #562 AC-01, AC-02, AC-03, AC-05 (« vérifié le », « ancienne » beyond the threshold); Q1; #876 AC-02 (the right missing) |

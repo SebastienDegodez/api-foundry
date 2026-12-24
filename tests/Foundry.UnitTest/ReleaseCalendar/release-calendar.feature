@@ -3,7 +3,7 @@ Feature: Inès annonce le calendrier d'une nouvelle version d'acme-payments sur 
 
   Le panneau « Calendrier » de la page « Changements » d'une API montre depuis quand la nouvelle version est disponible
   sur le mock Microcks, constaté par le portail à chaque passe du catalogue, et la date jusqu'à laquelle l'ancienne
-  version reste servie, que seule l'équipe propriétaire fixe et modifie (FR-305). Chaque information porte sa date de
+  version reste servie, que seule l'équipe propriétaire fixe et modifie (FR-305), par qui gère ses API. Chaque information porte sa date de
   dernière vérification, et le panneau est signalé « ancienne » au-delà du seuil d'ancienneté (NFR-03). La nouvelle
   version est celle que propose la comparaison la plus récente de l'API, l'ancienne la version en vigueur qu'elle compare.
 
@@ -15,24 +15,30 @@ Feature: Inès annonce le calendrier d'une nouvelle version d'acme-payments sur 
 
   @AC-03 @walking-skeleton @happy-path
   Scenario: S1_Inès de payments-team repousse la date de fin de service de la v2.4.1 et le panneau montre la nouvelle date, datée et attribuée
-    Given Inès, de payments-team, fixe « v2.4.1 servie jusqu'au 2027-06-30 » le 2027-01-13
+    Given Inès, Administratrice d'espace de payments-team, fixe « v2.4.1 servie jusqu'au 2027-06-30 » le 2027-01-13
     When Inès repousse la date au 2027-07-31 le 2027-03-02
     Then le panneau « Calendrier » d'acme-payments affiche « v2.4.1 servie jusqu'au 2027-07-31 »
     And à côté de la date, le panneau affiche « modifiée le 2027-03-02 par payments-team »
 
   @AC-04 @error-case
   Scenario: S2_Karim de checkout-team lit la date de fin de service sans pouvoir la changer
-    Given Inès, de payments-team, fixe « v2.4.1 servie jusqu'au 2027-06-30 » le 2027-01-13
+    Given Inès, Administratrice d'espace de payments-team, fixe « v2.4.1 servie jusqu'au 2027-06-30 » le 2027-01-13
     When Karim, de checkout-team, tente de modifier cette date au 2027-09-30 le 2027-01-14
     Then la modification est refusée avec « réservé à l'équipe propriétaire »
     And le panneau « Calendrier » d'acme-payments affiche toujours « v2.4.1 servie jusqu'au 2027-06-30 »
 
   @AC-04 @error-case
-  Scenario: Un Lecteur de l'équipe propriétaire ne change pas la date de fin de service
-    Given Inès, de payments-team, fixe « v2.4.1 servie jusqu'au 2027-06-30 » le 2027-01-13
-    When Karim, Lecteur de payments-team, tente de modifier cette date au 2027-09-30 le 2027-01-14
-    Then la modification est refusée avec « réservé à l'équipe propriétaire »
+  Scenario Outline: Un membre de l'équipe propriétaire qui ne gère pas ses API lit la date de fin de service et ne la change pas
+    Given Inès, Administratrice d'espace de payments-team, fixe « v2.4.1 servie jusqu'au 2027-06-30 » le 2027-01-13
+    When Karim, <rôle>, tente de modifier cette date au 2027-09-30 le 2027-01-14
+    Then la modification est refusée avec « vous ne gérez pas les API de payments-team : il vous manque le droit « API : Gérer » »
+    And le panneau « Calendrier » dit à Karim, <rôle>, qu'il lui manque « API : Gérer » dans payments-team
     And le panneau « Calendrier » d'acme-payments affiche toujours « v2.4.1 servie jusqu'au 2027-06-30 »
+
+    Examples:
+      | rôle                     |
+      | de payments-team         |
+      | Lecteur de payments-team |
 
   @AC-01 @happy-path
   Scenario: S3_Karim voit la v3.0.0 disponible sur le mock depuis le jour où le portail l'a constatée dans Microcks

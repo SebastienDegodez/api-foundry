@@ -58,6 +58,7 @@ export function aMigrationGuide(overrides: Partial<MigrationGuide> = {}): Migrat
 // UTC, v2.4.1 served until 2027-07-31 as payments-team moved it on 2027-03-02 at 09:00 UTC, verified 2027-03-02 at 09:00.
 export function anApiCalendar(overrides: Partial<ApiCalendar> = {}): ApiCalendar {
   return {
+    missingRightIn: null,
     team: 'payments-team',
     newVersion: { version: '3.0.0', availableSince: '2027-01-12T10:50:00Z' },
     oldVersion: { version: '2.4.1', servedUntil: '2027-07-31', changedBy: 'payments-team', changedAt: '2027-03-02T09:00:00Z' },
@@ -324,13 +325,13 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     acceptMigrationGuide: async () => ({ team: null, guides: [] }),
     rejectMigrationGuide: async () => ({ team: null, guides: [] }),
     publishedMigrationGuides: async () => ({ guides: [] }),
-    apiVisibility: async () => ({ visibility: 'internal', team: null, decisions: [] }),
-    chooseVisibility: async (_name, visibility) => ({ visibility, team: null, decisions: [] }),
+    apiVisibility: async () => ({ visibility: 'internal', team: null, missingRightIn: null, decisions: [] }),
+    chooseVisibility: async (_name, visibility) => ({ visibility, team: null, missingRightIn: null, decisions: [] }),
     apiRecette: async () => ({ address: null, team: null, lapsed: null, decisions: [] }),
     declareRecette: async (_name, address) => ({ address, team: null, lapsed: null, decisions: [] }),
     withdrawRecette: async () => ({ address: null, team: null, lapsed: null, decisions: [] }),
-    apiCalendar: async () => ({ team: null, newVersion: null, oldVersion: null, verifiedAt: null, stale: false }),
-    announceServiceEnd: async () => ({ team: null, newVersion: null, oldVersion: null, verifiedAt: null, stale: false }),
+    apiCalendar: async () => ({ team: null, missingRightIn: null, newVersion: null, oldVersion: null, verifiedAt: null, stale: false }),
+    announceServiceEnd: async () => ({ team: null, missingRightIn: null, newVersion: null, oldVersion: null, verifiedAt: null, stale: false }),
     partnerOpenings: async name => ({ api: name, changeable: false, companies: [], decisions: [], masks: [], maskDecisions: [], maskable: [], withheld: 0 }),
     openToPartner: async name => ({ api: name, changeable: false, companies: [], decisions: [], masks: [], maskDecisions: [], maskable: [], withheld: 0 }),
     closeToPartner: async name => ({ api: name, changeable: false, companies: [], decisions: [], masks: [], maskDecisions: [], maskable: [], withheld: 0 }),

@@ -56,10 +56,11 @@ export function announceable(day: string, today: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= today;
 }
 
-// Whether the owner team may still move the day: none announced yet, or one not passed (Q2).
+// Whether the day may still move, for a member of the owner team: none announced yet, or one not passed (Q2). One who misses
+// the right « API: Manage » is shown the action, disabled.
 export function movable(calendar: ApiCalendar, today: string): boolean {
   const servedUntil = calendar.oldVersion?.servedUntil ?? null;
-  return calendar.team !== null && calendar.oldVersion !== null && (servedUntil === null || servedUntil >= today);
+  return (calendar.team ?? calendar.missingRightIn) !== null && calendar.oldVersion !== null && (servedUntil === null || servedUntil >= today);
 }
 
 // The lines of the panel, none while the API has no comparison.

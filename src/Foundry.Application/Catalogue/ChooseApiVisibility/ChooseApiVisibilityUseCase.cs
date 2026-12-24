@@ -4,8 +4,9 @@ using Foundry.Domain.Catalogue;
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
-/// Handles <see cref="ChooseApiVisibilityCommand"/> (A5.2, principle 7): the caller must belong to a team that owns the API in
-/// the catalogue the last pass kept, else <see cref="VisibilityReservedToOwnerTeamException"/>; making it public exposes it
+/// Handles <see cref="ChooseApiVisibilityCommand"/> (A5.2, principle 7): the caller must manage the API for a team that
+/// owns it in the catalogue the last pass kept, else <see cref="ApiManagementMissingException"/> for a member of that team and
+/// <see cref="VisibilityReservedToOwnerTeamException"/> for anyone else; making it public exposes it
 /// to the whole Internet, so the caller must also administer the instance (<see cref="IUserAuthorization.RequireAdministrator"/>).
 /// The visibility in force again records nothing; any other one appends one decision, by the person for their first owner
 /// team, dated by the clock.
@@ -16,7 +17,7 @@ public sealed class ChooseApiVisibilityUseCase(IKeptCatalogueGateway catalogue, 
     {
         var (id, api, visibility, person) = command;
         var kept = await catalogue.ReadAsync(cancellationToken);
-        var team = kept?.OwnerTeamOf(api, authorization.ChangeableTeamSpaces()) ?? throw new VisibilityReservedToOwnerTeamException(api);
+        var team = ApiManagement.Of(api, kept, authorization).DecidingTeam() ?? throw new VisibilityReservedToOwnerTeamException(api);
         if (visibility == ApiVisibility.Public)
         {
             authorization.RequireAdministrator();
