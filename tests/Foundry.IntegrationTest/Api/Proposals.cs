@@ -122,7 +122,7 @@ internal static class Proposals
     public static void ActAsAMember(IServiceProvider services)
     {
         var request = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("groups", TeamSpace)], "test")) };
-        request.Features.Set(RolesOfTheRequest.Read(InstanceRoles.Undecided));
+        request.Features.Set(RightsOfTheRequest.Read(InstanceRights.Undecided));
         services.GetRequiredService<IHttpContextAccessor>().HttpContext = request;
     }
 

@@ -62,6 +62,9 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(MyTeamSpacesViewModel))]
 [JsonSerializable(typeof(SpaceRolesViewModel))]
 [JsonSerializable(typeof(SpaceRoleBody))]
+[JsonSerializable(typeof(ApiRightsViewModel))]
+[JsonSerializable(typeof(ExplainedApiRightsViewModel))]
+[JsonSerializable(typeof(ApiRightBody))]
 [JsonSerializable(typeof(CatalogueSearchView))]
 [JsonSerializable(typeof(AgentConnectionView))]
 [JsonSerializable(typeof(Foundry.Api.Security.SignedInPerson))]
@@ -174,6 +177,7 @@ internal static class FoundryJson
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ApiVisibility>(JsonNamingPolicy.CamelCase));
             // The role of a group in a team space, as the body that gives it writes it: reader, contributor, administrator.
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<SpaceRole>(JsonNamingPolicy.CamelCase));
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ApiRight>(JsonNamingPolicy.CamelCase));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<RoleHolderKind>(JsonNamingPolicy.CamelCase));
         });
 }

@@ -1144,6 +1144,83 @@ operations:
               name: GRP-SEC-AUDIT
               from: reader
               to: null
+  # A2.2: the rights on single APIs. The parity host owns no API for a team: reading and withdrawing answer, giving one and explaining are refused.
+  GET /api/admin/team-spaces/{space}/api-rights:
+    administrator:
+      request:
+        parameters:
+          space: payments-team
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          space: payments-team
+          apis: []
+          given: []
+          decisions: []
+  DELETE /api/admin/team-spaces/{space}/api-rights:
+    withdrawn:
+      request:
+        parameters:
+          space: payments-team
+          kind: person
+          name: karim@acme.example
+          api: acme-payments
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          space: payments-team
+          apis: []
+          given: []
+          decisions: []
+  PUT /api/admin/team-spaces/{space}/api-rights:
+    notOwned:
+      request:
+        parameters:
+          space: payments-team
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+          Test-Groups: foundry-admins
+        body:
+          kind: person
+          name: karim@acme.example
+          api: acme-payments
+          right: manage
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: "acme-payments is not an API of payments-team, or Foundry does not know it: a right on a single API is given in the team space that owns it"
+          reason: ApiNotOwnedBySpace
+          parameters: [acme-payments, payments-team]
+  GET /api/admin/team-spaces/{space}/api-rights/explained:
+    notOwned:
+      request:
+        parameters:
+          space: payments-team
+          api: acme-payments
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: "acme-payments is not an API of payments-team, or Foundry does not know it: a right on a single API is given in the team space that owns it"
+          reason: ApiNotOwnedBySpace
+          parameters: [acme-payments, payments-team]
   # EP-007: the SDK repositories, none given on the parity host, which has no GitHub App: a gift is refused, its forge not served.
   GET /api/admin/sdk-repositories:
     administrator:
