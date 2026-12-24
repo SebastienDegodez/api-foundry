@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
 using System.Text.Json;
+using Foundry.Domain.Access;
+using Foundry.Infrastructure.Access;
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -43,7 +45,7 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
         await Eventually(() => ApisOf(lea), []);
     }
 
-    // AC-02, Q1, Q4: a member of the owner team opens it; the decision is traced with who and when; Léa sees it within the
+    // AC-02, Q1, Q4: an administrator of the space of the owner team opens it; the decision is traced with who and when; Léa sees it within the
     // delay of the partner pass, its name, version and the date of the pass, nothing else. AC-05: closing removes it.
     [Fact]
     public async Task Lucas_of_the_owner_team_opens_acme_payments_to_Lumen_Bank_Lea_sees_it_then_no_longer_once_closed()
@@ -166,7 +168,7 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
         Assert.Equal("NotAPartner", (await ContractApiTest.Body(response)).GetProperty("reason").GetString());
     }
 
-    // Q1: only a member of the owner team opens it; a company the platform does not declare is unknown.
+    // Q1: only the owner team opens it; a company the platform does not declare is unknown.
     [Fact]
     public async Task Karim_outside_the_owner_team_cannot_open_it_and_no_one_opens_it_to_an_undeclared_company()
     {
@@ -182,6 +184,27 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
         Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
         Assert.Equal("PartnerCompanyUnknown", (await ContractApiTest.Body(unknown)).GetProperty("reason").GetString());
         Assert.False((await ContractApiTest.Body(await karim.GetAsync(Openings, Token))).GetProperty("changeable").GetBoolean());
+    }
+
+    // A2.2: opening, closing and masking ask « Partners: Manage »: Nadia, a contributor of the owner team, reads which right is missing.
+    [Fact]
+    public async Task Nadia_a_contributor_of_the_owner_team_reads_the_tab_and_is_refused_the_right_named()
+    {
+        using var host = await StartedHost();
+        using var nadia = await SignedIn(host, "foundry", "nadia");
+
+        using var opening = await nadia.PutAsync(LumenBank, null, Token);
+        using var closing = await nadia.DeleteAsync(LumenBank, Token);
+        using var masking = await Mask(nadia, """{"operation":"DELETE /methods/{id}","masked":true}""");
+        var tab = await ContractApiTest.Body(await nadia.GetAsync(Openings, Token));
+
+        foreach (var refused in (HttpResponseMessage[])[opening, closing, masking])
+        {
+            Assert.Equal((HttpStatusCode.Forbidden, "PartnersManagementMissing"), (refused.StatusCode, (await ContractApiTest.Body(refused)).GetProperty("reason").GetString()));
+        }
+
+        Assert.Equal((false, "payments-team"), (tab.GetProperty("changeable").GetBoolean(), tab.GetProperty("missingRightIn").GetString()));
+        Assert.Empty(tab.GetProperty("decisions").EnumerateArray());
     }
 
     // EP-006-S02 (FR-607, FR-104, FR-201, FR-202, Q1, Q2): once open, Léa reads the page of refunds.create, its Markdown and
@@ -498,10 +521,12 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
         /// <summary>
         /// The last pass of the catalogue: acme-payments of payments-team, from its repository payments-contracts, with a
         /// verified example and one the team's rule accepted, the operations kept of it (one without operationId) with the
-        /// traffic counted; and acme-orders.
+        /// traffic counted; and acme-orders. Lucas administers payments-team; Nadia is a contributor of it.
         /// </summary>
         public async Task SeedAsync(CancellationToken cancellationToken)
         {
+            await new FileRoleJournal(decisions.FullName).RecordAsync(new TeamSpaceId("payments-team"), new RoleDecisionId(Guid.NewGuid()),
+                new RoleDecision(new RoleChange(PersonEmail.Named("lucas@example.test")!, new RoleReplacement(null, SpaceRole.Administrator)), new RoleTrace("Thomas", LastPass)), cancellationToken);
             var payments = ApiIdentity.Of("acme-payments", "2.3.0");
             await new FileCatalogueStore(decisions.FullName).WriteAsync(InternalCatalogue.Of(
             [

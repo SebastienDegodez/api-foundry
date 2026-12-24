@@ -12,6 +12,7 @@ namespace Foundry.Api.Catalogue;
 internal sealed record PartnerOpeningsView(
     string Api,
     bool Changeable,
+    string? MissingRightIn,
     IReadOnlyList<PartnerCompanyOpeningViewModel> Companies,
     IReadOnlyList<PartnerDecisionView> Decisions,
     IReadOnlyList<PartnerMaskInForceView> Masks,
@@ -20,7 +21,7 @@ internal sealed record PartnerOpeningsView(
     int Withheld)
 {
     public static PartnerOpeningsView Of(PartnerOpeningsViewModel openings) => new(
-        openings.Api.Value, openings.Changeable, openings.Companies,
+        openings.Api.Value, openings.Changeable, openings.MissingRightIn?.Value, openings.Companies,
         [.. openings.Decisions.Select(decision => new PartnerDecisionView(decision.By, decision.At, decision.Company, decision.CompanyName, KindOf(decision.Kind)))],
         [.. openings.Masks.Select(mask => new PartnerMaskInForceView(mask.Mask, StandingOf(mask.Standing)))],
         [.. openings.MaskDecisions.Select(PartnerMaskDecisionView.Of)],

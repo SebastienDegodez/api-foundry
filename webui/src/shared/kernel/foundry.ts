@@ -1216,6 +1216,8 @@ export type PartnerMaskMove = { operation: string; field?: PartnerMaskedField; e
 export type PartnerOpenings = {
   api: string;
   changeable: boolean;
+  // The owner team the person belongs to without the right « Partners: Manage »; null for anyone else.
+  missingRightIn: string | null;
   companies: PartnerCompanyOpening[];
   decisions: PartnerDecision[];
   masks: PartnerMaskInForce[];

@@ -18,6 +18,7 @@ function viewModel(overrides: Partial<PartnerOpeningsViewModel> = {}): PartnerOp
       { company: 'orion-credit', name: 'Orion Credit', open: false, state: 'non ouverte', action: 'Ouvrir à Orion Credit' }
     ],
     changeable: true,
+    missingRight: null,
     busy: false,
     decide: vi.fn(),
     journal: [{ key: 'one', text: 'Inès · 2026-12-10 · Lumen Bank · ouverture' }],
@@ -56,6 +57,15 @@ describe('PartnerOpeningsView', () => {
     expect(screen.queryByText('Dans les 5 minutes.')).toBeNull();
     rerender(<PartnerOpeningsView viewModel={viewModel({ busy: true })} />);
     expect(screen.getAllByRole('button').every(button => (button as HTMLButtonElement).disabled)).toBe(true);
+  });
+
+  it('A2.2: shows Lucas, Contributor of the owner team, the moves disabled with the right missing', () => {
+    const reason = 'Il vous manque le droit « Partenaires : Gérer » dans payments-team.';
+    render(<PartnerOpeningsView viewModel={viewModel({ changeable: false, missingRight: reason })} />);
+    const moves = screen.getAllByRole('button');
+    expect(moves.map(move => move.textContent)).toEqual(['Refermer à Lumen Bank', 'Ouvrir à Orion Credit']);
+    expect(moves.map(move => [(move as HTMLButtonElement).disabled, move.getAttribute('aria-describedby')])).toEqual(moves.map(() => [true, screen.getByText(reason).id]));
+    expect(screen.queryByText('Dans les 5 minutes.')).toBeNull();
   });
 
   it('says when no company is declared and when no decision was made', () => {

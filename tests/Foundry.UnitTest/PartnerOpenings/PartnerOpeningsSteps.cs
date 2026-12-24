@@ -87,17 +87,33 @@ public sealed class PartnerOpeningsSteps : IDisposable
     public async Task KarimOpens(string team, string api, string day, string time) =>
         await DecideAsync(Internal("Karim", team), api, LumenBank.Id.Value, PartnerDecisionKind.Opening, day, time);
 
-    [Given(@"^un administrateur a fait de (\S+) un Lecteur de son espace$")]
-    public void TheTeamOnlyReads(string team)
+    [Given(@"^Inès est Administratrice d'espace de (\S+), et Karim de (\S+)$")]
+    public void TheyAdminister(string ofInes, string ofKarim) =>
+        roles = InstanceRoles.Of([Naming(ofInes, Address("Inès"), SpaceRole.Administrator), Naming(ofKarim, Address("Karim"), SpaceRole.Administrator)]);
+
+    [Given(@"^un administrateur a fait de (\S+) un (Lecteur|Contributeur) de son espace$")]
+    public void TheTeamIsNamed(string team, string role) =>
+        roles = InstanceRoles.Of([Naming(team, GroupName.OfTeam(new TeamSpaceId(team)), role == "Lecteur" ? SpaceRole.Reader : SpaceRole.Contributor)]);
+
+    [Then(@"^l'onglet d'(\S+) dit à Lucas que ce droit lui manque dans (\S+)$")]
+    public async Task TheTabTellsTheMissingRight(string api, string team)
     {
-        var undecided = Domain.Access.SpaceRoles.Of(new TeamSpaceId(team), []);
-        var lowered = undecided.Decide(GroupName.OfTeam(undecided.Space), SpaceRole.Reader, new RoleTrace("Thomas", clock.Now))!;
-        roles = InstanceRoles.Of([Domain.Access.SpaceRoles.Of(undecided.Space, [lowered])]);
+        var tab = await new ReadPartnerOpeningsUseCase(catalogue, new NoKeptOperations(), companies, journal, Rights(Internal("Lucas", team)))
+            .HandleAsync(new ReadPartnerOpeningsQuery(new ApiName(api)), Token);
+        Assert.Equal((false, new TeamSpaceId(team)), (tab.Changeable, tab.MissingRightIn));
     }
 
-    [When(@"^Karim, de (\S+), tente d'ouvrir (\S+) à Lumen Bank le (\S+) à (\S+)$")]
-    public async Task KarimTriesToOpen(string team, string api, string day, string time) =>
-        await TryAsync(() => DecideAsync(Internal("Karim", team), api, LumenBank.Id.Value, PartnerDecisionKind.Opening, day, time));
+    private static Domain.Access.SpaceRoles Naming(string team, RoleHolder holder, SpaceRole role)
+    {
+        var undecided = Domain.Access.SpaceRoles.Of(new TeamSpaceId(team), []);
+        return undecided.Decide(holder, role, new RoleTrace("Thomas", DateTimeOffset.UnixEpoch)) is { } decision ? Domain.Access.SpaceRoles.Of(undecided.Space, [decision]) : undecided;
+    }
+
+    private static PersonEmail Address(string name) => PersonEmail.Named(name.Replace('è', 'e') + "@acme.example")!;
+
+    [When(@"^(Karim|Lucas), de (\S+), tente d'ouvrir (\S+) à Lumen Bank le (\S+) à (\S+)$")]
+    public async Task TriesToOpen(string name, string team, string api, string day, string time) =>
+        await TryAsync(() => DecideAsync(Internal(name, team), api, LumenBank.Id.Value, PartnerDecisionKind.Opening, day, time));
 
     [When(@"^Inès, de (\S+), tente d'ouvrir (\S+) à Orion Credit le (\S+) à (\S+)$")]
     public async Task InesTriesToOpenToAnUnknownCompany(string team, string api, string day, string time) =>
@@ -236,11 +252,12 @@ public sealed class PartnerOpeningsSteps : IDisposable
         {
             await action();
         }
-        catch (Exception refused) when (refused is NotAnInternalUserException or PartnerOpeningReservedToOwnerTeamException or PartnerCompanyUnknownException)
+        catch (Exception refused) when (refused is NotAnInternalUserException or PartnersManagementMissingException or PartnerOpeningReservedToOwnerTeamException or PartnerCompanyUnknownException)
         {
             refusal = refused switch
             {
                 PartnerOpeningReservedToOwnerTeamException owner => French.Text(refused.Message, owner.Api.Value),
+                PartnersManagementMissingException missing => French.Text(refused.Message, missing.TeamSpace),
                 PartnerCompanyUnknownException unknown => French.Text(refused.Message, unknown.Company),
                 _ => refused.Message,
             };
@@ -275,7 +292,7 @@ public sealed class PartnerOpeningsSteps : IDisposable
 
     /// <summary>A person of an internal team, signed in through the internal issuer.</summary>
     private static ClaimsPrincipal Internal(string name, string team) =>
-        new(new ClaimsIdentity([new Claim("preferred_username", name), new Claim("groups", team)], "Bearer", "preferred_username", "groups"));
+        new(new ClaimsIdentity([new Claim("preferred_username", name), new Claim("groups", team), new Claim("email", Address(name).Value), new Claim("email_verified", "true")], "Bearer", "preferred_username", "groups"));
 
     /// <summary>Léa, signed in through « Se connecter avec Lumen Bank »: the federated issuer, her company in her groups, and these other groups.</summary>
     private static ClaimsPrincipal Partner(params string[] groups) =>

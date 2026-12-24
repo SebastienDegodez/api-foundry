@@ -133,7 +133,7 @@ public sealed class PartnerMasksSteps : IDisposable
         var part = new MaskedOperation(new OperationKey(operation));
         // Each reads the journal before the other wrote in it.
         var together = new ReadTogether(journal, 2);
-        await Task.WhenAll(DecideAsync(part, "Inès", SignedInUser.MemberOf(Team), together), DecideAsync(part, "Lucas", SignedInUser.MemberOf(Team), together));
+        await Task.WhenAll(DecideAsync(part, "Inès", SignedInUser.ManagerOf(Team), together), DecideAsync(part, "Lucas", SignedInUser.ManagerOf(Team), together));
         Assert.Equal(2, together.Recorded);
     }
 
@@ -363,7 +363,7 @@ public sealed class PartnerMasksSteps : IDisposable
     private async Task OpenAsync(PartnerCompany company, string day, string time)
     {
         clock.Now = At(day, time);
-        await new DecidePartnerOpeningUseCase(kept, companies, journal, clock, SignedInUser.MemberOf(Team))
+        await new DecidePartnerOpeningUseCase(kept, companies, journal, clock, SignedInUser.ManagerOf(Team))
             .HandleAsync(new DecidePartnerOpeningCommand(new PartnerDecisionId(Guid.NewGuid()), new PartnerMove(new PartnerOpening(Payments, company.Id), PartnerDecisionKind.Opening), new PartnerDecider("Inès")), Token);
         await ProjectAsync();
     }
@@ -371,7 +371,7 @@ public sealed class PartnerMasksSteps : IDisposable
     private async Task DecideAsync(MaskedPart part, PartnerMaskKind kind, string day, string time)
     {
         clock.Now = At(day, time);
-        await DecideAsync(part, "Inès", SignedInUser.MemberOf(Team), journal, kind);
+        await DecideAsync(part, "Inès", SignedInUser.ManagerOf(Team), journal, kind);
         await ProjectAsync();
     }
 
@@ -396,6 +396,10 @@ public sealed class PartnerMasksSteps : IDisposable
         {
             refusal = French.Text(refused.Message, refused.Api.Value);
         }
+        catch (PartnersManagementMissingException refused)
+        {
+            refusal = French.Text(refused.Message, refused.TeamSpace);
+        }
         catch (PartnerMaskTargetUnknownException refused)
         {
             refusal = French.Text(refused.Message, refused.Operation);
@@ -407,7 +411,7 @@ public sealed class PartnerMasksSteps : IDisposable
     }
 
     private async Task<PartnerOpeningsViewModel> TabAsync() =>
-        await new ReadPartnerOpeningsUseCase(kept, operations, companies, journal, SignedInUser.MemberOf(Team)).HandleAsync(new ReadPartnerOpeningsQuery(Payments), Token);
+        await new ReadPartnerOpeningsUseCase(kept, operations, companies, journal, SignedInUser.ManagerOf(Team)).HandleAsync(new ReadPartnerOpeningsQuery(Payments), Token);
 
     private async Task<PartnerApiPageViewModel> ApiPageAsync() => await new ReadPartnerApiUseCase(views, Lea).HandleAsync(new ReadPartnerApiQuery(Payments.Value), Token);
 

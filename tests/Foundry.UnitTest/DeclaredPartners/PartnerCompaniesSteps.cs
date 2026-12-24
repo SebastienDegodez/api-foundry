@@ -9,6 +9,7 @@ using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Security;
 using Foundry.UnitTest.ApiChanges;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -120,7 +121,7 @@ public sealed class PartnerCompaniesSteps : IDisposable
     public async Task InesOpens(string team, string api)
     {
         var move = new PartnerMove(new PartnerOpening(new ApiName(api), new PartnerCompanyId("lumen-bank")), PartnerDecisionKind.Opening);
-        await new DecidePartnerOpeningUseCase(catalogue, Companies(), openings, clock, Rights(Person("Inès", null, team)))
+        await new DecidePartnerOpeningUseCase(catalogue, Companies(), openings, clock, SignedInUser.ManagerOf(team))
             .HandleAsync(new DecidePartnerOpeningCommand(new PartnerDecisionId(Guid.NewGuid()), move, new PartnerDecider("Inès")), Token);
         await APassIsMade();
     }

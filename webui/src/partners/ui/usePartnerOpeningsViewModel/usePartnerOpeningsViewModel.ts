@@ -1,7 +1,8 @@
 // The ViewModel of the « Partenaires » tab of the page of an API (FR-601, principle 7): each partner company the platform
-// declares and whether the API is open to it; for a member of its owner team, the move to open or close it to each; what is
+// declares and whether the API is open to it; for who manages the partners of its owner team, the move to open or close it to each, disabled with its
+// reason for the other members; what is
 // masked from every partner (FR-602), the lifting of each mask and the choice of an operation, a field or an example to mask;
-// and the journal of its decisions, who, when, which company or which mask. Foundry refuses anyone else « réservé à l'équipe propriétaire », a
+// and the journal of its decisions, who, when, which company or which mask. Foundry refuses anyone else, a
 // refusal the shell shows; an answer is dropped when it is no longer the one asked for (another API, a new gateway, or the
 // end of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -28,14 +29,16 @@ export type PartnerOpeningsViewModel = {
   // Shown once read.
   shown: boolean;
   rows: PartnerRow[];
-  // Whether the person, of the owner team, may open or close the API: the moves are shown to them alone.
+  // Whether the person may open or close the API.
   changeable: boolean;
+  // « Il vous manque le droit « Partenaires : Gérer » dans payments-team »: the moves are shown, disabled; none for anyone else.
+  missingRight: string | null;
   // While a move is sent, every move waits.
   busy: boolean;
   decide: (company: string, open: boolean) => void;
   // « Inès · 2026-12-10 · Lumen Bank · ouverture », « Inès · masque methods.delete · 2026-12-14 10:05 », the most recent first.
   journal: DecisionLine[];
-  // What no partner sees, for anyone of the company; its owner team alone may lift a mask or put one.
+  // What no partner sees, for anyone of the company; who manages the partners alone may lift a mask or put one.
   masks: MaskLine[];
   // « Textes que les partenaires ne lisent plus, parce qu'ils nomment ce qui est masqué : 3 », for the owner team; none when none.
   withheld: string | null;
@@ -147,6 +150,7 @@ export function usePartnerOpeningsViewModel({ api, name, labels, onRefusal }: Pa
     shown: openings !== null,
     rows: openings ? partnerRows(labels, openings) : [],
     changeable: openings?.changeable ?? false,
+    missingRight: openings?.missingRightIn ? label('ui.partners.missing', openings.missingRightIn) : null,
     busy,
     journal: openings ? journalLines(labels, openings) : [],
     decide: (company, open) => send(() => decidePartnerOpening(api, name, company, open)),

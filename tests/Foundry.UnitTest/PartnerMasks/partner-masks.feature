@@ -105,11 +105,13 @@ Feature: Inès masque aux partenaires une opération, un champ ou un exemple d'a
     And celle de methods.list reste « Liste les moyens de paiement. »
 
   @FR-601 @error-case
-  Scenario: S13_Seule l'équipe propriétaire masque
+  Scenario: S13_Seul un administrateur de l'espace propriétaire masque
     When Karim, de checkout-team, tente de masquer l'opération « DELETE /methods/{id} »
     Then le masque est refusé avec « réservé à l'équipe propriétaire »
     When Karim, Lecteur de payments-team, tente de masquer l'opération « DELETE /methods/{id} »
-    Then le masque est refusé avec « réservé à l'équipe propriétaire »
+    Then le masque est refusé avec « il vous manque le droit « Partenaires : Gérer » »
+    When Karim, de payments-team, tente de masquer l'opération « DELETE /methods/{id} »
+    Then le masque est refusé avec « il vous manque le droit « Partenaires : Gérer » »
     When Léa, de Lumen Bank, tente de masquer l'opération « DELETE /methods/{id} »
     Then le masque est refusé avec « réservé à l'équipe propriétaire »
     And rien n'est masqué dans acme-payments

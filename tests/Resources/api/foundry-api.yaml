@@ -3213,7 +3213,7 @@ paths:
   /api/portal/apis/{name}/partners:
     get:
       operationId: "CatalogueResource_partners"
-      description: "FR-601 (P6.1, principle 7): the « Partenaires » tab of the page of an API, for a person of the company: each partner company the platform declares and whether the API is open to it (internal by default), whether the caller, of its owner team, may open or close it, and the journal of its decisions, the most recent first: who, when, which company (its name, its slug when no longer declared), opening or closing. FR-602: what is masked from every partner, the journal of the masks, and, for the owner team alone, the operations that may still be masked and how many texts no partner reads because they name what is masked. 403 NotAnInternalUser for a person of a partner company."
+      description: "FR-601 (P6.1, principle 7): the « Partenaires » tab of the page of an API, for a person of the company: each partner company the platform declares and whether the API is open to it (internal by default), whether the caller may open or close it, which asks « Partners: Manage » (an administrator of the space that owns it), and the journal of its decisions, the most recent first: who, when, which company (its name, its slug when no longer declared), opening or closing. FR-602: what is masked from every partner, the journal of the masks, and, for who holds that right alone, the operations that may still be masked and how many texts no partner reads because they name what is masked. 403 NotAnInternalUser for a person of a partner company."
       parameters:
         - name: "name"
           in: "path"
@@ -3245,7 +3245,7 @@ paths:
   /api/portal/apis/{name}/partners/{company}:
     put:
       operationId: "CatalogueResource_openToPartner"
-      description: "FR-601 (P6.1, principle 7): a member of the team that owns the API opens it to the partner company the platform declares, by a decision traced with the name of the caller, who and when (Q1); a move that changes nothing traces nothing; answers the tab as it now is. 403 PartnerOpeningReservedToOwnerTeam (« réservé à l'équipe propriétaire », also for an API the catalogue does not hold), 403 NotAnInternalUser for a person of a partner company, 404 PartnerCompanyUnknown."
+      description: "FR-601 (P6.1, principle 7, A2.2): who manages the partners (« Partners: Manage ») for the team that owns the API opens it to the partner company the platform declares, by a decision traced with the name of the caller, who and when (Q1); a move that changes nothing traces nothing; answers the tab as it now is. 403 PartnerOpeningReservedToOwnerTeam (« réservé à l'équipe propriétaire », also for an API the catalogue does not hold), 403 PartnersManagementMissing for a member of the owner team without the right, 403 NotAnInternalUser for a person of a partner company, 404 PartnerCompanyUnknown."
       parameters:
         - name: "name"
           in: "path"
@@ -3265,7 +3265,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/PartnerOpenings"
         "403":
-          description: "PartnerOpeningReservedToOwnerTeam"
+          description: "PartnerOpeningReservedToOwnerTeam, PartnersManagementMissing"
           content:
             application/problem+json:
               schema:
@@ -3274,7 +3274,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerOpeningReservedToOwnerTeam"]
+                        enum: ["PartnerOpeningReservedToOwnerTeam", "PartnersManagementMissing"]
         "404":
           description: "PartnerCompanyUnknown"
           content:
@@ -3292,7 +3292,7 @@ paths:
         - "catalogue"
     delete:
       operationId: "CatalogueResource_closeToPartner"
-      description: "FR-601 (P6.1, principle 7): a member of the team that owns the API closes it again to the partner company the platform declares, by a decision traced with the name of the caller, who and when (Q1); a move that changes nothing traces nothing; answers the tab as it now is. 403 PartnerOpeningReservedToOwnerTeam (« réservé à l'équipe propriétaire », also for an API the catalogue does not hold), 403 NotAnInternalUser for a person of a partner company, 404 PartnerCompanyUnknown."
+      description: "FR-601 (P6.1, principle 7, A2.2): who manages the partners (« Partners: Manage ») for the team that owns the API closes it again to the partner company the platform declares, by a decision traced with the name of the caller, who and when (Q1); a move that changes nothing traces nothing; answers the tab as it now is. 403 PartnerOpeningReservedToOwnerTeam (« réservé à l'équipe propriétaire », also for an API the catalogue does not hold), 403 PartnersManagementMissing for a member of the owner team without the right, 403 NotAnInternalUser for a person of a partner company, 404 PartnerCompanyUnknown."
       parameters:
         - name: "name"
           in: "path"
@@ -3312,7 +3312,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/PartnerOpenings"
         "403":
-          description: "PartnerOpeningReservedToOwnerTeam"
+          description: "PartnerOpeningReservedToOwnerTeam, PartnersManagementMissing"
           content:
             application/problem+json:
               schema:
@@ -3321,7 +3321,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerOpeningReservedToOwnerTeam"]
+                        enum: ["PartnerOpeningReservedToOwnerTeam", "PartnersManagementMissing"]
         "404":
           description: "PartnerCompanyUnknown"
           content:
@@ -3340,7 +3340,7 @@ paths:
   /api/portal/apis/{name}/partner-masks:
     get:
       operationId: "CatalogueResource_maskableParts"
-      description: "FR-602: what a member of the team that owns the API may still mask from the partners in one operation of the contract in force: its fields, of the request and of each response, and its examples, but those masked already; a field a request requires is named, and cannot be masked. One operation at a time: a large contract has thousands of fields. 400 MalformedRequest without operation; 403 PartnerOpeningReservedToOwnerTeam, also for an API the catalogue does not hold; 403 without a body for a person of a partner company; 404 PartnerMaskTargetUnknown for an operation the contract in force does not hold, or masked whole."
+      description: "FR-602 (A2.2): what who manages the partners (« Partners: Manage ») for the team that owns the API may still mask from them in one operation of the contract in force: its fields, of the request and of each response, and its examples, but those masked already; a field a request requires is named, and cannot be masked. One operation at a time: a large contract has thousands of fields. 400 MalformedRequest without operation; 403 PartnerOpeningReservedToOwnerTeam, also for an API the catalogue does not hold; 403 PartnersManagementMissing for a member of the owner team without the right; 403 without a body for a person of a partner company; 404 PartnerMaskTargetUnknown for an operation the contract in force does not hold, or masked whole."
       parameters:
         - name: "name"
           in: "path"
@@ -3372,7 +3372,7 @@ paths:
                       reason:
                         enum: ["MalformedRequest"]
         "403":
-          description: "PartnerOpeningReservedToOwnerTeam"
+          description: "PartnerOpeningReservedToOwnerTeam, PartnersManagementMissing"
           content:
             application/problem+json:
               schema:
@@ -3381,7 +3381,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerOpeningReservedToOwnerTeam"]
+                        enum: ["PartnerOpeningReservedToOwnerTeam", "PartnersManagementMissing"]
         "404":
           description: "PartnerMaskTargetUnknown"
           content:
@@ -3399,7 +3399,7 @@ paths:
         - "catalogue"
     put:
       operationId: "CatalogueResource_maskFromPartners"
-      description: "FR-602 (NFR-07, Q1, Q2, Q3): a member of the team that owns the API masks an operation of the contract in force, one of its fields or one of its examples from every partner company, or lifts the mask (masked false), by a decision traced with the name of the caller, who and when; neither a field nor an example: the whole operation. A masked field masks what it holds. A decision that changes nothing traces nothing. The views the partners read are written again at once, without what is masked; answers the tab as it now is. 400 MalformedRequest without operation nor masked, or with a field and an example; 403 PartnerOpeningReservedToOwnerTeam, also for an API the catalogue does not hold; 403 without a body for a person of a partner company; 404 PartnerMaskTargetUnknown when the contract in force does not hold it (a mask is lifted whatever the contract holds); 422 PartnerMaskRequiredField for a field a request requires."
+      description: "FR-602 (NFR-07, Q1, Q2, Q3, A2.2): who manages the partners (« Partners: Manage ») for the team that owns the API masks an operation of the contract in force, one of its fields or one of its examples from every partner company, or lifts the mask (masked false), by a decision traced with the name of the caller, who and when; neither a field nor an example: the whole operation. A masked field masks what it holds. A decision that changes nothing traces nothing. The views the partners read are written again at once, without what is masked; answers the tab as it now is. 400 MalformedRequest without operation nor masked, or with a field and an example; 403 PartnerOpeningReservedToOwnerTeam, also for an API the catalogue does not hold; 403 PartnersManagementMissing for a member of the owner team without the right; 403 without a body for a person of a partner company; 404 PartnerMaskTargetUnknown when the contract in force does not hold it (a mask is lifted whatever the contract holds); 422 PartnerMaskRequiredField for a field a request requires."
       parameters:
         - name: "name"
           in: "path"
@@ -3431,7 +3431,7 @@ paths:
                       reason:
                         enum: ["MalformedRequest"]
         "403":
-          description: "PartnerOpeningReservedToOwnerTeam"
+          description: "PartnerOpeningReservedToOwnerTeam, PartnersManagementMissing"
           content:
             application/problem+json:
               schema:
@@ -3440,7 +3440,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerOpeningReservedToOwnerTeam"]
+                        enum: ["PartnerOpeningReservedToOwnerTeam", "PartnersManagementMissing"]
         "404":
           description: "PartnerMaskTargetUnknown"
           content:
@@ -6338,13 +6338,16 @@ components:
           type: "boolean"
     PartnerOpenings:
       type: "object"
-      description: "FR-601: the « Partenaires » tab of an API: the companies the platform declares and whether the API is open to each, whether the caller may change it, and the journal of its decisions, the most recent first."
-      required: ["api", "changeable", "companies", "decisions", "masks", "maskDecisions", "maskable", "withheld"]
+      description: "FR-601: the « Partenaires » tab of an API: the companies the platform declares and whether the API is open to each, whether the caller may change it, or the owner team they belong to without the right « Partners: Manage » (missingRightIn), and the journal of its decisions, the most recent first."
+      required: ["api", "changeable", "missingRightIn", "companies", "decisions", "masks", "maskDecisions", "maskable", "withheld"]
       properties:
         api:
           type: "string"
         changeable:
           type: "boolean"
+        missingRightIn:
+          type: "string"
+          nullable: true
         companies:
           type: "array"
           items:
