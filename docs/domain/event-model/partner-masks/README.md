@@ -129,7 +129,8 @@ What a partner reaches, and where each stands:
 | Markdown and index, `…/operations/{operation}.md`, `GET /api/partner/llms.txt` | read the same document |
 | Search, `GET /api/partner/search` | its index is built from the same document |
 | « Public » view, `GET /llms.txt` and `GET /api/portal/apis/{name}/context.md`, signed out | written without it |
-| Changes, calendar, guides, SDK, contract for a client, trial, MCP, internal Markdown and search | refused to a partner (403), masked or not |
+| Notices and « Changements », `GET /api/partner/catalogue` and `…/apis/{name}/changes` | written without a change of it, nor a guide that names it ([Change notices of the partner portal](../partner-changes/README.md)) |
+| The internal pages of the changes, calendar, guides, SDK, contract for a client, trial, MCP, internal Markdown and search | refused to a partner (403), masked or not |
 
 ## Search the partner portal
 
