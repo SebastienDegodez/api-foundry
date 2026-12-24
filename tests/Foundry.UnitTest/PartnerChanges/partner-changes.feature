@@ -4,8 +4,8 @@ Feature: Léa Martin est prévenue dans son portail d'un changement cassant d'ac
   Quand l'équipe propriétaire publie le guide de migration relu d'un changement cassant, chaque entreprise à qui l'API est
   ouverte le lit dans son portail : un avis daté du jour de la publication, qui mène à la page « Changements » (FR-609).
   Le partenaire n'y lit que la partie ouverte (FR-602) : un changement de ce qui est masqué n'existe pas pour lui, et un guide
-  qui nommerait un champ masqué, une équipe, un service ou un dépôt est retenu (FR-607). Une API qui n'est pas ouverte à une
-  entreprise ne lui est jamais révélée (NFR-07).
+  qui nommerait un champ masqué, une équipe, un service ou un dépôt est retenu (FR-607), comme celui qui nommerait une autre
+  entreprise partenaire ou une API qui n'est pas ouverte à la sienne : elle ne lui est jamais révélée (NFR-07).
 
   Background:
     Given Lumen Bank et Norda Bank sont des entreprises partenaires de la plateforme
@@ -18,6 +18,7 @@ Feature: Léa Martin est prévenue dans son portail d'un changement cassant d'ac
       | refunds.create  | POST /refunds         | 201     | body.internalRiskScore | type     | string | added   | breaking   |
       | refunds.create  | POST /refunds         | request | body.note              | property |        | added   | compatible |
       | methods.delete  | DELETE /methods/{id}  |         |                        | operation |       | removed | breaking   |
+    And acme-billing, de billing-team, n'est ouverte à personne, et acme-cards, de cards-team, est privée, son contrat dans « acme/cards-contracts »
 
   @AC-01 @walking-skeleton @happy-path
   Scenario: S1_Léa Martin voit l'avis daté du guide publié, qui nomme l'API et l'opération
@@ -106,6 +107,18 @@ Feature: Léa Martin est prévenue dans son portail d'un changement cassant d'ac
       | Voir le dépôt payments-contracts.           | Reason = RefundReason.Other          | retenue         | montré  |
       | Comme billing-team l'a fait.                | Reason = RefundReason.Other          | retenue         | montré  |
       | Comme ledger-team l'a fait.                 | Reason = RefundReason.Other          | retenue         | montré  |
+      | Comme Norda Bank l'a demandé.               | Reason = RefundReason.Other          | retenue         | montré  |
+      | Voir le portail /partners/norda-bank.       | Reason = RefundReason.Other          | retenue         | montré  |
+      | Comme Lumen Bank l'a demandé.               | Reason = RefundReason.Other          | montrée         | montré  |
+      | Utilisez plutôt acme-billing.               | Reason = RefundReason.Other          | retenue         | montré  |
+      | Utilisez plutôt acme-cards.                 | Reason = RefundReason.Other          | retenue         | montré  |
+      | Comme cards-team l'a fait.                  | Reason = RefundReason.Other          | retenue         | montré  |
+      | Voir acme/cards-contracts.                  | Reason = RefundReason.Other          | retenue         | montré  |
+      | Injectez ICheckoutService.                  | Reason = RefundReason.Other          | retenue         | montré  |
+      | Injectez CheckoutService2.                  | Reason = RefundReason.Other          | retenue         | montré  |
+      | Voir /docs/checkout%2Dservice.              | Reason = RefundReason.Other          | retenue         | montré  |
+      | Implémentez IInternalRiskScore.             | Reason = RefundReason.Other          | retenue         | montré  |
+      | Envoyez reason.                             | Partner = "norda-bank"               | montrée         | retenu  |
       | Envoyez reason.                             | InternalRiskScore = 3                | montrée         | retenu  |
       | Envoyez reason.                             | Requester = "checkout-service"       | montrée         | retenu  |
 
@@ -135,3 +148,72 @@ Feature: Léa Martin est prévenue dans son portail d'un changement cassant d'ac
     Given payments-team publie le guide de « body.reason » de refunds.create le 2026-12-15
     When la PR n°42 est fermée sans être fusionnée
     Then Léa Martin ne voit plus aucun avis
+
+  @edge-case
+  Scenario: S14_une entreprise importée n'est pas prévenue tant que l'équipe propriétaire n'a pas confirmé l'ouverture
+    Given payments-team publie le guide de « body.reason » de refunds.create le 2026-12-15
+    When la plateforme importe Norda Bank avec acme-payments, que payments-team n'a pas encore confirmée
+    Then Ana Silva ne voit aucun avis, et rien n'y cite acme-payments
+    And la page « Changements » d'acme-payments lui répond « Page introuvable », comme celle d'une API qui n'existe pas
+
+  @edge-case
+  Scenario Outline: S15_un même guide se lit selon l'entreprise : ni une autre entreprise ni une API qui n'est pas ouverte à la sienne
+    Given Inès, de payments-team, ouvre acme-payments à Norda Bank le 2026-12-10
+    And acme-billing est ouverte à Norda Bank seule
+    And Atlas Pay n'est plus une entreprise partenaire, et Norda Bank s'appelait Nordic Trust
+    And le guide publié de « body.reason » de refunds.create, relu le 2026-12-15, explique « <explication> » et montre après « Reason = 1 »
+    Then l'explication lue par Lumen Bank est <Lumen Bank> et par Norda Bank est <Norda Bank>
+
+    Examples:
+      | explication                       | Lumen Bank | Norda Bank |
+      | Envoyez reason.                   | montrée    | montrée    |
+      | Comme Norda Bank l'a demandé.     | retenue    | montrée    |
+      | Comme Lumen Bank l'a demandé.     | montrée    | retenue    |
+      | Voir le portail nordic-trust.     | retenue    | montrée    |
+      | Comme Atlas Pay l'a demandé.      | retenue    | retenue    |
+      | Utilisez plutôt acme-billing.     | retenue    | montrée    |
+      | Comme billing-team l'a fait.      | retenue    | retenue    |
+
+  @edge-case
+  Scenario Outline: S16_l'avis d'une version fusionnée reste tant que l'ancienne est servie, même si une version suivante est proposée
+    Given payments-team publie le guide de « body.reason » de refunds.create le 2026-12-15
+    And la PR n°42 est fusionnée le 2026-12-20
+    And la PR n°57 propose ensuite acme-payments v3.1.0, sans changement cassant
+    And payments-team <fin de service>, et la v<en vigueur> est en vigueur le <jour>
+    Then Léa Martin <avis> l'avis du 2026-12-15
+
+    Examples:
+      | fin de service                                | en vigueur | jour       | avis         |
+      | annonce la v2.3.0 servie jusqu'au 2027-03-31  | 3.0.0      | 2027-03-31 | voit         |
+      | annonce la v2.3.0 servie jusqu'au 2027-03-31  | 3.1.0      | 2027-03-31 | voit         |
+      | annonce la v2.3.0 servie jusqu'au 2027-03-31  | 3.0.0      | 2027-04-01 | ne voit plus |
+      | n'annonce aucune fin de service               | 2.3.0      | 2027-04-01 | voit         |
+      | n'annonce aucune fin de service               | 3.0.0      | 2027-04-01 | voit         |
+      | n'annonce aucune fin de service               | 3.1.0      | 2027-04-01 | ne voit plus |
+
+  @edge-case
+  Scenario: S17_le partenaire lit qu'une version n'est que proposée, jusqu'à ce qu'elle soit fusionnée
+    Given payments-team publie le guide de « body.reason » de refunds.create le 2026-12-15
+    And la page « Changements » d'acme-payments dit à Léa Martin que la v3.0.0 est proposée
+    When la PR n°42 est fusionnée le 2026-12-20
+    Then la page « Changements » d'acme-payments ne dit plus que la v3.0.0 est proposée
+
+  @error-case
+  Scenario Outline: S18_quand Foundry ne peut pas lire les noms internes, tous les textes sont retenus, l'avis reste
+    Given le guide publié de « body.reason » de refunds.create, relu le 2026-12-15, explique « Envoyez reason. » et montre après « Reason = 1 »
+    When <source> ne se lisent plus
+    Then Léa Martin voit un seul avis : « Changement cassant sur acme-payments · refunds.create · 2026-12-15 »
+    And l'explication est retenue et le code est retenu
+
+    Examples:
+      | source                             |
+      | les espaces d'équipe               |
+      | les appels d'acme-billing          |
+
+  @edge-case
+  Scenario: S19_l'équipe propriétaire lit combien de changements publiés une entreprise ne lit pas, ou pas en entier
+    Given le guide publié de « body.reason » de refunds.create, relu le 2026-12-15, explique « Demandez à payments-team. » et montre après « Reason = 1 »
+    And Inès lit dans l'onglet « Partenaires » que 1 changement publié n'est pas lu en entier
+    When payments-team publie le guide de « body.internalRiskScore » de refunds.create le 2026-12-16
+    Then Inès lit dans l'onglet « Partenaires » que 2 changements publiés ne sont pas lus en entier
+    And Karim, de checkout-team, ne lit pas ce nombre

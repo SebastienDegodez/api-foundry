@@ -67,7 +67,8 @@ Rules:
   new name.
 - **At once (Q4).** The entry point writes the views again before it answers, by the pass the host also runs.
 - **The owner team is told what it costs.** The tab counts the texts withheld because they name what is masked: a name
-  that is a common word (`reason`, `refund`) withholds many.
+  that is a common word (`reason`, `refund`) withholds many. It also counts the breaking changes with a published guide that
+  a company does not read whole ([Change notices of the partner portal](../partner-changes/README.md)).
 
 ## Read what may be masked in an operation
 

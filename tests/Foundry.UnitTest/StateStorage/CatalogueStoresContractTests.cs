@@ -118,6 +118,23 @@ public abstract class CatalogueStoresContractTests : IDisposable
         Assert.Null(await Start().Operations.ReadAsync(ApiIdentity.Of("acme-payments", "2.4.0"), token));
     }
 
+    /// <summary>FR-607: the services the traffic of any API names, whatever its version; none known is not none readable.</summary>
+    [Fact]
+    public async Task The_consumers_of_every_API_are_read_together_whatever_its_version()
+    {
+        var token = TestContext.Current.CancellationToken;
+        Assert.Empty((await Consumers().ConsumersAsync(token))!);
+
+        static OperationsTraffic Called(params string[] services) => new(PassedAt, [new OperationTraffic("POST /refunds", 1284, []) { Consumers = [.. services.Select(service => new ConsumerTraffic(service, 1))] }]);
+        await Start().Operations.WriteAsync(AcmePayments, Described, Called("checkout-service", "cart-service"), [], token);
+        await Start().Operations.WriteAsync(ApiIdentity.Of("acme-orders", "1.0.0"), Described, Called("ledger-service"), [], token);
+        await Start().Operations.WriteAsync(ApiIdentity.Of("acme-billing", "1.0.0"), Described, NoCount, [], token);
+
+        Assert.Equal(["cart-service", "checkout-service", "ledger-service"], (await Consumers().ConsumersAsync(token))!.Order(StringComparer.Ordinal));
+    }
+
+    private IKeptConsumersGateway Consumers() => (IKeptConsumersGateway)Start().Operations;
+
     [Fact]
     public async Task The_operations_of_an_API_are_read_for_the_version_described_only_and_replaced_by_a_later_pass()
     {

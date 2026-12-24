@@ -29,7 +29,7 @@ const openings: PartnerOpenings = {
     { by: 'Inès', at: '2026-12-10T10:00:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'opening' },
     { by: 'Karim', at: '2026-12-09T08:30:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'closing' }
   ],
-  masks: [], maskDecisions: [], maskable: [], withheld: 0
+  masks: [], maskDecisions: [], maskable: [], withheld: 0, guidesWithheld: 0
 };
 
 describe('the openings of an API to partner companies', () => {

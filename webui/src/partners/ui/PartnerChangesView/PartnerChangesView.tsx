@@ -1,4 +1,4 @@
-// The « Changements » page of an API of the « Portail partenaires » (FR-609, FR-607): version by version, « v2.3.0 → v3.0.0 » and
+// The « Changements » page of an API of the « Portail partenaires » (FR-609, FR-607): version by version, « v2.3.0 → v3.0.0 (proposée) » and
 // « v2.3.0 servie jusqu'au 2027-03-31 » once announced, then each breaking change, « reason devient obligatoire dans
 // refunds.create », with its migration guide, its calls before and after, « relu par l'équipe propriétaire le 2026-12-15 »;
 // « Page introuvable » for an API not open as for one that exists nowhere. Every expression is a field of the ViewModel.
@@ -30,6 +30,7 @@ export const PartnerChangesView = ({ viewModel: vm }: PartnerChangesViewProps) =
                   {change.explanation ? <p>{change.explanation}</p> : null}
                   {change.before ? <PartnerCallFigure call={change.before} /> : null}
                   {change.after ? <PartnerCallFigure call={change.after} /> : null}
+                  {change.noCall ? <p className="none">{change.noCall}</p> : null}
                   {change.removed ? <p className="removed">{change.removed}</p> : null}
                   <p className="reviewed">{change.reviewed}</p>
                 </article>

@@ -14,6 +14,7 @@ public sealed class OpenPartTest
     private static readonly OperationKey Refunds = new("POST /refunds");
     private static readonly OperationKey Payment = new("GET /payments/{id}");
     private static readonly DateTimeOffset Reviewed = new(2026, 12, 15, 23, 30, 0, TimeSpan.FromHours(-2));
+    private static readonly InternalNames NoName = InternalNames.Of([], []);
     private static readonly CallPair Code = new("Amount = 1", "Amount = 1, Reason = RefundReason.Other");
 
     [Theory]
@@ -31,14 +32,15 @@ public sealed class OpenPartTest
     // The new version moves it: the contract in force holds nothing there yet.
     [InlineData("body", "note", "request", "body/details/note")]
     [InlineData("body", "note", "request", "query/note")]
-    [InlineData("response 201", "score", "200", "body/details/score")]
-    // The change names it: a schema, a value.
+    [InlineData("response 201", "rating", "200", "body/details/rating")]
+    // The change names it: a value, an alternative on its way.
     [InlineData("body", "note", "request", "body/amount", "InternalNote.note")]
+    [InlineData("body", "note", "request", "body/method/[oneOf]/Note/iban")]
     public void A_change_of_what_is_masked_is_not_shown(string place, string path, string part, string location, string value = "")
     {
         var open = OpenPart.Of(Contract(), Masked(new MaskedField(Refunds, new FieldSpot(place, path))));
 
-        Assert.Empty(open.Shown([Published(Change(part, location, value))], InternalNames.Of([], []), ApiExamples.None));
+        Assert.Empty(open.Shown(In(Published(Change(part, location, value))), NoName));
     }
 
     [Theory]
@@ -50,15 +52,79 @@ public sealed class OpenPartTest
     // The same name, held by the contract at another place that is not masked, stays.
     [InlineData("response 201", "amount", "request", "body/amount")]
     [InlineData("response 201", "score", "request", "query/score")]
+    // Nor does the place it stands at hide another of the same name, new: the masked one did not move.
+    [InlineData("response 201", "score", "200", "body/details/score")]
     public void A_change_of_the_rest_is_shown_dated_by_the_day_its_guide_was_published_in_UTC(string place, string path, string part, string location)
     {
         var open = OpenPart.Of(Contract(), Masked(new MaskedField(Refunds, new FieldSpot(place, path))));
         var change = Published(Change(part, location));
 
-        var shown = Assert.Single(open.Shown([change], InternalNames.Of([], []), ApiExamples.None));
+        var shown = Assert.Single(open.Shown(In(change), NoName));
 
         Assert.Equal((change.Change, new DateOnly(2026, 12, 16)), (shown.Change, shown.Guide.ReviewedOn));
         Assert.Equal(new PartnerGuideText("Voyez.", Code), shown.Guide.Text);
+    }
+
+    [Theory]
+    // The masked field leaves its place, itself or with what holds it: the new one may be it.
+    [InlineData("request", "body/details/note", "property", "removed", false)]
+    [InlineData("request", "body/details", "property", "removed", false)]
+    [InlineData("request", "body", "body", "removed", false)]
+    // It stays: it was not what was removed, or it was only changed.
+    [InlineData("request", "body/amount", "property", "removed", true)]
+    [InlineData("201", "body/details/note", "property", "removed", true)]
+    [InlineData("request", "body/details/note", "required", "removed", true)]
+    [InlineData("request", "body/details/note", "property", "added", true)]
+    public void A_new_field_of_the_name_of_a_masked_one_is_shown_unless_this_one_may_have_moved_there(string part, string location, string kind, string sign, bool shown)
+    {
+        var masked = new FieldSpot("body", "details.note");
+        var open = OpenPart.Of(MaskableContract.Of([Operation(Refunds, "refunds.create", [masked, new FieldSpot("body", "amount")])]), Masked(new MaskedField(Refunds, masked)));
+        var added = Published(Change("request", "body/note"));
+        var other = new OperationChange(
+            new ChangeSite(new ChangePlace(new MessagePart(part), [.. location.Split('/')]), new ChangeFacet(new ChangeKind(kind), new ChangeValue(string.Empty))),
+            new ChangeJudgement(new ChangeSign(sign), new ChangeVerdict("breaking")));
+
+        Assert.Equal(shown, open.Shown(In([added], added.Change.Change, other), NoName).Any());
+    }
+
+    [Fact]
+    public void What_another_operation_removes_moves_nothing_here()
+    {
+        var masked = new FieldSpot("body", "details.note");
+        var open = OpenPart.Of(MaskableContract.Of([Operation(Refunds, "refunds.create", [masked]), Operation(Payment, "payments.get", [masked])]), Masked(new MaskedField(Refunds, masked)));
+        var added = Published(Change("request", "body/note"));
+
+        Assert.Single(open.Shown(new PublishedVersion(new ComparedRelease(PaymentsProposal.Of(Proposing, "3.0.0", Reviewed,
+        [
+            new ChangedOperation(added.Change.Operation, new OperationChanges([added.Change.Change])),
+            new ChangedOperation(new OperationName(Payment, null), new OperationChanges([PaymentsProposal.Change("request", "body.details.note", "property", string.Empty, "removed", "breaking")])),
+        ]), null), [added]), NoName));
+    }
+
+    [Fact]
+    public void A_field_masked_in_another_operation_hides_no_change_of_this_one_and_its_guide_may_name_it()
+    {
+        var open = OpenPart.Of(
+            MaskableContract.Of([Operation(Refunds, "refunds.create", [new FieldSpot("body", "amount")]), Operation(Payment, "payments.get", [new FieldSpot("response 200", "reason")])]),
+            Masked(new MaskedField(Payment, new FieldSpot("response 200", "reason"))));
+        var code = new CallPair("Amount = 1", "Amount = 1, Reason = 2");
+
+        var shown = Assert.Single(open.Shown(In(Published(Change("request", "body/reason", "reason"), "Envoyez reason.", code)), NoName));
+
+        Assert.Equal(new PartnerGuideText("Envoyez reason.", code), shown.Guide.Text);
+        Assert.Null(Assert.Single(open.Shown(In(Published(Change("request", "body/amount"), "Comme reason.", Code)), NoName)).Guide.Text.Explanation);
+    }
+
+    [Fact]
+    public void What_a_partner_does_not_read_or_not_whole_is_told_apart_for_the_owner_team()
+    {
+        var open = OpenPart.Of(Contract(), Masked(new MaskedField(Refunds, new FieldSpot("response 201", "score"))));
+        var hidden = Published(Change("201", "body/score"));
+        var (unexplained, uncoded) = (Published(Change("request", "body/amount"), "Demandez à payments-team."), Published(Change("request", "body/a"), "Voyez.", new CallPair("Team = payments-team", null)));
+        var whole = Published(Change("request", "body/b"));
+
+        Assert.Equal([hidden, unexplained, uncoded], open.Withheld(In([hidden, unexplained, whole, uncoded]), InternalNames.Of(["payments-team"], [])));
+        Assert.Equal([hidden, unexplained, whole, uncoded], open.Withheld(In([hidden, unexplained, whole, uncoded]), InternalNames.Unreadable));
     }
 
     [Fact]
@@ -67,8 +133,8 @@ public sealed class OpenPartTest
         var gone = new NamedChange(new OperationName(new OperationKey("DELETE /methods/{methodId}"), null), Change(string.Empty, string.Empty));
         var open = OpenPart.Of(Contract(), Masked(new MaskedOperation(new OperationKey("DELETE /methods/{id}"))));
 
-        Assert.Empty(open.Shown([Published(gone)], InternalNames.Of([], []), ApiExamples.None));
-        Assert.Single(OpenPart.Of(Contract(), Masks.None).Shown([Published(gone)], InternalNames.Of([], []), ApiExamples.None));
+        Assert.Empty(open.Shown(In(Published(gone)), NoName));
+        Assert.Single(OpenPart.Of(Contract(), Masks.None).Shown(In(Published(gone)), NoName));
     }
 
     [Fact]
@@ -76,7 +142,7 @@ public sealed class OpenPartTest
     {
         var open = OpenPart.Of(Contract(), Masked(new MaskedField(Refunds, new FieldSpot("query", "score"))));
 
-        var shown = Assert.Single(open.Shown([Published(Change("request", "body/amount"), "Le champ score est lu.", new CallPair("Score = 7", "Amount = 1"))], InternalNames.Of([], []), ApiExamples.None));
+        var shown = Assert.Single(open.Shown(In(Published(Change("request", "body/amount"), "Le champ score est lu.", new CallPair("Score = 7", "Amount = 1"))), NoName));
 
         Assert.Equal(new PartnerGuideText("Le champ score est lu.", null), shown.Guide.Text);
     }
@@ -89,7 +155,7 @@ public sealed class OpenPartTest
         var contract = MaskableContract.Of([Operation(Refunds, "refunds.create", [new FieldSpot("body", "score"), new FieldSpot("body", "internalScore")])]);
         var open = OpenPart.Of(contract, Masked(new MaskedField(Refunds, new FieldSpot("body", "score"))));
 
-        var shown = Assert.Single(open.Shown([Published(Change("request", "body/internalScore"), "Voyez.", new CallPair(before, null))], InternalNames.Of([], []), ApiExamples.None));
+        var shown = Assert.Single(open.Shown(In(Published(Change("request", "body/internalScore"), "Voyez.", new CallPair(before, null))), NoName));
 
         Assert.Equal(withheld, shown.Guide.Text.Code is null);
     }
@@ -99,24 +165,21 @@ public sealed class OpenPartTest
     {
         var open = OpenPart.Of(Contract(), Masked(new MaskedExample(Refunds, "remboursement-vip")));
 
-        var shown = Assert.Single(open.Shown([Published(Change("request", "body/amount"), "Voir remboursement-vip.", Code)], InternalNames.Of([], []), ApiExamples.None));
+        var shown = Assert.Single(open.Shown(In(Published(Change("request", "body/amount"), "Voir remboursement-vip.", Code)), NoName));
 
         Assert.Equal(new PartnerGuideText(null, Code), shown.Guide.Text);
     }
 
     [Theory]
-    [InlineData(false, null, true)]
-    [InlineData(true, null, false)]
-    [InlineData(null, "nominal", true)]
-    [InlineData(null, "traffic", false)]
-    [InlineData(null, null, false)]
-    [InlineData(false, "traffic", true)]
-    public void The_code_of_a_guide_is_shown_when_its_example_is_known_not_to_come_from_the_traffic(bool? accepted, string? delivered, bool shown)
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    // Accepted before its origin was kept: whatever its example has become since.
+    [InlineData(null, false)]
+    public void The_code_of_a_guide_is_shown_when_its_example_is_known_not_to_come_from_the_traffic(bool? accepted, bool shown)
     {
-        var examples = delivered is null ? ApiExamples.None : ApiExamples.Of([Delivered(Payment, "traffic"), Delivered(Refunds, delivered)]);
         var change = Published(Change("request", "body/amount"), "Voyez.", Code, new GuideExample("nominal", accepted));
 
-        var guide = Assert.Single(OpenPart.Of(Contract(), Masks.None).Shown([change], InternalNames.Of([], []), examples)).Guide;
+        var guide = Assert.Single(OpenPart.Of(Contract(), Masks.None).Shown(In(change), NoName)).Guide;
 
         Assert.Equal(shown ? Code : null, guide.Text.Code);
     }
@@ -126,10 +189,18 @@ public sealed class OpenPartTest
     {
         var change = new PublishedChange(Named(Change("request", "body/amount")), Review(new PublishedGuide(new GuideExplanation("Voyez."), null)));
 
-        var guide = Assert.Single(OpenPart.Of(Contract(), Masks.None).Shown([change], InternalNames.Of([], []), ApiExamples.None)).Guide;
+        var guide = Assert.Single(OpenPart.Of(Contract(), Masks.None).Shown(In(change), NoName)).Guide;
 
         Assert.Equal(new PartnerGuideText("Voyez.", null), guide.Text);
     }
+
+    private static PullRequestKey Proposing => new(new RepositoryName(Forge.GitHub, "acme/payments-contracts"), new PullRequestNumber(42));
+
+    /// <summary>These published changes, in the version that brings them.</summary>
+    private static PublishedVersion In(params PublishedChange[] published) => In(published, [.. published.Select(change => change.Change.Change)]);
+
+    private static PublishedVersion In(PublishedChange[] published, params OperationChange[] changes) => new(
+        new ComparedRelease(PaymentsProposal.Of(Proposing, "3.0.0", Reviewed, [new ChangedOperation(published[0].Change.Operation, new OperationChanges(changes))]), null), published);
 
     private static MaskableContract Contract() => MaskableContract.Of(
     [
@@ -155,8 +226,4 @@ public sealed class OpenPartTest
 
     private static MigrationGuideReview Review(PublishedGuide guide) =>
         new(new MigrationGuideId("3f9c2a71b04e8d15"), new GuideVerdict(new GuideReviewer(new TeamSpaceId("payments-team"), Reviewed), guide));
-
-    private static DeliveredApiExample Delivered(OperationKey operation, string technique) => new(
-        new ExampleOfOperation(operation, "nominal"),
-        new ExampleTrace(new ExampleMaking(new ExampleAnswer(technique, "201"), ["contract"]), new ExampleEndorsement(new ExampleReviewer("Inès", Reviewed), Reviewed)));
 }

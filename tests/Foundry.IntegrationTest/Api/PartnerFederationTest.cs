@@ -125,6 +125,7 @@ public sealed class PartnerFederationTest(SharedInfrastructure infrastructure) :
         Assert.EndsWith("\"notices\":[{\"api\":\"acme-payments\",\"operation\":\"refunds.create\",\"publishedOn\":\"2026-12-15\"}]}", home, StringComparison.Ordinal);
         var version = Assert.Single(JsonDocument.Parse(changes).RootElement.GetProperty("versions").EnumerateArray());
         Assert.Equal(("2.3.0", "3.0.0", "2027-03-31"), (Text(version, "currentVersion"), Text(version, "proposedVersion"), Text(version, "servedUntil")));
+        Assert.True(version.GetProperty("proposed").GetBoolean());
         var change = Assert.Single(version.GetProperty("changes").EnumerateArray());
         var guide = change.GetProperty("guide");
         Assert.Equal(("refunds.create", "required", "2026-12-15"), (Text(change, "operation"), Text(change.GetProperty("change"), "kind"), Text(guide, "reviewedOn")));
@@ -135,6 +136,10 @@ public sealed class PartnerFederationTest(SharedInfrastructure infrastructure) :
         Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.Forbidden), (closed.StatusCode, nowhere.StatusCode, internalPerson.StatusCode));
         Assert.Equal(await nowhere.Content.ReadAsByteArrayAsync(Token), await closed.Content.ReadAsByteArrayAsync(Token));
         Assert.Equal(HeadersOf(nowhere), HeadersOf(closed));
+        // Lucas, of its owner team, alone is told that one of the two published changes is not read by the partners.
+        using var lucas = await BearerOf(host, "foundry", "lucas");
+        var tab = await lucas.GetFromJsonAsync<JsonElement>("/api/portal/apis/acme-payments/partners", Token);
+        Assert.Equal((true, 1), (tab.GetProperty("changeable").GetBoolean(), tab.GetProperty("guidesWithheld").GetInt32()));
         Directory.Delete(decisions, recursive: true);
     }
 

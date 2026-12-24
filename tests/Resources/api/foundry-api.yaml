@@ -7017,7 +7017,7 @@ components:
     PartnerOpenings:
       type: "object"
       description: "FR-601: the « Partenaires » tab of an API: the companies the platform declares and whether the API is open to each, whether the caller may change it, or the owner team they belong to without the right « Partners: Manage » (missingRightIn), and the journal of its decisions, the most recent first."
-      required: ["api", "changeable", "missingRightIn", "companies", "decisions", "masks", "maskDecisions", "maskable", "withheld"]
+      required: ["api", "changeable", "missingRightIn", "companies", "decisions", "masks", "maskDecisions", "maskable", "withheld", "guidesWithheld"]
       properties:
         api:
           type: "string"
@@ -7089,6 +7089,9 @@ components:
         withheld:
           type: "integer"
           description: "FR-602: how many texts of the contract, descriptions, groups and names of examples, no partner reads because they name what is masked; 0 for anyone but the owner team."
+        guidesWithheld:
+          type: "integer"
+          description: "FR-609, FR-607: how many of its breaking changes whose migration guide is published at least one company the API is open to does not read, or not whole; 0 for anyone but the owner team."
     MaskableParts:
       type: "object"
       description: "FR-602: what the owner team may still mask in an operation. A field a request requires is named, and cannot be masked."
@@ -7425,12 +7428,15 @@ components:
           type: "array"
           items:
             type: "object"
-            required: ["currentVersion", "proposedVersion", "servedUntil", "changes"]
+            required: ["currentVersion", "proposedVersion", "proposed", "servedUntil", "changes"]
             properties:
               currentVersion:
                 type: "string"
               proposedVersion:
                 type: "string"
+              proposed:
+                type: "boolean"
+                description: "Whether this version is only proposed: its pull request is not merged, it may change or never be."
               servedUntil:
                 type: "string"
                 format: "date"

@@ -148,7 +148,8 @@ internal sealed record KeptDocument(DocumentFingerprint Fingerprint, InternalCat
 /// The internal view of the catalogue as a file. Additions only: a document without comparisons has none, a document without
 /// replays (written before them, EP-003-S03) has none, a document without availabilities (written before them, EP-003-S10)
 /// has none, a document without calls of each version (written before them, EP-003-S11) has none, a document without the
-/// versions seen in force (written before them, FR-405) has none.
+/// versions seen in force (written before them, FR-405) has none, a document without the comparisons replaced (written before
+/// them, FR-609) has none.
 /// </summary>
 internal sealed record StoredCatalogue(
     string ProjectedAt,
@@ -160,13 +161,19 @@ internal sealed record StoredCatalogue(
     List<StoredVersion>? InForce = null,
     List<StoredVersion>? OnlyProposed = null)
 {
+    /// <summary>The merged comparisons a more recent one replaced, which the partners alone still read of (FR-609); absent without any, and in a document written before they were kept.</summary>
+    public List<StoredComparison>? Replaced { get; init; }
+
     internal static StoredCatalogue Of(InternalCatalogue catalogue) =>
         new(StoreFiles.InstantText(catalogue.ProjectedAt), [.. catalogue.Entries.Select(entry => StoredCatalogueApi.Of(entry, catalogue.Entries))],
             [.. catalogue.Comparisons.Select(StoredComparison.Of)], catalogue.Replays.Any() ? [.. catalogue.Replays.Select(StoredReplay.Of)] : null,
             catalogue.Availabilities.Any() ? [.. catalogue.Availabilities.Select(StoredAvailability.Of)] : null,
             StoredVersionCalls.Of(catalogue.VersionCalls),
             catalogue.InForce.Any() ? [.. catalogue.InForce.Select(StoredVersion.Of)] : null,
-            catalogue.InForce.OnlyProposed.Count == 0 ? null : [.. catalogue.InForce.OnlyProposed.Select(StoredVersion.Of)]);
+            catalogue.InForce.OnlyProposed.Count == 0 ? null : [.. catalogue.InForce.OnlyProposed.Select(StoredVersion.Of)])
+        {
+            Replaced = catalogue.Comparisons.Replaced.Count == 0 ? null : [.. catalogue.Comparisons.Replaced.Select(StoredComparison.Of)],
+        };
 
     /// <summary>The document of the catalogue, as a row of a database keeps it: typed, as Dapper.AOT does not see the JSON source generator's types.</summary>
     internal static string TextOf(InternalCatalogue catalogue) => JsonSerializer.Serialize(Of(catalogue), StoredCatalogueJson.Default.StoredCatalogue);
@@ -179,7 +186,7 @@ internal sealed record StoredCatalogue(
         new CataloguePass(new CatalogueTimeline(
             StoreFiles.Instant(ProjectedAt),
             VersionsInForce.Of((InForce ?? []).Select(version => version.Version()), (OnlyProposed ?? []).Select(version => version.Version()))), new ProposedVersions(
-            VersionComparisons.Of((Comparisons ?? []).Select(comparison => comparison.Comparison())),
+            VersionComparisons.Of((Comparisons ?? []).Select(comparison => comparison.Comparison())).Replacing((Replaced ?? []).Select(comparison => comparison.Comparison())),
             new ProposedFollowUps(
                 VersionReplays.Of((Replays ?? []).Select(replay => replay.Replay(Comparisons ?? []))),
                 new CalendarFacts(

@@ -134,8 +134,8 @@ public sealed class PartnerUseCasesTest
             new PartnerDecision(new PartnerMove(new PartnerOpening(Payments, orion), PartnerDecisionKind.Opening), new PartnerDecisionTrace(new PartnerDecider("Inès"), Pass)),
         ]);
 
-        var ines = await new ReadPartnerOpeningsUseCase(kept, new NoKeptOperations(), Companies(Lumen), kept, SignedInUser.ManagerOf("payments-team")).HandleAsync(new ReadPartnerOpeningsQuery(Payments), Token);
-        var karim = await new ReadPartnerOpeningsUseCase(kept, new NoKeptOperations(), Companies(Lumen), kept, SignedInUser.MemberOf("checkout-team")).HandleAsync(new ReadPartnerOpeningsQuery(Payments), Token);
+        var ines = await new ReadPartnerOpeningsUseCase(kept, PartnerContentOf.Nothing, Companies(Lumen), kept, SignedInUser.ManagerOf("payments-team")).HandleAsync(new ReadPartnerOpeningsQuery(Payments), Token);
+        var karim = await new ReadPartnerOpeningsUseCase(kept, PartnerContentOf.Nothing, Companies(Lumen), kept, SignedInUser.MemberOf("checkout-team")).HandleAsync(new ReadPartnerOpeningsQuery(Payments), Token);
 
         Assert.True(ines.Changeable);
         Assert.False(karim.Changeable);
@@ -143,7 +143,7 @@ public sealed class PartnerUseCasesTest
         Assert.Equal([new PartnerCompanyOpeningViewModel("lumen-bank", "Lumen Bank", false, false)], ines.Companies);
         Assert.Equal([new PartnerDecisionViewModel("Inès", Pass, "orion-credit", "orion-credit", PartnerDecisionKind.Opening)], karim.Decisions);
         await Assert.ThrowsAsync<NotAnInternalUserException>(() =>
-            new ReadPartnerOpeningsUseCase(kept, new NoKeptOperations(), Companies(Lumen), kept, PartnerUser.Of("lumen-bank")).HandleAsync(new ReadPartnerOpeningsQuery(Payments), Token));
+            new ReadPartnerOpeningsUseCase(kept, PartnerContentOf.Nothing, Companies(Lumen), kept, PartnerUser.Of("lumen-bank")).HandleAsync(new ReadPartnerOpeningsQuery(Payments), Token));
     }
 
     [Fact]
@@ -166,9 +166,9 @@ public sealed class PartnerUseCasesTest
         kept.Decisions = PartnerDecisions.Of([Opened("acme-ledger")]);
         kept.Privates = Private("acme-ledger");
 
-        var karim = await new ReadPartnerOpeningsUseCase(kept, new NoKeptOperations(), Companies(Lumen), kept, SignedInUser.MemberOf("checkout-team")).HandleAsync(new ReadPartnerOpeningsQuery(ledger), Token);
-        var missing = await new ReadPartnerOpeningsUseCase(kept, new NoKeptOperations(), Companies(Lumen), kept, SignedInUser.MemberOf("checkout-team")).HandleAsync(new ReadPartnerOpeningsQuery(new ApiName("acme-inexistante")), Token);
-        var ines = await new ReadPartnerOpeningsUseCase(kept, new NoKeptOperations(), Companies(Lumen), kept, SignedInUser.ManagerOf("payments-team")).HandleAsync(new ReadPartnerOpeningsQuery(ledger), Token);
+        var karim = await new ReadPartnerOpeningsUseCase(kept, PartnerContentOf.Nothing, Companies(Lumen), kept, SignedInUser.MemberOf("checkout-team")).HandleAsync(new ReadPartnerOpeningsQuery(ledger), Token);
+        var missing = await new ReadPartnerOpeningsUseCase(kept, PartnerContentOf.Nothing, Companies(Lumen), kept, SignedInUser.MemberOf("checkout-team")).HandleAsync(new ReadPartnerOpeningsQuery(new ApiName("acme-inexistante")), Token);
+        var ines = await new ReadPartnerOpeningsUseCase(kept, PartnerContentOf.Nothing, Companies(Lumen), kept, SignedInUser.ManagerOf("payments-team")).HandleAsync(new ReadPartnerOpeningsQuery(ledger), Token);
 
         Assert.False(karim.Changeable);
         Assert.Equal(missing.Companies, karim.Companies);

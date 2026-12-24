@@ -44,7 +44,7 @@ public sealed class PartnerIsolationTest : IDisposable
         "apis[].operations[].fields[].rules.pattern", "apis[].operations[].fields[].rules.minItems",
         "apis[].operations[].fields[].rules.maxItems", "apis[].operations[].examples[]", "apis[].operations[].examples[].name",
         "apis[].operations[].examples[].technique", "apis[].operations[].examples[].status", "apis[].operations[].examples[].reviewedAt",
-        "apis[].changes", "apis[].changes[]", "apis[].changes[].current", "apis[].changes[].proposed", "apis[].changes[].servedUntil",
+        "apis[].changes", "apis[].changes[]", "apis[].changes[].current", "apis[].changes[].proposed", "apis[].changes[].onlyProposed", "apis[].changes[].servedUntil",
         "apis[].changes[].changes", "apis[].changes[].changes[]", "apis[].changes[].changes[].key", "apis[].changes[].changes[].id",
         "apis[].changes[].changes[].part", "apis[].changes[].changes[].location", "apis[].changes[].changes[].location[]",
         "apis[].changes[].changes[].kind", "apis[].changes[].changes[].value", "apis[].changes[].changes[].sign",

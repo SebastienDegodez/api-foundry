@@ -254,6 +254,7 @@ public static class CatalogueModule
         services.TryAddSingleton<ReadPartnerOpeningsUseCase>();
         services.TryAddSingleton<ReadMaskablePartsUseCase>();
         services.TryAddSingleton<ListTeamPartnerDecisionsUseCase>();
+        services.TryAddSingleton(provider => (IKeptConsumersGateway)provider.GetRequiredService<IApiOperationsStoreGateway>());
         services.TryAddSingleton<IPartnerContentSources, PartnerContentSources>();
         services.TryAddSingleton<ProjectPartnerCataloguesUseCase>();
         services.TryAddSingleton<ReadPartnerCatalogueUseCase>();
@@ -343,6 +344,7 @@ public static class CatalogueModule
         // their team space (FR-303).
         services.TryAddSingleton<ITeamServiceFilesGateway>(_ => new FileSystemTeamServices(TeamSpaceModule.TeamSpacesDirectoryOf(configuration)));
         services.TryAddSingleton<ITeamSpaceServices, TeamSpaceServices>();
+        services.TryAddSingleton<ITeamSpaceNames, TeamSpaceNames>();
         services.TryAddSingleton<ITeamSubscriptionFilesGateway>(_ => new FileSystemTeamSubscriptions(TeamSpaceModule.TeamSpacesDirectoryOf(configuration)));
         services.TryAddSingleton<ITeamSpaceSubscriptions, TeamSpaceSubscriptions>();
         services.TryAddSingleton<IConsumerTeamsGateway, TeamContextConsumerTeams>();

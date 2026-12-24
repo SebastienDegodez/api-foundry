@@ -1231,6 +1231,8 @@ export type PartnerOpenings = {
   maskable: MaskableOperation[];
   // How many texts of the contract no partner reads because they name what is masked, for the owner team alone.
   withheld: number;
+  // How many breaking changes with a published guide a company the API is open to does not read, or not whole; for the owner team alone.
+  guidesWithheld: number;
 };
 // GET /api/partner-decisions (FR-601, FR-602): the openings, the closings and the masks of the APIs of the team space, the most
 // recent first.
@@ -1303,11 +1305,11 @@ export type PartnerApiPage = PartnerApi & { description: string | null; operatio
 
 // The « Changements » page of an API of the portal (FR-609, FR-607), GET /api/partner/apis/{name}/changes: version by version, the
 // most recent first, the breaking changes whose migration guide is published, and the date until which the version in force
-// stays served, null while none is announced; an explanation or a call is null where the guide holds none a partner may read.
+// stays served, null while none is announced; proposed until its pull request is merged; an explanation or a call is null where the guide holds none a partner may read.
 // Nothing of a team, a consumer, a repository nor the traffic.
 export type PartnerGuide = { reviewedOn: string; explanation: string | null; before: string | null; after: string | null };
 export type PartnerChange = { operation: string; change: ApiChange; guide: PartnerGuide };
-export type PartnerVersionChanges = { currentVersion: string; proposedVersion: string; servedUntil: string | null; changes: PartnerChange[] };
+export type PartnerVersionChanges = { currentVersion: string; proposedVersion: string; proposed: boolean; servedUntil: string | null; changes: PartnerChange[] };
 export type PartnerChanges = { api: string; versions: PartnerVersionChanges[] };
 
 // The page of an operation of the portal (FR-607, FR-104), GET /api/partner/apis/{name}/operations/{operation}: the API, the

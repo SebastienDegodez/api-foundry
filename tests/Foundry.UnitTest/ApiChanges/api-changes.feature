@@ -94,6 +94,7 @@ Feature: Karim voit, avant sa fusion, ce qu'une version proposée d'une API chan
     And la page ne montre plus « v2.4.1 → v3.0.0 »
     And le panneau « Changements récents » montre « acme-payments v3.0.0 → v3.1.0 · 0 cassant · 2026-12-11 »
     And le panneau « Changements récents » n'annonce plus « acme-payments v2.4.1 → v3.0.0 »
+    And « v2.4.1 → v3.0.0 » reste gardée pour les seuls partenaires, le temps que la v2.4.1 soit servie
 
   @AC-08 @edge-case
   Scenario: S8_Karim voit « première version, rien à comparer » sur la page d'une API sans autre version, que le panneau « Changements récents » n'annonce pas

@@ -18,8 +18,17 @@ public sealed record ChangePlace(MessagePart Part, ValueList<string> Location)
     internal FieldSpot? Spot()
     {
         var path = Location.Skip(1).Where((segment, rank) => !IsAlternative(segment) && !IsAlternative(Location[rank])).Aggregate(string.Empty, Joined);
-        return path.Length == 0 ? null : new FieldSpot(IsIn(Request) ? Location[0] : MaskableField.PlaceOf(Part.Text), path);
+        return path.Length == 0 ? null : new FieldSpot(Place(), path);
     }
+
+    /// <summary>Whether this field is there, or under it: any field of a body or of a response whole.</summary>
+    internal bool Holds(FieldSpot field) => Spot()?.Holds(field) ?? field.Place == Place();
+
+    /// <summary>The names of the alternatives on its way, which are no fields: <c>Transfer</c>.</summary>
+    internal IEnumerable<string> Alternatives() => Location.Skip(1).Where((_, rank) => IsAlternative(Location[rank]));
+
+    /// <summary>Where a mask says it is: <c>body</c>, <c>query</c> or <c>response 201</c>.</summary>
+    private string Place() => IsIn(Request) ? Location[0] : MaskableField.PlaceOf(Part.Text);
 
     private static bool IsAlternative(string segment) => segment is "[oneOf]" or "[anyOf]";
 

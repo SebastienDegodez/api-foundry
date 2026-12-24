@@ -93,6 +93,16 @@ public sealed record VersionComparison(ComparisonSubject Subject, ComparisonOutc
     private IEnumerable<NamedChange> Changes() =>
         Outcome.Findings.Operations.SelectMany(operation => operation.Changes.Select(change => new NamedChange(operation.Name, change)));
 
+    /// <summary>Whether the version it proposes removes this field of this operation.</summary>
+    internal bool Removes(OperationKey operation, FieldSpot field) => Changes().Any(change => change.Key() == operation && change.Change.Removes(field));
+
+    /// <summary>
+    /// Whether the partners read of it (FR-609): while it is only proposed; once merged, as long as the version it breaks is
+    /// served, the announced day included, or, while no date is announced, as long as the version in force is one of its two.
+    /// </summary>
+    internal bool IsTold(ApiIdentity inForce, DateOnly? servedUntil, DateOnly today) =>
+        !IsMerged() || (servedUntil is { } last ? today <= last : Compares(inForce));
+
     /// <summary>Its changes that break a consumer, operation by operation, in the order of its changes.</summary>
     internal IEnumerable<NamedChange> BreakingChanges() => Outcome.BreakingChanges();
 

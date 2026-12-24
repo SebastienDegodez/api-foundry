@@ -24,7 +24,7 @@ const OPENED = {
   api: 'acme-payments', changeable: true, missingRightIn: null,
   companies: [{ company: 'lumen-bank', name: 'Lumen Bank', open: true }, { company: 'orion-credit', name: 'Orion Credit', open: false }],
   decisions: [{ by: 'Inès', at: '2026-12-10T10:00:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'opening' }],
-  masks: [], maskDecisions: [], maskable: [], withheld: 0
+  masks: [], maskDecisions: [], maskable: [], withheld: 0, guidesWithheld: 0
 };
 const PAYMENTS = { name: 'acme-payments', version: '2.3.0', verifiedAt: '2026-12-10T10:01:00Z' };
 
@@ -238,7 +238,7 @@ test.describe('the openings of an API to partner companies', () => {
 
       await notices.getByRole('link', { name: 'Breaking change on acme-payments · refunds.create · 2026-12-15' }).click();
       await expect(page.getByRole('heading', { level: 2, name: 'acme-payments · Changes' })).toBeVisible();
-      const version = page.getByRole('region', { name: 'v2.3.0 → v3.0.0' });
+      const version = page.getByRole('region', { name: 'v2.3.0 → v3.0.0 (proposed)' });
       await expect(version.getByText('v2.3.0 served until 2027-03-31')).toBeVisible();
       await expect(version.getByRole('article')).toHaveCount(1);
       const change = version.getByRole('article', { name: 'reason becomes required in refunds.create' });
@@ -251,7 +251,7 @@ test.describe('the openings of an API to partner companies', () => {
       await page.getByRole('link', { name: 'Back to acme-payments' }).click();
       await expect(page.getByRole('heading', { level: 2, name: 'acme-payments' })).toBeVisible();
       await page.getByRole('link', { name: 'Changes', exact: true }).click();
-      await expect(page.getByRole('region', { name: 'v2.3.0 → v3.0.0' })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'v2.3.0 → v3.0.0 (proposed)' })).toBeVisible();
     });
 
     test(`Ana Silva de Norda Bank ne lit aucun avis, et « Page not found » à l'adresse des changements d'acme-payments (${name})`, async ({ page }) => {
@@ -304,6 +304,7 @@ test.describe('the openings of an API to partner companies', () => {
       await expect(masks(page).getByRole('status')).toHaveText('Masked from the partners: methods.delete');
       await expect(masks(page).getByRole('button', { name: 'Mask from the partners' })).toBeFocused();
       await expect(masks(page).getByText('Texts the partners no longer read, because they name what is masked: 1')).toBeVisible();
+      await expect(masks(page).getByText(/^Published breaking changes at least one company the API is open to does not read in full, .+: 1$/)).toBeVisible();
       await expect(masks(page).getByRole('listitem')).toHaveText(['methods.deleteLift the mask of methods.delete']);
       await expect(operation.getByRole('option', { name: /methods\.delete/ })).toHaveCount(0);
       await expect(partners(page).getByRole('list', { name: 'Decision journal' }).getByRole('listitem'))

@@ -5,6 +5,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
+using Foundry.UnitTest.PartnerChanges;
 
 namespace Foundry.UnitTest.PartnerMasks;
 
@@ -201,7 +202,7 @@ public sealed class PartnerMaskUseCasesTest : IDisposable
             .HandleAsync(new DecidePartnerMaskCommand(new PartnerDecisionId(Guid.NewGuid()), Payments.Name, part, kind, new PartnerDecider("Inès")), Token);
 
     private Task<PartnerOpeningsViewModel> TabAsync(KeptCatalogue catalogue, IUserAuthorization user) =>
-        new ReadPartnerOpeningsUseCase(catalogue, operations, new PartnersOf(Lumen), journal, user).HandleAsync(new ReadPartnerOpeningsQuery(Payments.Name), Token);
+        new ReadPartnerOpeningsUseCase(catalogue, PartnerContentOf.Of(operations), new PartnersOf(Lumen), journal, user).HandleAsync(new ReadPartnerOpeningsQuery(Payments.Name), Token);
 
     private Task<MaskablePartsViewModel> PartsAsync(KeptCatalogue catalogue, OperationKey operation, string team = "payments-team") =>
         new ReadMaskablePartsUseCase(catalogue, operations, journal, SignedInUser.ManagerOf(team)).HandleAsync(new ReadMaskablePartsQuery(Payments.Name, operation), Token);

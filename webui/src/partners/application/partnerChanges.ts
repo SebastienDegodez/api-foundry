@@ -30,6 +30,8 @@ export type PartnerChangeBlock = {
   // « Avant (v2.3.0) » and « Après (v3.0.0) »; none where the guide holds none a partner may read.
   before: PartnerCall | null;
   after: PartnerCall | null;
+  // « aucun exemple d'appel n'est publié pour ce changement », the same words whether the guide has none or has one no partner may read.
+  noCall: string | null;
   // « cette opération n'existe plus dans v3.0.0 », when the guide has a call before and none after.
   removed: string | null;
   // « relu par l'équipe propriétaire le 2026-12-15 », never who.
@@ -38,19 +40,24 @@ export type PartnerChangeBlock = {
 export type PartnerVersionBlock = {
   // Its place on the page and its title: two proposals may bring the same version.
   key: string;
-  // « v2.3.0 → v3.0.0 ».
+  // « v2.3.0 → v3.0.0 (proposée) », without the mark once merged.
   title: string;
   // « v2.3.0 servie jusqu'au 2027-03-31 », none while no date is announced.
   served: string | null;
   changes: PartnerChangeBlock[];
 };
 
+// The path of a field, the place « body » left out: « customer.email », « lines[].sku ».
+function fieldPath(location: string[]): string {
+  return location.slice(location[0] === 'body' ? 1 : 0).join('.').replaceAll('.[]', '[]');
+}
+
 // A change as a partner reads it, with the operation it touches.
 function partnerChangeText(labels: Labels, operation: string, change: ApiChange): string {
   if (change.kind === 'operation') {
     return labelOf(labels, 'ui.partnerPortal.changes.removed', operation);
   }
-  const field = change.location.filter(part => part !== 'body').join('.');
+  const field = fieldPath(change.location);
   return change.kind === 'required' && change.sign === 'added' && change.part === 'request' && field
     ? labelOf(labels, 'ui.partnerPortal.changes.required', field, operation)
     : labelOf(labels, 'ui.partnerPortal.changes.in', changeText(labels, change), operation);
@@ -65,6 +72,7 @@ function changeBlock(labels: Labels, version: PartnerVersionChanges, { operation
     explanation: guide.explanation,
     before: guide.before === null ? null : { title: labelOf(labels, 'ui.migrationGuides.before', versionText(version.currentVersion)), code: guide.before },
     after: guide.after === null ? null : { title: labelOf(labels, 'ui.migrationGuides.after', proposed), code: guide.after },
+    noCall: guide.before === null && guide.after === null ? labelOf(labels, 'ui.partnerPortal.changes.noCall') : null,
     removed: guide.before !== null && guide.after === null ? labelOf(labels, 'ui.migrationGuides.removed', proposed) : null,
     reviewed: labelOf(labels, 'ui.partnerPortal.example.reviewed', guide.reviewedOn)
   };
@@ -73,7 +81,8 @@ function changeBlock(labels: Labels, version: PartnerVersionChanges, { operation
 export function partnerVersionBlocks(labels: Labels, changes: PartnerChanges): PartnerVersionBlock[] {
   return changes.versions.map((version, place) => {
     const current = versionText(version.currentVersion);
-    const title = labelOf(labels, 'ui.changes.versions', current, versionText(version.proposedVersion));
+    const versions = labelOf(labels, 'ui.changes.versions', current, versionText(version.proposedVersion));
+    const title = version.proposed ? labelOf(labels, 'ui.partnerPortal.changes.proposed', versions) : versions;
     return {
       key: `${place} ${title}`,
       title,

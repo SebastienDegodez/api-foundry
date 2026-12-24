@@ -68,7 +68,8 @@ internal static class PartnerCatalogueDocuments
     private static StoredPartnerVersion StoredVersion(PartnerVersionChanges version) =>
         new(version.Release.Versions.Current.Value, version.Release.Versions.Proposed.Value, [.. version.Changes.Select(StoredChange)])
         {
-            ServedUntil = version.Release.ServedUntil,
+            OnlyProposed = version.Release.Standing.Proposed,
+            ServedUntil = version.Release.Standing.ServedUntil,
         };
 
     private static StoredPartnerChange StoredChange(PartnerChange change)
@@ -108,7 +109,7 @@ internal static class PartnerCatalogueDocuments
     };
 
     private static PartnerVersionChanges VersionOf(StoredPartnerVersion version) => new(
-        new PartnerRelease(new ComparedVersions(new ApiVersion(version.Current), new ApiVersion(version.Proposed)), version.ServedUntil),
+        new PartnerRelease(new ComparedVersions(new ApiVersion(version.Current), new ApiVersion(version.Proposed)), new ReleaseStanding(version.ServedUntil, version.OnlyProposed)),
         version.Changes.Select(ChangeOf).ToValueList());
 
     private static PartnerChange ChangeOf(StoredPartnerChange change) => new(
@@ -144,9 +145,13 @@ internal sealed record StoredPartnerApi(string Name, string Version, string Veri
     public IReadOnlyList<StoredPartnerVersion>? Changes { get; init; }
 }
 
-/// <summary>The breaking changes a version brings to the version in force, and the date until which this one stays served.</summary>
+/// <summary>The breaking changes a version brings to the version in force, whether it is only proposed, and the date until which the version in force stays served.</summary>
 internal sealed record StoredPartnerVersion(string Current, string Proposed, IReadOnlyList<StoredPartnerChange> Changes)
 {
+    /// <summary>Written only while the pull request that proposes it is not merged.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool OnlyProposed { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateOnly? ServedUntil { get; init; }
 }

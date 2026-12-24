@@ -99,7 +99,7 @@ public sealed class PartnerOpeningsSteps : IDisposable
     [Then(@"^l'onglet d'(\S+) dit à Lucas que ce droit lui manque dans (\S+)$")]
     public async Task TheTabTellsTheMissingRight(string api, string team)
     {
-        var tab = await new ReadPartnerOpeningsUseCase(catalogue, new NoKeptOperations(), companies, journal, Rights(Internal("Lucas", team)))
+        var tab = await new ReadPartnerOpeningsUseCase(catalogue, PartnerContentOf.Nothing, companies, journal, Rights(Internal("Lucas", team)))
             .HandleAsync(new ReadPartnerOpeningsQuery(new ApiName(api)), Token);
         Assert.Equal((false, new TeamSpaceId(team)), (tab.Changeable, tab.MissingRightIn));
     }
@@ -270,7 +270,7 @@ public sealed class PartnerOpeningsSteps : IDisposable
 
     private async Task<List<string>> LinesAsync(string api, ClaimsPrincipal person)
     {
-        var openings = await new ReadPartnerOpeningsUseCase(catalogue, new NoKeptOperations(), companies, journal, Rights(person)).HandleAsync(new ReadPartnerOpeningsQuery(new ApiName(api)), Token);
+        var openings = await new ReadPartnerOpeningsUseCase(catalogue, PartnerContentOf.Nothing, companies, journal, Rights(person)).HandleAsync(new ReadPartnerOpeningsQuery(new ApiName(api)), Token);
         return [.. openings.Decisions.Select(decision => French.Text("ui.partners.decision", decision.By, decision.At.ToString(Day, CultureInfo.InvariantCulture),
             decision.CompanyName, French.Text(decision.Kind == PartnerDecisionKind.Opening ? "ui.partners.decision.opening" : "ui.partners.decision.closing")))];
     }

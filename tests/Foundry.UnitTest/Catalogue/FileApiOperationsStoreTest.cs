@@ -134,6 +134,19 @@ public sealed class FileApiOperationsStoreTest : IDisposable
         Assert.Single(skipped);
     }
 
+    [Fact]
+    public async Task One_document_that_cannot_be_read_leaves_every_consumer_unknown_and_is_told()
+    {
+        await Store().WriteAsync(ApiIdentity.Of("acme-orders", "1.0.0"), Described,
+            new OperationsTraffic(NoCount.CountedAt, [new OperationTraffic("GET /refunds", 3, []) { Consumers = [new ConsumerTraffic("checkout-service", 3)] }]), [], TestContext.Current.CancellationToken);
+        Assert.Equal(["checkout-service"], await Store().ConsumersAsync(TestContext.Current.CancellationToken));
+
+        File.WriteAllText(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")), "{ not json");
+
+        Assert.Null(await Store().ConsumersAsync(TestContext.Current.CancellationToken));
+        Assert.Single(skipped);
+    }
+
     private static string FileName(string name) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(name))) + ".json";
 
     /// <summary>The description as text, its lists compared by their content.</summary>

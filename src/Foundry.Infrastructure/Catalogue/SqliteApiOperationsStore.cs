@@ -16,7 +16,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// version than the one asked counts as none; a document it cannot read (written by a later version) counts as none and
 /// is reported to <c>skipped</c>: the next pass writes it again.
 /// </summary>
-internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway
+internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway, IKeptConsumersGateway
 {
     private readonly SqliteStateDatabase database;
     private readonly Action<string> skipped;
@@ -65,6 +65,15 @@ internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway
     /// <summary>The fields of the responses kept for this version of the API, read apart from its operations; none when none, or when they were kept before the fields were.</summary>
     public async Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         (await KeptAsync(api, StoredOperationsJson.Default.StoredAnswers, cancellationToken).ConfigureAwait(false))?.Answers ?? [];
+
+    /// <summary>The services every row names the caller of an operation; none when a document cannot be read.</summary>
+    public async Task<IReadOnlyList<string>?> ConsumersAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var documents = await SqliteStateDatabase.RowsAsync(connection, null, "SELECT document FROM api_operations", row => row.GetString(0), cancellationToken).ConfigureAwait(false);
+        return StoredConsumers.NamesIn([.. documents.Select(document =>
+            StoredRows.ReadOrSkip(document, text => JsonSerializer.Deserialize(text, StoredOperationsJson.Default.StoredConsumers), skipped, "Ignored the unreadable operations of the database: "))]);
+    }
 
     private Task<StoredOperations?> StoredAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         KeptAsync(api, StoredOperationsJson.Default.StoredOperations, cancellationToken);

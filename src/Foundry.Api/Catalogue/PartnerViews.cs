@@ -18,7 +18,8 @@ internal sealed record PartnerOpeningsView(
     IReadOnlyList<PartnerMaskInForceView> Masks,
     IReadOnlyList<PartnerMaskDecisionView> MaskDecisions,
     IReadOnlyList<MaskableOperationViewModel> Maskable,
-    int Withheld)
+    int Withheld,
+    int GuidesWithheld)
 {
     public static PartnerOpeningsView Of(PartnerOpeningsViewModel openings) => new(
         openings.Api.Value, openings.Changeable, openings.MissingRightIn?.Value, openings.Companies,
@@ -26,7 +27,8 @@ internal sealed record PartnerOpeningsView(
         [.. openings.Masks.Select(mask => new PartnerMaskInForceView(mask.Mask, StandingOf(mask.Standing)))],
         [.. openings.MaskDecisions.Select(PartnerMaskDecisionView.Of)],
         openings.Maskable,
-        openings.Withheld);
+        openings.Withheld,
+        openings.GuidesWithheld);
 
     internal static string KindOf(PartnerDecisionKind kind) => kind switch
     {

@@ -1441,7 +1441,9 @@ paths:
                       "ui.partnerPortal.badge": "Partner · {0}",
                       "ui.partnerPortal.changes": "Changes",
                       "ui.partnerPortal.changes.in": "{0} in {1}",
+                      "ui.partnerPortal.changes.noCall": "No example call is published for this change.",
                       "ui.partnerPortal.changes.none": "No breaking change published for {0}.",
+                      "ui.partnerPortal.changes.proposed": "{0} (proposed)",
                       "ui.partnerPortal.changes.removed": "{0} is removed",
                       "ui.partnerPortal.changes.required": "{0} becomes required in {1}",
                       "ui.partnerPortal.empty": "No API is open to {0} yet.",
@@ -1488,6 +1490,7 @@ paths:
                       "ui.partners.decision.opening": "opening",
                       "ui.partners.delay": "The partner portal shows the change within 5 minutes.",
                       "ui.partners.dismiss": "Dismiss",
+                      "ui.partners.guides.withheld": "Published breaking changes at least one company the API is open to does not read in full, because of what is masked, of a name it may not read or of a value of the traffic: {0}",
                       "ui.partners.intro": "Internal by default: only an administrator of the owner team opens this API to a named partner company, by a traced decision.",
                       "ui.partners.journal": "Decision journal",
                       "ui.partners.journal.empty": "No decision yet: the API is internal.",
@@ -6984,7 +6987,7 @@ paths:
                 $ref: '#/components/schemas/PartnerOpenings'
               examples:
                 internal:
-                  value: {"api": "acme-payments", "changeable": true, "missingRightIn": null, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": false}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [], "masks": [], "maskDecisions": [], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}, {"operation": "DELETE /methods/{id}", "name": "methods.delete"}], "withheld": 0}
+                  value: {"api": "acme-payments", "changeable": true, "missingRightIn": null, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": false}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [], "masks": [], "maskDecisions": [], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}, {"operation": "DELETE /methods/{id}", "name": "methods.delete"}], "withheld": 0, "guidesWithheld": 0}
   /api/portal/apis/{name}/partners/{company}:
     put:
       operationId: openToPartner
@@ -7011,7 +7014,7 @@ paths:
                 $ref: '#/components/schemas/PartnerOpenings'
               examples:
                 lumen:
-                  value: {"api": "acme-payments", "changeable": true, "missingRightIn": null, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": true}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}], "masks": [], "maskDecisions": [], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}, {"operation": "DELETE /methods/{id}", "name": "methods.delete"}], "withheld": 0}
+                  value: {"api": "acme-payments", "changeable": true, "missingRightIn": null, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": true}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}], "masks": [], "maskDecisions": [], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}, {"operation": "DELETE /methods/{id}", "name": "methods.delete"}], "withheld": 0, "guidesWithheld": 0}
     delete:
       operationId: closeToPartner
       summary: 'Closes an API again to a partner company, by its owner team (FR-601), answering the tab as it now is. One example: Inès closes acme-payments to Lumen Bank on 2026-12-10 at 10:05.'
@@ -7037,7 +7040,7 @@ paths:
                 $ref: '#/components/schemas/PartnerOpenings'
               examples:
                 lumen:
-                  value: {"api": "acme-payments", "changeable": true, "missingRightIn": null, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": false}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:05:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "closing"}, {"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}], "masks": [], "maskDecisions": [], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}, {"operation": "DELETE /methods/{id}", "name": "methods.delete"}], "withheld": 0}
+                  value: {"api": "acme-payments", "changeable": true, "missingRightIn": null, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": false}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:05:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "closing"}, {"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}], "masks": [], "maskDecisions": [], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}, {"operation": "DELETE /methods/{id}", "name": "methods.delete"}], "withheld": 0, "guidesWithheld": 0}
   /api/portal/apis/{name}/partner-masks:
     get:
       operationId: maskableParts
@@ -7111,7 +7114,7 @@ paths:
                 $ref: '#/components/schemas/PartnerOpenings'
               examples:
                 methodsDelete:
-                  value: {"api": "acme-payments", "changeable": true, "missingRightIn": null, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": true}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}], "masks": [{"mask": {"operation": "DELETE /methods/{id}", "name": "methods.delete", "field": null, "example": null}, "standing": "hiding"}], "maskDecisions": [{"api": "acme-payments", "by": "Inès", "at": "2026-12-14T10:05:00Z", "kind": "masking", "mask": {"operation": "DELETE /methods/{id}", "name": "methods.delete", "field": null, "example": null}}], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}], "withheld": 1}
+                  value: {"api": "acme-payments", "changeable": true, "missingRightIn": null, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": true}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}], "masks": [{"mask": {"operation": "DELETE /methods/{id}", "name": "methods.delete", "field": null, "example": null}, "standing": "hiding"}], "maskDecisions": [{"api": "acme-payments", "by": "Inès", "at": "2026-12-14T10:05:00Z", "kind": "masking", "mask": {"operation": "DELETE /methods/{id}", "name": "methods.delete", "field": null, "example": null}}], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}], "withheld": 1, "guidesWithheld": 1}
   /api/partner/search:
     get:
       operationId: searchPartnerCatalogue
@@ -7186,7 +7189,7 @@ paths:
                 $ref: '#/components/schemas/PartnerChanges'
               examples:
                 payments:
-                  value: {"api": "acme-payments", "versions": [{"currentVersion": "2.3.0", "proposedVersion": "3.0.0", "servedUntil": "2027-03-31", "changes": [{"operation": "refunds.create", "change": {"part": "request", "location": ["body", "reason"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking"}, "guide": {"reviewedOn": "2026-12-15", "explanation": "Send the reason of every refund: it tells a customer request from a duplicate payment.", "before": "await client.Refunds.PostAsync(new RefundRequest\n{\n    Amount = 1250,\n    Currency = Currency.EUR\n});", "after": "await client.Refunds.PostAsync(new RefundRequest\n{\n    Amount = 1250,\n    Currency = Currency.EUR,\n    Reason = RefundReason.CustomerRequest\n});"}}]}]}
+                  value: {"api": "acme-payments", "versions": [{"currentVersion": "2.3.0", "proposedVersion": "3.0.0", "proposed": true, "servedUntil": "2027-03-31", "changes": [{"operation": "refunds.create", "change": {"part": "request", "location": ["body", "reason"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking"}, "guide": {"reviewedOn": "2026-12-15", "explanation": "Send the reason of every refund: it tells a customer request from a duplicate payment.", "before": "await client.Refunds.PostAsync(new RefundRequest\n{\n    Amount = 1250,\n    Currency = Currency.EUR\n});", "after": "await client.Refunds.PostAsync(new RefundRequest\n{\n    Amount = 1250,\n    Currency = Currency.EUR,\n    Reason = RefundReason.CustomerRequest\n});"}}]}]}
   /api/partner/apis/{name}/operations/{operation}:
     get:
       operationId: partnerOperation
@@ -9243,7 +9246,7 @@ components:
           items: {type: string}
     PartnerOpenings:
       type: object
-      required: [api, changeable, missingRightIn, companies, decisions, masks, maskDecisions, maskable, withheld]
+      required: [api, changeable, missingRightIn, companies, decisions, masks, maskDecisions, maskable, withheld, guidesWithheld]
       properties:
         masks:
           type: array
@@ -9265,6 +9268,7 @@ components:
               operation: {type: string}
               name: {type: string}
         withheld: {type: integer}
+        guidesWithheld: {type: integer}
         api: {type: string}
         changeable: {type: boolean}
         missingRightIn: {type: [string, 'null']}
@@ -9298,10 +9302,11 @@ components:
           type: array
           items:
             type: object
-            required: [currentVersion, proposedVersion, servedUntil, changes]
+            required: [currentVersion, proposedVersion, proposed, servedUntil, changes]
             properties:
               currentVersion: {type: string}
               proposedVersion: {type: string}
+              proposed: {type: boolean}
               servedUntil: {type: string, format: date, nullable: true}
               changes:
                 type: array

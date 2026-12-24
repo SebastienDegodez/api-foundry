@@ -106,6 +106,20 @@ public sealed class InternalCatalogue
             .OfType<ReplaySource>()
             .Where(source => !source.Selection().IsEmpty());
 
+    /// <summary>
+    /// The names this catalogue holds that belong to the company (FR-607): its APIs, those once in force included, the teams that
+    /// own them, the repositories of their contracts and of the versions proposed, and the services seen calling a version.
+    /// </summary>
+    internal IEnumerable<string> Names() =>
+    [
+        .. Entries.Select(entry => entry.Name().Value),
+        .. InForce.Select(version => version.Name.Value),
+        .. Entries.SelectMany(entry => entry.Owner().Teams).Select(team => team.Value),
+        .. Entries.Select(entry => entry.Import.Repository).Concat(Comparisons.Concat(Comparisons.Replaced).Select(comparison => comparison.PullRequest().Repository))
+            .OfType<RepositoryName>().SelectMany(InternalNames.NamesOf),
+        .. VersionCalls.Select(call => call.Service.Text),
+    ];
+
     /// <summary>The names of the private APIs none of these teams owns, which a person of these teams is never told of (A5.2, NFR-A02).</summary>
     public IReadOnlySet<ApiName> HiddenFrom(IReadOnlyCollection<TeamSpaceId> teams, PrivateApis privates) =>
         Entries.Where(entry => privates.Hides(entry, teams)).Select(entry => entry.Name()).ToHashSet();

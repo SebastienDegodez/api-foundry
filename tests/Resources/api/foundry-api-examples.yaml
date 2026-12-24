@@ -605,6 +605,7 @@ operations:
                 example: null
           maskable: []
           withheld: 0
+          guidesWithheld: 0
   # FR-602: a mask refused to Karim, payments-team not owning the HTTP API contract.
   GET /api/portal/apis/{name}/partner-masks:
     notOwner:

@@ -16,15 +16,25 @@ public sealed class InternalNamesTest
     [InlineData("voir acme/payments-contracts")]
     [InlineData("voir payments-contracts")]
     [InlineData("client.Payments.PostAsync")]
+    // The usual forms of C#, of an address and of HTML, and an accent.
+    [InlineData("voir ICheckoutService")]
+    [InlineData("voir CheckoutService2")]
+    [InlineData("voir V2CheckoutService")]
+    [InlineData("voir CHECKOUT_SERVICE")]
+    [InlineData("voir /docs/checkout%2Dservice")]
+    [InlineData("voir checkout&#45;service")]
+    [InlineData("voir Chéckout service")]
     public void A_text_that_writes_one_tells_it(string text) => Assert.True(Names.ToldBy(text));
 
     [Theory]
     [InlineData("client.Refunds.PostAsync")]
     [InlineData("acme-payments change")]
     [InlineData("Envoyez reason.")]
+    // Capitals only start a word when a small letter follows the last one, and a longer word is another one.
+    [InlineData("XPAYMENTS")]
+    [InlineData("repayments")]
     public void A_text_that_writes_what_the_partners_read_tells_nothing(string text) => Assert.False(Names.ToldBy(text));
 
     [Fact]
-    public void The_names_a_team_declares_are_those_of_its_services_and_its_own() =>
-        Assert.Equal(["cart-service", "cart-team"], ServiceTeams.Of([new ServiceDeclaration(new ServiceName("cart-service"), new TeamSpaceId("cart-team"))]).Names());
+    public void When_the_names_cannot_be_read_any_text_may_hold_one() => Assert.True(InternalNames.Unreadable.ToldBy("Envoyez reason."));
 }

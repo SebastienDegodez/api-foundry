@@ -6,6 +6,7 @@ import { partnerNotices, partnerVersionBlocks, readPartnerChanges } from './part
 const labels = {
   'ui.partnerPortal.notice': 'Changement cassant sur {0} · {1} · {2}', 'ui.partnerPortal.changes.required': '{0} devient obligatoire dans {1}',
   'ui.partnerPortal.changes.removed': '{0} est retirée', 'ui.partnerPortal.changes.in': '{0} dans {1}', 'ui.changes.versions': '{0} → {1}',
+  'ui.partnerPortal.changes.proposed': '{0} (proposée)', 'ui.partnerPortal.changes.noCall': 'aucun exemple d\'appel',
   'ui.calendar.servedUntil': '{0} servie jusqu\'au {1}', 'ui.migrationGuides.before': 'Avant ({0})', 'ui.migrationGuides.after': 'Après ({0})',
   'ui.migrationGuides.removed': 'cette opération n\'existe plus dans {0}', 'ui.partnerPortal.example.reviewed': 'relu par l\'équipe propriétaire le {0}',
   'ui.changes.change.property.response.removed': 'champ {0} retiré de la réponse', 'ui.compatibility.change.required.removed': '{1} n\'est plus requis',
@@ -15,7 +16,7 @@ const required: ApiChange = { part: 'request', location: ['body', 'reason'], kin
 const guide: PartnerGuide = { reviewedOn: '2026-12-15', explanation: 'Envoyez reason.', before: 'Amount = 1250', after: 'Reason = RefundReason.CustomerRequest' };
 const changes = (change: Partial<ApiChange> = {}, written: Partial<PartnerGuide> = {}, servedUntil: string | null = '2027-03-31'): PartnerChanges => ({
   api: 'acme-payments',
-  versions: [{ currentVersion: '2.3.0', proposedVersion: '3.0.0', servedUntil, changes: [{ operation: 'refunds.create', change: { ...required, ...change }, guide: { ...guide, ...written } }] }]
+  versions: [{ currentVersion: '2.3.0', proposedVersion: '3.0.0', proposed: false, servedUntil, changes: [{ operation: 'refunds.create', change: { ...required, ...change }, guide: { ...guide, ...written } }] }]
 });
 const textOf = (change: Partial<ApiChange>) => partnerVersionBlocks(labels, changes(change))[0]?.changes[0]?.text;
 
@@ -39,15 +40,23 @@ describe('the breaking changes at the partner portal', () => {
     expect(partnerVersionBlocks(labels, changes())).toEqual([{
       key: '0 v2.3.0 → v3.0.0', title: 'v2.3.0 → v3.0.0', served: 'v2.3.0 servie jusqu\'au 2027-03-31',
       changes: [{
-        key: '0 reason devient obligatoire dans refunds.create', text: 'reason devient obligatoire dans refunds.create', explanation: 'Envoyez reason.', removed: null, reviewed: 'relu par l\'équipe propriétaire le 2026-12-15',
+        key: '0 reason devient obligatoire dans refunds.create', text: 'reason devient obligatoire dans refunds.create', explanation: 'Envoyez reason.', noCall: null, removed: null, reviewed: 'relu par l\'équipe propriétaire le 2026-12-15',
         before: { title: 'Avant (v2.3.0)', code: 'Amount = 1250' }, after: { title: 'Après (v3.0.0)', code: 'Reason = RefundReason.CustomerRequest' }
       }]
     }]);
     expect(partnerVersionBlocks(labels, changes({}, {}, null))[0]?.served).toBeNull();
   });
 
+  it('marks a version only proposed, until its pull request is merged', () => {
+    const proposed = { ...changes(), versions: changes().versions.map(version => ({ ...version, proposed: true })) };
+    expect(partnerVersionBlocks(labels, proposed)[0]).toMatchObject({ key: '0 v2.3.0 → v3.0.0 (proposée)', title: 'v2.3.0 → v3.0.0 (proposée)' });
+  });
+
   it('names the field by its path in the body, and words any other change as the « Changements » page does', () => {
     expect(textOf({ location: ['body', 'customer', 'email'] })).toBe('customer.email devient obligatoire dans refunds.create');
+    expect(textOf({ location: ['body', 'lines', '[]', 'sku'] })).toBe('lines[].sku devient obligatoire dans refunds.create');
+    expect(textOf({ location: ['body', 'body'] })).toBe('body devient obligatoire dans refunds.create');
+    expect(textOf({ location: ['query', 'body'] })).toBe('query.body devient obligatoire dans refunds.create');
     expect(textOf({ location: ['body'] })).toBe('body devient requis dans refunds.create');
     expect(textOf({ sign: 'removed' })).toBe('body.reason n\'est plus requis dans refunds.create');
     expect(textOf({ part: '201' })).toBe('body.reason devient requis dans refunds.create');
@@ -56,8 +65,9 @@ describe('the breaking changes at the partner portal', () => {
   });
 
   it('says that an operation is gone when its guide has no call after, and shows no call where none may be read', () => {
-    const [gone, silent] = [{ after: null }, { explanation: null, before: null, after: null }].map(written => partnerVersionBlocks(labels, changes({}, written))[0]?.changes[0]);
+    const [gone, silent, added] = [{ after: null }, { explanation: null, before: null, after: null }, { before: null }].map(written => partnerVersionBlocks(labels, changes({}, written))[0]?.changes[0]);
     expect([gone?.before?.code, gone?.after, gone?.removed]).toEqual(['Amount = 1250', null, 'cette opération n\'existe plus dans v3.0.0']);
     expect([silent?.explanation, silent?.before, silent?.after, silent?.removed]).toEqual([null, null, null, null]);
+    expect([silent, gone, added].map(change => change?.noCall)).toEqual(['aucun exemple d\'appel', null, null]);
   });
 });

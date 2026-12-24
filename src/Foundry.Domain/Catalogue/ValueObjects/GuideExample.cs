@@ -6,10 +6,6 @@ namespace Foundry.Domain.Catalogue;
 /// </summary>
 public sealed record GuideExample(string Name, bool? FromTraffic)
 {
-    /// <summary>
-    /// Whether its values may be those of the traffic: as it was accepted, else as the examples delivered of its operation
-    /// say, and so when they no longer hold it.
-    /// </summary>
-    internal bool MayHoldTraffic(IEnumerable<DeliveredApiExample> delivered) =>
-        FromTraffic ?? delivered.FirstOrDefault(example => example.Example.Name == Name)?.Observed() ?? true;
+    /// <summary>Whether its values may be those of the traffic: so they may when it is not known.</summary>
+    internal bool MayHoldTraffic() => FromTraffic ?? true;
 }

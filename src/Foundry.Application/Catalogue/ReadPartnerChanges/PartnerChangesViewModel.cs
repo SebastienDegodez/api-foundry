@@ -8,13 +8,16 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public sealed record PartnerChangesViewModel(string Api, IReadOnlyList<PartnerVersionChangesViewModel> Versions);
 
-/// <summary>The changes one version brings to the version in force, and the date until which this one stays served; none while none is announced (FR-305).</summary>
-public sealed record PartnerVersionChangesViewModel(string CurrentVersion, string ProposedVersion, DateOnly? ServedUntil, IReadOnlyList<PartnerChangeViewModel> Changes)
+/// <summary>
+/// The changes one version brings to the version in force, whether that version is only proposed, its pull request not merged,
+/// and the date until which the version in force stays served; none while none is announced (FR-305).
+/// </summary>
+public sealed record PartnerVersionChangesViewModel(string CurrentVersion, string ProposedVersion, bool Proposed, DateOnly? ServedUntil, IReadOnlyList<PartnerChangeViewModel> Changes)
 {
     public static PartnerVersionChangesViewModel Of(PartnerVersionChanges version)
     {
-        var ((current, proposed), servedUntil) = version.Release;
-        return new(current.Value, proposed.Value, servedUntil, [.. version.Changes.Select(PartnerChangeViewModel.Of)]);
+        var ((current, next), (servedUntil, proposed)) = version.Release;
+        return new(current.Value, next.Value, proposed, servedUntil, [.. version.Changes.Select(PartnerChangeViewModel.Of)]);
     }
 }
 

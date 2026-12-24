@@ -20,7 +20,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// cannot read (written by a later version) counts as none and the last is reported to <c>skipped</c>: the next pass
 /// writes it again.
 /// </summary>
-internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway
+internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway, IKeptConsumersGateway
 {
     private const string Folder = "operations";
 
@@ -79,6 +79,19 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway
     public async Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         (await KeptAsync(api, StoredOperationsJson.Default.StoredAnswers, cancellationToken))?.Answers ?? [];
 
+    /// <summary>The services every document names the caller of an operation; none when a document cannot be read.</summary>
+    public async Task<IReadOnlyList<string>?> ConsumersAsync(CancellationToken cancellationToken)
+    {
+        var kept = new List<StoredConsumers?>();
+        foreach (var file in Directory.Exists(folder) ? Directory.GetFiles(folder, "*.json") : [])
+        {
+            StoreFiles.RefuseLinks(file);
+            kept.Add(await ParsedAsync(file, StoredOperationsJson.Default.StoredConsumers, cancellationToken));
+        }
+
+        return StoredConsumers.NamesIn(kept);
+    }
+
     private Task<StoredOperations?> StoredAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         KeptAsync(api, StoredOperationsJson.Default.StoredOperations, cancellationToken);
 
@@ -136,6 +149,15 @@ internal sealed record StoredOperations(
 /// <summary>The fields of the responses in the same document (FR-602), read alone; none in a document written before they were kept.</summary>
 internal sealed record StoredAnswers(string Name, string Version, IReadOnlyList<CatalogueAnswer>? Answers = null) : IStoredOfApi;
 
+/// <summary>The traffic in the same document, read alone for the services it names (FR-607); none in a document written before it was kept.</summary>
+internal sealed record StoredConsumers(OperationsTraffic? Traffic = null)
+{
+    /// <summary>The services these documents name; none when one of them could not be read.</summary>
+    internal static IReadOnlyList<string>? NamesIn(IReadOnlyCollection<StoredConsumers?> read) => read.Contains(null)
+        ? null
+        : [.. read.SelectMany(document => document!.Traffic?.Operations ?? []).SelectMany(operation => operation.Consumers).Select(consumer => consumer.Service)];
+}
+
 /// <summary>The document as it is written: what every page reads, then the fields of the responses, which only a mask reads.</summary>
 internal sealed record WrittenOperations(
     string Name, string Version, CatalogueOperationDescription Operations, OperationsTraffic Traffic, IReadOnlyList<ImportedExampleRequest> Requests,
@@ -152,5 +174,6 @@ internal sealed record WrittenOperations(
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]
 [JsonSerializable(typeof(StoredOperations))]
 [JsonSerializable(typeof(StoredAnswers))]
+[JsonSerializable(typeof(StoredConsumers))]
 [JsonSerializable(typeof(WrittenOperations))]
 internal sealed partial class StoredOperationsJson : JsonSerializerContext;

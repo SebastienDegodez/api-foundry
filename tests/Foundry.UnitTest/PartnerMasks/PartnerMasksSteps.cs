@@ -412,7 +412,7 @@ public sealed class PartnerMasksSteps : IDisposable
     }
 
     private async Task<PartnerOpeningsViewModel> TabAsync() =>
-        await new ReadPartnerOpeningsUseCase(kept, operations, companies, journal, SignedInUser.ManagerOf(Team)).HandleAsync(new ReadPartnerOpeningsQuery(Payments), Token);
+        await new ReadPartnerOpeningsUseCase(kept, PartnerContentOf.Of(operations), companies, journal, SignedInUser.ManagerOf(Team)).HandleAsync(new ReadPartnerOpeningsQuery(Payments), Token);
 
     private async Task<PartnerApiPageViewModel> ApiPageAsync() => await new ReadPartnerApiUseCase(views, Lea).HandleAsync(new ReadPartnerApiQuery(Payments.Value), Token);
 

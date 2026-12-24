@@ -9,11 +9,11 @@ namespace Foundry.Application.Catalogue;
 /// (<see cref="IUserAuthorization.RequireInternalUser"/>), each company the platform declares and whether the journal opens
 /// the API to it or its owner team has yet to confirm it, imported with the company, what is masked from every partner, the decisions about the API, the most recent first, and whether the
 /// caller manages the partners for a team that owns it in the catalogue the last pass kept, the one condition to decide, or which of these teams they belong to without that right; for who decides alone,
-/// the operations that may still be masked in the contract in force, and how many texts name what is masked. An API the caller does not see in that catalogue, private to another
+/// the operations that may still be masked in the contract in force, how many texts name what is masked, and how many published breaking changes a company does not read whole (FR-609). An API the caller does not see in that catalogue, private to another
 /// team (A5.2) or absent from it, answers as one that does not exist: no opening, no mask, no decision.
 /// </summary>
 public sealed class ReadPartnerOpeningsUseCase(
-    IKeptCatalogueGateway catalogue, IKeptApiOperationsGateway operations, IPartnerCompaniesGateway companies, IKeptPartnerDecisionsGateway journal, IUserAuthorization authorization)
+    IKeptCatalogueGateway catalogue, IPartnerContentSources sources, IPartnerCompaniesGateway companies, IKeptPartnerDecisionsGateway journal, IUserAuthorization authorization)
 {
     public async Task<PartnerOpeningsViewModel> HandleAsync(ReadPartnerOpeningsQuery query, CancellationToken cancellationToken)
     {
@@ -30,7 +30,7 @@ public sealed class ReadPartnerOpeningsUseCase(
 
         var decisions = await journal.ReadAsync(cancellationToken);
         var masks = await journal.ReadMasksAsync(cancellationToken);
-        var described = await MaskedDescriptions.DescribedAsync(operations, entry.Api.Identity, cancellationToken);
+        var described = await MaskedDescriptions.DescribedAsync(sources, entry.Api.Identity, cancellationToken);
         var contract = MaskedDescription.Maskable(described ?? new CatalogueOperationDescription([]), entry.Examples);
         var right = OwnerTeamRight.ToManagePartners(api, seen, authorization);
         var changeable = right.Team is not null;
@@ -45,7 +45,24 @@ public sealed class ReadPartnerOpeningsUseCase(
             MaskDecisions = [.. masks.About(api).Select(PartnerMaskDecisionViewModel.Of)],
             Maskable = changeable ? [.. contract.Where(operation => !inForce.Hide(operation.Named)).Select(operation => new MaskableOperationViewModel(operation.Named.Key.Value, operation.Named.Name()))] : [],
             Withheld = changeable && described is not null ? new MaskedDescription(described, entry.Examples, inForce).Withheld(PartnerExamples.VerifiedIn(entry.Examples)) : 0,
+            GuidesWithheld = changeable ? await GuidesWithheldAsync(api, declared, decisions, inForce, cancellationToken) : 0,
         };
+    }
+
+    /// <summary>What the pass of the views withholds from the companies the API is open to, as it would write them now.</summary>
+    private async Task<int> GuidesWithheldAsync(ApiName api, PartnerCompanies declared, PartnerDecisions decisions, PartnerMasks masks, CancellationToken cancellationToken)
+    {
+        var whole = await catalogue.ReadAsync(cancellationToken);
+        var kept = whole!.SeenBy([], await catalogue.PrivateApisAsync(cancellationToken));
+        var views = declared.Select(company => PartnerCatalogue.Project(company.Declared.Id, kept, decisions)).Where(view => view.Find(api) is not null).ToList();
+        if (views.Count == 0)
+        {
+            return 0;
+        }
+
+        var open = await OpenApi.ReadAsync(sources, kept, api, masks, cancellationToken);
+        var names = await OpenApi.NamesAsync(sources, whole, declared, [open], cancellationToken);
+        return views.SelectMany(view => open.WithheldFrom(view, names)).Distinct().Count();
     }
 
     private static IReadOnlyList<PartnerCompanyOpeningViewModel> Openings(PartnerCompanies declared, PartnerDecisions decisions, ApiName api, Func<PartnerCompanyId, bool> awaits) =>

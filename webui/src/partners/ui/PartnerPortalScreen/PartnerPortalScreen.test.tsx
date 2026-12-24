@@ -10,7 +10,7 @@ const labels = {
   'ui.partnerPortal.intro': 'Vous voyez seulement les API ouvertes à {0}.', 'ui.partnerPortal.apis': 'API ouvertes à {0}',
   'ui.partnerPortal.empty': 'Aucune API n\'est encore ouverte à {0}.', 'ui.partnerPortal.version': 'version {0}', 'ui.partnerPortal.verified': 'vérifiée le {0}',
   'ui.partnerPortal.notices': 'Avis de changement', 'ui.partnerPortal.notice': 'Changement cassant sur {0} · {1} · {2}',
-  'ui.partnerPortal.changes': 'Changements', 'ui.partnerPortal.changes.required': '{0} devient obligatoire dans {1}',
+  'ui.partnerPortal.changes': 'Changements', 'ui.partnerPortal.changes.noCall': 'aucun exemple d\'appel publié', 'ui.partnerPortal.changes.required': '{0} devient obligatoire dans {1}',
   'ui.partnerPortal.changes.removed': '{0} est retirée', 'ui.partnerPortal.changes.none': 'Aucun changement cassant publié pour {0}.',
   'ui.changes.versions': '{0} → {1}', 'ui.calendar.servedUntil': '{0} servie jusqu\'au {1}', 'ui.migrationGuides.before': 'Avant ({0})',
   'ui.migrationGuides.after': 'Après ({0})', 'ui.migrationGuides.removed': 'cette opération n\'existe plus dans {0}',
@@ -39,7 +39,7 @@ const refunds: PartnerOperation = {
 const changes: PartnerChanges = {
   api: 'acme-payments',
   versions: [{
-    currentVersion: '2.3.0', proposedVersion: '3.0.0', servedUntil: '2027-03-31',
+    currentVersion: '2.3.0', proposedVersion: '3.0.0', proposed: false, servedUntil: '2027-03-31',
     changes: [{
       operation: 'refunds.create', change: { part: 'request', location: ['body', 'reason'], kind: 'required', value: '', sign: 'added', verdict: 'breaking' },
       guide: { reviewedOn: '2026-12-15', explanation: 'Envoyez reason à chaque remboursement.', before: 'Amount = 1250', after: 'Reason = RefundReason.CustomerRequest' }
@@ -98,7 +98,7 @@ describe('PartnerPortalScreen', () => {
     expect(within(removed).getAllByRole('figure')).toHaveLength(1);
     expect(within(removed).getByText('cette opération n\'existe plus dans v3.0.0')).not.toBeNull();
     const silent = screen.getByRole('article', { name: 'reason devient obligatoire dans refunds.create' });
-    expect(silent.textContent).toBe('reason devient obligatoire dans refunds.createrelu par l\'équipe propriétaire le 2026-12-15');
+    expect(silent.textContent).toBe('reason devient obligatoire dans refunds.createaucun exemple d\'appel publiérelu par l\'équipe propriétaire le 2026-12-15');
     expect(screen.queryByText(/servie jusqu/)).toBeNull();
   });
 

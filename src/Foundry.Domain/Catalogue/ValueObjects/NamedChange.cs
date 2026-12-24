@@ -14,8 +14,11 @@ public sealed record NamedChange(OperationName Operation, OperationChange Change
     /// <summary>The field it changes, as a mask names it (FR-602); none for a change of the operation or of a whole part of it.</summary>
     internal FieldSpot? Spot() => Change.Site.Place.Spot();
 
-    /// <summary>What it writes beside its operation: the names of its place and its value.</summary>
-    internal IEnumerable<string> Texts() => [.. Change.Site.Location().Skip(1), Change.Site.Facet.Value.Text];
+    /// <summary>What it writes beside its operation and its field: the alternatives on the way to it, and its value.</summary>
+    internal IEnumerable<string> Texts() => [.. Change.Site.Place.Alternatives(), Change.Site.Facet.Value.Text];
+
+    /// <summary>The names of its field and of those that hold it; none for a change of the operation or of a whole part of it.</summary>
+    internal IEnumerable<string> FieldNames() => Spot()?.Path.Split('.') ?? [];
 
     /// <summary>What identifies it: its operation and its change.</summary>
     internal IEnumerable<string> Fingerprint() => [Key().Value, .. Change.Fingerprint()];

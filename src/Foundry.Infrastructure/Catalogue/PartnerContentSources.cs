@@ -1,4 +1,5 @@
 using Foundry.Application.Catalogue;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
@@ -6,10 +7,11 @@ namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
 /// What the pass of the partner views reads of an API (FR-607, FR-609): it forwards to the operations kept, to the journals of
-/// the migration guides and of the ends of service, and to the declarations of the teams, and decides nothing.
+/// the migration guides and of the ends of service, to the consumers the traffic shows and to the names Team context knows, and
+/// decides nothing.
 /// </summary>
 internal sealed class PartnerContentSources(
-    IKeptApiOperationsGateway operations, IKeptMigrationGuideReviewsGateway reviews, IKeptServiceEndsGateway ends, IConsumerTeamsGateway teams) : IPartnerContentSources
+    IKeptApiOperationsGateway operations, IKeptMigrationGuideReviewsGateway reviews, IKeptServiceEndsGateway ends, IKeptConsumersGateway consumers, ITeamSpaceNames teams) : IPartnerContentSources
 {
     public Task<CatalogueOperationDescription?> ReadAsync(ApiIdentity api, CancellationToken cancellationToken) => operations.ReadAsync(api, cancellationToken);
 
@@ -24,7 +26,8 @@ internal sealed class PartnerContentSources(
 
     public Task<ServiceEndAnnouncements> ServiceEndsOfAsync(ApiName api, CancellationToken cancellationToken) => ends.ReadAsync(api, cancellationToken);
 
-    public Task<ServiceTeams> DeclaredServicesAsync(CancellationToken cancellationToken) => teams.DeclaredAsync(cancellationToken);
+    public Task<IReadOnlyList<string>?> ConsumersAsync(CancellationToken cancellationToken) => consumers.ConsumersAsync(cancellationToken);
 
-    public Task<ApiSubscriptions> SubscriptionsAsync(CancellationToken cancellationToken) => teams.SubscribedAsync(cancellationToken);
+    public async Task<IReadOnlyList<string>?> TeamNamesAsync(CancellationToken cancellationToken) =>
+        await teams.KnownAsync(cancellationToken) is { } known ? [.. known.Names, .. known.Repositories.SelectMany(InternalNames.NamesOf)] : null;
 }

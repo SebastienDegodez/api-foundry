@@ -227,7 +227,7 @@ public sealed class PartnerCompanyExportSteps : IDisposable
     [Then(@"^la page de (\S+) affiche à (\S+) « Lumen Bank · (.+) »$")]
     public async Task ThePageShows(string api, string person, string state)
     {
-        var tab = await new ReadPartnerOpeningsUseCase(catalogue, new NoKeptOperations(), Companies(), openings, Rights(person)).HandleAsync(new ReadPartnerOpeningsQuery(new ApiName(api)), Token);
+        var tab = await new ReadPartnerOpeningsUseCase(catalogue, PartnerContentOf.Nothing, Companies(), openings, Rights(person)).HandleAsync(new ReadPartnerOpeningsQuery(new ApiName(api)), Token);
         var lumen = Assert.Single(tab.Companies, company => company.Name == "Lumen Bank");
         var shown = lumen switch
         {

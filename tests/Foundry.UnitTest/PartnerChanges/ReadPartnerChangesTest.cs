@@ -18,12 +18,14 @@ public sealed class ReadPartnerChangesTest : IDisposable
     private static readonly ApiIdentity Payments = ApiIdentity.Of("acme-payments", "2.3.0");
     private static readonly DateTimeOffset Pass = new(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);
     private static readonly PartnerVersionChanges Version = new(
-        new PartnerRelease(new ComparedVersions(new ApiVersion("2.3.0"), new ApiVersion("3.0.0")), new DateOnly(2027, 3, 31)),
+        new PartnerRelease(new ComparedVersions(new ApiVersion("2.3.0"), new ApiVersion("3.0.0")), new ReleaseStanding(new DateOnly(2027, 3, 31), true)),
         [
             Change("refunds.create", new PartnerGuideText("Envoyez reason.", new CallPair("avant", "après"))),
             Change(null, new PartnerGuideText(null, new CallPair("avant", null))),
             Change("refunds.create", new PartnerGuideText(null, null)),
         ]);
+
+    private static readonly PartnerVersionChanges Merged = new(new PartnerRelease(Version.Release.Versions, new ReleaseStanding(null, false)), Version.Changes);
 
     private readonly string folder = Directory.CreateTempSubdirectory("foundry-partner-changes-page-").FullName;
     private readonly List<string> skipped = [];
@@ -34,12 +36,13 @@ public sealed class ReadPartnerChangesTest : IDisposable
     public async Task The_changes_a_pass_wrote_read_back_whole()
     {
         var store = new FilePartnerCatalogueStore(folder, skipped.Add);
-        await store.WriteAsync(View(Version), Token);
+        await store.WriteAsync(View(Version, Merged), Token);
 
-        Assert.Equal([Version], (await store.ReadAsync(Lumen, Token))!.Content(Payments.Name)!.Changes);
+        Assert.Equal([Version, Merged], (await store.ReadAsync(Lumen, Token))!.Content(Payments.Name)!.Changes);
         var page = await ReadAsync(PartnerUser.Of(Lumen.Value));
-        var version = Assert.Single(page.Versions);
-        Assert.Equal(("acme-payments", "2.3.0", "3.0.0", new DateOnly(2027, 3, 31)), (page.Api, version.CurrentVersion, version.ProposedVersion, version.ServedUntil));
+        Assert.Equal([(null, false), (new DateOnly(2027, 3, 31), true)], page.Versions.Select(read => (read.ServedUntil, read.Proposed)).Reverse());
+        var version = page.Versions[0];
+        Assert.Equal(("acme-payments", "2.3.0", "3.0.0"), (page.Api, version.CurrentVersion, version.ProposedVersion));
         Assert.Equal(["refunds.create", "POST /refunds", "refunds.create"], version.Changes.Select(change => change.Operation));
         Assert.Equal(
             [new PartnerGuideViewModel(new DateOnly(2026, 12, 15), "Envoyez reason.", "avant", "après"), new(new DateOnly(2026, 12, 15), null, "avant", null), new(new DateOnly(2026, 12, 15), null, null, null)],

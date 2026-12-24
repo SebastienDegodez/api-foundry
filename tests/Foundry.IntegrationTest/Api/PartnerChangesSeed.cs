@@ -1,6 +1,8 @@
 using Foundry.Application.Catalogue;
+using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Access;
 using Foundry.Infrastructure.Catalogue;
 
 namespace Foundry.IntegrationTest.Api;
@@ -9,7 +11,7 @@ namespace Foundry.IntegrationTest.Api;
 /// What the instance kept of acme-payments v2.3.0 of payments-team when Léa and Ana open their portals (FR-609): open to Lumen
 /// Bank alone, internalRiskScore masked, called by checkout-service, and the pull request n°42 proposing v3.0.0, where reason
 /// becomes required in refunds.create and internalRiskScore changes type, their guides published on 2026-12-15 and 2026-12-16;
-/// the v2.3.0 is served until 2027-03-31.
+/// the v2.3.0 is served until 2027-03-31. Lucas administers payments-team.
 /// </summary>
 internal static class PartnerChangesSeed
 {
@@ -43,6 +45,8 @@ internal static class PartnerChangesSeed
         await journal.RecordAsync(new PartnerDecisionId(Guid.NewGuid()), new PartnerDecision(new PartnerMove(new PartnerOpening(Payments.Name, new PartnerCompanyId("lumen-bank")), PartnerDecisionKind.Opening), trace), cancellationToken);
         await journal.RecordAsync(new PartnerDecisionId(Guid.NewGuid()), new PartnerMaskDecision(new PartnerMaskMove(
             new ApiMask(Payments.Name, new PartnerMask(new MaskedField(Refunds, new FieldSpot("response 201", "internalRiskScore")), new OperationId("refunds.create"))), PartnerMaskKind.Masking), trace), cancellationToken);
+        await new FileRoleJournal(folder).RecordAsync(Team, new RoleDecisionId(Guid.NewGuid()),
+            new RoleDecision(new RoleChange(PersonEmail.Named("lucas@example.test")!, new RoleReplacement(null, SpaceRole.Administrator)), new RoleTrace("Thomas", LastPass)), cancellationToken);
     }
 
     private static Task PublishAsync(string folder, VersionComparison proposal, NamedChange change, int day, string explanation, CancellationToken cancellationToken) =>

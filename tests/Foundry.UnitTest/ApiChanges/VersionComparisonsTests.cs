@@ -102,6 +102,39 @@ public sealed class VersionComparisonsTests
     }
 
     [Fact]
+    public void A_merged_comparison_that_breaks_is_set_apart_once_replaced_and_no_other()
+    {
+        var merged = Breaks(FirstPass).MergedOn(NextPass);
+        var next = Comparison(Print, NextPass);
+        var geo = Comparison(new ApiName("geo-referential"), Proposing, Print, FirstPass).MergedOn(NextPass);
+
+        var kept = VersionComparisons.KeptOf([merged, geo, Compared, next], VersionComparisons.None);
+
+        // One that breaks nothing, or was never merged, or is still the last of its API, is not one a partner is told of.
+        Assert.Equal([merged], kept.Replaced);
+        Assert.Equal(3, kept.Count());
+        Assert.DoesNotContain(merged, kept);
+        Assert.Empty(VersionComparisons.KeptOf([Compared.MergedOn(NextPass), next], VersionComparisons.None).Replaced);
+        // The next pass keeps it set apart, and the comparison that replaced it in its turn, the most recent first.
+        var later = Breaks(NextPass).MergedOn(NextPass);
+        Assert.Equal([later, merged], VersionComparisons.KeptOf([later, Comparison(Print, NextPass.AddDays(1))], kept).Replaced);
+        Assert.Empty(kept.Except(new HashSet<ApiName> { AcmePayments }).Replaced);
+        Assert.Equal([merged], kept.Except(new HashSet<ApiName> { new("geo-referential") }).Replaced);
+    }
+
+    [Fact]
+    public void The_ten_most_recent_replaced_comparisons_of_each_API_are_kept()
+    {
+        var replaced = Enumerable.Range(0, 11).Select(day => Breaks(FirstPass.AddDays(day)).MergedOn(NextPass.AddDays(day))).ToList();
+        var geo = Breaks(FirstPass, "geo-referential");
+
+        var kept = VersionComparisons.None.Replacing([.. replaced, geo]);
+
+        Assert.Empty(kept);
+        Assert.Equal([.. replaced.Skip(1).Reverse(), geo], kept.Replaced);
+    }
+
+    [Fact]
     public void The_breaking_changes_of_every_operation_add_up()
     {
         var refundsGet = new ChangedOperation(new OperationName(new OperationKey("GET /refunds/{refundId}"), null), new OperationChanges([Breaking()]));
@@ -131,6 +164,12 @@ public sealed class VersionComparisonsTests
     private static OperationChange Breaking() => new(
         new ChangeSite(new ChangePlace(new MessagePart("request"), ["body", "currency"]), new ChangeFacet(new ChangeKind("property"), new ChangeValue(string.Empty))),
         new ChangeJudgement(new ChangeSign("added"), new ChangeVerdict("breaking")));
+
+    /// <summary>A comparison of this API that breaks a consumer.</summary>
+    private static VersionComparison Breaks(DateTimeOffset comparedAt, string api = "acme-payments") =>
+        Comparison(new ApiName(api), Proposing, Print, comparedAt) is var made
+            ? made with { Outcome = made.Outcome with { Findings = made.Outcome.Findings with { Operations = ChangedOperations.Of([new ChangedOperation(RefundsCreate.Name, new OperationChanges([Breaking()]))]) } } }
+            : made;
 
     private static VersionComparison Comparison(ComparisonPrint print, DateTimeOffset comparedAt) => Comparison(AcmePayments, Proposing, print, comparedAt);
 

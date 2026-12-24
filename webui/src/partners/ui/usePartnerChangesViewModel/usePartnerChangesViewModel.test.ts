@@ -11,7 +11,7 @@ const labels = {
   'ui.partnerPortal.back': 'Retour au portail partenaires', 'ui.changes.versions': '{0} → {1}'
 };
 const none: PartnerChanges = { api: 'acme-payments', versions: [] };
-const proposed: PartnerChanges = { api: 'acme-payments', versions: [{ currentVersion: '2.3.0', proposedVersion: '3.0.0', servedUntil: null, changes: [] }] };
+const proposed: PartnerChanges = { api: 'acme-payments', versions: [{ currentVersion: '2.3.0', proposedVersion: '3.0.0', proposed: false, servedUntil: null, changes: [] }] };
 
 function setup(partnerChanges: (name: string) => Promise<PartnerChanges>) {
   const onRefusal = vi.fn();

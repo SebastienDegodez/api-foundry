@@ -19,7 +19,7 @@ public sealed class PartnerNoticeTest
     [Fact]
     public void Two_changes_of_one_operation_published_the_same_day_give_one_notice()
     {
-        var release = new PartnerRelease(new ComparedVersions(new ApiVersion("2.3.0"), new ApiVersion("3.0.0")), null);
+        var release = new PartnerRelease(new ComparedVersions(new ApiVersion("2.3.0"), new ApiVersion("3.0.0")), new ReleaseStanding(null, false));
         var version = new PartnerVersionChanges(release, [Change("body.reason", 0), Change("body.note", 0), Change("body.other", 1)]);
 
         Assert.Equal([Notice("acme-payments", "refunds.create", 0), Notice("acme-payments", "refunds.create", 1)], version.Notices(new ApiName("acme-payments")));

@@ -13,12 +13,13 @@ namespace Foundry.Infrastructure.Catalogue;
 /// the file mode writes (<see cref="FileApiOperationsStore"/>) as <c>text</c>, replaced by each pass in one statement. A
 /// document it cannot read (written by a later version) counts as none and is reported to <c>skipped</c>.
 /// </summary>
-internal sealed class PostgresApiOperationsStore : IApiOperationsStoreGateway
+internal sealed class PostgresApiOperationsStore : IApiOperationsStoreGateway, IKeptConsumersGateway
 {
     private const string WriteQuery =
         "INSERT INTO api_operations (api, version, document) VALUES (@name, @version, @document) "
         + "ON CONFLICT (api) DO UPDATE SET version = excluded.version, document = excluded.document";
 
+    private const string ConsumersQuery = "SELECT document FROM api_operations";
     private const string ReadQuery = "SELECT document FROM api_operations WHERE api = @name AND version = @version";
 
     private readonly PostgresStateDatabase database;
@@ -56,6 +57,15 @@ internal sealed class PostgresApiOperationsStore : IApiOperationsStoreGateway
     /// <summary>The fields of the responses, read apart from the operations; none when they were kept before the fields were.</summary>
     public async Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         (await KeptAsync(api, StoredOperationsJson.Default.StoredAnswers, cancellationToken).ConfigureAwait(false))?.Answers ?? [];
+
+    /// <summary>The services every row names the caller of an operation; none when a document cannot be read.</summary>
+    public async Task<IReadOnlyList<string>?> ConsumersAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var documents = await PostgresStateDatabase.RowsAsync(connection, null, ConsumersQuery, row => row.GetString(0), cancellationToken).ConfigureAwait(false);
+        return StoredConsumers.NamesIn([.. documents.Select(document =>
+            StoredRows.ReadOrSkip(document, text => JsonSerializer.Deserialize(text, StoredOperationsJson.Default.StoredConsumers), skipped, "Ignored the unreadable operations of the database: "))]);
+    }
 
     private Task<StoredOperations?> StoredAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         KeptAsync(api, StoredOperationsJson.Default.StoredOperations, cancellationToken);

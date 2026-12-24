@@ -24,11 +24,13 @@ public sealed class MigrationGuideReviews : IEnumerable<MigrationGuideReview>
     /// <summary>The review that published this guide; none while it is in review or once it was rejected (FR-304).</summary>
     public MigrationGuideReview? PublishedOf(MigrationGuideId guide) => Of(guide) is { } review && review.IsAccepted() ? review : null;
 
-    /// <summary>The breaking changes of this comparison whose guide is published, in the order of its changes (FR-609).</summary>
-    public IEnumerable<PublishedChange> PublishedFor(VersionComparison comparison) =>
-        comparison.BreakingChanges()
+    /// <summary>The breaking changes of this comparison whose guide is published, in the order of its changes (FR-609), its version in force served as these announcements say.</summary>
+    public PublishedVersion PublishedFor(VersionComparison comparison, ServiceEndAnnouncements ends) => new(new ComparedRelease(comparison, ends.Until(comparison.Versions().Current)),
+    [
+        .. comparison.BreakingChanges()
             .Select(change => PublishedOf(MigrationGuideId.Of(comparison, change)) is { } review ? new PublishedChange(change, review) : null)
-            .OfType<PublishedChange>();
+            .OfType<PublishedChange>(),
+    ]);
 
     public IEnumerator<MigrationGuideReview> GetEnumerator() => reviews.GetEnumerator();
 

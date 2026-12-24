@@ -42,7 +42,8 @@ public sealed class PartnerChangesSteps : IDisposable
 
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-partner-changes-").FullName;
     private readonly PassTime clock = new() { Now = At("2026-12-09") };
-    private readonly PartnersOf companies = new(LumenBank, NordaBank);
+    private readonly CompaniesKnown companies = new();
+    private readonly TeamsKnown teams = new("cart-service", "cart-team", "ledger-team");
     private readonly FileCatalogueStore catalogue;
     private readonly FileVisibilityJournal visibilities;
     private readonly VisibleKeptCatalogue kept;
@@ -51,7 +52,9 @@ public sealed class PartnerChangesSteps : IDisposable
     private readonly FileMigrationGuideJournal guides;
     private readonly FileServiceEndJournal ends;
     private readonly FilePartnerCatalogueStore views;
-    private readonly List<VersionComparison> comparisons = [];
+    private VersionComparisons comparisons = VersionComparisons.None;
+    private string inForce = "2.3.0";
+    private readonly List<CatalogueEntry> entries = [];
 
     public PartnerChangesSteps()
     {
@@ -88,6 +91,7 @@ public sealed class PartnerChangesSteps : IDisposable
     }
 
     [Given(@"^Inès, de payments-team, a ouvert acme-payments à (Lumen Bank|Norda Bank) le " + Day + "$")]
+    [Given(@"^Inès, de payments-team, ouvre acme-payments à (Norda Bank) le " + Day + "$")]
     [When(@"^Inès, de payments-team, ouvre acme-payments à (Lumen Bank|Norda Bank) le " + Day + "$")]
     public async Task InesOpens(string company, string day)
     {
@@ -99,12 +103,7 @@ public sealed class PartnerChangesSteps : IDisposable
     public async Task InesCloses(string company) => await DecideAsync(company, PartnerDecisionKind.Closing);
 
     [When(@"^acme-payments devient privée$")]
-    public async Task ThePaymentsBecomePrivate()
-    {
-        await new ChooseApiVisibilityUseCase(kept, visibilities, clock, SignedInUser.ManagerOf(Team))
-            .HandleAsync(new ChooseApiVisibilityCommand(new VisibilityDecisionId(Guid.NewGuid()), Payments, ApiVisibility.Private, "Inès"), Token);
-        await ProjectAsync();
-    }
+    public async Task ThePaymentsBecomePrivate() => await MakePrivateAsync(Payments.Value, Team);
 
     [Given(@"^Inès(?:, de payments-team,)? (masque aux partenaires|lève le masque du) (?:le )?champ « (\S+) » de la réponse (\d+) de refunds\.create$")]
     [When(@"^Inès(?:, de payments-team,)? (masque aux partenaires|lève le masque du) (?:le )?champ « (\S+) » de la réponse (\d+) de refunds\.create$")]
@@ -117,17 +116,26 @@ public sealed class PartnerChangesSteps : IDisposable
     [Given(@"^la PR n°42 de « ([^»]+) » propose acme-payments v(\S+) avec ces changements :$")]
     public async Task APullRequestProposes(string repository, string version, DataTable changes)
     {
-        comparisons.Add(PaymentsProposal.Of(new PullRequestKey(new RepositoryName(Forge.GitHub, repository), new PullRequestNumber(42)), version, At("2026-12-11"),
+        Compare(PaymentsProposal.Of(new PullRequestKey(new RepositoryName(Forge.GitHub, repository), new PullRequestNumber(42)), version, At("2026-12-11"),
             changes.Rows.GroupBy(row => (Name: row["opération"], Key: row["clé"])).Select(operation => new ChangedOperation(
                 new OperationName(new OperationKey(operation.Key.Key), new OperationId(operation.Key.Name)),
                 new OperationChanges(operation.Select(row => PaymentsProposal.Change(row["partie"], row["emplacement"], row["genre"], row["valeur"], row["signe"], row["classement"])))))));
         await WriteCatalogueAsync();
     }
 
+    [Given(@"^acme-billing, de billing-team, n'est ouverte à personne, et acme-cards, de cards-team, est privée, son contrat dans « (\S+) »$")]
+    public async Task OtherApisAreNotOpen(string repository)
+    {
+        entries.Add(Entry("acme-billing", "billing-team"));
+        entries.Add(Entry("acme-cards", "cards-team", new RepositoryName(Forge.GitHub, repository)));
+        await WriteCatalogueAsync();
+        await MakePrivateAsync("acme-cards", "cards-team");
+    }
+
     [Given(@"^la PR n°57 propose aussi acme-payments v(\S+), où refunds\.create retire « ([^»]+) », son guide publié le " + Day + "$")]
     public async Task AnotherPullRequestProposes(string version, string place, string day)
     {
-        comparisons.Add(PaymentsProposal.Of(new PullRequestKey(new RepositoryName(Forge.GitHub, "acme/payments-contracts"), new PullRequestNumber(57)), version, At("2026-12-12"),
+        Compare(PaymentsProposal.Of(new PullRequestKey(new RepositoryName(Forge.GitHub, "acme/payments-contracts"), new PullRequestNumber(57)), version, At("2026-12-12"),
             [new ChangedOperation(new OperationName(Refunds, new OperationId("refunds.create")), new OperationChanges([PaymentsProposal.Change("request", place, "property", string.Empty, "removed", "breaking")]))]));
         await WriteCatalogueAsync();
         await AcceptAsync(place, day);
@@ -136,11 +144,12 @@ public sealed class PartnerChangesSteps : IDisposable
     [When(@"^la PR n°42 est fermée sans être fusionnée$")]
     public async Task ThePullRequestIsClosed()
     {
-        comparisons.Clear();
+        comparisons = VersionComparisons.None;
         await WriteCatalogueAsync();
     }
 
     [Given(@"^payments-team publie le guide de « ([^»]+) » de refunds\.create le " + Day + "$")]
+    [When(@"^payments-team publie le guide de « ([^»]+) » de refunds\.create le " + Day + "$")]
     public async Task ThePaymentsTeamPublishes(string place, string day) => await AcceptAsync(place, day);
 
     [Given(@"^payments-team publie le guide du retrait de methods\.delete le " + Day + "$")]
@@ -204,7 +213,7 @@ public sealed class PartnerChangesSteps : IDisposable
     [Then(@"^(?:elle ne voit aucun avis|Léa Martin ne voit plus aucun avis)$")]
     public async Task LeaSeesNoNotice() => Assert.Empty(await NoticesAsync(Lea));
 
-    [Then(@"^elle ne voit aucun avis, et rien n'y cite acme-payments$")]
+    [Then(@"^(?:elle|Ana Silva) ne voit aucun avis, et rien n'y cite acme-payments$")]
     public async Task AnaSeesNothing()
     {
         Assert.Empty(await NoticesAsync(Ana));
@@ -267,6 +276,109 @@ public sealed class PartnerChangesSteps : IDisposable
         Assert.Equal((explanation == "montrée", code == "montré", code == "montré"), (guide.Explanation is not null, guide.Before is not null, guide.After is not null));
     }
 
+    [When(@"^la plateforme importe Norda Bank avec acme-payments, que payments-team n'a pas encore confirmée$")]
+    public async Task TheCompanyIsImported()
+    {
+        companies.Known = PartnerCompanies.Of([CompaniesKnown.Declared(LumenBank)]).Once(new PartnerCompanyImport(
+            PartnerCompanyChange.Declaring(CompaniesKnown.Declared(NordaBank).Declared), Signed(), ProposedOpenings.Of([new ProposedOpening(Payments, ApiOwner.Of([new TeamSpaceId(Team)]))])));
+        await ProjectAsync();
+        Assert.True((await TabAsync(SignedInUser.ManagerOf(Team))).Companies.Single(opening => opening.Name == "Norda Bank").Awaiting);
+    }
+
+    [Given(@"^acme-billing est ouverte à Norda Bank seule$")]
+    public async Task BillingIsOpenToNorda()
+    {
+        await new DecidePartnerOpeningUseCase(kept, companies, journal, clock, SignedInUser.ManagerOf("billing-team")).HandleAsync(new DecidePartnerOpeningCommand(
+            new PartnerDecisionId(Guid.NewGuid()), new PartnerMove(new PartnerOpening(new ApiName("acme-billing"), NordaBank.Id), PartnerDecisionKind.Opening), new PartnerDecider("Inès")), Token);
+        await ProjectAsync();
+    }
+
+    [Given(@"^Atlas Pay n'est plus une entreprise partenaire, et Norda Bank s'appelait Nordic Trust$")]
+    public void TheCompaniesChanged()
+    {
+        var atlas = CompaniesKnown.Declared(new PartnerCompany(new PartnerCompanyId("atlas-pay"), "Atlas Pay")).Declared;
+        var norda = CompaniesKnown.Declared(NordaBank).Declared;
+        var before = norda.Become(new PartnerPortal("Nordic Trust", PortalAddresses.Of(new PartnerCompanyId("nordic-trust"))), norda.Federation);
+        companies.Known = companies.Known
+            .Once(new OrdinaryPartnerCompanyDecision(PartnerCompanyChange.Withdrawing(atlas), Signed()))
+            .Once(new OrdinaryPartnerCompanyDecision(PartnerCompanyChange.Changing(before, norda), Signed()));
+    }
+
+    [Then(@"^l'explication lue par Lumen Bank est (montrée|retenue) et par Norda Bank est (montrée|retenue)$")]
+    public async Task EachCompanyReadsItsOwn(string lumen, string norda)
+    {
+        var (lea, ana) = ((await OnlyChangeAsync()).Guide.Explanation, (await OnlyChangeAsync(Ana)).Guide.Explanation);
+        Assert.Equal((lumen == "montrée", norda == "montrée"), (lea is not null, ana is not null));
+    }
+
+    [Given(@"^la PR n°42 est fusionnée le " + Day + "$")]
+    [When(@"^la PR n°42 est fusionnée le " + Day + "$")]
+    public async Task ThePullRequestIsMerged(string day)
+    {
+        comparisons = VersionComparisons.Of(comparisons.Select(comparison => comparison.MergedOn(At(day))));
+        await WriteCatalogueAsync();
+    }
+
+    [Given(@"^la PR n°57 propose ensuite acme-payments v(\S+), sans changement cassant$")]
+    public async Task ACompatiblePullRequestProposes(string version)
+    {
+        Compare(PaymentsProposal.Of(new PullRequestKey(new RepositoryName(Forge.GitHub, "acme/payments-contracts"), new PullRequestNumber(57)), version, At("2026-12-21"),
+            [new ChangedOperation(new OperationName(Refunds, new OperationId("refunds.create")), new OperationChanges([PaymentsProposal.Change("request", "body.note", "property", string.Empty, "added", "compatible")]))]));
+        Assert.Equal(version, Assert.Single(comparisons).Versions().Proposed.Value);
+        await WriteCatalogueAsync();
+    }
+
+    [Given(@"^payments-team (annonce la v2\.3\.0 servie jusqu'au 2027-03-31|n'annonce aucune fin de service), et la v(\S+) est en vigueur le " + Day + "$")]
+    public async Task TheVersionInForceIs(string end, string version, string day)
+    {
+        if (end.StartsWith("annonce", StringComparison.Ordinal))
+        {
+            await TheEndIsAnnounced("2.3.0", "2027-03-31");
+        }
+
+        (clock.Now, inForce) = (At(day), version);
+        await WriteCatalogueAsync();
+    }
+
+    [Then(@"^Léa Martin (voit|ne voit plus) l'avis du " + Day + "$")]
+    public async Task LeaStillSeesTheNotice(string sees, string day)
+    {
+        Assert.Equal(sees == "voit" ? [$"Changement cassant sur acme-payments · refunds.create · {day}"] : [], await NoticesAsync(Lea));
+        Assert.Equal(sees == "voit" ? ["3.0.0"] : [], (await ChangesAsync(Lea)).Versions.Select(version => version.ProposedVersion));
+    }
+
+    [Given(@"^la page « Changements » d'acme-payments (dit) à Léa Martin que la v3\.0\.0 est proposée$")]
+    [Then(@"^la page « Changements » d'acme-payments (ne dit plus) que la v3\.0\.0 est proposée$")]
+    public async Task ThePageTellsAProposal(string tells)
+    {
+        await ProjectAsync();
+        var version = Assert.Single((await ChangesAsync(Lea)).Versions);
+        Assert.Equal(("3.0.0", tells == "dit"), (version.ProposedVersion, version.Proposed));
+    }
+
+    [When(@"^(les espaces d'équipe|les appels d'acme-billing) ne se lisent plus$")]
+    public async Task TheNamesAreNotRead(string source)
+    {
+        teams.Unreadable = source == "les espaces d'équipe";
+        if (!teams.Unreadable)
+        {
+            var before = Directory.GetFiles(directory, "*.json", SearchOption.AllDirectories);
+            await operations.WriteAsync(ApiIdentity.Of("acme-billing", "2.3.0"), new CatalogueOperationDescription([]), new OperationsTraffic(clock.Now, []), [], Token);
+            await File.WriteAllTextAsync(Assert.Single(Directory.GetFiles(directory, "*.json", SearchOption.AllDirectories).Except(before)), "{", Token);
+        }
+
+        await ProjectAsync();
+    }
+
+    [Given(@"^Inès lit dans l'onglet « Partenaires » que (\d+) changements? publiés? (?:n'est pas lu|ne sont pas lus) en entier$")]
+    [Then(@"^Inès lit dans l'onglet « Partenaires » que (\d+) changements? publiés? (?:n'est pas lu|ne sont pas lus) en entier$")]
+    public async Task InesReadsHowMany(int withheld) => Assert.Equal(withheld, (await TabAsync(SignedInUser.ManagerOf(Team))).GuidesWithheld);
+
+    [Then(@"^Karim, de checkout-team, ne lit pas ce nombre$")]
+    public async Task KarimDoesNot() => Assert.Equal(0, (await TabAsync(SignedInUser.MemberOf("checkout-team"))).GuidesWithheld);
+
+    private static PartnerSignature Signed() => new(new PartnerDeclarationId(Guid.NewGuid()), new PartnerDecisionTrace(new PartnerDecider("Nadia"), At("2026-12-01")));
+
     private static CatalogueField Field(string name, string place) => new(name, place, new CatalogueFieldType("string", null, null, null), false, NoRule);
 
     private static ImportedExampleRequest Request(string operation, string example, string body) =>
@@ -281,17 +393,24 @@ public sealed class PartnerChangesSteps : IDisposable
     {
         await catalogue.WriteAsync(InternalCatalogue.Of(CatalogueEntries.Of(
         [
-            Entry("acme-payments", Team).ExaminedAs(ApiExamples.Of(
+            Entry("acme-payments", Team, version: inForce).ExaminedAs(ApiExamples.Of(
                 [Delivered(Refunds.Value, Reviewed, "nominal"), Delivered(Refunds.Value, FromTraffic, "traffic"), Delivered("DELETE /methods/{id}", "retrait", "nominal")])),
-            Entry("acme-billing", "billing-team"),
-        ], []), new CataloguePass(clock.Now, VersionComparisons.Of(comparisons))), Token);
+            .. entries,
+        ], []), new CataloguePass(clock.Now, comparisons)), Token);
         await ProjectAsync();
     }
 
-    private static CatalogueEntry Entry(string api, string team) =>
-        new(new ServedApi(ApiIdentity.Of(api, "2.3.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId(team)]), new ImportDate(null)));
+    private static CatalogueEntry Entry(string api, string team, RepositoryName? repository = null, string version = "2.3.0") =>
+        new(new ServedApi(ApiIdentity.Of(api, version), ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId(team)]), new ImportOrigin(new ImportDate(null), repository)));
 
-    private MigrationGuideId GuideOf(string place) => comparisons.AsEnumerable().Reverse()
+    private async Task MakePrivateAsync(string api, string team)
+    {
+        await new ChooseApiVisibilityUseCase(kept, visibilities, clock, SignedInUser.ManagerOf(team))
+            .HandleAsync(new ChooseApiVisibilityCommand(new VisibilityDecisionId(Guid.NewGuid()), new ApiName(api), ApiVisibility.Private, "Inès"), Token);
+        await ProjectAsync();
+    }
+
+    private MigrationGuideId GuideOf(string place) => comparisons
         .SelectMany(comparison => comparison.Outcome.Findings.Operations.SelectMany(operation => operation.Changes.Select(change => (Comparison: comparison, Change: new NamedChange(operation.Name, change)))))
         .Where(named => string.Join('.', named.Change.Change.Site.Place.Location) == place)
         .Select(named => MigrationGuideId.Of(named.Comparison, named.Change)).First();
@@ -324,13 +443,26 @@ public sealed class PartnerChangesSteps : IDisposable
         await ProjectAsync();
     }
 
-    /// <summary>The pass of the partner views, beside what the teams declare: ledger-team subscribes to acme-payments.</summary>
-    private async Task ProjectAsync()
+    /// <summary>What a pass of the catalogue keeps of this comparison, beside those it kept before.</summary>
+    private void Compare(VersionComparison comparison) => comparisons = VersionComparisons.KeptOf([.. comparisons, comparison], comparisons);
+
+    /// <summary>What the pass of the partner views reads, beside the names Team context knows.</summary>
+    private IPartnerContentSources Sources => PartnerContentOf.Of(operations, guides, ends, teams);
+
+    private async Task ProjectAsync() =>
+        await new ProjectPartnerCataloguesUseCase(kept, Sources, journal, companies, views).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
+
+    private Task<PartnerOpeningsViewModel> TabAsync(IUserAuthorization person) =>
+        new ReadPartnerOpeningsUseCase(kept, Sources, companies, journal, person).HandleAsync(new ReadPartnerOpeningsQuery(Payments), Token);
+
+    /// <summary>The partner companies, seeded, and what the journal decided about them since.</summary>
+    private sealed class CompaniesKnown : IPartnerCompaniesGateway
     {
-        var teams = new DeclaredTeams(ServiceTeams.Of([new ServiceDeclaration(new ServiceName("cart-service"), new TeamSpaceId("cart-team"))]),
-            ApiSubscriptions.Of([new ApiSubscription(new TeamSpaceId("ledger-team"), new SubscriptionDeclaration(new SubscriptionTarget(Payments, null), At("2026-12-01")))]));
-        await new ProjectPartnerCataloguesUseCase(kept, PartnerContentOf.Of(operations, guides, ends, teams), journal, companies, views)
-            .HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
+        internal PartnerCompanies Known { get; set; } = PartnerCompanies.Of([Declared(LumenBank), Declared(NordaBank)]);
+
+        internal static PartnerDeclaration Declared(PartnerCompany company) => new(new FederatedCompany(company, new PartnerFederation(PartnerIssuer.Of($"https://sso.{company.Id.Value}.example"), null)), null);
+
+        public Task<PartnerCompanies> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(Known);
     }
 
     private Task<PartnerCatalogueViewModel> HomeAsync(IUserAuthorization person) =>
@@ -343,7 +475,7 @@ public sealed class PartnerChangesSteps : IDisposable
     private Task<PartnerChangesViewModel> ChangesAsync(IUserAuthorization person) =>
         new ReadPartnerChangesUseCase(views, person).HandleAsync(new ReadPartnerChangesQuery(Payments.Value), Token);
 
-    private async Task<PartnerChangeViewModel> OnlyChangeAsync() => Assert.Single(Assert.Single((await ChangesAsync(Lea)).Versions).Changes);
+    private async Task<PartnerChangeViewModel> OnlyChangeAsync(IUserAuthorization? person = null) => Assert.Single(Assert.Single((await ChangesAsync(person ?? Lea)).Versions).Changes);
 
     private Task<string> DocumentAsync(string company) => File.ReadAllTextAsync(Path.Combine(directory, ".catalogue", "partners", company + ".json"), Token);
 

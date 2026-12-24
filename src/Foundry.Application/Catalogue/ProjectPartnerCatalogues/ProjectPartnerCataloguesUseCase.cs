@@ -11,8 +11,8 @@ namespace Foundry.Application.Catalogue;
 /// the pass kept of its contract and its verified examples (<see cref="PartnerExamples.VerifiedIn"/>), nothing of a team, and
 /// nothing of what the owner team masked from the partners (FR-602, <see cref="MaskedDescription"/>): it is left out here,
 /// where the document is written, never where it is read. So are the breaking changes of the open part whose migration guide
-/// the owner team published (FR-609, <see cref="OpenChanges"/>), from which the notices of the portal are read: a company is
-/// told by its own document, or not at all.
+/// the owner team published (FR-609, <see cref="OpenApi"/>), from which the notices of the portal are read: a company is
+/// told by its own document, or not at all, and the texts of a guide are judged for each company, by what it may read.
 /// An empty view before the first pass. A document per company, never the internal view filtered at the reading. Run at an
 /// interval of at most five minutes, so that a decision reaches the « Portail partenaires » within five minutes (Q4). One at
 /// a time in the process, from what it reads to what it writes: the views a pass wrote from what was decided before a
@@ -33,33 +33,22 @@ public sealed class ProjectPartnerCataloguesUseCase(
     {
         var declared = await companies.ReadAsync(cancellationToken);
         // A partner belongs to no team: an API private to its owner team (A5.2) exists for no partner, opened or not.
-        var kept = await SeenCatalogue.ReadAsync(catalogue, [], cancellationToken);
+        var whole = await catalogue.ReadAsync(cancellationToken);
+        var kept = whole?.SeenBy([], await catalogue.PrivateApisAsync(cancellationToken));
         var decisions = await journal.ReadAsync(cancellationToken);
         var views = declared.Select(company => PartnerCatalogue.Project(company.Declared.Id, kept, decisions)).ToList();
         var masks = await journal.ReadMasksAsync(cancellationToken);
-        var contents = await ContentsAsync(kept, masks, [.. views.SelectMany(view => view.Apis).Select(api => api.Name).Distinct()], cancellationToken);
+        // Read once whatever the number of companies: each API open to one of them, and the names none of them may read.
+        List<OpenApi> open = [];
+        foreach (var name in views.SelectMany(view => view.Apis).Select(api => api.Name).Distinct())
+        {
+            open.Add(await OpenApi.ReadAsync(sources, kept!, name, masks.InForce(name), cancellationToken));
+        }
+
+        var names = await OpenApi.NamesAsync(sources, whole!, declared, open, cancellationToken);
         foreach (var view in views)
         {
-            await store.WriteAsync(new PartnerView(view, [.. contents.Where(content => view.Find(content.Api) is not null)]), cancellationToken);
+            await store.WriteAsync(new PartnerView(view, [.. open.Where(api => view.Find(api.Content.Api) is not null).Select(api => api.ReadBy(view, names))]), cancellationToken);
         }
-    }
-
-    /// <summary>The open part of each API open to at least one company, read once whatever the number of companies.</summary>
-    private async Task<List<PartnerApiContent>> ContentsAsync(
-        InternalCatalogue? kept, PartnerMaskDecisions masks, IReadOnlyList<ApiName> open, CancellationToken cancellationToken)
-    {
-        List<PartnerApiContent> contents = [];
-        foreach (var name in open)
-        {
-            var entry = kept!.Entries.Named(name)!;
-            var masked = await MaskedDescriptions.ReadAsync(sources, entry, masks.InForce(name), cancellationToken)
-                ?? new MaskedDescription(new CatalogueOperationDescription([]), entry.Examples, masks.InForce(name));
-            contents.Add(new PartnerApiContent(name, masked.Shown(), masked.Shown(PartnerExamples.VerifiedIn(entry.Examples)))
-            {
-                Changes = await OpenChanges.OfAsync(sources, kept, entry, masked, cancellationToken),
-            });
-        }
-
-        return contents;
     }
 }
