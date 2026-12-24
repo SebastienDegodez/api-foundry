@@ -2,7 +2,7 @@ import type { SpaceRole } from '../../../shared/kernel/foundry';
 import type { RightsViewModel } from '../useRightsViewModel/useRightsViewModel';
 import './RoleForm.css';
 
-export type RoleFormProps = Pick<RightsViewModel, 'label' | 'roles' | 'form'>;
+export type RoleFormProps = Pick<RightsViewModel, 'label' | 'roles'> & { form: NonNullable<RightsViewModel['form']> };
 
 // Gives a role to a group, named as the identity provider names it, or to a person by their e-mail address.
 export const RoleForm = ({ label, roles, form }: RoleFormProps) => (

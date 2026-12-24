@@ -18,12 +18,13 @@ const labels = {
   'ui.rights.noApi': 'Aucune API', 'ui.rights.rightOnApi': 'Droit sur cette API', 'ui.rights.why.role': 'Son rôle dans l\'espace', 'ui.rights.why.exception': 'Exception de {0}',
   'ui.rights.withoutRole': 'Compte par un groupe', 'ui.rights.addException': 'Ajouter l\'exception', 'ui.rights.withdrawException': 'Retirer l\'exception de {0} sur {1}',
   'ui.rights.lost.title': 'Exceptions à retirer', 'ui.rights.lost.line': '{0}, {1}', 'ui.rights.journal.onApi': '{0}, {1}',
-  'ui.refusal.MalformedRequest': 'Demande illisible', 'ui.refusal.NotAnAdministrator': 'Réservé'
+  'ui.refusal.MalformedRequest': 'Demande illisible', 'ui.refusal.NotAnAdministrator': 'Réservé',
+  'ui.rights.readOnly': 'Lecture seule dans {0} : il manque « Membres : Gérer »'
 };
 
 // Foundry as far as the screen goes: the roles of each space, changed by each decision of Thomas on 2026-12-23.
 function foundry(...spaces: string[]) {
-  const kept = new Map(spaces.map((space): [string, SpaceRoles] => [space, { space, roles: [{ kind: 'group', name: space, role: 'contributor' }], decisions: [] }]));
+  const kept = new Map(spaces.map((space): [string, SpaceRoles] => [space, { space, manageable: true, roles: [{ kind: 'group', name: space, role: 'contributor' }], decisions: [] }]));
   const decide = async (space: string, holder: RoleHolder, to: SpaceRole | null) => {
     const before = kept.get(space)!;
     const same = (one: RoleHolder) => one.kind === holder.kind && one.name === holder.name;
@@ -31,6 +32,7 @@ function foundry(...spaces: string[]) {
     const others = before.roles.filter(one => !same(one));
     const after: SpaceRoles = {
       space,
+      manageable: true,
       roles: to ? [...others, { ...holder, role: to }] : others,
       decisions: [{ ...holder, person: 'Thomas', at: '2026-12-23T10:00:00Z', from, to }, ...before.decisions]
     };
@@ -45,8 +47,8 @@ function foundry(...spaces: string[]) {
   };
 }
 
-const mount = (overrides: Parameters<typeof fakeFoundryApi>[0], teamSpace = 'payments-team', onRefusal = vi.fn()) => {
-  render(<RightsScreen api={fakeFoundryApi(overrides)} labels={labels} teamSpace={teamSpace} onRefusal={onRefusal} />);
+const mount = (overrides: Parameters<typeof fakeFoundryApi>[0], teamSpace = 'payments-team', onRefusal = vi.fn(), onDecided = vi.fn()) => {
+  render(<RightsScreen api={fakeFoundryApi(overrides)} labels={labels} teamSpace={teamSpace} onDecided={onDecided} onRefusal={onRefusal} />);
   return onRefusal;
 };
 const holders = async () => within(await screen.findByRole('table', { name: 'Qui a un rôle' }));
@@ -91,13 +93,57 @@ describe('the « Droits » screen of the Administration (A2.2)', () => {
     expect(api.withdrawRole).toHaveBeenCalledWith('payments-team', { kind: 'person', name: 'karim@acme.example' });
   });
 
+  it('#878: Inès lowers her own role, and changes nothing more', async () => {
+    const api = foundry('payments-team');
+    const spaceRoles = vi.fn(async (space: string) => ({ ...await api.spaceRoles(space), manageable: api.giveRole.mock.calls.length === 0 }));
+    mount({ ...api, spaceRoles });
+    await holders();
+    give('ines@acme.example', 'contributor');
+    expect(await screen.findByText(/^Lecture seule dans payments-team/)).not.toBeNull();
+    expect(await rows()).toContain('ines@acme.example · Personne · Contributeur · Thomas, 2026-12-23');
+    expect(screen.queryByRole('form')).toBeNull();
+  });
+
+  it('#878: Inès leaves the space, and the screen shows another of hers', async () => {
+    const api = foundry('checkout-team', 'payments-team');
+    mount({ ...api, teamSpaces: async () => ({ spaces: api.withdrawRole.mock.calls.length ? ['checkout-team'] : ['checkout-team', 'payments-team'] }) });
+    fireEvent.click(await screen.findByRole('button', { name: 'Retirer le rôle de payments-team' }));
+    await waitFor(async () => expect(await rows()).toEqual(['checkout-team · Groupe · Contributeur · Au départ']));
+    expect(within(screen.getByRole('combobox', { name: 'Espace' })).getAllByRole('option')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Retirer le rôle de checkout-team' })).toHaveProperty('disabled', false);
+  });
+
+  it('#878: tells the page of each decision Foundry took, which may be about the person themselves, and of no refusal', async () => {
+    const api = apiRights(owned());
+    const onDecided = vi.fn();
+    mount({ ...api, withdrawRole: async () => { throw new FoundryRefusal('no', 'MalformedRequest', []); } }, 'payments-team', vi.fn(), onDecided);
+    await whys('acme-payments');
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer le rôle de payments-team' }));
+    expect(await screen.findByText('Demande illisible')).not.toBeNull();
+    expect(onDecided).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Rôle de karim@acme.example' }), { target: { value: 'contributor' } });
+    await waitFor(() => expect(onDecided).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Rôle de karim@acme.example' })).toHaveProperty('disabled', false));
+    add('karim@acme.example', 'manage');
+    await waitFor(() => expect(onDecided).toHaveBeenCalledTimes(2));
+  });
+
+  it('shows the decision made even when Foundry no longer answers what may still be done', async () => {
+    const api = foundry('payments-team');
+    let calls = 0;
+    mount({ ...api, teamSpaces: async () => { if (calls++) { throw new Error('unreachable'); } return api.teamSpaces(); } });
+    await holders();
+    give('karim@acme.example', 'reader');
+    await waitFor(async () => expect(await rows()).toContain('karim@acme.example · Personne · Lecteur · Thomas, 2026-12-23'));
+  });
+
   it('reads the roles of the space chosen, and drops what the previous one answers late', async () => {
     let late: (roles: SpaceRoles) => void = () => {};
     const api = foundry('checkout-team', 'payments-team');
     mount({ ...api, spaceRoles: space => (space === 'payments-team' ? new Promise(resolve => { late = resolve; }) : api.spaceRoles(space)) });
     fireEvent.change(await screen.findByRole('combobox', { name: 'Espace' }), { target: { value: 'checkout-team' } });
     expect(await rows()).toEqual(['checkout-team · Groupe · Contributeur · Au départ']);
-    await act(async () => late({ space: 'payments-team', roles: [], decisions: [] }));
+    await act(async () => late({ space: 'payments-team', manageable: true, roles: [], decisions: [] }));
     expect(await rows()).toEqual(['checkout-team · Groupe · Contributeur · Au départ']);
   });
 
@@ -169,7 +215,7 @@ function apiRights(kept: ApiRights) {
   return {
     ...foundry('payments-team'),
     spaceRoles: async (space: string): Promise<SpaceRoles> => ({
-      space, roles: [{ kind: 'group', name: 'payments-team', role: 'contributor' }, { kind: 'person', name: 'karim@acme.example', role: 'reader' }], decisions: []
+      space, manageable: true, roles: [{ kind: 'group', name: 'payments-team', role: 'contributor' }, { kind: 'person', name: 'karim@acme.example', role: 'reader' }], decisions: []
     }),
     apiRights: async () => kept,
     explainedApiRights: vi.fn(async (space: string, api: string) => {
@@ -233,6 +279,19 @@ describe('the rights on one API (#877)', () => {
     expect(within(screen.getByRole('list', { name: 'Exceptions à retirer' })).getByRole('listitem').textContent).toContain('nora@acme.example, acme-gone : Gérer');
     fireEvent.click(screen.getByRole('button', { name: 'Retirer l\'exception de nora@acme.example sur acme-gone' }));
     await waitFor(() => expect(screen.queryByRole('list', { name: 'Exceptions à retirer' })).toBeNull());
+  });
+
+  it('#878, AC-03: Lucas, Contributor, sees every role and right, changes none, and reads which right is missing', async () => {
+    const karim = { kind: 'person', name: 'karim@acme.example', api: 'acme-payments', right: 'modify', person: 'Inès', at: '2026-12-22T10:00:00Z' } as const;
+    const api = apiRights(owned({ given: [karim, { ...karim, api: 'acme-gone' }] }));
+    mount({ ...api, spaceRoles: async space => ({ ...await api.spaceRoles(space), manageable: false }) });
+    expect(await whys('acme-payments')).toContain('karim@acme.example · Lecteur · Modifier · Exception de Inès, 2026-12-22');
+    const reason = screen.getByText('Lecture seule dans payments-team : il manque « Membres : Gérer »');
+    const changes = [...(await holders()).getAllByRole('combobox'), ...screen.getAllByRole('button', { name: /^Retirer/ })];
+    expect(changes.map(one => [one.getAttribute('aria-describedby'), (one as HTMLButtonElement).disabled])).toEqual(changes.map(() => [reason.id, true]));
+    expect(screen.getAllByRole('button', { name: /^Retirer l'exception/ })).toHaveLength(2);
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(screen.getByRole('combobox', { name: 'API' })).toHaveProperty('disabled', false);
   });
 
   it('explains again once a role changes', async () => {

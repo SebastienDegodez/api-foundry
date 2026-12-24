@@ -55,15 +55,21 @@ test('Thomas withdraws the exception of a group', async ({ page }) => {
   await expect(journal(page).first()).toContainText('GRP-SEC-AUDIT, acme-payments: Manage → none');
 });
 
-test('a person who does not administer the instance reads why nothing is shown', async ({ page }) => {
-  await page.route('**/api/admin/team-spaces', route => route.fulfill({
-    status: 403,
-    contentType: 'application/problem+json',
-    json: { title: 'Forbidden', status: 403, detail: 'Reserved for the administrators', reason: 'NotAnAdministrator', parameters: [] }
-  }));
+// What a member who does not administer the space is answered: the same roles, « manageable » false.
+const asMember = (page: Page) => page.route('**/api/admin/team-spaces/*/roles', async route => {
+  const answer = await route.fetch();
+  await route.fulfill({ response: answer, json: { ...await answer.json(), manageable: false } });
+});
+
+test('Lucas, Contributor, sees who has which right without changing it, and reads which right is missing', async ({ page }) => {
+  await asMember(page);
   await page.goto('/#rights');
-  await expect(page.getByRole('alert')).toContainText(/administrator/i);
-  await expect(holders(page)).toHaveCount(0);
+  await expect(page.getByText('Missing right: « Members: Manage »')).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Role of GRP-SEC-AUDIT' })).toBeDisabled();
+  const withdraw = page.getByRole('button', { name: 'Withdraw the exception of GRP-SEC-AUDIT on acme-payments' });
+  await expect(withdraw).toBeDisabled();
+  await expect(withdraw).toHaveAccessibleDescription(/An administrator of the space or of the instance can give it to you/);
+  await expect(page.getByRole('form')).toHaveCount(0);
 });
 
 for (const [theme, picker] of [['light', 'paper'], ['dark', 'deep-ink']] as const) {
@@ -74,6 +80,10 @@ for (const [theme, picker] of [['light', 'paper'], ['dark', 'deep-ink']] as cons
     await page.goto('/#rights');
     await expect(page.getByRole('table', { name: 'Rights on acme-payments' })).toBeVisible();
     await page.screenshot({ path: `e2e-captures/rights-${theme}.png`, fullPage: true });
+    await asMember(page);
+    await page.reload();
+    await expect(page.getByText('Missing right: « Members: Manage »')).toBeVisible();
+    await page.screenshot({ path: `e2e-captures/rights-member-${theme}.png`, fullPage: true });
     await context.close();
   });
 }

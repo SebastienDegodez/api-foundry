@@ -47,6 +47,14 @@
   label select {
     font-weight: 400;
   }
+  .read-only {
+    margin: 0 0 1em;
+    padding: 0.75em 1em;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 0.9em;
+  }
   .scroll {
     overflow-x: auto;
   }

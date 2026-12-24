@@ -1,5 +1,6 @@
 import type { ApiRights, GivenApiRight, RoleHolder, SpaceRole, SpaceRoles } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
+import type { RightsGateway } from './RightsGateway';
 import { dayAndTime } from '../../shared/kernel/written';
 // The « Droits » screen (A2.2, A2.3) as pure functions: who has a role in a team space, given by whom, and what each role
 // allows. Which role wins and who may decide are Foundry's rules: the screen only shows its answers.
@@ -10,6 +11,22 @@ export const ROLES: SpaceRole[] = ['reader', 'contributor', 'administrator'];
 // The space shown: the one chosen, else the one the person works in, else the first.
 export function shownSpace(spaces: string[], chosen: string, working: string): string {
   return [chosen, working].find(space => spaces.includes(space)) ?? spaces[0] ?? '';
+}
+
+// What the person sees once a role is decided. They may have changed their own: Foundry answers a decision with the rights the
+// request began with, so what they may still do is asked again. `spaces` when they have left the space: those that remain.
+// The decision is made: when Foundry does not answer this, its roles are shown all the same.
+export async function afterDecision(api: Pick<RightsGateway, 'teamSpaces' | 'spaceRoles'>, space: string, roles: SpaceRoles): Promise<{ spaces: string[] | null; roles: SpaceRoles }> {
+  try {
+    const { spaces } = await api.teamSpaces();
+    if (!spaces.includes(space)) {
+      return { spaces, roles };
+    }
+    const { manageable } = await api.spaceRoles(space);
+    return { spaces: null, roles: { ...roles, manageable } };
+  } catch {
+    return { spaces: null, roles };
+  }
 }
 
 // A person as soon as an « @ » is typed, a group otherwise: a mistyped address is refused by Foundry, never kept as a group.
@@ -80,7 +97,8 @@ const PERMISSIONS: { key: string; from: SpaceRole }[] = [
   { key: 'work', from: 'contributor' },
   { key: 'context', from: 'contributor' },
   { key: 'share', from: 'contributor' },
-  { key: 'manage', from: 'administrator' }
+  { key: 'manage', from: 'administrator' },
+  { key: 'members', from: 'administrator' }
 ];
 
 export type PermissionRow = { key: string; action: string; allowed: { role: SpaceRole; yes: boolean; text: string }[] };

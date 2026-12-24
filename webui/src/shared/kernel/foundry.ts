@@ -1282,7 +1282,7 @@ export type PartnerOperation = {
   examples: PartnerExample[];
 };
 
-// The team spaces an administrator gives roles in (A2.2), by name.
+// The team spaces whose roles and rights the person may read (A2.2), by name.
 export type TeamSpaces = { spaces: string[] };
 // What a group or a person may do in a team space: see it, work in it, manage it.
 export type SpaceRole = 'reader' | 'contributor' | 'administrator';
@@ -1292,7 +1292,8 @@ export type HeldRole = RoleHolder & { role: SpaceRole };
 // Who decided what about whom and when; null for no role.
 export type RoleDecision = RoleHolder & { person: string; at: string; from: SpaceRole | null; to: SpaceRole | null };
 // The roles in force in a team space, the team's own group first, and the decisions, the most recent first.
-export type SpaceRoles = { space: string; roles: HeldRole[]; decisions: RoleDecision[] };
+// « manageable »: whether the person may change them, and the rights on the APIs of the space (« Members: Manage »).
+export type SpaceRoles = { space: string; manageable: boolean; roles: HeldRole[]; decisions: RoleDecision[] };
 // What a person may do with one API, from the least to the most.
 export type ApiRight = 'read' | 'modify' | 'manage';
 export type GivenApiRight = RoleHolder & { api: string; right: ApiRight; person: string; at: string };

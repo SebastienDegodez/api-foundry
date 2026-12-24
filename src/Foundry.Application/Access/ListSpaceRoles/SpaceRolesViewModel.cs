@@ -2,11 +2,11 @@ using Foundry.Domain.Access;
 
 namespace Foundry.Application.Access;
 
-/// <summary>The roles of a team space as the Administration shows them: each group and each person that has one, then the decisions, the most recent first.</summary>
-public sealed record SpaceRolesViewModel(string Space, IReadOnlyList<HeldRoleViewModel> Roles, IReadOnlyList<RoleDecisionViewModel> Decisions)
+/// <summary>The roles of a team space as the Administration shows them: whether the caller may change them, each group and each person that has one, then the decisions, the most recent first.</summary>
+public sealed record SpaceRolesViewModel(string Space, bool Manageable, IReadOnlyList<HeldRoleViewModel> Roles, IReadOnlyList<RoleDecisionViewModel> Decisions)
 {
-    internal static SpaceRolesViewModel Of(string space, SpaceRoles roles) =>
-        new(space, [.. roles.Given().Select(HeldRoleViewModel.Of)], [.. roles.Journal().Select(RoleDecisionViewModel.Of)]);
+    internal static SpaceRolesViewModel Of(string space, bool manageable, SpaceRoles roles) =>
+        new(space, manageable, [.. roles.Given().Select(HeldRoleViewModel.Of)], [.. roles.Journal().Select(RoleDecisionViewModel.Of)]);
 }
 
 /// <summary>A group, by its name, or a person, by their address, and their role.</summary>

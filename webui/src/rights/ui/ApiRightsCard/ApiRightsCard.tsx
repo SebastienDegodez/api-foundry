@@ -1,3 +1,4 @@
+import { ChangeButton } from '../../../shared/ChangeButton/ChangeButton';
 import type { ApiRight } from '../../../shared/kernel/foundry';
 import type { Label } from '../../../shared/kernel/labels';
 import type { ApiRightsCard as Card } from '../useApiRightsViewModel/useApiRightsViewModel';
@@ -45,8 +46,8 @@ export const ApiRightsCard = ({ label, card }: ApiRightsCardProps) => (
                 <td>{row.why}</td>
                 <td>
                   {row.given ? (
-                    <button type="button" className="secondary small" aria-label={row.withdrawLabel} disabled={card.deciding}
-                      onClick={row.withdraw}>{label('ui.rights.withdraw')}</button>
+                    <ChangeButton className="secondary small" aria-label={row.withdrawLabel} disabled={card.deciding}
+                      onClick={row.withdraw}>{label('ui.rights.withdraw')}</ChangeButton>
                   ) : null}
                 </td>
               </tr>
@@ -79,8 +80,8 @@ export const ApiRightsCard = ({ label, card }: ApiRightsCardProps) => (
           {card.lost.map(row => (
             <li key={row.key}>
               {row.what}
-              <button type="button" className="secondary small" aria-label={row.withdrawLabel} disabled={card.deciding}
-                onClick={row.withdraw}>{label('ui.rights.withdraw')}</button>
+              <ChangeButton className="secondary small" aria-label={row.withdrawLabel} disabled={card.deciding}
+                onClick={row.withdraw}>{label('ui.rights.withdraw')}</ChangeButton>
             </li>
           ))}
         </ul>

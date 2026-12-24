@@ -272,7 +272,7 @@ export interface FoundryApi {
   declarePartnerCompany(company: PartnerCompanyDeclaration): Promise<PartnerCompanies>;
   // The team spaces where the person has a role (A2.2), and whether they may change each.
   myTeamSpaces(): Promise<MyTeamSpaces>;
-  // The team spaces, the roles in one, and each decision on them (A2.2): an administrator only.
+  // The team spaces whose rights the person may read, the roles in one, and each decision on them (A2.2).
   teamSpaces(): Promise<TeamSpaces>;
   spaceRoles(space: string): Promise<SpaceRoles>;
   giveRole(space: string, holder: RoleHolder, role: SpaceRole): Promise<SpaceRoles>;

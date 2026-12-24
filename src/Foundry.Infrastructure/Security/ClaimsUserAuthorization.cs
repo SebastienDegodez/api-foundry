@@ -52,6 +52,10 @@ internal sealed class ClaimsUserAuthorization(
 
     public IReadOnlyList<TeamSpaceId> ManageableTeamSpaces(ApiName api) => IsAPartner() ? [] : WithoutAdministrators(Held().SpacesManaging(api));
 
+    public IReadOnlyList<TeamSpaceId> AdministeredTeamSpaces() => IsAPartner() ? [] : WithoutAdministrators(Held().Roles.ManageableSpaces);
+
+    public bool AdministersTheInstance() => !IsAPartner() && Groups().Contains(administratorsGroup, StringComparer.Ordinal);
+
     public TeamSpaceId? ConsentedTeamSpace() =>
         !IsAPartner() && currentUser().FindFirst(ConsentClaim)?.Value is { } space && TeamSpaceId.IsTeamSpace(space) ? new TeamSpaceId(space) : null;
 
@@ -81,7 +85,7 @@ internal sealed class ClaimsUserAuthorization(
 
     public void RequireAdministrator()
     {
-        if (IsAPartner() || !Groups().Contains(administratorsGroup, StringComparer.Ordinal))
+        if (!AdministersTheInstance())
         {
             throw new NotAnAdministratorException();
         }

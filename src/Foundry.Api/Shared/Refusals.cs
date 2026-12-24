@@ -175,6 +175,7 @@ internal static class Refusals
         NotATeamSpaceMemberException refusal => (403, NotATeamSpaceMemberException.Reason, [refusal.TeamSpace]),
         ApiNotOwnedBySpaceException refusal => (404, ApiNotOwnedBySpaceException.Reason, [refusal.Api.Value, refusal.Space.Value]),
         ApiManagementMissingException refusal => (403, ApiManagementMissingException.Reason, [refusal.TeamSpace]),
+        MembersManagementMissingException refusal => (403, MembersManagementMissingException.Reason, [refusal.TeamSpace]),
         ReaderMayNotChangeException refusal => (403, ReaderMayNotChangeException.Reason, [refusal.TeamSpace]),
         NotAnAdministratorException => (403, NotAnAdministratorException.Reason, []),
         NotAnInternalUserException => (403, NotAnInternalUserException.Reason, []),

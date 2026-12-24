@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import { keepSpace, keptSpace } from '../../shared/infrastructure/keptSpace';
 import type { MyTeamSpace } from '../../shared/kernel/foundry';
@@ -15,6 +15,8 @@ export type WorkingSpace = {
   // The APIs they may change there although they only read it.
   givenApis: readonly string[];
   choose: (space: string) => void;
+  // Asks again which spaces are theirs and what they may change there: they may have changed their own rights.
+  askAgain: () => void;
 };
 
 const NONE: readonly string[] = [];
@@ -23,6 +25,8 @@ const NONE: readonly string[] = [];
 export function useWorkingSpace(api: FoundryApi, wanted: boolean): WorkingSpace {
   const [read, setRead] = useState<{ api: FoundryApi; spaces: MyTeamSpace[] | null } | null>(null);
   const [last, setLast] = useState(keptSpace);
+  const [round, setRound] = useState(0);
+  const askAgain = useCallback(() => setRound(before => before + 1), []);
   useEffect(() => {
     if (!wanted) {
       return;
@@ -30,12 +34,13 @@ export function useWorkingSpace(api: FoundryApi, wanted: boolean): WorkingSpace 
     let current = true;
     api.myTeamSpaces().then(
       answer => current && setRead({ api, spaces: Array.isArray(answer.spaces) ? answer.spaces : [] }),
-      () => current && setRead({ api, spaces: null })
+      // Asked again without an answer: what was known stays.
+      () => current && setRead(before => before?.api === api ? before : { api, spaces: null })
     );
     return () => {
       current = false;
     };
-  }, [api, wanted]);
+  }, [api, wanted, round]);
   const known = read?.api === api;
   const spaces = (known && read.spaces) || [];
   const working = spaces.find(space => space.name === last) ?? spaces[0];
@@ -48,6 +53,7 @@ export function useWorkingSpace(api: FoundryApi, wanted: boolean): WorkingSpace 
     choose: space => {
       keepSpace(space);
       setLast(space);
-    }
+    },
+    askAgain
   };
 }

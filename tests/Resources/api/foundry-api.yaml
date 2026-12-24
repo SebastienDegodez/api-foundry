@@ -303,7 +303,7 @@ paths:
   /api/admin/team-spaces:
     get:
       operationId: "SpaceRoleResource_spaces"
-      description: "A2.2: the team spaces an administrator chooses among to give roles, by name: those the settings bind repositories to, those whose roles were decided and their own. 403 NotAnAdministrator for anyone else."
+      description: "A2.2: the team spaces whose roles and rights the caller may read, by name: their own; for an administrator of the instance, those the settings bind repositories to and those whose roles were decided too. 403 NotAnInternalUser for a person of a partner company."
       responses:
         "200":
           description: "OK"
@@ -318,7 +318,7 @@ paths:
                     items:
                       type: "string"
         "403":
-          description: "NotAnAdministrator"
+          description: "NotAnInternalUser"
           content:
             application/problem+json:
               schema:
@@ -327,13 +327,13 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator"]
+                        enum: ["NotAnInternalUser"]
       tags:
         - "access"
   /api/admin/team-spaces/{space}/roles:
     get:
       operationId: "SpaceRoleResource_list"
-      description: "A2.2: the roles of the team space, each group and each person that has one (the group the space takes its name from is contributor until a decision says otherwise), and the journal of the decisions, the most recent first. 403 NotAnAdministrator for anyone else."
+      description: "A2.2: the roles of the team space, each group and each person that has one (the group the space takes its name from is contributor until a decision says otherwise), and the journal of the decisions, the most recent first. 403 NotATeamSpaceMember for a team space the caller has no role in, whether it exists or not."
       parameters:
         - name: "space"
           in: "path"
@@ -359,7 +359,7 @@ paths:
                       reason:
                         enum: ["MalformedRequest"]
         "403":
-          description: "NotAnAdministrator"
+          description: "NotATeamSpaceMember"
           content:
             application/problem+json:
               schema:
@@ -368,14 +368,14 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator"]
+                        enum: ["NotATeamSpaceMember"]
         default:
           description: "Error answered by the host"
       tags:
         - "access"
     put:
       operationId: "SpaceRoleResource_give"
-      description: "A2.2 (A2.3, principle 7): an administrator of the instance gives a group, named as the identity provider names it, or a person, named by the e-mail address it verified, a role in the team space, by a decision traced with the name of the caller and when; answered with the roles as they now are. 400 MalformedRequest for a space, a kind, a name or a role that cannot be read; 403 NotAnAdministrator."
+      description: "A2.2 (A2.3, principle 7): who manages the members of the team space, an administrator of it or of the instance, gives a group, named as the identity provider names it, or a person, named by the e-mail address it verified, a role in the team space, by a decision traced with the name of the caller and when; answered with the roles as they now are. 400 MalformedRequest for a space, a kind, a name or a role that cannot be read; 403 MembersManagementMissing or NotATeamSpaceMember."
       parameters:
         - name: "space"
           in: "path"
@@ -420,7 +420,7 @@ paths:
                       reason:
                         enum: ["MalformedRequest"]
         "403":
-          description: "NotAnAdministrator"
+          description: "MembersManagementMissing, NotATeamSpaceMember"
           content:
             application/problem+json:
               schema:
@@ -429,14 +429,14 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator"]
+                        enum: ["MembersManagementMissing", "NotATeamSpaceMember"]
         default:
           description: "Error answered by the host"
       tags:
         - "access"
     delete:
       operationId: "SpaceRoleResource_withdraw"
-      description: "A2.2 (principle 7): an administrator of the instance withdraws the role of a group in the team space, by a decision traced as the one that gave it; answered with the roles as they now are. The group is in the query, since its name may hold a slash. 400 MalformedRequest, 403 NotAnAdministrator."
+      description: "A2.2 (principle 7): who manages the members of the team space, an administrator of it or of the instance, withdraws the role of a group in the team space, by a decision traced as the one that gave it; answered with the roles as they now are. The group is in the query, since its name may hold a slash. 400 MalformedRequest, 403 MembersManagementMissing or NotATeamSpaceMember."
       parameters:
         - name: "space"
           in: "path"
@@ -473,7 +473,7 @@ paths:
                       reason:
                         enum: ["MalformedRequest"]
         "403":
-          description: "NotAnAdministrator"
+          description: "MembersManagementMissing, NotATeamSpaceMember"
           content:
             application/problem+json:
               schema:
@@ -482,7 +482,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator"]
+                        enum: ["MembersManagementMissing", "NotATeamSpaceMember"]
         default:
           description: "Error answered by the host"
       tags:
@@ -490,7 +490,7 @@ paths:
   /api/admin/team-spaces/{space}/api-rights:
     get:
       operationId: "ApiRightResource_list"
-      description: "A2.2: the rights given on single APIs of the team space, beside the roles: the APIs the space owns that the caller sees, the rights in force by API, and the journal of the decisions, the most recent first. 403 NotAnAdministrator for anyone else."
+      description: "A2.2: the rights given on single APIs of the team space, beside the roles: the APIs the space owns that the caller sees, the rights in force by API, and the journal of the decisions, the most recent first. 403 NotATeamSpaceMember for a team space the caller has no role in, whether it exists or not."
       parameters:
         - name: "space"
           in: "path"
@@ -516,7 +516,7 @@ paths:
                       reason:
                         enum: ["MalformedRequest"]
         "403":
-          description: "NotAnAdministrator"
+          description: "NotATeamSpaceMember"
           content:
             application/problem+json:
               schema:
@@ -525,14 +525,14 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator"]
+                        enum: ["NotATeamSpaceMember"]
         default:
           description: "Error answered by the host"
       tags:
         - "access"
     put:
       operationId: "ApiRightResource_give"
-      description: "A2.2 (principle 7): an administrator of the instance gives a group or a person a right on a single API of the team space, every version included, by a decision traced with the name of the caller and when; answered with the rights as they now are. It adds to the role and never takes a right away. 400 MalformedRequest for what cannot be read; 403 NotAnAdministrator; 404 ApiNotOwnedBySpace for an API the space does not own, or that the caller does not see."
+      description: "A2.2 (principle 7): who manages the members of the team space, an administrator of it or of the instance, gives a group or a person a right on a single API of the team space, every version included, by a decision traced with the name of the caller and when; answered with the rights as they now are. It adds to the role and never takes a right away. 400 MalformedRequest for what cannot be read; 403 MembersManagementMissing or NotATeamSpaceMember; 404 ApiNotOwnedBySpace for an API the space does not own, or that the caller does not see."
       parameters:
         - name: "space"
           in: "path"
@@ -581,7 +581,7 @@ paths:
                       reason:
                         enum: ["MalformedRequest"]
         "403":
-          description: "NotAnAdministrator"
+          description: "MembersManagementMissing, NotATeamSpaceMember"
           content:
             application/problem+json:
               schema:
@@ -590,7 +590,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator"]
+                        enum: ["MembersManagementMissing", "NotATeamSpaceMember"]
         "404":
           description: "ApiNotOwnedBySpace"
           content:
@@ -608,7 +608,7 @@ paths:
         - "access"
     delete:
       operationId: "ApiRightResource_withdraw"
-      description: "A2.2 (principle 7): an administrator of the instance withdraws the right given on a single API, whatever became of the API, by a decision traced as the one that gave it; answered with the rights as they now are. 400 MalformedRequest, 403 NotAnAdministrator."
+      description: "A2.2 (principle 7): who manages the members of the team space, an administrator of it or of the instance, withdraws the right given on a single API, whatever became of the API, by a decision traced as the one that gave it; answered with the rights as they now are. 400 MalformedRequest, 403 MembersManagementMissing or NotATeamSpaceMember."
       parameters:
         - name: "space"
           in: "path"
@@ -650,7 +650,7 @@ paths:
                       reason:
                         enum: ["MalformedRequest"]
         "403":
-          description: "NotAnAdministrator"
+          description: "MembersManagementMissing, NotATeamSpaceMember"
           content:
             application/problem+json:
               schema:
@@ -659,7 +659,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator"]
+                        enum: ["MembersManagementMissing", "NotATeamSpaceMember"]
         default:
           description: "Error answered by the host"
       tags:
@@ -667,7 +667,7 @@ paths:
   /api/admin/team-spaces/{space}/api-rights/explained:
     get:
       operationId: "ApiRightResource_explain"
-      description: "A2.2: why each group and each person has a right on an API of the team space: their role, or the decision that gave them more on this API. A group is explained, never its members, whom Foundry does not know. 403 NotAnAdministrator, 404 ApiNotOwnedBySpace."
+      description: "A2.2: why each group and each person has a right on an API of the team space: their role, or the decision that gave them more on this API. A group is explained, never its members, whom Foundry does not know. 403 NotATeamSpaceMember, 404 ApiNotOwnedBySpace."
       parameters:
         - name: "space"
           in: "path"
@@ -698,7 +698,7 @@ paths:
                       reason:
                         enum: ["MalformedRequest"]
         "403":
-          description: "NotAnAdministrator"
+          description: "NotATeamSpaceMember"
           content:
             application/problem+json:
               schema:
@@ -707,7 +707,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnAdministrator"]
+                        enum: ["NotATeamSpaceMember"]
         "404":
           description: "ApiNotOwnedBySpace"
           content:
@@ -6755,11 +6755,13 @@ components:
                 nullable: true
     SpaceRoles:
       type: "object"
-      description: "A2.2: who has a role in a team space, the team's own group first, then the groups by name, then the persons by address, and the decisions on them, the most recent first; from or to is null for no role."
-      required: ["space", "roles", "decisions"]
+      description: "A2.2: who has a role in a team space, the team's own group first, then the groups by name, then the persons by address, and the decisions on them, the most recent first; from or to is null for no role. manageable says whether the caller may change them, and the rights on the APIs of the space, with the rights they had when the request began: read the roles again after a decision on oneself."
+      required: ["space", "manageable", "roles", "decisions"]
       properties:
         space:
           type: "string"
+        manageable:
+          type: "boolean"
         roles:
           type: "array"
           items:

@@ -41,6 +41,15 @@ public interface IUserAuthorization
     IReadOnlyList<TeamSpaceId> ManageableTeamSpaces(ApiName api);
 
     /// <summary>
+    /// The team spaces the user administers, each once: those of <see cref="TeamSpaces"/> where their role is administrator (A2.2).
+    /// Administering the instance does not give it.
+    /// </summary>
+    IReadOnlyList<TeamSpaceId> AdministeredTeamSpaces();
+
+    /// <summary>Whether the user administers the instance; a use case reserved to them asks <see cref="RequireAdministrator"/>.</summary>
+    bool AdministersTheInstance();
+
+    /// <summary>
     /// The team space the person consented an agent for, when the identity is an agent's (FR-205): none when the identity
     /// names none, or names no team space.
     /// </summary>

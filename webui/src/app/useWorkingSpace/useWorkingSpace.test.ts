@@ -41,6 +41,22 @@ describe('useWorkingSpace', () => {
     await waitFor(() => expect(result.current).toMatchObject({ reading: false, spaces: [], chosen: 'payments-team', readOnly: false }));
   });
 
+  it('#878: shows a role the person lowered themselves once asked again, and keeps it when Foundry then says nothing', async () => {
+    const answers = [
+      async () => ({ spaces: [{ name: 'payments-team', changeable: true, changeableApis: [] }] }),
+      async () => ({ spaces: [{ name: 'payments-team', changeable: false, changeableApis: [] }] }),
+      async () => { throw new Error('down'); }
+    ];
+    const asked = vi.fn(() => answers.shift()!());
+    const { result } = read(asked);
+    await waitFor(() => expect(result.current).toMatchObject({ reading: false, readOnly: false }));
+    act(() => result.current.askAgain());
+    await waitFor(() => expect(result.current).toMatchObject({ reading: false, chosen: 'payments-team', readOnly: true }));
+    await act(async () => result.current.askAgain());
+    expect(asked).toHaveBeenCalledTimes(3);
+    expect(result.current).toMatchObject({ chosen: 'payments-team', readOnly: true });
+  });
+
   it('asks nothing until the page is a workspace', () => {
     const asked = vi.fn(both);
     expect(read(asked, false).result.current.reading).toBe(true);

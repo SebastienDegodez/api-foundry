@@ -1,13 +1,13 @@
 // The ViewModel of the « Droits » screen (A2.2, A2.3): the team space chosen, who has a role there and who gave it, the
 // form that gives a role to a group or to a person by their address, what each role allows and the journal of the decisions.
-// Offered to an administrator of the instance only: the shell shows the refusal of anyone else. A decision is saved as soon
+// Every member of the space reads it; its administrators and those of the instance change it, the others read which right is missing. A decision is saved as soon
 // as it is made and counts from the next request on; Foundry decides, a refusal is written under the form.
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
 import type { SpaceRole, SpaceRoles } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import { useApiRightsViewModel, type ApiRightsCard } from '../useApiRightsViewModel/useApiRightsViewModel';
 import type { RightsGateway } from '../../application/RightsGateway';
-import { holderRows, journalLines, permissionRows, ROLES, shownSpace, typedHolder, type HolderRow, type JournalLine, type PermissionRow } from '../../application/rights';
+import { afterDecision, holderRows, journalLines, permissionRows, ROLES, shownSpace, typedHolder, type HolderRow, type JournalLine, type PermissionRow } from '../../application/rights';
 
 export type RightsViewModelInput = {
   api: RightsGateway;
@@ -15,6 +15,8 @@ export type RightsViewModelInput = {
   // The team space the person works in, shown first when it is one of those they may choose; the space shown then changes
   // only when they choose another, so that a role is never given in a space they are not looking at.
   teamSpace?: string | undefined;
+  // A role or a right on an API was given or withdrawn: the rest of the page may show what the person may do.
+  onDecided?: (() => void) | undefined;
   onRefusal: (refusal: Refusal | null) => void;
 };
 
@@ -23,8 +25,10 @@ export type RoleOption = { value: SpaceRole; text: string };
 export type RightsViewModel = {
   label: Label;
   spaces: { all: string[]; chosen: string; choose: (space: string) => void } | null;
-  // Foundry knows no team space yet.
+  // The person has a role in no team space, or Foundry knows none yet.
   noSpace: boolean;
+  // Why the person changes nothing in the space shown; null when they may, or until its roles are read.
+  readOnly: string | null;
   roles: RoleOption[];
   // Who has a role in the space, once read.
   holders: {
@@ -33,6 +37,7 @@ export type RightsViewModel = {
     // A decision is on its way: none other is taken until it is answered.
     deciding: boolean;
   } | null;
+  // None for who only reads the roles.
   form: {
     who: string;
     role: SpaceRole;
@@ -41,14 +46,14 @@ export type RightsViewModel = {
     ready: boolean;
     give: (event: FormEvent) => void;
     refusal: string | null;
-  };
+  } | null;
   // Who has a right on one API of the space, and why.
   onApi: ApiRightsCard | null;
   permissions: PermissionRow[];
   journal: { lines: JournalLine[]; empty: string | null } | null;
 };
 
-export function useRightsViewModel({ api, labels, teamSpace = '', onRefusal }: RightsViewModelInput): RightsViewModel {
+export function useRightsViewModel({ api, labels, teamSpace = '', onDecided, onRefusal }: RightsViewModelInput): RightsViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const reportRefusal = useEffectEvent((error: unknown) => onRefusal(error === null ? null : refusalOf(error)));
   const [spaces, setSpaces] = useState<string[] | null>(null);
@@ -91,13 +96,21 @@ export function useRightsViewModel({ api, labels, teamSpace = '', onRefusal }: R
     };
   }, [api, space]);
 
-  // Sends a decision and shows the roles as Foundry answers them.
+  // Sends a decision and shows the roles as Foundry answers them, then what the person may still do: they may have changed their own role.
   const decide = (decision: Promise<SpaceRoles>, done?: () => void) => {
     const mine = scope.current;
     setDeciding(true);
     setRefusal(null);
     decision.then(roles => {
+      onDecided?.();
+      return afterDecision(api, space, roles);
+    }).then(({ spaces: left, roles }) => {
       if (mine === scope.current) {
+        if (left) {
+          setSpaces(left);
+          setChosen(shownSpace(left, '', teamSpace));
+          return;
+        }
         setRead(roles);
         setDeciding(false);
         done?.();
@@ -110,12 +123,13 @@ export function useRightsViewModel({ api, labels, teamSpace = '', onRefusal }: R
     });
   };
 
-  const onApis = useApiRightsViewModel({ api, label, labels, space, roles: read });
+  const onApis = useApiRightsViewModel({ api, label, labels, space, roles: read, onDecided });
   const ready = read !== null && !deciding && who.trim() !== '';
   return {
     label,
     spaces: spaces?.length ? { all: spaces, chosen: space, choose: setChosen } : null,
     noSpace: spaces?.length === 0,
+    readOnly: read && !read.manageable ? label('ui.rights.readOnly', space) : null,
     roles: ROLES.map(value => ({ value, text: label(`ui.rights.role.${value}`) })),
     holders: read && {
       rows: holderRows(label, read, onApis.given).map(row => ({
@@ -128,7 +142,7 @@ export function useRightsViewModel({ api, labels, teamSpace = '', onRefusal }: R
       empty: read.roles.length === 0 ? label('ui.rights.nobody') : null,
       deciding
     },
-    form: {
+    form: read?.manageable === false ? null : {
       who,
       role,
       writeWho: setWho,

@@ -6,7 +6,7 @@ namespace Foundry.IntegrationTest.Api;
 /// <summary>
 /// The rights on single APIs through the HTTP API (A2.2, principle 7): an administrator reads them and withdraws one whatever
 /// became of the API; one is given on an API the space owns alone; what cannot be read is refused naming it; a member of the
-/// team who does not administer the instance is refused everything (403).
+/// team who does not administer it reads them and changes none, and anyone else is refused everything (403).
 /// </summary>
 public sealed class ApiRightsApiTest(FoundryHost host) : IClassFixture<FoundryHost>
 {
@@ -49,16 +49,25 @@ public sealed class ApiRightsApiTest(FoundryHost host) : IClassFixture<FoundryHo
     }
 
     [Theory]
-    [InlineData("GET", "")]
-    [InlineData("GET", "/explained?api=acme-payments")]
     [InlineData("PUT", "")]
     [InlineData("DELETE", "?api=acme-payments&" + Karim)]
-    public async Task A_member_of_the_team_who_does_not_administer_the_instance_is_refused(string method, string route)
+    public async Task A_member_of_the_team_who_does_not_administer_it_reads_the_rights_and_changes_none(string method, string route)
     {
         var (status, refusal) = await Send(new HttpMethod(method), Rights + route, Proposals.TeamSpace,
             method == "PUT" ? new { kind = "person", name = "karim@acme.example", api = "acme-payments", right = "manage" } : null);
+        var (read, _) = await Send(HttpMethod.Get, Rights, Proposals.TeamSpace);
 
-        Assert.Equal((HttpStatusCode.Forbidden, "NotAnAdministrator"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal((HttpStatusCode.Forbidden, "MembersManagementMissing", HttpStatusCode.OK), (status, Proposals.Refusal(refusal), read));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("/explained?api=acme-payments")]
+    public async Task Who_has_no_role_in_the_team_space_reads_nothing_of_it(string route)
+    {
+        var (status, refusal) = await Send(HttpMethod.Get, Rights + route, "acme/strangers");
+
+        Assert.Equal((HttpStatusCode.Forbidden, "NotATeamSpaceMember"), (status, Proposals.Refusal(refusal)));
     }
 
     private async Task<(HttpStatusCode Status, JsonElement Body)> Send(HttpMethod method, string route, string groups, object? body = null)
