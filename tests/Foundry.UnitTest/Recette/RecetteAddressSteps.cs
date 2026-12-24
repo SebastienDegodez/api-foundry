@@ -58,17 +58,17 @@ public sealed class RecetteAddressSteps : IDisposable
     [When(@"^acme-payments n'a plus de propriétaire connu$")]
     public void NobodyKnowsTheOwner() => catalogue.Give(Payments, ApiOwner.Unknown());
 
-    [When(@"^(Inès|Karim), de (\S+), tente de déclarer « (.+) » le (\S+)$")]
+    [When(@"^(Inès|Karim), (?:de )?((?:Lecteur de )?\S+), tente de déclarer « (.+) » le (\S+)$")]
     public async Task SomeoneTriesToDeclare(string person, string team, string address, string day) =>
         refusal = await RefusalOf(() => DecideAsync(person, team, address, day));
 
-    [When(@"^Karim, de (\S+), tente de retirer l'adresse le (\S+)$")]
+    [When(@"^Karim, (?:de )?((?:Lecteur de )?\S+), tente de retirer l'adresse le (\S+)$")]
     public async Task KarimTriesToWithdraw(string team, string day) => refusal = await RefusalOf(() => DecideAsync("Karim", team, null, day));
 
     [When(@"^Karim, de (\S+), ouvre la recette d'acme-payments$")]
     public async Task KarimOpens(string team) => refusal = await RefusalOf(() => ReadAsync(team));
 
-    [Then(@"^Karim, de (\S+), lit l'adresse de recette « (.+) » sans pouvoir la changer$")]
+    [Then(@"^Karim, (?:de )?((?:Lecteur de )?\S+), lit l'adresse de recette « (.+) » sans pouvoir la changer$")]
     public async Task KarimReads(string team, string address)
     {
         var read = await ReadAsync(team);
@@ -127,12 +127,12 @@ public sealed class RecetteAddressSteps : IDisposable
     private Task DecideAsync(string person, string team, string? address, string day)
     {
         clock.Now = At(day);
-        return new DecideApiRecetteUseCase(catalogue, Journal(), clock, SignedInUser.MemberOf(team)).HandleAsync(
+        return new DecideApiRecetteUseCase(catalogue, Journal(), clock, SignedInUser.Described(team)).HandleAsync(
             new DecideApiRecetteCommand(new RecetteDecisionId(Guid.NewGuid()), Payments, address, person), TestContext.Current.CancellationToken);
     }
 
     private Task<ApiRecetteViewModel> ReadAsync(string team) =>
-        new ReadApiRecetteUseCase(catalogue, Journal(), SignedInUser.MemberOf(team)).HandleAsync(new ReadApiRecetteQuery(Payments), TestContext.Current.CancellationToken);
+        new ReadApiRecetteUseCase(catalogue, Journal(), SignedInUser.Described(team)).HandleAsync(new ReadApiRecetteQuery(Payments), TestContext.Current.CancellationToken);
 
     private FileRecetteJournal Journal() => new(directory);
 

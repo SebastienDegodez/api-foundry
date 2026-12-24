@@ -23,7 +23,7 @@ describe('ApiRecetteView', () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it('says that no recette is declared, without a command to copy, and gives another team no form', () => {
+  it('says that no recette is declared, without a command to copy, and gives a person who may not change it no form', () => {
     render(<ApiRecetteView viewModel={viewModel()} />);
     const card = screen.getByRole('region', { name: '[ui.recette.title]' });
     expect(card.textContent).toContain('aucune recette');

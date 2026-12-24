@@ -4,8 +4,8 @@ using Foundry.Domain.Catalogue;
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
-/// Handles <see cref="DecideApiRecetteCommand"/> (FR-502): the caller must belong to a team that owns the API in the catalogue
-/// the last pass kept, else <see cref="RecetteReservedToOwnerTeamException"/>; the address must be one a secret may be sent to
+/// Handles <see cref="DecideApiRecetteCommand"/> (FR-502): the caller must be allowed to change the team space of a team that owns the API in
+/// the catalogue the last pass kept (a reader of it is not, A2.2), else <see cref="RecetteReservedToOwnerTeamException"/>; the address must be one a secret may be sent to
 /// (<see cref="RecetteAddress"/>), else <see cref="RecetteAddressRefusedException"/>. Foundry keeps it and never calls it: the
 /// command line of each person does. The address in force again, or the withdrawal of none, records nothing; any other decision
 /// appends one, by the person for their first owner team, dated by the clock. An address a former owner team declared is not in
@@ -17,7 +17,7 @@ public sealed class DecideApiRecetteUseCase(IKeptCatalogueGateway catalogue, IRe
     {
         var (id, api, written, person) = command;
         var entry = (await catalogue.ReadAsync(cancellationToken))?.Entries.Named(api);
-        var team = entry?.OwnerTeamAmong(authorization.TeamSpaces()) ?? throw new RecetteReservedToOwnerTeamException(api);
+        var team = entry?.OwnerTeamAmong(authorization.ChangeableTeamSpaces()) ?? throw new RecetteReservedToOwnerTeamException(api);
         var address = written is null ? null : RecetteAddress.Of(written);
         var decisions = await journal.ReadAsync(api, cancellationToken);
         if (decisions.Decide(entry.Import.Owner, address, new RecetteTrace(new RecetteDecider(person, team), clock.GetUtcNow())) is not { } decision)

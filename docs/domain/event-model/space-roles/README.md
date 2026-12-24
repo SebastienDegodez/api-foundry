@@ -92,7 +92,7 @@ Rules:
   it leaves that space as it is; the use cases that generate and review examples or subscribe the team ask the same right themselves.
 - **Three use cases rely on the API alone:** `CorrectItem`, `OpenPullRequest` and `CancelAutomaticAcceptance` do not ask the
   right yet, nor do the ones `UseCaseKnownGaps.NotCheckingTheUser` lists.
-- **An API is changed by its owner.** Its visibility, its partners, the end of a version, its migration guides and its SDK
+- **An API is changed by its owner.** Its visibility, its partners, its recette address, the end of a version, its migration guides and its SDK
   repository are decided by a person who may change the team space that owns it; a reader of that space is answered as anyone
   outside the owner team, and the pages offer them no change.
 - **A role in a second team space asks the person to choose.** A request that names no team space is refused with

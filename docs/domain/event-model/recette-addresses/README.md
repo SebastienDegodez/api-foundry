@@ -30,12 +30,12 @@ Context: Catalogue. Trigger: a person of the owner team, on the page of the API
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `DecideApiRecette` (new) | `Id: RecetteDecisionId` (new, given by the entry point), `Api: ApiName`, `Address: RecetteAddress?` (new; none withdraws it), `Person: text` |
-| Reads | Gateway | `IKeptCatalogueGateway.Read` | the owner team of the API among the caller's teams |
+| Reads | Gateway | `IKeptCatalogueGateway.Read` | the owner team of the API among the team spaces the caller may change |
 | Reads | Gateway | `IRecetteJournalGateway.Read` (new) | `RecetteDecisions` (new): the decisions of the API |
 | Reads | Clock | `TimeProvider` | the instant of the decision |
 | State change | Journal | `IRecetteJournalGateway.Record` (new) | `RecetteDecision` (new): `RecetteChange` (the address replaced and the new one) and `RecetteTrace` (`RecetteDecider`, the person and the owner team, and the instant). `<foundry.decisions.directory>/.catalogue/recettes.jsonl`, one line per decision, appended; or one row of `api_recette_decisions` in the database of the state (SQLite or PostgreSQL); never rewritten |
 | Refusal | Exception | `RecetteAddressRefused` (422) | not an address a secret may be sent to; the address is not repeated |
-| Refusal | Exception | `RecetteReservedToOwnerTeam` (403) | `[api]`: the caller belongs to no team that owns the API; the same answer when the API has no owner or does not exist |
+| Refusal | Exception | `RecetteReservedToOwnerTeam` (403) | `[api]`: the caller may change the team space of no team that owns the API; the same answer when the API has no owner or does not exist |
 
 Rules:
 
@@ -43,7 +43,8 @@ Rules:
   characters, 2000 at most; a final `/` is dropped.
 - **Foundry never calls it.** Declaring a private address gives no reach into the network of the instance: nothing on the
   server resolves nor asks it. A feature that would call it from the server decides its own check of where it leads.
-- **The owner team alone** declares, changes and withdraws it. The address in force again, or a withdrawal without an
+- **The owner team alone** declares, changes and withdraws it: a person who may change its team space. A reader of that space
+  is answered as anyone outside the owner team ([what a role allows](../space-roles/README.md#what-a-role-allows)). The address in force again, or a withdrawal without an
   address, records nothing.
 - **Two decisions at once**: the last one recorded is in force, and the address it says it replaced may not be the one just
   recorded, as for the visibility and the openings.
@@ -55,9 +56,9 @@ Context: Catalogue. Trigger: the page of the API, or `foundry call --target rece
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ReadApiRecette` (new) | `Api: ApiName` |
-| Reads | Gateway | `IKeptCatalogueGateway.Read` | whether the caller sees the API, and the owner team of the caller |
+| Reads | Gateway | `IKeptCatalogueGateway.Read` | whether the caller sees the API, and the owner team whose space they may change |
 | Reads | Gateway | `IKeptRecettesGateway.Read` (new) | the decisions of the API |
-| Answer | Read Model | `ApiRecetteViewModel` (new) | `Address` (none before a declaration), `Team` (the owner team of the caller, none for anyone else), `Lapsed` (the former owner team whose address is no longer in force, none otherwise), `Decisions` (person, team, instant, from, to; the most recent first) |
+| Answer | Read Model | `ApiRecetteViewModel` (new) | `Address` (none before a declaration), `Team` (the owner team for which the caller may change it, none for anyone else, a reader of that team included), `Lapsed` (the former owner team whose address is no longer in force, none otherwise), `Decisions` (person, team, instant, from, to; the most recent first) |
 | Refusal | Exception | `ApiNotInCatalogue` (404) | no API of that name, or a private one of another team |
 
 Rules:
@@ -73,7 +74,7 @@ Rules:
 
 Context: entry point (webui). Under « Opérations », a card after the mock: the address, the command that calls it, the
 environment variable each person puts their secret in, and the journal; « aucune recette déclarée » before a declaration, or whose address no longer serves once the API changed owner. For
-the owner team only, the field that declares or changes the address and « Retirer l'adresse ». A refusal is the shell's, and
+the persons who may change it only, the field that declares or changes the address and « Retirer l'adresse ». A refusal is the shell's, and
 what was typed stays; a failed reading hides the card and leaves the page shown.
 
 ## Traceability

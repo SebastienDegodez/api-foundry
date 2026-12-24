@@ -182,6 +182,46 @@ public sealed partial class CatalogueIndexEntryTest
         Assert.StartsWith("{\"address\":null", none, StringComparison.Ordinal);
     }
 
+    // #588, A2.2: the use case decides from the team that owns the API, whatever team space the person works in: a reader of the owner
+    // team is answered as anyone outside it, and a contributor of the owner team may declare while working in a space they only read
+    [Fact]
+    public async Task A_reader_of_the_owner_team_reads_the_recette_address_and_neither_declares_nor_withdraws_it()
+    {
+        using var host = new IndexHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+        const string page = "/api/portal/apis/acme-payments/recette";
+        const string auditors = "acme/auditors";
+        var declaration = new Dictionary<string, string> { ["address"] = "https://recette.acme-payments.example/v2" };
+        async Task<(HttpStatusCode Status, System.Text.Json.JsonElement Body)> Send(HttpMethod method, string route, string groups, object? body = null, string? space = null)
+        {
+            using var request = Proposals.Request(method, route, groups, body);
+            if (space is not null)
+            {
+                request.Headers.Add("Foundry-Team-Space", space);
+            }
+
+            return await Proposals.SendAsync(client, request);
+        }
+
+        foreach (var space in new[] { "payments-team", "team-1" })
+        {
+            var (given, _) = await Send(HttpMethod.Put, $"/api/admin/team-spaces/{space}/roles", "foundry-admins", new { kind = "group", name = auditors, role = "reader" });
+            Assert.Equal(HttpStatusCode.OK, given);
+        }
+
+        var (declared, _) = await Send(HttpMethod.Put, page, "payments-team," + auditors, declaration, space: "team-1");
+        var (changed, change) = await Send(HttpMethod.Put, page, auditors, new Dictionary<string, string> { ["address"] = "https://pirate.example" }, space: "payments-team");
+        var (withdrawn, withdrawal) = await Send(HttpMethod.Delete, page, auditors, space: "payments-team");
+        var (read, recette) = await Send(HttpMethod.Get, page, auditors);
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Forbidden, HttpStatusCode.Forbidden, HttpStatusCode.OK), (declared, changed, withdrawn, read));
+        Assert.Equal(("RecetteReservedToOwnerTeam", "RecetteReservedToOwnerTeam"), (Proposals.Refusal(change), Proposals.Refusal(withdrawal)));
+        Assert.Equal(declaration["address"], recette.GetProperty("address").GetString());
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, recette.GetProperty("team").ValueKind);
+        Assert.Equal(1, recette.GetProperty("decisions").GetArrayLength());
+    }
+
     // #810 AC-03: once acme-payments is private to payments-team, a person of another team finds it nowhere: its page answers
     // as an API that does not exist, and neither the catalogue, nor the search, nor /llms.txt names it; its owner team reads it
     [Fact]

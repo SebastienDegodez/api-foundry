@@ -4,8 +4,8 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// The recette address of an API as its page shows it and as <c>foundry call --target recette</c> reads it (FR-502): the
-/// address in force, none when its owner team declared none, the owner team of the caller that may change it (none when the
-/// caller belongs to none), the former owner team whose address is no longer in force until the new one declares it (none
+/// address in force, none when its owner team declared none, the owner team for which the caller may change it (none when
+/// they belong to none, or only read its team space), the former owner team whose address is no longer in force until the new one declares it (none
 /// otherwise), and the decisions, the most recent first.
 /// </summary>
 public sealed record ApiRecetteViewModel(string? Address, string? Team, string? Lapsed, IReadOnlyList<RecetteDecisionViewModel> Decisions);

@@ -42,7 +42,7 @@ describe('useApiRecetteViewModel', () => {
     failed.unmount();
   });
 
-  it('gives another team the address, the command and the variable of the secret, and no form', async () => {
+  it('gives another team, or a reader of the owner team, the address, the command and the variable of the secret, and no form', async () => {
     const hook = setup({ apiRecette: async () => ({ ...declared, team: null }) });
     await waitFor(() => expect(hook.result.current.shown).toBe(true));
     expect(hook.result.current).toMatchObject({

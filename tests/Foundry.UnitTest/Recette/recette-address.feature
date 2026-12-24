@@ -35,6 +35,25 @@ Feature: L'équipe propriétaire déclare l'adresse de recette de son API dans l
     And Karim, de checkout-team, lit l'adresse de recette « https://recette.acme-payments.example/v2 » sans pouvoir la changer
 
   @AC-01 @error-case
+  Scenario: Un Lecteur de l'équipe propriétaire voit l'adresse et ne la déclare, ne la change ni ne la retire
+    When Karim, Lecteur de payments-team, tente de déclarer « https://pirate.example/v2 » le 2026-12-19
+    Then la déclaration est refusée avec « réservé à l'équipe propriétaire »
+    And le journal de la recette compte 0 décisions
+    Given Inès, de payments-team, déclare « https://recette.acme-payments.example/v2 » le 2026-12-20
+    When Karim, Lecteur de payments-team, tente de déclarer « https://pirate.example/v2 » le 2026-12-21
+    Then la déclaration est refusée avec « réservé à l'équipe propriétaire »
+    When Karim, Lecteur de payments-team, tente de retirer l'adresse le 2026-12-21
+    Then la déclaration est refusée avec « réservé à l'équipe propriétaire »
+    And Karim, Lecteur de payments-team, lit l'adresse de recette « https://recette.acme-payments.example/v2 » sans pouvoir la changer
+    And le journal de la recette compte 1 décisions
+
+  @AC-01 @edge-case
+  Scenario: Un Lecteur de l'équipe propriétaire lit l'adresse d'une API privée
+    Given acme-payments est privée à payments-team
+    And Inès, de payments-team, déclare « https://recette.acme-payments.example/v2 » le 2026-12-20
+    Then Karim, Lecteur de payments-team, lit l'adresse de recette « https://recette.acme-payments.example/v2 » sans pouvoir la changer
+
+  @AC-01 @error-case
   Scenario Outline: S4_Une adresse à laquelle un secret ne doit pas partir est refusée, sans être répétée
     When Inès, de payments-team, tente de déclarer « <adresse> » le 2026-12-20
     Then la déclaration est refusée avec « l'adresse de recette doit être une adresse https absolue »
