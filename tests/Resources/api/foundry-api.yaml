@@ -2637,6 +2637,10 @@ paths:
                   team:
                     type: "string"
                     nullable: true
+                  missingRightIn:
+                    type: "string"
+                    nullable: true
+                    description: "the owner team the caller belongs to without the right « API: Manage »; null otherwise"
                   newVersion:
                     description: "Null without comparison. Declared without a type: Microcks refuses a null where a type is declared at this level, nullable or not."
                     nullable: true
