@@ -3213,7 +3213,7 @@ paths:
   /api/portal/apis/{name}/partners:
     get:
       operationId: "CatalogueResource_partners"
-      description: "FR-601 (P6.1, principle 7): the « Partenaires » tab of the page of an API, for a person of the company: each partner company the platform declares and whether the API is open to it (internal by default), whether the caller, of its owner team, may open or close it, and the journal of its decisions, the most recent first: who, when, which company (its name, its slug when no longer declared), opening or closing. FR-602: what is masked from every partner, the journal of the masks, and, for the owner team alone, the operations that may still be masked and how many texts no partner reads because they name what is masked. 403 NotAnInternalUser for a person of a partner company."
+      description: "FR-601 (P6.1, principle 7): the « Partenaires » tab of the page of an API, for a person of the company: each partner company the platform declares and whether the API is open to it (internal by default), whether the caller may open or close it, which asks « Partners: Manage » (an administrator of the space that owns it), and the journal of its decisions, the most recent first: who, when, which company (its name, its slug when no longer declared), opening or closing. FR-602: what is masked from every partner, the journal of the masks, and, for who holds that right alone, the operations that may still be masked and how many texts no partner reads because they name what is masked. 403 NotAnInternalUser for a person of a partner company."
       parameters:
         - name: "name"
           in: "path"
