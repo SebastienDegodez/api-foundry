@@ -14,7 +14,7 @@ namespace Foundry.Api.Catalogue;
 /// catalogue keeps carry the last tests of the same pass (EP-001-S13); then, even when Microcks failed, the catalogue, its
 /// examples and the operations of each API it listed (FR-103); then it sums the traffic counts of every replica (FR-102,
 /// FR-103), even when the catalogue failed: each step runs whatever the steps before it did, and every failure of the pass is
-/// thrown at its end, together. The views of the partner companies are written by a pass of their own, every
+/// thrown at its end, together; last, the SDK repositories follow the contracts in force (EP-007). The views of the partner companies are written by a pass of their own, every
 /// <c>foundry.catalogue.partner-projection-interval</c> (<c>PT1M</c> by default, at most <c>PT5M</c>, Q4).
 /// </summary>
 internal static class CatalogueComposition
@@ -30,7 +30,7 @@ internal static class CatalogueComposition
             var interval = ProposalPurgeComposition.IntervalOf(configuration, Setting);
             // Resolved once, here, when the projection is on: a missing service stops the start, not the first pass.
             Func<PassId, CancellationToken, Task> pass = interval > TimeSpan.Zero
-                ? CatalogueModule.ProjectionPassOf(provider)
+                ? CatalogueModule.ProjectionPassOf(provider, ClientGenerationModule.FollowingPassOf(provider))
                 : (_, _) => Task.CompletedTask;
             return new CatalogueProjection(pass, interval, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<CatalogueProjection>>());
         });

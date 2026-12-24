@@ -45,6 +45,17 @@ public static class ForgesModule
     internal static IReadOnlyDictionary<Forge, ISdkRepositoryForge> SdkForgesOf(GitHubAccess gitHub) =>
         gitHub.SdkInitialisations is { } forge ? new Dictionary<Forge, ISdkRepositoryForge> { [Forge.GitHub] = forge } : [];
 
+    /// <summary>The forges a contract is followed on, and the CI of an SDK repository started (EP-007): GitHub, when a GitHub App is configured.</summary>
+    internal static IReadOnlyDictionary<Forge, ISdkContractForge> SdkContractForgesOf(GitHubAccess gitHub) =>
+        gitHub.SdkContracts is { } forge ? new Dictionary<Forge, ISdkContractForge> { [Forge.GitHub] = forge } : [];
+
+    /// <summary>
+    /// Who signs the OIDC tokens of the CI of the SDK repositories, and the public address of Foundry they are for (EP-007); none
+    /// when no such token is to be accepted.
+    /// </summary>
+    public static (string Issuer, string Audience)? SdkPipelineTokensOf(IConfiguration configuration) =>
+        GitHubWorkflows.Of(configuration) is { } workflows ? (workflows.Issuer, workflows.Foundry) : null;
+
     private static SdkRepositoryForgeRoutes SdkRepositoriesOf(GitHubAccess gitHub) =>
         new(gitHub.SdkRepositories is { } reader ? new Dictionary<Forge, ISdkRepositoryForgesGateway> { [Forge.GitHub] = reader } : []);
 

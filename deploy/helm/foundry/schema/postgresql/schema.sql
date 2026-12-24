@@ -305,6 +305,17 @@ CREATE TABLE sdk_repositories (
   UNIQUE (forge, repository)
 );
 
+-- The contracts Foundry imported for the SDK repositories (EP-007): one per row, in the order it saw them in force, the JSON
+-- line the file mode appends (the identifier, the API, the language, the version, the repository, the path and the commit of
+-- the contract, the identifier the forge gives the SDK repository, and when), never rewritten.
+CREATE TABLE sdk_contracts (
+  position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  id text NOT NULL UNIQUE,
+  api text NOT NULL,
+  language text NOT NULL,
+  line text NOT NULL
+);
+
 -- The decisions about the partner companies (FR-603): one per row, a declaration, a change or a withdrawal, in the order
 -- they were made, the JSON line the file mode appends (the identifier, the company, its issuer and its administrator, who
 -- decided and when), never rewritten; the companies are what the rows make of them, read under the lock of the journal.

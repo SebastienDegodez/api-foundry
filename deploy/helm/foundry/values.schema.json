@@ -97,6 +97,10 @@
           "type": "string",
           "pattern": "^https://"
         },
+        "actionsIssuer": {
+          "type": "string",
+          "pattern": "^(https://.+)?$"
+        },
         "existingSecret": {
           "type": "string"
         },
@@ -216,6 +220,11 @@
         "type": "string",
         "pattern": "^https?://[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?$"
       }
+    },
+    "publicUrl": {
+      "description": "Address of Foundry as the CI of the SDK repositories calls it (EP-007), the audience of their OIDC tokens; empty: no SDK repository regenerates itself.",
+      "type": "string",
+      "pattern": "^(https://[^\\s?#@]+)?$"
     },
     "reviewPageUrl": {
       "description": "Address of the review page of a breaking change (E1.20); empty: pull requests carry no link.",

@@ -30,4 +30,7 @@ public sealed record PublishedOwnedApi
     public DateTimeOffset? ImportedAt { get; }
 
     public IReadOnlyList<RepositoryName> BoundRepositories { get; }
+
+    /// <summary>The files Microcks imports it from in its bound repositories, those of the active importers first (EP-007).</summary>
+    public IReadOnlyList<PublishedContractFile> ContractFiles { get; init; } = [];
 }

@@ -83,6 +83,7 @@ internal static class FoundryCli
         : command == model.Workflows ? new WorkflowsCommand(output, environment, files, model, scan)
         : command == model.Correction ? new CorrectionCommand(output, environment, files, model, scan)
         : command == model.PullRequest ? new PullRequestCommand(output, environment, files, model, scan)
+        : command == model.ClientGenerate && scan.Flag(model.ClientProject) ? new ClientProjectCommand(output, environment, files, model, scan, workingDirectory)
         : command == model.ClientGenerate ? new ClientGenerateCommand(output, environment, files, model, scan, workingDirectory)
         : command == model.Apis ? new ApisCommand(output, errors, environment, files, model, scan)
         : command == model.Call && scan.Arguments.Count == 1 ? new OperationsCommand(output, errors, environment, files, model, scan)

@@ -1,3 +1,4 @@
+using Foundry.Application.Design.Published;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Infrastructure.Microcks;
@@ -24,6 +25,8 @@ internal sealed class ImporterRepositories
     private const string EnterpriseApi = "/api/v3";
     private const string Repos = "repos";
     private const string Raw = "raw";
+    private const string Blob = "blob";
+    private const string Contents = "contents";
     private const string Git = ".git";
 
     private readonly ImporterUrl api;
@@ -51,6 +54,40 @@ internal sealed class ImporterRepositories
             return null;
         }
     }
+
+    /// <summary>
+    /// The file of a GitHub repository this importer URL reads, and the branch, the tag or the commit it names (EP-007); none
+    /// for a URL that names no file, or for Azure DevOps. A name of branch holding a <c>/</c> cannot be told from the path that
+    /// follows it: its first segment is read as the branch, unless the URL is one of the REST API, which names it apart.
+    /// </summary>
+    public PublishedContractFile? FileOf(string repositoryUrl)
+    {
+        if (Of(repositoryUrl) is not { } repository || repository.Forge != Forge.GitHub)
+        {
+            return null;
+        }
+
+        var url = ImporterUrl.Parse(repositoryUrl.Trim());
+        var segments = url.Segments();
+        if (SameHost(url) && ImporterUrl.Under(segments, api.Segments())?.ToList() is [Repos, _, _, Contents, _, ..] underApi)
+        {
+            return File(repository, underApi[4..], url.Parameter("ref"));
+        }
+
+        var afterName = url.HostName() == RawGitHub || (OnEnterprise() && segments[0] == Raw)
+            ? segments.Skip(segments[0] == Raw && url.HostName() != RawGitHub ? 3 : 2)
+            : segments.Count > 2 && segments[2] is Raw or Blob ? segments.Skip(3) : [];
+        List<string> named = [.. afterName];
+        return named switch
+        {
+            ["refs", "heads" or "tags", var revision, _, ..] => File(repository, named[3..], revision),
+            [var revision, _, ..] => File(repository, named[1..], revision),
+            _ => null,
+        };
+    }
+
+    private static PublishedContractFile File(RepositoryName repository, List<string> path, string? revision) =>
+        new(repository, string.Join('/', path), revision);
 
     /// <summary>Why this importer URL names no repository, for a person: never the URL itself, which may carry a token, only its host.</summary>
     public string UnnamedReason(string repositoryUrl)

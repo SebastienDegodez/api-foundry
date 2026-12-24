@@ -110,6 +110,8 @@ GET /api/admin/sdk-repositories
 PUT /api/admin/sdk-repositories/{name}/{language}
 GET /api/portal/apis/{name}/sdk-repositories
 POST /api/portal/apis/{name}/sdk-repositories/{language}/initialisation
+GET /api/portal/apis/{name}/sdk-repositories/{language}/contract
+GET /api/portal/apis/{name}/sdk-repositories/{language}/contract/{commit}
 # EP-001-S05 (FR-106): the search of the catalogue, among the names the parity host's catalogue holds.
 GET /api/portal/search
 # EP-002-S03 (FR-206): the page « Pour les agents »; no address of API Foundry MCP published by the parity host.

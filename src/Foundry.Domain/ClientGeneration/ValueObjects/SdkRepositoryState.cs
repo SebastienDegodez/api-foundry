@@ -32,6 +32,13 @@ public abstract record SdkRepositoryState
     /// open already).
     /// </summary>
     public abstract bool ShouldOpenInitialisation(RepositoryName repository);
+
+    /// <summary>
+    /// Whether its CI has something to regenerate now that this version is in force: yes for an autonomous repository on
+    /// another version, no for one that has no code of its team yet; refused with
+    /// <see cref="SdkRepositoryStateUnknownException"/> while its forge tells nothing of it.
+    /// </summary>
+    public virtual bool ShouldRegenerate(RepositoryName repository, ApiVersion inForce) => false;
 }
 
 /// <summary>Given to Foundry, not initialised yet.</summary>
@@ -51,11 +58,16 @@ public sealed record AutonomousRepository(ApiVersion Contract) : SdkRepositorySt
 {
     public override bool ShouldOpenInitialisation(RepositoryName repository) =>
         throw new SdkRepositoryAlreadyInitialisedException(repository, Contract);
+
+    public override bool ShouldRegenerate(RepositoryName repository, ApiVersion inForce) => Contract != inForce;
 }
 
 /// <summary>Its forge tells nothing of it: Foundry does not know where it stands.</summary>
 public sealed record UnknownRepositoryState : SdkRepositoryState
 {
     public override bool ShouldOpenInitialisation(RepositoryName repository) =>
+        throw new SdkRepositoryStateUnknownException(repository);
+
+    public override bool ShouldRegenerate(RepositoryName repository, ApiVersion inForce) =>
         throw new SdkRepositoryStateUnknownException(repository);
 }

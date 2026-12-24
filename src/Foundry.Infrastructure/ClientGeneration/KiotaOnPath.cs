@@ -84,7 +84,7 @@ internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGatew
     private static bool IsLink(string place) => new FileInfo(place).LinkTarget is not null;
 
     /// <summary>The first folder of that path, from the root of the repository, that is a link: Kiota would write where it leads.</summary>
-    private static string? LinkIn(string repository, string folder)
+    internal static string? LinkIn(string repository, string folder)
     {
         var names = folder.Split('/');
         return Enumerable.Range(1, names.Length)

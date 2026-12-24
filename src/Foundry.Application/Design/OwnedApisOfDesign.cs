@@ -20,7 +20,10 @@ public sealed class OwnedApisOfDesign(IOwnedApis owned) : IDesignOwnedApis
         owned.OfRepositoryAsync(repository, cancellationToken);
 
     private static PublishedOwnedApi Published(OwnedApi api) =>
-        new(api.Api, api.Owner, api.Labels, ProtocolOf(api.Protocol), api.ImportedAt, api.BoundRepositories);
+        new(api.Api, api.Owner, api.Labels, ProtocolOf(api.Protocol), api.ImportedAt, api.BoundRepositories)
+        {
+            ContractFiles = api.ContractFiles,
+        };
 
     private static PublishedApiProtocol ProtocolOf(ImportedApiProtocol protocol) => protocol switch
     {
