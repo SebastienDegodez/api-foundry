@@ -425,6 +425,18 @@ describe('the Review resources of the HTTP adapter', () => {
       .toMatchObject({ url: `${roles}?kind=group&name=acme%2Faudit`, method: 'DELETE', body: undefined });
   });
 
+  it('reads the rights on single APIs and why each one has theirs with a GET, gives one with a PUT, withdraws it with a DELETE (A2.2)', async () => {
+    const rights = 'http://foundry/api/admin/team-spaces/payments-team/api-rights';
+    const karim = { kind: 'person', name: 'karim@acme.example' } as const;
+    expect(await asked(api => api.apiRights('payments-team'))).toMatchObject({ url: rights, method: undefined });
+    expect(await asked(api => api.explainedApiRights('payments-team', 'Order API'))).toMatchObject({ url: `${rights}/explained?api=Order%20API`, method: undefined });
+    const given = await asked(api => api.giveApiRight('payments-team', karim, 'Order API', 'modify'));
+    expect(given).toMatchObject({ url: rights, method: 'PUT' });
+    expect(given.json).toEqual({ ...karim, api: 'Order API', right: 'modify' });
+    expect(await asked(api => api.withdrawApiRight('payments-team', karim, 'Order API')))
+      .toMatchObject({ url: `${rights}?kind=person&name=karim%40acme.example&api=Order%20API`, method: 'DELETE', body: undefined });
+  });
+
   it('reads the « Portail partenaires » of the company of the person, and one of its APIs, with a GET', async () => {
     expect(await asked(api => api.partnerCatalogue())).toMatchObject({ url: 'http://foundry/api/partner/catalogue', method: undefined, body: undefined });
     expect(await asked(api => api.partnerApi('acme payments'))).toMatchObject({ url: 'http://foundry/api/partner/apis/acme%20payments', method: undefined });
