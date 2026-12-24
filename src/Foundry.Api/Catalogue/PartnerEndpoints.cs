@@ -10,14 +10,14 @@ namespace Foundry.Api.Catalogue;
 /// <summary>
 /// The openings of an API to named partner companies (FR-601, FR-603, NFR-07), the rights checked by the use cases.
 /// <c>GET /api/portal/apis/{name}/partners</c>, for an internal person: the companies the platform declares, whether the API
-/// is open to each, whether the caller of its owner team may change it, and the journal of its decisions.
+/// is open to each, whether the caller may change it, or the owner team where the right is missing to them, and the journal of its decisions.
 /// <c>PUT …/partners/{company}</c> opens the API to the company and <c>DELETE …/partners/{company}</c> closes it again, by a
 /// decision traced with the name of the caller (<c>preferred_username</c>), and answer the tab as it now is; refused with
-/// <c>PartnerOpeningReservedToOwnerTeam</c> (403) and <c>PartnerCompanyUnknown</c> (404). <c>PUT /api/portal/apis/{name}/partner-masks</c>
+/// <c>PartnerOpeningReservedToOwnerTeam</c> (403), <c>PartnersManagementMissing</c> (403, a member of the owner team without « Partners: Manage ») and <c>PartnerCompanyUnknown</c> (404). <c>PUT /api/portal/apis/{name}/partner-masks</c>
 /// (FR-602) masks an operation, a field or an example from every partner, or lifts the mask, by a decision traced alike, writes
 /// the views the partners read again at once and answers the same tab; refused with <c>MalformedRequest</c> (400),
-/// <c>PartnerOpeningReservedToOwnerTeam</c> (403), <c>PartnerMaskTargetUnknown</c> (404) and <c>PartnerMaskRequiredField</c> (422).
-/// <c>GET …/partner-masks?operation=</c>, for the owner team, gives what may still be masked in one operation, its fields and its
+/// <c>PartnerOpeningReservedToOwnerTeam</c> and <c>PartnersManagementMissing</c> (403), <c>PartnerMaskTargetUnknown</c> (404) and <c>PartnerMaskRequiredField</c> (422).
+/// <c>GET …/partner-masks?operation=</c>, for who manages its partners, gives what may still be masked in one operation, its fields and its
 /// examples, refused alike. The « Portail partenaires », under
 /// <c>/api/partner</c>, for a person of a partner company alone (<c>NotAPartner</c>, 403): <c>GET /api/partner/catalogue</c>,
 /// the view of their company; <c>GET /api/partner/apis/{name}</c>, the page of an API open to it, an API not open answering

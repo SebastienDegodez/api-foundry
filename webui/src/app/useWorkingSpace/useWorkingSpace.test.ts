@@ -10,7 +10,7 @@ const read = (answer: () => Promise<MyTeamSpaces>, wanted = true) => {
   const api = fakeFoundryApi({ myTeamSpaces: answer });
   return renderHook(() => useWorkingSpace(api, wanted));
 };
-const both = async () => ({ spaces: [{ name: 'checkout-team', changeable: true }, { name: 'payments-team', changeable: false }] });
+const both = async () => ({ spaces: [{ name: 'checkout-team', changeable: true, changeableApis: [] }, { name: 'payments-team', changeable: false, changeableApis: ['acme-payments'] }] });
 
 beforeEach(() => window.localStorage.clear());
 
@@ -18,9 +18,9 @@ describe('useWorkingSpace', () => {
   it('opens on the first space, then on the one chosen, read only where the person is a reader', async () => {
     const { result } = read(both);
     expect(result.current.reading).toBe(true);
-    await waitFor(() => expect(result.current).toMatchObject({ reading: false, spaces: ['checkout-team', 'payments-team'], chosen: 'checkout-team', readOnly: false }));
+    await waitFor(() => expect(result.current).toMatchObject({ reading: false, spaces: ['checkout-team', 'payments-team'], chosen: 'checkout-team', readOnly: false, givenApis: [] }));
     act(() => result.current.choose('payments-team'));
-    expect(result.current).toMatchObject({ chosen: 'payments-team', readOnly: true });
+    expect(result.current).toMatchObject({ chosen: 'payments-team', readOnly: true, givenApis: ['acme-payments'] });
     expect(window.localStorage.getItem('foundry.team-space')).toBe('payments-team');
   });
 
@@ -39,6 +39,22 @@ describe('useWorkingSpace', () => {
     window.localStorage.setItem('foundry.team-space', 'payments-team');
     const { result } = read(async () => { throw new Error('down'); });
     await waitFor(() => expect(result.current).toMatchObject({ reading: false, spaces: [], chosen: 'payments-team', readOnly: false }));
+  });
+
+  it('#878: shows a role the person lowered themselves once asked again, and keeps it when Foundry then says nothing', async () => {
+    const answers = [
+      async () => ({ spaces: [{ name: 'payments-team', changeable: true, changeableApis: [] }] }),
+      async () => ({ spaces: [{ name: 'payments-team', changeable: false, changeableApis: [] }] }),
+      async () => { throw new Error('down'); }
+    ];
+    const asked = vi.fn(() => answers.shift()!());
+    const { result } = read(asked);
+    await waitFor(() => expect(result.current).toMatchObject({ reading: false, readOnly: false }));
+    act(() => result.current.askAgain());
+    await waitFor(() => expect(result.current).toMatchObject({ reading: false, chosen: 'payments-team', readOnly: true }));
+    await act(async () => result.current.askAgain());
+    expect(asked).toHaveBeenCalledTimes(3);
+    expect(result.current).toMatchObject({ chosen: 'payments-team', readOnly: true });
   });
 
   it('asks nothing until the page is a workspace', () => {

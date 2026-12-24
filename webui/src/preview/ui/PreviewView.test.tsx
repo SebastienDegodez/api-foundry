@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readerGiven } from '../../testing/readerGiven';
 import { PreviewView } from './PreviewView';
 import type { PreviewViewModel } from './usePreviewViewModel';
 
@@ -8,6 +9,7 @@ const noop = () => {};
 const viewModel = (overrides: Partial<PreviewViewModel> = {}): PreviewViewModel => ({
   label: key => `[${key}]`,
   status: 'ready',
+  apiName: 'Acme Payments API',
   back: noop,
   delivery: { kind: 'approve', disabled: false, approve: noop },
   pullRequest: { text: 'Open PR on GitHub', disabled: false, open: noop },
@@ -171,5 +173,12 @@ describe('PreviewView', () => {
     const description = { title: 't', body: 'b', setTitle: noop, setBody: noop, save: noop, saving: false, disabled: true };
     const { container } = render(<PreviewView viewModel={viewModel({ description })} />);
     expect(container.querySelector<HTMLButtonElement>('#preview-save')?.disabled).toBe(true);
+  });
+
+  it.each([['the API they were given', 'Acme Payments API', false], ['another API', 'Order API', true]])('lets a reader deliver %s, or not', (_, given, disabled) => {
+    const view = render(<PreviewView viewModel={viewModel()} />, { wrapper: readerGiven(given) });
+    for (const name of ['[ui.approve]', 'Open PR on GitHub', '[ui.preview.save]']) {
+      expect(view.getByRole('button', { name })).toHaveProperty('disabled', disabled);
+    }
   });
 });

@@ -15,7 +15,15 @@ internal sealed class Contributor : IUserAuthorization
 
     public IReadOnlyList<TeamSpaceId> ChangeableTeamSpaces() => [];
 
+    public IReadOnlyList<TeamSpaceId> ChangeableTeamSpaces(ApiName api) => [];
+
+    public IReadOnlyList<ApiName> ApisGivenToChange(TeamSpaceId teamSpaceId) => [];
+
     public IReadOnlyList<TeamSpaceId> ManageableTeamSpaces(ApiName api) => [];
+
+    public IReadOnlyList<TeamSpaceId> AdministeredTeamSpaces() => [];
+
+    public bool AdministersTheInstance() => false;
 
     public TeamSpaceId? ConsentedTeamSpace() => null;
 
@@ -24,6 +32,14 @@ internal sealed class Contributor : IUserAuthorization
     }
 
     public void RequireChange(TeamSpaceId teamSpaceId)
+    {
+    }
+
+    public void RequireChange(TeamSpaceId teamSpaceId, ApiName api)
+    {
+    }
+
+    public void RequireChangeOfAnApi(TeamSpaceId teamSpaceId)
     {
     }
 

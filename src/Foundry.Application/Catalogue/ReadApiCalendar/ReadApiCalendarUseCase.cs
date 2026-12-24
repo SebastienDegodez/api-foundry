@@ -16,7 +16,7 @@ public sealed class ReadApiCalendarUseCase(IKeptCatalogueGateway catalogue, IKep
     {
         var (kept, comparison) = await CalendarSources.ReadAsync(catalogue, query.Api, authorization.TeamSpaces(), cancellationToken);
         var verification = kept?.VerificationAt(clock.GetUtcNow()) ?? CatalogueVerification.None;
-        var management = ApiManagement.Of(query.Api, kept, authorization);
+        var management = OwnerTeamRight.ToManage(query.Api, kept, authorization);
         var panel = new ApiCalendarViewModel(management.Team?.Value, null, null)
         {
             MissingRightIn = management.MissingIn?.Value,

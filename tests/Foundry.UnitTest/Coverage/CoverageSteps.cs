@@ -51,7 +51,7 @@ public sealed class CoverageSteps
     public async Task ClaireRejectsTheExampleOf(string technique, int rank)
     {
         await Submit();
-        await new RejectItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock(), Contributor.OfTheTeam).HandleAsync(
+        await new RejectItemUseCase(proposals.ToChange(), proposals, new InMemoryDecisionJournal(), new FixedDecisionClock()).HandleAsync(
             new RejectItemCommand(Proposal, Payments, new ReviewItemKey(operations[rank - 1], new ItemName(technique)),
                 new Reviewer("Claire"), new DecisionReason("doublon")), TestContext.Current.CancellationToken);
     }

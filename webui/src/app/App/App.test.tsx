@@ -8,6 +8,7 @@ import { App } from './App';
 
 const labels = {
   'ui.overview.space': 'Space', 'ui.reader.title': 'Reader of {0}', 'ui.reader.missing': 'Missing right: API: Modify',
+  'ui.reader.titleExcept': 'Reader of {0}, except {1}', 'ui.reader.missingElsewhere': 'Missing on the rest: API: Modify',
   'ui.screens': 'Screens', 'ui.tab.overview': 'Overview', 'ui.tab.generate': 'Generate', 'ui.nav.build': 'Build',
   'ui.generate.heading': 'Generate examples', 'ui.generate': 'Generate', 'ui.microcks.choose': 'Choose an API',
   'ui.overview.waiting': 'Waiting for your decision', 'ui.refusal.NotYours': 'Not yours: {0}',
@@ -47,7 +48,7 @@ let divergences: () => { status: number; body: unknown } = () => ({ status: 200,
 let teamFolder: () => { status: number; body: unknown } = () => ({ status: 200, body: { dictionaries: [], confidenceThreshold: '0.80', confidenceThresholdValid: true, repositories: [{ forge: 'github', name: 'acme/payments' }] } });
 let administrator: () => { status: number; body: unknown } = () => ({ status: 200, body: { providers: [] } });
 let teamSpace: () => { status: number; body: unknown } = () => ({ status: 200, body: { teamSpace: 'acme-payments', seed: 'seed-1' } });
-let mySpaces: { name: string; changeable: boolean }[] = [];
+let mySpaces: { name: string; changeable: boolean; changeableApis: string[] }[] = [];
 let setup: () => { status: number; body: unknown } = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: false, forge: 'github', repository: 'acme/payments' } });
 let generation: () => { status: number; body: unknown } = () => ({ status: 201, body: { proposalId: 'prop-9', items: [] } });
 
@@ -147,7 +148,7 @@ function answer(url: string, method: string): { status: number; body: unknown } 
 
 beforeEach(() => {
   asked = [];
-  mySpaces = [{ name: 'acme-payments', changeable: true }];
+  mySpaces = [{ name: 'acme-payments', changeable: true, changeableApis: [] }];
   window.localStorage.clear();
   partner = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Réservé', reason: 'NotAPartner', parameters: [] } });
   decided = false;
@@ -203,7 +204,7 @@ describe('App', () => {
     });
 
     it('is the first of several, named in each request, then the one chosen, kept for the next visit', async () => {
-      mySpaces = [{ name: 'acme-payments', changeable: true }, { name: 'checkout-team', changeable: true }];
+      mySpaces = [{ name: 'acme-payments', changeable: true, changeableApis: [] }, { name: 'checkout-team', changeable: true, changeableApis: [] }];
       await mount();
       expect(picker()?.value).toBe('acme-payments');
       expect([...namedSpaces()]).toEqual(['acme-payments']);
@@ -218,7 +219,7 @@ describe('App', () => {
     });
 
     it('names it in a download too, once there are several, and leaves the proposal of a link behind with its space', async () => {
-      mySpaces = [{ name: 'acme-payments', changeable: true }, { name: 'checkout-team', changeable: false }];
+      mySpaces = [{ name: 'acme-payments', changeable: true, changeableApis: [] }, { name: 'checkout-team', changeable: false, changeableApis: [] }];
       vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:zip', revokeObjectURL: () => {} }));
       window.history.replaceState(null, '', '/?proposal=prop-9');
       const { container } = await mount();
@@ -236,7 +237,7 @@ describe('App', () => {
     });
 
     it('tells a reader nothing on the Administration, which is not about their space', async () => {
-      mySpaces = [{ name: 'acme-payments', changeable: false }];
+      mySpaces = [{ name: 'acme-payments', changeable: false, changeableApis: [] }];
       await mount();
       expect(screen.getByText('Missing right: API: Modify')).not.toBeNull();
       fireEvent.click(tab('AI providers'));
@@ -244,7 +245,7 @@ describe('App', () => {
     });
 
     it('AC-02: a reader sees the proposal, its actions disabled and described by the right missing', async () => {
-      mySpaces = [{ name: 'acme-payments', changeable: false }];
+      mySpaces = [{ name: 'acme-payments', changeable: false, changeableApis: [] }];
       const disabled = await actions();
       const why = document.getElementById(disabled[0]!.getAttribute('aria-describedby')!);
       expect(why?.textContent).toBe('Reader of acme-payments Missing right: API: Modify');

@@ -23,7 +23,7 @@ public sealed class AnnounceServiceEndUseCase(IKeptCatalogueGateway catalogue, I
             throw new ServiceEndVersionUnknownException(api, end.Version);
         }
 
-        var team = ApiManagement.Of(api, calendar.Kept, authorization).DecidingTeam() ?? throw new ServiceEndReservedToOwnerTeamException(api);
+        var team = OwnerTeamRight.ToManage(api, calendar.Kept, authorization).DecidingTeam() ?? throw new ServiceEndReservedToOwnerTeamException(api);
         var now = clock.GetUtcNow();
         var today = DateOnly.FromDateTime(now.UtcDateTime);
         var announcements = await journal.ReadAsync(api, cancellationToken);

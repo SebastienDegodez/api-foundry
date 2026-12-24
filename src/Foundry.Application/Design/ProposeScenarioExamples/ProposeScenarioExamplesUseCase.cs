@@ -15,11 +15,12 @@ public sealed class ProposeScenarioExamplesUseCase(IScenarioExampleSources sourc
 {
     public async ValueTask<ProposedExamples> HandleAsync(GenerateExamplesFromScenariosQuery query, CancellationToken cancellationToken)
     {
-        authorization.RequireChange(query.TeamSpaceId);
+        authorization.RequireTeamMember(query.TeamSpaceId);
         ScenarioFileBounds.Bounded(query.Features);
         await sources.Owned().RequireChangeOfAsync(query.TeamSpaceId, query.Contract, cancellationToken);
-        var settings = await sources.SettingsAsync(query.TeamSpaceId, cancellationToken);
         var contract = await sources.ReadAsync(query.Contract, cancellationToken);
+        authorization.RequireChange(query.TeamSpaceId, contract.Api.Name);
+        var settings = await sources.SettingsAsync(query.TeamSpaceId, cancellationToken);
         var api = contract.Api;
         var draws = sources.Draws();
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);

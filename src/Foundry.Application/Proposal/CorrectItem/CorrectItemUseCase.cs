@@ -11,12 +11,12 @@ namespace Foundry.Application.Proposal;
 /// (<see cref="ProposalItemCorrected"/>, E4.2): the team memory of Team context learns the value written. A failing handler
 /// is logged by the publisher; it never refuses the correction.
 /// </summary>
-public sealed class CorrectItemUseCase(IProposalRepository proposals, IUnitOfWork unitOfWork, IDecisionJournalGateway journal,
+public sealed class CorrectItemUseCase(IProposalAccess proposals, IUnitOfWork unitOfWork, IDecisionJournalGateway journal,
     ICorrectionSources sources, IDomainEventPublisher publisher)
 {
     public async Task HandleAsync(CorrectItemCommand command, CancellationToken cancellationToken)
     {
-        var proposal = await proposals.FindAsync(command.ProposalId, command.TeamSpaceId, cancellationToken) ?? throw new ProposalNotFoundException(command.ProposalId);
+        var proposal = await proposals.ToChangeAsync(command.ProposalId, command.TeamSpaceId, cancellationToken);
         var stamp = new DecisionStamp(command.Reviewer, sources.Now());
         ItemCorrected corrected = proposal.Correct(command.Key, command.Correction, stamp, sources.Editing());
         await journal.RecordAsync(command.TeamSpaceId, corrected.Decision, cancellationToken);

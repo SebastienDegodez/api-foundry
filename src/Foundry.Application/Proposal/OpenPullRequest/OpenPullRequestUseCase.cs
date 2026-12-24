@@ -23,7 +23,7 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class OpenPullRequestUseCase
 {
-    private readonly IProposalRepository proposals;
+    private readonly IProposalAccess proposals;
     private readonly IUnitOfWork unitOfWork;
     private readonly IOpenPullRequestSources sources;
     private readonly IPullRequestForgeGateway forge;
@@ -36,7 +36,7 @@ public sealed class OpenPullRequestUseCase
     /// A use case that traces each pull request it opened in the team space's journals (E1.13) and publishes it; whatever
     /// the journals cannot keep is logged through <paramref name="journals"/>, the opening stands.
     /// </summary>
-    public OpenPullRequestUseCase(IProposalRepository proposals, IUnitOfWork unitOfWork, IOpenPullRequestSources sources,
+    public OpenPullRequestUseCase(IProposalAccess proposals, IUnitOfWork unitOfWork, IOpenPullRequestSources sources,
         IPullRequestForgeGateway forge, IPullRequestJournals journals)
     {
         this.proposals = proposals;
@@ -48,8 +48,7 @@ public sealed class OpenPullRequestUseCase
 
     public async Task HandleAsync(OpenPullRequestCommand command, CancellationToken cancellationToken)
     {
-        var proposal = await proposals.FindAsync(command.ProposalId, command.TeamSpaceId, cancellationToken)
-            ?? throw new ProposalNotFoundException(command.ProposalId);
+        var proposal = await proposals.ToChangeAsync(command.ProposalId, command.TeamSpaceId, cancellationToken);
         if (!(await sources.SettingsOfAsync(command.TeamSpaceId, cancellationToken)).Reaches(command.Base.Repository, () => sources.BoundTo(command.TeamSpaceId)))
         {
             throw new ForgeRepositoryNotFoundException(command.Base);

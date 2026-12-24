@@ -574,6 +574,7 @@ operations:
         body:
           api: Foundry HTTP API
           changeable: false
+          missingRightIn: null
           companies:
             - company: lumen-bank
               name: Lumen Bank
@@ -618,7 +619,7 @@ operations:
         body:
           title: Forbidden
           status: 403
-          detail: "reserved to the owner team: only a member of the team that owns Foundry HTTP API decides what the partners see of it"
+          detail: "reserved to the owner team: only an administrator of the space that owns Foundry HTTP API decides what the partners see of it"
           reason: PartnerOpeningReservedToOwnerTeam
           parameters: [Foundry HTTP API]
   PUT /api/portal/apis/{name}/partner-masks:
@@ -638,7 +639,7 @@ operations:
         body:
           title: Forbidden
           status: 403
-          detail: "reserved to the owner team: only a member of the team that owns Foundry HTTP API decides what the partners see of it"
+          detail: "reserved to the owner team: only an administrator of the space that owns Foundry HTTP API decides what the partners see of it"
           reason: PartnerOpeningReservedToOwnerTeam
           parameters: [Foundry HTTP API]
   PUT /api/portal/apis/{name}/partners/{company}:
@@ -655,7 +656,7 @@ operations:
         body:
           title: Forbidden
           status: 403
-          detail: "reserved to the owner team: only a member of the team that owns Foundry HTTP API decides what the partners see of it"
+          detail: "reserved to the owner team: only an administrator of the space that owns Foundry HTTP API decides what the partners see of it"
           reason: PartnerOpeningReservedToOwnerTeam
           parameters: [Foundry HTTP API]
   DELETE /api/portal/apis/{name}/partners/{company}:
@@ -672,7 +673,7 @@ operations:
         body:
           title: Forbidden
           status: 403
-          detail: "reserved to the owner team: only a member of the team that owns Foundry HTTP API decides what the partners see of it"
+          detail: "reserved to the owner team: only an administrator of the space that owns Foundry HTTP API decides what the partners see of it"
           reason: PartnerOpeningReservedToOwnerTeam
           parameters: [Foundry HTTP API]
   # FR-601: the « Portail partenaires », refused to Karim, a person of the company.
@@ -1113,6 +1114,7 @@ operations:
           spaces:
             - name: payments-team
               changeable: true
+              changeableApis: []
   # A2.2: the team spaces an administrator chooses among: none is bound nor decided on this instance.
   GET /api/admin/team-spaces:
     administrator:
@@ -1139,6 +1141,7 @@ operations:
         mediaType: application/json
         body:
           space: payments-team
+          manageable: true
           roles:
             - kind: group
               name: payments-team
@@ -1162,6 +1165,7 @@ operations:
         mediaType: application/json
         body:
           space: payments-team
+          manageable: true
           roles:
             - kind: group
               name: payments-team
@@ -1191,6 +1195,7 @@ operations:
         mediaType: application/json
         body:
           space: payments-team
+          manageable: true
           roles:
             - kind: group
               name: payments-team

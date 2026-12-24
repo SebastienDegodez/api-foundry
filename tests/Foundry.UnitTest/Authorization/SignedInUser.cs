@@ -24,6 +24,9 @@ internal sealed class SignedInUser(IReadOnlyList<TeamSpaceId> teamSpaces, bool a
     /// <summary>A reader of the named team spaces, who changes nothing there.</summary>
     public static SignedInUser ReaderOf(params string[] teamSpaces) => new([.. teamSpaces.Select(space => new TeamSpaceId(space))], administrator: false) { Reads = true };
 
+    /// <summary>A reader of the team space who was given « API: Modify » on this one API.</summary>
+    public static SignedInUser ReaderGiven(ApiName api, string teamSpace) => new([new TeamSpaceId(teamSpace)], administrator: false) { Reads = true, Given = api };
+
     /// <summary>An administrator of the named team spaces, who manages their APIs and does not administer the instance.</summary>
     public static SignedInUser ManagerOf(params string[] teamSpaces) => new([.. teamSpaces.Select(space => new TeamSpaceId(space))], administrator: false) { Manages = true };
 
@@ -45,13 +48,24 @@ internal sealed class SignedInUser(IReadOnlyList<TeamSpaceId> teamSpaces, bool a
     /// <summary>The one team space they administer among those they belong to; none when <see cref="Manages"/> says it for all.</summary>
     public TeamSpaceId? ManagedOnly { get; init; }
 
+    /// <summary>The one API they were given « API: Modify » on, whatever their role.</summary>
+    private ApiName? Given { get; init; }
+
     private bool Reads { get; init; }
 
     public IReadOnlyList<TeamSpaceId> TeamSpaces() => teamSpaces;
 
     public IReadOnlyList<TeamSpaceId> ChangeableTeamSpaces() => Reads ? [] : teamSpaces;
 
+    public IReadOnlyList<TeamSpaceId> ChangeableTeamSpaces(ApiName api) => api == Given ? teamSpaces : ChangeableTeamSpaces();
+
+    public IReadOnlyList<ApiName> ApisGivenToChange(TeamSpaceId teamSpaceId) => Given is { } api && teamSpaces.Contains(teamSpaceId) ? [api] : [];
+
     public IReadOnlyList<TeamSpaceId> ManageableTeamSpaces(ApiName api) => Manages ? teamSpaces : ManagedOnly is { } space ? [space] : [];
+
+    public IReadOnlyList<TeamSpaceId> AdministeredTeamSpaces() => Manages ? teamSpaces : ManagedOnly is { } space ? [space] : [];
+
+    public bool AdministersTheInstance() => administrator;
 
     public TeamSpaceId? ConsentedTeamSpace() => consented;
 
@@ -71,6 +85,17 @@ internal sealed class SignedInUser(IReadOnlyList<TeamSpaceId> teamSpaces, bool a
             throw new ReaderMayNotChangeException(teamSpaceId.Value);
         }
     }
+
+    public void RequireChange(TeamSpaceId teamSpaceId, ApiName api)
+    {
+        RequireTeamMember(teamSpaceId);
+        if (!ChangeableTeamSpaces(api).Contains(teamSpaceId))
+        {
+            throw new ReaderMayNotChangeException(teamSpaceId.Value);
+        }
+    }
+
+    public void RequireChangeOfAnApi(TeamSpaceId teamSpaceId) => RequireChange(teamSpaceId);
 
     public void RequireAdministrator()
     {

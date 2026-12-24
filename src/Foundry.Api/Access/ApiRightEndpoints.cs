@@ -7,8 +7,8 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Api.Access;
 
 /// <summary>
-/// The rights given on single APIs of a team space in the Administration (A2.2, principle 7), for an administrator of the
-/// instance only (<c>NotAnAdministrator</c>, 403, the use cases checking it too). <c>GET /api/admin/team-spaces/{space}/api-rights</c>:
+/// The rights given on single APIs of a team space in the Administration (A2.2, principle 7), read by the members
+/// of the space, changed by its administrators and those of the instance: the use cases decide (<c>NotATeamSpaceMember</c>, <c>MembersManagementMissing</c>, 403). <c>GET /api/admin/team-spaces/{space}/api-rights</c>:
 /// the APIs of the space, the rights in force and the journal of the decisions, the most recent first. <c>PUT …/api-rights</c>, body
 /// <c>{ "kind": "person", "name": "karim@acme.example", "api": "acme-payments", "right": "manage" }</c>, gives one;
 /// <c>DELETE …/api-rights?kind=person&amp;name=karim@acme.example&amp;api=acme-payments</c> withdraws it. Both answer the rights as they
@@ -19,7 +19,7 @@ internal static class ApiRightEndpoints
 {
     public static RouteGroupBuilder MapApiRights(this RouteGroupBuilder api)
     {
-        var rights = api.MapAdministration().MapGroup("/team-spaces/{space}/api-rights");
+        var rights = api.MapGroup("/admin/team-spaces/{space}/api-rights").LeavesTheWorkingSpace();
         rights.MapGet("", async (string space, ListApiRightsUseCase list, CancellationToken cancellationToken) =>
             await list.HandleAsync(new ListApiRightsQuery(AccessRequests.SpaceOf(space)), cancellationToken));
         rights.MapGet("/explained", async (string space, string? api, ExplainApiRightsUseCase explain, CancellationToken cancellationToken) =>
@@ -46,8 +46,13 @@ internal static class ApiRightEndpoints
 
     private static ApiName ApiOf(string? api) => string.IsNullOrWhiteSpace(api) ? throw new MalformedRequestException("api") : new ApiName(api);
 
-    /// <summary>« API: Manage » is the only right given on a single API today.</summary>
-    private static ApiRight RightOf(ApiRightBody? body) => body?.Right == "manage" ? ApiRight.Manage : throw new MalformedRequestException("right");
+    /// <summary>« API: Modify » or « API: Manage »: « API: Read » is what every role of the team space gives already.</summary>
+    private static ApiRight RightOf(ApiRightBody? body) => body?.Right switch
+    {
+        "modify" => ApiRight.Modify,
+        "manage" => ApiRight.Manage,
+        _ => throw new MalformedRequestException("right"),
+    };
 }
 
 /// <summary>The body of a right given on an API: <c>group</c> and its name at the identity provider, or <c>person</c> and their address; the API and the right.</summary>

@@ -9,6 +9,7 @@ using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Security;
 using Foundry.UnitTest.ApiChanges;
+using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
 using Foundry.UnitTest.PartnerOpenings;
 using Microsoft.Extensions.Configuration;
@@ -273,7 +274,7 @@ public sealed class PartnerCompanyChangesSteps : IDisposable
             new WithdrawPartnerCompanyCommand(NewId(), new PartnerCompanyRead(read.Company, read.Revision), new PartnerDecider(person.Identity!.Name!)), Token);
 
     private async Task OpenAsync(string api, string company) =>
-        await new DecidePartnerOpeningUseCase(catalogue, Companies(), openings, clock, Rights(Ines)).HandleAsync(
+        await new DecidePartnerOpeningUseCase(catalogue, Companies(), openings, clock, SignedInUser.ManagerOf("payments-team")).HandleAsync(
             new DecidePartnerOpeningCommand(new PartnerDecisionId(Guid.NewGuid()),
                 new PartnerMove(new PartnerOpening(new ApiName(api), new PartnerCompanyId(company)), PartnerDecisionKind.Opening), new PartnerDecider("Inès")), Token);
 

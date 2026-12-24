@@ -76,6 +76,8 @@ import {
   type ScenarioWorkflowsPreview,
   type SettingsChange,
   type SetupChoices,
+  type ApiRights,
+  type ExplainedApiRights,
   type SpaceRoles,
   type SpaceSettings,
   type TeamFolder,
@@ -335,6 +337,13 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     giveRole: (space, holder, role) => ask<SpaceRoles>(`/api/admin/team-spaces/${encodeURIComponent(space)}/roles`, { json: { ...holder, role }, method: 'PUT' }),
     withdrawRole: (space, { kind, name }) =>
       ask<SpaceRoles>(`/api/admin/team-spaces/${encodeURIComponent(space)}/roles?kind=${kind}&name=${encodeURIComponent(name)}`, 'delete'),
+    apiRights: space => ask<ApiRights>(`/api/admin/team-spaces/${encodeURIComponent(space)}/api-rights`),
+    explainedApiRights: (space, api) =>
+      ask<ExplainedApiRights>(`/api/admin/team-spaces/${encodeURIComponent(space)}/api-rights/explained?api=${encodeURIComponent(api)}`),
+    giveApiRight: (space, holder, api, right) =>
+      ask<ApiRights>(`/api/admin/team-spaces/${encodeURIComponent(space)}/api-rights`, { json: { ...holder, api, right }, method: 'PUT' }),
+    withdrawApiRight: (space, { kind, name }, api) =>
+      ask<ApiRights>(`/api/admin/team-spaces/${encodeURIComponent(space)}/api-rights?kind=${kind}&name=${encodeURIComponent(name)}&api=${encodeURIComponent(api)}`, 'delete'),
     sdkRepositories: () => ask<SdkRepositories>('/api/admin/sdk-repositories'),
     giveSdkRepository: (name, language, repository) =>
       ask<SdkRepositories>(`/api/admin/sdk-repositories/${encodeURIComponent(name)}/${encodeURIComponent(language)}`, { json: { repository }, method: 'PUT' }),

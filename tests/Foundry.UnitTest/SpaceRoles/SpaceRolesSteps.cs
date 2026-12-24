@@ -35,7 +35,6 @@ public sealed class SpaceRolesSteps : IDisposable
     private SignedInUser thomas = SignedInUser.Administrator();
     private TeamSpacesViewModel? spaces;
     private SpaceRolesViewModel? shown;
-    private Exception? refusal;
 
     public SpaceRolesSteps()
     {
@@ -53,14 +52,6 @@ public sealed class SpaceRolesSteps : IDisposable
     [When(@"^Thomas, administrateur, ouvre les rôles de (\S+)$")]
     public Task Open(string space) => ShowAsync(space);
 
-    [When(@"^Karim, membre de payments-team, tente de nommer (?:le groupe )?(\S+) (Lecteur|Contributeur|Administrateur d'espace) de (\S+)$")]
-    public async Task TryToGive(string group, string role, string space) => refusal = await Record.ExceptionAsync(() =>
-        new DecideSpaceRoleUseCase(journal, clock, Karim()).HandleAsync(CommandOf("Karim", group, RoleNamed(role), space), Token));
-
-    [When(@"^Karim, membre de payments-team, tente d'ouvrir les rôles de (\S+)$")]
-    public async Task TryToOpen(string space) => refusal = await Record.ExceptionAsync(() =>
-        new ListSpaceRolesUseCase(journal, Karim()).HandleAsync(new ListSpaceRolesQuery(new TeamSpaceId(space)), Token));
-
     [Given(@"^(?:que )?l'instance lie des dépôts à (\S+) et à (\S+)$")]
     public void Bound(string first, string second) =>
         bindings = ConfiguredTeamBindings.Of($"{first}=acme/{first},{second}=acme/{second}", $"{first}=acme/*");
@@ -71,8 +62,8 @@ public sealed class SpaceRolesSteps : IDisposable
     [When(@"^Thomas, administrateur, ouvre la liste des espaces$")]
     public async Task OpenSpaces() => spaces = await SpacesFor(thomas);
 
-    [When(@"^Karim, membre de payments-team, tente d'ouvrir la liste des espaces$")]
-    public async Task TryToOpenSpaces() => refusal = await Record.ExceptionAsync(() => SpacesFor(Karim()));
+    [When(@"^Karim, membre de payments-team, ouvre la liste des espaces$")]
+    public async Task OpenTheirSpaces() => spaces = await SpacesFor(SignedInUser.MemberOf("payments-team"));
 
     [Then(@"^les espaces proposés sont « (.+) »$")]
     public void SpacesAre(string expected) => Assert.Equal(expected, string.Join(", ", spaces!.Spaces));
@@ -107,12 +98,7 @@ public sealed class SpaceRolesSteps : IDisposable
         Assert.Equal(role, strongest is { } held ? French[held] : "sans rôle");
     }
 
-    [Then(@"^la demande est refusée car réservée à un administrateur$")]
-    public void Refused() => Assert.IsType<NotAnAdministratorException>(refusal);
-
     private static CancellationToken Token => TestContext.Current.CancellationToken;
-
-    private static SignedInUser Karim() => SignedInUser.MemberOf("payments-team");
 
     /// <summary>A person when the text is an address, a group otherwise.</summary>
     private static RoleHolder HolderNamed(string text) => (RoleHolder?)PersonEmail.Named(text) ?? GroupName.Named(text)!;

@@ -8,7 +8,7 @@ import { dayAndTime } from '../../shared/kernel/written';
 import type { PartnerOpeningsGateway } from './PartnersGateway';
 import { decisionLines, type DecisionLine } from './partners';
 
-// Masks a part of the API, or lifts its mask: only a member of its owner team may, Foundry refuses anyone else.
+// Masks a part of the API, or lifts its mask: only an administrator of its owner team may, Foundry refuses anyone else.
 export function decidePartnerMask(gateway: PartnerOpeningsGateway, name: string, move: PartnerMaskMove): Promise<PartnerOpenings> {
   return gateway.maskFromPartners(name, move);
 }

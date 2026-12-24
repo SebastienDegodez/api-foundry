@@ -3,11 +3,11 @@ import { expect, test } from './a11ylint';
 
 // The « Droits » screen of the Administration (A2.2), against the Microcks mock of e2e/foundry-api.yaml: payments-team, where
 // Thomas named the group GRP-SEC-AUDIT Reader and Inès Space administrator; a role given names Karim, a role withdrawn is
-// that of GRP-SEC-AUDIT.
+// that of GRP-SEC-AUDIT; the same group was given acme-payments alone to manage.
 test.use({ timezoneId: 'UTC', locale: 'en-US', viewport: { width: 1280, height: 1000 } });
 
 const holders = (page: Page) => page.getByRole('table', { name: 'Who has a role' });
-const journal = (page: Page) => page.getByRole('list', { name: 'Journal of the roles' }).getByRole('listitem');
+const journal = (page: Page) => page.getByRole('list', { name: 'Journal of the rights' }).getByRole('listitem');
 
 test('opens from its entry of the navigation, on the team space the person works in', async ({ page }) => {
   await page.goto('/');
@@ -20,7 +20,7 @@ test('opens from its entry of the navigation, on the team space the person works
 
 test('Thomas names Karim Reader by their address before they sign in, and the journal keeps it', async ({ page }) => {
   await page.goto('/#rights');
-  await page.getByRole('textbox', { name: 'Group, or e-mail of a person' }).fill('karim@acme.example');
+  await page.getByRole('form', { name: 'Give the role' }).getByRole('textbox', { name: 'Group, or e-mail of a person' }).fill('karim@acme.example');
   const sent = page.waitForRequest(request => request.method() === 'PUT');
   await page.getByRole('button', { name: 'Give the role' }).click();
   expect((await sent).postDataJSON()).toEqual({ kind: 'person', name: 'karim@acme.example', role: 'reader' });
@@ -35,15 +35,41 @@ test('Thomas withdraws the role of a group', async ({ page }) => {
   await expect(page.getByRole('combobox', { name: 'Role of GRP-SEC-AUDIT' })).toHaveCount(0);
 });
 
-test('a person who does not administer the instance reads why nothing is shown', async ({ page }) => {
-  await page.route('**/api/admin/team-spaces', route => route.fulfill({
-    status: 403,
-    contentType: 'application/problem+json',
-    json: { title: 'Forbidden', status: 403, detail: 'Reserved for the administrators', reason: 'NotAnAdministrator', parameters: [] }
-  }));
+test('Thomas reads why each one has their right on an API, and gives this API alone to Karim', async ({ page }) => {
   await page.goto('/#rights');
-  await expect(page.getByRole('alert')).toContainText(/administrator/i);
-  await expect(holders(page)).toHaveCount(0);
+  const rights = page.getByRole('table', { name: 'Rights on acme-payments' });
+  await expect(rights.getByRole('row', { name: /^GRP-SEC-AUDIT/ })).toContainText('Exception by Thomas, 2026-12-23');
+  await expect(rights.getByRole('row', { name: /^payments-team/ })).toContainText('Their role in the space');
+  const form = page.getByRole('form', { name: 'Add the exception' });
+  await form.getByRole('textbox', { name: 'Group, or e-mail of a person' }).fill('karim@acme.example');
+  const sent = page.waitForRequest(request => request.method() === 'PUT');
+  await form.getByRole('button', { name: 'Add the exception' }).click();
+  expect((await sent).postDataJSON()).toEqual({ kind: 'person', name: 'karim@acme.example', api: 'acme-payments', right: 'modify' });
+  await expect(holders(page).getByRole('row', { name: /^GRP-SEC-AUDIT/ })).toContainText('acme-payments: Manage');
+  await expect(journal(page).first()).toContainText('karim@acme.example, acme-payments: none → Modify');
+});
+
+test('Thomas withdraws the exception of a group', async ({ page }) => {
+  await page.goto('/#rights');
+  await page.getByRole('button', { name: 'Withdraw the exception of GRP-SEC-AUDIT on acme-payments' }).click();
+  await expect(journal(page).first()).toContainText('GRP-SEC-AUDIT, acme-payments: Manage → none');
+});
+
+// What a member who does not administer the space is answered: the same roles, « manageable » false.
+const asMember = (page: Page) => page.route('**/api/admin/team-spaces/*/roles', async route => {
+  const answer = await route.fetch();
+  await route.fulfill({ response: answer, json: { ...await answer.json(), manageable: false } });
+});
+
+test('Lucas, Contributor, sees who has which right without changing it, and reads which right is missing', async ({ page }) => {
+  await asMember(page);
+  await page.goto('/#rights');
+  await expect(page.getByText('Missing right: « Members: Manage »')).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Role of GRP-SEC-AUDIT' })).toBeDisabled();
+  const withdraw = page.getByRole('button', { name: 'Withdraw the exception of GRP-SEC-AUDIT on acme-payments' });
+  await expect(withdraw).toBeDisabled();
+  await expect(withdraw).toHaveAccessibleDescription(/An administrator of the space or of the instance can give it to you/);
+  await expect(page.getByRole('form')).toHaveCount(0);
 });
 
 for (const [theme, picker] of [['light', 'paper'], ['dark', 'deep-ink']] as const) {
@@ -52,8 +78,12 @@ for (const [theme, picker] of [['light', 'paper'], ['dark', 'deep-ink']] as cons
     const page = await context.newPage();
     await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), picker);
     await page.goto('/#rights');
-    await expect(holders(page)).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Rights on acme-payments' })).toBeVisible();
     await page.screenshot({ path: `e2e-captures/rights-${theme}.png`, fullPage: true });
+    await asMember(page);
+    await page.reload();
+    await expect(page.getByText('Missing right: « Members: Manage »')).toBeVisible();
+    await page.screenshot({ path: `e2e-captures/rights-member-${theme}.png`, fullPage: true });
     await context.close();
   });
 }

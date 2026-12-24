@@ -36,9 +36,9 @@ public sealed class DecisionJournalSteps
     public DecisionJournalSteps()
     {
         submitProposal = new SubmitProposalUseCase(proposals);
-        acceptItem = new AcceptItemUseCase(proposals, proposals, journal, clock, Contributor.OfTheTeam);
-        rejectItem = new RejectItemUseCase(proposals, proposals, journal, clock, Contributor.OfTheTeam);
-        approveProposal = new ApproveProposalUseCase(proposals, proposals, DeliveryGates.Sources(new LineRejectionFilter(), new ScriptedDeliveryChecks()), Contributor.OfTheTeam);
+        acceptItem = new AcceptItemUseCase(proposals.ToChange(), proposals, journal, clock);
+        rejectItem = new RejectItemUseCase(proposals.ToChange(), proposals, journal, clock);
+        approveProposal = new ApproveProposalUseCase(proposals.ToChange(), proposals, DeliveryGates.Sources(new LineRejectionFilter(), new ScriptedDeliveryChecks()));
         listDecisions = new ListDecisionsUseCase(journal, proposals);
         downloadArchive = new DownloadExamplesArchiveUseCase(proposals, new JoiningArchiveWriter());
     }

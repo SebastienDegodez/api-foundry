@@ -36,7 +36,7 @@ internal static class GenerationEndpoints
             var draft = await propose.HandleAsync(new GenerateExamplesQuery(id, asking.TeamSpace, contract, Techniques(form)), context.RequestAborted);
             await submit.HandleAsync(draft.ToSubmission(), lifetime.ApplicationStopping);
             return Created(id, await ProposalEndpoints.Review(retrieve, new ProposalId(id), asking, context.RequestAborted));
-        });
+        }).ChangesOneApi();
         proposals.MapPost("/scenarios", async (HttpContext context, CallerTeamSpace caller, RetrieveChangeableImportedContractUseCase imported,
             ProposeScenarioExamplesUseCase propose, [AsParameters] SubmittedProposal proposal, TraceScenariosUseCase trace, IHostApplicationLifetime lifetime) =>
         {
@@ -53,7 +53,7 @@ internal static class GenerationEndpoints
             await proposal.Submit.HandleAsync(draft.ToSubmission(), lifetime.ApplicationStopping);
             var coverage = await trace.TraceAsync(new TraceScenariosQuery(asking.TeamSpace, contract, [.. features]), context.RequestAborted);
             return Created(id, new ScenarioProposalView(await ProposalEndpoints.Review(proposal.Retrieve, new ProposalId(id), asking, context.RequestAborted), ScenarioProposalView.ScenarioCoverageView.Of(coverage)));
-        });
+        }).ChangesOneApi();
         proposals.MapPost("/repository", async (HttpContext context, CallerTeamSpace caller, FillExampleGapsUseCase fill, ProposeRepositoryContractExamplesUseCase propose, SubmitProposalUseCase submit, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             if (await FormOf(context.Request) is not { } form)
@@ -71,7 +71,7 @@ internal static class GenerationEndpoints
             var draft = await propose.HandleAsync(new ProposeRepositoryContractExamplesQuery(id, asking.TeamSpace, location, [.. Techniques(form)]), context.RequestAborted);
             await submit.HandleAsync(draft.ToSubmission(), lifetime.ApplicationStopping);
             return Created(id, await ProposalEndpoints.Review(retrieve, new ProposalId(id), asking, context.RequestAborted));
-        });
+        }).ChangesOneApi();
         proposals.MapPost("/microcks", async (HttpContext context, CallerTeamSpace caller, FillExampleGapsUseCase fill, ProposeImportedApiExamplesUseCase propose, SubmitProposalUseCase submit, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             if (await FormOf(context.Request) is not { } form)
@@ -88,7 +88,7 @@ internal static class GenerationEndpoints
             var draft = await propose.HandleAsync(new ProposeImportedApiExamplesQuery(id, asking.TeamSpace, api, [.. Techniques(form)]), context.RequestAborted);
             await submit.HandleAsync(draft.ToSubmission(), lifetime.ApplicationStopping);
             return Created(id, await ProposalEndpoints.Review(retrieve, new ProposalId(id), asking, context.RequestAborted));
-        });
+        }).ChangesOneApi();
         return proposals;
     }
 

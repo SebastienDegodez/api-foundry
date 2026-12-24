@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { readerGiven } from '../../testing/readerGiven';
 import { GenerateView } from './GenerateView';
 import type { GenerateViewModel } from './useGenerateViewModel';
 
@@ -27,7 +28,7 @@ const viewModel: GenerateViewModel = {
     flow: '', flows: [], noFlow: false, previewDisabled: true, preview: null, download: null, selectFlow: noop, previewContract: noop
   },
   actions: {
-    regenerateDisabled: true, regenerateTitle: 'Ask again', generateDisabled: false, generateTitle: '', generate: noop, regenerate: noop
+    api: null, regenerateDisabled: true, regenerateTitle: 'Ask again', generateDisabled: false, generateTitle: '', generate: noop, regenerate: noop
   },
   contract: {
     filter: 'mine',
@@ -244,5 +245,15 @@ describe('GenerateView', () => {
       expect((container.querySelector('#traffic-preview') as HTMLButtonElement).disabled).toBe(true);
       expect(container.querySelector('#traffic-contract')).toBeNull();
     });
+  });
+
+  it.each([
+    ['the API they were given', 'Order API', false], ['another API', 'Catalog', true], ['a contract file, which Foundry reads', null, false]
+  ])('lets a reader generate for %s, or not', (_, api, disabled) => {
+    const actions = { ...viewModel.actions, api, regenerateDisabled: false };
+    render(<GenerateView viewModel={{ ...viewModel, actions }} />, { wrapper: readerGiven('Order API') });
+    for (const name of ['[ui.generate]', '[ui.generate.regenerateAi]']) {
+      expect(screen.getByRole('button', { name })).toHaveProperty('disabled', disabled);
+    }
   });
 });

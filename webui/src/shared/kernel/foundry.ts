@@ -1216,6 +1216,8 @@ export type PartnerMaskMove = { operation: string; field?: PartnerMaskedField; e
 export type PartnerOpenings = {
   api: string;
   changeable: boolean;
+  // The owner team the person belongs to without the right « Partners: Manage »; null for anyone else.
+  missingRightIn: string | null;
   companies: PartnerCompanyOpening[];
   decisions: PartnerDecision[];
   masks: PartnerMaskInForce[];
@@ -1300,7 +1302,7 @@ export type PartnerOperation = {
   examples: PartnerExample[];
 };
 
-// The team spaces an administrator gives roles in (A2.2), by name.
+// The team spaces whose roles and rights the person may read (A2.2), by name.
 export type TeamSpaces = { spaces: string[] };
 // What a group or a person may do in a team space: see it, work in it, manage it.
 export type SpaceRole = 'reader' | 'contributor' | 'administrator';
@@ -1310,7 +1312,18 @@ export type HeldRole = RoleHolder & { role: SpaceRole };
 // Who decided what about whom and when; null for no role.
 export type RoleDecision = RoleHolder & { person: string; at: string; from: SpaceRole | null; to: SpaceRole | null };
 // The roles in force in a team space, the team's own group first, and the decisions, the most recent first.
-export type SpaceRoles = { space: string; roles: HeldRole[]; decisions: RoleDecision[] };
+// « manageable »: whether the person may change them, and the rights on the APIs of the space (« Members: Manage »).
+export type SpaceRoles = { space: string; manageable: boolean; roles: HeldRole[]; decisions: RoleDecision[] };
+// What a person may do with one API, from the least to the most.
+export type ApiRight = 'read' | 'modify' | 'manage';
+export type GivenApiRight = RoleHolder & { api: string; right: ApiRight; person: string; at: string };
+export type ApiRightDecision = RoleHolder & { person: string; at: string; api: string; from: ApiRight | null; to: ApiRight | null };
+// The APIs of a team space, the rights given on one of them alone, and the decisions, the most recent first.
+export type ApiRights = { space: string; apis: string[]; given: GivenApiRight[]; decisions: ApiRightDecision[] };
+// Who has a right on an API and why: given is null when the right comes from the role, role is null for someone only given the API.
+export type ExplainedApiRight = RoleHolder & { role: SpaceRole | null; right: ApiRight; given: { person: string; at: string } | null };
+export type ExplainedApiRights = { space: string; api: string; rights: ExplainedApiRight[] };
 // The team spaces where the person has a role, by name: they change a changeable one and only read the others.
-export type MyTeamSpace = { name: string; changeable: boolean };
+// « changeableApis »: the APIs that a reader of the space was given and may change all the same (A2.2).
+export type MyTeamSpace = { name: string; changeable: boolean; changeableApis: string[] };
 export type MyTeamSpaces = { spaces: MyTeamSpace[] };

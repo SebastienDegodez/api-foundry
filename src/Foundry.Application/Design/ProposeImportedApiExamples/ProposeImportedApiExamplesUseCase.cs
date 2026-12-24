@@ -14,14 +14,15 @@ public sealed class ProposeImportedApiExamplesUseCase(IExampleGenerationSources 
 {
     public async ValueTask<ProposedExamples> HandleAsync(ProposeImportedApiExamplesQuery query, CancellationToken cancellationToken)
     {
-        authorization.RequireChange(query.TeamSpaceId);
+        authorization.RequireTeamMember(query.TeamSpaceId);
         (await sources.Owned().OfImportedAsync(query.Api, cancellationToken)).RequireChangeBy(query.TeamSpaceId, query.Api);
         var generate = new GenerateExamplesQuery(
             query.ProposalId, query.TeamSpaceId,
             ContractDocument.OfImported(query.Api, await sources.Microcks().ContractOfAsync(query.Api, cancellationToken)),
             query.Techniques);
-        var settings = await sources.SettingsAsync(generate.TeamSpaceId, cancellationToken);
         var contract = await sources.ReadAsync(generate.Contract, cancellationToken);
+        authorization.RequireChange(query.TeamSpaceId, contract.Api.Name);
+        var settings = await sources.SettingsAsync(generate.TeamSpaceId, cancellationToken);
         var draws = sources.Draws();
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
         var design = await answers.DesignAsync(

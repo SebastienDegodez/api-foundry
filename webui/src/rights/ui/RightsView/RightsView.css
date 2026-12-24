@@ -47,6 +47,14 @@
   label select {
     font-weight: 400;
   }
+  .read-only {
+    margin: 0 0 1em;
+    padding: 0.75em 1em;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 0.9em;
+  }
   .scroll {
     overflow-x: auto;
   }
@@ -71,6 +79,48 @@
   td {
     padding: 0.6em 0.75em;
     border-bottom: 1px solid var(--line);
+  }
+  .detail {
+    display: block;
+    font-size: 0.85em;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .exception {
+    display: block;
+  }
+  form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75em;
+    align-items: end;
+    margin-top: 1em;
+  }
+  .who {
+    flex: 1 1 18em;
+  }
+  input {
+    font: inherit;
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0.4em 0.75em;
+    box-sizing: border-box;
+    width: 100%;
+  }
+  /* The browser's own grey is not legible on a field, in light nor in dark. */
+  input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  .refusal {
+    margin: 0.75em 0 0;
+    font-size: 0.85em;
+    border-left: 3px solid var(--rejected);
+    padding-left: 0.6em;
   }
   .columns {
     display: grid;

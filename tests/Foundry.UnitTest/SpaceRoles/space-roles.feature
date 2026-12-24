@@ -71,11 +71,7 @@ Fonctionnalité: Donner un rôle à un groupe dans un espace
     Quand Thomas, administrateur, ouvre la liste des espaces
     Alors les espaces proposés sont « audit-team, checkout-team, orders-team, payments-team »
 
-  Scénario: Seul un administrateur de l'instance donne ou lit les rôles
-    Quand Karim, membre de payments-team, tente de nommer le groupe payments-team Administrateur d'espace de payments-team
-    Alors la demande est refusée car réservée à un administrateur
-    Quand Karim, membre de payments-team, tente d'ouvrir les rôles de payments-team
-    Alors la demande est refusée car réservée à un administrateur
-    Quand Karim, membre de payments-team, tente d'ouvrir la liste des espaces
-    Alors la demande est refusée car réservée à un administrateur
-    Et le journal des rôles de payments-team est vide
+  Scénario: Un membre d'un espace choisit parmi les siens
+    Étant donné que l'instance lie des dépôts à payments-team et à checkout-team
+    Quand Karim, membre de payments-team, ouvre la liste des espaces
+    Alors les espaces proposés sont « payments-team »

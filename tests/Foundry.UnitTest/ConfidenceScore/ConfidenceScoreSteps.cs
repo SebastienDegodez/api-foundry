@@ -1,3 +1,4 @@
+using Foundry.UnitTest.Authorization;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposal;
 // Bindings of confidence-score.feature: every scenario enters through RetrieveProposalUseCase, the query the Review screen
@@ -43,7 +44,7 @@ public sealed class ConfidenceScoreSteps
     {
         submitProposal = new SubmitProposalUseCase(proposals);
         retrieveProposal = new RetrieveProposalUseCase(proposals, new TeamContextAcceptanceRules(new TeamSpaceAutomaticRules(new ConfigurationTexts(configurations))));
-        correctItem = new CorrectItemUseCase(proposals, proposals, new InMemoryDecisionJournal(),
+        correctItem = new CorrectItemUseCase(proposals.ToChange(), proposals, new InMemoryDecisionJournal(),
             new CorrectionSourcesDouble(new FixedDecisionClock(), new ExampleEditing(new NoFindings(), new UnchangedFiles())), new CorrectionEvents());
     }
 

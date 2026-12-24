@@ -4,16 +4,16 @@ using Foundry.Domain.Access;
 namespace Foundry.Application.Access;
 
 /// <summary>
-/// Handles <see cref="DecideSpaceRoleCommand"/> (A2.2, principle 7): the caller administers the instance
-/// (<see cref="IUserAuthorization.RequireAdministrator"/>). The role in force again records nothing; any other choice appends
+/// Handles <see cref="DecideSpaceRoleCommand"/> (A2.2, principle 7): the caller manages the members of the team space
+/// (<see cref="SpaceMembers.RequireManagement"/>). The role in force again records nothing; any other choice appends
 /// one decision to the journal, by the person, dated by the clock.
 /// </summary>
 public sealed class DecideSpaceRoleUseCase(IRoleJournalGateway journal, TimeProvider clock, IUserAuthorization authorization)
 {
     public async Task HandleAsync(DecideSpaceRoleCommand command, CancellationToken cancellationToken)
     {
-        authorization.RequireAdministrator();
         var (id, space, (holder, role), person) = command;
+        SpaceMembers.RequireManagement(authorization, space);
         var roles = await journal.ReadAsync(space, cancellationToken);
         if (roles.Decide(holder, role, new RoleTrace(person, clock.GetUtcNow())) is not { } decision)
         {

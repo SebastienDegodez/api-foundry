@@ -57,7 +57,7 @@ public sealed class PipelineQueriesTests
                 new ReviewItemDraft(Create, "constraint-negative-quantity", "constraint-negative"),
                 new ReviewItemDraft(Delete, Rejected.ItemName.Value, "declared-error"),
             ]), TestContext.Current.CancellationToken);
-        await new RejectItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock(), Contributor.OfTheTeam)
+        await new RejectItemUseCase(proposals.ToChange(), proposals, new InMemoryDecisionJournal(), new FixedDecisionClock())
             .HandleAsync(new RejectItemCommand(Pipeline, Payments, Rejected, new Reviewer("Karim"), new DecisionReason("doublon")), TestContext.Current.CancellationToken);
     }
 

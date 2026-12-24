@@ -5,9 +5,9 @@ import { expect, test } from './a11ylint';
 // whose one example is a person of payments-team alone: a test that needs other roles answers them itself.
 test.use({ timezoneId: 'UTC', locale: 'en-US', viewport: { width: 1280, height: 900 } });
 
-const withRoles = (page: Page, ...spaces: { name: string; changeable: boolean }[]) =>
+const withRoles = (page: Page, ...spaces: { name: string; changeable: boolean; changeableApis: string[] }[]) =>
   page.route('**/api/my-team-spaces', route => route.fulfill({ json: { spaces } }));
-const reader = { name: 'payments-team', changeable: false };
+const reader = { name: 'payments-team', changeable: false, changeableApis: [] as string[] };
 const why = 'Missing right: « API: Modify ». An administrator can give it to you.';
 
 test('AC-01: a contributor reviews without any notice, and has no space to choose', async ({ page }) => {
@@ -29,8 +29,23 @@ test('AC-02: Karim, Reader, sees the proposal; its actions are disabled and say 
   await expect(approve).toHaveAccessibleDescription(`You are a Reader of payments-team: you see everything, you change nothing. ${why}`);
 });
 
+test('#877: a Reader given one API reviews its proposal, and is told which API that is', async ({ page }) => {
+  await withRoles(page, { ...reader, changeableApis: ['Acme Payments API'] });
+  await page.goto('/?proposal=prop-0042');
+  await expect(page.getByText('You are a Reader of payments-team: you see everything, you change only Acme Payments API.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Accept', exact: true }).first()).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Approve', exact: true })).toBeEnabled();
+});
+
+test('#877: a Reader given another API still changes nothing in this proposal', async ({ page }) => {
+  await withRoles(page, { ...reader, changeableApis: ['Another API'] });
+  await page.goto('/?proposal=prop-0042');
+  await expect(page.getByRole('button', { name: 'Accept', exact: true }).first()).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Approve', exact: true })).toBeDisabled();
+});
+
 test('a person of two spaces chooses the one they work in, named in each request', async ({ page }) => {
-  await withRoles(page, { name: 'checkout-team', changeable: true }, reader);
+  await withRoles(page, { name: 'checkout-team', changeable: true, changeableApis: [] }, reader);
   await page.goto('/');
   const picker = page.getByRole('combobox', { name: 'Space' });
   await expect(picker).toHaveValue('checkout-team');
@@ -50,7 +65,7 @@ for (const [theme, picker] of [['light', 'paper'], ['dark', 'deep-ink']] as cons
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2, timezoneId: 'UTC', locale: 'en-US' });
     const page = await context.newPage();
     await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), picker);
-    await withRoles(page, { name: 'checkout-team', changeable: true }, reader);
+    await withRoles(page, { name: 'checkout-team', changeable: true, changeableApis: [] }, reader);
     await page.addInitScript(() => window.localStorage.setItem('foundry.team-space', 'payments-team'));
     await page.goto('/?proposal=prop-0042');
     await expect(page.getByText(why)).toBeVisible();

@@ -194,7 +194,7 @@ public sealed class DeliveredExamplesSteps
         var operation = new OperationKey(Cell(row, "opération", "refunds.create"));
         await Submit(proposal, new ReviewItemDraft(operation, example, TechniqueOf(Cell(row, "technique", "")), null,
             [.. TrafficValues(Cell(row, "valeurs du trafic de recette", ""))], []), Cell(row, "API", "acme-payments"), Cell(row, "version", "2.3.0"));
-        await new AcceptItemUseCase(proposals, proposals, decisions, clock, Contributor.OfTheTeam)
+        await new AcceptItemUseCase(proposals.ToChange(), proposals, decisions, clock)
             .HandleAsync(new AcceptItemCommand(proposal, team, new ReviewItemKey(operation, new ItemName(example)), reviewer), TestContext.Current.CancellationToken);
         await Open(address);
     }

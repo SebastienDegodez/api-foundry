@@ -75,3 +75,12 @@ Feature: Inès relit, corrige puis accepte ou rejette le guide de migration prop
     Given le contrat en vigueur donne à merchantReference du corps de refunds.create le type string uuid, et l'exemple vérifié « remboursement partiel » la valeur 7b0a6c1e-3f52-4d18-9c40-1f2e3d4c5b6a
     When payments-team ouvre sa revue de la nouvelle version d'acme-payments
     Then les appels avant et après du guide de « reason » de refunds.create contiennent MerchantReference = Guid.Parse("7b0a6c1e-3f52-4d18-9c40-1f2e3d4c5b6a")
+
+  Scenario: S8_un Lecteur de l'équipe à qui l'API est confiée relit ses guides
+    Given le guide proposé pour la suppression de refunds.cancel est en attente de relecture dans la revue de payments-team
+    When Karim, Lecteur de payments-team à qui acme-payments est confiée, le rejette le 2026-12-10
+    Then aucun guide n'est publié pour la suppression de refunds.cancel
+    And le changement reste « guide de migration non publié » dans la revue de payments-team
+    When Foundry propose le guide du changement de « reason » de refunds.create
+    And Karim, Lecteur de payments-team à qui acme-payments est confiée, accepte ce guide le 2026-12-10
+    Then le guide publié de « reason » de refunds.create porte l'explication « Envoyez désormais reason. »

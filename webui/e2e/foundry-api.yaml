@@ -1453,7 +1453,7 @@ paths:
                       "ui.partners.decision.closing": "closing",
                       "ui.partners.decision.opening": "opening",
                       "ui.partners.delay": "The partner portal shows the change within 5 minutes.",
-                      "ui.partners.intro": "Internal by default: only the owner team opens this API to a named partner company, by a traced decision.",
+                      "ui.partners.intro": "Internal by default: only an administrator of the owner team opens this API to a named partner company, by a traced decision.",
                       "ui.partners.journal": "Decision journal",
                       "ui.partners.journal.empty": "No decision yet: the API is internal.",
                       "ui.partners.mask.absent": "absent from the contract in force: this mask no longer hides anything. If the part was renamed, mask it by its new name",
@@ -1480,6 +1480,7 @@ paths:
                       "ui.partners.masks.intro": "A mask holds for every partner company. What is masked no longer exists for them: no page, no Markdown, no search result. A description, a group or the name of an example that names it is no longer shown to them either: a name that is a common word withholds many.",
                       "ui.partners.masks.none": "Nothing is masked: a partner sees the whole open part of the API.",
                       "ui.partners.masks.withheld": "Texts the partners no longer read, because they name what is masked: {0}",
+                      "ui.partners.missing": "The right « Partners: Manage » is missing in {0}. An administrator of the space or of the instance can give it to you.",
                       "ui.partners.none": "No partner company is declared.",
                       "ui.partners.open": "Open to {0}",
                       "ui.partners.state": "State",
@@ -1557,7 +1558,9 @@ paths:
                       "ui.proposedContract.version": "Version",
                       "ui.public.version": "version {0}",
                       "ui.reader.missing": "Missing right: « API: Modify ». An administrator can give it to you.",
+                      "ui.reader.missingElsewhere": "Right missing on the rest: « API: Modify ». An administrator can give it to you.",
                       "ui.reader.title": "You are a Reader of {0}: you see everything, you change nothing.",
+                      "ui.reader.titleExcept": "You are a Reader of {0}: you see everything, you change only {1}.",
                       "ui.recette.address": "Recette address",
                       "ui.recette.address.hint": "An https address, without credentials or parameters. Every signed-in person of the company who sees the API can read it; the partners and the public cannot.",
                       "ui.recette.command": "foundry call {0} … --target recette",
@@ -1581,6 +1584,7 @@ paths:
                       "ui.refusal.ClientGeneratorMissing": "Kiota {0} is not installed beside Foundry: nothing was written",
                       "ui.refusal.ExampleNotTryable": "The operation {1} of {0} offers no trial of the example {2}",
                       "ui.refusal.IdentityProviderUnavailable": "The identity provider does not answer for now: try again in a moment",
+                      "ui.refusal.MembersManagementMissing": "You do not manage the members of {0}: the right « Members: Manage » is missing, an administrator of the space or of the instance can give it to you",
                       "ui.refusal.MigrationGuideAlreadyReviewed": "The migration guide {1} of {0} was already reviewed",
                       "ui.refusal.MigrationGuideNotFound": "No migration guide {1} to review for {0}",
                       "ui.refusal.MockAddressUnknown": "Foundry knows no address of Microcks: no mock to try",
@@ -1601,9 +1605,10 @@ paths:
                       "ui.refusal.PartnerIssuerUnreadable": "The issuer is an https address, without credentials, parameters or fragment",
                       "ui.refusal.PartnerMaskRequiredField": "A request of {1} requires the field {0}: without it, a partner could no longer call the operation. Mask the whole operation, or make the field optional in the contract",
                       "ui.refusal.PartnerMaskTargetUnknown": "The contract in force has no such part of {0} to mask",
-                      "ui.refusal.PartnerOpeningReservedToOwnerTeam": "Reserved to the owner team: only a member of the team that owns {0} decides what the partners see of it",
+                      "ui.refusal.PartnerOpeningReservedToOwnerTeam": "Reserved to the owner team: only an administrator of the space that owns {0} decides what the partners see of it",
                       "ui.refusal.PartnerPortalAddressTaken": "This address is already the one of {0}",
                       "ui.refusal.PartnerPortalAddressUnreadable": "The address of the portal is written with lower-case letters without accent, digits and hyphens",
+                      "ui.refusal.PartnersManagementMissing": "You do not manage the partners of {0}: the right « Partners: Manage » is missing, an administrator of the space or of the instance can give it to you",
                       "ui.refusal.ReaderMayNotChange": "You are a reader of {0}: the right « API: Modify » is missing, an administrator can give it to you",
                       "ui.refusal.RecetteAddressRefused": "The recette address must be an absolute https address, without credentials, parameters, fragment or space",
                       "ui.refusal.RecetteReservedToOwnerTeam": "Reserved to the owner team: only the team that owns {0} declares, changes or withdraws its recette address",
@@ -1701,9 +1706,13 @@ paths:
                       "ui.review.why": "Why this example",
                       "ui.review.withdrawn": "{0} withdrawn",
                       "ui.rights.action": "Action",
+                      "ui.rights.addException": "Add the exception",
+                      "ui.rights.api": "API",
                       "ui.rights.atTheStart": "From the start",
                       "ui.rights.by": "Given by",
                       "ui.rights.crumbs": "Administration / Foundry / Rights",
+                      "ui.rights.exception": "{0}: {1}",
+                      "ui.rights.exceptions": "Exceptions",
                       "ui.rights.give": "Give the role",
                       "ui.rights.givenBy": "{0}, {1}",
                       "ui.rights.holder": "Group or person",
@@ -1712,26 +1721,41 @@ paths:
                       "ui.rights.intro": "Say who may read, change or manage. When a person has several roles, the strongest wins.",
                       "ui.rights.journal.intro": "The most recent first. Nothing is ever erased.",
                       "ui.rights.journal.line": "{0}: {1} → {2}",
-                      "ui.rights.journal.none": "No role was ever changed in this space",
-                      "ui.rights.journal.title": "Journal of the roles",
+                      "ui.rights.journal.none": "No right was ever changed in this space",
+                      "ui.rights.journal.onApi": "{0}, {1}",
+                      "ui.rights.journal.title": "Journal of the rights",
                       "ui.rights.kind": "Type",
                       "ui.rights.kind.group": "Group",
                       "ui.rights.kind.person": "Person",
+                      "ui.rights.lost.line": "{0}, {1}",
+                      "ui.rights.lost.title": "Exceptions to withdraw: the API is no longer in this space",
                       "ui.rights.no": "No",
+                      "ui.rights.noApi": "This space owns no API yet",
                       "ui.rights.nobody": "Nobody has a role in this space",
                       "ui.rights.noRole": "none",
-                      "ui.rights.noSpace": "No team space yet: bind a repository to a team in the settings of Foundry.",
+                      "ui.rights.noSpace": "No team space to show: you have no role in any, or no repository is bound to a team in the settings of Foundry yet.",
+                      "ui.rights.onApi.intro": "Everyone keeps their role in the space. An exception adds a right on this API only, it never takes one away.",
+                      "ui.rights.onApi.title": "Rights on {0}",
+                      "ui.rights.onApis.title": "Rights on an API",
                       "ui.rights.permission.context": "Change the team context",
                       "ui.rights.permission.manage": "Choose who may read an API, declare its recette, announce the end of a version",
+                      "ui.rights.permission.members": "Name the members of the space, give and withdraw rights",
+                      "ui.rights.permission.partners": "Open an API to partners, mask a part of it from them",
                       "ui.rights.permission.see": "See the proposals, the traffic and the context",
-                      "ui.rights.permission.share": "Open an API to partners, review its migration guides, initialise its SDK",
+                      "ui.rights.permission.share": "Review the migration guides of an API, initialise its SDK",
                       "ui.rights.permission.work": "Generate, review, approve, open a PR",
-                      "ui.rights.permissions.intro": "Only a Space administrator manages the APIs.",
+                      "ui.rights.permissions.intro": "Only a Space administrator manages the APIs, except for an exception on one API.",
                       "ui.rights.permissions.title": "What each role allows",
+                      "ui.rights.readOnly": "You see who has which right in {0}, without changing it. Missing right: « Members: Manage ». An administrator of the space or of the instance can give it to you.",
+                      "ui.rights.right.manage": "Manage",
+                      "ui.rights.right.modify": "Modify",
+                      "ui.rights.right.read": "Read",
+                      "ui.rights.rightOnApi": "Right on this API",
                       "ui.rights.role": "Role",
                       "ui.rights.role.administrator": "Space administrator",
                       "ui.rights.role.contributor": "Contributor",
                       "ui.rights.role.reader": "Reader",
+                      "ui.rights.roleInSpace": "Role in the space",
                       "ui.rights.roleOf": "Role of {0}",
                       "ui.rights.space": "Space",
                       "ui.rights.team": "The team's own group",
@@ -1739,8 +1763,13 @@ paths:
                       "ui.rights.verified": "A person may be named before they first sign in: the role counts once the identity provider has verified their e-mail.",
                       "ui.rights.who": "Group, or e-mail of a person",
                       "ui.rights.whoExample": "GRP-SEC-AUDIT or karim@acme.example",
+                      "ui.rights.why": "Why?",
+                      "ui.rights.why.exception": "Exception by {0}",
+                      "ui.rights.why.role": "Their role in the space",
                       "ui.rights.withdraw": "Withdraw",
+                      "ui.rights.withdrawException": "Withdraw the exception of {0} on {1}",
                       "ui.rights.withdrawFrom": "Withdraw the role of {0}",
+                      "ui.rights.withoutRole": "Counts if one of their groups has a role",
                       "ui.rights.yes": "Yes",
                       "ui.screens": "Screens",
                       "ui.sdk.card": "Generated by {0} {1} in your repository",
@@ -2180,7 +2209,7 @@ paths:
                       "ui.tutorial.step.api.impact.title": "Replayed impact",
                       "ui.tutorial.step.api.journal.text": "Every opening, closing and mask, with who decided it and when. Opening an API outside is a decision the company must be able to trace.\n\nRead it before opening the API to another company: it may have been closed for a reason.",
                       "ui.tutorial.step.api.journal.title": "Decision journal",
-                      "ui.tutorial.step.api.masks.text": "The owner team masks here an operation, a field or an example from every partner, and lifts the mask whenever it wants.\n\nWhat is masked no longer exists for them. A field a request requires cannot be masked: mask the whole operation instead.",
+                      "ui.tutorial.step.api.masks.text": "An administrator of the space that owns the API masks here an operation, a field or an example from every partner, and lifts the mask at any time.\n\nWhat is masked no longer exists for them. A field a request requires cannot be masked: mask the whole operation instead.",
                       "ui.tutorial.step.api.masks.title": "Masked from the partners",
                       "ui.tutorial.step.api.menu.text": "On the left, the operations of the API by group, each by its verb and its path. An Events API lists its channels by direction instead, publish or subscribe.\n\nClick an operation to read it: its fields, its consumers and its examples appear in the middle.",
                       "ui.tutorial.step.api.menu.title": "Operations",
@@ -2190,7 +2219,7 @@ paths:
                       "ui.tutorial.step.api.migrations.title": "Team migrations",
                       "ui.tutorial.step.api.mock.text": "The address of the mock answers like the API, with its examples, so you can build and test your code before the real API is reachable. Copy it into your configuration.\n\nTry opens a panel under the examples to send one of them to the mock and read its answer.",
                       "ui.tutorial.step.api.mock.title": "Mock address",
-                      "ui.tutorial.step.api.partners.text": "An API is internal by default. Only its owner team opens it to a named partner company, one decision at a time, and closes it the same way.\n\nThe partner portal shows the change within minutes.",
+                      "ui.tutorial.step.api.partners.text": "An API is internal by default. Only an administrator of the space that owns it opens it to a named partner company, one decision at a time, and closes it the same way.\n\nThe partner portal shows the change within minutes.",
                       "ui.tutorial.step.api.partners.title": "Partner openings",
                       "ui.tutorial.step.api.partnersTab.text": "For its owner team, this tab says to which partner companies the API is open, outside the company.\n\nClick the tab to open it.",
                       "ui.tutorial.step.api.partnersTab.title": "The Partners tab",
@@ -5807,13 +5836,14 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [name, changeable]
+                      required: [name, changeable, changeableApis]
                       properties:
                         name: {type: string}
                         changeable: {type: boolean}
+                        changeableApis: {type: array, items: {type: string}}
               examples:
                 only:
-                  value: {"spaces": [{"name": "payments-team", "changeable": true}]}
+                  value: {"spaces": [{"name": "payments-team", "changeable": true, "changeableApis": []}]}
   /api/admin/team-spaces:
     get:
       operationId: teamSpaces
@@ -5853,7 +5883,7 @@ paths:
                 $ref: '#/components/schemas/SpaceRoles'
               examples:
                 named:
-                  value: {"space": "payments-team", "roles": [{"kind": "group", "name": "payments-team", "role": "contributor"}, {"kind": "group", "name": "GRP-SEC-AUDIT", "role": "reader"}, {"kind": "person", "name": "ines@acme.example", "role": "administrator"}], "decisions": [{"person": "Thomas", "at": "2026-12-22T09:00:00Z", "kind": "person", "name": "ines@acme.example", "from": null, "to": "administrator"}, {"person": "Thomas", "at": "2026-12-21T09:00:00Z", "kind": "group", "name": "GRP-SEC-AUDIT", "from": null, "to": "reader"}]}
+                  value: {"space": "payments-team", "manageable": true, "roles": [{"kind": "group", "name": "payments-team", "role": "contributor"}, {"kind": "group", "name": "GRP-SEC-AUDIT", "role": "reader"}, {"kind": "person", "name": "ines@acme.example", "role": "administrator"}], "decisions": [{"person": "Thomas", "at": "2026-12-22T09:00:00Z", "kind": "person", "name": "ines@acme.example", "from": null, "to": "administrator"}, {"person": "Thomas", "at": "2026-12-21T09:00:00Z", "kind": "group", "name": "GRP-SEC-AUDIT", "from": null, "to": "reader"}]}
     put:
       operationId: giveRole
       summary: 'Gives a role (A2.2). One example: Karim, named Reader by their address.'
@@ -5880,7 +5910,7 @@ paths:
                 $ref: '#/components/schemas/SpaceRoles'
               examples:
                 given:
-                  value: {"space": "payments-team", "roles": [{"kind": "group", "name": "payments-team", "role": "contributor"}, {"kind": "group", "name": "GRP-SEC-AUDIT", "role": "reader"}, {"kind": "person", "name": "ines@acme.example", "role": "administrator"}, {"kind": "person", "name": "karim@acme.example", "role": "reader"}], "decisions": [{"person": "Thomas", "at": "2026-12-23T09:00:00Z", "kind": "person", "name": "karim@acme.example", "from": null, "to": "reader"}, {"person": "Thomas", "at": "2026-12-22T09:00:00Z", "kind": "person", "name": "ines@acme.example", "from": null, "to": "administrator"}, {"person": "Thomas", "at": "2026-12-21T09:00:00Z", "kind": "group", "name": "GRP-SEC-AUDIT", "from": null, "to": "reader"}]}
+                  value: {"space": "payments-team", "manageable": true, "roles": [{"kind": "group", "name": "payments-team", "role": "contributor"}, {"kind": "group", "name": "GRP-SEC-AUDIT", "role": "reader"}, {"kind": "person", "name": "ines@acme.example", "role": "administrator"}, {"kind": "person", "name": "karim@acme.example", "role": "reader"}], "decisions": [{"person": "Thomas", "at": "2026-12-23T09:00:00Z", "kind": "person", "name": "karim@acme.example", "from": null, "to": "reader"}, {"person": "Thomas", "at": "2026-12-22T09:00:00Z", "kind": "person", "name": "ines@acme.example", "from": null, "to": "administrator"}, {"person": "Thomas", "at": "2026-12-21T09:00:00Z", "kind": "group", "name": "GRP-SEC-AUDIT", "from": null, "to": "reader"}]}
     delete:
       operationId: withdrawRole
       summary: 'Withdraws a role (A2.2). One example: the group GRP-SEC-AUDIT.'
@@ -5900,7 +5930,96 @@ paths:
                 $ref: '#/components/schemas/SpaceRoles'
               examples:
                 withdrawn:
-                  value: {"space": "payments-team", "roles": [{"kind": "group", "name": "payments-team", "role": "contributor"}, {"kind": "person", "name": "ines@acme.example", "role": "administrator"}], "decisions": [{"person": "Thomas", "at": "2026-12-23T09:00:00Z", "kind": "group", "name": "GRP-SEC-AUDIT", "from": "reader", "to": null}, {"person": "Thomas", "at": "2026-12-22T09:00:00Z", "kind": "person", "name": "ines@acme.example", "from": null, "to": "administrator"}, {"person": "Thomas", "at": "2026-12-21T09:00:00Z", "kind": "group", "name": "GRP-SEC-AUDIT", "from": null, "to": "reader"}]}
+                  value: {"space": "payments-team", "manageable": true, "roles": [{"kind": "group", "name": "payments-team", "role": "contributor"}, {"kind": "person", "name": "ines@acme.example", "role": "administrator"}], "decisions": [{"person": "Thomas", "at": "2026-12-23T09:00:00Z", "kind": "group", "name": "GRP-SEC-AUDIT", "from": "reader", "to": null}, {"person": "Thomas", "at": "2026-12-22T09:00:00Z", "kind": "person", "name": "ines@acme.example", "from": null, "to": "administrator"}, {"person": "Thomas", "at": "2026-12-21T09:00:00Z", "kind": "group", "name": "GRP-SEC-AUDIT", "from": null, "to": "reader"}]}
+  /api/admin/team-spaces/{space}/api-rights:
+    get:
+      operationId: apiRights
+      summary: 'The rights given on single APIs of a team space (A2.2). One example: GRP-SEC-AUDIT, given acme-payments to manage.'
+      parameters:
+        - name: space
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            lent: {value: payments-team}
+      responses:
+        '200':
+          description: The rights as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiRights'
+              examples:
+                lent:
+                  value: {"space": "payments-team", "apis": ["acme-payments", "acme-refunds"], "given": [{"kind": "group", "name": "GRP-SEC-AUDIT", "api": "acme-payments", "right": "manage", "person": "Thomas", "at": "2026-12-23T09:00:00Z"}], "decisions": [{"person": "Thomas", "at": "2026-12-23T09:00:00Z", "kind": "group", "name": "GRP-SEC-AUDIT", "api": "acme-payments", "from": null, "to": "manage"}]}
+    put:
+      operationId: giveApiRight
+      summary: 'Gives a right on a single API (A2.2). One example: Karim works on acme-payments.'
+      parameters:
+        - name: space
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            karim: {value: payments-team}
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object}
+            examples:
+              karim:
+                value: {"kind": "person", "name": "karim@acme.example", "api": "acme-payments", "right": "modify"}
+      responses:
+        '200':
+          description: The rights as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiRights'
+              examples:
+                karim:
+                  value: {"space": "payments-team", "apis": ["acme-payments", "acme-refunds"], "given": [{"kind": "group", "name": "GRP-SEC-AUDIT", "api": "acme-payments", "right": "manage", "person": "Thomas", "at": "2026-12-23T09:00:00Z"}, {"kind": "person", "name": "karim@acme.example", "api": "acme-payments", "right": "modify", "person": "Thomas", "at": "2026-12-24T09:00:00Z"}], "decisions": [{"person": "Thomas", "at": "2026-12-24T09:00:00Z", "kind": "person", "name": "karim@acme.example", "api": "acme-payments", "from": null, "to": "modify"}, {"person": "Thomas", "at": "2026-12-23T09:00:00Z", "kind": "group", "name": "GRP-SEC-AUDIT", "api": "acme-payments", "from": null, "to": "manage"}]}
+    delete:
+      operationId: withdrawApiRight
+      summary: 'Withdraws a right on a single API (A2.2). One example: that of GRP-SEC-AUDIT.'
+      parameters:
+        - name: space
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            withdrawn: {value: payments-team}
+      responses:
+        '200':
+          description: The rights as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiRights'
+              examples:
+                withdrawn:
+                  value: {"space": "payments-team", "apis": ["acme-payments", "acme-refunds"], "given": [], "decisions": [{"person": "Thomas", "at": "2026-12-24T09:00:00Z", "kind": "group", "name": "GRP-SEC-AUDIT", "api": "acme-payments", "from": "manage", "to": null}, {"person": "Thomas", "at": "2026-12-23T09:00:00Z", "kind": "group", "name": "GRP-SEC-AUDIT", "api": "acme-payments", "from": null, "to": "manage"}]}
+  /api/admin/team-spaces/{space}/api-rights/explained:
+    get:
+      operationId: explainedApiRights
+      summary: 'Why each one has their right on an API (A2.2). One example, whatever the API: acme-payments, GRP-SEC-AUDIT by an exception.'
+      parameters:
+        - name: space
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            lent: {value: payments-team}
+      responses:
+        '200':
+          description: The rights as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExplainedApiRights'
+              examples:
+                lent:
+                  value: {"space": "payments-team", "api": "acme-payments", "rights": [{"kind": "group", "name": "payments-team", "role": "contributor", "right": "modify", "given": null}, {"kind": "person", "name": "ines@acme.example", "role": "administrator", "right": "manage", "given": null}, {"kind": "group", "name": "GRP-SEC-AUDIT", "role": "reader", "right": "manage", "given": {"person": "Thomas", "at": "2026-12-23T09:00:00Z"}}]}
   /api/admin/partner-companies:
     get:
       operationId: partnerCompanies
@@ -6818,7 +6937,7 @@ paths:
                 $ref: '#/components/schemas/PartnerOpenings'
               examples:
                 internal:
-                  value: {"api": "acme-payments", "changeable": true, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": false}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [], "masks": [], "maskDecisions": [], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}, {"operation": "DELETE /methods/{id}", "name": "methods.delete"}], "withheld": 0}
+                  value: {"api": "acme-payments", "changeable": true, "missingRightIn": null, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": false}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [], "masks": [], "maskDecisions": [], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}, {"operation": "DELETE /methods/{id}", "name": "methods.delete"}], "withheld": 0}
   /api/portal/apis/{name}/partners/{company}:
     put:
       operationId: openToPartner
@@ -6845,7 +6964,7 @@ paths:
                 $ref: '#/components/schemas/PartnerOpenings'
               examples:
                 lumen:
-                  value: {"api": "acme-payments", "changeable": true, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": true}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}], "masks": [], "maskDecisions": [], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}, {"operation": "DELETE /methods/{id}", "name": "methods.delete"}], "withheld": 0}
+                  value: {"api": "acme-payments", "changeable": true, "missingRightIn": null, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": true}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}], "masks": [], "maskDecisions": [], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}, {"operation": "DELETE /methods/{id}", "name": "methods.delete"}], "withheld": 0}
     delete:
       operationId: closeToPartner
       summary: 'Closes an API again to a partner company, by its owner team (FR-601), answering the tab as it now is. One example: Inès closes acme-payments to Lumen Bank on 2026-12-10 at 10:05.'
@@ -6871,7 +6990,7 @@ paths:
                 $ref: '#/components/schemas/PartnerOpenings'
               examples:
                 lumen:
-                  value: {"api": "acme-payments", "changeable": true, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": false}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:05:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "closing"}, {"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}], "masks": [], "maskDecisions": [], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}, {"operation": "DELETE /methods/{id}", "name": "methods.delete"}], "withheld": 0}
+                  value: {"api": "acme-payments", "changeable": true, "missingRightIn": null, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": false}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:05:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "closing"}, {"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}], "masks": [], "maskDecisions": [], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}, {"operation": "DELETE /methods/{id}", "name": "methods.delete"}], "withheld": 0}
   /api/portal/apis/{name}/partner-masks:
     get:
       operationId: maskableParts
@@ -6945,7 +7064,7 @@ paths:
                 $ref: '#/components/schemas/PartnerOpenings'
               examples:
                 methodsDelete:
-                  value: {"api": "acme-payments", "changeable": true, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": true}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}], "masks": [{"mask": {"operation": "DELETE /methods/{id}", "name": "methods.delete", "field": null, "example": null}, "standing": "hiding"}], "maskDecisions": [{"api": "acme-payments", "by": "Inès", "at": "2026-12-14T10:05:00Z", "kind": "masking", "mask": {"operation": "DELETE /methods/{id}", "name": "methods.delete", "field": null, "example": null}}], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}], "withheld": 1}
+                  value: {"api": "acme-payments", "changeable": true, "missingRightIn": null, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": true}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}], "masks": [{"mask": {"operation": "DELETE /methods/{id}", "name": "methods.delete", "field": null, "example": null}, "standing": "hiding"}], "maskDecisions": [{"api": "acme-payments", "by": "Inès", "at": "2026-12-14T10:05:00Z", "kind": "masking", "mask": {"operation": "DELETE /methods/{id}", "name": "methods.delete", "field": null, "example": null}}], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}], "withheld": 1}
   /api/partner/search:
     get:
       operationId: searchPartnerCatalogue
@@ -8914,11 +9033,65 @@ paths:
                       automaticAcceptance: false
 components:
   schemas:
-    SpaceRoles:
+    ApiRights:
       type: object
-      required: [space, roles, decisions]
+      required: [space, apis, given, decisions]
       properties:
         space: {type: string}
+        apis: {type: array, items: {type: string}}
+        given:
+          type: array
+          items:
+            type: object
+            required: [kind, name, api, right, person, at]
+            properties:
+              kind: {type: string}
+              name: {type: string}
+              api: {type: string}
+              right: {type: string}
+              person: {type: string}
+              at: {type: string}
+        decisions:
+          type: array
+          items:
+            type: object
+            required: [person, at, kind, name, api, from, to]
+            properties:
+              person: {type: string}
+              at: {type: string}
+              kind: {type: string}
+              name: {type: string}
+              api: {type: string}
+              from: {type: string, nullable: true}
+              to: {type: string, nullable: true}
+    ExplainedApiRights:
+      type: object
+      required: [space, api, rights]
+      properties:
+        space: {type: string}
+        api: {type: string}
+        rights:
+          type: array
+          items:
+            type: object
+            required: [kind, name, role, right, given]
+            properties:
+              kind: {type: string}
+              name: {type: string}
+              role: {type: string, nullable: true}
+              right: {type: string}
+              given:
+                type: object
+                nullable: true
+                properties:
+                  person: {type: string}
+                  at: {type: string}
+    SpaceRoles:
+      type: object
+      required: [space, manageable, roles, decisions]
+      properties:
+        space: {type: string}
+        manageable: {type: boolean}
         roles:
           type: array
           items:
@@ -9001,7 +9174,7 @@ components:
           items: {type: string}
     PartnerOpenings:
       type: object
-      required: [api, changeable, companies, decisions, masks, maskDecisions, maskable, withheld]
+      required: [api, changeable, missingRightIn, companies, decisions, masks, maskDecisions, maskable, withheld]
       properties:
         masks:
           type: array
@@ -9025,6 +9198,7 @@ components:
         withheld: {type: integer}
         api: {type: string}
         changeable: {type: boolean}
+        missingRightIn: {type: [string, 'null']}
         companies:
           type: array
           items:

@@ -45,7 +45,16 @@ internal sealed class ClaimsUserAuthorization(
 
     public IReadOnlyList<TeamSpaceId> ChangeableTeamSpaces() => IsAPartner() ? [] : WithoutAdministrators(Held().Roles.ChangeableSpaces);
 
+    public IReadOnlyList<TeamSpaceId> ChangeableTeamSpaces(ApiName api) => IsAPartner() ? [] : WithoutAdministrators(Held().SpacesChanging(api));
+
+    public IReadOnlyList<ApiName> ApisGivenToChange(TeamSpaceId teamSpaceId) =>
+        TeamSpaces().Contains(teamSpaceId) ? Held().ApisGivenToChange(teamSpaceId) : [];
+
     public IReadOnlyList<TeamSpaceId> ManageableTeamSpaces(ApiName api) => IsAPartner() ? [] : WithoutAdministrators(Held().SpacesManaging(api));
+
+    public IReadOnlyList<TeamSpaceId> AdministeredTeamSpaces() => IsAPartner() ? [] : WithoutAdministrators(Held().Roles.ManageableSpaces);
+
+    public bool AdministersTheInstance() => !IsAPartner() && Groups().Contains(administratorsGroup, StringComparer.Ordinal);
 
     public TeamSpaceId? ConsentedTeamSpace() =>
         !IsAPartner() && currentUser().FindFirst(ConsentClaim)?.Value is { } space && TeamSpaceId.IsTeamSpace(space) ? new TeamSpaceId(space) : null;
@@ -58,10 +67,17 @@ internal sealed class ClaimsUserAuthorization(
         }
     }
 
-    public void RequireChange(TeamSpaceId teamSpaceId)
+    public void RequireChange(TeamSpaceId teamSpaceId) => RequireChangeAmong(ChangeableTeamSpaces(), teamSpaceId);
+
+    public void RequireChange(TeamSpaceId teamSpaceId, ApiName api) => RequireChangeAmong(ChangeableTeamSpaces(api), teamSpaceId);
+
+    public void RequireChangeOfAnApi(TeamSpaceId teamSpaceId) =>
+        RequireChangeAmong(IsAPartner() ? [] : WithoutAdministrators(Held().SpacesChangingAnApi), teamSpaceId);
+
+    private void RequireChangeAmong(IReadOnlyList<TeamSpaceId> changeable, TeamSpaceId teamSpaceId)
     {
         RequireTeamMember(teamSpaceId);
-        if (!ChangeableTeamSpaces().Contains(teamSpaceId))
+        if (!changeable.Contains(teamSpaceId))
         {
             throw new ReaderMayNotChangeException(teamSpaceId.Value);
         }
@@ -69,7 +85,7 @@ internal sealed class ClaimsUserAuthorization(
 
     public void RequireAdministrator()
     {
-        if (IsAPartner() || !Groups().Contains(administratorsGroup, StringComparer.Ordinal))
+        if (!AdministersTheInstance())
         {
             throw new NotAnAdministratorException();
         }

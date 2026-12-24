@@ -31,7 +31,7 @@ export function readPartnerOpenings(gateway: PartnerOpeningsGateway, name: strin
   return gateway.partnerOpenings(name);
 }
 
-// Opens the API to the company, or closes it again: only a member of its owner team may, Foundry refuses anyone else.
+// Opens the API to the company, or closes it again: only who manages the partners of its owner team may, Foundry refuses anyone else.
 export function decidePartnerOpening(gateway: PartnerOpeningsGateway, name: string, company: string, open: boolean): Promise<PartnerOpenings> {
   return open ? gateway.openToPartner(name, company) : gateway.closeToPartner(name, company);
 }

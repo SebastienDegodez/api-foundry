@@ -183,7 +183,7 @@ public sealed class PartnerContentSteps : IDisposable
     {
         clock.Now = At(day, time);
         var move = new PartnerMove(new PartnerOpening(new ApiName(api), LumenBank.Id), PartnerDecisionKind.Opening);
-        await new DecidePartnerOpeningUseCase(kept, companies, journal, clock, Rights(Internal("Inès", team)))
+        await new DecidePartnerOpeningUseCase(kept, companies, journal, clock, SignedInUser.ManagerOf(team))
             .HandleAsync(new DecidePartnerOpeningCommand(new PartnerDecisionId(Guid.NewGuid()), move, new PartnerDecider("Inès")), Token);
     }
 

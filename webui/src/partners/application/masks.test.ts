@@ -14,7 +14,7 @@ const labels = {
 };
 const whole: PartnerMask = { operation: 'POST /refunds', name: 'refunds.create', field: null, example: null };
 const note = { place: 'body', status: null, path: 'note' };
-const openings: PartnerOpenings = { api: 'acme-payments', changeable: true, companies: [], decisions: [], masks: [], maskDecisions: [], maskable: [], withheld: 0 };
+const openings: PartnerOpenings = { api: 'acme-payments', changeable: true, missingRightIn: null, companies: [], decisions: [], masks: [], maskDecisions: [], maskable: [], withheld: 0 };
 const refunds: MaskableOperation = { operation: 'POST /refunds', name: 'refunds.create' };
 const parts: MaskableParts = {
   operation: 'POST /refunds',

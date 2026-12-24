@@ -1,6 +1,6 @@
 # Masks on an API for its partners
 
-The owner team of an API masks an operation of it, one of its fields or one of its examples from every partner company, or
+An administrator of the space of the team that owns an API masks an operation of it, one of its fields or one of its examples from every partner company, or
 lifts the mask, by a decision traced as an opening is. The view the partners read is written without what is masked: no
 page, no Markdown, no index, no search shows it, and a masked operation answers exactly as one that exists nowhere. The
 internal view does not change, and nobody writes a second contract (FR-602, NFR-07, principle 7).
@@ -15,7 +15,7 @@ contract beside those of its requests ([Operation page](../operation-page/README
 timeline
   title Masks on an API for its partners
   section Command
-    DecidePartnerMask : a member of the owner team masks a part of the API from the partners, or lifts the mask
+    DecidePartnerMask : who manages the partners of the owner team masks a part of the API from the partners, or lifts the mask
     ProjectPartnerCatalogues : the view of each company, written without what is masked
     ProjectPublicCatalogue : the « public » view, written without what is masked
   section Query
@@ -29,19 +29,20 @@ timeline
 
 ## Mask a part of an API, or lift the mask
 
-Context: Catalogue. Trigger: a person of the owner team chooses an operation, then the whole of it, one of its fields or
+Context: Catalogue. Trigger: an administrator of the space of the owner team chooses an operation, then the whole of it, one of its fields or
 one of its examples, and « Masquer aux partenaires », or « Lever le masque de … », in the « Partenaires » tab of the page
 of an API (`PUT /api/portal/apis/{name}/partner-masks`, `{ operation, field: { place, status, path } | example, masked }`).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `DecidePartnerMask` | `Id: PartnerDecisionId`, `Api: ApiName`, `Part: MaskedPart` (`MaskedOperation`, `MaskedField` (`Field: FieldSpot`) or `MaskedExample`, each with its `Operation: OperationKey`), `Kind: PartnerMaskKind` (masking or lifting), `By: PartnerDecider` |
-| Reads | Port | `IUserAuthorization.TeamSpaces` | the teams of the caller |
+| Reads | Port | `IUserAuthorization.AdministeredTeamSpaces`, `TeamSpaces` | the team spaces the caller administers, the right « Partners: Manage »; the others they belong to |
 | Reads | Gateway | `IKeptCatalogueGateway.Read`, `IKeptApiOperationsGateway.Read` and `AnswersOf` | the owner of the API, its examples, its operations and the fields of their responses: `MaskableContract` |
 | Reads | Gateway | `IPartnerDecisionJournalGateway.ReadMasks` | `PartnerMaskDecisions` |
 | Reads | Clock | `TimeProvider` | the instant of the decision |
 | State change | Journal | `IPartnerDecisionJournalGateway.Record` | `PartnerMaskDecision`: the move, the mask (`PartnerMask`: the part and the `operationId` of its operation) and its `PartnerDecisionTrace`; one line `masking` or `lifting` beside the lines `opening` and `closing`, in the same file or the same table |
 | Refusal | Exception | `PartnerOpeningReservedToOwnerTeam` (403) | `[api]`, as for an opening |
+| Refusal | Exception | `PartnersManagementMissing` (403, new) | `[team]`: a member of the owner team without the right « Partners: Manage », as for an opening |
 | Refusal | Exception | `PartnerMaskTargetUnknown` (404) | `[operation]`: the contract in force holds no such operation, field or example |
 | Refusal | Exception | `PartnerMaskRequiredField` (422) | `[field, operation]`: a request requires the field |
 | Refusal | Exception | `MalformedRequest` (400) | the body names no operation, no move, or both a field and an example |

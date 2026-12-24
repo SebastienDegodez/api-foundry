@@ -17,13 +17,25 @@ internal sealed class PartnerUser(PartnerCompanyId? company) : IUserAuthorizatio
 
     public IReadOnlyList<TeamSpaceId> ChangeableTeamSpaces() => [];
 
+    public IReadOnlyList<TeamSpaceId> ChangeableTeamSpaces(ApiName api) => [];
+
+    public IReadOnlyList<ApiName> ApisGivenToChange(TeamSpaceId teamSpaceId) => [];
+
     public IReadOnlyList<TeamSpaceId> ManageableTeamSpaces(ApiName api) => [];
+
+    public IReadOnlyList<TeamSpaceId> AdministeredTeamSpaces() => [];
+
+    public bool AdministersTheInstance() => false;
 
     public TeamSpaceId? ConsentedTeamSpace() => null;
 
     public void RequireTeamMember(TeamSpaceId teamSpaceId) => throw new NotATeamSpaceMemberException(teamSpaceId.Value);
 
     public void RequireChange(TeamSpaceId teamSpaceId) => throw new NotATeamSpaceMemberException(teamSpaceId.Value);
+
+    public void RequireChange(TeamSpaceId teamSpaceId, ApiName api) => throw new NotATeamSpaceMemberException(teamSpaceId.Value);
+
+    public void RequireChangeOfAnApi(TeamSpaceId teamSpaceId) => throw new NotATeamSpaceMemberException(teamSpaceId.Value);
 
     public void RequireAdministrator() => throw new NotAnAdministratorException();
 

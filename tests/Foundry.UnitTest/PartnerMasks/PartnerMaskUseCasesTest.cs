@@ -45,20 +45,20 @@ public sealed class PartnerMaskUseCasesTest : IDisposable
         await DecideAsync(Kept(Payments), new MaskedOperation(Refund), PartnerMaskKind.Masking);
         var next = ApiIdentity.Of("acme-payments", "2.4.0");
 
-        var tab = await TabAsync(Kept(next), SignedInUser.MemberOf("payments-team"));
+        var tab = await TabAsync(Kept(next), SignedInUser.ManagerOf("payments-team"));
 
         Assert.Equal(PartnerMaskStanding.Hiding, Assert.Single(tab.Masks).Standing);
         Assert.Empty(tab.Maskable);
         await Assert.ThrowsAsync<PartnerMaskTargetUnknownException>(() => DecideAsync(Kept(next), new MaskedField(Refund, new FieldSpot("body", "note")), PartnerMaskKind.Masking));
         await DecideAsync(Kept(next), new MaskedOperation(Refund), PartnerMaskKind.Lifting);
-        Assert.Empty((await TabAsync(Kept(next), SignedInUser.MemberOf("payments-team"))).Masks);
+        Assert.Empty((await TabAsync(Kept(next), SignedInUser.ManagerOf("payments-team"))).Masks);
     }
 
     [Fact]
     public Task A_person_of_another_team_reads_what_is_masked_and_not_what_could_be() => ReadsWhatIsMaskedAlone(SignedInUser.MemberOf("checkout-team"));
 
     [Fact]
-    public Task A_reader_of_the_owner_team_reads_what_is_masked_and_not_what_could_be() => ReadsWhatIsMaskedAlone(SignedInUser.ReaderOf("payments-team"));
+    public Task A_contributor_of_the_owner_team_reads_what_is_masked_and_not_what_could_be() => ReadsWhatIsMaskedAlone(SignedInUser.MemberOf("payments-team"));
 
     private async Task ReadsWhatIsMaskedAlone(SignedInUser person)
     {
@@ -79,7 +79,7 @@ public sealed class PartnerMaskUseCasesTest : IDisposable
         await DescribeAsync(Payments);
         var catalogue = Kept(Payments);
 
-        var tab = await TabAsync(catalogue, SignedInUser.MemberOf("payments-team"));
+        var tab = await TabAsync(catalogue, SignedInUser.ManagerOf("payments-team"));
         var before = await PartsAsync(catalogue, Refund);
         await DecideAsync(catalogue, new MaskedField(Refund, new FieldSpot("body", "note")), PartnerMaskKind.Masking);
         await DecideAsync(catalogue, new MaskedExample(Refund, "nominal"), PartnerMaskKind.Masking);
@@ -109,6 +109,25 @@ public sealed class PartnerMaskUseCasesTest : IDisposable
         await Assert.ThrowsAsync<PartnerMaskTargetUnknownException>(() => PartsAsync(catalogue, Refund));
     }
 
+    /// <summary>« Partners: Manage » comes from the role in the space of the owner team: neither being a member of it nor administering the instance gives it (A2.2).</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_member_of_the_owner_team_who_does_not_administer_it_masks_nothing_and_is_told_the_missing_right(bool administersTheInstance)
+    {
+        await DescribeAsync(Payments);
+        var catalogue = Kept(Payments);
+        var user = administersTheInstance ? SignedInUser.AdministratorAndMemberOf("payments-team") : SignedInUser.MemberOf("payments-team");
+
+        var parts = await Assert.ThrowsAsync<PartnersManagementMissingException>(() =>
+            new ReadMaskablePartsUseCase(catalogue, operations, journal, user).HandleAsync(new ReadMaskablePartsQuery(Payments.Name, Refund), Token));
+        var mask = await Assert.ThrowsAsync<PartnersManagementMissingException>(() =>
+            new DecidePartnerMaskUseCase(catalogue, operations, journal, new InstanceClock { Now = Pass }, user)
+                .HandleAsync(new DecidePartnerMaskCommand(new PartnerDecisionId(Guid.NewGuid()), Payments.Name, new MaskedOperation(Refund), PartnerMaskKind.Masking, new PartnerDecider("Lucas")), Token));
+
+        Assert.Equal(("payments-team", "payments-team"), (parts.TeamSpace, mask.TeamSpace));
+    }
+
     [Theory]
     [InlineData("nothing", 0)]
     // The description of the operation; « note » is in no other text.
@@ -134,7 +153,7 @@ public sealed class PartnerMaskUseCasesTest : IDisposable
             await DecideAsync(Kept(Payments), part, PartnerMaskKind.Masking);
         }
 
-        Assert.Equal(withheld, (await TabAsync(Kept(Payments), SignedInUser.MemberOf("payments-team"))).Withheld);
+        Assert.Equal(withheld, (await TabAsync(Kept(Payments), SignedInUser.ManagerOf("payments-team"))).Withheld);
         Assert.Equal(0, (await TabAsync(Kept(Payments), SignedInUser.MemberOf("checkout-team"))).Withheld);
     }
 
@@ -148,7 +167,7 @@ public sealed class PartnerMaskUseCasesTest : IDisposable
 
         await DecideAsync(catalogue, new MaskedOperation(new OperationKey("DELETE /refunds")), PartnerMaskKind.Masking);
 
-        Assert.Equal(2, (await TabAsync(catalogue, SignedInUser.MemberOf("payments-team"))).Withheld);
+        Assert.Equal(2, (await TabAsync(catalogue, SignedInUser.ManagerOf("payments-team"))).Withheld);
     }
 
     private Task DescribeAsync(ApiIdentity api)
@@ -178,14 +197,14 @@ public sealed class PartnerMaskUseCasesTest : IDisposable
             new ExampleProof(new ExampleEndorsement(new ExampleReviewer("Inès", Pass), Pass), new ExampleReplay(ReplayOutcome.Passed, Pass))));
 
     private Task DecideAsync(KeptCatalogue catalogue, MaskedPart part, PartnerMaskKind kind) =>
-        new DecidePartnerMaskUseCase(catalogue, operations, journal, new InstanceClock { Now = Pass }, SignedInUser.MemberOf("payments-team"))
+        new DecidePartnerMaskUseCase(catalogue, operations, journal, new InstanceClock { Now = Pass }, SignedInUser.ManagerOf("payments-team"))
             .HandleAsync(new DecidePartnerMaskCommand(new PartnerDecisionId(Guid.NewGuid()), Payments.Name, part, kind, new PartnerDecider("Inès")), Token);
 
     private Task<PartnerOpeningsViewModel> TabAsync(KeptCatalogue catalogue, IUserAuthorization user) =>
         new ReadPartnerOpeningsUseCase(catalogue, operations, new PartnersOf(Lumen), journal, user).HandleAsync(new ReadPartnerOpeningsQuery(Payments.Name), Token);
 
     private Task<MaskablePartsViewModel> PartsAsync(KeptCatalogue catalogue, OperationKey operation, string team = "payments-team") =>
-        new ReadMaskablePartsUseCase(catalogue, operations, journal, SignedInUser.MemberOf(team)).HandleAsync(new ReadMaskablePartsQuery(Payments.Name, operation), Token);
+        new ReadMaskablePartsUseCase(catalogue, operations, journal, SignedInUser.ManagerOf(team)).HandleAsync(new ReadMaskablePartsQuery(Payments.Name, operation), Token);
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 }

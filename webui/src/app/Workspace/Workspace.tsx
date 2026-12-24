@@ -227,7 +227,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
         </div>
       ) : null}
       <main>
-        {space.readOnly && space.chosen && !ADMINISTRATION.includes(screen) ? <ReaderNotice label={label} teamSpace={space.chosen} /> : null}
+        {space.readOnly && space.chosen && !ADMINISTRATION.includes(screen) ? <ReaderNotice label={label} teamSpace={space.chosen} givenApis={space.givenApis} /> : null}
         {showsWithoutMicrocks(connections.setup, screen) ? (
           <WithoutMicrocksBanner label={label} onConnect={() => setScreen('onboarding')} />
         ) : null}
@@ -347,7 +347,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
           />
         ) : null}
         {screen === 'rights' ? (
-          <RightsScreen api={api} labels={speech.labels} teamSpace={space.chosen} onRefusal={setRefusal} />
+          <RightsScreen api={api} labels={speech.labels} teamSpace={space.chosen} onDecided={space.askAgain} onRefusal={setRefusal} />
         ) : null}
         {screen === 'catalogue' || screen === 'changes' ? (
           <CatalogueWithChanges key={`${screen} ${visit} ${found?.round ?? 0}`} api={api} labels={speech.labels} onRefusal={setRefusal}

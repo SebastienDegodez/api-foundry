@@ -17,7 +17,7 @@ public sealed class ChooseApiVisibilityUseCase(IKeptCatalogueGateway catalogue, 
     {
         var (id, api, visibility, person) = command;
         var kept = await catalogue.ReadAsync(cancellationToken);
-        var team = ApiManagement.Of(api, kept, authorization).DecidingTeam() ?? throw new VisibilityReservedToOwnerTeamException(api);
+        var team = OwnerTeamRight.ToManage(api, kept, authorization).DecidingTeam() ?? throw new VisibilityReservedToOwnerTeamException(api);
         if (visibility == ApiVisibility.Public)
         {
             authorization.RequireAdministrator();

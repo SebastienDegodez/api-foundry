@@ -20,7 +20,7 @@ import { expect, test } from './a11ylint';
 const partners = (page: Page) => page.getByRole('region', { name: 'Partner openings' });
 
 const OPENED = {
-  api: 'acme-payments', changeable: true,
+  api: 'acme-payments', changeable: true, missingRightIn: null,
   companies: [{ company: 'lumen-bank', name: 'Lumen Bank', open: true }, { company: 'orion-credit', name: 'Orion Credit', open: false }],
   decisions: [{ by: 'Inès', at: '2026-12-10T10:00:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'opening' }],
   masks: [], maskDecisions: [], maskable: [], withheld: 0
@@ -52,6 +52,19 @@ test.describe('the openings of an API to partner companies', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
   });
+
+  for (const { theme, name } of THEMES) {
+    test(`A2.2: Lucas, Contributor of payments-team, sees the openings and which right is missing (${name})`, async ({ page }) => {
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+      await page.route('**/api/portal/apis/acme-payments/partners', route => route.fulfill({ json: { ...OPENED, changeable: false, missingRightIn: 'payments-team' } }));
+      await openPartnersOfPayments(page);
+      const close = partners(page).getByRole('button', { name: 'Close to Lumen Bank' });
+      await expect(close).toBeDisabled();
+      await expect(close).toHaveAccessibleDescription(/« Partners: Manage » is missing in payments-team/);
+      await expect(partners(page).getByRole('form')).toHaveCount(0);
+      await partners(page).screenshot({ path: `e2e-captures/partners-missing-right-${name}.png` });
+    });
+  }
 
   for (const { theme, name } of THEMES) {
     test(`S2_Inès ouvre acme-payments à Lumen Bank, la décision tracée (${name})`, async ({ page }) => {

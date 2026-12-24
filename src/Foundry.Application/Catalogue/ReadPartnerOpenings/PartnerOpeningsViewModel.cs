@@ -5,11 +5,14 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// Read model of the « Partenaires » tab of the page of an API (FR-601, Q1): each partner company the platform declares and
-/// whether the API is open to it; whether the caller, of its owner team, may open or close it; and the journal of the
+/// whether the API is open to it; whether the caller, who manages the partners for its owner team, may open or close it; and the journal of the
 /// decisions about it, the most recent first.
 /// </summary>
 public sealed record PartnerOpeningsViewModel(ApiName Api, bool Changeable, IReadOnlyList<PartnerCompanyOpeningViewModel> Companies)
 {
+    /// <summary>The owner team the caller belongs to without « Partners: Manage »; none for who may decide, and for anyone outside the owner teams.</summary>
+    public TeamSpaceId? MissingRightIn { get; init; }
+
     /// <summary>The decisions that opened or closed the API, the most recent first: « Inès · 2026-12-10 · Lumen Bank · ouverture ».</summary>
     public IReadOnlyList<PartnerDecisionViewModel> Decisions { get; init; } = [];
 
@@ -19,10 +22,10 @@ public sealed record PartnerOpeningsViewModel(ApiName Api, bool Changeable, IRea
     /// <summary>The decisions that masked a part of the API or lifted a mask, the most recent first: « Inès · masque methods.delete · 2026-12-14 10:05 ».</summary>
     public IReadOnlyList<PartnerMaskDecisionViewModel> MaskDecisions { get; init; } = [];
 
-    /// <summary>The operations the owner team may still mask, whole or in part; none for anyone else.</summary>
+    /// <summary>The operations who may decide can still mask, whole or in part; none for anyone else.</summary>
     public IReadOnlyList<MaskableOperationViewModel> Maskable { get; init; } = [];
 
-    /// <summary>How many texts of the contract, descriptions, groups and names of examples, no partner reads because they name what is masked: told to the owner team alone.</summary>
+    /// <summary>How many texts of the contract, descriptions, groups and names of examples, no partner reads because they name what is masked: told to who may decide alone.</summary>
     public int Withheld { get; init; }
 }
 

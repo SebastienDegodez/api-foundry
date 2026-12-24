@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { httpFoundryApi } from '../../shared/infrastructure/httpFoundryApi';
 import { ReadOnlyReason } from '../../shared/ChangeButton/ChangeButton';
+import { GivenApis } from '../../shared/OfOneApi/OfOneApi';
 import { bearerToken, type Session } from '../../shared/infrastructure/session';
 import { PartnerGate } from '../PartnerGate/PartnerGate';
 import { PartnerShell } from '../PartnerShell/PartnerShell';
@@ -59,7 +60,9 @@ export const App = ({ base, host, language, session }: AppProps) => {
   }
   return (
     <ReadOnlyReason value={space.readOnly ? READER_NOTICE : null}>
-      <Workspace key={teamSpace} api={api} host={host} language={language} session={session} administration={administration} space={space} />
+      <GivenApis value={space.givenApis}>
+        <Workspace key={teamSpace} api={api} host={host} language={language} session={session} administration={administration} space={space} />
+      </GivenApis>
     </ReadOnlyReason>
   );
 };
