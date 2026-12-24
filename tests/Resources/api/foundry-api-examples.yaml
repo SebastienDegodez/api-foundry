@@ -1136,8 +1136,28 @@ operations:
           reason: PartnerCompanyUnknown
           parameters:
             - unknown-bank
-  # FR-601: no such company to export; a file of a later version, refused before anything of it is read.
+  # FR-601: a company to export, and none of that name; a file imported, and one of a later version, refused before anything of it is read.
   GET /api/admin/partner-companies/{company}/export:
+    exported:
+      request:
+        parameters:
+          company: norda-bank
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          schemaVersion: 1
+          company:
+            id: norda-bank
+            name: Norda Bank
+            address: norda-bank
+            issuer: https://id.nordabank.example
+            administrator: ana.silva@nordabank.example
+          openings: []
+          unnamedOpenings: 0
     unknown:
       request:
         parameters:
@@ -1156,6 +1176,33 @@ operations:
           parameters:
             - unknown-bank
   POST /api/admin/partner-companies/import:
+    imported:
+      request:
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+          Test-Groups: foundry-admins
+        body:
+          schemaVersion: 1
+          company:
+            id: orion-credit
+            name: Orion Credit
+            address: orion-credit
+            issuer: https://sso.orioncredit.example
+            administrator: eva.klein@orioncredit.example
+          openings: ["Foundry HTTP API", acme-gone]
+          unnamedOpenings: 1
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          imported:
+            name: Orion Credit
+            awaiting: []
+            decided: []
+            withoutOwner: ["Foundry HTTP API"]
+            notFound: [acme-gone]
+            unnamed: 1
     laterVersion:
       request:
         headers:

@@ -9,7 +9,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// The journal of the decisions about the partner companies, openings and masks, in the folder the replicas share (FR-601, FR-602, Q1):
 /// <c>&lt;foundry.decisions.directory&gt;/.catalogue/partner-decisions.jsonl</c>, one line per decision
 /// (<see cref="PartnerDecisionLines"/>), appended under the exclusive lock of the file after reading it under the same lock,
-/// so that a decision is never kept twice under one identifier; never rewritten, never through a link.
+/// so that a decision is never kept twice under one identifier and an answer to a proposal is admitted on all that was decided before it; never rewritten, never through a link.
 /// </summary>
 internal sealed class FilePartnerDecisionJournal(string directory, Action<string>? skipped = null) : IPartnerDecisionJournalGateway
 {
@@ -26,14 +26,21 @@ internal sealed class FilePartnerDecisionJournal(string directory, Action<string
     {
         ArgumentNullException.ThrowIfNull(id);
         ArgumentNullException.ThrowIfNull(decision);
-        return AppendAsync(id, PartnerDecisionLines.LineOf(id, decision), cancellationToken);
+        return AppendAsync(id, PartnerDecisionLines.LineOf(id, decision), null, cancellationToken);
+    }
+
+    public Task RecordAsync(PartnerDecisionId id, PartnerDecision decision, Func<PartnerDecisions, bool> admitted, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        ArgumentNullException.ThrowIfNull(decision);
+        return AppendAsync(id, PartnerDecisionLines.LineOf(id, decision), admitted, cancellationToken);
     }
 
     public Task RecordAsync(PartnerDecisionId id, PartnerMaskDecision decision, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(id);
         ArgumentNullException.ThrowIfNull(decision);
-        return AppendAsync(id, PartnerDecisionLines.LineOf(id, decision), cancellationToken);
+        return AppendAsync(id, PartnerDecisionLines.LineOf(id, decision), null, cancellationToken);
     }
 
     /// <summary>The lines of the journal; none before the first decision.</summary>
@@ -49,7 +56,7 @@ internal sealed class FilePartnerDecisionJournal(string directory, Action<string
         return await LinesAsync(stream, cancellationToken);
     }
 
-    private async Task AppendAsync(PartnerDecisionId id, string decision, CancellationToken cancellationToken)
+    private async Task AppendAsync(PartnerDecisionId id, string decision, Func<PartnerDecisions, bool>? admitted, CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         var gate = StoreFiles.InProcess(file);
@@ -58,7 +65,8 @@ internal sealed class FilePartnerDecisionJournal(string directory, Action<string
         {
             StoreFiles.RefuseLinks(file);
             await using var stream = await StoreFiles.OpenAsync(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, cancellationToken);
-            if ((await LinesAsync(stream, cancellationToken)).Any(line => PartnerDecisionLines.IdOf(line, skipped) == id.Text))
+            var lines = await LinesAsync(stream, cancellationToken);
+            if (lines.Any(line => PartnerDecisionLines.IdOf(line, skipped) == id.Text) || admitted?.Invoke(PartnerDecisionLines.DecisionsOf(lines, skipped)) == false)
             {
                 return;
             }

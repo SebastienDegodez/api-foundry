@@ -283,7 +283,7 @@ paths:
   /api/admin/partner-companies/import:
     post:
       operationId: "PartnerCompanyResource_import"
-      description: "FR-601, FR-603, NFR-A02: an administrator of the instance declares a partner company again from the file it was exported to (schemas/partner-company.v1.json, whatever its content type, at most 256 KiB), by the rules of the declaration and one traced decision, and proposes the openings of the file to the teams that own the APIs: none opens before its team confirms it. Answered with every partner company and what became of each API of the file: awaiting its owner team, owned by no team, not found in the catalogue (private to a team or absent, alike), and how many the file counts without naming them. Neither the file nor its e-mail address is kept beside the declaration, nor stored by a cache (no-store). A refusal changes nothing: 413 PartnerFileTooLarge; 422 PartnerFileUnreadable, PartnerFileVersionUnknown, or as a declaration; 409 PartnerCompanyAlreadyDeclared once imported; 503 CatalogueNotReadYet before the first pass."
+      description: "FR-601, FR-603, NFR-A02: an administrator of the instance declares a partner company again from the file it was exported to (schemas/partner-company.v1.json, whatever its content type, at most 256 KiB), by the rules of the declaration and one traced decision, and proposes the openings of the file to the teams that own the APIs: none opens before its team confirms it. Answered with what became of each API of the file: awaiting its owner team, decided by it already, owned by no team, not found in the catalogue (private to a team or absent, alike), and how many the file counts without naming them; null when the company is declared but that cannot be read. Neither the file nor its e-mail address is kept beside the declaration, nor stored by a cache (no-store). A refusal changes nothing: 413 PartnerFileTooLarge; 422 PartnerFileUnreadable, PartnerFileVersionUnknown, or as a declaration; 409 PartnerCompanyAlreadyDeclared once imported; 503 CatalogueNotReadYet before the first pass."
       requestBody:
         required: true
         content:
@@ -296,7 +296,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/PartnerCompaniesImported"
+                $ref: "#/components/schemas/PartnerCompanyImported"
         "403":
           description: "NotAnAdministrator"
           content:
@@ -359,7 +359,7 @@ paths:
   /api/admin/partner-companies/{company}/export:
     get:
       operationId: "PartnerCompanyResource_export"
-      description: "FR-601, FR-603, NFR-A02: the file of a partner company an administrator declared and of the APIs open to it, to download (partner-<company>.json, schemas/partner-company.v1.json) and to import again: no key, no traffic, nobody of an internal team; an API private to a team the caller is not of is counted, never named. It holds the e-mail address of the administrator of the company: not stored by a cache (no-store). 404 PartnerCompanyUnknown, 409 PartnerCompanySeeded for one the settings seed, 503 CatalogueNotReadYet before the first pass of the catalogue."
+      description: "FR-601, FR-603, NFR-A02: the file of a partner company an administrator declared and of the APIs open to it, to download (partner-<company>.json, schemas/partner-company.v1.json) and to import again: no key, no traffic, nobody of an internal team; an API private to a team the caller is not of, or absent from the catalogue, is counted, never named, the two in one number. It holds the e-mail address of the administrator of the company: not stored by a cache (no-store). 404 PartnerCompanyUnknown, 409 PartnerCompanySeeded for one the settings seed, 503 CatalogueNotReadYet before the first pass of the catalogue."
       parameters:
         - name: "company"
           in: "path"
@@ -7303,33 +7303,36 @@ components:
             type: "string"
         unnamedOpenings:
           type: "integer"
-    PartnerCompaniesImported:
-      allOf:
-        - $ref: "#/components/schemas/PartnerCompanies"
-        - type: "object"
-          description: "FR-601: what became of the APIs of the file: awaiting the confirmation of their owner team, owned by no team, not found in the catalogue, and how many the file counts without naming them."
-          required: ["imported"]
+    PartnerCompanyImported:
+      type: "object"
+      description: "FR-601: once the company is declared, what became of the APIs of the file: awaiting the confirmation of their owner team, decided by it already, owned by no team, not found in the catalogue, and how many the file counts without naming them; null when that could not be read, the company being declared all the same."
+      required: ["imported"]
+      properties:
+        imported:
+          type: "object"
+          nullable: true
+          required: ["name", "awaiting", "decided", "withoutOwner", "notFound", "unnamed"]
           properties:
-            imported:
-              type: "object"
-              required: ["name", "awaiting", "withoutOwner", "notFound", "unnamed"]
-              properties:
-                name:
-                  type: "string"
-                awaiting:
-                  type: "array"
-                  items:
-                    type: "string"
-                withoutOwner:
-                  type: "array"
-                  items:
-                    type: "string"
-                notFound:
-                  type: "array"
-                  items:
-                    type: "string"
-                unnamed:
-                  type: "integer"
+            name:
+              type: "string"
+            awaiting:
+              type: "array"
+              items:
+                type: "string"
+            decided:
+              type: "array"
+              items:
+                type: "string"
+            withoutOwner:
+              type: "array"
+              items:
+                type: "string"
+            notFound:
+              type: "array"
+              items:
+                type: "string"
+            unnamed:
+              type: "integer"
     PartnerCompanies:
       type: "object"
       description: "FR-603: the partner companies of the platform, by name, and the decisions on them, the most recent first."

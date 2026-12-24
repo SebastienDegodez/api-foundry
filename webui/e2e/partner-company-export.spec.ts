@@ -42,7 +42,7 @@ async function foundryHolding(page: Page, start: Held, refused?: (route: Route) 
       return refused(route);
     }
     held = { companies: [{ ...LUMEN, declaredAt: '2027-03-01T10:00:00Z', revision: 'd3', openApis: 0 }, NORDA], decisions: [line('2027-03-01T10:00:00Z', 'declaration'), ...held.decisions] };
-    return route.fulfill({ json: { ...held, imported: { name: 'Lumen Bank', awaiting: ['acme-payments'], withoutOwner: [], notFound: ['acme-orders'], unnamed: 1 } } });
+    return route.fulfill({ json: { imported: { name: 'Lumen Bank', awaiting: ['acme-payments'], decided: [], withoutOwner: [], notFound: ['acme-orders'], unnamed: 1 } } });
   });
   await page.route(/\/api\/admin\/partner-companies(\/lumen-bank\?.*)?$/, route => {
     if (route.request().method() === 'DELETE') {
@@ -76,7 +76,7 @@ test.describe('a partner company exported and imported again', () => {
       const download = await saved;
       expect(download.suggestedFilename()).toBe('partner-lumen-bank.json');
       expect(await readFile(await download.path(), 'utf8')).toBe(FILE);
-      await expect(companies(page).getByRole('status')).toHaveText(/^Lumen Bank is exported to partner-lumen-bank\.json\. This file holds the e-mail/);
+      await expect(companies(page).getByRole('status')).toHaveText(/^Lumen Bank is exported to partner-lumen-bank\.json\. This file holds the e-mail.* It counts 1 other API without naming it/);
       await expect(row(page, /Lumen Bank/).getByRole('button', { name: 'Export' })).toBeFocused();
       await companies(page).screenshot({ path: `e2e-captures/partner-export-${name}.png` });
 
@@ -98,7 +98,7 @@ test.describe('a partner company exported and imported again', () => {
       await expect(result.getByRole('listitem')).toHaveText([
         'acme-payments: to be confirmed by its team',
         'acme-orders: not found in the catalogue, not taken',
-        '1 private API, which the file counts without naming it, is not taken: its team opens it again itself'
+        '1 API, which the file counts without naming it, is not taken: private or absent from the catalogue at the export, its team opens it again itself'
       ]);
       await expect(row(page, /Lumen Bank/)).toContainText('declared by Nadia on 2027-03-01');
       await expect(importing(page)).toContainText('No file chosen');

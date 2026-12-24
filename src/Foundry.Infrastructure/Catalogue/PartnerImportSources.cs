@@ -8,5 +8,5 @@ internal sealed class PartnerImportSources(IPartnerIssuerSettings issuers, IPart
 {
     public PartnerCompanyExport Read(ReadOnlyMemory<byte> file) => files.Read(file);
 
-    public PartnerIssuerRules Rules() => issuers.Rules();
+    public PartnerDeclarationRules Rules() => issuers.Rules();
 }

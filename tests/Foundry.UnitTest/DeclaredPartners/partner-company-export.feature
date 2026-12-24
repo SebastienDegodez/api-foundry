@@ -33,6 +33,13 @@ Feature: Nadia exporte Lumen Bank et ses ouvertures, puis la réimporte : chaque
     Then le fichier nomme « acme-orders, acme-payments » et compte 1 API sans la nommer
     And le fichier ne contient ni « acme-ledger », ni « payments-team », ni « privée », ni « private »
 
+  @AC-01 @edge-case
+  Scenario: S21_Une API absente du catalogue le jour de l'export est comptée, jamais nommée
+    Given acme-orders disparaît du catalogue
+    When Nadia exporte Lumen Bank
+    Then le fichier nomme « acme-payments » et compte 1 API sans la nommer
+    And le fichier ne contient ni « acme-orders », ni « orders-team »
+
   @AC-02 @happy-path @walking-skeleton
   Scenario: S3_L'import déclare l'entreprise et propose ses ouvertures
     Given Nadia a exporté Lumen Bank, puis l'a retirée le 2027-02-10
@@ -115,6 +122,30 @@ Feature: Nadia exporte Lumen Bank et ses ouvertures, puis la réimporte : chaque
       | acme-payments disparaît du catalogue                   | Inès     | non ouverte |
       | acme-payments passe à orders-team                      | Omar     | non ouverte |
 
+  @AC-03 @edge-case
+  Scenario: S22_Partie puis revenue sans réponse de son équipe, une API est de nouveau à confirmer
+    Given Nadia a exporté Lumen Bank, puis l'a retirée le 2027-02-10
+    And Nadia a importé le fichier le 2027-03-01
+    When acme-payments disparaît du catalogue
+    Then la page de acme-payments affiche à Inès « Lumen Bank · non ouverte »
+    When acme-payments revient au catalogue, de payments-team
+    Then la page de acme-payments affiche à Inès « Lumen Bank · à confirmer »
+    When Inès confirme acme-payments pour Lumen Bank le 2027-03-02
+    Then la page de acme-payments affiche à Inès « Lumen Bank · ouverte »
+
+  @AC-03 @concurrency
+  Scenario Outline: S23_De deux réponses différentes données au même instant, la seconde est refusée
+    Given Nadia a exporté Lumen Bank, puis l'a retirée le 2027-02-10
+    And Nadia a importé le fichier le 2027-03-01
+    When Inès <répond> acme-payments pour Lumen Bank, pendant que Léa, qui l'a lue à confirmer, <répond autrement>
+    Then la demande est refusée avec « l'ouverture de acme-payments à Lumen Bank n'est plus à confirmer »
+    And la page de acme-payments affiche à Inès « Lumen Bank · <état> »
+
+    Examples:
+      | répond   | répond autrement | état        |
+      | confirme | écarte           | ouverte     |
+      | écarte   | confirme         | non ouverte |
+
   @AC-03 @security
   Scenario: S11_Une API devenue privée entre-temps se confirme et reste invisible du partenaire
     Given Nadia a exporté Lumen Bank, puis l'a retirée le 2027-02-10
@@ -149,7 +180,7 @@ Feature: Nadia exporte Lumen Bank et ses ouvertures, puis la réimporte : chaque
     Given acme-ledger, de payments-team, ouverte à Lumen Bank le 2027-01-08, puis devenue privée
     And Nadia a exporté Lumen Bank, puis l'a retirée le 2027-02-10
     When Nadia importe le fichier le 2027-03-01
-    Then Nadia lit que 1 API privée n'est pas reprise, sans son nom
+    Then Nadia lit que 1 API n'est pas reprise, sans son nom
 
   @AC-05 @error-case
   Scenario Outline: S15_Un fichier refusé ne change rien

@@ -1283,10 +1283,11 @@ export type PartnerCompanyDecision = {
   changes: { subject: 'name' | 'address' | 'issuer' | 'administrator'; from: string | null; to: string | null }[];
 };
 export type PartnerCompanies = { companies: PartnerCompany[]; decisions: PartnerCompanyDecision[] };
-// POST /api/admin/partner-companies/import: the same once a file is imported, and what became of each API the file names: to be
-// confirmed by its owner team, owned by no team, or not found in the catalogue; then how many it counts without naming them.
-export type PartnerCompanyImported = PartnerCompanies & {
-  imported: { name: string; awaiting: string[]; withoutOwner: string[]; notFound: string[]; unnamed: number };
+// POST /api/admin/partner-companies/import, once the company is declared: what became of each API the file names: to be confirmed by
+// its owner team, decided by it already, owned by no team, or not found in the catalogue; then how many it counts without naming
+// them. None when that could not be read: the company is declared all the same.
+export type PartnerCompanyImported = {
+  imported: { name: string; awaiting: string[]; decided: string[]; withoutOwner: string[]; notFound: string[]; unnamed: number } | null;
 };
 export type PartnerCompanyDeclaration = { name: string; issuer: string; administrator: string };
 // PUT /api/admin/partner-companies/{company}: what the company becomes, and the decision its form was read at.

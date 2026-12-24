@@ -44,9 +44,9 @@ internal static class PartnerEndpoints
             IHostApplicationLifetime lifetime) => DecideAsync(name, company, PartnerDecisionKind.Closing, context, decide, read, lifetime)).LeavesTheWorkingSpace();
         // #884: the opening an import proposed, confirmed or dismissed by its owner team; the use case alone asks for the right.
         partners.MapPut("/{company}/proposal", (string name, string company, HttpContext context, AnswerPartnerProposalUseCase answer, ReadPartnerOpeningsUseCase read,
-            IHostApplicationLifetime lifetime) => AnswerAsync(new PartnerOpening(new ApiName(name), CompanyOf(company)), true, context, answer, read, lifetime));
+            IHostApplicationLifetime lifetime) => AnswerAsync(new PartnerOpening(new ApiName(name), CompanyOf(company)), true, context, answer, read, lifetime)).LeavesTheWorkingSpace();
         partners.MapDelete("/{company}/proposal", (string name, string company, HttpContext context, AnswerPartnerProposalUseCase answer, ReadPartnerOpeningsUseCase read,
-            IHostApplicationLifetime lifetime) => AnswerAsync(new PartnerOpening(new ApiName(name), CompanyOf(company)), false, context, answer, read, lifetime));
+            IHostApplicationLifetime lifetime) => AnswerAsync(new PartnerOpening(new ApiName(name), CompanyOf(company)), false, context, answer, read, lifetime)).LeavesTheWorkingSpace();
         // EP-006-S03 (FR-602): what the owner team masks from every partner, or shows them again.
         api.MapGet("/portal/apis/{name}/partner-masks", async (string name, string? operation, ReadMaskablePartsUseCase read, CancellationToken cancellationToken) =>
             await read.HandleAsync(new ReadMaskablePartsQuery(new ApiName(name), new OperationKey(PartnerMaskBody.Written(operation, "operation"))), cancellationToken));

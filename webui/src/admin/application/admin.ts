@@ -1,4 +1,4 @@
-import type { AiProvider, AiProviders, Catalogue, PartnerCompany, PartnerCompanyDecision, PartnerCompanyImported, SdkRepository } from '../../shared/kernel/foundry';
+import type { AiProvider, AiProviders, BuiltFile, Catalogue, PartnerCompany, PartnerCompanyDecision, PartnerCompanyImported, SdkRepository } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import { dayAndTime } from '../../shared/kernel/written';
 // The Administration screen of the AI providers (PRD §19, Administration :
@@ -115,15 +115,27 @@ export function partnerCompanyJournal(label: Label, decisions: PartnerCompanyDec
   });
 }
 
-// What became of each API the file of an imported company names, then those it only counts: « acme-payments : à confirmer par son équipe ».
-export function partnerCompanyImportLines(label: Label, { awaiting, withoutOwner, notFound, unnamed }: PartnerCompanyImported['imported']): string[] {
+// What is said once the file of a company is saved, with how many APIs open to it the file only counts.
+export function partnerCompanyExported(label: Label, name: string, file: BuiltFile): string {
+  const { unnamedOpenings } = JSON.parse(file.text) as { unnamedOpenings: number };
+  return [label('ui.admin.partners.export.done', name, file.name), ...countedLines(label, 'ui.admin.partners.export.unnamed', unnamedOpenings)].join(' ');
+}
+
+const countedLines = (label: Label, key: string, count: number): string[] => (count > 0 ? [label(`${key}.${count === 1 ? 'one' : 'many'}`, count)] : []);
+
+export type PartnerCompanyImportResult = { title: string; lines: string[] };
+
+// « Lumen Bank est importée », then what became of each API its file names and how many it only counts: « acme-payments : à confirmer
+// par son équipe »; or that it is imported and the rest cannot be read.
+export function partnerCompanyImportResult(label: Label, { imported }: PartnerCompanyImported): PartnerCompanyImportResult {
+  if (!imported) {
+    return { title: label('ui.admin.partners.import.unread.title'), lines: [label('ui.admin.partners.import.unread')] };
+  }
   const lines = [
-    ...awaiting.map(api => label('ui.admin.partners.import.awaiting', api)),
-    ...withoutOwner.map(api => label('ui.admin.partners.import.withoutOwner', api)),
-    ...notFound.map(api => label('ui.admin.partners.import.notFound', api)),
-    ...(unnamed > 0 ? [label(`ui.admin.partners.import.unnamed.${unnamed === 1 ? 'one' : 'many'}`, unnamed)] : [])
+    ...(['awaiting', 'decided', 'withoutOwner', 'notFound'] as const).flatMap(became => imported[became].map(api => label(`ui.admin.partners.import.${became}`, api))),
+    ...countedLines(label, 'ui.admin.partners.import.unnamed', imported.unnamed)
   ];
-  return lines.length > 0 ? lines : [label('ui.admin.partners.import.none')];
+  return { title: label('ui.admin.partners.import.done', imported.name), lines: lines.length > 0 ? lines : [label('ui.admin.partners.import.none')] };
 }
 
 // What a company loses when it is withdrawn, as Foundry counted it: « Lumen Bank perd l'accès à 1 API »; or that it could not be

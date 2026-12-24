@@ -89,15 +89,17 @@ after the [import of the company](../partner-companies/README.md#import-a-partne
 | Reads | Port, gateway, clock | those of an opening | |
 | State change | Journal | `IPartnerDecisionJournalGateway.Record` | `PartnerDecision`: confirmed, the usual opening; dismissed, the kind `dismissal` (new) |
 | Refusal | Exception | `PartnerOpeningReservedToOwnerTeam`, `PartnersManagementMissing` (403), `PartnerCompanyUnknown` (404) | as for an opening |
-| Refusal | Exception | `PartnerOpeningNotAwaited` (409, new) | `[api, company]`: nothing awaits an answer, or another one was given |
+| Refusal | Exception | `PartnerOpeningNotAwaited` (409, new) | `[api, company]`: nothing awaits an answer, or another one was given, were it at the same instant |
 
 Rules:
 
 - **Deduced, never kept.** An opening awaits an answer while the company is the one the import declared, the API is still owned by a
   team it was proposed to, and no opening, closing or dismissal of it was decided since. A withdrawal, a direct opening, another
-  owner or an API gone from the catalogue ends it without a decision.
+  owner or an API gone from the catalogue ends it without a decision; back in the catalogue, still owned by that team, the API
+  awaits its answer again.
 - **It opens nothing and tells the partner nothing (NFR-07).** The view of the company is written from the openings alone.
-- **The same answer again traces nothing**; a different one is refused. Of two made at once, the last recorded decides.
+- **The same answer again traces nothing**; a different one is refused, of two made at once too: the journal admits an
+  answer on what it holds as it records it, one decision at a time for an API.
 
 ## Write the view of each partner company
 

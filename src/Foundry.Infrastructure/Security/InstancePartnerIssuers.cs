@@ -22,7 +22,7 @@ internal sealed class InstancePartnerIssuers(IConfiguration configuration, Func<
 
     private const string InternalIssuer = "FOUNDRY_OIDC_AUTH_SERVER_URL";
 
-    public PartnerIssuerRules Rules() => new(
+    public PartnerDeclarationRules Rules() => new(
         new[] { configuration[InternalIssuer], currentUser().FindFirst(ClaimsUserAuthorization.IssuerClaim)?.Value }.Select(PartnerIssuer.Read).OfType<PartnerIssuer>(),
         AllowsTestNetwork(configuration));
 

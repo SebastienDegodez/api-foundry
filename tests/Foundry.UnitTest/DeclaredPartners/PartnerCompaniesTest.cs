@@ -66,6 +66,14 @@ public sealed class PartnerCompaniesTest
     }
 
     [Fact]
+    public void A_company_seeded_over_a_declared_one_has_the_name_the_settings_give_it()
+    {
+        var known = Known(Decided(PartnerCompanyChange.Declaring(Lumen), 1)).Beside([new(Renamed, null)]);
+
+        Assert.Equal("Lumen Group", known.NameOf(Lumen.Id));
+    }
+
+    [Fact]
     public void A_former_address_taken_back_is_the_one_the_portal_answers_at_once_among_the_others()
     {
         var addresses = PortalAddresses.Of(Lumen.Id).MovedTo(PortalAddress.Of("lumen")).MovedTo(PortalAddress.Of("lumen-group")).MovedTo(PortalAddress.Of("lumen"));

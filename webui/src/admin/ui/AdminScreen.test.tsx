@@ -27,8 +27,10 @@ const labels = {
   'ui.admin.partners.import.hint': 'Aucune API ne s\'ouvre.', 'ui.admin.partners.import.file': 'Fichier de l\'entreprise', 'ui.admin.partners.import.choose': 'Choisir un fichier',
   'ui.admin.partners.import.noFile': 'Aucun fichier choisi', 'ui.admin.partners.import.submit': 'Importer', 'ui.admin.partners.import.done': '{0} est importée',
   'ui.admin.partners.import.none': 'Le fichier ne nomme aucune API.', 'ui.admin.partners.import.awaiting': '{0} : à confirmer par son équipe',
-  'ui.admin.partners.import.withoutOwner': '{0} : sans équipe', 'ui.admin.partners.import.notFound': '{0} : introuvable',
-  'ui.admin.partners.import.unnamed.one': '1 API privée non reprise', 'ui.admin.partners.import.unnamed.many': '{0} API privées non reprises',
+  'ui.admin.partners.import.decided': '{0} : déjà tranchée', 'ui.admin.partners.import.unread.title': 'L\'entreprise est importée',
+  'ui.admin.partners.import.unread': 'Ce que deviennent ses API ne peut pas être lu', 'ui.admin.partners.export.unnamed.one': '1 API comptée', 'ui.admin.partners.export.unnamed.many': '{0} API comptées',
+  'ui.refusal.PartnerCompaniesUnavailable': 'Réessayez dans un instant', 'ui.admin.partners.import.withoutOwner': '{0} : sans équipe', 'ui.admin.partners.import.notFound': '{0} : introuvable',
+  'ui.admin.partners.import.unnamed.one': '1 API non reprise', 'ui.admin.partners.import.unnamed.many': '{0} API non reprises',
   'ui.refusal.PartnerFileUnreadable': 'Ce fichier n\'est pas celui d\'une entreprise', 'ui.refusal.PartnerCompanySeeded': '{0} vient des réglages',
   'ui.refusal.PartnerCompanyChanged': '{0} a changé depuis que vous l\'avez lue', 'ui.refusal.PartnerIssuerReserved': 'Cet émetteur est réservé à l\'interne'
 };
@@ -260,22 +262,34 @@ describe('a partner company changed or withdrawn (#867)', () => {
 describe('a partner company exported and imported again (#884)', () => {
   const file = new File(['{"schemaVersion":1}'], 'partner-lumen-bank.json', { type: 'application/json' });
   const answer = (imported: Partial<PartnerCompanyImported['imported']>): PartnerCompanyImported => ({
-    companies: [lumen], decisions: [decided('2027-03-01', 'declaration')],
-    imported: { name: 'Lumen Bank', awaiting: [], withoutOwner: [], notFound: [], unnamed: 0, ...imported }
+    imported: { name: 'Lumen Bank', awaiting: [], decided: [], withoutOwner: [], notFound: [], unnamed: 0, ...imported }
   });
+  // No company at first, these ones once something was asked.
+  const listedAfter = (companies: PartnerCompany[]) => vi.fn(async (): Promise<PartnerCompanies> => ({ companies, decisions: [] })).mockResolvedValueOnce({ companies: [], decisions: [] });
   const choose = (partners: ReturnType<typeof within>, chosen: File[]) => fireEvent.change(partners.getByLabelText(/^Fichier de l'entreprise/), { target: { files: chosen } });
   const importButton = (partners: ReturnType<typeof within>) => partners.getByRole('button', { name: 'Importer' }) as HTMLButtonElement;
 
   it('AC-01: Nadia exports Lumen Bank, saved under the name Foundry gives the file, and is told it; never a seeded company', async () => {
-    const exportPartnerCompany = vi.fn(async () => ({ name: 'partner-lumen-bank.json', text: '{"schemaVersion":1}' }));
+    const exportPartnerCompany = vi.fn(async () => ({ name: 'partner-lumen-bank.json', text: '{"unnamedOpenings":0}' }));
     const saveFile = vi.fn();
     mount(fakeFoundryApi({ partnerCompanies: async () => ({ companies: [lumen, norda], decisions: [] }), exportPartnerCompany }), saveFile);
     const partners = within(await zone());
     fireEvent.click(partners.getByRole('button', { name: 'Exporter', description: 'Lumen Bank' }));
     await vi.waitFor(() => expect(partners.getByRole('status').textContent).toBe('Lumen Bank est exportée dans partner-lumen-bank.json'));
     expect(exportPartnerCompany).toHaveBeenCalledExactlyOnceWith('lumen-bank');
-    expect(saveFile).toHaveBeenCalledExactlyOnceWith('{"schemaVersion":1}', 'partner-lumen-bank.json', 'application/json');
+    expect(saveFile).toHaveBeenCalledExactlyOnceWith('{"unnamedOpenings":0}', 'partner-lumen-bank.json', 'application/json');
   });
+
+  it.each([[1, 'Lumen Bank est exportée dans l.json 1 API comptée'], [3, 'Lumen Bank est exportée dans l.json 3 API comptées']])(
+    'says how many APIs open to it the file only counts: %i', async (unnamedOpenings, said) => {
+      mount(fakeFoundryApi({
+        partnerCompanies: async () => ({ companies: [lumen], decisions: [] }),
+        exportPartnerCompany: async () => ({ name: 'l.json', text: JSON.stringify({ unnamedOpenings }) })
+      }));
+      const partners = within(await zone());
+      fireEvent.click(partners.getByRole('button', { name: 'Exporter' }));
+      await vi.waitFor(() => expect(partners.getByRole('status').textContent).toBe(said));
+    });
 
   it('tells why an export is refused, and saves nothing', async () => {
     const saveFile = vi.fn();
@@ -290,8 +304,8 @@ describe('a partner company exported and imported again (#884)', () => {
   });
 
   it('AC-02, AC-04: the file imported as it is, what became of each API is listed under a title that takes the focus', async () => {
-    const importPartnerCompany = vi.fn(async (_file: Blob) => answer({ awaiting: ['acme-payments'], withoutOwner: ['acme-orders'], notFound: ['acme-ledger'], unnamed: 2 }));
-    mount(fakeFoundryApi({ importPartnerCompany }));
+    const importPartnerCompany = vi.fn(async (_file: Blob) => answer({ awaiting: ['acme-payments'], decided: ['acme-refunds'], withoutOwner: ['acme-orders'], notFound: ['acme-ledger'], unnamed: 2 }));
+    mount(fakeFoundryApi({ importPartnerCompany, partnerCompanies: listedAfter([lumen]) }));
     const partners = within(await zone());
     expect(importButton(partners).disabled).toBe(true);
     choose(partners, [file]);
@@ -301,12 +315,41 @@ describe('a partner company exported and imported again (#884)', () => {
     const result = within(await partners.findByRole('region', { name: 'Lumen Bank est importée' }));
     expect(document.activeElement).toBe(result.getByRole('heading'));
     expect(result.getAllByRole('listitem').map(line => line.textContent)).toEqual([
-      'acme-payments : à confirmer par son équipe', 'acme-orders : sans équipe', 'acme-ledger : introuvable', '2 API privées non reprises'
+      'acme-payments : à confirmer par son équipe', 'acme-refunds : déjà tranchée', 'acme-orders : sans équipe', 'acme-ledger : introuvable', '2 API non reprises'
     ]);
     expect(importPartnerCompany).toHaveBeenCalledExactlyOnceWith(file);
-    expect(partners.getByRole('row', { name: /Lumen Bank/ })).not.toBeNull();
+    expect(await partners.findByRole('row', { name: /Lumen Bank/ })).not.toBeNull();
     expect(partners.getByText('Aucun fichier choisi')).not.toBeNull();
     expect(importButton(partners).disabled).toBe(true);
+  });
+
+  it('says an import is made when what became of its APIs cannot be read, and reads the companies again', async () => {
+    mount(fakeFoundryApi({ importPartnerCompany: async () => ({ imported: null }), partnerCompanies: listedAfter([lumen]) }));
+    const partners = within(await zone());
+    choose(partners, [file]);
+    fireEvent.click(importButton(partners));
+    const result = within(await partners.findByRole('region', { name: 'L\'entreprise est importée' }));
+    expect(result.getAllByRole('listitem').map(line => line.textContent)).toEqual(['Ce que deviennent ses API ne peut pas être lu']);
+    expect(await partners.findByRole('row', { name: /Lumen Bank/ })).not.toBeNull();
+  });
+
+  it('shows the company of an import whose answer was lost on the way', async () => {
+    mount(fakeFoundryApi({ importPartnerCompany: async () => { throw new TypeError('Failed to fetch'); }, partnerCompanies: listedAfter([lumen]) }));
+    const partners = within(await zone());
+    choose(partners, [file]);
+    fireEvent.click(importButton(partners));
+    expect((await partners.findByRole('alert')).textContent).toBe('Failed to fetch');
+    expect(await partners.findByRole('row', { name: /Lumen Bank/ })).not.toBeNull();
+  });
+
+  it('keeps the result of an import, and says that the companies cannot be read again', async () => {
+    const partnerCompanies = vi.fn(async (): Promise<PartnerCompanies> => { throw new FoundryRefusal('later', 'PartnerCompaniesUnavailable', []); }).mockResolvedValueOnce({ companies: [], decisions: [] });
+    mount(fakeFoundryApi({ importPartnerCompany: async () => answer({}), partnerCompanies }));
+    const partners = within(await zone());
+    choose(partners, [file]);
+    fireEvent.click(importButton(partners));
+    expect((await partners.findByRole('alert')).textContent).toBe('Réessayez dans un instant');
+    expect(partners.getByRole('region', { name: 'Lumen Bank est importée' })).not.toBeNull();
   });
 
   it('says that a file names no API, or counts only one, until another decision is made', async () => {
@@ -318,7 +361,7 @@ describe('a partner company exported and imported again (#884)', () => {
     expect(await partners.findByText('Le fichier ne nomme aucune API.')).not.toBeNull();
     choose(partners, [file]);
     fireEvent.click(importButton(partners));
-    expect(await partners.findByText('1 API privée non reprise')).not.toBeNull();
+    expect(await partners.findByText('1 API non reprise')).not.toBeNull();
     await declare('https://login.lumenbank.example');
     await vi.waitFor(() => expect(partners.queryByRole('region', { name: 'Lumen Bank est importée' })).toBeNull());
   });

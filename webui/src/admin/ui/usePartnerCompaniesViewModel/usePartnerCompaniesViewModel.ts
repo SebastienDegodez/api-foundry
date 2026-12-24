@@ -96,8 +96,17 @@ export function usePartnerCompaniesViewModel({ api, labels, saveFile }: PartnerC
     },
     refused
   });
+  const refresh = () => whileHere({
+    ask: api.partnerCompanies(),
+    done: read => {
+      setCompanies(read);
+      setUnread(null);
+      exporting.forget();
+    },
+    refused: setUnread
+  });
   const exporting = usePartnerCompanyExport({ api, label, saveFile, whileHere, onRefused: setUnread });
-  const importing = usePartnerCompanyImport({ api, labels, label, decide, nodeOf, focusOn });
+  const importing = usePartnerCompanyImport({ api, labels, label, whileHere, refresh, nodeOf, focusOn });
   const changing = usePartnerCompanyChange({ api, labels, label, decide, onClosed: company => focusOn(`change:${company}`, 'title') });
   const withdrawing = usePartnerCompanyWithdrawal({
     api, labels, label, decide, onClosed: company => focusOn(`withdraw:${company}`, 'title'), onWithdrawn: () => focusOn('title')

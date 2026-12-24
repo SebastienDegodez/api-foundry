@@ -83,10 +83,11 @@ public sealed class PartnerCompanyExportTest : IAsyncLifetime
         using var imported = await SendAsync(nadia, file);
         var answer = await imported.Content.ReadFromJsonAsync<JsonElement>(Token);
         Assert.Equal((HttpStatusCode.OK, "no-store"), (imported.StatusCode, imported.Headers.CacheControl!.ToString()));
-        Assert.Equal("""{"name":"Lumen Bank","awaiting":["acme-payments"],"withoutOwner":[],"notFound":[],"unnamed":0}""", answer.GetProperty("imported").GetRawText());
-        var row = Assert.Single(answer.GetProperty("companies").EnumerateArray());
+        Assert.Equal("""{"name":"Lumen Bank","awaiting":["acme-payments"],"decided":[],"withoutOwner":[],"notFound":[],"unnamed":0}""", answer.GetProperty("imported").GetRawText());
+        var listed = await nadia.GetFromJsonAsync<JsonElement>(Companies, Token);
+        var row = Assert.Single(listed.GetProperty("companies").EnumerateArray());
         Assert.Equal(("Lumen Bank", "Nadia", Marc), (row.GetProperty("name").GetString(), row.GetProperty("declaredBy").GetString(), row.GetProperty("administrator").GetString()));
-        Assert.Equal(3, answer.GetProperty("decisions").GetArrayLength());
+        Assert.Equal(3, listed.GetProperty("decisions").GetArrayLength());
         Assert.Equal("""[{"company":"lumen-bank","name":"Lumen Bank","open":false,"awaiting":true}]""", await CompaniesOfAsync(ines));
         clock.Advance(TimeSpan.FromSeconds(2));
         using var marc = Bearer(host!, lumen.Bearer());
@@ -129,6 +130,58 @@ public sealed class PartnerCompanyExportTest : IAsyncLifetime
         Assert.Equal("""[{"company":"lumen-bank","name":"Lumen Bank","open":false,"awaiting":false}]""", tab.GetProperty("companies").GetRawText());
         var team = await ines.GetFromJsonAsync<JsonElement>("/api/partner-decisions", Token);
         Assert.Equal("dismissal", Assert.Single(team.GetProperty("decisions").EnumerateArray()).GetProperty("kind").GetString());
+    }
+
+    // AC-03, A2.2: the right on the API decides, never the space the person works in, which they may only read.
+    [Fact]
+    public async Task Who_administers_the_owner_space_answers_while_working_in_a_space_they_only_read()
+    {
+        await StartAsync("file");
+        using var nadia = Person("Nadia", "foundry-admins");
+        using var ines = Person("Inès", "payments-team", "orders-team");
+        await SpaceAdministrators.NameAsync(nadia, "payments-team");
+        using var reader = await nadia.PutAsJsonAsync("/api/admin/team-spaces/orders-team/roles", new { kind = "group", name = "orders-team", role = "reader" }, Token);
+        using var imported = await SendAsync(nadia, FileOf());
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (reader.StatusCode, imported.StatusCode));
+        ines.DefaultRequestHeaders.Add("Foundry-Team-Space", "orders-team");
+        using var changed = await ines.PutAsJsonAsync("/api/team-space/setup", new { }, Token);
+        Assert.Equal((HttpStatusCode.Forbidden, "ReaderMayNotChange"), await ReasonAsync(changed));
+
+        using var dismissed = await ines.DeleteAsync(Proposal, Token);
+        using var otherwise = await ines.PutAsync(Proposal, null, Token);
+
+        Assert.Equal(HttpStatusCode.OK, dismissed.StatusCode);
+        Assert.Equal((HttpStatusCode.Conflict, "PartnerOpeningNotAwaited"), await ReasonAsync(otherwise));
+    }
+
+    // The company is declared by then: whatever fails after, the answer never says it is not.
+    [Fact]
+    public async Task An_import_written_is_told_as_made_even_when_nothing_can_be_read_after_it()
+    {
+        await StartAsync("file", losing: true);
+        using var nadia = Person("Nadia", "foundry-admins");
+
+        using var imported = await SendAsync(nadia, FileOf());
+
+        Assert.Equal((HttpStatusCode.OK, """{"imported":null}"""), (imported.StatusCode, await imported.Content.ReadAsStringAsync(Token)));
+        Assert.Equal("Lumen Bank", Assert.Single(await new FilePartnerCompanyJournal(Path.Combine(folder, "decisions")).ReadAsync(Token)).Declared.Company.Name);
+        Assert.Contains(host!.Warnings, warning => warning.Contains("what became of its openings", StringComparison.Ordinal));
+        Assert.DoesNotContain(host.Warnings, warning => warning.Contains(Marc, StringComparison.Ordinal));
+    }
+
+    // Before the first pass of the catalogue, every opening would be lost without a word.
+    [Fact]
+    public async Task Nothing_is_exported_nor_imported_before_the_catalogue_is_read()
+    {
+        await StartAsync("file", read: false);
+        using var nadia = Person("Nadia", "foundry-admins");
+        await DeclareAsync(nadia);
+
+        using var exported = await nadia.GetAsync(Export, Token);
+        using var imported = await SendAsync(nadia, FileOf());
+
+        var refusal = (HttpStatusCode.ServiceUnavailable, "CatalogueNotReadYet", "le catalogue n'a pas encore été lu : réessayez dans quelques minutes");
+        Assert.Equal((refusal, refusal), (await RefusalAsync(exported), await RefusalAsync(imported)));
     }
 
     // AC-05, AC-06: every refusal from the route, and nothing of the file kept nor logged.
@@ -182,10 +235,22 @@ public sealed class PartnerCompanyExportTest : IAsyncLifetime
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    private async Task StartAsync(string storage)
+    private async Task StartAsync(string storage, bool read = true, bool losing = false)
     {
         (string, string)[] state = storage == "sqlite" ? [("foundry:storage:mode", "sqlite"), ("foundry:storage:sqlite:path", SqliteState())] : [];
-        host = new SecuredHost(acme.Issuer, folder, [("foundry:catalogue:partner-projection-interval", "PT0S"), .. state], services => services.Replace(ServiceDescriptor.Singleton<TimeProvider>(clock)));
+        host = new SecuredHost(acme.Issuer, folder, [("foundry:catalogue:partner-projection-interval", "PT0S"), .. state], services =>
+        {
+            services.Replace(ServiceDescriptor.Singleton<TimeProvider>(clock));
+            if (losing)
+            {
+                services.Replace(ServiceDescriptor.Singleton<IPartnerCompanyJournalGateway>(_ => new LostOnceWritten(new FilePartnerCompanyJournal(Path.Combine(folder, "decisions")))));
+            }
+        });
+        if (!read)
+        {
+            return;
+        }
+
         await host.Services.GetRequiredService<ICatalogueStoreGateway>().WriteAsync(InternalCatalogue.Of(
             [new CatalogueEntry(new ServedApi(ApiIdentity.Of("acme-payments", "2.3.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(null)))],
             clock.GetUtcNow()), Token);
@@ -203,9 +268,9 @@ public sealed class PartnerCompanyExportTest : IAsyncLifetime
         return path;
     }
 
-    private HttpClient Person(string name, string group)
+    private HttpClient Person(string name, params string[] groups)
     {
-        acme.Person = new() { ["sub"] = name, ["preferred_username"] = name, ["groups"] = new[] { group } };
+        acme.Person = new() { ["sub"] = name, ["preferred_username"] = name, ["groups"] = groups };
         var client = Bearer(host!, acme.Bearer());
         client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr");
         return client;
@@ -257,9 +322,29 @@ public sealed class PartnerCompanyExportTest : IAsyncLifetime
         return await person.PostAsync(Import, content, Token);
     }
 
+    private static async Task<(HttpStatusCode Status, string? Reason)> ReasonAsync(HttpResponseMessage response)
+    {
+        var (status, reason, _) = await RefusalAsync(response);
+        return (status, reason);
+    }
+
     private static async Task<(HttpStatusCode Status, string? Reason, string? Detail)> RefusalAsync(HttpResponseMessage response)
     {
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(Token);
         return (response.StatusCode, problem.GetProperty("reason").GetString(), problem.GetProperty("detail").GetString());
+    }
+
+    /// <summary>The journal of the companies whose storage is gone right after it kept a decision.</summary>
+    private sealed class LostOnceWritten(FilePartnerCompanyJournal journal) : IPartnerCompanyJournalGateway
+    {
+        private volatile bool lost;
+
+        public Task<PartnerCompanies> ReadAsync(CancellationToken cancellationToken) => lost ? throw new IOException("the storage is gone") : journal.ReadAsync(cancellationToken);
+
+        public async Task RecordAsync(PartnerCompanyDecision decision, CancellationToken cancellationToken)
+        {
+            await journal.RecordAsync(decision, cancellationToken);
+            lost = true;
+        }
     }
 }

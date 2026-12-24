@@ -469,6 +469,9 @@ public sealed class PartnerMasksSteps : IDisposable
 
         public Task RecordAsync(PartnerDecisionId id, PartnerDecision decision, CancellationToken cancellationToken) => journal.RecordAsync(id, decision, cancellationToken);
 
+        public Task RecordAsync(PartnerDecisionId id, PartnerDecision decision, Func<PartnerDecisions, bool> admitted, CancellationToken cancellationToken) =>
+            journal.RecordAsync(id, decision, admitted, cancellationToken);
+
         public Task RecordAsync(PartnerDecisionId id, PartnerMaskDecision decision, CancellationToken cancellationToken)
         {
             Interlocked.Increment(ref recorded);

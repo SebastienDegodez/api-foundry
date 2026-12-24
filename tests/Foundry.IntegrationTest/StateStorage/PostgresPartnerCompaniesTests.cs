@@ -11,7 +11,7 @@ namespace Foundry.IntegrationTest.StateStorage;
 /// The decisions about the partner companies (FR-603), in the PostgreSQL database every replica shares, its schema
 /// applied from the chart's schema project: a declaration reads back on another replica as made, one identifier is kept once,
 /// of two replicas declaring one company or one issuer at once, one is refused, and so is one of two that change or withdraw the
-/// same company at once, or that import it at once.
+/// same company at once, that import it at once, or that answer otherwise for one opening at once.
 /// </summary>
 public sealed class PostgresPartnerCompaniesTests(PostgresServer postgres) : IClassFixture<PostgresServer>, IAsyncLifetime
 {
@@ -152,6 +152,26 @@ public sealed class PostgresPartnerCompaniesTests(PostgresServer postgres) : ICl
         }
     }
 
+    // The answer and the direct decision hold the same journal: whichever comes second is decided on the first.
+    [Fact]
+    public async Task Of_two_replicas_answering_one_opening_otherwise_at_once_one_is_refused()
+    {
+        var (first, second) = (Openings(), Openings());
+        foreach (var round in Enumerable.Range(1, Rounds))
+        {
+            var api = new ApiName($"acme-{round}");
+
+            Task<Exception?> RefusalOf(IPartnerDecisionJournalGateway replica, PartnerDecisionKind kind) => Task.Run(async () => await Record.ExceptionAsync(() => replica.RecordAsync(
+                new PartnerDecisionId(Guid.NewGuid()), new PartnerDecision(new PartnerMove(new PartnerOpening(api, new PartnerCompanyId("lumen-bank")), kind), Trace),
+                decided => decided.About(api).Count == 0 ? true : throw new PartnerOpeningNotAwaitedException(api, "Lumen Bank"), Token)), Token);
+
+            var refusals = await Task.WhenAll(RefusalOf(first, PartnerDecisionKind.Opening), RefusalOf(second, PartnerDecisionKind.Dismissal));
+
+            Assert.IsType<PartnerOpeningNotAwaitedException>(Assert.Single(refusals, refusal => refusal is not null));
+            Assert.Single((await second.ReadAsync(Token)).About(api));
+        }
+    }
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private static Task<Exception?> RefusalOf(IPartnerCompanyJournalGateway replica, PartnerDeclaration declaration) =>
@@ -170,7 +190,11 @@ public sealed class PostgresPartnerCompaniesTests(PostgresServer postgres) : ICl
 
     private static PartnerCompanyDecision Decision(PartnerDeclarationId id, PartnerCompanyChange change) => new OrdinaryPartnerCompanyDecision(change, new PartnerSignature(id, Trace));
 
-    private IPartnerCompanyJournalGateway Replica()
+    private IPartnerCompanyJournalGateway Replica() => Started().GetRequiredService<IPartnerCompanyJournalGateway>();
+
+    private IPartnerDecisionJournalGateway Openings() => Started().GetRequiredService<IPartnerDecisionJournalGateway>();
+
+    private ServiceProvider Started()
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
@@ -179,7 +203,7 @@ public sealed class PostgresPartnerCompaniesTests(PostgresServer postgres) : ICl
         }).Build();
         var replica = new ServiceCollection().AddCatalogueModule(configuration).BuildServiceProvider();
         replicas.Add(replica);
-        return replica.GetRequiredService<IPartnerCompanyJournalGateway>();
+        return replica;
     }
 
     private static PartnerDeclaration Declaration(string name, string issuer) => new(

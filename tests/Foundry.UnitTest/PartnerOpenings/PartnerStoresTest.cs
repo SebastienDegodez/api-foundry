@@ -72,6 +72,35 @@ public sealed class PartnerStoresTest : IDisposable
         Assert.Empty(skipped);
     }
 
+    // The store asks while it holds the journal: each answer is admitted on all those kept before it.
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task Of_answers_given_at_once_one_is_kept_and_each_other_is_decided_on_it(string mode)
+    {
+        PartnerDecision[] answers = [Decision("acme-payments", PartnerDecisionKind.Opening, Pass), Decision("acme-payments", PartnerDecisionKind.Dismissal, Pass)];
+        var journal = JournalOf(mode);
+        await journal.RecordAsync(new PartnerDecisionId(Guid.NewGuid()), Decision("acme-orders", PartnerDecisionKind.Opening, Pass), Token);
+
+        var refusals = await Task.WhenAll(Enumerable.Range(0, 8).Select(index => Task.Run(async () => await Record.ExceptionAsync(() => journal.RecordAsync(
+            new PartnerDecisionId(Guid.NewGuid()), answers[index % 2],
+            decided => decided.About(answers[0].Api).Count == 0 ? true : throw new PartnerOpeningNotAwaitedException(answers[0].Api, "Lumen Bank"), Token)), Token)));
+
+        Assert.Equal(7, refusals.Count(refusal => refusal is PartnerOpeningNotAwaitedException));
+        Assert.Equal(2, (await journal.ReadAsync(Token)).Count());
+    }
+
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task An_answer_that_is_not_new_is_not_traced(string mode)
+    {
+        var journal = JournalOf(mode);
+        await journal.RecordAsync(new PartnerDecisionId(Guid.NewGuid()), Decision("acme-payments", PartnerDecisionKind.Opening, Pass), _ => true, Token);
+
+        await journal.RecordAsync(new PartnerDecisionId(Guid.NewGuid()), Decision("acme-payments", PartnerDecisionKind.Opening, Pass), decided => !decided.Any(), Token);
+
+        Assert.Single(await journal.ReadAsync(Token));
+    }
+
     [Theory]
     [MemberData(nameof(Modes))]
     public async Task A_view_reads_back_as_written_one_per_company_and_the_next_pass_replaces_it(string mode)

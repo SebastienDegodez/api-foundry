@@ -8,5 +8,5 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public interface IPartnerIssuerSettings
 {
-    PartnerIssuerRules Rules();
+    PartnerDeclarationRules Rules();
 }

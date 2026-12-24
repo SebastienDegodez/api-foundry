@@ -129,7 +129,7 @@ Feature: Nadia déclare Lumen Bank par son identité fédérée et Marc y arrive
       | Lumen Bank | https://login.lumenbank.example?x=1   | marc.roy@lumenbank.example | l'émetteur est une adresse https, sans identifiant, paramètre ni fragment    |
       | Lumen Bank | https://xn--é/                        | marc.roy@lumenbank.example | l'émetteur est une adresse https, sans identifiant, paramètre ni fragment    |
       | Lumen Bank | https://login.lumenbank.example       | marc.roy                   | l'administrateur est nommé par son adresse e-mail                           |
-      | …          | https://login.lumenbank.example       | marc.roy@lumenbank.example | le nom de l'entreprise contient au moins une lettre ou un chiffre           |
+      | …          | https://login.lumenbank.example       | marc.roy@lumenbank.example | le nom de l'entreprise contient au moins une lettre ou un chiffre, 100 caractères au plus et aucun caractère invisible |
 
   @NFR-07 @edge-case
   Scenario: S14_Une personne non connectée ne voit que l'adresse exacte d'un portail

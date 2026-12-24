@@ -9,5 +9,5 @@ public interface IPartnerImportSources
     PartnerCompanyExport Read(ReadOnlyMemory<byte> file);
 
     /// <summary>The rules of the declaration (<see cref="IPartnerIssuerSettings.Rules"/>).</summary>
-    PartnerIssuerRules Rules();
+    PartnerDeclarationRules Rules();
 }

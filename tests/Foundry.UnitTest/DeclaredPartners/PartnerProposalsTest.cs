@@ -63,7 +63,7 @@ public sealed class PartnerProposalsTest
         var known = Imported();
         var import = Assert.Single(known.Journal);
         Assert.Equal([Payments], known.Journal.ProposedTo(Lumen).Names());
-        Assert.Equal([Payments], known.Journal.ProposedBy(import.By.Id).Names());
+        Assert.Equal([new PartnerOpening(Payments, Lumen)], known.Journal.ProposedBy(import.By.Id));
         Assert.Empty(known.Journal.ProposedBy(new PartnerDeclarationId(Guid.NewGuid())));
 
         var withdrawn = known.Once(new OrdinaryPartnerCompanyDecision(PartnerCompanyChange.Withdrawing(import.Change.Known), Signed()));
@@ -120,15 +120,15 @@ public sealed class PartnerProposalsTest
     }
 
     [Fact]
-    public void An_export_names_what_is_seen_sorted_counts_what_is_hidden_and_leaves_out_what_is_gone()
+    public void An_export_names_what_is_seen_sorted_and_counts_together_what_is_hidden_and_what_is_gone()
     {
         var (hidden, gone, closed) = (new ApiName("acme-ledger"), new ApiName("acme-gone"), new ApiName("acme-closed"));
         var entries = Entries(Entry(new ApiName("Zeta"), "a"), Entry(Payments, "a"), Entry(Orders, "a"), Entry(hidden, "a"), Entry(closed, "a"), Entry(new ApiName("acme-other"), "a"));
 
-        var exported = ExportedOpenings.Of(new HashSet<ApiName> { Payments, Orders, new("Zeta"), hidden, gone }, new HashSet<ApiName> { hidden, new("acme-other") }, entries);
+        var exported = ExportedOpenings.Of(new HashSet<ApiName> { Payments, Orders, new("Zeta"), hidden, gone }, entries.Except(new HashSet<ApiName> { hidden, new("acme-other") }));
 
         Assert.Equal(["Zeta", "acme-orders", "acme-payments"], exported.Named.Select(api => api.Value));
-        Assert.Equal(1, exported.Unnamed);
+        Assert.Equal(2, exported.Unnamed);
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public sealed class PartnerProposalsTest
         var id = Assert.Single(companies.Companies.Journal).By.Id;
 
         Task<PartnerCompanyImportViewModel> ReadAsync(SignedInUser person) =>
-            new ReadPartnerCompanyImportUseCase(person, files, catalogue, companies).HandleAsync(new ReadPartnerCompanyImportQuery(id, file), Token);
+            new ReadPartnerCompanyImportUseCase(person, files, catalogue, companies, new NoPartnerDecisions()).HandleAsync(new ReadPartnerCompanyImportQuery(id, file), Token);
 
         await Assert.ThrowsAsync<CatalogueNotReadYetException>(() =>
             new ExportPartnerCompanyUseCase(SignedInUser.Administrator(), companies, catalogue, new NoPartnerDecisions(), files).HandleAsync(new ExportPartnerCompanyQuery("lumen-bank"), Token));
@@ -148,6 +148,69 @@ public sealed class PartnerProposalsTest
 
         catalogue.Hold(Payments, "payments-team");
         Assert.Equal([Payments], (await ReadAsync(SignedInUser.Administrator())).Awaiting);
+    }
+
+    // Its team answered before the administrator read the result, or the company took back what a setting had given it.
+    [Theory]
+    [InlineData(PartnerDecisionKind.Opening)]
+    [InlineData(PartnerDecisionKind.Closing)]
+    [InlineData(PartnerDecisionKind.Dismissal)]
+    public async Task What_a_team_decided_already_is_never_told_as_awaiting_it(PartnerDecisionKind kind)
+    {
+        var (companies, catalogue, files) = (new Known(Imported()), new KeptApis(), new PartnerCompanyFiles());
+        catalogue.Hold(Payments, "payments-team");
+        var file = System.Text.Encoding.UTF8.GetBytes(files.Write(new PartnerCompanyExport(Company("lumen-bank"), new ExportedOpenings([Orders, Payments], 0))));
+
+        var read = await new ReadPartnerCompanyImportUseCase(SignedInUser.Administrator(), files, catalogue, companies, new KeptDecisions(Decided(Payments, kind)))
+            .HandleAsync(new ReadPartnerCompanyImportQuery(Assert.Single(companies.Companies.Journal).By.Id, file), Token);
+
+        Assert.Equal([Payments], read.Decided);
+        Assert.Equal([Orders], read.NotFound);
+        Assert.Empty(read.Awaiting.Concat(read.WithoutOwner));
+    }
+
+    // One rule for a name typed, changed or imported: short enough to be read, and nothing in it that cannot be seen.
+    [Theory]
+    [MemberData(nameof(IllegibleNames))]
+    public async Task A_name_too_long_or_with_a_character_nobody_sees_is_refused_typed_changed_and_imported(string name)
+    {
+        var (nadia, known, settings, catalogue) = (SignedInUser.Administrator(), new Known(Imported()), new AnyIssuer(), new KeptApis());
+        catalogue.Hold(Payments, "payments-team");
+        var (id, elsewhere) = (new PartnerDeclarationId(Guid.NewGuid()), Federation("https://sso.orion.example"));
+        var typed = new FederatedCompany(PartnerCompany.Named(name), elsewhere);
+        var changed = new PartnerCompanyForm(name, PortalAddress.Of("lumen-bank"), Federation("https://login.lumenbank.example"));
+        var read = new PartnerCompanyRead("lumen-bank", Assert.Single(known.Companies.Journal).By.Id.Text);
+        var file = System.Text.Encoding.UTF8.GetBytes(new PartnerCompanyFiles().Write(new PartnerCompanyExport(typed, new ExportedOpenings([], 0))));
+
+        await Assert.ThrowsAsync<PartnerCompanyNameUnreadableException>(() =>
+            new DeclarePartnerCompanyUseCase(nadia, settings, known, TimeProvider.System).HandleAsync(new DeclarePartnerCompanyCommand(id, typed, Trace.By), Token));
+        await Assert.ThrowsAsync<PartnerCompanyNameUnreadableException>(() =>
+            new ChangePartnerCompanyUseCase(nadia, settings, known, TimeProvider.System).HandleAsync(new ChangePartnerCompanyCommand(id, read, changed, Trace.By), Token));
+        await Assert.ThrowsAsync<PartnerCompanyNameUnreadableException>(() =>
+            new ImportPartnerCompanyUseCase(nadia, new PartnerImportSources(settings, new PartnerCompanyFiles()), catalogue, known, TimeProvider.System)
+                .HandleAsync(new ImportPartnerCompanyCommand(id, file, Trace.By), Token));
+    }
+
+    public static TheoryData<string> IllegibleNames =>
+        [new string('a', 101), "Lumen\u0000Bank", "Lumen\nBank", "Lumen \u202EknaB", "Lumen\u200BBank", "Lumen\u2028Bank", "Lumen\u2029Bank", "Lumen \U000E0041"];
+
+    // What was declared before the rule is still the company it is: its other fields change, its name stays as long as nobody changes it.
+    [Fact]
+    public async Task A_name_declared_before_the_rule_stays_and_the_longest_legible_one_is_admitted()
+    {
+        var former = new FederatedCompany(PartnerCompany.At(Lumen, new string('a', 200), PortalAddress.Of("lumen-bank")), Federation("https://login.lumenbank.example"));
+        var known = new Known(PartnerCompanies.None.Once(new OrdinaryPartnerCompanyDecision(PartnerCompanyChange.Declaring(former), Signed())));
+
+        async Task<string> ChangedAsync(string name, string administrator)
+        {
+            await new ChangePartnerCompanyUseCase(SignedInUser.Administrator(), new AnyIssuer(), known, TimeProvider.System).HandleAsync(new ChangePartnerCompanyCommand(
+                new PartnerDeclarationId(Guid.NewGuid()), new PartnerCompanyRead("lumen-bank", known.Companies.Journal.Last().By.Id.Text),
+                new PartnerCompanyForm(name, PortalAddress.Of("lumen-bank"), new PartnerFederation(former.Issuer, PartnerAdministrator.Of(administrator))), Trace.By), Token);
+            return Assert.Single(known.Companies).Declared.Company.Name;
+        }
+
+        Assert.Equal(new string('a', 200), await ChangedAsync(new string('a', 200), "lea.martin@lumenbank.example"));
+        Assert.Equal(new string('é', 99) + "a", await ChangedAsync(new string('é', 99) + "a", "lea.martin@lumenbank.example"));
     }
 
     // The rights before the file: a stranger learns nothing of what Foundry thinks of it.
@@ -185,10 +248,30 @@ public sealed class PartnerProposalsTest
 
     private static CatalogueEntries Entries(params CatalogueEntry[] entries) => CatalogueEntries.MostRecentOf(entries);
 
-    private sealed class Known(PartnerCompanies companies) : IPartnerCompaniesGateway
+    /// <summary>The journal of the companies, in memory.</summary>
+    private sealed class Known(PartnerCompanies companies) : IPartnerCompanyJournalGateway
     {
-        public PartnerCompanies Companies => companies;
+        public PartnerCompanies Companies { get; private set; } = companies;
 
-        public Task<PartnerCompanies> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(companies);
+        public Task<PartnerCompanies> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(Companies);
+
+        public Task RecordAsync(PartnerCompanyDecision decision, CancellationToken cancellationToken)
+        {
+            Companies = Companies.Once(decision);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class KeptDecisions(PartnerDecisions decisions) : IKeptPartnerDecisionsGateway
+    {
+        public Task<PartnerDecisions> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(decisions);
+
+        public Task<PartnerMaskDecisions> ReadMasksAsync(CancellationToken cancellationToken) => Task.FromResult(PartnerMaskDecisions.None);
+    }
+
+    /// <summary>An instance without an internal issuer of its own.</summary>
+    private sealed class AnyIssuer : IPartnerIssuerSettings
+    {
+        public PartnerDeclarationRules Rules() => new([], plainHttp: false);
     }
 }

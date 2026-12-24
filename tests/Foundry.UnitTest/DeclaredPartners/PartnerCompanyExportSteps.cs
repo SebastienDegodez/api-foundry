@@ -97,6 +97,7 @@ public sealed class PartnerCompanyExportSteps : IDisposable
     public void Disappears(string api) => catalogue.Forget(new ApiName(api));
 
     [When(@"^(\S+) passe à (\S+)$")]
+    [When(@"^(\S+) revient au catalogue, de (\S+)$")]
     public void ChangesOwner(string api, string team) => catalogue.Hold(new ApiName(api), team);
 
     [Given(@"^(\S+) n'a plus d'équipe propriétaire$")]
@@ -171,8 +172,14 @@ public sealed class PartnerCompanyExportSteps : IDisposable
     public async Task Answers(string person, string answer, string api, string day)
     {
         clock.Now = At(day);
-        await TryAsync(() => new AnswerPartnerProposalUseCase(catalogue, Companies(), openings, clock, Rights(person)).HandleAsync(
-            new AnswerPartnerProposalCommand(new PartnerDecisionId(Guid.NewGuid()), Lumen(api), answer == "confirme", new PartnerDecider(person)), Token));
+        await TryAsync(() => AnswerAsync(person, answer, api, openings));
+    }
+
+    [When(@"^Inès (\S+) (\S+) pour Lumen Bank, pendant que Léa, qui l'a lue à confirmer, (\S+)$")]
+    public async Task AnswersAtOnce(string first, string api, string second)
+    {
+        var late = new Overtaken(openings, () => AnswerAsync("Inès", first, api, openings));
+        await TryAsync(() => AnswerAsync("Léa", second, api, late));
     }
 
     [When(@"^Inès ouvre (\S+) à Lumen Bank le (\S+)$")]
@@ -243,7 +250,7 @@ public sealed class PartnerCompanyExportSteps : IDisposable
         Assert.Equal([first, second], lines);
     }
 
-    [Then(@"^Nadia lit que (\d+) API privée n'est pas reprise, sans son nom$")]
+    [Then(@"^Nadia lit que (\d+) API n'est pas reprise, sans son nom$")]
     public void NadiaReadsHowManyAreNot(int unnamed)
     {
         Assert.Equal((unnamed, 2), (imported!.Unnamed, imported.Awaiting.Count));
@@ -346,7 +353,7 @@ public sealed class PartnerCompanyExportSteps : IDisposable
         var id = NewId();
         await new ImportPartnerCompanyUseCase(Rights(person), new PartnerImportSources(Issuers(), files), catalogue, Companies(), clock)
             .HandleAsync(new ImportPartnerCompanyCommand(id, file, new PartnerDecider(person)), Token);
-        imported = await new ReadPartnerCompanyImportUseCase(Rights(person), files, catalogue, Companies()).HandleAsync(new ReadPartnerCompanyImportQuery(id, file), Token);
+        imported = await new ReadPartnerCompanyImportUseCase(Rights(person), files, catalogue, Companies(), openings).HandleAsync(new ReadPartnerCompanyImportQuery(id, file), Token);
     }
 
     private async Task OpenAsync(string api, string team, string day)
@@ -355,6 +362,10 @@ public sealed class PartnerCompanyExportSteps : IDisposable
         await new DecidePartnerOpeningUseCase(catalogue, Companies(), openings, clock, SignedInUser.ManagerOf(team)).HandleAsync(
             new DecidePartnerOpeningCommand(new PartnerDecisionId(Guid.NewGuid()), new PartnerMove(Lumen(api), PartnerDecisionKind.Opening), new PartnerDecider("Inès")), Token);
     }
+
+    private Task AnswerAsync(string person, string answer, string api, IPartnerDecisionJournalGateway journal) =>
+        new AnswerPartnerProposalUseCase(catalogue, Companies(), journal, clock, Rights(person)).HandleAsync(
+            new AnswerPartnerProposalCommand(new PartnerDecisionId(Guid.NewGuid()), Lumen(api), answer == "confirme", new PartnerDecider(person)), Token);
 
     private async Task PassAsync() =>
         await new ProjectPartnerCataloguesUseCase(catalogue, new NoKeptOperations(), openings, Companies(), views).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
@@ -431,4 +442,22 @@ public sealed class PartnerCompanyExportSteps : IDisposable
     private static string DayOf(DateTimeOffset at) => at.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private static DateTimeOffset At(string day) => DateTimeOffset.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
+
+    /// <summary>The journal of a person someone else decides before: after all they read, before what they decide is recorded.</summary>
+    private sealed class Overtaken(IPartnerDecisionJournalGateway journal, Func<Task> before) : IPartnerDecisionJournalGateway
+    {
+        public Task<PartnerDecisions> ReadAsync(CancellationToken cancellationToken) => journal.ReadAsync(cancellationToken);
+
+        public Task<PartnerMaskDecisions> ReadMasksAsync(CancellationToken cancellationToken) => journal.ReadMasksAsync(cancellationToken);
+
+        public Task RecordAsync(PartnerDecisionId id, PartnerDecision decision, CancellationToken cancellationToken) => journal.RecordAsync(id, decision, cancellationToken);
+
+        public async Task RecordAsync(PartnerDecisionId id, PartnerDecision decision, Func<PartnerDecisions, bool> admitted, CancellationToken cancellationToken)
+        {
+            await before();
+            await journal.RecordAsync(id, decision, admitted, cancellationToken);
+        }
+
+        public Task RecordAsync(PartnerDecisionId id, PartnerMaskDecision decision, CancellationToken cancellationToken) => journal.RecordAsync(id, decision, cancellationToken);
+    }
 }

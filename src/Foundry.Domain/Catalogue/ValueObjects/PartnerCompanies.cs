@@ -71,8 +71,7 @@ public sealed class PartnerCompanies : IEnumerable<PartnerDeclaration>
     };
 
     /// <summary>
-    /// The company an administrator changes or withdraws: one the platform knows, else <see cref="PartnerCompanyUnknownException"/>;
-    /// one an administrator declared, else <see cref="PartnerCompanySeededException"/>; and one no decision was made about since
+    /// The company an administrator changes or withdraws: one declared here (<see cref="DeclaredHere"/>), and no decision was made about since
     /// they read it, else <see cref="PartnerCompanyChangedException"/>.
     /// </summary>
     public FederatedCompany Decidable(PartnerCompanyRead read)
@@ -82,10 +81,16 @@ public sealed class PartnerCompanies : IEnumerable<PartnerDeclaration>
     }
 
     /// <summary>
-    /// The company of this slug an administrator exports: one the platform knows, else <see cref="PartnerCompanyUnknownException"/>;
-    /// and one an administrator declared, else <see cref="PartnerCompanySeededException"/>: the settings are the file of the others.
+    /// The company of this slug an administrator declared, which alone is changed, withdrawn and exported: one the platform knows,
+    /// else <see cref="PartnerCompanyUnknownException"/>; and none the settings seed, else <see cref="PartnerCompanySeededException"/>:
+    /// they are the file of those.
     /// </summary>
-    public FederatedCompany Exportable(string slug) => DeclaredHere(slug);
+    public FederatedCompany DeclaredHere(string slug) => WithSlugOf(slug) switch
+    {
+        null => throw new PartnerCompanyUnknownException(slug),
+        { IsSeeded: true, Declared: var seeded } => throw new PartnerCompanySeededException(seeded.Company.Name),
+        { Declared: var company } => company,
+    };
 
     /// <summary>
     /// Whether the API of this entry awaits the confirmation of its owner team before it opens to this company (FR-601): the
@@ -160,13 +165,6 @@ public sealed class PartnerCompanies : IEnumerable<PartnerDeclaration>
     public IEnumerator<PartnerDeclaration> GetEnumerator() => declarations.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-
-    private FederatedCompany DeclaredHere(string slug) => WithSlugOf(slug) switch
-    {
-        null => throw new PartnerCompanyUnknownException(slug),
-        { IsSeeded: true, Declared: var seeded } => throw new PartnerCompanySeededException(seeded.Company.Name),
-        { Declared: var company } => company,
-    };
 
     /// <summary>What the change gives the company, and that alone, is new among the others: what it had already stays its own.</summary>
     private static void Admit(PartnerCompanyChange change, FederatedCompany company, IReadOnlyCollection<FederatedCompany> others)

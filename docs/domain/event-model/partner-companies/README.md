@@ -41,7 +41,7 @@ Context: Catalogue. Trigger: an administrator of the instance fills « Entrepris
 | --- | --- | --- | --- |
 | Trigger | Command | `DeclarePartnerCompany` (new) | `Id: PartnerDeclarationId` (new, given by the entry point), `Company: FederatedCompany` (new: `Company: PartnerCompany`, whose slug comes from its name, `Federation: PartnerFederation` (new: `Issuer: PartnerIssuer` (new), `Administrator: PartnerAdministrator` (new, an e-mail address))), `By: PartnerDecider` (the name of the caller) |
 | Reads | Port | `IUserAuthorization.RequireAdministrator` | the administrators of the instance alone |
-| Reads | Setting | `IPartnerIssuerSettings.Rules` (new) | `PartnerIssuerRules` (new): the internal issuers, the one of the instance and the one of the caller, and whether `http` is allowed (a test instance) |
+| Reads | Setting | `IPartnerIssuerSettings.Rules` (new) | `PartnerDeclarationRules` (new): the internal issuers, the one of the instance and the one of the caller, whether `http` is allowed (a test instance), and what a name may be |
 | Reads | Gateway | `IPartnerCompaniesGateway.Read` (new) | `PartnerCompanies` (new): the companies seeded and declared |
 | Reads | Clock | `TimeProvider` | the instant of the declaration |
 | State change | Journal | `IPartnerCompanyJournalGateway.Record` (new) | `PartnerCompanyDecision`: what the decision makes of the company (`PartnerCompanyChange`: from nothing to what is declared) and its `PartnerSignature` (identifier, who, when). `<foundry.decisions.directory>/.catalogue/partner-companies.jsonl`, one line per decision, appended; or one row of `partner_companies` in the database of the state (SQLite or PostgreSQL); never rewritten |
@@ -50,7 +50,7 @@ Context: Catalogue. Trigger: an administrator of the instance fills « Entrepris
 | Refusal | Exception | `PartnerIssuerTaken` (409, new) | `[company]`: the issuer already federates another company |
 | Refusal | Exception | `PartnerCompanyAlreadyDeclared` (409, new) | `[company]`: a company of this name, read as a slug, is already seeded or declared |
 | Refusal | Exception | `PartnerPortalAddressTaken` (409) | `[company]`: another company has, or had, its portal at the address the name gives |
-| Refusal | Exception | `PartnerIssuerUnreadable`, `PartnerAdministratorUnreadable`, `PartnerCompanyNameUnreadable` (422, new) | the issuer is no `https` address without credentials, query nor fragment; the administrator is no e-mail address; the name holds no letter nor digit |
+| Refusal | Exception | `PartnerIssuerUnreadable`, `PartnerAdministratorUnreadable`, `PartnerCompanyNameUnreadable` (422, new) | the issuer is no `https` address without credentials, query nor fragment; the administrator is no e-mail address; the name holds no letter nor digit, is longer than 100 characters or holds one nobody sees |
 
 Rules:
 
@@ -60,6 +60,9 @@ Rules:
   Nothing is kept on a refusal, and the company is not listed.
 - **One issuer, one company.** An issuer is compared as an address, whole, never by its start: the case of the host, the
   default port, a final slash do not make another issuer; another path does.
+- **A name people can read.** 100 characters at most, no control character, no line break and none that changes the way the text is
+  read: the rule of a name typed, changed or imported, asked of what is decided and not of what the journal keeps, so that a
+  company declared before it stays as it is.
 - **Seeded and declared together (Q4).** The companies the settings seed stay, are listed with the declared ones, and can not
   be declared again.
 - **Decided on what is kept.** The store checks the company and its issuer again when it records, so that two administrators
@@ -101,7 +104,7 @@ Context: Catalogue. Trigger: an administrator of the instance chooses « Modifie
 Rules:
 
 - **The rules of the declaration.** What the change gives the company is admitted as a declaration is, in the same place
-  (`PartnerIssuerRules.Admit`, `PartnerCompanies.Admit`); what it had already stays its own.
+  (`PartnerDeclarationRules.Admit`, `PartnerCompanies.Admit`); what it had already stays its own.
 - **The identifier is fixed.** The slug of the declaration names the company in its openings, in the group `partner:<slug>`
   and in the callback at its provider, whatever its name and the address of its portal become.
 - **An address leads on.** The former addresses of a portal stay its own and lead to the present one as long as the company is
@@ -156,15 +159,16 @@ Context: Catalogue. Trigger: an administrator of the instance chooses « Exporte
 | Trigger | Query | `ExportPartnerCompany` (new) | `Company: text`, the slug |
 | Reads | Port | `IUserAuthorization.RequireAdministrator`, `TeamSpaces` | the administrators of the instance alone; their teams, for the private APIs they see |
 | Reads | Gateway | `IPartnerCompaniesGateway.Read`, `IKeptCatalogueGateway.Read`, `IKeptPartnerDecisionsGateway.Read` | the company, the APIs and the openings |
-| Outcome | Read Model | `PartnerCompanyExport` (new), written by `IPartnerCompanyFilesGateway` (new) | the document of `schemas/partner-company.v1.json`: `schemaVersion`, `company` (`id`, `name`, `address`, `issuer`, `administrator`), `openings`, the names of the APIs open to it, and `unnamedOpenings`, a number |
+| Outcome | Read Model | `PartnerCompanyExport` (new), written by `IPartnerCompanyFilesGateway` (new) | the document of `schemas/partner-company.v1.json`: `schemaVersion`, `company` (`id`, `name`, `address`, `issuer`, `administrator`), `openings`, the names of the APIs open to it, and `unnamedOpenings`, the number of the others |
 | Refusal | Exception | `NotAnAdministrator` (403), `PartnerCompanyUnknown` (404), `PartnerCompanySeeded` (409) | a company the settings seed has no declaration to export |
 | Refusal | Exception | `CatalogueNotReadYet` (503, new) | no parameter: before the first pass of the catalogue, the file would say that no API is open |
 
 Rules:
 
 - **What the partner was, and nothing else.** No key, no traffic, no name of a person of an internal team, no journal.
-- **A private API is counted, never named (A5.2).** The administrator does not see an API private to a team they are not of: the
-  file says how many are open to the company, and nothing about them.
+- **What the administrator does not see is counted, never named (A5.2).** An API private to a team they are not of, and one the
+  catalogue does not hold that day (being imported again in Microcks, for instance), are counted in one number, in the file and on
+  the screen: two numbers would tell an API made private from one that left.
 - **The file is theirs.** It holds the e-mail address of a person: Foundry neither keeps nor logs it, no cache stores the answer
   (`no-store`), and its name is made of the slug alone, `partner-lumen-bank.json`.
 
@@ -178,7 +182,7 @@ Context: Catalogue. Trigger: an administrator of the instance chooses « Importe
 | Trigger | Command | `ImportPartnerCompany` (new) | `Id: PartnerDeclarationId`, `File: bytes`, `By: PartnerDecider` |
 | Reads | Port, setting, gateway, clock | those of the declaration, `IPartnerCompanyFilesGateway.Read`, `IKeptCatalogueGateway.Read` | what the file says; the APIs the administrator sees, and the teams that own them |
 | State change | Journal | `IPartnerCompanyJournalGateway.Record` | `PartnerCompanyImport` (new): the declaration, and `ProposedOpenings` (new), each API with its owner teams, in one line |
-| Outcome | Read Model | `ReadPartnerCompanyImport` (new): `PartnerCompanyImportViewModel` | `Name`, `Awaiting`, `WithoutOwner`, `NotFound`, the names of the APIs of the file, and `Unnamed`, the number it holds |
+| Outcome | Read Model | `ReadPartnerCompanyImport` (new): `PartnerCompanyImportViewModel` | `Name`, `Awaiting`, `Decided`, `WithoutOwner`, `NotFound`, the names of the APIs of the file, and `Unnamed`, the number it holds; `imported` is `null` in the answer when it cannot be read |
 | Refusal | Exception | `PartnerFileTooLarge` (413, new) | `[kibibytes]`: the largest file read, 256 KiB |
 | Refusal | Exception | `PartnerFileUnreadable` (422, new) | no parameter: no JSON of this format, a key unknown, missing or twice, an API twice |
 | Refusal | Exception | `PartnerFileVersionUnknown` (422, new) | `[version]`: the version of the file, which this instance does not read |
@@ -186,16 +190,20 @@ Context: Catalogue. Trigger: an administrator of the instance chooses « Importe
 
 Rules:
 
-- **The rules of the declaration.** The company of the file is admitted where any declaration is (`PartnerIssuerRules.Admit`,
+- **The rules of the declaration.** The company of the file is admitted where any declaration is (`PartnerDeclarationRules.Admit`,
   `PartnerCompanies.Admit`), its slug and its address both free. It keeps the slug it had, so that the group `partner:<slug>` and
   the callback at its provider stay right after another name.
 - **All or nothing.** The declaration and the openings proposed are one line of the journal: a refusal keeps nothing, and of two
   administrators importing at once one is refused. The same file twice is `PartnerCompanyAlreadyDeclared`.
+- **Made, it is never told as refused.** Once the line is written the answer says the company is imported, even when what became of
+  its APIs cannot be read; the screen reads the companies again after any answer, a refusal or one lost on the way included.
+- **Decided already is not awaiting.** An API its team answered for before the result was read, or that a company taken off the
+  settings takes back as it had it, is told as decided.
 - **It opens nothing.** Each opening awaits its owner team
   ([Answer an opening an import proposed](../partner-openings/README.md#answer-an-opening-an-import-proposed)).
 - **No oracle (A5.2, NFR-A02).** An API private to a team the administrator is not of and one that does not exist are told alike,
   « introuvable au catalogue, non reprise », and neither is proposed. An API no team owns is told apart: nobody could confirm it.
-- **What was only counted is only recalled.** The file cannot say which private APIs it counts: the result says how many, for
+- **What was only counted is only recalled.** The file cannot say which APIs it counts: the result says how many, for
   their teams to open again themselves.
 
 Observed: « Lumen Bank est importée », « acme-payments : à confirmer par son équipe », « acme-orders : introuvable au

@@ -117,7 +117,7 @@ Feature: Nadia modifie ou retire Lumen Bank et l'accès suit, sans rien qui revi
       | l'adresse du portail | orion        | cette adresse est déjà celle de Orion Credit                                                      |
       | l'adresse du portail | orion-credit | cette adresse est déjà celle de Orion Credit                                                      |
       | l'adresse du portail | Lumen Group  | l'adresse du portail s'écrit en lettres minuscules sans accent, en chiffres et en tirets          |
-      | le nom               | …            | le nom de l'entreprise contient au moins une lettre ou un chiffre                                 |
+      | le nom               | …            | le nom de l'entreprise contient au moins une lettre ou un chiffre, 100 caractères au plus et aucun caractère invisible |
 
   @AC-10 @edge-case
   Scenario: S12_Une déclaration ne prend pas l'identifiant ni l'ancienne adresse d'une autre

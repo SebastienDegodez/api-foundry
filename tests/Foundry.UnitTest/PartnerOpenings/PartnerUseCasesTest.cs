@@ -306,6 +306,9 @@ public sealed class PartnerUseCasesTest
             return Task.CompletedTask;
         }
 
+        public Task RecordAsync(PartnerDecisionId id, PartnerDecision decision, Func<PartnerDecisions, bool> admitted, CancellationToken cancellationToken) =>
+            admitted(Decisions) ? RecordAsync(id, decision, cancellationToken) : Task.CompletedTask;
+
         public Task<PartnerView?> ReadAsync(PartnerCompanyId company, CancellationToken cancellationToken) => Task.FromResult(Views.GetValueOrDefault(company));
 
         public Task WriteAsync(PartnerView view, CancellationToken cancellationToken)

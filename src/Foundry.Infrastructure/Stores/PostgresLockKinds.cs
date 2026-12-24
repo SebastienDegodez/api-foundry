@@ -37,4 +37,7 @@ internal static class PostgresLockKinds
 
     /// <summary>The journal of the partner companies of the instance, read before a decision is appended to it (<c>partner_companies</c>).</summary>
     internal const int PartnerCompanies = 10;
+
+    /// <summary>The decisions about the partners of one API, whose name stands for the team space, read before an answer is appended to them (<c>partner_decisions</c>).</summary>
+    internal const int PartnerDecisions = 11;
 }
