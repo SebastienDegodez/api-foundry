@@ -13,5 +13,5 @@ public interface IDesignRepositoryReads
     /// <summary>The repositories, read without blocking.</summary>
     ValueTask<AllowedRepositories> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
-    BoundRepositories BoundTo(TeamSpaceId teamSpaceId);
+    ValueTask<BoundRepositories> BoundToAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

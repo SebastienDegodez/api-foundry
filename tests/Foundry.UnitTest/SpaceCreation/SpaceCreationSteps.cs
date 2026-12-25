@@ -21,6 +21,7 @@ using Foundry.Infrastructure.Stores;
 using Foundry.Infrastructure.TeamContext;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.TeamContext;
 using Reqnroll;
 
 // Bindings of space-creation.feature (A2.2, A2.3): Nadia administers the instance and creates, renames and lists the team spaces
@@ -207,7 +208,7 @@ public sealed class SpaceCreationSteps : IDisposable
     [Then(@"^api-paiement appartient toujours à (\S+)$")]
     public async Task StillOwned(string space)
     {
-        var owner = ConfiguredTeamBindings.Of(bindings, null).Owners().OwnerOf(new RepositoryName(Forge.GitHub, "acme/api-paiement"));
+        var owner = (await SettingsAlone.Of(bindings, null).OwnersAsync(Token)).OwnerOf(new RepositoryName(Forge.GitHub, "acme/api-paiement"));
         await new FileCatalogueStore(directory).WriteAsync(InternalCatalogue.Of(
             [new CatalogueEntry(new ServedApi(ApiIdentity.Of("api-paiement", "1.0"), ApiProtocol.Rest), new ApiImport(owner, new ImportDate(clock.Now)))], clock.Now), Token);
 
@@ -275,7 +276,7 @@ public sealed class SpaceCreationSteps : IDisposable
     private async Task<string> ListedTextAsync() => TextOf(await ListAsync(await NadiaAsync()));
 
     private ExistingSpaces Existing() => new(roles, rights,
-        new DeclaredTeamSpaces(ConfiguredTeamBindings.Of(bindings, null), locked ? new LockedFolders() : new FileSystemTeamSpaceFolders(folders)),
+        new DeclaredTeamSpaces(SettingsAlone.Of(bindings, null), locked ? new LockedFolders() : new FileSystemTeamSpaceFolders(folders)),
         new FileStateSpaces(directory), AdministratorsGroup, unread.Add);
 
     private Task SubmitAsync(TeamSpaceId space) => new SubmitProposalUseCase(new RepositoryUnitOfWork(new FileProposalStore(directory, clock)), new SignedInUser([space], administrator: false)).HandleAsync(

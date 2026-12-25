@@ -177,7 +177,7 @@ public sealed class CatalogueStateStorageSteps : IDisposable
     private Foundry Start()
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
-        var provider = new ServiceCollection().AddSingleton<TimeProvider>(clock).AddStateStorageModule(configuration).BuildServiceProvider();
+        var provider = new ServiceCollection().AddSingleton<TimeProvider>(clock).AddSingleton<Application.TeamSpace.IInstanceBindings>(sources).AddStateStorageModule(configuration).BuildServiceProvider();
         return new Foundry(
             new Stores(provider.GetRequiredService<ICatalogueStoreGateway>(), provider.GetRequiredService<IApiOperationsStoreGateway>(),
                 provider.GetRequiredService<IReplicaTrafficCountsRepository>(), provider.GetRequiredService<ISummedTrafficCountsGateway>(),

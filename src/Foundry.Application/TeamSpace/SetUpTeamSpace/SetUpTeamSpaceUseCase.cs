@@ -26,7 +26,7 @@ public sealed class SetUpTeamSpaceUseCase(
             user.RequireContextManagement(command.TeamSpaceId);
         }
 
-        bindings.RepositoriesOf(command.TeamSpaceId).RequireCovers(setup.Contracts.Repository);
+        (await bindings.RepositoriesOfAsync(command.TeamSpaceId, cancellationToken)).RequireCovers(setup.Contracts.Repository);
         using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
         await journal.RecordAsync(command.TeamSpaceId, command.Author, setup, cancellationToken);
         await setups.RecordAsync(command.TeamSpaceId, setup, budget.Token);

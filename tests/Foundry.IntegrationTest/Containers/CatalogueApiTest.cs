@@ -73,7 +73,7 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
         var folder = Directory.CreateTempSubdirectory("foundry-catalogue-");
         var store = new FileCatalogueStore(folder.FullName);
         var microcksContracts = new MicrocksRestContracts(microcks, TimeSpan.FromSeconds(10), MicrocksServiceAccount.Anonymous());
-        var ownership = new OwnedApis(microcksContracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(ConfiguredTeamBindings.Of(null, null))), new OpenApiContractReader());
+        var ownership = new OwnedApis(microcksContracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(SettingsAlone.Of(null, null))), new OpenApiContractReader());
         var audits = new ImportedContractAudits(
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(microcksContracts)),
             new YamlContractOutlines(),

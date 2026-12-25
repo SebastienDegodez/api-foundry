@@ -11,6 +11,7 @@ using Foundry.Infrastructure.TeamContext;
 using Foundry.Infrastructure.Stores;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.TeamContext;
 using Reqnroll;
 
 // Bindings of space-roles.feature: the roles of the groups in a team space at the use-case level (A2.2, principle 7). Thomas
@@ -34,7 +35,7 @@ public sealed class SpaceRolesSteps : IDisposable
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-space-roles-").FullName;
     private readonly PassTime clock = new();
     private readonly FileRoleJournal journal;
-    private ConfiguredTeamBindings bindings = ConfiguredTeamBindings.Of(null, null);
+    private RepositoryJournal bindings = SettingsAlone.Of(null, null);
     private SignedInUser thomas = SignedInUser.Administrator();
     private TeamSpacesViewModel? spaces;
     private SpaceRolesViewModel? shown;
@@ -57,7 +58,7 @@ public sealed class SpaceRolesSteps : IDisposable
 
     [Given(@"^(?:que )?l'instance lie des dépôts à (\S+) et à (\S+)$")]
     public void Bound(string first, string second) =>
-        bindings = ConfiguredTeamBindings.Of($"{first}=acme/{first},{second}=acme/{second}", $"{first}=acme/*");
+        bindings = SettingsAlone.Of($"{first}=acme/{first},{second}=acme/{second}", $"{first}=acme/*");
 
     [Given(@"^(?:que )?Thomas est aussi membre de (\S+)$")]
     public void MemberToo(string space) => thomas = SignedInUser.AdministratorAndMemberOf(space);

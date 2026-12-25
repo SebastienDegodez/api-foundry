@@ -10,5 +10,6 @@ namespace Foundry.Infrastructure.Design;
 /// </summary>
 internal sealed class TeamRepositoryBindings(ITeamSpaceBindings bindings) : ITeamRepositoryBindings
 {
-    public bool Covers(TeamSpaceId teamSpaceId, RepositoryName repository) => bindings.Covers(teamSpaceId, repository);
+    public ValueTask<bool> CoversAsync(TeamSpaceId teamSpaceId, RepositoryName repository, CancellationToken cancellationToken) =>
+        bindings.CoversAsync(teamSpaceId, repository, cancellationToken);
 }

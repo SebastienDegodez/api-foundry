@@ -10,6 +10,6 @@ namespace Foundry.Application.TeamSpace;
 /// </summary>
 public sealed class TeamSpaceBindings(ITeamBindings bindings) : ITeamSpaceBindings
 {
-    public bool Covers(TeamSpaceId teamSpaceId, RepositoryName repository) =>
-        bindings.RepositoriesOf(teamSpaceId).Covers(repository);
+    public async ValueTask<bool> CoversAsync(TeamSpaceId teamSpaceId, RepositoryName repository, CancellationToken cancellationToken) =>
+        (await bindings.RepositoriesOfAsync(teamSpaceId, cancellationToken)).Covers(repository);
 }

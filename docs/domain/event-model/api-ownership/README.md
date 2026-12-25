@@ -1,6 +1,6 @@
 # API ownership
 
-The repository belongs to the team: an administrator binds each repository to a team space (GitHub: `foundry.github.team-bindings`, Helm `teamSpaces.githubBindings`; Azure DevOps: `foundry.azure-devops.team-bindings`, Helm `teamSpaces.azureDevOpsBindings`; §11 Isolation). An API belongs to the team space bound to the repository its Microcks importer reads. Every team reads every API; only the team that owns it changes it — correcting its contract, proposing its examples (generated or from traffic), opening its pull request — and only that team sees its audit. An API imported without a repository, or from a repository no team is bound to, is **common**: every team reads and changes it, warned that it is common. Microcks labels only filter the lists.
+The repository belongs to the team: an administrator binds each repository to a team space (GitHub: `foundry.github.team-bindings`, Helm `teamSpaces.githubBindings`; Azure DevOps: `foundry.azure-devops.team-bindings`, Helm `teamSpaces.azureDevOpsBindings`; §11 Isolation), or attaches it from the Administration ([repositories of a team space](../space-repositories/README.md)). An API belongs to the team space bound to the repository its Microcks importer reads. Every team reads every API; only the team that owns it changes it — correcting its contract, proposing its examples (generated or from traffic), opening its pull request — and only that team sees its audit. An API imported without a repository, or from a repository no team is bound to, is **common**: every team reads and changes it, warned that it is common. Microcks labels only filter the lists.
 
 Contexts: [Team context](../teamcontext.md) (who owns a repository), [Test design](../design.md) (the owner of each API, the examples it proposes), [Contract governance](../contract.md) (the audit and the correction), [Traffic observation](../traffic.md) (through the candidates Test design draws from it). Tactical design: [teamcontext.md](../../../architecture/teamcontext.md), [design.md](../../../architecture/design.md), [contract.md](../../../architecture/contract.md). PRD: §11 Isolation, E1.1, E1.5, E1.9, E2.3, E5.6.
 
@@ -27,7 +27,7 @@ Context: Team context. Trigger: Test design, through the open host service `Foun
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ITeamSpaceRepositoryOwners` | `Repository: RepositoryName?` |
-| Reads | Gateway | `IInstanceBindings` | every binding of the instance: `RepositoryOwners` (`TeamBinding`: `TeamSpace: TeamSpaceId`, `Scope: RepositoryScope`) |
+| Reads | Gateway | `IInstanceBindings` | every binding of the instance, from its settings and from the decisions of its administrators: `RepositoryOwners` (`TeamBinding`: `TeamSpace: TeamSpaceId`, `Scope: RepositoryScope`) |
 | Outcome | Read Model | `ApiOwner` (shared kernel) | `Teams: list of TeamSpaceId` — empty: common; `Knowledge: known/unknown` (see « Tell the owner of each API ») |
 
 Rules:

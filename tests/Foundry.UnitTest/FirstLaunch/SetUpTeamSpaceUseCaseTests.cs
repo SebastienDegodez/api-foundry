@@ -119,15 +119,15 @@ public sealed class SetUpTeamSpaceUseCaseTests
 
     private sealed class PaymentsOwner : ITeamBindings
     {
-        public BoundRepositories RepositoriesOf(TeamSpaceId teamSpaceId) =>
-            Payments == teamSpaceId
+        public ValueTask<BoundRepositories> RepositoriesOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Payments == teamSpaceId
                 ? new BoundRepositories([new RepositoryScope(Forge.GitHub, "payments/*")])
-                : BoundRepositories.None();
+                : BoundRepositories.None());
     }
 
     private sealed class BoundToNothing : ITeamBindings
     {
-        public BoundRepositories RepositoriesOf(TeamSpaceId teamSpaceId) => BoundRepositories.None();
+        public ValueTask<BoundRepositories> RepositoriesOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(BoundRepositories.None());
     }
 
     private sealed class AskedFiles(BranchFiles? answer) : IBranchFiles

@@ -149,5 +149,8 @@ public sealed class CatalogueSourcesAsyncTwinsTest
     private sealed class Owners : IRepositoryOwners
     {
         public ValueTask<ApiOwner> OwnerOfAsync(RepositoryName repository, CancellationToken cancellationToken) => ValueTask.FromResult(ApiOwner.Common());
+
+        public ValueTask<IReadOnlyDictionary<RepositoryName, ApiOwner>> OwnersOfAsync(IReadOnlyCollection<RepositoryName> repositories, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyDictionary<RepositoryName, ApiOwner>>(repositories.ToDictionary(repository => repository, _ => ApiOwner.Common()));
     }
 }

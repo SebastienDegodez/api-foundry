@@ -24,7 +24,7 @@ internal sealed class ContractChangeSources(IProposedCompatibility compatibility
     public ValueTask<AllowedRepositories> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         repositories.SettingsOfAsync(teamSpaceId, cancellationToken);
 
-    public BoundRepositories BoundTo(TeamSpaceId teamSpaceId) => repositories.BoundTo(teamSpaceId);
+    public ValueTask<BoundRepositories> BoundToAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => repositories.BoundToAsync(teamSpaceId, cancellationToken);
 
     public ValueTask<CheckReport> CheckAsync(DeliveryCandidate candidate, CancellationToken cancellationToken) =>
         checks.CheckAsync(candidate, cancellationToken);

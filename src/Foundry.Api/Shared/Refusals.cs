@@ -192,6 +192,15 @@ internal static class Refusals
         SpaceIdentifierUnreadableException => (422, SpaceIdentifierUnreadableException.Reason, []),
         SpaceNameUnreadableException => (422, SpaceNameUnreadableException.Reason, []),
         SpaceUnknownException refusal => (404, SpaceUnknownException.Reason, [refusal.Space.Value]),
+        // The repositories an administrator attaches to a team space (A2.8).
+        AttachedSpaceUnknownException refusal => (404, AttachedSpaceUnknownException.Reason, [refusal.Space]),
+        RepositoryNameUnreadableException => (422, RepositoryNameUnreadableException.Reason, []),
+        RepositoryAlreadyAttachedException => (409, RepositoryAlreadyAttachedException.Reason, []),
+        RepositoryAttachedElsewhereException refusal => (409, RepositoryAttachedElsewhereException.Reason, [Names(refusal.Owners)]),
+        RepositoryCoveredElsewhereException refusal => (409, RepositoryCoveredElsewhereException.Reason, [Names(refusal.Owners)]),
+        RepositoryBoundByConfigurationException => (409, RepositoryBoundByConfigurationException.Reason, []),
+        RepositoryNotAttachedException => (404, RepositoryNotAttachedException.Reason, []),
+        TeamRepositoriesUnreadableException => (503, TeamRepositoriesUnreadableException.Reason, []),
         ApiNotOwnedBySpaceException refusal => (404, ApiNotOwnedBySpaceException.Reason, [refusal.Api.Value, refusal.Space.Value]),
         PartnersManagementMissingException refusal => (403, PartnersManagementMissingException.Reason, [refusal.TeamSpace]),
         ApiManagementMissingException refusal => (403, ApiManagementMissingException.Reason, [refusal.TeamSpace]),
@@ -408,7 +417,9 @@ internal static class Refusals
         _ => null,
     };
 
-    private static string Teams(ApiOwner owner) => string.Join(", ", owner.Teams.Select(team => team.Value));
+    private static string Teams(ApiOwner owner) => Names(owner.Teams);
+
+    private static string Names(IEnumerable<TeamSpaceId> spaces) => string.Join(", ", spaces.Select(space => space.Value));
 
     /// <summary>A day as the HTTP API writes it, <c>yyyy-MM-dd</c>.</summary>
     private static string Day(DateOnly day) => day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);

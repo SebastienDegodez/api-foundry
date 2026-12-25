@@ -110,6 +110,9 @@ GET /api/my-team-spaces
 GET /api/admin/team-spaces
 POST /api/admin/team-spaces
 PUT /api/admin/team-spaces/{space}
+GET /api/admin/team-spaces/{space}/repositories
+PUT /api/admin/team-spaces/{space}/repositories
+DELETE /api/admin/team-spaces/{space}/repositories
 GET /api/admin/team-spaces/{space}/roles
 PUT /api/admin/team-spaces/{space}/roles
 DELETE /api/admin/team-spaces/{space}/roles

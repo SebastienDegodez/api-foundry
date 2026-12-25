@@ -1355,6 +1355,11 @@ export type TeamSpaces = { spaces: string[]; manageable: boolean; names: SpaceNa
 export type SpaceName = { space: string; name: string };
 // Who created or renamed which team space and when; « from » is null for a first name.
 export type SpaceDecision = { person: string; at: string; space: string; created: boolean; from: string | null; to: string };
+// The repositories of a team space (A2.8): « configured » for those the settings of the instance attach, which it alone detaches,
+// the only ones that may name every repository of an owner (acme/*). The decisions, the most recent first.
+export type SpaceRepositories = { space: string; repositories: SpaceRepository[]; decisions: RepositoryDecision[] };
+export type SpaceRepository = { forge: string; repository: string; configured: boolean };
+export type RepositoryDecision = { person: string; at: string; forge: string; repository: string; attached: boolean };
 // What a group or a person may do in a team space: see it, work in it, manage it.
 export type SpaceRole = 'reader' | 'contributor' | 'administrator';
 // A group, by its name at the identity provider, or a person, by their e-mail address.

@@ -236,7 +236,7 @@ public sealed class TeamFolderEditingSteps
 
     private sealed class InstanceOwners(List<TeamBinding> bindings) : IInstanceBindings
     {
-        public RepositoryOwners Owners() => new(bindings);
+        public ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) => new(new RepositoryOwners(bindings));
     }
 
     private sealed class French : IPullRequestLanguagesGateway

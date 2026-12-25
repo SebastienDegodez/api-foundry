@@ -224,3 +224,13 @@ Feature: Chaque entreprise partenaire a un mock qui ne montre que ce qui lui est
     Given le mock de Lumen Bank est importé
     When les mocks écrits sont perdus
     Then la passe suivante les écrit de nouveau
+
+  @internal-names @edge-case
+  Scenario: S27_Un dépôt rattaché dans l'Administration devient un nom interne : le mock ne le cite plus, même détaché
+    Given un exemple vérifié « ledger » de « GET /payments/{id} » tire du dictionnaire la valeur « acme-ledger-core »
+    And le mock de Lumen Bank est importé
+    And le mock « acme-payments--lumen-bank » contient « acme-ledger-core »
+    When Thomas, administrateur, rattache le dépôt « acme-org/acme-ledger-core » à payments-team
+    Then au plus tard 15 minutes après, le mock « acme-payments--lumen-bank » ne contient plus « acme-ledger-core »
+    When Thomas, administrateur, détache le dépôt « acme-org/acme-ledger-core » de payments-team
+    Then 15 minutes après, le mock « acme-payments--lumen-bank » ne contient toujours pas « acme-ledger-core »

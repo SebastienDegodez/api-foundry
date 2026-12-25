@@ -30,7 +30,7 @@ public sealed class OpenTeamFolderPullRequestUseCase(
     {
         command.Change.Edit.RequireRightOf(reads.User(), command.TeamSpaceId);
         var @base = command.Change.Base;
-        if (!(await reads.SettingsOfAsync(command.TeamSpaceId, cancellationToken)).Reaches(@base.Repository, () => reads.BoundTo(command.TeamSpaceId)))
+        if (!(await reads.SettingsOfAsync(command.TeamSpaceId, cancellationToken)).Reaches(@base.Repository, await reads.BoundToAsync(command.TeamSpaceId, cancellationToken)))
         {
             throw new ForgeRepositoryNotFoundException(@base);
         }

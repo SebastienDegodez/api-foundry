@@ -3,11 +3,15 @@ using System.Globalization;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared;
+using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Messages;
+using Foundry.Infrastructure.TeamContext;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.PartnerChanges;
@@ -411,13 +415,37 @@ public sealed class PartnerMocksSteps : IDisposable
     public async Task ThePageListsTheExample(string example, string value)
     {
         var views = new FilePartnerCatalogueStore(directory);
-        await new ProjectPartnerCataloguesUseCase(kept, PartnerContentOf.Of(operations, teams: teams), journal, companies, views).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
+        await new ProjectPartnerCataloguesUseCase(kept, PartnerContentOf.Of(operations, teams: TeamNames()), journal, companies, views).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
         var content = (await views.ReadAsync(LumenBank.Id, Token))!.Content(Payments)!;
         Assert.Contains(example, content.Examples.All.Select(listed => listed.Example.Name));
         // Nothing the company may read holds the value: its document is all its pages are written from.
         Assert.DoesNotContain(value, await File.ReadAllTextAsync(Path.Combine(directory, FileCatalogueStore.Folder, "partners", LumenBank.Id.Text + ".json"), Token), StringComparison.Ordinal);
     }
 
+    [When(@"^Thomas, administrateur, (rattache|détache) le dépôt « ([^»]+) » (?:à|de) payments-team$")]
+    public async Task ThomasMovesARepository(string move, string name)
+    {
+        var (repository, trace) = (new SpaceRepository(new TeamSpaceId(Team), new RepositoryName(Forge.GitHub, name)), new RepositoryTrace("Thomas", clock.Now));
+        await Repositories().RecordAsync(new RepositoryDecisionId(Guid.NewGuid()),
+            held => move == "rattache" ? held.Attach(repository, ConfirmedSpaces.None, trace) : held.Detach(repository, trace), Token);
+    }
+
+    [Then(@"^au plus tard 15 minutes après, le mock « ([^»]+) » ne contient plus « ([^»]+) »$")]
+    public async Task TheMockNoLongerHolds(string mock, string value) =>
+        await WaitAsync(() => Task.FromResult(!sandbox.Main[$"mocks/{mock}/examples.yaml"].Contains(value, StringComparison.Ordinal)));
+
+    [Then(@"^15 minutes après, le mock « ([^»]+) » ne contient toujours pas « ([^»]+) »$")]
+    public async Task TheMockStillHoldsNone(string mock, string value)
+    {
+        for (var minute = 0; minute < Promised; minute++)
+        {
+            await PassAsync();
+        }
+
+        Assert.DoesNotContain(value, sandbox.Main[$"mocks/{mock}/examples.yaml"], StringComparison.Ordinal);
+    }
+
+    [Given(@"^le mock « ([^»]+) » contient « ([^»]+) »$")]
     [Then(@"^le mock « ([^»]+) » contient « ([^»]+) »$")]
     public void TheMockHolds(string mock, string value) => Assert.Contains(value, sandbox.Main[$"mocks/{mock}/examples.yaml"], StringComparison.Ordinal);
 
@@ -495,7 +523,12 @@ public sealed class PartnerMocksSteps : IDisposable
 
     /// <summary>A replica of Foundry on the same folder, with a memory of its own.</summary>
     private ProjectPartnerMocksUseCase Replica() => new(
-        kept, new PartnerMockProjectionSources(PartnerContentOf.Of(operations, teams: teams), texts, declarations, new YamlPartnerMockContracts()), journal, companies, mocks);
+        kept, new PartnerMockProjectionSources(PartnerContentOf.Of(operations, teams: TeamNames()), texts, declarations, new YamlPartnerMockContracts()), journal, companies, mocks);
+
+    /// <summary>The names no partner reads, those of the repositories attached in the Administration by the real journal.</summary>
+    private TeamSpaceNames TeamNames() => new(new NamesOfFiles(teams), Repositories());
+
+    private RepositoryJournal Repositories() => new(new FileRepositoryLines(directory), ConfiguredTeamBindings.Of(null, null), _ => { });
 
     private void TakeTurns() => (project, otherReplica) = (otherReplica, project);
 
@@ -549,6 +582,12 @@ public sealed class PartnerMocksSteps : IDisposable
             Task.FromResult<IReadOnlyList<ServedPartnerMock>?>(sandbox.Served?.Where(served => names.Contains(served.Name)).ToList());
 
         public Task<VisibilityDecisions> VisibilityOfAsync(ApiName api, CancellationToken cancellationToken) => visibilities.ReadAsync(api, cancellationToken);
+    }
+
+    /// <summary>The names the folders of the teams hold: those the test gives.</summary>
+    private sealed class NamesOfFiles(TeamsKnown teams) : ITeamNameFilesGateway
+    {
+        public ValueTask<KnownTeamNames?> ReadAsync(CancellationToken cancellationToken) => teams.KnownAsync(cancellationToken);
     }
 
     /// <summary>The texts of the contracts kept, and how many times one was read.</summary>

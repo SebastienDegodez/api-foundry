@@ -103,6 +103,7 @@ import type {
   TrafficWorkflowSources,
   TrafficWorkflowsPreview,
   RoleHolder,
+  SpaceRepositories,
   SpaceRole,
   ApiRight,
   ApiRights,
@@ -297,6 +298,11 @@ export interface FoundryApi {
   // The creation and the name of one, by an administrator of the instance: each answers the team spaces as they now are.
   createTeamSpace(space: string, name: string): Promise<TeamSpaces>;
   renameTeamSpace(space: string, name: string): Promise<TeamSpaces>;
+  // The repositories of a team space (A2.8), and one attached to it or detached from it, by an administrator of the instance: each
+  // answers them as they now are. A repository of other spaces is refused with their names until « confirmed » gives them.
+  spaceRepositories(space: string): Promise<SpaceRepositories>;
+  attachRepository(space: string, repository: { forge: string; repository: string }, confirmed: string[]): Promise<SpaceRepositories>;
+  detachRepository(space: string, repository: { forge: string; repository: string }): Promise<SpaceRepositories>;
   spaceRoles(space: string): Promise<SpaceRoles>;
   giveRole(space: string, holder: RoleHolder, role: SpaceRole): Promise<SpaceRoles>;
   withdrawRole(space: string, holder: RoleHolder): Promise<SpaceRoles>;

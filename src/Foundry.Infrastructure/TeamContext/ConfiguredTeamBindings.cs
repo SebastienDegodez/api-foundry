@@ -1,18 +1,18 @@
-using Foundry.Application.TeamSpace;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 
 namespace Foundry.Infrastructure.TeamContext;
 
 /// <summary>
-/// The repositories an administrator bound to each team space (E5.6, §11 Isolation), set by
+/// The repositories the settings of the instance bind to each team space (E5.6, §11 Isolation), the starting values the
+/// decisions of an administrator complete (<see cref="RepositoryJournal"/>, A2.8), set by
 /// <c>foundry.github.team-bindings</c> (<c>&lt;team space&gt;=&lt;owner&gt;/*</c> or <c>&lt;owner&gt;/&lt;repository&gt;</c>)
 /// and <c>foundry.azure-devops.team-bindings</c> (<c>&lt;team space&gt;=&lt;organization&gt;/*</c>,
 /// <c>&lt;organization&gt;/&lt;project&gt;/*</c> or <c>&lt;organization&gt;/&lt;project&gt;/&lt;repository&gt;</c>), comma
 /// separated: a team space without binding reaches no repository. They also tell the team that owns each repository, hence
 /// each API (API ownership rule). A malformed entry stops the start, naming its setting.
 /// </summary>
-internal sealed class ConfiguredTeamBindings : ITeamBindings, IInstanceBindings
+internal sealed class ConfiguredTeamBindings
 {
     private readonly IReadOnlyList<TeamBinding> entries;
 
@@ -23,9 +23,6 @@ internal sealed class ConfiguredTeamBindings : ITeamBindings, IInstanceBindings
 
     /// <summary>The bindings of two comma separated settings; a missing one binds nothing.</summary>
     public static ConfiguredTeamBindings Of(string? gitHub, string? azureDevOps) => new(Entries(gitHub), Entries(azureDevOps));
-
-    public BoundRepositories RepositoriesOf(TeamSpaceId teamSpaceId) =>
-        new(entries.Where(entry => entry.TeamSpace == teamSpaceId).Select(entry => entry.Scope));
 
     /// <summary>The owner of each repository: the team the narrowest binding names.</summary>
     public RepositoryOwners Owners() => new(entries);

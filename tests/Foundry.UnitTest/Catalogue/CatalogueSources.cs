@@ -81,7 +81,7 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
 
     public ContractDocument? ContractOf(ApiIdentity api) => microcksStopped ? throw new MicrocksUnavailableException() : contracts.GetValueOrDefault(api);
 
-    public RepositoryOwners Owners() => new(bindings);
+    public ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) => new(new RepositoryOwners(bindings));
 
     public ValueTask<AuditRuleChoices?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         ValueTask.FromResult(Read(teamSpaceId));

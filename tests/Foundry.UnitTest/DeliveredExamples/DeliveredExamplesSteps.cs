@@ -343,7 +343,7 @@ public sealed class DeliveredExamplesSteps
 
     private sealed class NoBindings : IInstanceBindings
     {
-        public RepositoryOwners Owners() => RepositoryOwners.None();
+        public ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) => ValueTask.FromResult(RepositoryOwners.None());
     }
 
     /// <summary>The <c>config.yaml</c> texts of the team folders, by team space.</summary>

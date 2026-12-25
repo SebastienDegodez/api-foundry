@@ -891,6 +891,242 @@ paths:
           description: "Error answered by the host"
       tags:
         - "access"
+  /api/admin/team-spaces/{space}/repositories:
+    get:
+      operationId: "SpaceRepositoryResource_list"
+      description: "A2.8: the repositories of the team space, those the settings of the instance bind (configured) and those an administrator attached, then the journal of the decisions, the most recent first. 403 NotAnAdministrator for anyone who does not administer the instance, whatever the space; 503 TeamRepositoriesUnreadable while the journal cannot be read."
+      parameters:
+        - name: "space"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpaceRepositories"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "404":
+          description: "SpaceUnknown"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["SpaceUnknown"]
+        "503":
+          description: "TeamRepositoriesUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TeamRepositoriesUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+    put:
+      operationId: "SpaceRepositoryResource_attach"
+      description: "A2.8 (principle 7): an administrator of the instance attaches one repository, by its name on its forge, to a team space, by a decision traced with the name of the caller and when; answered with the repositories as they now are. From the next request on, the APIs imported from it belong to the space. 409 RepositoryAlreadyAttached; 409 RepositoryAttachedElsewhere when other spaces own it, which would then share its APIs, and RepositoryCoveredElsewhere when they hold it by a wider setting, and would then lose them: its parameter names them, separated by a comma and a space, until confirmed gives every one; 422 RepositoryNameUnreadable for an address, a pattern, an incomplete name, or one with a space or an accent; the .git that ends a GitHub address to clone is left out; 404 SpaceUnknown; 403 NotAnAdministrator for anyone else, whatever they ask."
+      parameters:
+        - name: "space"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["forge", "repository"]
+              properties:
+                forge:
+                  type: "string"
+                  enum: ["github", "azure-devops"]
+                repository:
+                  type: "string"
+                  minLength: 1
+                  description: "owner/repository on GitHub, organization/project/repository on Azure DevOps."
+                  example: "acme/payments-api"
+                confirmed:
+                  type: "array"
+                  description: "The other team spaces the person read it belongs to."
+                  items:
+                    type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpaceRepositories"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "404":
+          description: "SpaceUnknown"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["SpaceUnknown"]
+        "409":
+          description: "RepositoryAlreadyAttached, RepositoryAttachedElsewhere, RepositoryCoveredElsewhere"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["RepositoryAlreadyAttached", "RepositoryAttachedElsewhere", "RepositoryCoveredElsewhere"]
+        "422":
+          description: "RepositoryNameUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["RepositoryNameUnreadable"]
+        "503":
+          description: "TeamRepositoriesUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TeamRepositoriesUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+    delete:
+      operationId: "SpaceRepositoryResource_detach"
+      description: "A2.8 (principle 7): an administrator of the instance detaches a repository attached to the team space, by a decision traced as the one that attached it; answered with the repositories as they now are. From the next request on, it gives the space neither its contracts nor its APIs, unless a wider setting still does; an API that no space owns any more is common. The repository is in the query, since its name holds a slash. 409 RepositoryBoundByConfiguration for one the settings of the instance bind, 404 RepositoryNotAttached or SpaceUnknown, 422 RepositoryNameUnreadable, 403 NotAnAdministrator, 503 TeamRepositoriesUnreadable while the journal cannot be read or written."
+      parameters:
+        - name: "space"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "forge"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            enum: ["github", "azure-devops"]
+        - name: "repository"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpaceRepositories"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "404":
+          description: "RepositoryNotAttached, SpaceUnknown"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["RepositoryNotAttached", "SpaceUnknown"]
+        "409":
+          description: "RepositoryBoundByConfiguration"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["RepositoryBoundByConfiguration"]
+        "422":
+          description: "RepositoryNameUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["RepositoryNameUnreadable"]
+        "503":
+          description: "TeamRepositoriesUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TeamRepositoriesUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
   /api/admin/team-spaces/{space}/roles:
     get:
       operationId: "SpaceRoleResource_list"
@@ -2006,6 +2242,17 @@ paths:
                       type: "array"
                       items:
                         type: "string"
+        "503":
+          description: "TeamRepositoriesUnreadable, MicrocksUnavailable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TeamRepositoriesUnreadable", "MicrocksUnavailable"]
         default:
           description: "Error answered by the host"
       tags:
@@ -6187,6 +6434,7 @@ paths:
   /api/team-folder:
     get:
       operationId: "TeamFolderResource_overview"
+      description: "What a member edits in the folder of their team space, and the repositories a pull request may go to. 503 TeamRepositoriesUnreadable while the journal of the repositories of the team spaces cannot be read (A2.8): nobody can tell which ones the space reaches, and none is not the answer."
       responses:
         "200":
           description: "OK"
@@ -6194,6 +6442,17 @@ paths:
             application/json:
               schema:
                 type: "object"
+        "503":
+          description: "TeamRepositoriesUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TeamRepositoriesUnreadable"]
         default:
           description: "Error answered by the host"
       tags:
@@ -8030,6 +8289,44 @@ components:
                 nullable: true
               to:
                 type: "string"
+    SpaceRepositories:
+      type: "object"
+      description: "A2.8: what a team space holds, first what the settings of the instance bind, in their order, a pattern such as acme/* included, then what an administrator attached, by name; and the decisions on its repositories, the most recent first."
+      required: ["space", "repositories", "decisions"]
+      properties:
+        space:
+          type: "string"
+        repositories:
+          type: "array"
+          items:
+            type: "object"
+            required: ["forge", "repository", "configured"]
+            properties:
+              forge:
+                type: "string"
+                enum: ["github", "azure-devops"]
+              repository:
+                type: "string"
+              configured:
+                type: "boolean"
+        decisions:
+          type: "array"
+          items:
+            type: "object"
+            required: ["person", "at", "forge", "repository", "attached"]
+            properties:
+              person:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              forge:
+                type: "string"
+                enum: ["github", "azure-devops"]
+              repository:
+                type: "string"
+              attached:
+                type: "boolean"
     SpaceRoles:
       type: "object"
       description: "A2.2: who has a role in a team space, the team's own group first, then the groups by name, then the persons by address, and the decisions on them, the most recent first; from or to is null for no role. manageable says whether the caller may change them, and the rights on the APIs of the space, with the rights they had when the request began: read the roles again after a decision on oneself."

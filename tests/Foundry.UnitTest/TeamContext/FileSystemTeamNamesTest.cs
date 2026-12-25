@@ -134,7 +134,7 @@ public sealed class FileSystemTeamNamesTest : IDisposable
 
     private ValueTask<KnownTeamNames?> KnownAsync() => names.KnownAsync(Token);
 
-    private TeamSpaceNames Names(string teamSpaces) => new(new FileSystemTeamNames(teamSpaces, told.Add), new Bound());
+    private TeamSpaceNames Names(string teamSpaces) => new(new FileSystemTeamNames(teamSpaces, told.Add), SettingsAlone.Of("ledger-team=acme/ledger-contracts,ledger-team=ledger/*", null));
 
     private string FileOf(string team, string file) => Path.Combine(directory, team, ".foundry", file);
 
@@ -148,13 +148,5 @@ public sealed class FileSystemTeamNamesTest : IDisposable
     {
         Directory.CreateDirectory(Path.Combine(directory, team, ".foundry"));
         File.CreateSymbolicLink(FileOf(team, file), target);
-    }
-
-    /// <summary>ledger-team, bound to one repository and to every one of an owner.</summary>
-    private sealed class Bound : IInstanceBindings
-    {
-        public RepositoryOwners Owners() => new([To("acme/ledger-contracts"), To("ledger/*")]);
-
-        private static TeamBinding To(string pattern) => new(new TeamSpaceId("ledger-team"), new RepositoryScope(Forge.GitHub, pattern));
     }
 }

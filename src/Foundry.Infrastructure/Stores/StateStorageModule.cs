@@ -1,12 +1,14 @@
 using Foundry.Application.Catalogue;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Settings;
+using Foundry.Infrastructure.TeamContext;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -39,6 +41,7 @@ public static class StateStorageModule
 
     public static IServiceCollection AddStateStorageModule(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddTeamBindings(configuration);
         if (services.TryAddStateDatabase(configuration))
         {
             services.TryAddSingleton(provider => new SqliteProposalStore(provider.GetRequiredService<SqliteStateDatabase>(),
@@ -90,6 +93,9 @@ public static class StateStorageModule
         return services;
     }
 
+    /// <summary>The catalogue of this store, its APIs owned by the teams their repositories belong to when it is read (A2.8).</summary>
+    private static CatalogueOwnedNow OwnedNow(ICatalogueStoreGateway store, IServiceProvider provider) => new(store, provider.GetRequiredService<ITeamSpaceRepositoryOwners>());
+
     /// <summary>
     /// The catalogue (its internal view and the operations of each API, FR-101, FR-103), the traffic counts of each replica
     /// and their sum (FR-102, FR-103) and the divergence decisions (E2.10) in the database. One replica writes it (the chart
@@ -97,7 +103,7 @@ public static class StateStorageModule
     /// </summary>
     private static void AddSqliteCatalogueAndTraffic(IServiceCollection services)
     {
-        services.TryAddSingleton<ICatalogueStoreGateway>(provider => new SqliteCatalogueStore(provider.GetRequiredService<SqliteStateDatabase>()));
+        services.TryAddSingleton<ICatalogueStoreGateway>(provider => OwnedNow(new SqliteCatalogueStore(provider.GetRequiredService<SqliteStateDatabase>()), provider));
         services.TryAddSingleton<IApiOperationsStoreGateway>(provider => new SqliteApiOperationsStore(provider.GetRequiredService<SqliteStateDatabase>()));
         services.TryAddSingleton<ICatalogueProjectionLock>(_ => CatalogueProjectionLock.OneReplica());
         services.TryAddSingleton(_ => new PartnerMockPasses(CatalogueProjectionLock.OneReplica(), ICatalogueProjectionSlots.EveryPassRuns));
@@ -113,7 +119,8 @@ public static class StateStorageModule
     /// </summary>
     private static void AddPostgresCatalogueAndTraffic(IServiceCollection services, IConfiguration configuration)
     {
-        services.TryAddSingleton<ICatalogueStoreGateway>(provider => new PostgresCatalogueStore(provider.GetRequiredService<PostgresStateDatabase>()));
+        services.TryAddSingleton(provider => new PostgresCatalogueStore(provider.GetRequiredService<PostgresStateDatabase>()));
+        services.TryAddSingleton<ICatalogueStoreGateway>(provider => OwnedNow(provider.GetRequiredService<PostgresCatalogueStore>(), provider));
         services.TryAddSingleton<IApiOperationsStoreGateway>(provider => new PostgresApiOperationsStore(provider.GetRequiredService<PostgresStateDatabase>()));
         services.TryAddSingleton<ICatalogueProjectionLock>(provider => new PostgresCatalogueProjectionLock(provider.GetRequiredService<PostgresStateDatabase>()));
         services.TryAddSingleton<ICatalogueProjectionSlots>(provider => new PostgresCatalogueProjectionSlots(provider.GetRequiredService<PostgresStateDatabase>(),
@@ -135,7 +142,7 @@ public static class StateStorageModule
     /// </summary>
     private static void AddFileCatalogueAndTraffic(IServiceCollection services, string directory)
     {
-        services.TryAddSingleton<ICatalogueStoreGateway>(_ => new FileCatalogueStore(directory));
+        services.TryAddSingleton<ICatalogueStoreGateway>(provider => OwnedNow(new FileCatalogueStore(directory), provider));
         services.TryAddSingleton<IApiOperationsStoreGateway>(_ => new FileApiOperationsStore(directory));
         services.TryAddSingleton<ICatalogueProjectionLock>(_ => new CatalogueProjectionLock(directory));
         services.TryAddSingleton(_ => new PartnerMockPasses(new CatalogueProjectionLock(directory, PartnerMockPasses.LockFile), ICatalogueProjectionSlots.EveryPassRuns));

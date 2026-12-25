@@ -23,6 +23,8 @@ public sealed class OwnedApisOfDesign(IOwnedApis owned) : IDesignOwnedApis
         new(api.Api, api.Owner, api.Labels, ProtocolOf(api.Protocol), api.ImportedAt, api.BoundRepositories)
         {
             ContractFiles = api.ContractFiles,
+            ReadRepositories = api.ReadRepositories,
+            UnlinkedRepositories = api.UnlinkedRepositories,
         };
 
     private static PublishedApiProtocol ProtocolOf(ImportedApiProtocol protocol) => protocol switch

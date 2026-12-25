@@ -1353,6 +1353,77 @@ operations:
               created: true
               from: null
               to: Équipe Paiements
+  # A2.8: the repositories of a team space, for an administrator: read, one attached, then detached.
+  GET /api/admin/team-spaces/{space}/repositories:
+    none:
+      request:
+        parameters:
+          space: paiements
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          space: paiements
+          repositories: []
+          decisions: []
+  PUT /api/admin/team-spaces/{space}/repositories:
+    attached:
+      request:
+        parameters:
+          space: paiements
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+          Test-Groups: foundry-admins
+        body:
+          forge: github
+          repository: acme/payments-api
+          confirmed: []
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          space: paiements
+          repositories:
+            - forge: github
+              repository: acme/payments-api
+              configured: false
+          decisions:
+            - person: nadia
+              at: "2027-01-06T10:06:00+00:00"
+              forge: github
+              repository: acme/payments-api
+              attached: true
+  DELETE /api/admin/team-spaces/{space}/repositories:
+    detached:
+      request:
+        parameters:
+          space: paiements
+          forge: github
+          repository: acme/payments-api
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          space: paiements
+          repositories: []
+          decisions:
+            - person: nadia
+              at: "2027-01-06T10:07:00+00:00"
+              forge: github
+              repository: acme/payments-api
+              attached: false
+            - person: nadia
+              at: "2027-01-06T10:06:00+00:00"
+              forge: github
+              repository: acme/payments-api
+              attached: true
   # A2.2: the roles of a team space, for an administrator: read, one given to a group, then withdrawn.
   GET /api/admin/team-spaces/{space}/roles:
     administrator:

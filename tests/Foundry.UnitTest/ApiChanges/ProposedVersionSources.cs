@@ -139,7 +139,7 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
         return contracts.TryGetValue(api, out var contract) ? new ContractDocument(api.Name.Value + ".yaml", contract) : null;
     }
 
-    public RepositoryOwners Owners() => new(bindings);
+    public ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) => new(new RepositoryOwners(bindings));
 
     public ValueTask<AuditRuleChoices?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         ValueTask.FromResult<AuditRuleChoices?>(null);

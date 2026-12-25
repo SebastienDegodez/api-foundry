@@ -27,7 +27,7 @@ namespace Foundry.Infrastructure.TeamContext;
 /// Each team's <c>.foundry/</c> folder is read from disk by <see cref="FileSystemTeamFolder"/> under
 /// <c>foundry.team-spaces.directory</c> (registered with <c>AddSingleton</c>: the real adapter overrides any placeholder
 /// composed before it); the company's and each team's skills by <see cref="FileSystemTeamSkills"/> under the same directory;
-/// the forges by <see cref="ForgesModule"/>; the team bindings by <see cref="ConfiguredTeamBindings"/>; the team memory and
+/// the forges by <see cref="ForgesModule"/>; the team bindings by <see cref="RepositoryJournal"/>; the team memory and
 /// first-launch journals by <see cref="FileMemoryJournal"/> and <see cref="FileSetupJournal"/> beside the decisions, or by their
 /// database adapters (SQLite or PostgreSQL) as <c>foundry.storage.mode</c> says. Each port
 /// is registered with <c>TryAdd</c> so that an adapter composed first (a test double) takes its place. Needs Traffic
@@ -60,11 +60,7 @@ public static class TeamSpaceModule
     {
         services.AddTeamFolder(configuration);
         AddJournals(services, configuration);
-        services.TryAddSingleton(_ => ConfiguredTeamBindings.Of(
-            FoundrySettings.Text(configuration, "foundry.github.team-bindings"),
-            FoundrySettings.Text(configuration, "foundry.azure-devops.team-bindings")));
-        services.TryAddSingleton<ITeamBindings>(provider => provider.GetRequiredService<ConfiguredTeamBindings>());
-        services.TryAddSingleton<IInstanceBindings>(provider => provider.GetRequiredService<ConfiguredTeamBindings>());
+        services.AddTeamBindings(configuration);
         services.TryAddSingleton<IPullRequestLanguagesGateway, TeamFolderPullRequestLanguages>();
         services.TryAddSingleton<ITeamFolderWording, MessagesTeamFolderWording>();
         services.TryAddSingleton<ITeamSpaceFoldersGateway>(_ => new FileSystemTeamSpaceFolders(TeamSpacesDirectoryOf(configuration)));
@@ -111,6 +107,14 @@ public static class TeamSpaceModule
         services.TryAddSingleton<DiscardTeamValueUseCase>();
         services.TryAddSingleton<ITeamValueDiscards, TeamValueDiscards>();
 
+        // The repositories an administrator attaches to a team space (A2.8).
+        services.TryAddSingleton(provider => new AttachRepositoryUseCase(
+            provider.GetRequiredService<IRepositoryJournalGateway>(), provider.GetRequiredService<IKnownTeamSpaces>(), provider.GetService<TimeProvider>() ?? TimeProvider.System,
+            provider.GetRequiredService<IUserAuthorization>()));
+        services.TryAddSingleton(provider => new DetachRepositoryUseCase(
+            provider.GetRequiredService<IRepositoryJournalGateway>(), provider.GetService<TimeProvider>() ?? TimeProvider.System, provider.GetRequiredService<IUserAuthorization>()));
+        services.TryAddSingleton<ListSpaceRepositoriesUseCase>();
+
         // Team space and first launch (E5.6).
         services.TryAddSingleton<RetrieveTeamSettingsUseCase>();
         services.TryAddSingleton<ListDictionariesUseCase>();
@@ -149,6 +153,29 @@ public static class TeamSpaceModule
 
         // The example editor's validation (E5.5).
         services.TryAddSingleton<ValidateEditedValueUseCase>();
+    }
+
+    /// <summary>
+    /// The repositories of the team spaces, those the settings bind and those the journal attaches (A2.8), behind the ports that ask
+    /// for them: every module that asks one registers them, so that no reader sees one origin alone.
+    /// </summary>
+    internal static void AddTeamBindings(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.TryAddSingleton(_ => ConfiguredTeamBindings.Of(
+            FoundrySettings.Text(configuration, "foundry.github.team-bindings"),
+            FoundrySettings.Text(configuration, "foundry.azure-devops.team-bindings")));
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            services.TryAddSingleton<IRepositoryLines>(provider => new DatabaseRepositoryLines(provider.GetRequiredService<IStateDatabase>()));
+        }
+
+        services.TryAddSingleton<IRepositoryLines>(_ => new FileRepositoryLines(StoresModule.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton(provider => new RepositoryJournal(provider.GetRequiredService<IRepositoryLines>(), provider.GetRequiredService<ConfiguredTeamBindings>()));
+        services.TryAddSingleton<IRepositoryJournalGateway>(provider => provider.GetRequiredService<RepositoryJournal>());
+        services.TryAddSingleton<IKeptRepositoriesGateway>(provider => provider.GetRequiredService<RepositoryJournal>());
+        services.TryAddSingleton<ITeamBindings>(provider => provider.GetRequiredService<RepositoryJournal>());
+        services.TryAddSingleton<IInstanceBindings>(provider => provider.GetRequiredService<RepositoryJournal>());
+        services.TryAddSingleton<ITeamSpaceRepositoryOwners, TeamSpaceRepositoryOwners>();
     }
 
     internal static IServiceCollection AddTeamFolder(this IServiceCollection services, IConfiguration configuration)

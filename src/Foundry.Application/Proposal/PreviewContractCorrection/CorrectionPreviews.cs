@@ -32,7 +32,7 @@ internal static class CorrectionPreviews
             correction.Source,
             correction.Path,
             target,
-            await DeliverableAsync(teamSpaceId, correction, sources.SettingsOfAsync, sources.BoundTo, cancellationToken),
+            await DeliverableAsync(teamSpaceId, correction, sources.SettingsOfAsync, sources.BoundToAsync, cancellationToken),
             Branch(prepared),
             differences.Added(),
             differences.Removed(),
@@ -48,10 +48,10 @@ internal static class CorrectionPreviews
     }
 
     private static async ValueTask<bool> DeliverableAsync(TeamSpaceId teamSpaceId, ContractCorrectionDraft correction,
-        Func<TeamSpaceId, CancellationToken, ValueTask<AllowedRepositories>> settingsOf, Func<TeamSpaceId, BoundRepositories> boundTo,
+        Func<TeamSpaceId, CancellationToken, ValueTask<AllowedRepositories>> settingsOf, Func<TeamSpaceId, CancellationToken, ValueTask<BoundRepositories>> boundTo,
         CancellationToken cancellationToken) =>
         correction.Corrected() > 0 && correction.Branch is { } @base
-            && (await settingsOf(teamSpaceId, cancellationToken)).Reaches(@base.Repository, () => boundTo(teamSpaceId));
+            && (await settingsOf(teamSpaceId, cancellationToken)).Reaches(@base.Repository, await boundTo(teamSpaceId, cancellationToken));
 
     private static string Branch(PreparedCorrection prepared) =>
         prepared.Correction.Corrected() == 0 ? string.Empty : new RevisedFile(prepared.Path, prepared.Revision).Branch().Value;
