@@ -159,7 +159,8 @@ services:
 
   # docker compose -p foundry-sample --profile cli run --rm --user "$(id -u):$(id -g)" foundry-cli generate --contract /contracts/order-api-1.3.yaml --team-space /team --output-directory /out
   foundry-cli:
-    profiles: ["cli"]
+    # In "client" too: an older Docker Compose finds the image foundry-client is built from only in an active profile.
+    profiles: ["cli", "client"]
     # --user is the caller, so that the image's own user need not write into ./out on Linux.
     build:
       context: ../..
