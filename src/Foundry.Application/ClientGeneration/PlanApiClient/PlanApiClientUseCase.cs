@@ -36,7 +36,7 @@ public sealed class PlanApiClientUseCase(
         var version = request.VersionFrom(locked, name);
         var contract = await contracts.ServedAsync(query.Api, version, cancellationToken)
             ?? throw new LockedVersionNotServedException(new ApiIdentity(query.Api, version!), language);
-        return ApiClientPlanViewModel.Of(contract, name, language, request.FiltersFrom(contract.Operations, locked), generator) with
+        return ApiClientPlanViewModel.Of(contract, name, request.FiltersFrom(contract.Operations, locked), generator) with
         {
             Packages = pinned.PackagesOf(language),
             LockedGeneratorVersion = locked?.WrittenByOtherThan(generator)?.Value,

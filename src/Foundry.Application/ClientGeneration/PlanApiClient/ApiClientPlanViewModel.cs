@@ -32,8 +32,8 @@ public sealed record ApiClientPlanViewModel(
     public IReadOnlyList<ClientPackage> Packages { get; init; } = [];
 
     /// <summary>The generation of this client from this contract, with these filters, by the pinned generator.</summary>
-    internal static ApiClientPlanViewModel Of(ServedClientContract contract, ClientName name, ClientLanguage language, GenerationFilters filters, PinnedGenerator generator) =>
-        new(contract.Api, contract.Content, language.Value, name.ClassName, name.Value, name.Folder, generator.Version.Value)
+    internal static ApiClientPlanViewModel Of(ServedClientContract contract, ClientName name, GenerationFilters filters, PinnedGenerator generator) =>
+        new(contract.Api, contract.Content, name.Language.Value, name.ClassName, name.Namespace, name.Folder, generator.Version.Value)
         {
             ContractFile = new ContractFile(name, contract.Api.Version).RepositoryPath,
             IncludePaths = filters.Included.Patterns(),

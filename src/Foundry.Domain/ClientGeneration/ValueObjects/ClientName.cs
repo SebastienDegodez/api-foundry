@@ -25,6 +25,9 @@ public sealed partial record ClientName
     /// <summary>The namespace of the client, or its package: <c>AcmePayments</c>, <c>acme_payments</c>.</summary>
     public string Value => Naming.SpaceOf(Words(Api));
 
+    /// <summary>The namespace Kiota is given: <c>AcmePayments</c>, <c>src.generated.acme_payments</c>.</summary>
+    public string Namespace => Naming.NamespaceOf(Value);
+
     /// <summary>The class of the client: <c>AcmePaymentsClient</c>.</summary>
     public string ClassName => Naming.ClassOf(Words(Api));
 
@@ -39,6 +42,13 @@ public sealed partial record ClientName
 
     /// <summary>What the file of its contract names it by: <c>AcmePayments</c>, or the name of the API in Python.</summary>
     public string Contract => Naming.ContractOf(Api, Words(Api));
+
+    /// <summary>Whether the file of a contract named by this is that of an API whose client has the folder of this one.</summary>
+    internal bool SharesItsFolderWith(string contract)
+    {
+        var api = new ApiName(Uri.UnescapeDataString(contract));
+        return Words(api).Count > 0 && new ClientName(api, Language) is var other && other.Contract == contract && other.Folder == Folder;
+    }
 
     private ClientNaming Naming => ClientNaming.Of(Language);
 

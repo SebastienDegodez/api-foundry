@@ -16,6 +16,8 @@ internal sealed record DotNetClientNaming : ClientNaming
         return char.IsAsciiDigit(name[0]) ? "Api" + name : name;
     }
 
+    public override string NamespaceOf(string space) => space;
+
     public override string ClassOf(IReadOnlyList<string> words) => SpaceOf(words) + "Client";
 
     public override string ContractOf(ApiName api, IReadOnlyList<string> words) => SpaceOf(words);

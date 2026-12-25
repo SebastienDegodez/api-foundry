@@ -26,6 +26,14 @@ internal sealed record PythonClientNaming : ClientNaming
         return char.IsAsciiDigit(name[0]) || Reserved.Contains(name) ? "api_" + name : name;
     }
 
+    /// <summary>
+    /// The path of the package, <c>src.generated.acme_payments</c>: Kiota removes the namespace it is given wherever it finds it in
+    /// that of a module, so that the package alone, <c>orders</c>, would misplace the code of <c>/orders</c> or of
+    /// <c>/customers/{id}/orders</c>, and no call would find it. The code imports its own modules relatively: it is read from
+    /// <c>src</c> as from <c>src/generated</c>.
+    /// </summary>
+    public override string NamespaceOf(string space) => Root.Replace('/', '.') + "." + space;
+
     public override string ClassOf(IReadOnlyList<string> words) => string.Concat(SpaceOf(words).Split('_').Select(Capitalised)) + "Client";
 
     public override string ContractOf(ApiName api, IReadOnlyList<string> words) => Uri.EscapeDataString(api.Value);

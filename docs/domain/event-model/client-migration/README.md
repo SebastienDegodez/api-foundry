@@ -70,7 +70,7 @@ La migration compare du code déjà généré à une version antérieure. Sans v
 
 - **Code generated now is of the version in force.** Without a lock, `foundry client generate` asks for no version. Once the breaking version is in force, a repository that calls the API by hand gets a client already at it, and `foundry migrate` answers `ClientAlreadyAtVersion`: its calls written by hand are never analysed. No option generates an older version.
 - **The lock decides.** The client of an API is in `src/Generated/<Name>/`, its `kiota-lock.json` beside it. A client written elsewhere, by Kiota alone, is not seen.
-- **A client in another language** (the `language` of its lock: Python, Java) gets the same refusal, whose second line names its folder and says that only the .NET migration exists. The Python client Foundry generates has a folder of its own, `src/generated/<name>/`, which the command given leaves as it is. One found in the folder of the .NET client is not replaced by that command, which refuses it (`ClientOfAnotherLanguage`): it is moved away first.
+- **A client in another language** (the `language` of its lock: Python, Java) gets the same refusal, whose second line names its folder and says that only the .NET migration exists. The Python client Foundry generates has a folder of its own, `src/generated/<name>/`, which the command given leaves as it is. One found in the folder of the .NET client is not replaced by that command, which refuses it (`ClientOfAnotherLanguage`): it is moved away first. A lock found in the Python folder that is not that of this API, or cannot be read, is not named: the repository holds no code of this API.
 
 ## Give the command on the « Changements » page
 

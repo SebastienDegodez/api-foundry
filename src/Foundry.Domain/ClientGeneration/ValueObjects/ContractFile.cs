@@ -48,13 +48,23 @@ public sealed record ContractFile
         return string.IsNullOrEmpty(version) ? null : new ApiVersion(version);
     }
 
-    /// <summary>Whether that place is one of a contract Foundry handed to Kiota for another client than this one.</summary>
+    /// <summary>
+    /// Whether that place is one of a contract Foundry handed to Kiota for another API whose client has the same folder:
+    /// <c>../Acme%20Payments-1.0.0.openapi.yaml</c> for <c>acme-payments</c> in Python. Never in .NET, whose contracts are named by
+    /// the namespace those APIs share. A place Foundry would not write, as in a lock written by hand, is of no other API.
+    /// </summary>
     public static bool IsOfAnother(ClientName client, ContractPlace place)
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(place);
-        return Named(place) is { } named && !named.StartsWith(client.Contract + "-", StringComparison.Ordinal);
+        return NamesIn(Named(place) ?? string.Empty).Any(name => name != client.Contract && client.SharesItsFolderWith(name));
     }
+
+    /// <summary>What may name the client in <c>acme-payments-2.3.0-rc.1</c>: all that precedes a hyphen a version follows.</summary>
+    private static IEnumerable<string> NamesIn(string named) =>
+        Enumerable.Range(0, named.Length)
+            .Where(at => named[at] == '-' && at + 1 < named.Length && char.IsAsciiLetterOrDigit(named[at + 1]))
+            .Select(at => named[..at]);
 
     /// <summary>The client and the version the name of a file beside the folders of the clients holds; none for any other place.</summary>
     private static string? Named(ContractPlace place)

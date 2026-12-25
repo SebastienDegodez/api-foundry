@@ -32,7 +32,7 @@ public sealed class ListTouchedCallsUseCase(
         var migration = new ClientMigration(new(query.Api, locked.VersionOf(client)), query.To);
         var breaking = (await sources.ComparisonsOfAsync(query.Api, cancellationToken)).Of(migration).Breaking(locked.Filters);
         var contract = await sources.ContractOfAsync(migration.Target, cancellationToken);
-        var plan = ApiClientPlanViewModel.Of(contract, client, ClientLanguage.CSharp, locked.Filters, generator);
+        var plan = ApiClientPlanViewModel.Of(contract, client, locked.Filters, generator);
         var compiled = await compiler.CompileAsync(plan, breaking, cancellationToken);
         return new TouchedCallsViewModel(migration, compiled.TouchedCalls(), compiled.ChangesToCheck())
         {
@@ -47,11 +47,24 @@ public sealed class ListTouchedCallsUseCase(
     {
         foreach (var client in ClientLanguage.Delivered.Where(language => language != ClientLanguage.CSharp).Select(language => ClientName.Of(api, language)))
         {
-            if (await locks.LockOfAsync(client, cancellationToken) is { } locked)
+            if (await HeldAsync(client, cancellationToken) is { } locked)
             {
                 return new ClientNotGeneratedException(client, locked.Code.Language);
             }
         }
         return new ClientNotGeneratedException(api, null);
+    }
+
+    /// <summary>The lock of that client; none when its folder holds that of another client, or a lock that cannot be read: no .NET code either way.</summary>
+    private async Task<ClientLock?> HeldAsync(ClientName client, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await locks.LockOfAsync(client, cancellationToken) is { } locked && locked.IsHeldBy(client) ? locked : null;
+        }
+        catch (ClientLockUnreadableException)
+        {
+            return null;
+        }
     }
 }

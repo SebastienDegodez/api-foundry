@@ -65,6 +65,23 @@ public sealed class ClientMigrationSteps : IDisposable
         Directory.Move(Path.GetDirectoryName(LockPath())!, Path.Combine(folder.FullName, "acme_orders"));
     }
 
+    [Given(@"^le dépôt checkout tient seulement le client Python d'« Acme Orders », qui a le même paquet$")]
+    public void OnlyThePythonClientOfAnotherApi()
+    {
+        OnlyThePythonClient();
+        File.WriteAllText(PythonLock(), File.ReadAllText(PythonLock()).Replace("../AcmeOrders-", "../Acme%20Orders-", StringComparison.Ordinal));
+        Assert.Contains("../Acme%20Orders-", File.ReadAllText(PythonLock()), StringComparison.Ordinal);
+    }
+
+    [Given(@"^le dépôt checkout tient seulement un verrou Python qu'une fusion a laissé en conflit$")]
+    public void OnlyAPythonLockInConflict()
+    {
+        OnlyThePythonClient();
+        File.WriteAllText(PythonLock(), "<<<<<<< HEAD\n{}\n=======\n{}\n>>>>>>> main\n");
+    }
+
+    private string PythonLock() => Path.Combine(repository.FullName, "src", "generated", "acme_orders", "kiota-lock.json");
+
     [Given(@"^le portail a comparé acme-orders 2\.4\.1 à la version 3\.0\.0, fusionnée$")]
     public void ThePortalComparedAMergedVersion() => standing = ComparisonStanding.Merged;
 
@@ -178,6 +195,7 @@ public sealed class ClientMigrationSteps : IDisposable
     {
         var absent = Assert.IsType<ClientNotGeneratedException>(refusal);
         Assert.Equal((api, folder, found), (absent.Api.Value, absent.Folder, absent.Found?.Value));
+        Assert.Equal(folder.StartsWith("src/generated/", StringComparison.Ordinal), absent.FoundApart);
         Assert.Null(analysed);
     }
 

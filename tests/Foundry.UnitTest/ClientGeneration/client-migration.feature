@@ -167,6 +167,18 @@ Feature: Lister les appels .NET que touche une nouvelle version
     And chaque fichier du dépôt est identique à l'octet près, et aucun n'est ajouté
 
   @refusal-Q3 @edge-case
+  Scenario Outline: S18b_Un verrou Python qui n'est pas celui d'acme-orders ne change rien au refus, qui ne le nomme pas
+    Given le dépôt checkout tient seulement <verrou>
+    When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
+    Then l'analyse est refusée : aucun code .NET n'est généré pour « acme-orders »
+    And ni Kiota ni le compilateur ne sont sollicités
+
+    Examples:
+      | verrou                                                   |
+      | le client Python d'« Acme Orders », qui a le même paquet |
+      | un verrou Python qu'une fusion a laissé en conflit       |
+
+  @refusal-Q3 @edge-case
   Scenario: S18_Un client d'acme-orders généré dans un autre langage reçoit le même refus, qui le nomme
     Given le client d'acme-orders du dépôt checkout est généré en Python
     When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »

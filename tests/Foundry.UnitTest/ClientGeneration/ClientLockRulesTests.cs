@@ -59,13 +59,44 @@ public sealed class ClientLockRulesTests : IDisposable
 
     [Theory]
     [InlineData("../acme-payments-2.3.0.openapi.yaml", false)]
+    [InlineData("../acme-payments-2.3.0-rc.1.openapi.yaml", false)]
+    [InlineData("../acme-payments-.openapi.yaml", false)]
     [InlineData("../Acme%20Payments-2.3.0.openapi.yaml", true)]
+    [InlineData("../Acme%20Payments-2.3.0-rc.1.openapi.yaml", true)]
+    [InlineData("../Acme%20Payments.openapi.yaml", false)]
+    [InlineData("../Acme Payments-2.3.0.openapi.yaml", false)]
+    [InlineData("../acme-payments--2.3.0.openapi.yaml", true)]
+    [InlineData("../acme-payments.openapi.yaml", false)]
+    [InlineData("../AcmePayments-2.3.0.openapi.yaml", false)]
+    [InlineData("../acme-ledger-2.3.0.openapi.yaml", false)]
+    [InlineData("../--2.3.0.openapi.yaml", false)]
     [InlineData("../.openapi.yaml", false)]
     [InlineData("../tmp/openapi.openapi.yaml", false)]
     [InlineData("../../../../tmp/foundry-client-x1/openapi.yaml", false)]
     [InlineData("Acme%20Payments-2.3.0.openapi.yaml", false)]
     public void Only_a_contract_Foundry_handed_to_Kiota_for_another_API_is_of_another(string location, bool another) =>
         Assert.Equal(another, ContractFile.IsOfAnother(ClientName.Of(new ApiName("acme-payments"), ClientLanguage.Python), new ContractPlace(location)));
+
+    // The other way round: the client of « acme-payments- » is told from that of acme-payments, and its own lock is its own.
+    [Theory]
+    [InlineData("../acme-payments--2.3.0.openapi.yaml", true)]
+    [InlineData("../acme-payments-2.3.0.openapi.yaml", false)]
+    public void Two_names_a_final_hyphen_tells_apart_are_two_APIs(string location, bool held)
+    {
+        var client = ClientName.Of(new ApiName("acme-payments-"), ClientLanguage.Python);
+        var locked = new ClientLock(new LockedOrigin(new ContractPlace(location), null), new LockedCode(LockedLanguage.Of(ClientLanguage.Python), GenerationFilters.None));
+
+        Assert.Equal(held, locked.IsHeldBy(client));
+        Assert.Equal(held, Record.Exception(() => locked.RequireHeldBy(client)) is null);
+    }
+
+    // A lock written by hand names the contract as its author did: the same API all the same.
+    [Theory]
+    [InlineData("../acme-payments.openapi.yaml")]
+    [InlineData("../acme-payments-2.3.0.openapi.yaml")]
+    [InlineData("../Acme%20Payments-2.3.0.openapi.yaml")]
+    public void No_lock_of_a_dotnet_client_is_of_another_API(string location) =>
+        Assert.False(ContractFile.IsOfAnother(AcmePayments, new ContractPlace(location)));
 
     [Theory]
     [InlineData("../2.3.0")]
@@ -87,6 +118,7 @@ public sealed class ClientLockRulesTests : IDisposable
         Assert.Throws<ArgumentNullException>(() => ContractFile.IsOfAnother(null!, new ContractPlace("../AcmePayments-2.3.0.openapi.yaml")));
         Assert.Throws<ArgumentNullException>(() => ContractFile.IsOfAnother(AcmePayments, null!));
         Assert.Throws<ArgumentNullException>(() => Locked(null).RequireHeldBy(null!));
+        Assert.Throws<ArgumentNullException>(() => Locked(null).IsHeldBy(null!));
         Assert.Throws<ArgumentNullException>(() => LockedLanguage.DotNet.Is(null!));
         Assert.Throws<ArgumentNullException>(() => ClientName.Of(null!, ClientLanguage.Python));
         Assert.Throws<ArgumentNullException>(() => ClientName.Of(new ApiName("acme-payments"), null!));

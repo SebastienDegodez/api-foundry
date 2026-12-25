@@ -26,6 +26,11 @@ public sealed class ClientGenerationRulesTests
         Assert.Equal(sdk ? null : ["csharp"], DeliveredInstead(() => ClientLanguage.OfSdk(language)));
     }
 
+    // A language delivered without a naming of its own would write in the folder of another.
+    [Fact]
+    public void Each_language_delivered_has_its_own_folder_of_clients() =>
+        Assert.Equal(ClientLanguage.Delivered.Count, ClientLanguage.Delivered.Select(language => ClientName.Of(new ApiName("acme-payments"), language).Root).Distinct().Count());
+
     private static string[]? DeliveredInstead(Func<ClientLanguage> asked) =>
         (Record.Exception(() => { asked(); }) as ClientLanguageNotAvailableException)?.Delivered.Select(language => language.Value).ToArray();
 

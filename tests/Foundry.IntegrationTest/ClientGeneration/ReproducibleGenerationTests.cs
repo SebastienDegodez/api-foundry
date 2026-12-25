@@ -103,7 +103,7 @@ public sealed class ReproducibleGenerationTests : IDisposable
             File.SetUnixFileMode(kiota, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         }
 
-        var plan = new ApiClientPlanViewModel(ApiIdentity.Of("acme-archives", "1.0.0"), Contract, client.Language.Value, client.ClassName, client.Value,
+        var plan = new ApiClientPlanViewModel(ApiIdentity.Of("acme-archives", "1.0.0"), Contract, client.Language.Value, client.ClassName, client.Namespace,
             client.Folder, ClientGenerateTests.Pinned())
         { ContractFile = new ContractFile(client, new ApiVersion("1.0.0")).RepositoryPath };
         await ClientGenerationModule.GenerateAsync(plan, tools.FullName, repository.FullName, token);

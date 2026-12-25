@@ -18,6 +18,7 @@ Feature: Générer et régénérer avec Kiota le client Python des opérations u
     Then Kiota reçoit le contrat 2.3.0 d'acme-payments
     And Kiota ne génère que « /payments/{paymentId}/refunds#POST »
     And Kiota écrit en « python » la classe « AcmePaymentsClient » du paquet « acme_payments » dans « src/generated/acme_payments »
+    And l'espace de noms confié à Kiota est le chemin du paquet, « src.generated.acme_payments »
     And Kiota lit le contrat dans « src/generated/acme-payments-2.3.0.openapi.yaml »
 
   @AC-01 @error-path
@@ -86,12 +87,38 @@ Feature: Générer et régénérer avec Kiota le client Python des opérations u
 
   @Q1 @error-path
   Scenario Outline: S9_Le paquet d'une autre API qui prend le même nom n'est pas remplacé
-    Given le verrou Python du dépôt checkout désigne « ../Acme%20Payments-1.0.0.openapi.yaml » avec le filtre « /payments/{paymentId}/refunds#POST »
+    Given le verrou Python du dépôt checkout désigne « <contrat> » avec le filtre « /payments/{paymentId}/refunds#POST »
     When Karim <demande> le client « acme-payments » en « python »
-    Then la préparation est refusée : « src/generated/acme_payments » tient le client d'une autre API, « ../Acme%20Payments-1.0.0.openapi.yaml »
+    Then la préparation est refusée : « src/generated/acme_payments » tient le client d'une autre API, « <contrat> »
     And rien n'est confié à Kiota
 
     Examples:
-      | demande    |
-      | prépare    |
-      | met à jour |
+      | demande    | contrat                                    |
+      | prépare    | ../Acme%20Payments-1.0.0.openapi.yaml      |
+      | met à jour | ../Acme%20Payments-1.0.0.openapi.yaml      |
+      | met à jour | ../Acme%20Payments-1.0.0-rc.1.openapi.yaml |
+      | met à jour | ../acme-payments--1.0.0.openapi.yaml       |
+
+  @Q1 @error-path
+  Scenario Outline: S10_Un verrou Python écrit à la main, qui ne nomme aucun contrat servi, est refusé sans --update
+    Given le verrou Python du dépôt checkout désigne « <contrat> » avec le filtre « /payments/{paymentId}/refunds#POST »
+    When Karim prépare le client « acme-payments » en « python »
+    Then la préparation est refusée : le verrou « src/generated/acme_payments/kiota-lock.json » ne désigne pas un contrat servi par Foundry
+    And rien n'est confié à Kiota
+
+    Examples:
+      | contrat                             |
+      | ../acme-payments.openapi.yaml       |
+      | ../AcmePayments-2.3.0.openapi.yaml  |
+
+  @Q1 @happy-path
+  Scenario Outline: S11_Avec --update, un tel verrou passe au contrat en vigueur avec ses filtres
+    Given le verrou Python du dépôt checkout désigne « <contrat> » avec le filtre « /payments/{paymentId}/refunds#POST »
+    When Karim met à jour le client « acme-payments » en « python »
+    Then Kiota reçoit le contrat 2.3.0 d'acme-payments
+    And Kiota ne génère que « /payments/{paymentId}/refunds#POST »
+
+    Examples:
+      | contrat                             |
+      | ../acme-payments.openapi.yaml       |
+      | ../AcmePayments-2.3.0.openapi.yaml  |

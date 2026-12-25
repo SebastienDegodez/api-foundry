@@ -202,7 +202,10 @@ public sealed class LockedClientGenerationSteps : IDisposable
 
     [Then(@"^Kiota écrit en « ([^»]+) » la classe « ([^»]+) » du paquet « ([^»]+) » dans « ([^»]+) »$")]
     public void KiotaWritesTheClass(string language, string className, string package, string folder) =>
-        Assert.Equal((language, className, package, folder), (Plan().Language, Plan().ClassName, Plan().Namespace, Plan().Folder));
+        Assert.Equal((language, className, package, folder), (Plan().Language, Plan().ClassName, Path.GetFileName(Plan().Folder), Plan().Folder));
+
+    [Then(@"^l'espace de noms confié à Kiota est le chemin du paquet, « ([^»]+) »$")]
+    public void TheNamespaceIsThePathOfThePackage(string space) => Assert.Equal(space, Plan().Namespace);
 
     [Then(@"^les paquets à installer sont ceux que Kiota liste pour « ([^»]+) », dont « ([^»]+) »$")]
     public void ThePackagesAreThoseKiotaLists(string language, string bundle)

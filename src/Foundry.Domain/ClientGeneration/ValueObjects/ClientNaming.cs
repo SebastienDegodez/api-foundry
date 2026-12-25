@@ -8,14 +8,23 @@ namespace Foundry.Domain.ClientGeneration;
 /// </summary>
 internal abstract record ClientNaming
 {
-    /// <summary>The naming of this language.</summary>
-    public static ClientNaming Of(ClientLanguage language) => language == ClientLanguage.Python ? new PythonClientNaming() : new DotNetClientNaming();
+    private static readonly Dictionary<ClientLanguage, ClientNaming> Namings = new()
+    {
+        [ClientLanguage.CSharp] = new DotNetClientNaming(),
+        [ClientLanguage.Python] = new PythonClientNaming(),
+    };
+
+    /// <summary>The naming of this language; a language without one is refused, never named as another.</summary>
+    public static ClientNaming Of(ClientLanguage language) => Namings[language];
 
     /// <summary>The folder of the clients of that language in the repository, relative to its root.</summary>
     public abstract string Root { get; }
 
-    /// <summary>The namespace of the client, or its package.</summary>
+    /// <summary>The namespace of the client, or its package: the name of its folder.</summary>
     public abstract string SpaceOf(IReadOnlyList<string> words);
+
+    /// <summary>The namespace Kiota is given for the client of that name.</summary>
+    public abstract string NamespaceOf(string space);
 
     /// <summary>The class of the client.</summary>
     public abstract string ClassOf(IReadOnlyList<string> words);

@@ -3,6 +3,7 @@ using Foundry.Application.Catalogue;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ClientGeneration;
+using Foundry.Infrastructure.Messages;
 using Foundry.IntegrationTest.ClientGeneration;
 using Foundry.IntegrationTest.Containers;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,7 +20,7 @@ namespace Foundry.IntegrationTest.Cli;
 /// API (AC-03). The Kiota the PATH holds must be the one Foundry pins.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
-public sealed class PythonClientGenerateTests(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>, IDisposable
+public sealed class PythonClientGenerateTests(SharedInfrastructure infrastructure, PythonConsumer python) : IClassFixture<StartedContainers>, IClassFixture<PythonConsumer>, IDisposable
 {
     private const string Refunds = "/payments/{paymentId}/refunds#POST";
 
@@ -43,13 +44,13 @@ public sealed class PythonClientGenerateTests(SharedInfrastructure infrastructur
         Assert.True(run.ExitCode == 0, run.Described);
         var packages = string.Join(' ', new PinnedKiota().PackagesOf(ClientLanguage.Python).Select(package => package.Name + "==" + package.Version));
         Assert.Equal("Kiota " + ClientGenerateTests.Pinned() + " wrote the client of acme-payments 2.3.0 in src/generated/acme_payments/ (AcmePaymentsClient).\n"
-            + "Its packages, as Kiota lists them, for Python 3.10 or later: pip install " + packages + "\n", run.Output);
+            + "Its packages, as Kiota lists them, for Python " + PythonConsumer.Oldest + " or later: pip install " + packages + "\n", run.Output);
         var generated = Path.Combine(repository.FullName, "src", "generated", "acme_payments");
         Assert.Equal(["acme_payments"], Directory.EnumerateFileSystemEntries(Path.Combine(repository.FullName, "src", "generated")).Select(Path.GetFileName));
         Assert.Equal(["payments/item/refunds/refunds_request_builder.py: async def post("], Operations(generated));
         Assert.Equal(("../acme-payments-2.3.0.openapi.yaml", Refunds, ClientGenerateTests.Pinned()), await LockedClientGenerateTests.LockOf(generated, token));
         using var lockFile = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(generated, "kiota-lock.json"), token));
-        Assert.Equal(("AcmePaymentsClient", "acme_payments", "Python"), (lockFile.RootElement.GetProperty("clientClassName").GetString(),
+        Assert.Equal(("AcmePaymentsClient", "src.generated.acme_payments", "Python"), (lockFile.RootElement.GetProperty("clientClassName").GetString(),
             lockFile.RootElement.GetProperty("clientNamespaceName").GetString(), lockFile.RootElement.GetProperty("language").GetString()));
 
         Write("src/checkout/refund.py", """
@@ -72,12 +73,91 @@ public sealed class PythonClientGenerateTests(SharedInfrastructure infrastructur
             refunded = asyncio.run(refund())
             print(refunded.refund_id, refunded.status.value)
             """);
-        await using var python = await PythonConsumer.StartedAsync(repository, token);
-        var called = await python.CallAsync("src/checkout/refund.py", token);
+        var called = await python.CallAsync(repository, "src/checkout/refund.py", "src/generated", token);
 
         Assert.True(called.ExitCode == 0, called.Output);
         Assert.Equal("rf_7Hk2Qa ACCEPTED", called.Output.Trim());
+        // The Python the command gives, in both languages, is the one the packages say they require.
+        Assert.Equal([">=" + PythonConsumer.Oldest], await python.RequiredAsync(token));
+        Assert.All([Language.English, Language.French], language =>
+            Assert.Contains(" Python " + PythonConsumer.Oldest + " ", MessageBundle.ForCommandLine(language).Text("client.packages.python", packages), StringComparison.Ordinal));
     }
+
+    // AC-02: an API named as a segment of its own paths (orders), or as a part of one (order), at the root and deeper: each
+    // operation is called, the client imported from src and from src/generated, a server of the test telling the paths it receives.
+    [Theory]
+    [InlineData("orders", "OrdersClient")]
+    [InlineData("order", "OrderClient")]
+    public async Task The_client_of_an_API_named_as_a_segment_of_its_paths_calls_every_operation(string api, string client)
+    {
+        var token = TestContext.Current.CancellationToken;
+        string[] paths = ["/orders", "/orders/{id}", "/customers/{id}/orders", "/suborders", "/orders-archive"];
+        var contract = JsonSerializer.Serialize(new
+        {
+            openapi = "3.0.3",
+            info = new { title = api, version = "1.0.0" },
+            servers = new[] { new { url = "http://127.0.0.1:9" } },
+            paths = paths.ToDictionary(path => path, path => new
+            {
+                parameters = path.Contains("{id}", StringComparison.Ordinal) ? new[] { new Dictionary<string, object> { ["name"] = "id", ["in"] = "path", ["required"] = true, ["schema"] = new { type = "string" } } } : [],
+                get = new { responses = new Dictionary<string, object> { ["200"] = new { description = "ok", content = new Dictionary<string, object> { ["application/json"] = new { schema = new { type = "object", properties = new { id = new { type = "string" } } } } } } } },
+            }),
+        });
+        using var portal = new LocalAnswers(200, JsonSerializer.Serialize(new { name = api, version = "1.0.0", content = contract }));
+
+        var run = await CliRun.In(repository.FullName, ClientGenerateTests.Variables(portal.Address, ClientGenerateTests.MachinePath()), "client", "generate", api, "--lang", "python");
+        Assert.True(run.ExitCode == 0, run.Described);
+        Write("src/checkout/from_src.py", Program("generated." + api, api, client));
+        Write("src/checkout/from_generated.py", Program(api, api, client));
+        var fromSource = await python.CallAsync(repository, "src/checkout/from_src.py", "src", token);
+        var fromGenerated = await python.CallAsync(repository, "src/checkout/from_generated.py", "src/generated", token);
+
+        const string Called = "/orders o1\n/orders/42 o1\n/customers/7/orders o1\n/suborders o1\n/orders-archive o1\n";
+        Assert.Equal(Called, fromSource.Output);
+        Assert.Equal(Called, fromGenerated.Output);
+    }
+
+    /// <summary>A program that calls each operation of the client of that package on a server of its own, and says the path received.</summary>
+    private static string Program(string package, string api, string client) => $$"""
+        import asyncio
+        import threading
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+
+        from {{package}}.{{api}}_client import {{client}}
+        from kiota_abstractions.authentication import AnonymousAuthenticationProvider
+        from kiota_bundle.default_request_adapter import DefaultRequestAdapter
+
+
+        class Orders(BaseHTTPRequestHandler):
+            def do_GET(self):
+                print(self.path, end=" ", flush=True)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b'{"id":"o1"}')
+
+            def log_message(self, *arguments):
+                pass
+
+
+        async def call(address):
+            adapter = DefaultRequestAdapter(AnonymousAuthenticationProvider())
+            client = {{client}}(adapter)
+            adapter.base_url = address
+            for operation in (
+                lambda: client.orders,
+                lambda: client.orders.by_id("42"),
+                lambda: client.customers.by_id("7").orders,
+                lambda: client.suborders,
+                lambda: client.orders_archive,
+            ):
+                print((await operation().get()).id, flush=True)
+
+
+        server = HTTPServer(("127.0.0.1", 0), Orders)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        asyncio.run(call(f"http://127.0.0.1:{server.server_port}"))
+        """;
 
     // AC-03, AC-04: the lock gives 2.3.0 again, byte for byte, while 2.4.0 is in force; --update moves to 2.4.0. What Karim wrote
     // beside the client, and the .NET client of the same API with its own lock, keep every byte.

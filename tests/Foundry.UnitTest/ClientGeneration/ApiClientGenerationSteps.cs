@@ -145,7 +145,7 @@ public sealed class ApiClientGenerationSteps
     public void TheClientOfTheApiIsNamed(string api, string className, string space)
     {
         var name = ClientName.Of(new ApiName(api));
-        Assert.Equal((className, space, "src/Generated/" + space), (name.ClassName, name.Value, name.Folder));
+        Assert.Equal((className, space, "src/Generated/" + space), (name.ClassName, name.Namespace, name.Folder));
     }
 
     [Then(@"^le client Python de l'API « ([^»]+) » s'appelle « ([^»]+) » dans le paquet « ([^»]+) »$")]
