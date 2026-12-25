@@ -7,6 +7,7 @@ import type { SpaceRole, SpaceRoles, TeamSpaces } from '../../../shared/kernel/f
 import { labelOf, refusalOf, refusalText, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import { spaceChoices, type SpaceChoice } from '../../../shared/kernel/spaces';
 import { useApiRightsViewModel, type ApiRightsCard } from '../useApiRightsViewModel/useApiRightsViewModel';
+import { useJoinRequestsViewModel, type JoinRequestsCard } from '../useJoinRequestsViewModel/useJoinRequestsViewModel';
 import type { RightsGateway } from '../../application/RightsGateway';
 import { afterDecision, holderRows, journalLines, permissionRows, ROLES, shownSpace, typedHolder, type HolderRow, type JournalLine, type PermissionRow } from '../../application/rights';
 
@@ -34,6 +35,8 @@ export type RightsViewModel = {
   // Why the person changes nothing in the space shown; null when they may, or until its roles are read.
   readOnly: string | null;
   roles: RoleOption[];
+  // Who asks to join a space the person administers; none for who administers no space.
+  requests: JoinRequestsCard | null;
   // Who has a role in the space, once read.
   holders: {
     rows: (HolderRow & { roleLabel: string; withdrawLabel: string; change: (role: SpaceRole) => void; withdraw: () => void })[];
@@ -129,6 +132,15 @@ export function useRightsViewModel({ api, labels, teamSpace = '', onDecided, onB
 
   const choices = spaces && spaceChoices(spaces);
   const onApis = useApiRightsViewModel({ api, label, labels, space, roles: read, onDecided });
+  // An acceptance gives a role: those of the space shown are read again, and stay when Foundry does not answer.
+  const onAccepted = () => {
+    const mine = scope.current;
+    onDecided?.();
+    if (space) {
+      api.spaceRoles(space).then(roles => mine === scope.current && setRead(roles), () => undefined);
+    }
+  };
+  const requests = useJoinRequestsViewModel({ api, label, labels, onAccepted });
   const ready = read !== null && !deciding && who.trim() !== '';
   return {
     label,
@@ -140,6 +152,7 @@ export function useRightsViewModel({ api, labels, teamSpace = '', onDecided, onB
     noSpace: choices?.length === 0,
     readOnly: read && !read.manageable ? label('ui.rights.readOnly', choices?.find(({ id }) => id === space)?.text) : null,
     roles: ROLES.map(value => ({ value, text: label(`ui.rights.role.${value}`) })),
+    requests,
     holders: read && {
       rows: holderRows(label, read, onApis.given).map(row => ({
         ...row,

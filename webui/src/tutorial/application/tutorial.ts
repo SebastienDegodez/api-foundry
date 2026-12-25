@@ -108,6 +108,8 @@ const ZONES: Record<string, Zone[]> = {
     { key: 'ai', target: 'ai-heading' }, { key: 'threshold', target: 'threshold-heading' },
     { key: 'change', target: 'change-heading' }],
   tokens: [ABOUT, { key: 'create', target: 'tokens-create-title' }, { key: 'list', target: 'tokens-list-title' }],
+  join: [ABOUT, { key: 'spaces', target: 'join-spaces-title' }],
+  rights: [ABOUT, { key: 'requests', target: 'join-requests-title' }],
   settings: [ABOUT, { key: 'microcks', target: 'microcks-title' }, { key: 'outputs', target: 'outputs-title' },
     { key: 'retention', target: 'retention-title' }, { key: 'language', target: 'space-language-title' },
     { key: 'divergences', target: 'divergence-handling-title' }, { key: 'change', target: 'settings-change-heading' }]

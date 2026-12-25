@@ -18,7 +18,8 @@ describe('useNavigationViewModel', () => {
         { screen: 'settings', text: 'Settings', current: false, disabled: false, count: null }] },
       { key: 'administration', heading: 'Administration', entries: [{ screen: 'admin', text: 'AI providers', current: false, disabled: false, count: null },
         { screen: 'rights', text: 'ui.tab.rights', current: false, disabled: false, count: null }] },
-      { key: 'account', heading: 'ui.nav.account', entries: [{ screen: 'tokens', text: 'ui.tab.tokens', current: false, disabled: false, count: null }] }]);
+      { key: 'account', heading: 'ui.nav.account', entries: [{ screen: 'tokens', text: 'ui.tab.tokens', current: false, disabled: false, count: null },
+        { screen: 'join', text: 'ui.tab.join', current: false, disabled: false, count: null }] }]);
     expect(result.current.label('ui.screens')).toBe('Screens');
   });
 

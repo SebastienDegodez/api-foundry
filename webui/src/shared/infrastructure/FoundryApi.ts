@@ -52,6 +52,8 @@ import type {
   MockAnswer,
   MyTeamSpaces,
   CreatedPersonalToken,
+  JoinableSpaces,
+  JoinRequests,
   PersonalTokenRequest,
   PersonalTokens,
   MicrocksConnection,
@@ -316,6 +318,14 @@ export interface FoundryApi {
   // The personal tokens of the person signed in (A6.1), and one created, answered with the token itself this once (A6.3).
   personalTokens(): Promise<PersonalTokens>;
   createPersonalToken(token: PersonalTokenRequest): Promise<CreatedPersonalToken>;
+  // The team spaces the person may ask to join, a request made and one taken back (A2.10), each answered with them as they now are.
+  joinableSpaces(): Promise<JoinableSpaces>;
+  askToJoin(space: string): Promise<JoinableSpaces>;
+  withdrawJoinRequest(id: string): Promise<JoinableSpaces>;
+  // The requests that wait for an answer of the person (A2.11), one accepted with a role and one refused: each answers those left.
+  joinRequests(): Promise<JoinRequests>;
+  acceptJoinRequest(id: string, role: SpaceRole): Promise<JoinRequests>;
+  refuseJoinRequest(id: string): Promise<JoinRequests>;
   spaceRoles(space: string): Promise<SpaceRoles>;
   giveRole(space: string, holder: RoleHolder, role: SpaceRole): Promise<SpaceRoles>;
   withdrawRole(space: string, holder: RoleHolder): Promise<SpaceRoles>;

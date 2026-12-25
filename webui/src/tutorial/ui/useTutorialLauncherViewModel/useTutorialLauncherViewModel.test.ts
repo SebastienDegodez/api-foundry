@@ -20,7 +20,7 @@ describe('useTutorialLauncherViewModel', () => {
   });
 
   it('offers no page tour for a screen without one', () => {
-    const { result } = renderHook(() => useTutorialLauncherViewModel({ labels, screen: 'rights', standalone: true, onStart: vi.fn() }));
+    const { result } = renderHook(() => useTutorialLauncherViewModel({ labels, screen: 'onboarding', standalone: true, onStart: vi.fn() }));
     expect(result.current.page).toBeNull();
   });
 

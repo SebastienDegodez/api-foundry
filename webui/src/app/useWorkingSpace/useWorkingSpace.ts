@@ -10,6 +10,8 @@ export type WorkingSpace = {
   // longer theirs, and the screens show it.
   reading: boolean;
   spaces: string[];
+  // Foundry answered that they have a role in none.
+  none: boolean;
   chosen: string | undefined;
   // The name a space of theirs is shown under, beside its identifier; none without one.
   nameOf: (space: string) => string | null | undefined;
@@ -35,7 +37,7 @@ export function useWorkingSpace(api: FoundryApi, wanted: boolean): WorkingSpace 
     }
     let current = true;
     api.myTeamSpaces().then(
-      answer => current && setRead({ api, spaces: Array.isArray(answer.spaces) ? answer.spaces : [] }),
+      answer => current && setRead({ api, spaces: Array.isArray(answer.spaces) ? answer.spaces : null }),
       // Asked again without an answer: what was known stays.
       () => current && setRead(before => before?.api === api ? before : { api, spaces: null })
     );
@@ -49,6 +51,7 @@ export function useWorkingSpace(api: FoundryApi, wanted: boolean): WorkingSpace 
   return {
     reading: !known,
     spaces: spaces.map(space => space.name),
+    none: known && read.spaces?.length === 0,
     chosen: working?.name ?? (known && !read.spaces ? last ?? undefined : undefined),
     nameOf: space => spaces.find(({ name }) => name === space)?.displayName,
     readOnly: working?.changeable === false,

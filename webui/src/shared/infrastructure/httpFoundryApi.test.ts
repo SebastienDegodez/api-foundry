@@ -472,6 +472,21 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(created.json).toEqual({ name: 'poste de Karim', space: 'checkout', permission: 'reading', days: 30 });
   });
 
+  it('reads the spaces to join with a GET, asks with a POST, takes back with a DELETE, and answers a request with a POST (A2.10, A2.11)', async () => {
+    const mine = 'http://foundry/api/my-join-requests';
+    const waiting = 'http://foundry/api/admin/join-requests';
+    expect(await asked(api => api.joinableSpaces())).toMatchObject({ url: mine, method: undefined });
+    const request = await asked(api => api.askToJoin('paiements'));
+    expect(request).toMatchObject({ url: mine, method: 'POST' });
+    expect(request.json).toEqual({ space: 'paiements' });
+    expect(await asked(api => api.withdrawJoinRequest('r/1'))).toMatchObject({ url: `${mine}/r%2F1`, method: 'DELETE', body: undefined });
+    expect(await asked(api => api.joinRequests())).toMatchObject({ url: waiting, method: undefined });
+    const accepted = await asked(api => api.acceptJoinRequest('r1', 'reader'));
+    expect(accepted).toMatchObject({ url: `${waiting}/r1/acceptance`, method: 'POST' });
+    expect(accepted.json).toEqual({ role: 'reader' });
+    expect(await asked(api => api.refuseJoinRequest('r1'))).toMatchObject({ url: `${waiting}/r1/refusal`, method: 'POST' });
+  });
+
   it('reads the team spaces and the roles of one with a GET, gives a role with a PUT, withdraws it with a DELETE (A2.2)', async () => {
     const roles = 'http://foundry/api/admin/team-spaces/payments-team/roles';
     expect(await asked(api => api.teamSpaces())).toMatchObject({ url: 'http://foundry/api/admin/team-spaces', method: undefined });

@@ -1,9 +1,10 @@
-// The « Droits » screen of the Administration (A2.2): the team space, who has a role there and the form that gives one, the rights on
+// The « Droits » screen of the Administration (A2.2): the requests to join that wait for an answer (A2.11), the team space, who has a role there and the form that gives one, the rights on
 // one API and why
 // each has theirs, then what each role allows beside the journal of the decisions. Who only reads the rights sees them all, with the
 // reason why nothing can be changed. Every expression is a field of the ViewModel.
 import { ReadOnlyReason } from '../../../shared/ChangeButton/ChangeButton';
 import { ApiRightsCard } from '../ApiRightsCard/ApiRightsCard';
+import { JoinRequestsCard } from '../JoinRequestsCard/JoinRequestsCard';
 import { RoleForm } from '../RoleForm/RoleForm';
 import { RoleHolders } from '../RoleHolders/RoleHolders';
 import { RoleJournal } from '../RoleJournal/RoleJournal';
@@ -38,6 +39,7 @@ export const RightsView = ({ viewModel: vm }: RightsViewProps) => {
             </label>
           ) : null}
         </div>
+        {vm.requests ? <JoinRequestsCard label={label} card={vm.requests} roles={vm.roles} /> : null}
         {vm.noSpace ? <p className="empty">{label('ui.rights.noSpace')}</p> : null}
         {vm.readOnly ? <p id={READ_ONLY} className="read-only">{vm.readOnly}</p> : null}
         {vm.holders ? (

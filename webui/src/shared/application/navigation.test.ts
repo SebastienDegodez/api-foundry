@@ -16,7 +16,7 @@ describe('the navigation of Foundry standalone (PRD §19, zones 1 and 2)', () =>
     expect(HOME).toBe('overview');
     expect(GROUPS.map((group: any) => group.key)).toEqual(['portal', 'build', 'check', 'configure', 'administration', 'account']);
     expect(SCREENS).toEqual(['overview', 'catalogue', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources',
-      'context', 'settings', 'admin', 'rights', 'tokens', 'changes', 'agents', 'cli']);
+      'context', 'settings', 'admin', 'rights', 'tokens', 'join', 'changes', 'agents', 'cli']);
   });
 
   it('opens the screen a link names, else the Overview', () => {
@@ -100,7 +100,7 @@ describe('the navigation of the React front', () => {
   const named = (key: string) => (key.startsWith('ui.tab.') ? `tab ${key.slice(7)}` : `nav ${key.slice(7)}`);
 
   it('offers only the screens ported so far', () => {
-    expect(AVAILABLE_SCREENS).toEqual(['overview', 'catalogue', 'changes', 'agents', 'cli', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin', 'rights', 'tokens']);
+    expect(AVAILABLE_SCREENS).toEqual(['overview', 'catalogue', 'changes', 'agents', 'cli', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin', 'rights', 'tokens', 'join']);
   });
 
   it('opens a ported screen a link names standalone, else the Overview', () => {
@@ -147,7 +147,7 @@ describe('the navigation of the React front', () => {
         entries: [{ screen: 'admin', text: 'tab admin', current: false, disabled: false, count: null },
           { screen: 'rights', text: 'tab rights', current: false, disabled: false, count: null }] },
       { key: 'account', heading: 'nav account',
-        entries: [{ screen: 'tokens', text: 'tab tokens', current: false, disabled: false, count: null }] }]);
+        entries: [{ screen: 'tokens', text: 'tab tokens', current: false, disabled: false, count: null }, { screen: 'join', text: 'tab join', current: false, disabled: false, count: null }] }]);
   });
 
   it('lists the entries in one row inside a host page, without group headings', () => {

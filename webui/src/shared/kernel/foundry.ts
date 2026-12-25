@@ -1397,6 +1397,18 @@ export type ExplainedApiRights = { space: string; api: string; rights: Explained
 // « changeableApis »: the APIs that a reader of the space was given and may change all the same (A2.2).
 export type MyTeamSpace = { name: string; displayName?: string | null; changeable: boolean; changeableApis: string[] };
 export type MyTeamSpaces = { spaces: MyTeamSpace[] };
+// Where the last request of a person for a team space stands (A2.10).
+export type JoinStanding = 'waiting' | 'refused';
+// A team space the person may ask to join: its name alone, and their last request for it.
+export type JoinableSpace = { space: string; displayName: string | null; request: { id: string; standing: JoinStanding } | null };
+// « address »: the verified address a request carries; null, with no space, when the identity provider did not verify it.
+export type JoinableSpaces = { address: string | null; spaces: JoinableSpace[] };
+// A request that waits for an answer of the person (A2.11): who asks, for which space, and whether nobody administers that space.
+export type JoinRequest = {
+  id: string; space: string; displayName: string | null; person: string; address: string; at: string; proposedRole: SpaceRole; withoutAdministrator: boolean;
+};
+// « answerable »: whether the person administers a team space, or the instance; the oldest request first.
+export type JoinRequests = { answerable: boolean; requests: JoinRequest[] };
 // What a personal token allows, each including the one before (A6.1).
 export type TokenPermission = 'reading' | 'generation' | 'proposal';
 // A personal token as the person reads it again, never the token itself; « expiresOn », the last day it serves, in UTC.

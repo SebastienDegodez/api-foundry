@@ -8,6 +8,7 @@ import { AgentsScreen } from '../../agents/ui/AgentsScreen/AgentsScreen';
 import { CliScreen } from '../../cli/ui/CliScreen/CliScreen';
 import { ContextScreen } from '../../context/ui/ContextScreen';
 import { GenerateScreen } from '../../generate/ui/GenerateScreen';
+import { JoinScreen } from '../../joining/ui/JoinScreen/JoinScreen';
 import { NavigationScreen } from '../../navigation/ui/NavigationScreen';
 import { OnboardingScreen } from '../../onboarding/ui/OnboardingScreen';
 import { OverviewScreen } from '../../overview/ui/OverviewScreen';
@@ -24,13 +25,14 @@ import { WorkflowsScreen } from '../../workflows/ui/WorkflowsScreen';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import type { Regeneration } from '../../shared/application/aiRegeneration';
 import { labelOf, refusalText, type Refusal } from '../../shared/kernel/labels';
-import { HOME, linkedChanges, linkedScreen, openingScreen, portalEntries, portalPage } from '../../shared/application/navigation';
+import { HOME, linkedChanges, linkedScreen, openingScreen, portalEntries, portalPage, SCREENS } from '../../shared/application/navigation';
 import { spaceText } from '../../shared/kernel/spaces';
 import { clamped, holderOf, reachable, tourOf } from '../../tutorial/application/tutorial';
 import { showsWithoutMicrocks } from '../../onboarding/application/setup';
 import { AuditWithCorrection } from '../AuditWithCorrection/AuditWithCorrection';
 import { CatalogueWithChanges } from '../CatalogueWithChanges/CatalogueWithChanges';
 import { DivergencesWithCorrection } from '../DivergencesWithCorrection/DivergencesWithCorrection';
+import { JoinSpaceButton } from '../JoinSpaceButton/JoinSpaceButton';
 import { PortalNavigation } from '../PortalNavigation/PortalNavigation';
 import { ReaderNotice } from '../ReaderNotice/ReaderNotice';
 import { SpacePicker } from '../SpacePicker/SpacePicker';
@@ -48,7 +50,9 @@ import type { WorkingSpace } from '../useWorkingSpace/useWorkingSpace';
 import { WithoutMicrocksBanner } from '../WithoutMicrocksBanner/WithoutMicrocksBanner';
 
 // The screens about the instance or the person, not about the team space they work in: a reader of it is told nothing there.
-const BEYOND_THE_SPACE = new Set(['admin', 'rights', 'tokens']);
+const BEYOND_THE_SPACE = new Set(['admin', 'rights', 'tokens', 'join']);
+// Every other screen, but the pages of the portal and the Overview, which leads to « Rejoindre un espace », waits for a team space.
+const NEEDS_A_SPACE = Object.fromEntries(SCREENS.filter(screen => screen !== HOME && !BEYOND_THE_SPACE.has(screen) && !portalPage(screen)).map(screen => [screen, true]));
 
 export type WorkspaceProps = {
   api: FoundryApi;
@@ -75,7 +79,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
   const [linkedApi] = useState(() => (administration || linked ? null : linkedChanges(window.location.hash, standalone)));
   // « #admin » and « #rights » open their Administration screen alone: an administrator may belong to no team
   // space, so no navigation is shown and nothing it counts is read.
-  const [screen, setScreen] = useState(() => {
+  const [asked, setScreen] = useState(() => {
     if (administration) {
       return linkedScreen(window.location.hash);
     }
@@ -84,6 +88,9 @@ export const Workspace = ({ api, host, language, session, administration, space 
     }
     return linked ? 'review' : openingScreen(window.location.hash, standalone);
   });
+  // A person of no team space reads « Rejoindre un espace » (A2.10) in place of the screens of a team.
+  const outside = space.none && !administration;
+  const screen = outside && !BEYOND_THE_SPACE.has(asked) && !portalPage(asked) ? 'join' : asked;
   const [focusItem, setFocusItem] = useState<string | null>(() => {
     try {
       return linked ? decodeURIComponent(window.location.hash.slice(1)) || null : null;
@@ -95,6 +102,8 @@ export const Workspace = ({ api, host, language, session, administration, space 
   // The proposal under review: the Review shows it, and its coverage fills zone 7 of the Overview.
   // « #admin » opens nothing tied to a linked proposal.
   const [proposalId, setProposalId] = useState<string | undefined>(administration ? undefined : linked);
+  // The screens that cannot open yet: without a team space, or the Review without a proposal.
+  const waiting: Record<string, boolean> = outside ? NEEDS_A_SPACE : { review: !proposalId };
   // How to send again the generation that created the proposal shown, asking the AI again (E1.7), for the Review.
   const [regeneration, setRegeneration] = useState<Regeneration | null>(null);
   // The proposal's own figure beside the Review, until what waits in the team space is known.
@@ -102,7 +111,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
   // Where a pull request may be opened, from the Review and from its Preview.
   const team = useRepositories(api, Boolean(proposalId));
   // Standalone: the first launch of the team space and the Connections panel (§19 « Foundry autonome », zone 2).
-  const connections = useConnections(api, standalone && !administration);
+  const connections = useConnections(api, standalone && !administration && !outside);
   // A team space without configuration opens on its first launch (E5.6), unless a link opened a proposal or the
   // « Changements » page of an API: the link wins.
   const firstLaunch = connections.setup?.firstLaunch === true;
@@ -132,9 +141,9 @@ export const Workspace = ({ api, host, language, session, administration, space 
   };
   // The figures beside the Audit and, standalone, the Contract vs traffic entries, then what waits for a decision in the
   // team space, beside the Review.
-  const audits = useAuditCount(api, administration);
-  const divergenceCount = useDivergenceCount(api, standalone && !administration, connections.round);
-  const { open, refreshOpen } = useOpenProposals(api, administration);
+  const audits = useAuditCount(api, administration || outside);
+  const divergenceCount = useDivergenceCount(api, standalone && !administration && !outside, connections.round);
+  const { open, refreshOpen } = useOpenProposals(api, administration || outside);
   const summarize = useCallback((own: number) => {
     setPending(own);
     refreshOpen();
@@ -145,7 +154,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
   // opened.
   const [unreadable, setUnreadable] = useState<Refusal | null>(null);
   useOnChange([api], () => setUnreadable(null));
-  const { settings, reread } = useTeamSpace(api, administration, setRefusal);
+  const { settings, reread } = useTeamSpace(api, administration || outside, setRefusal);
   const frame = useDownloadLinks<HTMLDivElement>(host, session, space.spaces.length > 1 ? space.chosen : undefined, setRefusal);
 
   // A team space as it is written: its name with its identifier (A2.2).
@@ -209,13 +218,14 @@ export const Workspace = ({ api, host, language, session, administration, space 
   return (
     <div ref={frame} className={`foundry${standalone ? ' standalone' : ''}${sidebar ? '' : ' without-navigation'}${portal ? ' portal' : ''}`} lang={speech.language}>
       <TopBar standalone={standalone} label={label} teamSpace={teamSpace}
-        picker={space.spaces.length > 1 ? <SpacePicker label={label} spaces={space.spaces.map(id => ({ id, text: written(id) }))} chosen={space.chosen} onSpace={chooseSpace} /> : null} onHome={() => setScreen(HOME)}
+        picker={space.spaces.length > 1 ? <SpacePicker label={label} spaces={space.spaces.map(id => ({ id, text: written(id) }))} chosen={space.chosen} onSpace={chooseSpace} /> : null}
+        join={navigation ? <JoinSpaceButton label={label} current={screen === 'join'} onJoin={() => setScreen('join')} /> : null} onHome={() => setScreen(HOME)}
         portal={portal ? <PortalNavigation label={label} entries={portalEntries(label, screen)} onEntry={openPortalPage} /> : null}>
         {navigation ? (
           <TutorialLauncherScreen labels={speech.labels} screen={shown} standalone={standalone} onStart={id => goToStep(id, 0)} />
         ) : null}
         {standalone && screen !== 'onboarding' && !administration ? (
-          <SearchScreen api={api} labels={speech.labels} page={document} disabled={{ review: !proposalId }} slash={portal} onScreen={setScreen}
+          <SearchScreen api={api} labels={speech.labels} page={document} disabled={waiting} slash={portal} onScreen={setScreen}
             onApi={chosen => {
               setPicked({ ...chosen });
               setScreen('generate');
@@ -234,8 +244,8 @@ export const Workspace = ({ api, host, language, session, administration, space 
             screen={screen}
             grouped={standalone}
             onScreen={setScreen}
-            disabled={{ review: !proposalId }}
-            links={connections.links}
+            disabled={waiting}
+            links={outside ? undefined : connections.links}
             onConnect={() => setScreen('onboarding')}
             counts={{
               ...(proposalId || open ? { review: open?.pendingItems ?? pending ?? 0 } : {}),
@@ -259,7 +269,8 @@ export const Workspace = ({ api, host, language, session, administration, space 
             }}
             onSkip={() => setScreen(HOME)} onRefusal={setRefusal} />
         ) : null}
-        <div hidden={screen !== 'generate'}>
+        {screen === 'join' ? <JoinScreen api={api} labels={speech.labels} outside={outside} onAnswered={space.askAgain} /> : null}
+        {outside ? null : <div hidden={screen !== 'generate'}>
           <GenerateScreen
             api={api}
             labels={speech.labels}
@@ -273,7 +284,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
             }}
             onRefusal={setRefusal}
           />
-        </div>
+        </div>}
         {screen === 'review' && proposalId ? (
           <ReviewScreen
             api={api}

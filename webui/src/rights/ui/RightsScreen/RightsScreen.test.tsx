@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FoundryRefusal, type ApiRight, type ApiRights, type RoleHolder, type SpaceName, type SpaceRole, type SpaceRoles } from '../../../shared/kernel/foundry';
+import { FoundryRefusal, type ApiRight, type ApiRights, type JoinRequest, type RoleHolder, type SpaceName, type SpaceRole, type SpaceRoles } from '../../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../../testing/fakeFoundryApi';
 import { RightsScreen } from './RightsScreen';
 
@@ -19,6 +19,9 @@ const labels = {
   'ui.rights.withoutRole': 'Compte par un groupe', 'ui.rights.addException': 'Ajouter l\'exception', 'ui.rights.withdrawException': 'Retirer l\'exception de {0} sur {1}',
   'ui.rights.lost.title': 'Exceptions à retirer', 'ui.rights.lost.line': '{0}, {1}', 'ui.rights.journal.onApi': '{0}, {1}',
   'ui.refusal.MalformedRequest': 'Demande illisible', 'ui.refusal.NotAnAdministrator': 'Réservé',
+  'ui.rights.requests.title': 'Demandes', 'ui.rights.requests.none': 'Aucune demande', 'ui.rights.requests.roleOf': 'Rôle à donner à {0} dans {1}', 'ui.rights.requests.acceptFor': 'Accepter {0} dans {1}',
+  'ui.rights.requests.refuseFor': 'Refuser {0} dans {1}', 'ui.rights.requests.accepted': '{0} est {1} de {2}', 'ui.rights.requests.refused': '{0} refusée pour {1}',
+  'ui.rights.requests.withoutAdministrator': 'Sans administrateur', 'ui.refusal.JoinRequestNotWaiting': 'N\'attend plus',
   'ui.rights.readOnly': 'Lecture seule dans {0} : il manque « Membres : Gérer »'
 };
 
@@ -353,5 +356,76 @@ describe('the rights on one API (#877)', () => {
     expect(await whys('acme-refunds')).toHaveLength(2);
     await act(async () => late.forEach(answer => answer()));
     expect(await whys('acme-refunds')).toHaveLength(2);
+  });
+});
+
+describe('the requests to join a space (#916)', () => {
+  const claire: JoinRequest = { id: 'r1', space: 'payments-team', displayName: 'Paiements', person: 'Claire', address: 'claire@acme.example', at: '2026-12-25T10:00:00Z', proposedRole: 'contributor', withoutAdministrator: false };
+  const karim: JoinRequest = { ...claire, id: 'r2', space: 'livraison', displayName: null, person: 'Karim', address: 'karim@acme.example', withoutAdministrator: true };
+  const requests = async () => within(await screen.findByRole('region', { name: 'Demandes' }));
+  const mountRequests = (waiting: JoinRequest[], overrides: Parameters<typeof fakeFoundryApi>[0] = {}, onDecided = vi.fn()) => {
+    const left = (id: string) => ({ answerable: true, requests: waiting.filter(one => one.id !== id) });
+    const api = {
+      ...foundry('payments-team'), joinRequests: vi.fn(async () => ({ answerable: true, requests: waiting })),
+      acceptJoinRequest: vi.fn(async (id: string) => left(id)), refuseJoinRequest: vi.fn(async (id: string) => left(id)), ...overrides
+    };
+    mount(api, 'payments-team', vi.fn(), onDecided);
+    return { api, onDecided };
+  };
+
+  it('AC-02: shows who asks, for which space and since when, and accepts with the role proposed; the roles are read again', async () => {
+    const spaceRoles = vi.fn(foundry('payments-team').spaceRoles);
+    const { api, onDecided } = mountRequests([claire, karim], { spaceRoles });
+    const zone = await requests();
+    expect(zone.getAllByRole('row').slice(1).map(row => row.textContent)).toEqual([
+      expect.stringMatching(/^Claireclaire@acme.examplePaiements · payments-team2026-12-25/), expect.stringMatching(/^Karimkarim@acme.examplelivraisonSans administrateur2026-12-25/)
+    ]);
+    await waitFor(() => expect(spaceRoles).toHaveBeenCalledTimes(1));
+    fireEvent.click(zone.getByRole('button', { name: 'Accepter claire@acme.example dans Paiements · payments-team' }));
+    expect(await zone.findByText('claire@acme.example est Contributeur de Paiements · payments-team')).not.toBeNull();
+    expect(api.acceptJoinRequest).toHaveBeenCalledExactlyOnceWith('r1', 'contributor');
+    expect(zone.getAllByRole('row')).toHaveLength(2);
+    expect(document.activeElement).toBe(zone.getByRole('heading', { name: 'Demandes' }));
+    expect(onDecided).toHaveBeenCalledOnce();
+    expect(spaceRoles).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives the role chosen for that request alone', async () => {
+    const { api } = mountRequests([claire, karim]);
+    const zone = await requests();
+    fireEvent.change(zone.getByRole('combobox', { name: 'Rôle à donner à karim@acme.example dans livraison' }), { target: { value: 'reader' } });
+    expect(zone.getByRole('combobox', { name: /claire/ })).toHaveProperty('value', 'contributor');
+    fireEvent.click(zone.getByRole('button', { name: 'Accepter karim@acme.example dans livraison' }));
+    await zone.findByText('karim@acme.example est Lecteur de livraison');
+    expect(api.acceptJoinRequest).toHaveBeenCalledExactlyOnceWith('r2', 'reader');
+  });
+
+  it('AC-03: refuses, and says that nothing waits any more', async () => {
+    const { api, onDecided } = mountRequests([karim]);
+    const zone = await requests();
+    fireEvent.click(zone.getByRole('button', { name: 'Refuser karim@acme.example dans livraison' }));
+    expect(await zone.findByText('Aucune demande')).not.toBeNull();
+    expect(zone.getByText('karim@acme.example refusée pour livraison')).not.toBeNull();
+    expect(api.refuseJoinRequest).toHaveBeenCalledExactlyOnceWith('r2');
+    expect(onDecided).not.toHaveBeenCalled();
+  });
+
+  it('says that another administrator answered first, and reads the requests again', async () => {
+    const joinRequests = vi.fn(async () => ({ answerable: true, requests: [claire] }));
+    mountRequests([], { joinRequests, acceptJoinRequest: async () => { throw new FoundryRefusal('no', 'JoinRequestNotWaiting', []); } });
+    const zone = await requests();
+    joinRequests.mockResolvedValue({ answerable: true, requests: [] });
+    fireEvent.click(zone.getByRole('button', { name: /^Accepter/ }));
+    expect((await zone.findByRole('alert')).textContent).toBe('N\'attend plus');
+    await waitFor(() => expect(zone.queryByRole('table')).toBeNull());
+  });
+
+  it('shows nothing to who administers no space, and says when they cannot be read', async () => {
+    mount(foundry('payments-team'));
+    await holders();
+    expect(screen.queryByRole('region', { name: 'Demandes' })).toBeNull();
+    cleanup();
+    mountRequests([], { joinRequests: async () => { throw new FoundryRefusal('no', 'MalformedRequest', []); } });
+    expect((await requests()).getByRole('alert').textContent).toBe('Demande illisible');
   });
 });

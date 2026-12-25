@@ -8,6 +8,8 @@ export type TopBarProps = {
   teamSpace: string | undefined;
   // The choice of the team space, in place of its name, for a person who belongs to several.
   picker?: ReactNode;
+  // How to join another team space, beside the one they work in.
+  join?: ReactNode;
   onHome?: (() => void) | undefined;
   // On a page of the portal (EP-001-S17): its name and its entries, in place of the team space.
   portal?: ReactNode;
@@ -16,7 +18,7 @@ export type TopBarProps = {
 
 // The top bar of the page: the brand, the team space (or, on a page of the portal, its entries) and, standalone, the
 // search.
-export const TopBar = ({ standalone, label, teamSpace, picker, onHome, portal, children }: TopBarProps) => (
+export const TopBar = ({ standalone, label, teamSpace, picker, join, onHome, portal, children }: TopBarProps) => (
   <header className="top-bar">
     {standalone ? (
       // The API Foundry lockup (DESIGN.md): the marine parts follow the ink colour, the orange stays.
@@ -34,6 +36,7 @@ export const TopBar = ({ standalone, label, teamSpace, picker, onHome, portal, c
         <span id="space" className="space">{teamSpace ?? '—'}</span>
       </>
     )}
+    {portal ? null : join}
     {children}
   </header>
 );
