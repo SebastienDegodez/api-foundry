@@ -43,6 +43,8 @@ You land on the **Overview** of `claims-team`, the team of Karim. The menu on th
 | **Check** | Compare contracts with the traffic, audit them |
 | **Configure** | Connect sources, share the team's values and settings |
 
+![The overview of claims-team: nothing waits for a decision yet, seven contracts come from Microcks](images/start-overview.png)
+
 ## 3. Audit a first contract
 
 The sample already imported a few contracts into Microcks. One of them, Claims API, describes how to declare, read and
@@ -52,7 +54,9 @@ close an insurance claim. Let's see what API Foundry thinks of it.
 2. Click **Run audit**.
 3. On the line of Claims API, click **Open**.
 
-You see no error, but warnings of two kinds:
+![The Audit screen: seven contracts, with no error and three warnings for Claims API](images/start-audit.png)
+
+You see no error, but three warnings:
 
 - closing a claim can fail with a 400 or a 404, and the contract declares neither;
 - no operation has an example.
