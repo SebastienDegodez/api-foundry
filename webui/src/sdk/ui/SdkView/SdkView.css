@@ -1,6 +1,6 @@
 /* The « SDK » panel of an API as the mock-up draws it: the cards of the languages and the call of the client on the left,
    « D'où vient ce client » and « Vérifié avant publication » on the right. The chosen card is outlined in the primary
-   colour; the call of the client is written in the surface colour on the ink, the dark block of the mock-up in Paper. */
+   colour. */
 @scope (#sdk) {
   :scope {
     margin-top: 2em;
@@ -83,56 +83,10 @@
   .language.ready .state {
     color: var(--accepted);
   }
-  .language .line,
-  .copied,
-  .hint {
+  .language .line {
     margin-top: 0.3em;
     color: var(--muted);
     font-size: 0.9em;
-  }
-  .snippet h4 {
-    margin: 0 0 0.7em;
-    font-size: 1.1em;
-  }
-  .snippet h5 {
-    margin: 1em 0 0.4em;
-    font-size: 0.9em;
-  }
-  .command {
-    display: flex;
-    gap: 0.8em;
-    align-items: center;
-    margin: 0;
-    padding: 0.6em 0.8em;
-    background: var(--soft);
-    border-radius: 8px;
-  }
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-  .command code {
-    flex: 1;
-    overflow-wrap: anywhere;
-  }
-  .command + .command {
-    margin-top: 0.6em;
-  }
-  .packages {
-    margin: 0;
-    padding-left: 1.2em;
-  }
-  .code {
-    margin: 1em 0 0;
-    padding: 1em;
-    border-radius: 8px;
-    background: var(--ink);
-    color: var(--surface);
-    overflow-x: auto;
   }
   aside .card h4 {
     margin: 0 0 0.7em;

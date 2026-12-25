@@ -4,7 +4,7 @@
 // repository, as Foundry answers it, copied as it is; the packages of Kiota to add to the project, the same for every API;
 // in .NET, a call of the generated client, aimed at the mock by default; where the client comes from and what is checked
 // before release. No package of an API is published: the code is generated in the person's repository and reviewed there.
-import type { ApiPage, CatalogueApi, ClientGenerator, ClientLanguage, ClientPackage, GeneratorProof, SdkRepository } from '../../shared/kernel/foundry';
+import type { ApiPage, CatalogueApi, ClientCommands, ClientGenerator, ClientLanguage, ClientPackage, GeneratorProof, SdkRepository } from '../../shared/kernel/foundry';
 import { auditText, countText, divergencesText } from '../../shared/kernel/apiFacts';
 import { dayAndTime } from '../../shared/kernel/written';
 import type { Label } from '../../shared/kernel/labels';
@@ -67,9 +67,16 @@ function languageTitle(label: Label, language: string): string {
   return label(`ui.sdk.language.${language}`);
 }
 
+// A language is ready once Foundry answers its commands.
+type ReadyLanguage = ClientLanguage & { commands: ClientCommands };
+
+function isReady(language: ClientLanguage): language is ReadyLanguage {
+  return Boolean(language.commands);
+}
+
 // The language chosen: the one the person took while it is ready, else the first ready one.
-export function chosenLanguage(generator: ClientGenerator, asked: string | null): ClientLanguage | null {
-  const ready = generator.languages.filter(found => found.commands);
+export function chosenLanguage(generator: ClientGenerator, asked: string | null): ReadyLanguage | null {
+  const ready = generator.languages.filter(isReady);
   return ready.find(found => found.language === asked) ?? ready[0] ?? null;
 }
 
@@ -80,15 +87,17 @@ const PACKAGE_LINES: Record<string, (found: ClientPackage) => string> = {
 };
 
 function packagesOf(label: Label, { language, packages }: ClientLanguage): SdkCall['packages'] {
-  const list = packages.map(PACKAGE_LINES[language] ?? (found => `${found.name} ${found.version}`));
+  const lineOf = PACKAGE_LINES[language] ?? (found => `${found.name} ${found.version}`);
+  const list = packages.map(found => lineOf(found));
   const title = label(`ui.sdk.packages.${language}`);
   return language === 'python' ? { title, install: ['pip install', ...list.map(shellWord)].join(' '), list: [] } : { title, install: null, list };
 }
 
 function dotnetCall(label: Label, api: string, mockUrl: string | null): string {
   const name = clientName(api);
+  const folder = `src/Generated/${name}`;
   return [
-    `// ${label('ui.sdk.snippet.generated', `src/Generated/${name}`)}`,
+    `// ${label('ui.sdk.snippet.generated', folder)}`,
     ...(mockUrl ? [`// ${label('ui.sdk.snippet.mock', mockUrl)}`] : []),
     'var adapter = new DefaultRequestAdapter(new AnonymousAuthenticationProvider());',
     `var client = new ${name}Client(adapter);`,
@@ -98,14 +107,14 @@ function dotnetCall(label: Label, api: string, mockUrl: string | null): string {
 // The API the panel is about: its name, the address of its mock and one of its operations, as example.
 export type SdkApi = { name: string; mockUrl: string | null; operation: string | null };
 
-function callOf(label: Label, { name, mockUrl, operation }: SdkApi, chosen: ClientLanguage): SdkCall | null {
-  return chosen.commands ? {
+function callOf(label: Label, { name, mockUrl, operation }: SdkApi, chosen: ReadyLanguage): SdkCall {
+  return {
     title: label('ui.sdk.snippet.title', name, label(`ui.sdk.code.${chosen.language}`)),
     command: commandOf(chosen.commands.client, { api: name }),
     operations: operation ? { command: commandOf(chosen.commands.operations, { api: name, operation }), hint: label('ui.sdk.ops.replace', operation) } : null,
     packages: packagesOf(label, chosen),
     snippet: chosen.language === DOTNET ? dotnetCall(label, name, mockUrl) : null,
-  } : null;
+  };
 }
 
 // The panel of the API: its cards, then the commands, the packages and the call of the client in the language chosen.

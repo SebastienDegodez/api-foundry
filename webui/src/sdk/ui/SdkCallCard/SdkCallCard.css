@@ -1,0 +1,29 @@
+/* The call of the client is written in the surface colour on the ink, the dark block of the mock-up in Paper. */
+@scope (#sdk) {
+  .snippet h4 {
+    margin: 0 0 0.7em;
+    font-size: 1.1em;
+  }
+  .snippet h5 {
+    margin: 1em 0 0.4em;
+    font-size: 0.9em;
+  }
+  .copied,
+  .hint {
+    margin-top: 0.3em;
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  .packages {
+    margin: 0;
+    padding-left: 1.2em;
+  }
+  .code {
+    margin: 1em 0 0;
+    padding: 1em;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--surface);
+    overflow-x: auto;
+  }
+}

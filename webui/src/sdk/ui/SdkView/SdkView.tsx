@@ -11,6 +11,7 @@
 // of the initialisation is open, its link. The repository links its page on its forge, whatever its state; both links open
 // a new window, which their name says (RGAA 13.2). Every expression is a row of the ViewModel.
 import type { SdkViewModel } from '../useSdkViewModel/useSdkViewModel';
+import { SdkCallCard } from '../SdkCallCard/SdkCallCard';
 import './SdkView.css';
 
 // The logo of .NET on the button that initialises its repository: decorative, the button says what it does.
@@ -23,7 +24,6 @@ const dotnetLogo = (
 
 export const SdkView = ({ viewModel: vm }: { viewModel: SdkViewModel }) => {
   const { label, lines } = vm;
-  const call = lines?.call;
   // A link that opens a new window says so in its name (RGAA 13.2), out of sight.
   const newWindow = <span className="visually-hidden"> {label('ui.sdk.repository.newWindow')}</span>;
   return (
@@ -46,39 +46,7 @@ export const SdkView = ({ viewModel: vm }: { viewModel: SdkViewModel }) => {
                   </li>
                 ))}
               </ul>
-              {call ? (
-                <article className="card snippet" aria-labelledby="sdk-snippet-title">
-                  <h4 id="sdk-snippet-title">{call.title}</h4>
-                  <div className="command" role="group" aria-labelledby="sdk-command-name">
-                    <span id="sdk-command-name" className="visually-hidden">{label('ui.sdk.command')}</span>
-                    <code>{call.command}</code>
-                    <button type="button" className="secondary small" onClick={() => vm.copy(call.command)}>{label('ui.sdk.copy')}</button>
-                  </div>
-                  {call.operations ? (
-                    <>
-                      <div className="command" role="group" aria-labelledby="sdk-ops-command-name" aria-describedby="sdk-ops-hint">
-                        <span id="sdk-ops-command-name" className="visually-hidden">{label('ui.sdk.opsCommand')}</span>
-                        <code>{call.operations.command}</code>
-                        <button type="button" className="secondary small" onClick={() => vm.copy(call.operations!.command)}>{label('ui.sdk.copyOps')}</button>
-                      </div>
-                      <p id="sdk-ops-hint" className="hint">{call.operations.hint}</p>
-                    </>
-                  ) : null}
-                  {vm.copied ? <p className="copied" role="status">{label('ui.sdk.copied')}</p> : null}
-                  <h5 id="sdk-packages-title">{call.packages.title}</h5>
-                  {call.packages.install ? (
-                    <div className="command" role="group" aria-labelledby="sdk-packages-title">
-                      <code>{call.packages.install}</code>
-                      <button type="button" className="secondary small" onClick={() => vm.copy(call.packages.install!)}>{label('ui.sdk.copyInstall')}</button>
-                    </div>
-                  ) : (
-                    <ul className="packages" aria-labelledby="sdk-packages-title">
-                      {call.packages.list.map(line => <li key={line}><code>{line}</code></li>)}
-                    </ul>
-                  )}
-                  {call.snippet ? <pre className="code"><code>{call.snippet}</code></pre> : null}
-                </article>
-              ) : null}
+              {lines.call ? <SdkCallCard call={lines.call} viewModel={vm} /> : null}
             </>
           ) : null}
         </div>
