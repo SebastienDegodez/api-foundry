@@ -25,7 +25,7 @@ internal static class SdkContractEndpoints
         return api;
     }
 
-    private static SdkTarget TargetOf(string name, string language) => new(new ApiName(name), ClientLanguage.Of(language));
+    private static SdkTarget TargetOf(string name, string language) => new(new ApiName(name), ClientLanguage.OfSdk(language));
 
     /// <summary>Contracts are followed on GitHub alone for now, so that a repository named here is one of it.</summary>
     private static ContractReference ReferenceOf(string? repository, string? commit) =>

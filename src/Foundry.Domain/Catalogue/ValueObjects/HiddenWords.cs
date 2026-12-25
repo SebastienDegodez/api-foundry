@@ -14,8 +14,11 @@ internal sealed class HiddenWords
     internal static HiddenWords Of(IEnumerable<string> hidden, IEnumerable<string> shown)
     {
         var read = shown.Select(NameLetters.Of).Distinct().ToList();
-        return new(hidden.Select(NameLetters.Of).Where(letters => letters.Length > 0).Distinct().Select(letters => HiddenWord.Of(letters, read)));
+        return OfLetters(hidden.Select(NameLetters.Of).Where(letters => letters.Length > 0).Distinct(), read);
     }
+
+    /// <summary>The hidden names of these letters, among the shown names of those.</summary>
+    internal static HiddenWords OfLetters(IEnumerable<string> hidden, IReadOnlyCollection<string> shown) => new(hidden.Select(letters => HiddenWord.Of(letters, shown)));
 
     /// <summary>These and those.</summary>
     internal HiddenWords And(HiddenWords others) => new(words.Concat(others.words));

@@ -147,6 +147,11 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   if (url.endsWith('/coverage')) {
     return { status: 200, body: { operationCount: 1, withNominal: 1, withError: 0, techniques: [], operations: [], scenarios: { traced: 0, total: 0 } } };
   }
+  // The page of an API without a change yet, its « Changes » tab included.
+  if (/\/api\/portal\/apis\/[^/]+\//.test(url)) {
+    return { status: 200, body: { comparisons: [], firstVersion: true, importedAt: null, verifiedAt: null, stale: false, operations: [], mine: [], guides: [],
+      team: null, missingRightIn: null, newVersion: null, oldVersion: null } };
+  }
   return { status: 200, body: { entries: [], changes: [] } };
 }
 
@@ -338,6 +343,13 @@ describe('App', () => {
       expect(container.querySelector('section.onboarding')).toBeNull();
     });
 
+    it('opens the « Changes » tab a changelog links to even when the team space was never set up', async () => {
+      setup = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: true, withoutMicrocks: false, manageable: true } });
+      window.history.replaceState(null, '', '/#changes/acme%20payments');
+      await mount();
+      expect((await screen.findByRole('tab', { name: /changes/i })).getAttribute('aria-selected')).toBe('true');
+    });
+
     it('says the space works without Microcks, and its link opens the first launch', async () => {
       setup = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: true, manageable: true } });
       const { container } = await mount();
@@ -481,6 +493,15 @@ describe('App', () => {
       const { container } = await mount();
       expect(currentEntries()).toEqual([null, 'page', null]);
       await waitFor(() => expect(container.querySelector('#recent-changes-page')).not.toBeNull());
+    });
+
+    it('open the « Changes » tab of the API a changelog links to', async () => {
+      window.history.replaceState(null, '', '/#changes/acme%20payments');
+      await mount();
+      expect(currentEntries()).toEqual(['page', null, null]);
+      const changes = await screen.findByRole('tab', { name: /changes/i });
+      expect(changes.getAttribute('aria-selected')).toBe('true');
+      expect(screen.getAllByRole('heading', { level: 2, name: /acme payments/ }).length).toBeGreaterThan(0);
     });
   });
 

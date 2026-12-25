@@ -13,7 +13,10 @@ internal sealed record WrittenText(WrittenWords Words, WrittenPaths Paths)
     }
 }
 
-/// <summary>The letters and the digits of a text, in lower case, and where a word may start among them: after anything else, or at a capital.</summary>
+/// <summary>
+/// The letters and the digits of a text, in lower case, and where a word may start among them: after anything else, at a
+/// capital, the last one of a run of them (<c>ICheckoutService</c>), and between a letter and a digit (<c>CheckoutService2</c>).
+/// </summary>
 internal sealed class WrittenWords
 {
     private readonly string letters;
@@ -41,7 +44,8 @@ internal sealed class WrittenWords
     private bool EndsAt(int end) => starts[end] || (letters[end] == 's' && starts[end + 1]);
 
     private static bool StartsAt(string text, int place) =>
-        place == 0 || !char.IsLetterOrDigit(text[place - 1]) || (char.IsUpper(text[place]) && !char.IsUpper(text[place - 1]));
+        place == 0 || !char.IsLetterOrDigit(text[place - 1]) || char.IsDigit(text[place]) != char.IsDigit(text[place - 1])
+        || (char.IsUpper(text[place]) && (!char.IsUpper(text[place - 1]) || (place + 1 < text.Length && char.IsLower(text[place + 1]))));
 }
 
 /// <summary>The paths a text writes, each by the letters of its segments: <c>https:</c>, <c>api.acme.example</c>, <c>v1</c>, <c>methods</c>, <c>{id}</c>.</summary>

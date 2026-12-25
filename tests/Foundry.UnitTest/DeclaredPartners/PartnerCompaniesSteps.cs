@@ -10,6 +10,7 @@ using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Security;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.PartnerChanges;
 using Foundry.UnitTest.Catalogue;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -115,7 +116,7 @@ public sealed class PartnerCompaniesSteps : IDisposable
 
     [When(@"^une passe des vues des partenaires est faite$")]
     public async Task APassIsMade() =>
-        await new ProjectPartnerCataloguesUseCase(catalogue, new NoKeptOperations(), openings, Companies(), views).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
+        await new ProjectPartnerCataloguesUseCase(catalogue, PartnerContentOf.Nothing, openings, Companies(), views).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
 
     [When(@"^Inès, de (\S+), ouvre (\S+) à Lumen Bank et une passe des vues des partenaires est faite$")]
     public async Task InesOpens(string team, string api)

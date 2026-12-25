@@ -27,6 +27,9 @@ public sealed record PartnerCompanyChange
     /// <summary>The company as it is now, or as it was when it was withdrawn.</summary>
     public FederatedCompany Latest => (To ?? From)!;
 
+    /// <summary>What the company was, then what it is.</summary>
+    internal IEnumerable<FederatedCompany> States() => new[] { From, To }.OfType<FederatedCompany>();
+
     public bool Declares => From is null;
 
     public bool Withdraws => To is null;

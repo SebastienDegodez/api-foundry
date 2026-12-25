@@ -185,6 +185,21 @@ public sealed class MigrationGuidesTest
         Assert.Equal(Call("Amount = 1250,"), guide.Calls?.After);
     }
 
+    [Theory]
+    [InlineData("traffic", true)]
+    [InlineData("nominal", false)]
+    public void MigrationGuides_say_whether_the_traffic_gave_the_example_of_the_calls(string technique, bool fromTraffic)
+    {
+        var key = new OperationKey(CreateRefund);
+        var delivered = Delivered(CreateRefund, ReplayOutcome.Passed);
+        var examples = ApiExamples.Of([delivered with { Trace = delivered.Trace with { Making = new ExampleMaking(new ExampleAnswer(technique, "201"), ["dictionary"]) } }]);
+        var requests = ExampleCalls.Of([new ImportedExampleRequest(CreateRefund, Example, "POST", Path, string.Empty, new Dictionary<string, string>(), Refund)], null);
+
+        var guide = Assert.Single(Domain.Catalogue.MigrationGuides.ProposedFor(Comparisons(CreateRefund, Change("request", "body.reason", "required", "added")), examples, requests));
+
+        Assert.Equal((key, new GuideExample(Example, fromTraffic)), (guide.Subject.Change.Change.Operation.Key, guide.Calls!.Example));
+    }
+
     [Fact]
     public async Task A_member_nested_in_the_body_now_required_is_only_in_the_call_after_the_other_members_of_its_object_in_both()
     {

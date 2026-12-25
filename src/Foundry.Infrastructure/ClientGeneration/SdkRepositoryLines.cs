@@ -25,7 +25,7 @@ internal static class SdkRepositoryLines
         try
         {
             return JsonSerializer.Deserialize(line, SdkRepositoryLineJson.Default.SdkRepositoryLine) is { Id: not null, Api: not null, Language: not null, Forge: not null, Repository: not null } read
-                ? new SdkRepository(new SdkTarget(new ApiName(read.Api), ClientLanguage.Of(read.Language)), new RepositoryName(Forge.Named(read.Forge), read.Repository))
+                ? new SdkRepository(new SdkTarget(new ApiName(read.Api), ClientLanguage.OfSdk(read.Language)), new RepositoryName(Forge.Named(read.Forge), read.Repository))
                 : Skipped(skipped);
         }
         catch (Exception error) when (error is JsonException or RepositoryLocationInvalidException or ClientLanguageNotAvailableException)

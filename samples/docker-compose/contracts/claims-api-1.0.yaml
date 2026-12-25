@@ -3,8 +3,8 @@ info:
   title: Claims API
   version: "1.0"
   description: >-
-    Claims of an insurer: declare a claim on a policy, read it, close it. Walkthrough 1 of the compose sample generates
-    its examples from this contract and the scenarios of walkthroughs/1-examples-from-a-feature/claims.feature.
+    Claims of an insurer: declare a claim on a policy, read it, close it. Walkthrough 2.1 of the compose sample generates
+    its examples from this contract and the scenarios of walkthroughs/2-build-examples/1-without-ai/claims.feature.
 servers:
   - url: https://claims.example.test
 paths:

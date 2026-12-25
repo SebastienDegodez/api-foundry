@@ -17,6 +17,13 @@ public sealed record MaskableOperation(NamedOperation Named, MaskableParts Parts
     /// <summary>The names of its fields these masks leave.</summary>
     internal IEnumerable<string> FieldNamesLeftBy(PartnerMasks masks) => FieldNames(masks.About(Named), hidden: false);
 
+    /// <summary>The names of the fields of its request these masks hide.</summary>
+    internal IEnumerable<string> RequestFieldNamesHiddenBy(PartnerMasks masks) =>
+        Parts.Fields.Where(field => MaskableField.StatusOf(field.Spot.Place) is null && masks.Hide(Named, field.Spot)).Select(field => field.Spot.Name());
+
+    /// <summary>Whether it has a field at this place.</summary>
+    internal bool HoldsField(FieldSpot spot) => Parts.Fields.Any(field => field.Spot == spot);
+
     /// <summary>The names of its examples these masks leave.</summary>
     internal IEnumerable<string> ExamplesLeftBy(PartnerMasks masks) => Parts.Examples.Where(example => !masks.Hide(Named, example));
 

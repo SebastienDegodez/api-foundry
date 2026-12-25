@@ -56,7 +56,7 @@ import type {
   ApiCalendar,
   TeamMigrations,
   PartnerApiPage,
-  PartnerCatalogue,
+  PartnerCatalogue, PartnerChanges,
   PartnerCompanies,
   PartnerCompanyDeclaration,
   PartnerCompanyForm,
@@ -244,6 +244,8 @@ export interface FoundryApi {
   partnerPortal(company: string): Promise<PartnerPortalAddress>;
   // One API open to that company; an API not open answers PageNotFound exactly as one that exists nowhere.
   partnerApi(name: string): Promise<PartnerApiPage>;
+  // Its breaking changes whose migration guide is published (FR-609, FR-607); PageNotFound in the same cases.
+  partnerChanges(name: string): Promise<PartnerChanges>;
   // One operation of an API open to that company, its fields and verified examples; PageNotFound for an operation unknown or
   // of an API not open, exactly as for one that exists nowhere.
   partnerOperation(name: string, operation: string): Promise<PartnerOperation>;

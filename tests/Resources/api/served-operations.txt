@@ -70,6 +70,8 @@ GET /api/partner/catalogue
 # FR-603: the portal at the address of a partner company, not found for a person who is not of it.
 GET /api/partner/portals/{company}
 GET /api/partner/apis/{name}
+# FR-609: the breaking changes of an API open to a partner company whose migration guide is published.
+GET /api/partner/apis/{name}/changes
 GET /api/partner/search
 # EP-006-S02 (FR-607): the page of an operation open to a partner company, its Markdown and the index of the partner portal.
 GET /api/partner/apis/{name}/operations/{operation}

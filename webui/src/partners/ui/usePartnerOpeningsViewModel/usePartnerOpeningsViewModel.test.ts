@@ -11,12 +11,12 @@ const labels = {
   'ui.partners.state.open': 'ouverte', 'ui.partners.state.awaiting': 'à confirmer', 'ui.partners.decision.dismissal': 'ouverture écartée',
   'ui.partners.answered.confirmed': '{0} : confirmée', 'ui.partners.answered.dismissed': '{0} : écartée', 'ui.partners.state.internal': 'non ouverte', 'ui.partners.open': 'Ouvrir à {0}', 'ui.partners.close': 'Refermer à {0}',
   'ui.partners.decision': '{0} · {1} · {2} · {3}', 'ui.partners.decision.opening': 'ouverture', 'ui.partners.decision.closing': 'fermeture',
-  'ui.partners.mask.done.masking': 'Masqué : {0}', 'ui.partners.mask.done.lifting': 'Levé : {0}', 'ui.partners.masks.withheld': 'Textes retirés : {0}',
+  'ui.partners.mask.done.masking': 'Masqué : {0}', 'ui.partners.mask.done.lifting': 'Levé : {0}', 'ui.partners.masks.withheld': 'Textes retirés : {0}', 'ui.partners.guides.withheld': 'Changements lus en partie : {0}',
   'ui.partners.mask.request': '{0} de {1}', 'ui.partners.mask.part.request': 'Requête', 'ui.partners.mask.part.examples': 'Exemples',
   'ui.partners.mask.lift': 'Lever le masque de {0}', 'ui.partners.mask.decision.masking': '{0} · masque {1} · {2}'
 };
 
-const internal: PartnerOpenings = { api: 'acme-payments', changeable: true, missingRightIn: null, companies: [{ company: 'lumen-bank', name: 'Lumen Bank', open: false }], decisions: [], masks: [], maskDecisions: [], maskable: [], withheld: 0 };
+const internal: PartnerOpenings = { api: 'acme-payments', changeable: true, missingRightIn: null, companies: [{ company: 'lumen-bank', name: 'Lumen Bank', open: false }], decisions: [], masks: [], maskDecisions: [], maskable: [], withheld: 0, guidesWithheld: 0 };
 const opened: PartnerOpenings = {
   ...internal,
   companies: [{ company: 'lumen-bank', name: 'Lumen Bank', open: true }],
@@ -36,7 +36,8 @@ const masked: PartnerOpenings = {
   masks: [{ mask: deleted, standing: 'hiding' }],
   maskDecisions: [{ api: 'acme-payments', by: 'Inès', at: 'now', kind: 'masking', mask: deleted }],
   maskable: maskable.maskable.slice(0, 1),
-  withheld: 2
+  withheld: 2,
+  guidesWithheld: 1
 };
 
 function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}) {
@@ -135,14 +136,14 @@ describe('usePartnerOpeningsViewModel', () => {
     expect([masking().operations.map(choice => choice.value), masking().operation, masking().part]).toEqual([['POST /refunds', 'DELETE /methods/{id}'], 'POST /refunds', 'operation']);
     await waitFor(() => expect(masking().groups.map(group => group.name)).toEqual(['Requête', 'Exemples']));
     act(() => masking().choosePart('field 0'));
-    expect([masking().operation, masking().part, hook.result.current.status, hook.result.current.withheld]).toEqual(['POST /refunds', 'field 0', '', null]);
+    expect([masking().operation, masking().part, hook.result.current.status, hook.result.current.withheld, hook.result.current.guidesWithheld]).toEqual(['POST /refunds', 'field 0', '', null, null]);
     act(() => masking().chooseOperation('DELETE /methods/{id}'));
     expect([masking().operation, masking().part, masking().groups]).toEqual(['DELETE /methods/{id}', 'operation', []]);
     act(() => masking().mask());
     expect(maskFromPartners).toHaveBeenLastCalledWith('acme-payments', { operation: 'DELETE /methods/{id}', field: undefined, example: undefined, masked: true });
     await waitFor(() => expect(hook.result.current.masks.map(line => line.text)).toEqual(['methods.delete']));
     expect(hook.result.current.journal.map(line => line.text)).toEqual(['Inès · masque methods.delete · now']);
-    expect([hook.result.current.status, hook.result.current.withheld]).toEqual(['Masqué : methods.delete', 'Textes retirés : 2']);
+    expect([hook.result.current.status, hook.result.current.withheld, hook.result.current.guidesWithheld]).toEqual(['Masqué : methods.delete', 'Textes retirés : 2', 'Changements lus en partie : 1']);
     // The operation masked is no longer a choice: the first one left is.
     expect([masking().operation, masking().part, hook.result.current.busy]).toEqual(['POST /refunds', 'operation', false]);
     await waitFor(() => expect(masking().groups).toHaveLength(2));

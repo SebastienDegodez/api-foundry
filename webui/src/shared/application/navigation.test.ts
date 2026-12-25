@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AVAILABLE_SCREENS, GROUPS, HOME, MOST_RESULTS, PORTAL_PAGES, SCREENS, connections, current, linkedScreen, moved, navigationEntries, openingScreen,
+import { AVAILABLE_SCREENS, GROUPS, HOME, MOST_RESULTS, PORTAL_PAGES, SCREENS, connections, current, linkedChanges, linkedScreen, moved, navigationEntries, openingScreen,
   portalEntries, portalPage, searchResults }
   from './navigation';
 
@@ -25,6 +25,15 @@ describe('the navigation of Foundry standalone (PRD §19, zones 1 and 2)', () =>
     expect(linkedScreen('#POST /orders nominal')).toBe('overview');
     expect(linkedScreen('')).toBe('overview');
     expect(linkedScreen(undefined)).toBe('overview');
+  });
+
+  it('opens the « Changements » page of the API a link names, standalone only', () => {
+    expect(linkedChanges('#changes/acme-payments', true)).toBe('acme-payments');
+    expect(linkedChanges('#changes/Order%20API%2F2', true)).toBe('Order API/2');
+    expect(linkedChanges('#changes/acme-payments', false)).toBeNull();
+    expect(linkedChanges('#changes', true)).toBeNull();
+    expect(linkedChanges('#changes/%', true)).toBeNull();
+    expect(linkedChanges(undefined, true)).toBeNull();
   });
 
   it('marks the Review entry current on the review and on its preview', () => {

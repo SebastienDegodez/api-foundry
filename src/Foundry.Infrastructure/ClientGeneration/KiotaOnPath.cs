@@ -22,6 +22,9 @@ internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGatew
     /// <summary>What Kiota logs of its run in the folder of the client, a newer version of itself or an unreachable network: no part of the code.</summary>
     private const string RunLog = ".kiota.log";
 
+    /// <summary>Only Linux tells two paths apart by their case alone; elsewhere <c>src/generated</c> may be a <c>src/Generated</c> already there.</summary>
+    private static readonly StringComparison Paths = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+
     private static readonly TimeSpan VersionTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan GenerationTimeout = TimeSpan.FromMinutes(5);
 
@@ -139,7 +142,7 @@ internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGatew
         }
         finally
         {
-            before.RequireUnchangedOutside(RepositoryFiles.FootprintOf(repository), new RepositoryPath(plan.Folder));
+            before.RequireUnchangedOutside(RepositoryFiles.FootprintOf(repository), new RepositoryPath(plan.Folder), Paths);
         }
     }
 

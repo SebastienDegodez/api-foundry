@@ -31,9 +31,19 @@ public sealed class MaskedNames
             .. contract.SelectMany(operation => operation.FieldNamesHiddenBy(masks)),
             .. NameLetters.But(FieldsLeftIn(hidden, masks), left),
         ];
-        return new(
-            HiddenOperations.Of([.. masks.OperationsNamed(), .. hidden.Select(operation => operation.Named)], [.. shown.Select(operation => operation.Named)]),
-            HiddenWords.Of(fields, left));
+        return new(OperationsHiddenIn(contract, masks), HiddenWords.Of(fields, left));
+    }
+
+    /// <summary>
+    /// The names a change of this operation would tell by what it writes beside its field: those of the operations hidden, and
+    /// those of the fields hidden in this very operation. The same name masked in another operation hides none of its changes.
+    /// </summary>
+    internal static MaskedNames InAChangeOf(NamedOperation operation, MaskableContract contract, PartnerMasks masks)
+    {
+        List<MaskableOperation> held = [.. contract.Where(other => other.Named.Key == operation.Key)];
+        var left = FieldsLeftIn(held, masks).ToList();
+        var hidden = masks.FieldsOf(operation).Select(field => field.Name()).Concat(held.SelectMany(other => other.FieldNamesHiddenBy(masks)));
+        return new(OperationsHiddenIn(contract, masks), HiddenWords.Of(hidden, left).But(left));
     }
 
     /// <summary>These names and those of the masked examples no operation shows: an example is not judged by them, its own name is not a text about another.</summary>
@@ -44,14 +54,30 @@ public sealed class MaskedNames
         return new(operations, words.And(HiddenWords.Of(NameLetters.But(masked, shown), shown)));
     }
 
+    /// <summary>These names and those of the fields these masks hide in the requests of these operations, even when a partner reads the same name elsewhere.</summary>
+    internal MaskedNames AndOfRequests(IEnumerable<MaskableOperation> held, PartnerMasks masks)
+    {
+        List<MaskableOperation> read = [.. held];
+        return new(operations, words.And(HiddenWords.Of(read.SelectMany(operation => operation.RequestFieldNamesHiddenBy(masks)), FieldsLeftIn(read, masks))));
+    }
+
     /// <summary>These names but those of the fields these operations still hold, which tell nothing to who reads about them.</summary>
     public MaskedNames ButThoseLeftIn(IEnumerable<MaskableOperation> shown, PartnerMasks masks) => new(operations, words.But(FieldsLeftIn(shown, masks)));
+
+    /// <summary>These names but those the change read already writes, the names of its own field.</summary>
+    internal MaskedNames ButThoseOf(NamedChange change) => new(operations, words.But(change.FieldNames()));
 
     /// <summary>Whether this text writes one of them.</summary>
     public bool ToldBy(string text)
     {
         var written = WrittenText.Of(text);
         return operations.ToldBy(written) || words.ToldBy(written.Words);
+    }
+
+    private static HiddenOperations OperationsHiddenIn(MaskableContract contract, PartnerMasks masks)
+    {
+        var byHidden = contract.Select(operation => operation.Named).ToLookup(masks.Hide);
+        return HiddenOperations.Of([.. masks.OperationsNamed(), .. byHidden[true]], [.. byHidden[false]]);
     }
 
     private static IEnumerable<string> FieldsLeftIn(IEnumerable<MaskableOperation> operations, PartnerMasks masks) =>

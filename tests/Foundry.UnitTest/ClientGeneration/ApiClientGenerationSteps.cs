@@ -130,9 +130,12 @@ public sealed class ApiClientGenerationSteps
         Assert.Null(plan);
     }
 
-    [Then(@"^la préparation est refusée : le langage « ([^»]+) » n'est pas encore disponible$")]
-    public void RefusedLanguage(string language) =>
-        Assert.Equal(language, Assert.IsType<ClientLanguageNotAvailableException>(refusal).Language);
+    [Then(@"^la préparation est refusée : le langage « ([^»]+) » n'est pas encore disponible, seuls « ([^»]+) » sont livrés$")]
+    public void RefusedLanguage(string language, string delivered)
+    {
+        var refused = Assert.IsType<ClientLanguageNotAvailableException>(refusal);
+        Assert.Equal((language, delivered), (refused.Language, string.Join(", ", refused.Delivered.Select(one => one.Value))));
+    }
 
     [Then(@"^la préparation est refusée : le contrat de « ([^»]+) » n'est que proposé$")]
     public void RefusedProposedContract(string api) =>
@@ -142,7 +145,14 @@ public sealed class ApiClientGenerationSteps
     public void TheClientOfTheApiIsNamed(string api, string className, string space)
     {
         var name = ClientName.Of(new ApiName(api));
-        Assert.Equal((className, space, "src/Generated/" + space), (name.ClassName, name.Value, name.Folder));
+        Assert.Equal((className, space, "src/Generated/" + space), (name.ClassName, name.Namespace, name.Folder));
+    }
+
+    [Then(@"^le client Python de l'API « ([^»]+) » s'appelle « ([^»]+) » dans le paquet « ([^»]+) »$")]
+    public void ThePythonClientOfTheApiIsNamed(string api, string className, string package)
+    {
+        var name = ClientName.Of(new ApiName(api), ClientLanguage.Python);
+        Assert.Equal((className, package, "src/generated/" + package), (name.ClassName, name.Value, name.Folder));
     }
 
     private PlanApiClientUseCase Planning() => new(new PinnedKiota(), installed, instance, new NoLock());
@@ -162,7 +172,7 @@ public sealed class ApiClientGenerationSteps
     {
         public int Asked { get; private set; }
 
-        public async Task<ServedClientContract> ServedAsync(ApiName api, ApiVersion? version, CancellationToken cancellationToken)
+        public async Task<ServedClientContract?> ServedAsync(ApiName api, ApiVersion? version, CancellationToken cancellationToken)
         {
             Asked++;
             var served = await read().HandleAsync(new ReadClientContractQuery(api) { Version = version }, cancellationToken);

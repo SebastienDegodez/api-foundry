@@ -34,6 +34,20 @@ export function linkedScreen(hash: string | null | undefined) {
   return SCREENS.includes(named) && named !== 'review' ? named : HOME;
 }
 
+// The API whose page « Changements » a link opens, standalone: « #changes/acme-payments », as the changelog of an SDK links
+// to a migration guide (EP-007); none for any other link, or a name that cannot be read.
+export function linkedChanges(hash: string | null | undefined, standalone: boolean) {
+  const named = /^#changes\/(.+)$/.exec(String(hash ?? ''))?.[1];
+  if (!standalone || named === undefined) {
+    return null;
+  }
+  try {
+    return decodeURIComponent(named);
+  } catch {
+    return null;
+  }
+}
+
 // The label of each screen's entry.
 export function screenLabel(label: Label, screen: string) {
   return label(`ui.tab.${screen}`);

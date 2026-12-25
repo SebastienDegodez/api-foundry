@@ -164,7 +164,7 @@ test.describe('a partner company exported and imported again', () => {
 async function tabAwaiting(page: Page) {
   const tab = (open: boolean, awaiting: boolean, decisions: object[]) => ({
     api: 'acme-payments', changeable: true, missingRightIn: null, companies: [{ company: 'lumen-bank', name: 'Lumen Bank', open, awaiting }],
-    decisions, masks: [], maskDecisions: [], maskable: [], withheld: 0
+    decisions, masks: [], maskDecisions: [], maskable: [], withheld: 0, guidesWithheld: 0
   });
   const decision = (kind: string) => ({ by: 'Inès', at: '2027-03-02T10:00:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind });
   await page.route('**/api/portal/apis/acme-payments/partners', route => route.fulfill({ json: tab(false, true, []) }));

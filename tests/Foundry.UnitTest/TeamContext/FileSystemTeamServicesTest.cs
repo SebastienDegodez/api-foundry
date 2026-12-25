@@ -17,7 +17,7 @@ public sealed class FileSystemTeamServicesTest : IDisposable
     [Fact]
     public async Task Reads_the_services_of_every_team_space_in_file_order_each_once()
     {
-        Write("checkout-team", "services:\n  - checkout-service\n  - ' checkout-batch '\n  - checkout-service\n  - ''\n  - [not, a, text]\n");
+        Write("checkout-team", "services:\n  - checkout-service\n  - ' checkout-batch '\n  - checkout-service\n  - ''\n  - [not, a, text]\n  - name: checkout-jobs\n    owner: checkout-team\n  - owner: checkout-team\n");
         Write("billing-team", "services: [billing-service]\n");
 
         Assert.Equal(
@@ -25,6 +25,7 @@ public sealed class FileSystemTeamServicesTest : IDisposable
                 new DeclaredService("billing-service", new TeamSpaceId("billing-team")),
                 new DeclaredService("checkout-service", new TeamSpaceId("checkout-team")),
                 new DeclaredService("checkout-batch", new TeamSpaceId("checkout-team")),
+                new DeclaredService("checkout-jobs", new TeamSpaceId("checkout-team")),
             ],
             await Services().DeclaredAsync(TestContext.Current.CancellationToken));
     }

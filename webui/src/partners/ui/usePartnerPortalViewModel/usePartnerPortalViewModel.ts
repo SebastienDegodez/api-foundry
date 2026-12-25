@@ -1,9 +1,11 @@
 // The ViewModel of the « Portail partenaires » (FR-601, principle 7), for a person of a partner company alone: the APIs
-// open to their company, by name, each with its version and the day it was verified, and the link to its page. Nothing
+// open to their company, by name, each with its version and the day it was verified, and the link to its page, and
+// the notices of their breaking changes. Nothing
 // else of the portal: no owner team, no traffic, no internal name.
 import { useCallback } from 'react';
 import type { PartnerCatalogue } from '../../../shared/kernel/foundry';
 import { labelOf, type Labels } from '../../../shared/kernel/labels';
+import { partnerNotices, type PartnerNoticeLine } from '../../application/partnerChanges';
 import { apiHash, partnerApiLines, type PartnerApiLine } from '../../application/partners';
 
 export type PartnerPortalViewModelInput = {
@@ -19,6 +21,8 @@ export type PartnerPortalViewModel = {
   // « API ouvertes à Lumen Bank ».
   heading: string;
   apis: (PartnerApiLine & { href: string })[];
+  // « Changement cassant sur acme-payments · refunds.create · 2026-12-15 », each leading to the changes of its API.
+  notices: PartnerNoticeLine[];
   // « Aucune API n'est encore ouverte à Lumen Bank. », none while one is.
   empty: string | null;
 };
@@ -31,6 +35,7 @@ export function usePartnerPortalViewModel({ catalogue, labels }: PartnerPortalVi
     intro: label('ui.partnerPortal.intro', catalogue.name),
     heading: label('ui.partnerPortal.apis', catalogue.name),
     apis,
+    notices: partnerNotices(labels, catalogue),
     empty: apis.length === 0 ? label('ui.partnerPortal.empty', catalogue.name) : null
   };
 }

@@ -12,6 +12,9 @@ public interface IContractsInForce
     /// <summary>None for an API the catalogue does not hold, whose contract is only proposed from its traffic, or whose version is only proposed by a pull request (FR-405).</summary>
     Task<ApiVersion?> VersionOfAsync(ApiName api, CancellationToken cancellationToken);
 
+    /// <summary>The changes the comparison of this version found whose migration guide the owner team published (FR-304); none once a later version is compared.</summary>
+    Task<IReadOnlyList<GuidedChangeViewModel>> GuidedChangesOfAsync(ApiIdentity api, CancellationToken cancellationToken);
+
     /// <summary>None when Foundry knows no address of Microcks.</summary>
     string? MockOf(ApiIdentity api);
 }

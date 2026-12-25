@@ -27,7 +27,7 @@ public sealed class SdkRegenerationTests : IAsyncLifetime
 
     // AC-01, AC-02
     [Fact]
-    public async Task The_trigger_of_Foundry_opens_a_pull_request_that_touches_the_generated_code_alone()
+    public async Task The_trigger_of_Foundry_opens_a_pull_request_that_touches_the_generated_code_the_version_and_its_entry_alone()
     {
         await TheTeamChangesItsFilesAsync();
         await repository.ImportedAsync("2.4.0", Commit240, await SdkRegenerationRun.Contract240Async());
@@ -37,11 +37,13 @@ public sealed class SdkRegenerationTests : IAsyncLifetime
         Assert.True(run.ExitCode == 0, run.Output);
         await OpenAsync("2.4.0", Commit240);
         var changed = await repository.ChangedAsync(SdkRegenerationRun.Branch);
-        Assert.All(changed, path => Assert.True(path.StartsWith(SdkRegenerationRun.Generated + "/", StringComparison.Ordinal) || path is "contract/acme-payments.yaml" or ".foundry/manifest.json", path));
+        Assert.All(changed, path => Assert.True(path.StartsWith(SdkRegenerationRun.Generated + "/", StringComparison.Ordinal) || path is "contract/acme-payments.yaml" or ".foundry/manifest.json" or Csproj or "CHANGELOG.md", path));
         Assert.Contains(SdkRegenerationRun.Generated + "/kiota-lock.json", changed);
         Assert.Contains("GetAsync", await repository.TextAsync(SdkRegenerationRun.Branch, SdkRegenerationRun.Generated + "/Payments/Item/Refunds/RefundsRequestBuilder.cs"), StringComparison.Ordinal);
         using var manifest = JsonDocument.Parse(await repository.TextAsync(SdkRegenerationRun.Branch, ".foundry/manifest.json"));
         Assert.Equal("2.4.0", manifest.RootElement.GetProperty("contract").GetString());
+        await AssertReleasedAsync("1.1.0", "Contrat `acme-payments` `2.4.0`.\n\n### Compatible\n\n- Ajouté : `refunds.list`\n");
+        Assert.Contains("<!-- Lucas -->", await repository.TextAsync(SdkRegenerationRun.Branch, Csproj), StringComparison.Ordinal);
         // AC-05: what a pull request opened by the token of a workflow does not start by itself.
         Assert.Equal(["ci.yml " + SdkRegenerationRun.Branch], repository.Started());
         Assert.DoesNotContain("ci-request-token", run.Output, StringComparison.Ordinal);
@@ -106,7 +108,12 @@ public sealed class SdkRegenerationTests : IAsyncLifetime
     {
         await repository.ImportedAsync("2.4.0", Commit240, await SdkRegenerationRun.Contract240Async());
         await repository.TriggeredAsync("2.4.0", Commit240);
-        await repository.PushedAsync(SdkRegenerationRun.Branch, "Adapter Custom", clone => File.WriteAllText(Path.Combine(clone, Extensions), "namespace AcmePayments.Client.Custom;\n"));
+        await repository.PushedAsync(SdkRegenerationRun.Branch, "Adapter Custom", clone =>
+        {
+            File.WriteAllText(Path.Combine(clone, Extensions), "namespace AcmePayments.Client.Custom;\n");
+            var changelog = Path.Combine(clone, "CHANGELOG.md");
+            File.WriteAllText(changelog, File.ReadAllText(changelog).Replace("- Ajouté : `refunds.list`\n", "- Ajouté : `refunds.list`\n- Adapté par l'équipe\n", StringComparison.Ordinal));
+        });
         await repository.ImportedAsync("2.5.0", Commit250, await SdkRegenerationRun.Contract250Async());
 
         var run = await repository.TriggeredAsync("2.5.0", Commit250);
@@ -114,6 +121,11 @@ public sealed class SdkRegenerationTests : IAsyncLifetime
         Assert.True(run.ExitCode == 0, run.Output);
         await OpenAsync("2.5.0", Commit250);
         Assert.Contains("namespace AcmePayments.Client.Custom;", await repository.TextAsync(SdkRegenerationRun.Branch, Extensions), StringComparison.Ordinal);
+        // Computed again from the default branch: one version, one entry, the line of the team kept.
+        await AssertReleasedAsync("1.1.0", "Contrat `acme-payments` `2.5.0`.\n\n### Compatible\n\n");
+        var changelog = await repository.TextAsync(SdkRegenerationRun.Branch, "CHANGELOG.md");
+        Assert.Equal(2, changelog.Split('\n').Count(line => line.StartsWith("## ", StringComparison.Ordinal)));
+        Assert.All((string[])["- Ajouté : `refunds.list`\n", "- `refunds.create`, requête : `body.refundReference` ajouté\n", "- Adapté par l'équipe\n"], line => Assert.Contains(line, changelog, StringComparison.Ordinal));
         Assert.Equal(3, await repository.CommitsAsync(SdkRegenerationRun.Branch));
         Assert.Equal(2, repository.Started().Count);
     }
@@ -222,6 +234,8 @@ public sealed class SdkRegenerationTests : IAsyncLifetime
         var run = await repository.TriggeredAsync("3.0.0", Commit300);
         Assert.True(run.ExitCode == 0, run.Output);
         await OpenAsync("3.0.0", Commit300);
+        await AssertReleasedAsync("2.0.0", "Contrat `acme-payments` `3.0.0`.\n\n### Cassant\n");
+        Assert.Contains("- `refunds.create`, réponse `201` : `body.refundId` retiré — guide de migration à venir\n", await repository.TextAsync(SdkRegenerationRun.Branch, "CHANGELOG.md"), StringComparison.Ordinal);
         Assert.Equal(["ci.yml " + SdkRegenerationRun.Branch], repository.Started());
 
         var build = await repository.CheckedAsync(SdkRegenerationRun.Branch, "build");
@@ -229,6 +243,34 @@ public sealed class SdkRegenerationTests : IAsyncLifetime
         Assert.NotEqual(0, build.ExitCode);
         Assert.Matches(@"Custom/RefundsExtensions\.cs\(\d+,\d+\): error CS1061", build.Output);
         Assert.DoesNotContain(await repository.ChangedAsync(SdkRegenerationRun.Branch), path => path.StartsWith(SdkRegenerationRun.Custom, StringComparison.Ordinal));
+    }
+
+    // AC-03 of the changelog: what Kiota writes of a description is documentation, whatever file it is in.
+    [Fact]
+    public async Task A_contract_whose_descriptions_alone_changed_raises_the_patch_and_the_team_reads_so()
+    {
+        var described = (await SdkRegenerationRun.Contract230Async()).Replace("version: \"2.3.0\"", "version: \"2.3.1\"", StringComparison.Ordinal).Replace("description: The refund\n", "description: The refund, once accepted\n", StringComparison.Ordinal);
+        await repository.ImportedAsync("2.3.1", Commit240, described);
+
+        var run = await repository.TriggeredAsync("2.3.1", Commit240);
+
+        Assert.True(run.ExitCode == 0, run.Output);
+        await AssertReleasedAsync("1.0.1", "Contrat `acme-payments` `2.3.1`.\n\n- Documentation du contrat mise à jour\n");
+    }
+
+    // The contract of the default branch is in force again: the pull request releases nothing any more, and says so.
+    [Fact]
+    public async Task A_pull_request_with_nothing_left_to_release_gives_the_version_and_its_entry_back()
+    {
+        await repository.ImportedAsync("2.4.0", Commit240, await SdkRegenerationRun.Contract240Async());
+        await repository.TriggeredAsync("2.4.0", Commit240);
+        await repository.ImportedAsync("2.3.0", Commit250, await SdkRegenerationRun.Contract230Async());
+
+        var run = await repository.TriggeredAsync("2.3.0", Commit250);
+
+        Assert.True(run.ExitCode == 0, run.Output);
+        Assert.Empty(await repository.ChangedAsync(SdkRegenerationRun.Branch));
+        Assert.Contains("- Version du SDK : celle de la branche par défaut.", repository.PullRequests()[0]["body"]!.GetValue<string>(), StringComparison.Ordinal);
     }
 
     // The payload of the event is data, never a command.
@@ -250,6 +292,15 @@ public sealed class SdkRegenerationTests : IAsyncLifetime
         File.WriteAllText(csproj, File.ReadAllText(csproj).Replace("</Project>", "  <!-- Lucas -->\n</Project>", StringComparison.Ordinal));
         File.WriteAllText(Path.Combine(clone, Extensions), "namespace AcmePayments.Client.Custom;\n");
     });
+
+    /// <summary>The project of the branch is at this version, which its changelog tells first, and the pull request says so.</summary>
+    private async Task AssertReleasedAsync(string version, string entry)
+    {
+        Assert.Contains("<Version>" + version + "</Version>", await repository.TextAsync(SdkRegenerationRun.Branch, Csproj), StringComparison.Ordinal);
+        var changelog = await repository.TextAsync(SdkRegenerationRun.Branch, "CHANGELOG.md");
+        Assert.True(changelog.StartsWith("# Changelog\n\n## " + version + "\n\n" + entry, StringComparison.Ordinal), changelog);
+        Assert.Contains("- Version du SDK : `1.0.0` → `" + version + "`.", repository.PullRequests()[^1]["body"]!.GetValue<string>(), StringComparison.Ordinal);
+    }
 
     /// <summary>One pull request is open, for this version, and cites the repository and the commit of its contract.</summary>
     private async Task OpenAsync(string version, string commit)

@@ -18,12 +18,13 @@ public sealed class RepositoryFootprint
     /// <summary>
     /// Refuses with <see cref="ClientWrittenOutsideItsFolderException"/> when a file outside <paramref name="folder"/>
     /// (<c>src/Generated/HostileApi</c>) was created, changed or removed between this footprint and <paramref name="after"/>,
-    /// naming each one in ordinal order.
+    /// naming each one in ordinal order. <paramref name="paths"/> says whether the case of a path matters where the repository is:
+    /// where it does not, <c>src/generated/acme_payments</c> is listed under a <c>src/Generated</c> already there.
     /// </summary>
-    public void RequireUnchangedOutside(RepositoryFootprint after, RepositoryPath folder)
+    public void RequireUnchangedOutside(RepositoryFootprint after, RepositoryPath folder, StringComparison paths = StringComparison.Ordinal)
     {
         ArgumentNullException.ThrowIfNull(folder);
-        var touched = ChangedIn(after).Where(path => !path.IsIn(folder)).ToList();
+        var touched = ChangedIn(after).Where(path => !path.IsIn(folder, paths)).ToList();
         if (touched.Count > 0)
         {
             throw new ClientWrittenOutsideItsFolderException(folder, touched);

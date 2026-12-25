@@ -243,8 +243,9 @@ internal sealed class CommandModel
         ClientProject = new OptionModel(["--project"], null, "option.client-project", OptionKind.Flag, false) { Alone = true };
         ClientContractRepository = Text(["--contract-repository"], "<name>", "option.client-contract-repository");
         ClientCommit = Text(["--commit"], "<commit>", "option.client-commit");
+        ClientProposed = Text(["--proposed"], "<folder>", "option.client-proposed");
         ClientJson = new OptionModel(["--json"], null, "option.client-json", OptionKind.Flag, false);
-        ClientGenerate = Add("generate", Client, "foundry.client.generate.usage.description", [ClientLanguage, ClientOperations, ClientUpdate, ClientProject, ClientContractRepository, ClientCommit, ClientJson, FoundryUrl, TeamSpaceId])
+        ClientGenerate = Add("generate", Client, "foundry.client.generate.usage.description", [ClientLanguage, ClientOperations, ClientUpdate, ClientProject, ClientContractRepository, ClientCommit, ClientProposed, ClientJson, FoundryUrl, TeamSpaceId])
             .WithParameter("<api>", "parameter.api");
         // FR-501: the APIs of the catalogue the person may see, in one scope.
         MineApis = new OptionModel(["--mine"], null, "option.apis-mine", OptionKind.Flag, false);
@@ -359,6 +360,9 @@ internal sealed class CommandModel
 
     /// <summary><c>client generate --project</c>: the commit of the contract.</summary>
     public OptionModel ClientCommit { get; }
+
+    /// <summary><c>client generate --project</c>: a folder with the project, the changelog and the manifest of the pull request still open.</summary>
+    public OptionModel ClientProposed { get; }
 
     /// <summary><c>client generate --project</c>: what was done, as one JSON document.</summary>
     public OptionModel ClientJson { get; }

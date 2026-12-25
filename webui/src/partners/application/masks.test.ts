@@ -1,20 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { MaskableOperation, MaskableParts, PartnerMask, PartnerOpenings } from '../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../testing/fakeFoundryApi';
-import { decidePartnerMask, decisionText, journalLines, maskDecision, maskLines, operationChoices, partGroups, readMaskableParts, WHOLE, withheldText } from './masks';
+import { decidePartnerMask, decisionText, journalLines, maskDecision, maskLines, operationChoices, partGroups, readMaskableParts, WHOLE, guidesWithheldText, withheldText } from './masks';
 
 const labels = {
   'ui.partners.decision': '{0} · {1} · {2} · {3}', 'ui.partners.decision.opening': 'ouverture',
   'ui.partners.mask.request': '{0} de {1} (requête)', 'ui.partners.mask.example': 'l\'exemple {0} de {1}', 'ui.partners.mask.lift': 'Lever le masque de {0}',
   'ui.partners.mask.absent': 'absent du contrat', 'ui.partners.mask.required': 'désormais requis par {0}',
   'ui.partners.mask.decision.masking': '{0} · masque {1} · {2}', 'ui.partners.mask.decision.lifting': '{0} · lève le masque de {1} · {2}',
-  'ui.partners.mask.done.masking': 'Masqué : {0}', 'ui.partners.mask.done.lifting': 'Levé : {0}', 'ui.partners.masks.withheld': 'Textes retirés : {0}',
+  'ui.partners.mask.done.masking': 'Masqué : {0}', 'ui.partners.mask.done.lifting': 'Levé : {0}', 'ui.partners.masks.withheld': 'Textes retirés : {0}', 'ui.partners.guides.withheld': 'Changements lus en partie : {0}',
   'ui.partners.mask.part.request': 'Champs de la requête', 'ui.partners.mask.part.response': 'Champs de la réponse {0}', 'ui.partners.mask.part.examples': 'Exemples',
   'ui.partners.mask.part.placed': '{0} ({1})', 'ui.partners.mask.part.required': '{0}, requis', 'ui.operations.place.query': 'requête'
 };
 const whole: PartnerMask = { operation: 'POST /refunds', name: 'refunds.create', field: null, example: null };
 const note = { place: 'body', status: null, path: 'note' };
-const openings: PartnerOpenings = { api: 'acme-payments', changeable: true, missingRightIn: null, companies: [], decisions: [], masks: [], maskDecisions: [], maskable: [], withheld: 0 };
+const openings: PartnerOpenings = { api: 'acme-payments', changeable: true, missingRightIn: null, companies: [], decisions: [], masks: [], maskDecisions: [], maskable: [], withheld: 0, guidesWithheld: 0 };
 const refunds: MaskableOperation = { operation: 'POST /refunds', name: 'refunds.create' };
 const parts: MaskableParts = {
   operation: 'POST /refunds',
@@ -41,6 +41,10 @@ describe('the masks of an API', () => {
 
   it('tells how many texts name what is masked, nothing when none does', () => {
     expect([withheldText(labels, openings), withheldText(labels, { ...openings, withheld: 3 })]).toEqual([null, 'Textes retirés : 3']);
+  });
+
+  it('tells how many published changes a company does not read whole, nothing when each is', () => {
+    expect([guidesWithheldText(labels, openings), guidesWithheldText(labels, { ...openings, guidesWithheld: 2 })]).toEqual([null, 'Changements lus en partie : 2']);
   });
 
   it('writes each mask, what the owner team must know of it, and the move that lifts it', () => {

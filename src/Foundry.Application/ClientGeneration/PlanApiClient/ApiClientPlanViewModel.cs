@@ -28,9 +28,12 @@ public sealed record ApiClientPlanViewModel(
     /// <summary>The version of Kiota that wrote the lock, when it is not <see cref="GeneratorVersion"/>; none otherwise.</summary>
     public string? LockedGeneratorVersion { get; init; }
 
+    /// <summary>The packages the code of the client needs, as Kiota lists them for its language.</summary>
+    public IReadOnlyList<ClientPackage> Packages { get; init; } = [];
+
     /// <summary>The generation of this client from this contract, with these filters, by the pinned generator.</summary>
-    internal static ApiClientPlanViewModel Of(ServedClientContract contract, ClientName name, ClientLanguage language, GenerationFilters filters, PinnedGenerator generator) =>
-        new(contract.Api, contract.Content, language.Value, name.ClassName, name.Value, name.Folder, generator.Version.Value)
+    internal static ApiClientPlanViewModel Of(ServedClientContract contract, ClientName name, GenerationFilters filters, PinnedGenerator generator) =>
+        new(contract.Api, contract.Content, name.Language.Value, name.ClassName, name.Namespace, name.Folder, generator.Version.Value)
         {
             ContractFile = new ContractFile(name, contract.Api.Version).RepositoryPath,
             IncludePaths = filters.Included.Patterns(),

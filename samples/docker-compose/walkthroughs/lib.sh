@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Shared by the play.sh of each walkthrough: numbered steps that say what happens, run the commands they show, open the
-# screen to look at, check through the API what that screen should show, then wait for Enter.
-#   AUTO=1      plays every step without waiting and opens no browser (what CI or a rehearsal runs)
-#   OPEN=0      opens no browser, prints the address instead
+# Shared by the play.sh of each walkthrough: each step prints its section of the guide, runs the commands it shows, opens
+# the screen to look at, checks through the API what that screen should show, then waits for Enter.
+#   GUIDE_LANG=fr  prints README.fr.md, en prints README.md (default: the language of the terminal)
+#   AUTO=1         plays every step without waiting and opens no browser (what CI or a rehearsal runs)
+#   OPEN=0         opens no browser, prints the address instead
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+case "${GUIDE_LANG:-${LC_ALL:-${LANG:-en}}}" in fr*) GUIDE_LANG=fr; GUIDE="$HERE/README.fr.md" ;; *) GUIDE_LANG=en; GUIDE="$HERE/README.md" ;; esac
 SAMPLE="$ROOT/samples/docker-compose"
 WEB="${FOUNDRY_WEB:-http://localhost:8084}"
 API="${FOUNDRY_API:-http://localhost:8088}"
@@ -25,27 +28,23 @@ export UNDERWRITING_PORT="${UNDERWRITING_PORT:-$(demo_port underwriting 8091)}"
 if [ -t 1 ]; then bold=$'\033[1m'; dim=$'\033[2m'; green=$'\033[32m'; red=$'\033[31m'; off=$'\033[0m'; else bold=; dim=; green=; red=; off=; fi
 step_number=0
 
-title() { printf '\n%s%s%s\n%s\n' "$bold" "$1" "$off" "$2"; }
+# Markdown read in a terminal: bold for the names of the page, links and code without their marks.
+plain() { sed -E -e 's/\[([^]]+)\]\([^)]+\)/\1/g' -e "s/\*\*([^*]+)\*\*/$bold\1$off/g" -e 's/`//g' -e 's/^/   /'; }
 
-step() {
-  step_number=$((step_number + 1))
-  printf '\n%s%d. %s%s\n' "$bold" "$step_number" "$1" "$off"
+# The title of the guide and what it says before its first command.
+title() {
+  printf '\n%s%s%s\n' "$bold" "$(sed -n '1s/^# //p' "$GUIDE")" "$off"
+  awk 'NR > 2 { if (/^```|^## /) exit; print }' "$GUIDE" | sed -e '$!b' -e '/^$/d' | plain
 }
 
-# One paragraph per call, wrapped at 110 columns. An argument that starts with two spaces is a line of its own, and so
-# is the first one after it; an empty argument is an empty line.
-say() {
-  local text="" part line_break=0
-  for part in "$@"; do
-    if [[ -z "$part" || "$part" == "  "* ]]; then
-      text+=$'\n'"$part"; line_break=1
-    elif [ "$line_break" = 1 ]; then
-      text+=$'\n'"$part"; line_break=0
-    else
-      text+="${text:+ }$part"
-    fi
-  done
-  printf '%s\n' "${text#$'\n'}" | fold -s -w 110 | sed 's/^/   /'
+# The next numbered section of the guide.
+step() {
+  step_number=$((step_number + 1))
+  local section
+  section="$(awk -v heading="## $step_number." 'index($0, "## ") == 1 { on = (index($0, heading " ") == 1) } on' "$GUIDE")"
+  [ -n "$section" ] || ko "$GUIDE has no section $step_number"
+  printf '\n%s%s%s\n' "$bold" "$(printf '%s\n' "$section" | sed -n '1s/^## //p')" "$off"
+  printf '%s\n' "$section" | sed -e 1,2d -e '$!b' -e '/^$/d' | plain
 }
 
 run() {
@@ -56,7 +55,11 @@ run() {
 
 browse() { # <path of the page> <what to do there>
   printf '   %s→ %s%s%s\n' "$bold" "$WEB/$1" "$off" "${2:+  ($2)}"
-  if [ "${AUTO:-0}" != 1 ] && [ "${OPEN:-1}" = 1 ] && command -v open >/dev/null; then open "$WEB/$1"; fi
+  [ "${AUTO:-0}" != 1 ] && [ "${OPEN:-1}" = 1 ] || return 0
+  local opener
+  for opener in open xdg-open; do
+    if command -v "$opener" >/dev/null; then "$opener" "$WEB/$1" >/dev/null 2>&1 || true; return 0; fi
+  done
 }
 
 ok() { printf '   %s✓ %s%s\n' "$green" "$1" "$off"; }
@@ -64,9 +67,11 @@ ko() { printf '   %s✗ %s%s\n' "$red" "$1" "$off"; exit 1; }
 
 pause() {
   [ "${AUTO:-0}" = 1 ] && return 0
-  local answer
-  read -r -p "   ↵ Enter for the next step, q to stop " answer </dev/tty
-  [ "$answer" != q ] || exit 0
+  local answer prompt="Enter for the next step, q to stop"
+  [ "$GUIDE_LANG" != fr ] || prompt="Entrée pour l'étape suivante, q pour arrêter"
+  read -r -p "   ↵ $prompt " answer </dev/tty
+  # demo.sh gives a code of its own to q, to stop the journey too.
+  [ "$answer" != q ] || exit "${QUIT_CODE:-0}"
 }
 
 # A token of a demo user, from the direct grant of the client foundry-smoke (never the web page's client).
@@ -75,12 +80,19 @@ token() {
     -d grant_type=password -d client_id=foundry-smoke -d "username=$1" -d "password=$1-password" | jq -er .access_token
 }
 
+# A call to the API as a demo user, with a token of its own: a person may stay on a step longer than a token lives.
+call() { # <user> <path> [curl options]
+  local user=$1 path=$2
+  shift 2
+  curl -fsS -H "Authorization: Bearer $(token "$user")" "$@" "$API$path"
+}
+
 # Without the demo profiles: each case starts the service it shows, and a one-shot traffic container that exits makes
 # "up --wait" fail.
 need_stack() {
   command -v jq >/dev/null || ko "jq is needed to check what the screens show"
   if ! curl -fs -o /dev/null --max-time 5 "$WEB/q/health/ready"; then
-    say "The stack is not up. Starting it (first build: a few minutes)."
+    printf '   %s\n' "The stack is not up. Starting it (first build: a few minutes)."
     run compose up -d --build --wait
   fi
   ok "API Foundry answers at $WEB"

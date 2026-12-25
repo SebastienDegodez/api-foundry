@@ -12,6 +12,10 @@ internal sealed class CatalogueSdkContractsInForce(IContractsInForce contracts) 
 {
     public Task<ApiVersion?> VersionOfAsync(ApiName api, CancellationToken cancellationToken) => contracts.VersionOfAsync(api, cancellationToken);
 
+    public async Task<IReadOnlyList<SdkGuidedChangeViewModel>> GuidedChangesOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        [.. (await contracts.GuidedChangesOfAsync(api, cancellationToken).ConfigureAwait(false))
+            .Select(guided => new SdkGuidedChangeViewModel(guided.Operation, guided.Part, guided.Location, guided.Kind, guided.Value, guided.Sign))];
+
     public string MockOf(ApiIdentity api)
     {
         ArgumentNullException.ThrowIfNull(api);

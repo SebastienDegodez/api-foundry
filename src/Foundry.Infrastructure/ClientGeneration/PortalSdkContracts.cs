@@ -23,8 +23,15 @@ internal sealed class PortalSdkContracts(FoundryInstance foundry, Func<string, M
         ArgumentNullException.ThrowIfNull(target);
         var described = await AskedAsync(target, reference, cancellationToken).ConfigureAwait(false);
         return new SdkContractViewModel(described.Path("api").AsText(string.Empty), described.Path("version").AsText(string.Empty), described.Path("repository").AsText(string.Empty),
-            described.Path("commit").AsText(string.Empty), described.Path("mock").AsText(string.Empty));
+            described.Path("commit").AsText(string.Empty), described.Path("mock").AsText(string.Empty))
+        {
+            Guides = [.. described.Path("guides").Elements().Select(GuidedOf)],
+        };
     }
+
+    private static SdkGuidedChangeViewModel GuidedOf(JsonTree guide) => new(
+        guide.Path("operation").AsText(string.Empty), guide.Path("part").AsText(string.Empty), [.. guide.Path("location").Elements().Select(name => name.AsText(string.Empty))],
+        guide.Path("kind").AsText(string.Empty), guide.Path("value").AsText(string.Empty), guide.Path("sign").AsText(string.Empty));
 
     private async Task<JsonTree> AskedAsync(SdkTarget target, ContractReference? reference, CancellationToken cancellationToken)
     {

@@ -36,7 +36,7 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
         }
         if (refusal is ClientLanguageNotAvailableException language)
         {
-            errors.Write(messages.Text("ClientLanguageNotAvailable", language.Language) + "\n");
+            errors.Write(messages.Text("ClientLanguageNotAvailable", language.Language, string.Join(", ", language.Delivered.Select(delivered => delivered.Value))) + "\n");
             return ExitCode.Usage;
         }
         if (refusal is DeliveryBlockedException)
@@ -68,9 +68,11 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
         ClientGenerationFailedException failed => messages.Text("ClientGenerationFailed", failed.ExitCode, failed.Output.Trim()),
         ClientNameUnderivableException underivable => messages.Text("ClientNameUnderivable", underivable.Api.Value),
         OperationsNotInContractException unknown => messages.Text("OperationsNotInContract", string.Join(", ", unknown.Operations)),
-        LockedVersionNotServedException notServed => messages.Text("LockedVersionNotServed", notServed.Api.Name.Value, notServed.Api.Version.Value, ShellWord.Of(notServed.Api.Name.Value)),
+        LockedVersionNotServedException notServed => messages.Text("LockedVersionNotServed", notServed.Api.Name.Value, notServed.Api.Version.Value, ShellWord.Of(notServed.Api.Name.Value), notServed.Language.Value),
         ClientLockNotFromFoundryException foreign => messages.Text("ClientLockNotFromFoundry", foreign.Lock),
         ClientLockUnreadableException unreadable => messages.Text(ClientLockUnreadableException.Reason, unreadable.Lock),
+        ClientOfAnotherLanguageException other => messages.Text(ClientOfAnotherLanguageException.Reason, other.Folder, other.Found.Value),
+        ClientOfAnotherApiException other => messages.Text(ClientOfAnotherApiException.Reason, other.Folder, other.Contract.Value),
         LockedOperationsNotInContractException gone => messages.Text(LockedOperationsNotInContractException.Reason, string.Join(", ", gone.Filters)),
         ContractFileTakenException taken => messages.Text("ContractFileTaken", taken.File),
         ContractVersionUnnamableException unnamable => messages.Text("ContractVersionUnnamable", unnamable.Version.Value),
@@ -78,6 +80,7 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
         SdkManifestUnreadableException unreadable => messages.Text(SdkManifestUnreadableException.Reason, unreadable.File),
         SdkCheckoutOfAnotherApiException other => messages.Text(SdkCheckoutOfAnotherApiException.Reason, other.Held.Value, other.Asked.Value),
         SdkContractUnreadableException unreadable => messages.Text(SdkContractUnreadableException.Reason, unreadable.Api.Value),
+        SdkChangelogUnreadableException => messages.Text(SdkChangelogUnreadableException.Reason),
         ClientFolderLinkedException linked => messages.Text("ClientFolderLinked", linked.Link),
         FoundryRefusedException refused => string.IsNullOrWhiteSpace(refused.Message) ? messages.Text("FoundryRefused", refused.Status) : refused.Message,
         FoundryUnreachableException unreachable => messages.Text("FoundryUnreachable", unreachable.Address),

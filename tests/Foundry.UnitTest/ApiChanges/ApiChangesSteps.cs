@@ -220,6 +220,11 @@ public sealed class ApiChangesSteps
     [Then(@"^la page ne montre plus « (v\S+ → v\S+) »$")]
     public void ThePageNoLongerShows(string versions) => Assert.DoesNotContain(versions, Compared(Opened()));
 
+    [Then(@"^« v(\S+) → v(\S+) » reste gardée pour les seuls partenaires, le temps que la v2\.4\.1 soit servie$")]
+    public async Task TheReplacedComparisonIsKept(string current, string proposed) =>
+        Assert.Equal(new ComparedVersions(new ApiVersion(current), new ApiVersion(proposed)),
+            Assert.Single((await sources.ReadAsync(TestContext.Current.CancellationToken))!.Comparisons.Replaced).Versions());
+
     [Then(@"^la page « Changements » d'(\S+) montre « (.+) »$")]
     public async Task TheChangesPageOfShows(string name, string shown)
     {

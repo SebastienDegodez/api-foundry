@@ -21,7 +21,7 @@ internal static class MigrationGuideLines
         return JsonSerializer.Serialize(new MigrationGuideLine(
             api.Value, review.Guide.Text, reviewer.Team.Value, StoreFiles.InstantText(reviewer.At),
             published is null ? null : new PublishedGuideLine(published.Explanation.Text,
-                calls is null ? null : new GuideCallsLine(calls.Example, calls.Code.Before, calls.Code.After))), MigrationGuideLineJson.Default.MigrationGuideLine);
+                calls is null ? null : new GuideCallsLine(calls.Example.Name, calls.Code.Before, calls.Code.After) { FromTraffic = calls.Example.FromTraffic })), MigrationGuideLineJson.Default.MigrationGuideLine);
     }
 
     /// <summary>The reviews of these lines that are of this API, in their order, a line that cannot be read skipped and reported to <paramref name="skipped"/>.</summary>
@@ -51,7 +51,7 @@ internal static class MigrationGuideLines
         new GuideReviewer(new TeamSpaceId(line.Team), StoreFiles.Instant(line.At)),
         line.Published is { } published
             ? new PublishedGuide(new GuideExplanation(published.Explanation ?? string.Empty),
-                published.Calls is { Example: not null, Before: not null } calls ? new MigrationCalls(calls.Example, new CallPair(calls.Before, calls.After)) : null)
+                published.Calls is { Example: not null, Before: not null } calls ? new MigrationCalls(new GuideExample(calls.Example, calls.FromTraffic), new CallPair(calls.Before, calls.After)) : null)
             : null));
 }
 
@@ -62,7 +62,12 @@ internal sealed record MigrationGuideLine(string Api, string Guide, string Team,
 internal sealed record PublishedGuideLine(string? Explanation, GuideCallsLine? Calls);
 
 /// <summary>The calls of a guide published, and the verified example they are drawn from.</summary>
-internal sealed record GuideCallsLine(string? Example, string? Before, string? After);
+internal sealed record GuideCallsLine(string? Example, string? Before, string? After)
+{
+    /// <summary>Whether the traffic gave that example (FR-607); none in a line written before it was kept.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? FromTraffic { get; init; }
+}
 
 /// <summary>The JSON of a line, generated at build time (Native AOT, no reflection): camel-case names.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]

@@ -192,10 +192,10 @@ public sealed class HostileContractGenerationSteps : IDisposable
     /// <summary>The Foundry instance, serving the hostile contract of hostile-api 1.0.0, its operations read by the real adapters.</summary>
     private sealed class HostileInstance : IClientContractsGateway
     {
-        public Task<ServedClientContract> ServedAsync(ApiName api, ApiVersion? version, CancellationToken cancellationToken)
+        public Task<ServedClientContract?> ServedAsync(ApiName api, ApiVersion? version, CancellationToken cancellationToken)
         {
             var content = File.ReadAllText(HostileContract);
-            return Task.FromResult(new ServedClientContract(
+            return Task.FromResult<ServedClientContract?>(new ServedClientContract(
                 ApiIdentity.Of(api.Value, "1.0.0"),
                 content,
                 PortalClientContracts.OperationsOf(new ContractOperationsDescriptions(new YamlContractDescriptions()), content)));

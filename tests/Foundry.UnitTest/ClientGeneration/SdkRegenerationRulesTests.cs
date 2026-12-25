@@ -101,6 +101,7 @@ public sealed class SdkRegenerationRulesTests : IDisposable
     [InlineData("{")]
     [InlineData("{}")]
     [InlineData("null")]
+    [InlineData("""{"id":"1","api":"a","language":"python","version":"1","forge":"github","repository":"o/r","path":"p","commit":"3f9c2a10b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6","sdkRepository":"812734","at":"x"}""")]
     [InlineData("""{"id":"1","api":"a","language":"cobol","version":"1","forge":"github","repository":"o/r","path":"p","commit":"3f9c2a10b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6","sdkRepository":"812734","at":"x"}""")]
     [InlineData("""{"id":"1","api":"a","language":"csharp","version":"1","forge":"github","repository":"o","path":"p","commit":"3f9c2a10b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6","sdkRepository":"812734","at":"x"}""")]
     [InlineData("""{"id":"1","api":"a","language":"csharp","version":"1","forge":"github","repository":"o/r","path":"p","commit":"main","sdkRepository":"812734","at":"x"}""")]
@@ -367,6 +368,12 @@ public sealed class SdkRegenerationRulesTests : IDisposable
         Assert.Equal(named, (await Assert.ThrowsAsync<SdkManifestUnreadableException>(() => new SdkCheckoutFolder(folder).ReadAsync(Token))).File);
     }
 
+    // A client is generated in Python, an SDK repository is not.
+    [Fact]
+    public void A_manifest_in_a_language_no_SDK_is_given_in_is_refused() =>
+        Assert.Equal("python", Assert.Throws<ClientLanguageNotAvailableException>(() =>
+            SdkManifestJson.HeldOf("""{"api":"a","language":"python","contract":"1","generator":{"name":"kiota","version":"1.35.0"}}""")).Language);
+
     [Fact]
     public void An_SDK_is_up_to_date_when_its_code_is_of_this_version_by_the_Kiota_it_pins()
     {
@@ -384,7 +391,7 @@ public sealed class SdkRegenerationRulesTests : IDisposable
         var foundry = new Imported240();
 
         var refused = await Assert.ThrowsAsync<SdkCheckoutOfAnotherApiException>(() =>
-            new PlanSdkRegenerationUseCase(new CheckoutOf(Ledger.Api), foundry, new Installed("1.35.0")).HandleAsync(new PlanSdkRegenerationQuery(Payments.Api), Token));
+            new PlanSdkRegenerationUseCase(new CheckoutOf(Ledger.Api), foundry, new Installed("1.35.0"), Releases).HandleAsync(new PlanSdkRegenerationQuery(Payments.Api), Token));
 
         Assert.Equal((Payments.Api, Ledger.Api), (refused.Asked, refused.Held));
         Assert.Empty(foundry.Asked);
@@ -399,7 +406,7 @@ public sealed class SdkRegenerationRulesTests : IDisposable
         var foundry = new Imported240();
 
         var refused = await Assert.ThrowsAsync<ClientGeneratorMissingException>(() =>
-            new PlanSdkRegenerationUseCase(new CheckoutOf(Payments.Api), foundry, new Installed(installed)).HandleAsync(new PlanSdkRegenerationQuery(Payments.Api), Token));
+            new PlanSdkRegenerationUseCase(new CheckoutOf(Payments.Api), foundry, new Installed(installed), Releases).HandleAsync(new PlanSdkRegenerationQuery(Payments.Api), Token));
 
         Assert.Equal("1.35.0", refused.Expected.Value);
         Assert.Equal(["described"], foundry.Asked);
@@ -407,7 +414,7 @@ public sealed class SdkRegenerationRulesTests : IDisposable
 
     [Fact]
     public void Without_an_address_of_Microcks_the_mock_of_a_contract_is_not_known() =>
-        Assert.Null(new ContractsInForce(new KeptApis(), null).MockOf(ApiIdentity.Of("acme-payments", "2.4.0")));
+        Assert.Null(new ContractsInForce(new KeptApis(), new MigrationGuides.KeptReviews(), null).MockOf(ApiIdentity.Of("acme-payments", "2.4.0")));
 
     // Kept with each line of the journal: its form does not change.
     [Fact]
@@ -418,6 +425,8 @@ public sealed class SdkRegenerationRulesTests : IDisposable
     [InlineData("src/AcmePayments.Client")]
     [InlineData("contract")]
     [InlineData(".foundry/manifest.json")]
+    [InlineData("CHANGELOG.md")]
+    [InlineData("src/AcmePayments.Client/AcmePayments.Client.csproj")]
     public async Task A_link_is_refused_before_anything_is_written(string link)
     {
         var elsewhere = Directory.CreateDirectory(Path.Combine(folder, "elsewhere")).FullName;
@@ -427,7 +436,7 @@ public sealed class SdkRegenerationRulesTests : IDisposable
         var plan = new SdkRegenerationPlanViewModel(new SdkContractViewModel("acme-payments", "2.4.0", Contracts.Value, Hash, "http://mock"), "1.35.0");
 
         var refused = await Assert.ThrowsAsync<ClientFolderLinkedException>(() => new SdkCheckoutFolder(repository)
-            .WriteAsync(plan, new SdkContract(ApiIdentity.Of("acme-payments", "2.4.0"), "openapi: 3.0.0\n"), new SdkFiles([]), Token));
+            .WriteAsync(new SdkGeneratedPlan(plan, new SdkContract(ApiIdentity.Of("acme-payments", "2.4.0"), "openapi: 3.0.0\n"), new SdkRelease(new SdkVersions(SdkVersion.First), SdkChanges.Of([]))), new SdkFiles([]), null, "http://foundry", Token));
 
         Assert.Equal(link, refused.Link);
         Assert.Empty(Directory.EnumerateFileSystemEntries(elsewhere));
@@ -437,14 +446,18 @@ public sealed class SdkRegenerationRulesTests : IDisposable
     [Fact]
     public void A_manifest_of_a_first_initialisation_gives_the_contract_to_the_regeneration()
     {
-        const string Before = """{"api":"acme-payments","language":"csharp","contract":"2.3.0","generator":{"name":"kiota","version":"1.34.0"},"team":"x","files":[{"path":"contract/acme-payments.yaml","owner":"createdOnce"},{"path":"README.md","owner":"createdOnce"}]}""";
+        const string Before = """{"api":"acme-payments","language":"csharp","contract":"2.3.0","generator":{"name":"kiota","version":"1.34.0"},"team":"x","files":[{"path":"contract/acme-payments.yaml","owner":"createdOnce"},{"path":"README.md","owner":"createdOnce"},{"path":"CHANGELOG.md","owner":"createdOnce"}]}""";
         var plan = new SdkRegenerationPlanViewModel(new SdkContractViewModel("acme-payments", "2.4.0", Contracts.Value, Hash, "http://mock"), "1.35.0");
 
-        var after = System.Text.Json.Nodes.JsonNode.Parse(SdkManifestJson.Regenerated(Before, plan))!;
+        var after = System.Text.Json.Nodes.JsonNode.Parse(SdkManifestJson.Regenerated(Before, plan, new SdkReleaseHeld("1.1.0", ["Contrat `acme-payments` `2.4.0`."])))!;
 
         Assert.Equal(("2.4.0", "1.35.0", "x", Hash), (after["contract"]!.GetValue<string>(), after["generator"]!["version"]!.GetValue<string>(), after["team"]!.GetValue<string>(), after["source"]!["commit"]!.GetValue<string>()));
-        Assert.Equal(["generated", "createdOnce"], after["files"]!.AsArray().Select(file => file!["owner"]!.GetValue<string>()));
+        Assert.Equal([null, null, "entry"], after["files"]!.AsArray().Select(file => file!["regeneration"]?.GetValue<string>()));
+        Assert.Equal(["generated", "createdOnce", "createdOnce"], after["files"]!.AsArray().Select(file => file!["owner"]!.GetValue<string>()));
     }
+
+    /// <summary>Never read: what is asked is refused before.</summary>
+    private static ISdkReleasesGateway Releases => ClientGenerationModule.ReleasesOf(new SdkWorkingCopy("nowhere"));
 
     private static SdkContractImported Imported(SdkTarget target, string version, string commit) =>
         new(new KnownSdk(target, "812734"), new ContractRevision(new ApiVersion(version), new ContractOrigin(Source, new ContractCommit(commit))));
@@ -514,6 +527,8 @@ public sealed class SdkRegenerationRulesTests : IDisposable
     private sealed class InForce : ISdkContractsInForce
     {
         public Task<ApiVersion?> VersionOfAsync(ApiName api, CancellationToken cancellationToken) => Task.FromResult<ApiVersion?>(new ApiVersion("2.4.0"));
+
+        public Task<IReadOnlyList<SdkGuidedChangeViewModel>> GuidedChangesOfAsync(ApiIdentity api, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public string MockOf(ApiIdentity api) => throw new NotSupportedException();
     }

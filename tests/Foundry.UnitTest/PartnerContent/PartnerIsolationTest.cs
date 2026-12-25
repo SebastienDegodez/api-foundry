@@ -7,6 +7,7 @@ using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Stores;
 using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.PartnerChanges;
 using Foundry.UnitTest.ProposalAdapters;
 
 namespace Foundry.UnitTest.PartnerContent;
@@ -43,6 +44,12 @@ public sealed class PartnerIsolationTest : IDisposable
         "apis[].operations[].fields[].rules.pattern", "apis[].operations[].fields[].rules.minItems",
         "apis[].operations[].fields[].rules.maxItems", "apis[].operations[].examples[]", "apis[].operations[].examples[].name",
         "apis[].operations[].examples[].technique", "apis[].operations[].examples[].status", "apis[].operations[].examples[].reviewedAt",
+        "apis[].changes", "apis[].changes[]", "apis[].changes[].current", "apis[].changes[].proposed", "apis[].changes[].onlyProposed", "apis[].changes[].servedUntil",
+        "apis[].changes[].changes", "apis[].changes[].changes[]", "apis[].changes[].changes[].key", "apis[].changes[].changes[].id",
+        "apis[].changes[].changes[].part", "apis[].changes[].changes[].location", "apis[].changes[].changes[].location[]",
+        "apis[].changes[].changes[].kind", "apis[].changes[].changes[].value", "apis[].changes[].changes[].sign",
+        "apis[].changes[].changes[].verdict", "apis[].changes[].changes[].reviewedOn", "apis[].changes[].changes[].explanation",
+        "apis[].changes[].changes[].before", "apis[].changes[].changes[].after",
     ];
 
     /// <summary>What the internal view knows and a partner never reads.</summary>
@@ -50,7 +57,7 @@ public sealed class PartnerIsolationTest : IDisposable
     [
         "1240", "1 240", "1\u202F240", "3170", "payments-team", "payments-contracts", "Inès", "dictionary", "motif métier interne",
         "refundReason", "sha256", "checkout-service", "2025",
-        // What the owner team masked (FR-602), and a field of a response, which no partner page shows.
+        // What the owner team masked (FR-602), a field of a response among it, whose change no partner reads either (FR-609).
         "refunds.purge", "/refunds/{id}", "noteInterne", "exemple-masque", "scoreDeRisque", "remboursement-noteInterne",
     ];
 
@@ -82,6 +89,8 @@ public sealed class PartnerIsolationTest : IDisposable
         var members = Members(JsonDocument.Parse(document).RootElement, string.Empty).ToHashSet();
         Assert.Empty(members.Except(WhiteList));
         Assert.Contains("apis[].operations[].examples[].reviewedAt", members);
+        Assert.Contains("apis[].changes[].changes[].after", members);
+        Assert.Contains("apis[].changes[].servedUntil", members);
         var written = Written(document);
         Assert.Contains("Remboursements d'un paiement.", written, StringComparison.Ordinal);
         Assert.All(Landmarks, landmark => Assert.DoesNotContain(landmark, written, StringComparison.Ordinal));
@@ -106,7 +115,11 @@ public sealed class PartnerIsolationTest : IDisposable
             Assert.All(Landmarks, landmark => Assert.DoesNotContain(landmark, markdown + index, StringComparison.Ordinal));
         }
 
-        var shown = Written(JsonSerializer.Serialize(page)) + Written(JsonSerializer.Serialize(api));
+        var changes = await new ReadPartnerChangesUseCase(store, lea).HandleAsync(new ReadPartnerChangesQuery("acme-payments"), Token);
+        var home = await new ReadPartnerCatalogueUseCase(store, new PartnersOf(Lumen), lea).HandleAsync(new ReadPartnerCatalogueQuery(), Token);
+        Assert.Equal("Amount = 25, Reason = RefundReason.Other", Assert.Single(Assert.Single(changes.Versions).Changes).Guide.After);
+        Assert.Equal([new PartnerNoticeViewModel("acme-payments", "refunds.create", new DateOnly(2027, 1, 5))], home.Notices);
+        var shown = Written(JsonSerializer.Serialize(page)) + Written(JsonSerializer.Serialize(api)) + Written(JsonSerializer.Serialize(changes)) + Written(JsonSerializer.Serialize(home));
         Assert.All(Landmarks, landmark => Assert.DoesNotContain(landmark, shown, StringComparison.Ordinal));
         Assert.Equal(["remboursement-partiel-25-eur", "devise-inconnue"], page.Examples.Select(example => example.Example));
         Assert.Equal(new PartnerExampleViewModel("devise-inconnue", "error", "422", "declared-error", Reviewed), page.Examples[1]);
@@ -121,7 +134,22 @@ public sealed class PartnerIsolationTest : IDisposable
         var catalogue = new FileCatalogueStore(folder);
         var operations = new FileApiOperationsStore(folder);
         var journal = new FilePartnerDecisionJournal(folder);
-        await catalogue.WriteAsync(InternalCatalogue.Of([Entry()], Pass), Token);
+        var proposal = PaymentsProposal.Of(new PullRequestKey(new RepositoryName(Forge.GitHub, "acme/payments-contracts"), new PullRequestNumber(42)), "3.0.0", Pass, [new ChangedOperation(
+            new OperationName(new OperationKey("POST /refunds"), new OperationId("refunds.create")),
+            new OperationChanges([PaymentsProposal.Change("request", "body.reason", "required", string.Empty, "added", "breaking"), PaymentsProposal.Change("201", "body.scoreDeRisque", "type", "string", "added", "breaking")]))]);
+        var guides = new FileMigrationGuideJournal(folder);
+        foreach (var change in proposal.Outcome.Findings.Operations.Single().Changes)
+        {
+            await guides.RecordAsync(Payments.Name, new MigrationGuideReview(
+                MigrationGuideId.Of(proposal, new NamedChange(proposal.Outcome.Findings.Operations.Single().Name, change)),
+                new GuideVerdict(new GuideReviewer(new TeamSpaceId("payments-team"), Reviewed), new PublishedGuide(new GuideExplanation("Envoyez reason."),
+                    new MigrationCalls(new GuideExample("remboursement-partiel-25-eur", false), new CallPair("Amount = 25", "Amount = 25, Reason = RefundReason.Other"))))), Token);
+        }
+
+        var ends = new FileServiceEndJournal(folder);
+        await ends.RecordAsync(Payments.Name, new AnnouncementId(Guid.NewGuid()),
+            new ServiceEndAnnouncement(new ServiceEndChange(new ServiceEnd(Payments.Version, new DateOnly(2027, 3, 31)), null), new AnnouncementTrace(new TeamSpaceId("payments-team"), Reviewed)), Token);
+        await catalogue.WriteAsync(InternalCatalogue.Of(CatalogueEntries.Of([Entry()], []), new CataloguePass(Pass, VersionComparisons.Of([proposal]))), Token);
         await operations.WriteAsync(Payments, Described(),
             new OperationsTraffic(Pass, [new OperationTraffic("POST /refunds", 3170, [new FieldTraffic("amount", 1240)]) { Consumers = [new ConsumerTraffic("checkout-service", 3170)] }]),
             [new ImportedExampleRequest("POST /refunds", "remboursement-partiel-25-eur", "POST", "/refunds", string.Empty, new Dictionary<string, string>(),
@@ -129,13 +157,13 @@ public sealed class PartnerIsolationTest : IDisposable
         await journal.RecordAsync(new PartnerDecisionId(Guid.NewGuid()), new PartnerDecision(
             new PartnerMove(new PartnerOpening(Payments.Name, Lumen.Id), PartnerDecisionKind.Opening), new PartnerDecisionTrace(new PartnerDecider("Inès"), Pass.AddHours(-1))), Token);
         var refund = new OperationKey("POST /refunds");
-        foreach (var part in (MaskedPart[])[new MaskedOperation(new OperationKey("DELETE /refunds/{id}")), new MaskedField(refund, new FieldSpot("body", "noteInterne")), new MaskedExample(refund, "exemple-masque")])
+        foreach (var part in (MaskedPart[])[new MaskedOperation(new OperationKey("DELETE /refunds/{id}")), new MaskedField(refund, new FieldSpot("body", "noteInterne")), new MaskedField(refund, new FieldSpot("response 201", "scoreDeRisque")), new MaskedExample(refund, "exemple-masque")])
         {
             await journal.RecordAsync(new PartnerDecisionId(Guid.NewGuid()), new PartnerMaskDecision(
                 new PartnerMaskMove(new ApiMask(Payments.Name, new PartnerMask(part, null)), PartnerMaskKind.Masking), new PartnerDecisionTrace(new PartnerDecider("Inès"), Pass)), Token);
         }
 
-        await new ProjectPartnerCataloguesUseCase(new VisibleKeptCatalogue(catalogue, new FileVisibilityJournal(folder)), operations, journal, new PartnersOf(Lumen), store)
+        await new ProjectPartnerCataloguesUseCase(new VisibleKeptCatalogue(catalogue, new FileVisibilityJournal(folder)), PartnerContentOf.Of(operations, guides, ends), journal, new PartnersOf(Lumen), store)
             .HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
     }
 
