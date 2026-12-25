@@ -31,12 +31,16 @@ paths:
                       "ui.admin.apis.confirm.assign": "Assign anyway",
                       "ui.admin.apis.confirm.assign.consequence": "Once confirmed, {0} belongs to {1} alone.",
                       "ui.admin.apis.confirm.closed": "No partner reads this API any more",
+                      "ui.admin.apis.confirm.transfer": "Transfer anyway",
                       "ui.admin.apis.confirm.withdraw": "Withdraw anyway",
                       "ui.admin.apis.confirm.withdraw.consequence": "Once confirmed, {0} is no longer assigned to {1}: it belongs to the spaces of its repository, or to none.",
                       "ui.admin.apis.field.api": "API",
                       "ui.admin.apis.field.choose": "Choose",
                       "ui.admin.apis.field.space": "Space",
-                      "ui.admin.apis.form.hint": "The rights given on this API alone in another space are withdrawn, and do not come back with it. Its partners and its visibility follow it. To deliver to its repository, the new space needs that repository too.",
+                      "ui.admin.apis.form.follows": "Its partners, the fields hidden from them and its visibility follow it. The recette address another space declared does not: it is no longer used, and the new space declares its own.",
+                      "ui.admin.apis.form.private": "A private API assigned to a space where you have no role leaves this list. To transfer it again or withdraw it, give yourself a role in that space.",
+                      "ui.admin.apis.form.repository": "Its repository does not follow it: until the new space has that repository too, nobody opens a pull request about this API. Attached to both spaces, the repository also shares its other APIs between them, and Foundry stops merging there by itself.",
+                      "ui.admin.apis.form.rights": "The rights given on this API alone in another space are withdrawn, and do not come back with it.",
                       "ui.admin.apis.form.title": "Assign or transfer an API",
                       "ui.admin.apis.gone": "no longer in the catalogue",
                       "ui.admin.apis.intro": "An API belongs to the spaces of the repository it is imported from. Assigning it gives it to one space alone, whatever its repository, in every version it has under this name. The decision counts from the next request on.",
@@ -52,7 +56,7 @@ paths:
                       "ui.admin.apis.said.assigned": "{0} belongs to {1}.",
                       "ui.admin.apis.said.back": "{0} is no longer assigned: it belongs to {1}, by its repository.",
                       "ui.admin.apis.said.ownerless": "{0} is no longer assigned: it has no owner.",
-                      "ui.admin.apis.said.private": "{0} belongs to {1}. It is private: only its team sees it now.",
+                      "ui.admin.apis.said.private": "{0} belongs to {1}. It is private: only its team sees it now. To change this decision, give yourself a role in that space.",
                       "ui.admin.apis.said.withdrawn": "{0} is no longer assigned.",
                       "ui.admin.apis.title": "API assignments",
                       "ui.admin.apis.transfer": "Transfer",
@@ -178,12 +182,12 @@ paths:
                       "ui.admin.spaces.repositories": "Repositories",
                       "ui.admin.spaces.repositories.attach": "Attach",
                       "ui.admin.spaces.repositories.attach.title": "Attach a repository",
-                      "ui.admin.spaces.repositories.attached": "{0} is attached: its APIs belong to the space.",
+                      "ui.admin.spaces.repositories.attached": "{0} is attached: its APIs belong to the space, except those assigned to another one.",
                       "ui.admin.spaces.repositories.close": "Close",
                       "ui.admin.spaces.repositories.configured": "setting of the instance",
                       "ui.admin.spaces.repositories.confirm": "Attach anyway",
                       "ui.admin.spaces.repositories.detach": "Detach",
-                      "ui.admin.spaces.repositories.detached": "{0} is detached. Its APIs leave the space, except those a wider setting or another repository still gives it.",
+                      "ui.admin.spaces.repositories.detached": "{0} is detached. Its APIs leave the space, except those a wider setting, another repository or an assignment still gives it.",
                       "ui.admin.spaces.repositories.hint": "owner/repository on GitHub, organization/project/repository on Azure DevOps. Unaccented letters, digits, « . », « _ » and « - » only: a name with a space or an accent cannot be attached.",
                       "ui.admin.spaces.repositories.intro": "The APIs imported from these repositories belong to the space. Its members read their contracts once the settings of the space name the repository too.",
                       "ui.admin.spaces.repositories.journal": "Journal of the repositories",
@@ -192,8 +196,8 @@ paths:
                       "ui.admin.spaces.repositories.none": "No repository yet",
                       "ui.admin.spaces.repositories.orphans": "An API that no space owns any more becomes common: every space may change it. If it is private, nobody sees it any more; if it is open to partners, it stays so and nobody may close it. Attaching its repository again gives it back to the space.",
                       "ui.admin.spaces.repositories.repository": "Repository",
-                      "ui.admin.spaces.repositories.shared": "Once confirmed, the APIs of {0} belong to {1} and to {2}.",
-                      "ui.admin.spaces.repositories.taken": "Once confirmed, the APIs of {0} belong to {2} alone: {1} holds it by a wider setting.",
+                      "ui.admin.spaces.repositories.shared": "Once confirmed, the APIs of {0} belong to {1} and to {2}, except those assigned to one space.",
+                      "ui.admin.spaces.repositories.taken": "Once confirmed, the APIs of {0} belong to {2} alone, except those assigned to another space: {1} holds it by a wider setting.",
                       "ui.admin.spaces.repositories.title": "Repositories of {0}",
                       "ui.admin.spaces.save": "Save",
                       "ui.admin.spaces.title": "Spaces",
@@ -5996,7 +6000,10 @@ paths:
                   value: {"apis": [{"api": "api-paiement", "version": "1.0.0", "teams": [], "ownerless": true, "assignedTo": null, "partners": []}, {"api": "api-facture", "version": "2.0.0", "teams": ["checkout-team"], "ownerless": false, "assignedTo": null, "partners": [{"company": "lumen-bank", "name": "Lumen Bank"}]}], "decisions": []}
     put:
       operationId: assignApi
-      summary: 'Assigns an API to a team space (A4.1). One example: api-paiement to payments-team.'
+      x-microcks-operation:
+        dispatcher: JSON_BODY
+        dispatcherRules: '{"exp": "/api", "operator": "equals", "cases": {"api-facture": "transferred", "default": "assigned"}}'
+      summary: 'Assigns an API to a team space (A4.1). Two examples, dispatched on the API: api-paiement, without owner, to payments-team, and api-facture, open to Lumen Bank, transferred to it.'
       requestBody:
         content:
           application/json:
@@ -6004,6 +6011,8 @@ paths:
             examples:
               assigned:
                 value: {"api": "api-paiement", "space": "payments-team", "confirmed": []}
+              transferred:
+                value: {"api": "api-facture", "space": "payments-team", "confirmed": ["lumen-bank"]}
       responses:
         '200':
           description: The assignments as they now are
@@ -6012,6 +6021,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiAssignments'
               examples:
+                transferred:
+                  value: {"apis": [{"api": "api-paiement", "version": "1.0.0", "teams": [], "ownerless": true, "assignedTo": null, "partners": []}, {"api": "api-facture", "version": "2.0.0", "teams": ["payments-team"], "ownerless": false, "assignedTo": "payments-team", "partners": [{"company": "lumen-bank", "name": "Lumen Bank"}]}], "decisions": [{"person": "Nadia", "at": "2026-12-25T09:00:00Z", "api": "api-facture", "space": "payments-team", "assigned": true}]}
                 assigned:
                   value: {"apis": [{"api": "api-facture", "version": "2.0.0", "teams": ["checkout-team"], "ownerless": false, "assignedTo": null, "partners": [{"company": "lumen-bank", "name": "Lumen Bank"}]}, {"api": "api-paiement", "version": "1.0.0", "teams": ["payments-team"], "ownerless": false, "assignedTo": "payments-team", "partners": []}], "decisions": [{"person": "Nadia", "at": "2026-12-25T09:00:00Z", "api": "api-paiement", "space": "payments-team", "assigned": true}]}
     delete:

@@ -3,7 +3,7 @@ import { expect, test } from './a11ylint';
 
 // The « API assignments » zone of the Administration (A4.1), against the Microcks mock of e2e/foundry-api.yaml: Nadia gives api-paiement,
 // which no team space owns, to payments-team, then transfers api-facture, which Lumen Bank reads. The mock is stateless, each
-// decision has one answer.
+// answer is that of the API it is about.
 test.use({ timezoneId: 'UTC', locale: 'en-US', viewport: { width: 1280, height: 1000 } });
 
 const zone = (page: Page) => page.getByRole('region', { name: 'API assignments', exact: true });
@@ -34,17 +34,10 @@ test('AC-01: Nadia assigns an API without owner, which leaves the list, reads it
 });
 
 test('AC-02: Nadia reads which partner an API is open to, confirms, and transfers it to another space', async ({ page }) => {
-  await page.route('**/api/admin/api-assignments', async route => {
-    if (route.request().method() !== 'PUT') {
-      return route.fallback();
-    }
-    const { api, space } = route.request().postDataJSON() as { api: string; space: string };
-    return route.fulfill({ json: {
-      apis: [{ api, version: '2.0.0', teams: [space], ownerless: false, assignedTo: space, partners: [{ company: 'lumen-bank', name: 'Lumen Bank' }] }],
-      decisions: [{ person: 'Nadia', at: '2026-12-25T09:00:00Z', api, space, assigned: true }]
-    } });
-  });
   await page.goto('/#admin');
+  await expect(form(page).getByRole('listitem')).toHaveText([
+    /^The rights given on this API alone/, /The recette address another space declared does not/, /nobody opens a pull request about this API/, /give yourself a role in that space/
+  ]);
   await form(page).getByRole('combobox', { name: 'API' }).selectOption({ label: 'api-facture · checkout-team' });
   await form(page).getByRole('combobox', { name: 'Space' }).selectOption('payments-team');
   await form(page).getByRole('button', { name: 'Transfer' }).click();
@@ -52,7 +45,7 @@ test('AC-02: Nadia reads which partner an API is open to, confirms, and transfer
   await expect(asked).toBeFocused();
   await expect(asked).toContainText('Once confirmed, api-facture belongs to payments-team alone.');
   const sent = page.waitForRequest(request => request.method() === 'PUT' && request.url().endsWith('/api/admin/api-assignments'));
-  await asked.getByRole('button', { name: 'Assign anyway' }).click();
+  await asked.getByRole('button', { name: 'Transfer anyway' }).click();
   expect((await sent).postDataJSON()).toEqual({ api: 'api-facture', space: 'payments-team', confirmed: ['lumen-bank'] });
   await expect(zone(page).getByRole('status')).toHaveText('api-facture belongs to payments-team.');
   await expect(assigned(page)).toHaveText([/^api-facture · payments-team/]);

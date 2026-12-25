@@ -14,13 +14,15 @@ const labels = {
   'ui.admin.apis.option': '{0} · {1}', 'ui.admin.apis.assigned': 'API affectées', 'ui.admin.apis.gone': 'absente du catalogue', 'ui.admin.apis.assign': 'Affecter',
   'ui.admin.apis.transfer': 'Transférer', 'ui.admin.apis.withdraw': 'Retirer l\'affectation', 'ui.admin.apis.form.title': 'Affecter ou transférer une API',
   'ui.admin.apis.field.api': 'API', 'ui.admin.apis.field.space': 'Espace', 'ui.admin.apis.field.choose': 'Choisir',
-  'ui.admin.apis.confirm.assign': 'Affecter quand même', 'ui.admin.apis.confirm.assign.consequence': '{0} appartiendra à {1}',
+  'ui.admin.apis.confirm.assign': 'Affecter quand même', 'ui.admin.apis.confirm.transfer': 'Transférer quand même',
+  'ui.admin.apis.form.rights': 'Droits retirés', 'ui.admin.apis.form.follows': 'Partenaires suivis', 'ui.admin.apis.form.repository': 'Dépôt non suivi', 'ui.admin.apis.form.private': 'Privée, un rôle pour la revoir', 'ui.admin.apis.confirm.assign.consequence': '{0} appartiendra à {1}',
   'ui.admin.apis.confirm.withdraw': 'Retirer quand même', 'ui.admin.apis.confirm.withdraw.consequence': '{0} ne sera plus affectée à {1}',
   'ui.admin.apis.confirm.closed': 'Plus aucun partenaire', 'ui.admin.apis.said.assigned': '{0} appartient à {1}', 'ui.admin.apis.said.private': '{0} appartient à {1}, privée',
   'ui.admin.apis.said.back': '{0} revient à {1}', 'ui.admin.apis.said.ownerless': '{0} est sans propriétaire', 'ui.admin.apis.said.withdrawn': '{0} n\'est plus affectée',
   'ui.admin.apis.journal': 'Journal des affectations', 'ui.admin.apis.journal.assigned': '{0} affectée à {1}', 'ui.admin.apis.journal.withdrawn': '{0} retirée de {1}',
   'ui.refusal.ApiOpenToPartners': 'Ouverte à {0} : cet accès suit l\'API', 'ui.refusal.ApiAlreadyAssigned': 'Déjà affectée à cet espace',
-  'ui.refusal.ApiAssignmentsUnreadable': 'Le journal des affectations ne se lit plus', 'ui.refusal.ApiNotAssigned': 'Affectée à aucun espace'
+  'ui.refusal.ApiAssignmentsUnreadable': 'Le journal des affectations ne se lit plus', 'ui.refusal.ApiNotAssigned': 'Affectée à aucun espace',
+  'ui.refusal.AssignedApiUnknown': 'Aucune API {0} à affecter'
 };
 const LUMEN = { company: 'lumen-bank', name: 'Lumen Bank' };
 const NORDIA = { company: 'nordia', name: 'Nordia' };
@@ -126,7 +128,7 @@ describe('the assignments of the APIs in the Administration (A4.1)', () => {
     const asked = zone().getByRole('group', { name: 'Ouverte à Lumen Bank : cet accès suit l\'API', description: 'api-facture appartiendra à Équipe Paiements · paiements' });
     expect(document.activeElement).toBe(asked);
     expect(api.assignApi).not.toHaveBeenCalled();
-    await press('Affecter quand même');
+    await press('Transférer quand même');
     expect(api.assignApi).toHaveBeenCalledExactlyOnceWith('api-facture', 'paiements', ['lumen-bank']);
     expect(zone().queryByRole('group')).toBeNull();
   });
@@ -137,11 +139,31 @@ describe('the assignments of the APIs in the Administration (A4.1)', () => {
     await send('api-facture', 'paiements', 'Transférer');
     api.opens('api-facture', LUMEN, NORDIA);
     api.assignApi.mockImplementationOnce(async () => refuse('ApiOpenToPartners', 'Lumen Bank, Nordia'));
-    await press('Affecter quand même');
+    await press('Transférer quand même');
     expect(document.activeElement).toBe(zone().getByRole('group', { name: 'Ouverte à Lumen Bank, Nordia : cet accès suit l\'API' }));
     expect(zone().queryByRole('alert')).toBeNull();
-    await press('Affecter quand même');
+    await press('Transférer quand même');
     expect(api.assignApi).toHaveBeenLastCalledWith('api-facture', 'paiements', ['lumen-bank', 'nordia']);
+  });
+
+  it.each([
+    ['transferred', async () => send('api-facture', 'checkout', 'Transférer'), 'Aucune API api-facture à affecter'],
+    ['withdrawn', async () => press('Retirer l\'affectation', 'api-facture'), 'Affectée à aucun espace']
+  ])('says that Foundry no longer knows an API being %s when it left the list with the new reading', async (_what, decide, text) => {
+    const api = foundry([given(facture, 'paiements')]);
+    await mount(api);
+    const refused = async () => refuse('ApiOpenToPartners', 'Nordia');
+    api.assignApi.mockImplementationOnce(refused);
+    api.withdrawApiAssignment.mockImplementationOnce(refused);
+    api.apiAssignments.mockImplementationOnce(async () => ({ apis: [], decisions: [] }));
+    await decide();
+    expect(zone().queryByRole('group')).toBeNull();
+    expect(zone().getByRole('alert').textContent).toBe(text);
+  });
+
+  it('says before the decision what follows the API, what does not, and how to find a private one again', async () => {
+    await mount(foundry());
+    expect(items('Affecter ou transférer une API')).toEqual(['Droits retirés', 'Partenaires suivis', 'Dépôt non suivi', 'Privée, un rôle pour la revoir']);
   });
 
   it('says why when the partners that came meanwhile cannot be read, and asks nothing', async () => {
@@ -165,6 +187,14 @@ describe('the assignments of the APIs in the Administration (A4.1)', () => {
     await press('Retirer l\'affectation', 'api-facture');
     await press('Retirer quand même');
     expect(api.withdrawApiAssignment).toHaveBeenCalledExactlyOnceWith('api-facture', ['lumen-bank', 'nordia']);
+  });
+
+  it('example 7: an API without owner is assigned, not transferred', async () => {
+    const api = foundry([{ ...paiement, partners: [LUMEN] }]);
+    await mount(api);
+    await send('api-paiement', 'paiements', 'Affecter');
+    await press('Affecter quand même');
+    expect(api.assignApi).toHaveBeenCalledExactlyOnceWith('api-paiement', 'paiements', ['lumen-bank']);
   });
 
   it('takes the question away when another space is chosen', async () => {

@@ -80,7 +80,7 @@ test('A2.8 AC-01: Nadia attaches a repository to a space, reads it traced, then 
   await held.getByRole('button', { name: 'Detach' }).click();
   await expect(repositories.getByText('No repository yet')).toBeVisible();
   await expect(repositories.getByRole('status').filter({ hasText: 'is detached' })).toHaveText(
-    'acme/payments-api is detached. Its APIs leave the space, except those a wider setting or another repository still gives it.');
+    'acme/payments-api is detached. Its APIs leave the space, except those a wider setting, another repository or an assignment still gives it.');
   await expect(decisions.first()).toHaveText('acme/payments-api detached Nadia, 2026-12-26');
 });
 
@@ -99,7 +99,7 @@ test('A2.8 AC-05: a repository of another space is shared once Nadia read its na
   await repositories.getByRole('button', { name: 'Attach' }).click();
   const asked = repositories.getByRole('group', { name: 'Already attached to checkout-team' });
   await expect(asked).toBeFocused();
-  await expect(asked).toContainText('Once confirmed, the APIs of acme/shared-api belong to checkout-team and to orders-team.');
+  await expect(asked).toContainText('Once confirmed, the APIs of acme/shared-api belong to checkout-team and to orders-team, except those assigned to one space.');
   await expect(held).toHaveCount(0);
   const sent = page.waitForRequest(request => request.method() === 'PUT' && request.url().endsWith('/orders-team/repositories'));
   await asked.getByRole('button', { name: 'Attach anyway' }).click();

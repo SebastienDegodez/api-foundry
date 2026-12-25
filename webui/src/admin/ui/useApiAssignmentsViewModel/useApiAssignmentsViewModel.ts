@@ -124,7 +124,23 @@ export function useApiAssignmentsViewModel({ api, labels, spaces }: ApiAssignmen
     }
     return left && left.teams.length > 0 ? label('ui.admin.apis.said.back', name, teams(left)) : label('ui.admin.apis.said.withdrawn', name);
   };
-  // One decision at a time; its answer replaces what is shown. A partner that came meanwhile is read, then asked about.
+  // A partner came since the person read the API: the names are read again, then asked about. An API Foundry no longer lists for them is
+  // refused as one it does not know.
+  const askAgain = async (decision: Asked) => {
+    const answer = await reload();
+    if (!answer) {
+      return;
+    }
+    if (answer.apis.some(one => one.api === decision.api)) {
+      setAsked(decision);
+      focusOn('confirmation');
+      return;
+    }
+    const reason = decision.from === 'form' ? 'AssignedApiUnknown' : 'ApiNotAssigned';
+    setRefused({ from: decision.from, refusal: { message: reason, reason, parameters: [decision.api] } });
+    focusOn(decision.from === 'form' ? 'api' : 'title');
+  };
+  // One decision at a time; its answer replaces what is shown.
   const decide = ({ from, api: name, space }: Asked) => {
     const mine = ++scope.current;
     const confirmed = partnersOf(name).map(({ company }) => company);
@@ -153,12 +169,7 @@ export function useApiAssignmentsViewModel({ api, labels, spaces }: ApiAssignmen
       }
       const refusal = refusalOf(error);
       if (refusal.reason === 'ApiOpenToPartners') {
-        void reload().then(answer => {
-          if (answer?.apis.some(one => one.api === name)) {
-            setAsked({ from, api: name, space });
-            focusOn('confirmation');
-          }
-        });
+        void askAgain({ from, api: name, space });
         return;
       }
       setAsked(null);
@@ -186,10 +197,11 @@ export function useApiAssignmentsViewModel({ api, labels, spaces }: ApiAssignmen
     }
     const names = partnersOf(asked.api).map(({ name }) => name).join(', ');
     const key = from === 'form' ? 'assign' : 'withdraw';
+    const transferred = from === 'form' && !named(asked.api)?.ownerless;
     return {
       asked: names ? label('ui.refusal.ApiOpenToPartners', names) : label('ui.admin.apis.confirm.closed'),
       consequence: label(`ui.admin.apis.confirm.${key}.consequence`, asked.api, written(asked.space)),
-      go: label(`ui.admin.apis.confirm.${key}`),
+      go: label(transferred ? 'ui.admin.apis.confirm.transfer' : `ui.admin.apis.confirm.${key}`),
       confirm: () => {
         if (!deciding) {
           decide(asked);

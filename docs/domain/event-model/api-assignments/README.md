@@ -50,18 +50,28 @@ Rules:
   between two spaces belongs to one alone once assigned.
 - **The name is the API.** The assignment covers every version under this name. Removed from Microcks then imported again under the
   same name, whatever its repository, the API is still assigned; imported under another name, it is another API, which its
-  repository gives to a space. An API the catalogue holds no more stays listed, to be withdrawn.
+  repository gives to a space. An API the catalogue holds no more stays listed, to be withdrawn; a private one, only to the people of
+  the space it is assigned to (Read the assignments, below).
 - **An API without contract is not assigned.** One deduced from the traffic stays with the team that received the traffic.
 - **The owner is told in one place**, `AssignedApis.OwnerOf` (shared kernel): the assignment, else what the repositories tell. The
   catalogue, the reading of Microcks, the contracts of the repositories, the audits, the pull requests and the automatic merge all
   ask it, and so do the screens and the command line, which show what they answer.
 - **The partners, the masks and the visibility follow the API.** None of them is rewritten: the new space manages them.
+- **The [recette address](../recette-addresses/README.md) does not.** It counts only while the team that declared it owns the API, so
+  that the secrets of the callers never go where a team that lost it said: it is no longer used once the API is transferred, and the
+  new space declares its own. It counts again if the API comes back before another is declared.
+- **The openings an import proposed are for the teams that owned the API then**: those nobody answered are no longer proposed to the
+  new space, which opens the API itself.
 - **The confirmation is the server's.** The companies are read again under the lock of the journal: one the API was opened to since the
   person read it asks for another confirmation. An opening recorded at the very same instant is not seen.
 - **No repository is opened.** An assignment gives the API, not its repository: the new space reads and delivers to that
   repository once it holds it too ([repositories of a team space](../space-repositories/README.md)), and downloads its archive
-  meanwhile. The former space opens no pull request about the API any more, and a pull request that waited for its automatic
-  merge is stopped.
+  meanwhile. Until then nobody opens a pull request about the API: the former space no longer has the API, the new one does not have
+  the repository. A pull request that waited for its automatic merge is stopped.
+- **Attaching the repository to the new space shares more than this API.** Every other API imported from it then belongs to both
+  spaces, unless it is assigned, and Foundry merges nothing in that repository by itself any more, for either of them, since it only
+  merges in a repository one space alone has. For a repository of several APIs, either share it knowingly, or let the new space
+  download the archive. The screen says both before the decision.
 - **A proposal already kept stays in the space that made it**, where it may still be decided.
 
 ## Withdraw an assignment
@@ -96,9 +106,10 @@ Rules:
 - **A [right on a single API](../api-rights/README.md) does not follow the API, nor comes back with it.** Once an API is assigned, the
   rights given on it in every other space are withdrawn, and the journal of each space says so. An assignment withdrawn takes those
   of its space, unless that space still owns the API by its repository.
-- **It never counts meanwhile**: a right on one API counts only while the space owns it. When the withdrawal cannot be recorded, the
-  log says so and the right stays listed without effect; it would count again if the API came back, until an administrator
-  withdraws it.
+- **When the withdrawal cannot be recorded**, the log says so and the right stays listed, until an administrator withdraws it. It
+  gives nothing on the API, whose owner is asked too: neither its contract, its visibility, nor a pull request. In the former space,
+  the person may still decide on the proposals that space keeps about the API, and add some, as its contributors may; and the right
+  would count again in full if the API came back.
 
 ## Read the assignments
 
@@ -115,7 +126,13 @@ Rules:
 - **An API whose owner cannot be told is not without owner**: it is listed so, and may be assigned.
 - **A private API is told to its team.** An administrator of the instance who is not in it reads its name neither among the APIs nor
   in the journal, and may neither transfer it nor withdraw its assignment. One that no team owns is told, since nobody else could
-  give it one; once assigned, it leaves their list, and the screen says so.
+  give it one; once assigned, it leaves their list. The way back is a role in the space the API is assigned to, which an administrator
+  of the instance may give themselves ([roles](../space-roles/README.md)), traced: they then see the API again, to transfer or
+  withdraw it. The screen says so before the decision.
+- **A private API the catalogue holds no more is told to the space it is assigned to**: nothing else tells its team any more. An
+  administrator of the instance with a role in that space reads its assignment and withdraws it; for any other, it is neither
+  listed nor withdrawn, and a request that names it is answered as for an API that is not assigned, so that Foundry never tells that
+  it exists. Once withdrawn, it is told to nobody until the catalogue holds it again.
 
 ## A journal that cannot be read
 
