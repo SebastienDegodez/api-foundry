@@ -56,6 +56,10 @@ public sealed class PersonalTokenRightsTest
         Assert.Empty(rights.ManageableTeamSpaces(Cart));
     }
 
+    [Fact]
+    public void A_right_to_read_a_single_API_never_becomes_one_to_change_it() =>
+        Assert.Empty(RightsOf(TokenAbility.Proposal, [Decided(SpaceRole.Reader)], [Given(Checkout, ApiRight.Read)]).ApisGivenToChange(Checkout));
+
     public static TheoryData<TokenAbility, TokenAbility, bool> Nested => new()
     {
         { TokenAbility.Reading, TokenAbility.Reading, true },

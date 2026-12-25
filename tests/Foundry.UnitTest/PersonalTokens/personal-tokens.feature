@@ -63,6 +63,34 @@ Fonctionnalité: Créer un jeton personnel pour la CLI
     Quand Karim ouvre une PR d'exemples avec ce jeton
     Alors la PR est ouverte
 
+  Plan du scénario: Un jeton en Proposition ouvre la PR d'un contrat
+    Étant donné que Karim a créé le jeton « livraison » pour checkout, en Proposition, pour 30 jours
+    Quand Karim ouvre une PR <changement> avec ce jeton
+    Alors la PR est ouverte
+    Et Foundry annonce la PR
+
+    Exemples:
+      | changement                                       |
+      | qui corrige le contrat de cart-api               |
+      | qui aligne le contrat de cart-api sur son trafic |
+
+  Plan du scénario: Un jeton en Génération n'ouvre aucune PR, ni d'un contrat ni du dossier d'équipe
+    Étant donné que Karim a créé le jeton « intégration » pour checkout, en Génération, pour 30 jours
+    Quand Karim ouvre une PR <changement> avec ce jeton
+    Alors la demande est refusée car le jeton ne permet pas de proposer
+    Et aucune PR n'est ouverte
+
+    Exemples:
+      | changement                                       |
+      | qui corrige le contrat de cart-api               |
+      | qui aligne le contrat de cart-api sur son trafic |
+      | qui change un dictionnaire de checkout           |
+
+  Scénario: Un jeton ne dit rien des propositions d'un autre espace, même un espace de sa personne
+    Étant donné que Karim a créé le jeton « livraison » pour checkout, en Proposition, pour 30 jours
+    Quand Karim accepte avec ce jeton un exemple d'une proposition de paiements qui n'existe pas
+    Alors la demande est refusée car paiements n'est pas ouvert à Karim
+
   Scénario: Un jeton ne propose rien pour une API affectée à un autre espace, même un espace de sa personne
     Étant donné que Karim a créé le jeton « livraison » pour checkout, en Proposition, pour 30 jours
     Et une proposition d'exemples de checkout, relue par Karim
@@ -106,6 +134,23 @@ Fonctionnalité: Créer un jeton personnel pour la CLI
     Quand Karim crée un autre jeton avec ce jeton
     Alors la demande est refusée car Karim doit se connecter à la page web
 
-  Scénario: Un jeton se crée dans un de ses espaces
-    Quand Karim tente de créer le jeton « ailleurs » pour livraison, en Lecture, pour 30 jours
-    Alors la demande est refusée car Karim n'est pas membre de livraison
+  Plan du scénario: Un jeton se crée dans un de ses espaces
+    Quand Karim tente de créer le jeton « ailleurs » pour <espace>, en Lecture, pour 30 jours
+    Alors la demande est refusée car <espace> n'est pas ouvert à Karim
+
+    Exemples:
+      | espace     |
+      | livraison  |
+      | Livraison! |
+
+  Scénario: Un jeton se crée pour un espace
+    Quand Karim tente de créer un jeton sans dire l'espace
+    Alors la demande est refusée car aucun espace n'est nommé
+
+  Scénario: « Mes jetons » montre d'abord le dernier créé
+    Étant donné que Karim a créé le jeton « poste de Karim » pour checkout, en Lecture, pour 30 jours
+    Et que Karim a créé le jeton « livraison » pour checkout, en Proposition, pour 1 jours
+    Alors « Mes jetons » montre
+      | nom            | espace   | permission  | expire le  | expiré |
+      | livraison      | checkout | Proposition | 2027-01-13 | non    |
+      | poste de Karim | checkout | Lecture     | 2027-02-11 | non    |
