@@ -24,6 +24,9 @@ public sealed record PartnerPortal
 
     public PortalAddresses Addresses { get; }
 
+    /// <summary>What names the company in a text: its name, and each address of its portal.</summary>
+    internal IEnumerable<string> Names() => [Name, .. Addresses.Select(address => address.Value)];
+
     /// <summary>Whether its name is short enough to be read, and holds no character nobody sees: a control, a line break, a change of the way it is read.</summary>
     public bool IsLegible => Name.Length <= Longest && !Name.EnumerateRunes().Any(IsUnseen);
 

@@ -35,6 +35,7 @@ export const PartnerMasks = ({ viewModel: vm }: PartnerMasksProps) => {
         </ul>
       )}
       {vm.withheld ? <p className="withheld">{vm.withheld}</p> : null}
+      {vm.guidesWithheld ? <p className="withheld">{vm.guidesWithheld}</p> : null}
       {vm.changeable && masking.operations.length === 0 ? <p className="none">{label('ui.partners.mask.nothing')}</p> : null}
       {vm.changeable && masking.operations.length > 0 ? (
         <form aria-labelledby="partner-masks-title" onSubmit={submit}>

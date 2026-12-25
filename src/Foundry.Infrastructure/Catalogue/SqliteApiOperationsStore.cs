@@ -16,10 +16,11 @@ namespace Foundry.Infrastructure.Catalogue;
 /// version than the one asked counts as none; a document it cannot read (written by a later version) counts as none and
 /// is reported to <c>skipped</c>: the next pass writes it again.
 /// </summary>
-internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway
+internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway, IKeptConsumersGateway
 {
     private readonly SqliteStateDatabase database;
     private readonly Action<string> skipped;
+    private readonly ConsumerDocuments consumers;
 
     /// <param name="database">The database of the instance's state.</param>
     /// <param name="skipped">Told why a document was ignored; a warning on the standard error by default.</param>
@@ -27,6 +28,7 @@ internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway
     {
         this.database = database ?? throw new ArgumentNullException(nameof(database));
         this.skipped = skipped ?? StoreFiles.Warn;
+        consumers = new ConsumerDocuments(this.skipped);
     }
 
     /// <summary>
@@ -65,6 +67,17 @@ internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway
     /// <summary>The fields of the responses kept for this version of the API, read apart from its operations; none when none, or when they were kept before the fields were.</summary>
     public async Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         (await KeptAsync(api, StoredOperationsJson.Default.StoredAnswers, cancellationToken).ConfigureAwait(false))?.Answers ?? [];
+
+    /// <summary>The services the row of each of these APIs names the caller of an operation; none when one cannot be read. Of each document the names alone are held.</summary>
+    public async Task<IReadOnlyList<string>?> ConsumersAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken)
+    {
+        var asked = apis.ToHashSet();
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        return ConsumerDocuments.All(await SqliteStateDatabase.RowsAsync(connection, null, "SELECT api, document FROM api_operations", row => ServicesIn(new ApiName(row.GetString(0)), row.GetString(1)), cancellationToken).ConfigureAwait(false));
+
+        IReadOnlyList<string>? ServicesIn(ApiName api, string document) =>
+            asked.Contains(api) ? consumers.ServicesIn(api, () => JsonSerializer.Deserialize(document, StoredOperationsJson.Default.StoredConsumers)) : [];
+    }
 
     private Task<StoredOperations?> StoredAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         KeptAsync(api, StoredOperationsJson.Default.StoredOperations, cancellationToken);

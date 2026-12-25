@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PartnerApiPage, PartnerOpenings, PartnerOperation } from '../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import {
-  apiHash, decidePartnerOpening, decisionLines, openedPage, operationHash, pageNotFound, partnerApiLine, partnerApiLines, partnerContextFile,
+  apiHash, changesHash, decidePartnerOpening, decisionLines, openedPage, operationHash, pageNotFound, partnerApiLine, partnerApiLines, partnerContextFile,
   partnerFindings, partnerOperationLinks, partnerOperationPage, partnerRows, portalCompany, readPartnerApi, readPartnerOpenings, readPartnerOperation,
   readPartnerOperationContext, searchPartnerCatalogue
 } from './partners';
@@ -29,7 +29,7 @@ const openings: PartnerOpenings = {
     { by: 'Inès', at: '2026-12-10T10:00:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'opening' },
     { by: 'Karim', at: '2026-12-09T08:30:00Z', company: 'lumen-bank', companyName: 'Lumen Bank', kind: 'closing' }
   ],
-  masks: [], maskDecisions: [], maskable: [], withheld: 0
+  masks: [], maskDecisions: [], maskable: [], withheld: 0, guidesWithheld: 0
 };
 
 describe('the openings of an API to partner companies', () => {
@@ -122,6 +122,10 @@ describe('the « Portail partenaires »', () => {
     expect(openedPage('#partners/acme-payments/refunds.create')).toEqual({ api: 'acme-payments', operation: 'refunds.create' });
     expect(openedPage('#partners/acme-payments/refunds%2Fcreate')).toEqual({ api: 'acme-payments', operation: 'refunds/create' });
     expect(openedPage('#partners/%E0%A4%A/%E0%A4%A')).toEqual({ api: '%E0%A4%A', operation: '%E0%A4%A' });
+    expect(openedPage('#partner-changes/acme%20payments')).toEqual({ api: 'acme payments', operation: null, changes: true });
+    expect(openedPage('#partner-changes/')).toBeNull();
+    expect(openedPage('#partners/partner-changes/acme-payments')).toEqual({ api: 'partner-changes', operation: 'acme-payments' });
+    expect(changesHash('acme payments')).toBe('#partner-changes/acme%20payments');
     expect(openedPage('#partners/')).toBeNull();
     expect(openedPage('#partners//refunds.create')).toBeNull();
     expect(openedPage('')).toBeNull();

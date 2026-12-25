@@ -13,6 +13,7 @@ using Foundry.Infrastructure.Security;
 using Foundry.Infrastructure.TeamContext;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.PartnerChanges;
 using Reqnroll;
 
 // Bindings of partner-content.feature: the open part of an API at the « Portail partenaires », in a page, in Markdown and
@@ -192,7 +193,7 @@ public sealed class PartnerContentSteps : IDisposable
     public async Task APassOfThePartnerViews(string day, string time)
     {
         clock.Now = At(day, time);
-        await new ProjectPartnerCataloguesUseCase(kept, operations, journal, companies, views).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
+        await new ProjectPartnerCataloguesUseCase(kept, PartnerContentOf.Of(operations), journal, companies, views).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
     }
 
     [When(@"^Léa, connectée par l'identité de Lumen Bank, ouvre la page de refunds\.create au « Portail partenaires »$")]

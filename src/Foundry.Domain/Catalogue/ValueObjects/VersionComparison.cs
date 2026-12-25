@@ -93,6 +93,16 @@ public sealed record VersionComparison(ComparisonSubject Subject, ComparisonOutc
     private IEnumerable<NamedChange> Changes() =>
         Outcome.Findings.Operations.SelectMany(operation => operation.Changes.Select(change => new NamedChange(operation.Name, change)));
 
+    /// <summary>Whether the version it proposes removes this field of this operation.</summary>
+    internal bool Removes(OperationKey operation, FieldSpot field) => Changes().Any(change => change.Key() == operation && change.Change.Removes(field));
+
+    /// <summary>
+    /// Whether the partners read of it (FR-609): while it is only proposed; once merged, as long as the version it breaks is
+    /// served as far as Foundry knows, the announced day included. Without an announced date nothing tells that it no longer is,
+    /// whatever version came into force since.
+    /// </summary>
+    internal bool IsTold(DateOnly? servedUntil, DateOnly today) => !IsMerged() || servedUntil is not { } last || today <= last;
+
     /// <summary>Its changes that break a consumer, operation by operation, in the order of its changes.</summary>
     internal IEnumerable<NamedChange> BreakingChanges() => Outcome.BreakingChanges();
 

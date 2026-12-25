@@ -6,16 +6,31 @@ namespace Foundry.Domain.Catalogue;
 /// <summary>
 /// The comparisons of the versions proposed before their merge that the catalogue keeps, first-class collection (FR-301,
 /// NFR-03, Q2): the most recent first. A merged comparison is kept only until a more recent comparison of the same API
-/// replaces it, the next version.
+/// replaces it, the next version; then it is <see cref="Replaced"/>, read by the partners alone (FR-609).
 /// </summary>
 public sealed class VersionComparisons : IEnumerable<VersionComparison>
 {
+    /// <summary>How many replaced comparisons are kept of an API: a version that broke is no longer served long before ten others did.</summary>
+    private const int MostReplaced = 10;
+
     private readonly IReadOnlyList<VersionComparison> comparisons;
 
-    private VersionComparisons(IEnumerable<VersionComparison> comparisons)
+    private VersionComparisons(IEnumerable<VersionComparison> comparisons, IEnumerable<VersionComparison> replaced)
     {
         this.comparisons = [.. comparisons.Order(VersionComparison.MostRecentFirst)];
+        Replaced = [.. replaced.Order(VersionComparison.MostRecentFirst)];
     }
+
+    private VersionComparisons(IEnumerable<VersionComparison> comparisons)
+        : this(comparisons, [])
+    {
+    }
+
+    /// <summary>
+    /// The merged comparisons with a breaking change a more recent one replaced, the most recent first, at most ten of an API: the
+    /// version they break may still be served, and a partner reads of it until it is not (<see cref="ToldOf"/>).
+    /// </summary>
+    public IReadOnlyList<VersionComparison> Replaced { get; }
 
     /// <summary>Before the first comparison.</summary>
     public static VersionComparisons None { get; } = new([]);
@@ -24,14 +39,31 @@ public sealed class VersionComparisons : IEnumerable<VersionComparison>
     public static VersionComparisons Of(IEnumerable<VersionComparison> comparisons) => new(comparisons);
 
     /// <summary>The comparisons but those of the APIs of these names (A5.2).</summary>
-    public VersionComparisons Except(IReadOnlySet<ApiName> names) => new(comparisons.Where(comparison => !names.Contains(comparison.Api())));
+    public VersionComparisons Except(IReadOnlySet<ApiName> names) =>
+        new(comparisons.Where(comparison => !names.Contains(comparison.Api())), Replaced.Where(comparison => !names.Contains(comparison.Api())));
 
-    /// <summary>The comparisons a pass keeps: each merged one only until a more recent comparison of the same API.</summary>
-    public static VersionComparisons KeptOf(IEnumerable<VersionComparison> compared)
+    /// <summary>These comparisons, with these it replaced, as a pass kept them.</summary>
+    public VersionComparisons Replacing(IEnumerable<VersionComparison> replaced) =>
+        new(comparisons, replaced.Where(comparison => comparison.Breaks()).Order(VersionComparison.MostRecentFirst)
+            .GroupBy(comparison => comparison.Api()).SelectMany(ofApi => ofApi.Take(MostReplaced)));
+
+    /// <summary>
+    /// The comparisons a pass keeps: each merged one only until a more recent comparison of the same API, which replaces it as
+    /// others were in <paramref name="previous"/>.
+    /// </summary>
+    public static VersionComparisons KeptOf(IEnumerable<VersionComparison> compared, VersionComparisons previous)
     {
         IReadOnlyList<VersionComparison> all = [.. compared];
-        return new(all.Where(comparison => !comparison.IsMerged() || !all.Any(comparison.IsFollowedBy)));
+        var byReplaced = all.ToLookup(comparison => comparison.IsMerged() && all.Any(comparison.IsFollowedBy));
+        return new VersionComparisons(byReplaced[false]).Replacing(byReplaced[true].Concat(previous.Replaced));
     }
+
+    /// <summary>
+    /// The comparisons of this API the partners read of on that day, replaced or not, the most recent
+    /// first (FR-609, <see cref="VersionComparison.IsTold"/>).
+    /// </summary>
+    public VersionComparisons ToldOf(ApiName api, ServiceEndAnnouncements ends, DateOnly today) =>
+        new(comparisons.Concat(Replaced).Where(comparison => comparison.Api() == api && comparison.IsTold(ends.Until(comparison.Versions().Current), today)));
 
     /// <summary>The most recent comparison of each API, the one the « Changements » page and the calendar read first (FR-305).</summary>
     public VersionComparisons Latest() => new(comparisons.DistinctBy(comparison => comparison.Api()));

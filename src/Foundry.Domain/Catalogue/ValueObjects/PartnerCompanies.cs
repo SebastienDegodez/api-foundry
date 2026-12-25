@@ -51,6 +51,16 @@ public sealed class PartnerCompanies : IEnumerable<PartnerDeclaration>
     public PortalAddress AddressOf(FederatedCompany company) =>
         company.Portal.Addresses.FirstOrDefault(address => At(address.Value)?.Declared.Id == company.Id) ?? company.Portal.Addresses.Current;
 
+    /// <summary>The names and the addresses this company has, and had.</summary>
+    internal IEnumerable<string> NamesOf(PartnerCompanyId company) => NamesWhere(known => known.Value == company.Value);
+
+    /// <summary>The names and the addresses the other companies have, and had, those withdrawn since included.</summary>
+    internal IEnumerable<string> NamesOfOthersThan(PartnerCompanyId company) => NamesWhere(known => known.Value != company.Value);
+
+    private IEnumerable<string> NamesWhere(Func<PartnerCompanyId, bool> isOne) =>
+        declarations.Select(declaration => declaration.Declared).Concat(Journal.SelectMany(decision => decision.Change.States()))
+            .Where(known => isOne(known.Id)).SelectMany(known => known.Portal.Names());
+
     /// <summary>
     /// The name of a company (« Lumen Bank »), the last one it had when it was withdrawn or closed since; its slug for a company the
     /// platform never knew.

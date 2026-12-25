@@ -30,6 +30,9 @@ public sealed record RepositoryScope
     public bool Covers(RepositoryName repository) =>
         repository.Forge == Forge && (Named(repository) == Lowered || (Lowered.EndsWith(Every, StringComparison.Ordinal) && Named(repository).StartsWith(Lowered[..^1], StringComparison.Ordinal)));
 
+    /// <summary>The one repository this scope names; none for every repository of an owner.</summary>
+    internal RepositoryName? Repository() => Pattern.EndsWith(Every, StringComparison.Ordinal) ? null : new RepositoryName(Forge, Pattern);
+
     /// <summary>How narrow the scope is: a repository is narrower than every repository of its owner.</summary>
     internal int Narrowness() => Pattern.EndsWith(Every, StringComparison.Ordinal) ? Pattern.Length : int.MaxValue;
 

@@ -52,7 +52,7 @@ internal static class ProposedVersionPass
                 compared.AddRange(await ComparisonsOnAsync(repository, [.. apis.Where(api => api.Repositories.Contains(repository))], previous, now, cancellationToken));
             }
 
-            return VersionComparisons.KeptOf(compared);
+            return VersionComparisons.KeptOf(compared, previous);
         }
 
         private async Task<IReadOnlyList<VersionComparison>> ComparisonsOnAsync(

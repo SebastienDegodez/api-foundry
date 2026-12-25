@@ -21,11 +21,15 @@ internal sealed class MaskedDescription
     {
         this.described = described;
         var contract = Maskable(described, delivered);
+        Changes = OpenPart.Of(contract, put);
         masks = contract.Followed(put);
         names = MaskedNames.In(contract, masks);
         texts = names.AndOfExamples(contract, masks);
         shown = [.. described.Operations.Zip(contract).Where(operation => !masks.Hide(operation.Second.Named))];
     }
+
+    /// <summary>What decides which of its breaking changes the partners read (FR-609).</summary>
+    internal OpenPart Changes { get; }
 
     /// <summary>The contract in force as its owner team may mask it: its operations, their fields, and their examples but those the traffic gave, which no partner sees.</summary>
     internal static MaskableContract Maskable(CatalogueOperationDescription described, ApiExamples delivered)

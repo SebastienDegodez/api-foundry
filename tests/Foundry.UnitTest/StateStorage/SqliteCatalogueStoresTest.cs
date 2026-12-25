@@ -58,6 +58,19 @@ public sealed class SqliteCatalogueStoresTest : IDisposable
     }
 
     [Fact]
+    public async Task A_document_that_cannot_be_read_hides_no_consumer_it_leaves_them_all_unknown()
+    {
+        SqliteSchema.Execute(path, "INSERT INTO api_operations (api, version, document) VALUES ('acme-orders', '2.3.0', '{}'), ('acme-payments', '2.3.0', '{ not json');");
+
+        var store = new SqliteApiOperationsStore(database, skipped.Add);
+        var (orders, payments) = (new ApiName("acme-orders"), new ApiName("acme-payments"));
+        Assert.Null(await store.ConsumersAsync([orders, payments], TestContext.Current.CancellationToken));
+        Assert.Null(await store.ConsumersAsync([orders, payments], TestContext.Current.CancellationToken));
+        Assert.Contains("acme-payments", Assert.Single(skipped), StringComparison.Ordinal);
+        Assert.Empty((await store.ConsumersAsync([orders], TestContext.Current.CancellationToken))!);
+    }
+
+    [Fact]
     public async Task The_catalogue_read_stays_in_memory_until_a_pass_writes_another_one()
     {
         var store = new SqliteCatalogueStore(database, skipped.Add);

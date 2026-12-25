@@ -27,6 +27,12 @@ public sealed record PartnerOpeningsViewModel(ApiName Api, bool Changeable, IRea
 
     /// <summary>How many texts of the contract, descriptions, groups and names of examples, no partner reads because they name what is masked: told to who may decide alone.</summary>
     public int Withheld { get; init; }
+
+    /// <summary>
+    /// How many published breaking changes at least one company the API is open to does not read, or whose guide it does not read
+    /// whole (FR-609): told to who may decide alone, never which company nor why.
+    /// </summary>
+    public int GuidesWithheld { get; init; }
 }
 
 /// <summary>A mask in force, and what it does on the contract in force.</summary>
