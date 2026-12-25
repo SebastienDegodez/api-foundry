@@ -18,7 +18,7 @@ bash samples/docker-compose/walkthroughs/3-complete-a-contract/play.sh
 | 2 | Read the contract | Statuses `seedling`, `growing`, `ready`; a required species; no waterings, no `moisture`, no 404 |
 | 3 | The script starts Greenhouse as `greenhouse-api` and replays the navigation | The traffic is bound to Greenhouse API |
 | 4 | Sign in as `nadia`. Open **Contract vs traffic** | Signals: `moisture` not declared, the 404 not declared. To decide: `status` outside the enum, `species` outside the type. **Contract coverage**: `POST /plants/{plantId}/waterings` is not in the contract |
-| 5 | **Review** `GET /plants/{id}`. In **Who is right?**, pick `200 · status` in the **Divergence** list: **The contract is outdated**, then **Create PR on git**. Then pick `200 · species` (the fern has none): **The implementation looks wrong**, then **Propose the Microcks test** | The click records the decision and its author. A link leads to the test of `GET /plants/{id}` in Microcks |
+| 5 | **Review** `GET /plants/{id}`. In **Who is right?**, pick `200 · species` (the fern has none) in the **Divergence** list: **The implementation looks wrong**, then **Propose the Microcks test**. Then pick `200 · status` (`flowering`): **The contract is outdated**, then **Create PR on git** | The click records the decision and its author. A link leads to the test of `GET /plants/{id}` in Microcks |
 | 6 | Read the update that **Create PR on git** opened | The diff: `enum: [seedling, growing, ready, flowering]`, every check passed. The contract was read in Microcks, so **Download fixed contract** |
 
 The contract update writes only what a decision settled: signals change no line. For the waterings path, **Propose the

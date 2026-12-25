@@ -30,7 +30,7 @@ rpc() {
   local session_header=()
   [[ -n "${4:-}" ]] && session_header=(-H "MCP-Session-Id: $4" -H "MCP-Protocol-Version: 2025-06-18")
   curl -s -D "$work/h" -o "$work/b" -w '%{http_code}' -H 'content-type: application/json' \
-    -H 'accept: application/json, text/event-stream' ${bearer:+-H "Authorization: Bearer $bearer"} "${session_header[@]}" \
+    -H 'accept: application/json, text/event-stream' ${bearer:+-H "Authorization: Bearer $bearer"} ${session_header[@]+"${session_header[@]}"} \
     "$mcp" -d "{\"jsonrpc\":\"2.0\",\"id\":$1,\"method\":\"$2\",\"params\":$3}"
   cat "$work/h" "$work/b" >> "$seen"
 }

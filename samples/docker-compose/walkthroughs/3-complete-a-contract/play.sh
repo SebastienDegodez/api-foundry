@@ -23,7 +23,7 @@ pause
 step "Start Greenhouse under its contract's name, and replay a navigation"
 say "Its service.name is greenhouse-api: Foundry binds its traffic to the contract Greenhouse API by name. The navigation" \
     "is the one of walkthrough 2: list, read, plant, water, ask for an unknown plant."
-run compose --profile demo up -d --no-deps --force-recreate --wait greenhouse otel-collector
+run compose --profile demo up -d --build --no-deps --force-recreate --wait greenhouse otel-collector
 run compose --profile demo run --rm --no-deps demo-traffic
 sleep 5
 NADIA=$(token nadia)
@@ -47,8 +47,8 @@ pause
 
 step "Who is right?"
 say "Review GET /plants/{id}. In Who is right?, pick in the Divergence list each one that waits for a decision:"
-say "  · 200 · status = flowering: the service has a new status. Choose The contract is outdated, then Create PR on git: the click records the decision and opens the update of the next step."
 say "  · 200 · species = null: the fern was never given a species, yet the contract requires one. Choose The implementation looks wrong, then Propose the Microcks test: the click records the decision, the contract stays as is, and a link leads to the test of GET /plants/{id} in Microcks."
+say "  · 200 · status = flowering: the service has a new status. Choose The contract is outdated, then Create PR on git: the click records the decision and opens the update of the next step."
 say "A decision is kept in the decision journal (volume foundry-decisions): on a second run it is already taken."
 follow_ups=$(curl -fsS -H "Authorization: Bearer $NADIA" "$API/api/traffic/divergences/follow-ups")
 if [ "${AUTO:-0}" = 1 ]; then

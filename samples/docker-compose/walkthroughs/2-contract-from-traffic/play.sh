@@ -17,7 +17,7 @@ step "Start Greenhouse under the name $flow"
 say "Its service.name is $flow: no contract of Microcks bears that name, so Foundry keeps its traffic as a flow without" \
     "contract. Its traces go to an OpenTelemetry Collector, which exports them to Foundry with payments-team's token" \
     "(x-foundry-token)."
-run compose --profile demo up -d --no-deps --force-recreate --wait greenhouse otel-collector
+run compose --profile demo up -d --build --no-deps --force-recreate --wait greenhouse otel-collector
 pause
 
 step "A user navigates: Greenhouse receives calls"
