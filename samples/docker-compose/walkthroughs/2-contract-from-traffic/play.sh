@@ -8,8 +8,8 @@ export GREENHOUSE_SERVICE_NAME=$flow
 title "Walkthrough 2 · A contract from the traffic" \
   "Greenhouse Lab, a plant-care service, runs in production without any contract. Its OpenTelemetry traces reach Foundry; Foundry names its paths, infers its schemas and proposes the OpenAPI contract its traffic implies. Only the structure is kept, never a value of the traffic."
 
-step "Start the stack, with the OpenTelemetry demo (profile demo)"
-need_stack demo
+step "Start the stack"
+need_stack
 fresh_traffic
 pause
 
@@ -17,7 +17,7 @@ step "Start Greenhouse under the name $flow"
 say "Its service.name is $flow: no contract of Microcks bears that name, so Foundry keeps its traffic as a flow without" \
     "contract. Its traces go to an OpenTelemetry Collector, which exports them to Foundry with payments-team's token" \
     "(x-foundry-token)."
-run compose --profile demo up -d --no-deps --force-recreate --wait greenhouse otel-collector
+run compose --profile demo up -d --build --no-deps --force-recreate --wait greenhouse otel-collector
 pause
 
 step "A user navigates: Greenhouse receives calls"

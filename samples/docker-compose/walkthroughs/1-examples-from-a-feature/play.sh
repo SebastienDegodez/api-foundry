@@ -54,8 +54,8 @@ pause
 
 step "Decide"
 say "Accept the examples one by one (or reject one: say why), then Preview: the checks run (OpenAPI valid, APIExamples" \
-    "valid, bodies conform, no secret) before anything leaves Foundry. Here no forge is simulated: download the ZIP" \
-    "and import it into Microcks to mock Claims API with these examples."
+    "valid, bodies conform, no secret) before anything leaves Foundry. Here no forge is simulated: Approve, then" \
+    "Download ZIP, and import it into Microcks to mock Claims API with these examples."
 browse "#review"
 pause
 
