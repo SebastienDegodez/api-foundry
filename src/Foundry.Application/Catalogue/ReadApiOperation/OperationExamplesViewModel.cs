@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
@@ -62,6 +63,13 @@ public sealed record OperationExampleViewModel(
     /// </summary>
     public ExampleExchangeViewModel? Exchange { get; init; }
 
+    /// <summary>
+    /// Whether an agent may read its request and its response, as the domain decides it (NFR-02): the Markdown follows it; the
+    /// page, read by a person, does not carry it.
+    /// </summary>
+    [JsonIgnore]
+    public bool ReadableByAgents { get; init; }
+
     /// <summary>This example as the page shows it.</summary>
     public static OperationExampleViewModel Of(DeliveredApiExample delivered)
     {
@@ -71,6 +79,7 @@ public sealed record OperationExampleViewModel(
             making.Origins, endorsement.Reviewer?.Name, endorsement.Reviewer?.At, endorsement.DeliveredAt)
         {
             Verified = delivered.Verified(),
+            ReadableByAgents = making.IsReadableByAgents(),
             LastTest = delivered.Trace.Replay is { } replay ? new ExampleLastTestViewModel(replay.OutcomeText(), replay.At) : null,
         };
     }

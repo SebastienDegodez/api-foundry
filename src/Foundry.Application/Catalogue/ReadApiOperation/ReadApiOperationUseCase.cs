@@ -15,8 +15,9 @@ namespace Foundry.Application.Catalogue;
 /// traffic the last pass counted of them, dated and stale as the page (EP-001-S11); the page of an operation offers its trial
 /// on the mock of its API, pre-filled by the reviewed examples whose request the last pass kept, none when Foundry knows no
 /// address of Microcks (EP-001-S08). Refused with
-/// <see cref="ApiNotInCatalogueException"/> for an API the catalogue does not hold, and with
-/// <see cref="OperationNotFoundException"/> for an operation the version in force does not hold. The page of an API by tabs
+/// <see cref="ApiNotInCatalogueException"/> for an API the catalogue does not hold, or that has no contract in force yet when
+/// an operation is asked, and with <see cref="OperationNotFoundException"/>, which names the operations the API holds, for one
+/// the version in force does not hold. The page of an API by tabs
 /// (EP-001-S24) reads beside them how Microcks serves the API, the dated summary of its last audit, never its detail, its
 /// contract / traffic divergences, dated, and those of each operation, and the examples delivered of each operation. Its
 /// card names the bound repository that carries its contract, and the page of an operation the fields the version in force
@@ -34,7 +35,9 @@ public sealed class ReadApiOperationUseCase(
     public async Task<ApiOperationViewModel> HandleAsync(ReadApiOperationQuery query, CancellationToken cancellationToken)
     {
         var last = await SeenCatalogue.ReadAsync(catalogue, authorization, cancellationToken);
-        var entry = last?.Entries.Named(query.Api) ?? throw new ApiNotInCatalogueException(query.Api);
+        var entry = last?.Entries.Named(query.Api) is { } named && (query.Operation is null || named.Proposal is null)
+            ? named
+            : throw new ApiNotInCatalogueException(query.Api);
         var described = (await operations.ReadAsync(entry.Api.Identity, cancellationToken))?.Operations ?? [];
         var traffic = await operations.TrafficOfAsync(entry.Api.Identity, cancellationToken);
         var now = freshness.Clock.GetUtcNow();
@@ -73,7 +76,8 @@ public sealed class ReadApiOperationUseCase(
     private async Task<OperationPageViewModel> AskedAsync(
         CatalogueEntry entry, IReadOnlyList<CatalogueOperation> described, ReadApiOperationQuery query, string name, CancellationToken cancellationToken)
     {
-        var operation = described.FirstOrDefault(operation => operation.Name == name) ?? throw new OperationNotFoundException(query.Api, name);
+        var operation = described.FirstOrDefault(operation => operation.Name == name)
+            ?? throw new OperationNotFoundException(query.Api, name) { Known = [.. described.Select(known => known.Name)] };
         var requests = await operations.ExampleRequestsOfAsync(entry.Api.Identity, cancellationToken);
         return new OperationPageViewModel(operation.Name, operation.Key, operation.Group, operation.Fields)
         {

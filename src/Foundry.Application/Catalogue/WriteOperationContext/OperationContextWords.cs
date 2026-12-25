@@ -128,6 +128,14 @@ internal static partial class OperationContextWords
         reviewed ? ReviewerText(example) : Label("ui.operations.examples.delivered", Day(example.DeliveredAt)),
     ];
 
+    /// <summary>« Réponse · 201 », or « Réponse » when Foundry knows no status, as the page titles it.</summary>
+    public static Phrase ResponseTitle(ExampleExchangeViewModel exchange) => exchange.Status is { } status
+        ? Label("ui.operations.examples.response", status)
+        : Label("ui.operations.examples.responseUnknown");
+
+    /// <summary>The body of a request or of a response as written, « (vide) » when it has none.</summary>
+    public static Phrase Body(string? body) => string.IsNullOrEmpty(body) ? Label("ui.operations.examples.emptyBody") : body;
+
     private static Phrase Line(string label, Phrase text) => Label("operation.context.line", Label(label), text);
 
     private static Phrase OwnerText(ApiOwner owner)

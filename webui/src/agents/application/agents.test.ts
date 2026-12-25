@@ -9,6 +9,7 @@ const labels = {
   'ui.agents.tools.count.one': '{0} outil · lecture seule sauf mention',
   'ui.agents.tools.count.many': '{0} outils · lecture seule sauf mention',
   'ui.agents.tool.search_apis': 'Cherche une API du catalogue par besoin, champ ou équipe.',
+  'ui.agents.tool.get_operation': 'Lit une opération d’une API.',
   'ui.agents.use.read': 'lecture',
   'ui.agents.use.review': 'revue humaine',
   'ui.agents.also.llms.txt': 'Index du catalogue pour les agents (llms.txt)',
@@ -38,6 +39,12 @@ describe('the page « Pour les agents »', () => {
       { name: 'search_apis', does: 'Cherche une API du catalogue par besoin, champ ou équipe.', use: 'lecture', review: false }
     ]);
     expect(toolsCount(labels, karim)).toBe('1 outil · lecture seule sauf mention');
+  });
+
+  it('lists the tool that reads an operation, in reading', () => {
+    expect(toolRows(labels, { ...karim, tools: [{ name: 'get_operation', use: 'read' }] })).toEqual([
+      { name: 'get_operation', does: 'Lit une opération d’une API.', use: 'lecture', review: false }
+    ]);
   });
 
   it('marks a tool that writes « revue humaine » and counts the tools in the plural', () => {

@@ -302,6 +302,46 @@ public sealed class WriteOperationContextTest
     }
 
     [Fact]
+    public void The_description_of_the_operation_is_a_text_of_the_contract()
+    {
+        var context = Write(Bare with { Operation = Bare.Operation! with { Description = "Lists the entries.\nOnce a day." } });
+
+        Assert.Contains("\n\noperation.context.description\n\noperation.context.contract\n\n```text\nLists the entries.\nOnce a day.\n```\n\n## operation.context.fields",
+            context, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("422", "", "{}", "ui.operations.examples.emptyBody", "ui.operations.examples.response(422)", "{}")]
+    [InlineData(null, "{\"a\":1}", null, "{\"a\":1}", "ui.operations.examples.responseUnknown", "ui.operations.examples.emptyBody")]
+    public void A_reviewed_example_an_agent_may_read_gives_its_request_and_its_response_as_the_page_titles_them(
+        string? status, string request, string? response, string writtenRequest, string title, string writtenResponse)
+    {
+        Assert.Contains(
+            "ui.operations.examples.reviewedByUndated()\n```\n\nui.operations.examples.request\n\noperation.context.contract\n\n```text\n" + writtenRequest
+            + "\n```\n\n" + title + "\n\noperation.context.contract\n\n```text\n" + writtenResponse + "\n```\n",
+            Write(WithExample(true, new ExampleExchangeViewModel(request, status, response))), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_example_an_agent_may_not_read_says_it_is_withheld_and_one_without_exchange_says_nothing()
+    {
+        var withheld = Write(WithExample(false, new ExampleExchangeViewModel("SECRET-1", "201", "SECRET-2")));
+
+        Assert.EndsWith("```\n\noperation.context.example.withheld\n", withheld, StringComparison.Ordinal);
+        Assert.DoesNotContain("SECRET", withheld, StringComparison.Ordinal);
+        Assert.EndsWith("ui.operations.examples.reviewedByUndated()\n```\n", Write(WithExample(false, null)), StringComparison.Ordinal);
+    }
+
+    private static ApiOperationViewModel WithExample(bool readable, ExampleExchangeViewModel? exchange) => Bare with
+    {
+        Operation = Bare.Operation! with
+        {
+            Examples = new OperationExamplesViewModel(
+                [new("lu", "nominal", "201", "nominal", [], null, null, DateTimeOffset.UnixEpoch) { Exchange = exchange, ReadableByAgents = readable }], []),
+        },
+    };
+
+    [Fact]
     public void The_fence_is_longer_than_the_longest_run_of_backticks_not_the_shortest()
     {
         var page = Bare with { Operation = new OperationPageViewModel("notes.create", "POST /notes", "``a`````b", []) };

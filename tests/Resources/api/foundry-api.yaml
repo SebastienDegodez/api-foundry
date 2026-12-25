@@ -4843,11 +4843,17 @@ paths:
   /api/portal/apis/{name}/context.md:
     get:
       operationId: "CatalogueResource_apiContext"
-      description: "EP-002-S02 (FR-201, NFR-02, NFR-03, NFR-05): the context of an API for an agent, its card in the catalogue and its page written in Markdown in the language of the request, from the same documents: the name and the card line, its protocol, the date of its last verification (UTC, « ancienne » once stale), the operations observed in the traffic counted, its dated facts as the card writes them (contract / traffic divergences, examples, audit summary, import), the address of its mock, and each operation of the version in force with the address of its own Markdown. Each text of the contract is in a fenced code block announced « Texte du contrat ». 404 ApiNotInCatalogue, as the page. A5.2: without signing in, the Markdown of a public API alone, from the « public » view: its name, version and protocol, the date of the pass, what its contract says, its operations and the fields of their requests, nothing of a team; any other API answers 404 ApiNotInCatalogue, as one that does not exist."
+      description: "EP-002-S02 (FR-201, NFR-02, NFR-03, NFR-05): the context of an API for an agent, its card in the catalogue and its page written in Markdown in the language of the request, from the same documents: the name and the card line, its protocol, the date of its last verification (UTC, « ancienne » once stale), the operations observed in the traffic counted, its dated facts as the card writes them (contract / traffic divergences, examples, audit summary, import), the address of its mock, and each operation of the version in force with the address of its own Markdown. Each text of the contract is in a fenced code block announced « Texte du contrat ». 404 ApiNotInCatalogue, as the page. A5.2: without signing in, the Markdown of a public API alone, from the « public » view: its name, version and protocol, the date of the pass, what its contract says, its operations and the fields of their requests, nothing of a team; any other API answers 404 ApiNotInCatalogue, as one that does not exist. With operation, the context of that operation instead, byte for byte the document of /api/portal/apis/{name}/operations/{operation}/context.md, signed in only: the get_operation tool of API Foundry MCP reads it."
       parameters:
         - name: "name"
           in: "path"
           required: true
+          schema:
+            type: "string"
+        - name: "operation"
+          in: "query"
+          required: false
+          description: "The operation whose context is read, by its operationId or, without one, its verb and path (GET /health), as the catalogue names it; none, the context of the API."
           schema:
             type: "string"
       responses:
@@ -4857,8 +4863,10 @@ paths:
             text/markdown:
               schema:
                 type: "string"
+        "401":
+          description: "Unauthorized"
         "404":
-          description: "ApiNotInCatalogue"
+          description: "ApiNotInCatalogue, OperationNotFound"
           content:
             application/problem+json:
               schema:
@@ -4867,11 +4875,11 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ApiNotInCatalogue"]
+                        enum: ["ApiNotInCatalogue", "OperationNotFound"]
   /api/portal/apis/{name}/operations/{operation}/context.md:
     get:
       operationId: "CatalogueResource_operationContext"
-      description: "EP-002-S01 (FR-201, NFR-02, NFR-03, NFR-05): the context of an operation for an agent, its page written in Markdown in the language of the request, from the same document as the page: the card of the API, the date of its last verification (UTC, « ancienne » once stale), the address of its mock, the operation, the fields of its request with their type and rules, and its examples reviewed and delivered. Each text of the contract is in a fenced code block announced « Texte du contrat », longer than any run of backticks it holds. 404 ApiNotInCatalogue or OperationNotFound, as the page."
+      description: "EP-002-S01 (FR-201, NFR-02, NFR-03, NFR-05): the context of an operation for an agent, its page written in Markdown in the language of the request, from the same document as the page: the card of the API, the date of its last verification (UTC, « ancienne » once stale), the address of its mock, the operation, its description, the fields of its request with their type and rules, and its examples reviewed and delivered, each with its request and response unless a value of them comes from the traffic, a dictionary, the memory of a team or an unknown origin. Each text of the contract is in a fenced code block announced « Texte du contrat », longer than any run of backticks it holds. 404 ApiNotInCatalogue, also for an API that has no contract in force yet, or OperationNotFound, whose parameters name the API, the operation asked, then the operations of the API."
       parameters:
         - name: "name"
           in: "path"

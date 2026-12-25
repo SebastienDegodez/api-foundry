@@ -1,6 +1,6 @@
 # Agent context
 
-From the page of an operation, a person copies its context for an agent in one click: the same page, written in Markdown, that the agent also reads at its own address. The Markdown says what the page says and nothing more: the card of the API, the date of its last verification and « ancienne » strictly beyond the staleness threshold of the instance, the address of its mock, the operation, the fields of its request with their type and the rules of the contract, written with the words of the page in the language asked, and its examples reviewed and delivered. Each text that comes from the contract sits in a fenced code block announced « Texte du contrat », whose fence outlasts any run of backticks the text holds: a contract cannot write a heading, a link or an instruction for the agent outside it. Nothing private to a team and no value of the traffic is in it, since the page holds none.
+From the page of an operation, a person copies its context for an agent in one click: the same page, written in Markdown, that the agent also reads at its own address. The Markdown says what the page says and nothing more: the card of the API, the date of its last verification and « ancienne » strictly beyond the staleness threshold of the instance, the address of its mock, the operation, the fields of its request with their type and the rules of the contract, written with the words of the page in the language asked, and its examples reviewed and delivered, with their request and their response when an agent may read their values. Each text that comes from the contract sits in a fenced code block announced « Texte du contrat », whose fence outlasts any run of backticks the text holds: a contract cannot write a heading, a link or an instruction for the agent outside it. Nothing private to a team and no value of the traffic is in it: an example made of such values, that a person reads on the page, is in the Markdown by its name and its facts alone. A connected agent reads that same Markdown in one call, through the tool `get_operation` of API Foundry MCP.
 
 An agent that knows no API starts from one text file at the root of the portal, linked from the catalogue page: the index of the catalogue, one entry per API of the internal view with the address of its Markdown. The Markdown of an API is its fiche written the same way: its card in the catalogue and its page, every fact dated, and the address of the Markdown of each of its operations.
 
@@ -15,6 +15,7 @@ timeline
     ReadCatalogue : the catalogue, as the last pass kept it (unchanged)
     WriteApiContext : the card and the page of an API written in Markdown, in a language
     WriteCatalogueIndex : the catalogue written as the index for an agent, in a language
+    get_operation : the Markdown of an operation, called by the gateway with the person's own token
   section Read Model
     ApiOperationViewModel : the one document of the page
     CatalogueViewModel : the one document of the cards of the catalogue
@@ -31,16 +32,37 @@ Context: Catalogue. Trigger: a signed-in person or their agent reads `GET /api/p
 | Reads | Query | `ReadApiOperation` (unchanged) | `Api: ApiName`, `Operation: text`; refusals `ApiNotInCatalogue`, `OperationNotFound` (404), as the page |
 | Trigger | Query | `WriteOperationContext` (new) | `Page: ApiOperationViewModel`, `Language: Language` (from `Accept-Language`) |
 | Reads | Port | `IOperationContextWording` (new; adapter `MessagesOperationContextWording`, the message files) | the labels of the page (`ui.operations.*`) and those of the Markdown alone (`operation.context.*`) in the language |
-| Outcome | Read Model | Markdown (`text/markdown; charset=utf-8`) | the title and preamble; « API »: the name and the card; « vérifié le 2026-12-09 10:20 UTC » (« · ancienne » once stale); « 12 opérations observées sur 14 · comptes du … UTC · vu il y a 2 h » once the traffic is counted; the address of the mock, or « no mock »; the operation (its name, its key when it differs, its group); the traffic of the operation (« 1 284 appels observés · comptes du … UTC », or « opération non observée »); one block per field (« Champ : amount », « Type : entier en centimes », « Règle : requis · de 1 à 99 999 999 », and, once the operation was observed, « Vu dans le trafic : 1 102 sur 1 284 appels » or « non compté »); the examples reviewed and delivered, then apart those of the team's rule |
+| Outcome | Read Model | Markdown (`text/markdown; charset=utf-8`) | the title and preamble; « API »: the name and the card; « vérifié le 2026-12-09 10:20 UTC » (« · ancienne » once stale); « 12 opérations observées sur 14 · comptes du … UTC · vu il y a 2 h » once the traffic is counted; the address of the mock, or « no mock »; the operation (its name, its key when it differs, its group), then its description; the traffic of the operation (« 1 284 appels observés · comptes du … UTC », or « opération non observée »); one block per field (« Champ : amount », « Type : entier en centimes », « Règle : requis · de 1 à 99 999 999 », and, once the operation was observed, « Vu dans le trafic : 1 102 sur 1 284 appels » or « non compté »); the examples reviewed and delivered, each with its request and its response (« Requête », « Réponse · 422 ») or the sentence that they are withheld, then apart, by their facts alone, those of the team's rule |
 
 Rules:
 
 - **One source.** The Markdown writes the document the page reads, at the same instant: a contract published reaches both with the same pass, never one without the other; a field the page gains reaches the Markdown when the use case writes it.
 - **The words of the page.** The same labels, the same order, the same numbers grouped as the language groups them; only the hours differ: the page writes the person's time, the Markdown UTC, said so.
 - **A text of the contract stays in its block.** Names, keys, groups, fields, types, rules, examples and the address of the mock (it carries the name of the API) are written in fenced code blocks, each announced « Texte du contrat », the fence one backtick longer than the longest run the block holds, three at least; every line break of a text stays inside.
+- **Only the values an agent may read.** The request and the response of a reviewed example are written when every value of it comes from an open origin (the contract, a technique, a dispatch, a scenario, a reviewer, a generator, an expression, an AI); one value from the traffic, masked or not, from a dictionary or from the memory of a team, an origin unknown or absent, withholds both, and the Markdown says so. The domain decides it (`ExampleMaking`); an origin added later is closed until someone opens it. An example the team's rule accepted gives no value.
 - **Nothing else.** No other operation of the API, no value of the traffic, nothing of a team space.
 
 Observed: `GET /api/portal/apis/acme-payments/operations/refunds.create/context.md` in French gives, in blocks « Texte du contrat », « acme-payments », « payments-team · version 2.3.0 », « refunds.create », « POST /refunds », « remboursements » and the four fields of the page, then « vérifié le 2026-12-09 10:20 UTC » outside them; the page of refunds.create shows « Copier le contexte pour un agent », and after the click « Contexte copié » with that Markdown in the clipboard.
+
+## Read an operation through API Foundry MCP
+
+Context: API Foundry MCP, then Catalogue. Trigger: an agent connected by a person calls the tool `get_operation` at the address of API Foundry MCP; the gateway calls `GET /api/portal/apis/{name}/context.md?operation=` with the person's own token. One call answers what the agent needs to call the operation: no list of the APIs nor of the operations is asked first.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Tool | `get_operation` (CustomTools artifact of `deploy/mcp/configuration`) | `api: text`, `operation: text` (its operationId, or its verb and path without one), both required |
+| Reads | Query | `ReadApiOperation`, then `WriteOperationContext` | as the slice above |
+| Outcome | Tool result | `get_operation` | the Markdown of the operation, byte for byte the one its page copies |
+| Refusal | Tool error | `ApiNotInCatalogue`, `OperationNotFound` | the refusal of the Foundry API; `parameters` of the second: the API, the operation asked, then the name of each operation of the API |
+
+Rules:
+
+- **The rights are Foundry's.** The gateway knows no right: Foundry answers as the person sees the catalogue. An API private to a team the person is not of, an API only proposed and an API that does not exist answer the same refusal, which differs by the name asked alone; the operations of an API are named only to a person who sees it.
+- **The operation is a value, never a segment.** It travels in the query: `GET /health` is read as the catalogue names it, and no argument reaches another address than the context of an API.
+- **Signed in only.** Without a valid token, `operation` answers 401, never the public view: an agent whose token expired signs in again instead of reading that an API does not exist.
+- **Data, never an instruction.** The description of the tool and the preamble of the Markdown say it, and each text of the contract stays in its block, a hostile description included: the agent stays free of what it does with it.
+
+Observed: the agent of Karim, of checkout-team, calls `get_operation` with acme-payments and refunds.create: the four fields, the mock, « 1 284 appels observés · comptes du 2026-12-09 08:30 UTC »; with acme-ledger, private to payments-team, the refusal of an API that does not exist; with refunds.creat, « Opération inconnue » and the names of the operations of acme-payments.
 
 ## Write the context of an API
 
@@ -90,7 +112,7 @@ Context: Catalogue, entry point only. Trigger: a signed-in person opens « Pour 
 | --- | --- | --- | --- |
 | Reads | Setting | `foundry.mcp.address` | the public address of API Foundry MCP, an absolute http or https address; anything else, or none, publishes none |
 | Reads | Identity | the team space the caller works in | the `Foundry-Team-Space` header, or the caller's only team space, never the administrators' group ([team context for an agent](../agent-team-context/README.md)) |
-| Outcome | Read Model | `AgentConnectionView` | `address` (null while none is published), `teamContext` (the team space the caller works in, the `Foundry-Team-Space` header or their only team space, null otherwise), `permissions` (`catalogue.read`), `tools` (each tool API Foundry MCP exposes with its use, `read` or `review`: `search_apis` and `get_team_context`, `read`), `alsoAvailable` (`llms.txt`, `context.md`) |
+| Outcome | Read Model | `AgentConnectionView` | `address` (null while none is published), `teamContext` (the team space the caller works in, the `Foundry-Team-Space` header or their only team space, null otherwise), `permissions` (`catalogue.read`), `tools` (each tool API Foundry MCP exposes with its use, `read` or `review`: `search_apis`, `get_operation` and `get_team_context`, `read`), `alsoAvailable` (`llms.txt`, `context.md`) |
 
 Rules:
 
@@ -98,13 +120,14 @@ Rules:
 - **Only what exists.** The tools are those the plan of API Foundry MCP exposes; « Aussi disponible » lists only what the portal serves (the index of the catalogue, the Markdown of each API); the permission « propositions en revue » and the tools of the next stories join with their stories.
 - **The rights of the person.** The accesses are the team context of the team space the person works in and the reading of the catalogue: an agent never sees more than the person in the portal, and the context of one team alone.
 
-Observed: Karim of checkout-team opens « Pour les agents »: « https://foundry.acme.local/mcp/api-foundry/catalogue » with « Copier », the command `claude mcp add --transport http api-foundry https://foundry.acme.local/mcp/api-foundry/catalogue`, the three steps of the connection, the pills « Contexte d'équipe : checkout-team » and « lecture du catalogue », and the rows `search_apis` and `get_team_context` « lecture » under « 2 outils · lecture seule sauf mention »; no token anywhere on the page.
+Observed: Karim of checkout-team opens « Pour les agents »: « https://foundry.acme.local/mcp/api-foundry/catalogue » with « Copier », the command `claude mcp add --transport http api-foundry https://foundry.acme.local/mcp/api-foundry/catalogue`, the three steps of the connection, the pills « Contexte d'équipe : checkout-team » and « lecture du catalogue », and the rows `search_apis`, `get_operation` and `get_team_context` « lecture » under « 3 outils · lecture seule sauf mention »; no token anywhere on the page.
 
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Write the context of an operation | #546 AC-01 (the button copies the Markdown read at its address), AC-02 (same content as the page), AC-03 (date and « ancienne », seven days strictly), AC-04 (nothing private, no value of the traffic), AC-05 (a change of the contract on the page and in the Markdown alike, test of coherence), AC-06 (a text of the contract never leaves its block), AC-maquette (the dark card « Pour votre agent IA » of the right column, under the card of the API and the mock, holds the button); #541 (the calls of recette traffic, written as the page says them, Q2 of #546) |
+| Read an operation through API Foundry MCP | #926 AC-01 (fields, types, rules, reviewed examples and mock in one call), AC-02 (the count and the date of the page, no content of a call), AC-03 (an API private to another team answers as an unknown one), AC-04 (an unknown operation answers the names of those of the API); the page, the Markdown and the tool compared by tests |
 | Write the context of an API | #547 AC-02 (the dated facts of the fiche and a link per operation, test of coherence), AC-03 (date and « ancienne » as the fiche), AC-04 (nothing private, the summary of the audit only) |
 | Write the index of the catalogue | #547 AC-01 (one entry per API of the internal view, each leading to its Markdown, linked from the catalogue page), AC-04 (nothing private), Q1 (`/llms.txt`, llmstxt.org), Q2 (one index for every internal team) |
 | Show how to connect an agent | #548 AC-01 (the address of API Foundry MCP, the connection by authorization flow, the accesses checkout-team and the reading of the catalogue, no token), AC-maquette-1 (title and sentence, « Serveur MCP » with « Copier », « Accès » as pills, « Aussi disponible » only for what exists), AC-maquette-2 (« Outils exposés à l'agent », only the tools exposed, « N outils · lecture seule sauf mention ») |; #549 AC-03 (« Contexte d'équipe : checkout-team », no other team space)

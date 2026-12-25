@@ -1564,6 +1564,8 @@ operations:
           tools:
             - name: search_apis
               use: read
+            - name: get_operation
+              use: read
             - name: get_team_context
               use: read
           alsoAvailable:

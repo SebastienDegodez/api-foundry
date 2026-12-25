@@ -3,7 +3,8 @@
 // (tests/Resources/reference/operation-context/refunds-create.json), with the French labels of Foundry's message file; what
 // it shows (the card, the date, the mock, the operation, each field with its type and rule, each example) is compared with
 // the Markdown Foundry writes from the same document (refunds-create.fr.md), which Foundry.IntegrationTest's
-// OperationContextParityTest pins to the writing of Foundry. A page that says other than the Markdown fails here.
+// OperationContextParityTest pins to the writing of Foundry, and which API Foundry MCP answers byte for byte
+// (ApiFoundryMcpOperationTest). A page that says other than the Markdown fails here.
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -72,6 +73,7 @@ function shown(root: Element, reviewed: string[][]): Context {
       [texts(page, '#operations-title')[0] ?? '', texts(page, 'nav.sidebar .line')[0] ?? ''],
       [texts(page, '.mock code')[0] ?? ''],
       [...texts(page, '.title .name'), texts(page, '.title h3')[0] ?? '', ...crumbs.slice(2)],
+      ...texts(page, 'p.description').map(description => description.split('\n')),
       ...fields,
       ...examples
     ],
@@ -92,16 +94,21 @@ function differences(page: Context, context: Context): string[] {
   return [...blocks, ...extra, ...dates];
 }
 
-// Each reviewed example as its tab shows it (EP-001-S22): its name, then its facts in chips; every tab, « +2 » opened.
+// Each reviewed example as its tab shows it (EP-001-S22): its name, then its facts in chips; every tab, « +2 » opened. Then
+// its request and its response, that the Markdown holds unless a value of them comes from a dictionary, the memory of a team
+// or the traffic (NFR-02): the page, read by a person, shows those too.
+const OPEN_TO_AGENTS = 'technique';
+
 function reviewedByTab(root: Element): string[][] {
   const more = root.querySelector('.example-tabs button.more');
   if (more) {
     fireEvent.click(more);
   }
-  return [...root.querySelectorAll('.example-tabs [role="tab"]')].map(tab => {
+  return [...root.querySelectorAll('.example-tabs [role="tab"]')].flatMap(tab => {
     fireEvent.click(tab);
     const name = (tab.textContent ?? '').split(label('ui.operations.examples.tab', '', '').trim())[0]?.trim() ?? '';
-    return [name, ...texts(root, '.example-tabs .facts li')];
+    const open = texts(root, '.example-tabs .provenance')[0] === label('ui.operations.examples.provenance', OPEN_TO_AGENTS);
+    return [[name, ...texts(root, '.example-tabs .facts li')], ...(open ? texts(root, '.example-tabs .exchange pre code').map(body => body.split('\n')) : [])];
   });
 }
 
@@ -122,9 +129,20 @@ describe('the page of refunds.create and its context for an agent', () => {
 
   it('show the same card, date, mock, operation, fields, types, rules, calls of the traffic and examples', async () => {
     const page = await renderedPage();
-    expect(page.blocks).toHaveLength(10);
+    expect(page.blocks).toHaveLength(13);
     expect(page.outside).toHaveLength(3);
     expect(differences(page, contextOf(reference('refunds-create.fr.md')))).toEqual([]);
+  });
+
+  // NFR-02: the page shows a person the example made of values of the dictionary; the agent reads its name and why no value.
+  it('tell apart the example an agent reads by its name alone', () => {
+    const context = reference('refunds-create.fr.md');
+    const document = reference('refunds-create.json');
+    for (const value of ['PAY-TEMOIN-001', 'REF-TEMOIN-001']) {
+      expect(document).toContain(value);
+      expect(context).not.toContain(value);
+    }
+    expect(contextOf(context).outside.filter(text => text === label('operation.context.example.withheld'))).toHaveLength(1);
   });
 
   it('differ as soon as the Markdown says another type than the page', async () => {

@@ -70,6 +70,14 @@ describe('AgentsView', () => {
     expect(within(table).getByText('search_apis').tagName).toBe('CODE');
   });
 
+  it('one row for the tool that reads an operation, found by its name', () => {
+    const tools = [...page.tools, { name: 'get_operation', does: 'Lit une opération d’une API.', use: 'lecture', review: false }];
+    render(<AgentsView viewModel={viewModel({ page: { ...page, tools } })} />);
+
+    const row = screen.getByRole('row', { name: 'get_operation Lit une opération d’une API. lecture' });
+    expect(within(row).getAllByRole('cell')).toHaveLength(3);
+  });
+
   it('copies the address with its button and says it is copied', () => {
     const copy = vi.fn();
     const { getByRole, rerender } = render(<AgentsView viewModel={viewModel({ copy })} />);

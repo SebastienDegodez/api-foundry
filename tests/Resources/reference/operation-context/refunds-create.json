@@ -34,7 +34,7 @@
     "operation": "refunds.create",
     "key": "POST /refunds",
     "group": "remboursements",
-    "description": null,
+    "description": "Rembourse tout ou partie d'un paiement.",
     "responses": ["201", "422"],
     "security": ["http bearer"],
     "fields": [
@@ -148,7 +148,11 @@
           "deliveredAt": "2026-12-08T16:30:00+00:00",
           "verified": false,
           "lastTest": null,
-          "exchange": null
+          "exchange": {
+            "request": "{\"paymentId\":\"PAY-TEMOIN-001\",\"amount\":4500}",
+            "status": "201",
+            "response": "{\"refundId\":\"REF-TEMOIN-001\"}"
+          }
         },
         {
           "example": "montant-superieur-au-paiement",
@@ -163,7 +167,11 @@
           "deliveredAt": "2026-12-08T16:30:00+00:00",
           "verified": false,
           "lastTest": null,
-          "exchange": null
+          "exchange": {
+            "request": "{\"amount\":99999999}",
+            "status": "422",
+            "response": "{\"error\":\"amount_too_high\"}"
+          }
         }
       ],
       "automatic": [
