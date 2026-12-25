@@ -53,7 +53,7 @@ printf '%s' "$built" | jq -e '.deliveries[] | select(.checks.deliverable)' >/dev
 pause
 
 step "Download .arazzo.yaml"
-say "Download .arazzo.yaml gives the workflow. Consecutive polls of the same case collapse into one step; caseId flows" \
+say "Preview, then Download .arazzo.yaml gives the workflow. Consecutive polls of the same case collapse into one step; caseId flows" \
     "from the 202 of the first step to every later one, through the contract's links."
 delivery=$(printf '%s' "$built" | jq -c '.deliveries[0]')
 mkdir -p "$out"

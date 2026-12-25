@@ -22,7 +22,7 @@ bash samples/docker-compose/walkthroughs/4-insurance-arazzo/play.sh
 | 3 | The script builds and starts the underwriting service | `underwriting-cases` binds to the contract by name |
 | 4 | The script replays the advisors | Two rounds of five companies; an unknown company skips the data review; one advisor forgets to acknowledge the reasons (400) |
 | 5 | Sign in as `karim`. **Workflows** › **Build from traffic**. Contract (OpenAPI): the file above. Correlation header: `x-correlation-id`. Untick the `trace_id` fallback. **Build the workflows from traffic** | One workflow of five steps from 8 sessions; the variant create → read → decide from 2 sessions; every check passed |
-| 6 | **Download .arazzo.yaml** | The polls of a case collapse into one step; `caseId` flows from the first step to every later one |
+| 6 | **Preview**, then **Download .arazzo.yaml** | The polls of a case collapse into one step; `caseId` flows from the first step to every later one |
 | 7 | Compare with `underwriting.arazzo.yaml` of arazzo-insurance-demo (`ARAZZO_DEMO=<its folder>` prints its steps) | `advisorValidatesThenDecides` has the same five steps; the variant is `unknownCustomerNeedsNoAnalysis` |
 
 The traffic finds the journeys; the hand adds what traffic cannot show: retries while a case is not ready, success
