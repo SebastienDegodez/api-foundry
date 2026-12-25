@@ -1,15 +1,33 @@
+using System.Globalization;
 using Foundry.Domain.Catalogue;
-using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// All that the mocks of the partners are made from, told without the contracts nor the operations themselves (FR-604): the pass
-/// of the catalogue, the revision of what it kept, what the owner teams decided, the companies, what is open to them, and the
-/// names of the teams. Two passes with the same ones write the same mocks.
+/// of the catalogue and the verified examples it keeps, the revision of the contracts, what the owner teams decided, the
+/// companies and all their names, what is open to them, and the names of the teams. Two passes with the same
+/// <see cref="Print"/> write the same mocks, whichever the replica.
 /// </summary>
 internal sealed record MockInputs(
-    DateTimeOffset ProjectedAt, string Contracts, MockDecisions Decided, ValueList<PartnerDeclaration> Companies, ValueList<PartnerOpening> Opened, ValueList<string> Teams);
+    InternalCatalogue Kept, string Contracts, MockDecisions Decided, PartnerCompanies Companies, IReadOnlyList<PartnerOpening> Opened, IReadOnlyList<string> Teams)
+{
+    /// <summary>What is kept beside the mocks: the print of one line per input, each under what it is.</summary>
+    internal PartnerMockPrint Print() => PartnerMockPrint.Of(string.Join('\n',
+    [
+        "read " + At(Kept.ProjectedAt),
+        "contracts " + Contracts,
+        .. Decided.Openings.Select(decision => At(decision.Trace.At) + " " + decision.Move),
+        .. Decided.Masks.Select(decision => At(decision.Trace.At) + " " + decision.Move),
+        .. Companies.Select(company => company.Declared).Select(company => $"company {company.Id.Text} {company.Portal.Name} {string.Join(' ', company.Portal.Addresses.Select(address => address.Value))}"),
+        .. Companies.Journal.Select(decision => "company decided " + decision.By.Id.Text),
+        .. Opened.Select(opening => $"open {opening.Company.Text} {opening.Api.Value}"),
+        .. Opened.Select(opening => opening.Api).Distinct().SelectMany(api => PartnerExamples.VerifiedIn(Kept.Entries.Named(api)!.Examples).All.Select(example => $"verified {api.Value} {example.Example}")),
+        .. Teams.Select(team => "team " + team),
+    ]));
+
+    private static string At(DateTimeOffset instant) => instant.UtcTicks.ToString(CultureInfo.InvariantCulture);
+}
 
 /// <summary>What the owner teams decided for the partners: the openings and closings, and the masks.</summary>
-internal sealed record MockDecisions(ValueList<PartnerDecision> Openings, ValueList<PartnerMaskDecision> Masks);
+internal sealed record MockDecisions(PartnerDecisions Openings, PartnerMaskDecisions Masks);

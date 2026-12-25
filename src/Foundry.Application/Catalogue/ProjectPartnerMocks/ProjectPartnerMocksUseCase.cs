@@ -11,8 +11,8 @@ namespace Foundry.Application.Catalogue;
 /// A mock that cannot be written now, its contract not read yet for its version, or the names no partner reads not readable,
 /// stays the last one as long as the owner team decided nothing since; otherwise it is dropped, and the sandbox repository
 /// loses it: a masked part is never served for want of a new mock. Before the first pass of the catalogue nothing is known of
-/// any API, and what was written stays. A pass whose inputs are those of the last one that knew them all reads no contract and
-/// writes nothing (<see cref="MockInputs"/>).
+/// any API, and what was written stays. A pass that finds the mocks of every company written from the very inputs it reads
+/// (<see cref="MockInputs"/>), by this replica or by another, reads no contract and writes nothing.
 /// </summary>
 public sealed class ProjectPartnerMocksUseCase(
     IKeptCatalogueGateway catalogue,
@@ -22,9 +22,6 @@ public sealed class ProjectPartnerMocksUseCase(
     IPartnerMockStoreGateway store)
 {
     private readonly OneAtATime one = new();
-
-    /// <summary>What the last whole pass of this replica was made from.</summary>
-    private volatile MockInputs? last;
 
     public Task HandleAsync(ProjectPartnerMocksCommand command, CancellationToken cancellationToken) => one.RunAsync(ProjectAsync, cancellationToken);
 
@@ -43,20 +40,20 @@ public sealed class ProjectPartnerMocksUseCase(
         // Nothing open needs no name; the revision is read before what it tells of, so that a change meanwhile is seen next time.
         var opened = views.SelectMany(view => view.Apis.Select(api => new PartnerOpening(api.Name, view.Company))).ToValueList();
         var teams = opened.Count > 0 ? await sources.TeamNamesAsync(cancellationToken) : [];
-        var inputs = new MockInputs(kept.ProjectedAt, await sources.ContractsRevisionAsync(cancellationToken), new MockDecisions([.. decisions], [.. masks]),
-            [.. declared], opened, [.. teams ?? []]);
-        if (teams is not null && inputs == last)
-        {
-            return;
-        }
-
-        var names = opened.Count > 0 && teams is not null ? await OpenApis.EveryNameAsync(sources, whole, declared, teams, cancellationToken) : null;
+        var inputs = new MockInputs(kept, await sources.ContractsRevisionAsync(cancellationToken), new MockDecisions(decisions, masks), declared, opened, teams ?? []).Print();
         var former = new Dictionary<PartnerCompanyId, PartnerMocks?>();
         foreach (var company in declared.Select(company => company.Declared.Id))
         {
             former[company] = await store.MocksOfAsync(company, cancellationToken);
         }
 
+        if (teams is not null && former.Values.All(mocks => mocks?.WrittenFrom == inputs))
+        {
+            return;
+        }
+
+        var names = opened.Count > 0 && teams is not null ? await OpenApis.EveryNameAsync(sources, whole, declared, teams, cancellationToken) : null;
+        var known = opened.Count == 0 || names is not null ? inputs : null;
         var written = former.Keys.ToDictionary(company => company, _ => new List<PartnerMock>());
         // One API at a time: its contract is read once, whatever the number of companies it is open to.
         foreach (var name in views.SelectMany(view => view.Apis).Select(api => api.Name).Distinct())
@@ -73,12 +70,10 @@ public sealed class ProjectPartnerMocksUseCase(
             }
         }
 
-        foreach (var (company, mocks) in written.Select(mocks => (mocks.Key, new PartnerMocks(mocks.Value.ToValueList()))).Where(mocks => mocks.Item2 != former[mocks.Key]))
+        foreach (var (company, mocks) in written.Select(mocks => (mocks.Key, new PartnerMocks(mocks.Value.ToValueList()) { WrittenFrom = known })).Where(mocks => mocks.Item2 != former[mocks.Key]))
         {
             await store.WriteAsync(company, mocks, cancellationToken);
         }
-
-        last = opened.Count > 0 && names is null ? null : inputs;
     }
 
     /// <summary>The mock after this pass: the same files were asked for when they were first, others by the last decision when it is newer than the last mock, else by the pass that read them.</summary>
@@ -86,8 +81,8 @@ public sealed class ProjectPartnerMocksUseCase(
     {
         (null, null) => null,
         ({ } kept, null) => kept.Dates.DecidedAt == decidedAt ? kept : null,
-        ({ } kept, { } same) when kept.Files == same => kept with { Dates = kept.Dates with { DecidedAt = decidedAt } },
-        ({ } kept, { } newer) when kept.Dates.DecidedAt == decidedAt => kept with { Files = newer, Dates = new PartnerMockDates(readAt, decidedAt) },
+        ({ } kept, { } same) when kept.Files == same => kept.DecidedAt(decidedAt),
+        ({ } kept, { } newer) when kept.Dates.DecidedAt == decidedAt => kept.Renewed(newer, readAt),
         (_, { } first) => new PartnerMock(api, PartnerMockName.Of(api, company), first, new PartnerMockDates(decidedAt, decidedAt)),
     };
 }

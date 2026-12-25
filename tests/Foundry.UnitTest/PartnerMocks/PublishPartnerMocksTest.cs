@@ -102,6 +102,94 @@ public sealed class PublishPartnerMocksTest
         Assert.Equal([SandboxWorkflow.Path], forge.Main.Keys);
     }
 
+    // Ten wait each in its own pull request, two have none: what they served before a mask goes all the same.
+    [Fact]
+    public async Task Every_refused_mock_a_decision_outdates_is_removed_whatever_their_number()
+    {
+        var apis = Apis(12);
+        await ServedAsync(apis);
+        forge.RefusedMocks.UnionWith(apis.Select(api => api + "--lumen-bank"));
+
+        await MaskedAsync(apis);
+
+        Assert.Equal([SandboxWorkflow.Path], forge.Main.Keys);
+    }
+
+    [Fact]
+    public async Task Every_mock_whose_new_version_alone_is_refused_stays_as_it_was()
+    {
+        var apis = Apis(12);
+        await ServedAsync(apis);
+        forge.RefusedMocks.UnionWith(apis.Select(api => api + "--lumen-bank"));
+
+        foreach (var api in apis)
+        {
+            known.Write(api, "a new version", Opened);
+        }
+
+        await PassesAsync(20);
+
+        Assert.Equal(1 + (12 * 2), forge.Main.Count);
+        Assert.DoesNotContain("a new version", forge.Main.Values);
+    }
+
+    // Refused by a mask first, then written again by a new version refused too: what is served is older than the mask still.
+    [Fact]
+    public async Task A_new_version_after_a_mask_does_not_make_what_was_served_before_the_mask_right()
+    {
+        await ServedAsync("acme-payments");
+        forge.RefusedMocks.Add("acme-payments--lumen-bank");
+        known.Decide("acme-payments", Opened.AddHours(1));
+        known.Write("acme-payments", "masked", Opened.AddHours(1));
+        known.Write("acme-payments", "masked, a new version", Opened.AddHours(1));
+        clock.SetUtcNow(Opened.AddHours(1));
+
+        await PassesAsync(8);
+
+        Assert.Equal([SandboxWorkflow.Path], forge.Main.Keys);
+    }
+
+    // A closing alone: its check does not succeed once, and nobody looks at it.
+    [Fact]
+    public async Task A_refused_removal_is_proposed_again_five_minutes_later_and_not_before()
+    {
+        await ServedAsync("acme-payments");
+        known.Decide("acme-payments", Opened.AddHours(1), PartnerDecisionKind.Closing);
+        clock.SetUtcNow(Opened.AddHours(1));
+        forge.FailingChecks = 1;
+        await PassAsync();
+        var proposed = forge.Proposals;
+
+        clock.Advance(TimeSpan.FromMinutes(5) - TimeSpan.FromTicks(1));
+        await PassAsync();
+        Assert.Equal(proposed, forge.Proposals);
+        clock.Advance(TimeSpan.FromTicks(1));
+        await PassAsync();
+        await PassAsync();
+
+        Assert.Equal(proposed + 1, forge.Proposals);
+        Assert.Equal([SandboxWorkflow.Path], forge.Main.Keys);
+    }
+
+    [Fact]
+    public async Task A_refused_mock_is_proposed_again_half_an_hour_later_and_not_before()
+    {
+        forge.ChecksFail = true;
+        await OpenedAsync("acme-payments");
+        var proposed = forge.Proposals;
+        forge.ChecksFail = false;
+
+        clock.Advance(TimeSpan.FromMinutes(30) - TimeSpan.FromTicks(1));
+        await PassAsync();
+        Assert.Equal(proposed, forge.Proposals);
+        clock.Advance(TimeSpan.FromTicks(1));
+        await PassAsync();
+        await PassAsync();
+
+        Assert.Empty(forge.Open);
+        Assert.Equal(1 + 2, forge.Main.Count);
+    }
+
     [Fact]
     public async Task An_instance_without_a_GitHub_App_writes_nowhere()
     {
@@ -113,6 +201,29 @@ public sealed class PublishPartnerMocksTest
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private static string[] Apis(int count) => [.. Enumerable.Range(0, count).Select(index => "acme-" + index.ToString("00", CultureInfo.InvariantCulture))];
+
+    /// <summary>A mask on each of these APIs an hour later, their mocks written again, and what a few passes make of them.</summary>
+    private async Task MaskedAsync(params string[] apis)
+    {
+        clock.SetUtcNow(Opened.AddHours(1));
+        foreach (var api in apis)
+        {
+            known.Decide(api, Opened.AddHours(1));
+            known.Write(api, api + " masked", Opened.AddHours(1));
+        }
+
+        await PassesAsync(10);
+    }
+
+    private async Task PassesAsync(int count)
+    {
+        for (var pass = 0; pass < count; pass++)
+        {
+            await PassAsync();
+        }
+    }
 
     /// <summary>These APIs open to Lumen Bank, their mocks merged into the sandbox repository.</summary>
     private async Task ServedAsync(params string[] apis)
@@ -136,10 +247,7 @@ public sealed class PublishPartnerMocksTest
             forge.MergeWorkflow();
         }
 
-        for (var pass = 0; pass < 6; pass++)
-        {
-            await PassAsync();
-        }
+        await PassesAsync(6);
     }
 
     /// <summary>A pass of Foundry, then a minute of the CI, whose Microcks does not matter here.</summary>
@@ -161,8 +269,13 @@ public sealed class PublishPartnerMocksTest
         internal void Decide(string api, DateTimeOffset at, PartnerDecisionKind kind = PartnerDecisionKind.Opening) =>
             decisions.Add(new PartnerDecision(new PartnerMove(new PartnerOpening(new ApiName(api), Lumen), kind), new PartnerDecisionTrace(new PartnerDecider("Inès"), at)));
 
-        internal void Write(string api, string contract, DateTimeOffset decidedAt) => mocks[api] = new PartnerMock(new ApiName(api), PartnerMockName.Of(new ApiName(api), Lumen),
-            new PartnerMockFiles(new ApiVersion("2.3.0"), contract, "examples", new PartnerMockCounts(1, 1)), new PartnerMockDates(decidedAt, decidedAt));
+        internal void Write(string api, string contract, DateTimeOffset decidedAt)
+        {
+            var files = new PartnerMockFiles(new ApiVersion("2.3.0"), contract, "examples", new PartnerMockCounts(1, 1));
+            mocks[api] = mocks.GetValueOrDefault(api) is { } former && former.Dates.DecidedAt == decidedAt
+                ? former.Renewed(files, decidedAt)
+                : new PartnerMock(new ApiName(api), PartnerMockName.Of(new ApiName(api), Lumen), files, new PartnerMockDates(decidedAt, decidedAt));
+        }
 
         public Task<SandboxRepository?> CurrentAsync(CancellationToken cancellationToken) => Task.FromResult<SandboxRepository?>(
             new SandboxRepository(new RepositoryName(Forge.GitHub, "acme-org/sandbox"), new PartnerDecisionTrace(new PartnerDecider("Thomas"), Opened)));

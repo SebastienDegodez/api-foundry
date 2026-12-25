@@ -27,13 +27,16 @@ public sealed class SandboxTree : IEnumerable<SandboxFile>
     public static SandboxTree Of(IEnumerable<SandboxFile> files) => new(files);
 
     /// <summary>The folder of the mock of this name.</summary>
-    public static string FolderOf(PartnerMockName mock) => Mocks + mock.Value + "/";
+    public static string FolderOf(string mock) => Mocks + mock + "/";
 
     /// <summary>The name of the mock whose folder holds the file at this path.</summary>
     public static string MockOf(string path) => path.Split('/')[1];
 
     /// <summary>Whether it has a file at this path, whatever it holds.</summary>
     public bool Has(string path) => files.ContainsKey(path);
+
+    /// <summary>What it holds at this path; none without a file there.</summary>
+    public BlobId? At(string path) => files.GetValueOrDefault(path);
 
     /// <summary>Whether it holds each of these files as it is.</summary>
     public bool Holds(IEnumerable<SandboxFile> wanted) => wanted.All(file => files.GetValueOrDefault(file.Path) == file.Blob);
@@ -49,7 +52,7 @@ public sealed class SandboxTree : IEnumerable<SandboxFile>
     public SandboxChange ChangeTo(IReadOnlyCollection<SandboxFile> wanted, IReadOnlySet<PartnerMockName> held)
     {
         var expected = wanted.Select(file => file.Path).ToHashSet(StringComparer.Ordinal);
-        var left = held.Select(FolderOf).ToList();
+        var left = held.Select(mock => FolderOf(mock.Value)).ToList();
         return new SandboxChange(
             wanted.Where(file => files.GetValueOrDefault(file.Path) != file.Blob).ToValueList(),
             files.Keys.Where(path => IsMock(path) && !expected.Contains(path) && !left.Any(folder => path.StartsWith(folder, StringComparison.Ordinal))).ToValueList());

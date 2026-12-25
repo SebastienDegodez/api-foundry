@@ -24,10 +24,9 @@ internal sealed class PartnerMockOperationWriter
         this.root = root;
         this.schemas = schemas;
         Operation = operation;
-        var key = operation.Key.Value;
-        var space = key.IndexOf(' ', StringComparison.Ordinal);
-        Method = key[..Math.Max(space, 0)].ToLowerInvariant();
-        Path = key[(space + 1)..];
+        var key = operation.Key.Value.Split(' ', 2);
+        Method = key[0].ToLowerInvariant();
+        Path = key[^1];
         item = root.Child("paths")?.Child(Path);
         declared = item?.Child(Method);
     }

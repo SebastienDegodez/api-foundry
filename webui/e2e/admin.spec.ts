@@ -197,7 +197,7 @@ test.describe('standalone Administration', () => {
     await page.goto('/#admin');
     const zone = sandboxZone(page);
     await expect(zone.getByRole('link', { name: 'Pull request 7 of the mocks, which Foundry merges' })).toHaveAttribute('href', 'https://github.com/acme-org/sandbox/pull/7');
-    await expect(zone.getByRole('link', { name: 'Pull request 8 of the mocks, waiting for someone', exact: false })).toHaveAttribute('href', 'https://github.com/acme-org/sandbox/pull/8');
+    await expect(zone.getByRole('link', { name: 'Pull request 8 of the mocks, to look at', exact: false })).toHaveAttribute('href', 'https://github.com/acme-org/sandbox/pull/8');
     await zone.screenshot({ path: 'e2e-captures/admin-sandbox-repository-pending.png' });
   });
 

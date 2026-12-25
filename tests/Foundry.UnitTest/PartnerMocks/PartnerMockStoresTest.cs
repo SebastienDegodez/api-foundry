@@ -134,5 +134,7 @@ public sealed class PartnerMockStoresTest : IDisposable
     private static Application.Catalogue.PartnerMocks Mocks(params string[] apis) => new(apis.Select(api => new PartnerMock(
         new ApiName(api), PartnerMockName.Of(new ApiName(api), Lumen),
         new PartnerMockFiles(new ApiVersion("2.3.0"), "{\"é\":\"« 1 »\"}\n", "operations: {}\n", new PartnerMockCounts(14, 12)),
-        new PartnerMockDates(Asked, Asked.AddMinutes(-3)))).ToValueList());
+        new PartnerMockDates(Asked, Asked.AddMinutes(-3)))
+    { SinceDecision = [new BlobId("a"), new BlobId("b")] }).ToValueList())
+    { WrittenFrom = new PartnerMockPrint("c") };
 }

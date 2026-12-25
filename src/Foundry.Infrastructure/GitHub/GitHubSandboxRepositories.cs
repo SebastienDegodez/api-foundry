@@ -82,10 +82,13 @@ internal sealed class GitHubSandboxRepositories(GitHubApp app, IForgeLog log) : 
         ArgumentNullException.ThrowIfNull(proposal);
         var refusal = await AnsweredAsync(repository, async () =>
             await (await SessionAsync(repository, GitHubApp.WritePullRequest, cancellationToken).ConfigureAwait(false)).MergeAsync(proposal, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
-        if (refusal is not null)
+        if (refusal is null)
         {
-            refusals.Tell(proposal, refusal);
+            refusals.Forget(proposal);
+            return;
         }
+
+        refusals.Tell(proposal, refusal);
     }
 
     public async Task CloseAsync(RepositoryName repository, SandboxProposal proposal, CancellationToken cancellationToken)
@@ -299,9 +302,8 @@ internal sealed class GitHubSandboxRepositories(GitHubApp app, IForgeLog log) : 
                 return new WorkflowCheck(null, null);
             }
 
-            return conclusions.All(conclusion => conclusion == "success")
-                ? new WorkflowCheck(true, runs.Max(run => DateTimeOffset.Parse(run.Path("completed_at").AsText(), CultureInfo.InvariantCulture)))
-                : new WorkflowCheck(false, null);
+            return new WorkflowCheck(conclusions.All(conclusion => conclusion == "success"),
+                runs.Max(run => DateTimeOffset.Parse(run.Path("completed_at").AsText(), CultureInfo.InvariantCulture)));
         }
 
         private static SandboxChange ChangeOf(JsonTree compared)
@@ -375,6 +377,6 @@ internal sealed class GitHubSandboxRepositories(GitHubApp app, IForgeLog log) : 
         }
     }
 
-    /// <summary>What the check of the workflow concluded: nothing yet, a success and when, or a refusal.</summary>
+    /// <summary>What the check of the workflow concluded, and when: nothing yet, a success, or anything else, a run cancelled or cut short included.</summary>
     private sealed record WorkflowCheck(bool? Succeeded, DateTimeOffset? At);
 }

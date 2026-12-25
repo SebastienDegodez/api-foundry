@@ -107,7 +107,7 @@ public sealed class PartnerMockContractsTest
     public void An_example_whose_body_is_no_JSON_is_withheld_where_a_field_is_masked()
     {
         Assert.Equal(0, Written(Payment, Hiding("risk"), "<payment><risk>87</risk></payment>")!.Counts.Examples);
-        Assert.Equal(1, Written(Payment, Domain.Catalogue.PartnerMasks.None, "<payment/>")!.Counts.Examples);
+        Assert.Equal(1, Written(Payment.Replace("application/json", "application/xml", StringComparison.Ordinal), Domain.Catalogue.PartnerMasks.None, "<payment/>")!.Counts.Examples);
     }
 
     [Theory]

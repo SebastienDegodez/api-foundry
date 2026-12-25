@@ -150,6 +150,32 @@ public sealed class MaskedFieldsInMockTest
         Assert.Contains("/customer/score", Written(responses, Hiding("response 200", "score"), "{}", rule: rule).Contract, StringComparison.Ordinal);
     }
 
+    // Nothing is masked, and the owner team cannot mask what the contract does not declare: a body that cannot be read as the JSON
+    // the contract says is never copied as a text.
+    [Theory]
+    [InlineData("application/json", "{\"score\":7,\"undeclared\":987654")]
+    [InlineData("application/json", """{"score":7,"score":8,"undeclared":987654}""")]
+    [InlineData("application/problem+json", "score=7&undeclared=987654")]
+    [InlineData("text/plain: {}, application/json", "score=7&undeclared=987654")]
+    public void A_body_that_is_not_the_JSON_the_contract_says_is_withheld_even_with_nothing_masked(string media, string body)
+    {
+        var responses = Content("200", media, "{type: object, properties: {score: {type: integer}}}");
+        var files = Written(responses, Domain.Catalogue.PartnerMasks.None, body);
+
+        Assert.Equal(0, files.Counts.Examples);
+        Assert.DoesNotContain(Told, files.Examples, StringComparison.Ordinal);
+    }
+
+    // As deep as a body is read: nothing is cut in silence.
+    [Fact]
+    public void A_very_deep_body_is_copied_whole()
+    {
+        var body = string.Concat(Enumerable.Repeat("{\"next\":", 80)) + "7" + new string('}', 80);
+        var files = Written(Json("200", "{type: object, additionalProperties: true}"), Domain.Catalogue.PartnerMasks.None, body);
+
+        Assert.Contains(body, files.Examples, StringComparison.Ordinal);
+    }
+
     /// <summary>A request that carries the value of the masked part at this place, and another value everywhere else.</summary>
     private static ImportedExampleRequest Asked(string place)
     {

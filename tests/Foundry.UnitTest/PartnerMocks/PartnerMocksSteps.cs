@@ -48,10 +48,12 @@ public sealed class PartnerMocksSteps : IDisposable
     private readonly FileApiOperationsStore operations;
     private readonly FilePartnerMockStore mocks;
     private readonly FileSandboxRepositoryJournal declarations;
-    private readonly ProjectPartnerMocksUseCase project;
+    private ProjectPartnerMocksUseCase project;
+    private ProjectPartnerMocksUseCase otherReplica;
     private readonly CountedTexts texts;
     private readonly List<ImportedExampleRequest> ofTheDictionary = [];
     private string pushed = string.Empty;
+    private Application.Catalogue.PartnerMocks? lost;
     private string? refusal;
     private Forge forge = Forge.GitHub;
 
@@ -65,8 +67,8 @@ public sealed class PartnerMocksSteps : IDisposable
         mocks = new FilePartnerMockStore(directory);
         declarations = new FileSandboxRepositoryJournal(directory);
         texts = new CountedTexts(operations);
-        project = new ProjectPartnerMocksUseCase(
-            kept, new PartnerMockProjectionSources(PartnerContentOf.Of(operations, teams: teams), texts, declarations, new YamlPartnerMockContracts()), journal, companies, mocks);
+        project = Replica();
+        otherReplica = Replica();
     }
 
     public void Dispose()
@@ -144,12 +146,38 @@ public sealed class PartnerMocksSteps : IDisposable
     public async Task InesMasksAField(string field, string status, string operation, string day, string time) =>
         await MaskAsync(new MaskedField(new OperationKey(operation), new FieldSpot("response " + status, field)), day, time);
 
-    [When(@"^Inès, de payments-team, rend acme-payments privée le (\S+) à (\S+)$")]
-    public async Task InesMakesItPrivate(string day, string time)
+    [When(@"^Inès, de payments-team, rend acme-payments (privée|interne) le (\S+) à (\S+)$")]
+    public async Task InesChoosesTheVisibility(string visibility, string day, string time)
     {
         clock.Now = At(day, time);
         await new ChooseApiVisibilityUseCase(kept, visibilities, clock, SignedInUser.ManagerOf(Team))
-            .HandleAsync(new ChooseApiVisibilityCommand(new VisibilityDecisionId(Guid.NewGuid()), Payments, ApiVisibility.Private, "Inès"), Token);
+            .HandleAsync(new ChooseApiVisibilityCommand(new VisibilityDecisionId(Guid.NewGuid()), Payments, visibility == "privée" ? ApiVisibility.Private : ApiVisibility.Internal, "Inès"), Token);
+    }
+
+    [Given(@"^Inès, de payments-team, rend acme-payments privée le (\S+) à (\S+), une autre réplique passant seule$")]
+    public async Task AnotherReplicaDropsTheMock(string day, string time)
+    {
+        await InesChoosesTheVisibility("privée", day, time);
+        TakeTurns();
+        await TheTabHasNoLine();
+        TakeTurns();
+    }
+
+    [Given(@"^l'onglet n'a plus de ligne « mock Lumen Bank »$")]
+    public async Task TheLineIsGone() => Assert.Null(await LineOfAsync("Lumen Bank"));
+
+    [When(@"^les mocks écrits sont perdus$")]
+    public async Task TheMocksAreLost()
+    {
+        lost = await mocks.MocksOfAsync(LumenBank.Id, Token);
+        Directory.Delete(Path.Combine(directory, FileCatalogueStore.Folder, "partner-mocks"), recursive: true);
+    }
+
+    [Then(@"^la passe suivante les écrit de nouveau$")]
+    public async Task TheyAreWrittenAgain()
+    {
+        await PassAsync();
+        Assert.Equal(Assert.Single(lost!.All).Files, Assert.Single((await mocks.MocksOfAsync(LumenBank.Id, Token))!.All).Files);
     }
 
     [Given(@"^l'application n'a pas le droit « ([^»]+) »$")]
@@ -205,6 +233,9 @@ public sealed class PartnerMocksSteps : IDisposable
 
     [Given(@"^le contrôle des PR échoue$")]
     public void ChecksFail() => sandbox.ChecksFail = true;
+
+    [Given(@"^le contrôle des (\d+) prochaines PR n'aboutit pas$")]
+    public void TheNextChecksFail(int checks) => sandbox.FailingChecks = checks;
 
     [Given(@"^le contrôle refuse le mock « ([^»]+) »$")]
     public void TheCheckRefuses(string mock) => sandbox.RefusedMocks.Add(mock);
@@ -272,8 +303,8 @@ public sealed class PartnerMocksSteps : IDisposable
         Assert.InRange(minutes, 1, Promised);
     }
 
-    [Then(@"^au plus tard 15 minutes après, l'onglet montre « ([^»]+) »$")]
-    public async Task TheTabShowsWithinTheDelay(string line) => await WaitAsync(async () => (await LinesAsync()).Contains(line));
+    [Then(@"^au plus tard (\d+) minutes après, l'onglet montre « ([^»]+) »$")]
+    public async Task TheTabShowsWithinTheDelay(int delay, string line) => await WaitAsync(async () => (await LinesAsync()).Contains(line), delay);
 
     [Then(@"^15 minutes après, l'onglet montre encore « ([^»]+) »$")]
     public async Task TheTabStillShows(string line)
@@ -307,6 +338,10 @@ public sealed class PartnerMocksSteps : IDisposable
     [Then(@"^Microcks ne sert plus la version 2\.3\.0 de « ([^»]+) »$")]
     public void OnlyTheNewVersionIsServed(string mock) =>
         Assert.Equal("2.4.0", Assert.Single(sandbox.Served!, served => served.Name.Value == mock).Version.Value);
+
+    [Then(@"^Microcks sert toujours la version 2\.3\.0 de « ([^»]+) »$")]
+    public void TheFormerVersionIsServed(string mock) =>
+        Assert.Equal("2.3.0", Assert.Single(sandbox.Served!, served => served.Name.Value == mock).Version.Value);
 
     [Then(@"^Microcks sert « ([^»]+) » et ne sert plus « ([^»]+) »$")]
     public void MicrocksServesTheOther(string mock, string _) => Assert.Equal([mock], sandbox.Served!.Select(served => served.Name.Value));
@@ -355,12 +390,13 @@ public sealed class PartnerMocksSteps : IDisposable
     [Then(@"^l'Administration montre le dépôt « ([^»]+) »$")]
     public async Task TheRepositoryIsShown(string repository) => Assert.Equal(repository, (await AdministrationAsync()).Repository!.Name);
 
-    [When(@"^(\d+) passes ont lieu sans que rien ne change$")]
+    [When(@"^(\d+) passes ont lieu sans que rien ne change, par deux répliques à tour de rôle$")]
     public async Task NothingChanges(int passes)
     {
         texts.Reads = 0;
         for (var pass = 0; pass < passes; pass++)
         {
+            TakeTurns();
             await PassAsync();
         }
     }
@@ -457,12 +493,18 @@ public sealed class PartnerMocksSteps : IDisposable
         await new PublishPartnerMocksUseCase(new PartnerMockPublicationSources(declarations, mocks, companies, visibilities), journal, sandbox, clock)
             .HandleAsync(new PublishPartnerMocksCommand(PassId.New()), Token);
 
-    private async Task WaitAsync(Func<Task<bool>> reached)
+    /// <summary>A replica of Foundry on the same folder, with a memory of its own.</summary>
+    private ProjectPartnerMocksUseCase Replica() => new(
+        kept, new PartnerMockProjectionSources(PartnerContentOf.Of(operations, teams: teams), texts, declarations, new YamlPartnerMockContracts()), journal, companies, mocks);
+
+    private void TakeTurns() => (project, otherReplica) = (otherReplica, project);
+
+    private async Task WaitAsync(Func<Task<bool>> reached, int delay = Promised)
     {
         var minutes = 0;
         while (!await reached())
         {
-            Assert.True(minutes++ < Promised, "Not within 15 minutes: " + string.Join(" | ", await LinesAsync()));
+            Assert.True(minutes++ < delay, $"Not within {delay} minutes: " + string.Join(" | ", await LinesAsync()));
             await PassAsync();
         }
     }

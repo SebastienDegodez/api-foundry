@@ -122,6 +122,23 @@ public sealed class SandboxValuesTest
         Assert.Equal(awaits, proposal.AwaitsAPerson(now));
     }
 
+    // A removal is what a decision waits for, sooner than a mock to write again.
+    [Theory]
+    [InlineData(SandboxProposalState.Refused, false, 5, true)]
+    [InlineData(SandboxProposalState.Refused, false, 4, false)]
+    [InlineData(SandboxProposalState.Refused, true, 30, true)]
+    [InlineData(SandboxProposalState.Refused, true, 29, false)]
+    [InlineData(SandboxProposalState.Ready, false, 60, false)]
+    [InlineData(SandboxProposalState.Held, true, 60, false)]
+    public void Only_a_change_its_check_refused_is_proposed_again_after_a_while(SandboxProposalState state, bool writes, int minutes, bool again)
+    {
+        var now = new DateTimeOffset(2026, 12, 9, 14, 0, 0, TimeSpan.Zero);
+        var change = new SandboxChange(writes ? [Kept] : [], [Gone.Path]);
+        var proposal = new SandboxProposal(SandboxPullRequest.MocksBranch, 1, "head", new Uri("https://github.com/acme-org/sandbox/pull/1"), change, state) { CheckedAt = now.AddMinutes(-minutes) };
+
+        Assert.Equal(again, proposal.IsToRetry(now));
+    }
+
     [Fact]
     public void Two_changes_are_the_same_by_what_they_change_whatever_the_order()
     {

@@ -14,6 +14,9 @@ internal sealed class RefusedMerges(IForgeLog log)
 {
     private readonly ConcurrentDictionary<Uri, (string Head, int Times)> refused = new();
 
+    /// <summary>Forgets those of a pull request once it is merged.</summary>
+    internal void Forget(SandboxProposal proposal) => refused.TryRemove(proposal.Address, out _);
+
     internal void Tell(SandboxProposal proposal, GitHubAnswer answer)
     {
         if (answer.Is(409))

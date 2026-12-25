@@ -167,7 +167,7 @@ Feature: Chaque entreprise partenaire a un mock qui ne montre que ce qui lui est
   @unchanged @edge-case
   Scenario: S21_Tant que rien ne change, aucun contrat n'est relu ; un masque le fait relire
     Given le mock de Lumen Bank est importé
-    When 5 passes ont lieu sans que rien ne change
+    When 5 passes ont lieu sans que rien ne change, par deux répliques à tour de rôle
     Then aucun contrat n'est relu
     When Inès, de payments-team, masque l'opération « DELETE /methods/{id} » le 2026-12-11 à 09:00
     Then au plus tard 15 minutes après, l'onglet montre « mock Lumen Bank importé · v2.3.0 · 2026-12-11 · 13 opérations · 11 exemples vérifiés »
@@ -185,3 +185,42 @@ Feature: Chaque entreprise partenaire a un mock qui ne montre que ce qui lui est
     Given le dépôt bac à sable est déclaré et Thomas y a fusionné le workflow
     When Inès, de payments-team, ouvre acme-payments à Lumen Bank le 2026-12-09 à 14:00, deux répliques passant ensemble
     Then une seule PR est ouverte, celle des mocks, et rien n'est fusionné
+
+  @merge @error-case
+  Scenario: S22_Une nouvelle version refusée par son contrôle laisse l'ancienne servie, et la page dit l'attente
+    Given le mock de Lumen Bank est importé
+    And le contrôle refuse le mock « acme-payments--lumen-bank »
+    When la passe du catalogue lit la version 2.4.0 que payments-team vient de publier, le 2026-12-14 à 10:00
+    Then 15 minutes après, l'onglet montre encore « mock Lumen Bank en préparation · demandé le 2026-12-14 10:00 »
+    And Microcks sert toujours la version 2.3.0 de « acme-payments--lumen-bank »
+    And l'Administration dit que cette PR est en attente
+    When Inès, de payments-team, masque l'opération « DELETE /methods/{id} » le 2026-12-15 à 09:00
+    Then au plus tard 15 minutes après, Microcks ne sert plus « acme-payments--lumen-bank »
+
+  @merge @error-case
+  Scenario: S23_Un contrôle rouge, annulé ou trop long une seule fois ne bloque pas une fermeture
+    Given le mock de Lumen Bank est importé
+    And le contrôle des 2 prochaines PR n'aboutit pas
+    When Inès, de payments-team, referme acme-payments à Lumen Bank le 2026-12-16 à 11:00
+    Then au plus tard 15 minutes après, l'onglet n'a plus de ligne « mock Lumen Bank »
+
+  @merge @error-case
+  Scenario: S24_Un mock masqué dont le contrôle n'aboutit pas deux fois est proposé de nouveau, sans que personne n'intervienne
+    Given le mock de Lumen Bank est importé
+    And le contrôle des 2 prochaines PR n'aboutit pas
+    When Inès, de payments-team, masque l'opération « DELETE /methods/{id} » le 2026-12-11 à 09:00
+    Then au plus tard 45 minutes après, l'onglet montre « mock Lumen Bank importé · v2.3.0 · 2026-12-11 · 13 opérations · 11 exemples vérifiés »
+
+  @replicas @edge-case
+  Scenario: S25_Un mock qu'une autre réplique a retiré est écrit de nouveau par la première
+    Given le mock de Lumen Bank est importé
+    And Inès, de payments-team, rend acme-payments privée le 2026-12-12 à 09:00, une autre réplique passant seule
+    And l'onglet n'a plus de ligne « mock Lumen Bank »
+    When Inès, de payments-team, rend acme-payments interne le 2026-12-12 à 09:20
+    Then au plus tard 15 minutes après, l'onglet montre « mock Lumen Bank importé · v2.3.0 · 2026-12-12 · 14 opérations · 12 exemples vérifiés »
+
+  @replicas @edge-case
+  Scenario: S26_Des mocks perdus sont écrits de nouveau à la passe suivante
+    Given le mock de Lumen Bank est importé
+    When les mocks écrits sont perdus
+    Then la passe suivante les écrit de nouveau

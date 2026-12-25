@@ -11,8 +11,6 @@ namespace Foundry.Infrastructure.Catalogue;
 /// </summary>
 internal sealed class PartnerMockBody(PartnerMockSchemas schemas, HiddenFields hidden)
 {
-    private const int DepthLimit = 64;
-
     private readonly List<string> free = [];
 
     /// <summary>The names of the members kept that no schema describes, which may tell what a partner may not read.</summary>
@@ -21,28 +19,23 @@ internal sealed class PartnerMockBody(PartnerMockSchemas schemas, HiddenFields h
     internal bool Undecided { get; private set; }
 
     /// <summary>What this schema declares of this body, but what is hidden.</summary>
-    internal JsonNode? Kept(JsonNode body, JsonNode schema) => Kept(body, Alternatives(schema), string.Empty, 0);
+    internal JsonNode? Kept(JsonNode body, JsonNode schema) => Kept(body, Alternatives(schema), string.Empty);
 
-    private JsonNode? Kept(JsonNode? value, IReadOnlyList<JsonNode> declared, string path, int depth)
+    private JsonNode? Kept(JsonNode? value, IReadOnlyList<JsonNode> declared, string path)
     {
         Undecided |= value is not null && ((value is not JsonObject && hidden.AreInTheObject(path)) || (value is not JsonArray && hidden.AreInTheItems(path)));
-        if (depth > DepthLimit)
-        {
-            return null;
-        }
-
         return value switch
         {
-            JsonArray items => ItemsOf(items, Under(declared, "items"), path + "[]", depth + 1),
-            JsonObject members => MembersOf(members, declared, path, depth + 1),
+            JsonArray items => ItemsOf(items, Under(declared, "items"), path + "[]"),
+            JsonObject members => MembersOf(members, declared, path),
             _ => value?.DeepClone(),
         };
     }
 
-    private JsonArray ItemsOf(JsonArray items, IReadOnlyList<JsonNode> declared, string path, int depth) =>
-        hidden.Hold(path) ? [] : new JsonArray([.. items.Select(item => Kept(item, declared, path, depth))]);
+    private JsonArray ItemsOf(JsonArray items, IReadOnlyList<JsonNode> declared, string path) =>
+        hidden.Hold(path) ? [] : new JsonArray([.. items.Select(item => Kept(item, declared, path))]);
 
-    private JsonObject MembersOf(JsonObject members, IReadOnlyList<JsonNode> declared, string path, int depth)
+    private JsonObject MembersOf(JsonObject members, IReadOnlyList<JsonNode> declared, string path)
     {
         var kept = new JsonObject();
         foreach (var (name, member) in members)
@@ -50,7 +43,7 @@ internal sealed class PartnerMockBody(PartnerMockSchemas schemas, HiddenFields h
             var under = path.Length == 0 ? name : path + "." + name;
             if (!hidden.Hold(under) && SchemasOf(name, declared) is { Count: > 0 } schemasOf)
             {
-                kept[name] = Kept(member, schemasOf, under, depth);
+                kept[name] = Kept(member, schemasOf, under);
             }
         }
 

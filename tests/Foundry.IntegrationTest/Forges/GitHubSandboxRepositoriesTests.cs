@@ -50,6 +50,11 @@ public sealed class GitHubSandboxRepositoriesTests(SharedInfrastructure infrastr
     public async Task A_pull_request_is_known_by_its_commits_its_check_and_its_merge_and_not_by_who_opened_it(string repository, SandboxProposalState state) =>
         Assert.Equal(state, Assert.Single((await Read(repository)).Mocks).State);
 
+    // What tells how long ago to propose the same change again.
+    [Fact]
+    public async Task A_check_that_did_not_succeed_is_dated_too() =>
+        Assert.Equal(new DateTimeOffset(2026, 12, 9, 14, 2, 0, TimeSpan.Zero), Assert.Single((await Read("red")).Mocks).CheckedAt);
+
     [Fact]
     public async Task A_repository_without_a_commit_has_no_file()
     {

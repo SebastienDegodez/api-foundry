@@ -123,7 +123,7 @@ paths:
                       "ui.admin.sandbox.field.repository": "GitHub repository",
                       "ui.admin.sandbox.intro": "The git repository through which each partner company gets its own mock: Foundry proposes the open part of the APIs there and merges it once the check succeeds, then the workflow of the repository imports it into Microcks. Create an empty repository, dedicated to it, and install the Foundry application there.",
                       "ui.admin.sandbox.mocks.link": "Pull request {0} of the mocks, which Foundry merges",
-                      "ui.admin.sandbox.mocks.pending": "Pull request {0} of the mocks, waiting for someone: its check refused it, or the forge does not let Foundry merge it",
+                      "ui.admin.sandbox.mocks.pending": "Pull request {0} of the mocks, to look at: its check did not succeed, and Foundry proposes it again within half an hour; or the forge does not let Foundry merge it",
                       "ui.admin.sandbox.none": "No sandbox repository declared: the APIs can be opened, and no partner company has a mock.",
                       "ui.admin.sandbox.replace": "Declare another repository",
                       "ui.admin.sandbox.replace.hint": "Archive the former repository first: its workflow would keep removing the mocks of the new one.",

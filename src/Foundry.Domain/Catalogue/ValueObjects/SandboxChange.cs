@@ -18,6 +18,18 @@ public sealed record SandboxChange(ValueList<SandboxFile> Written, ValueList<str
     /// <summary>The most files one pull request removes, below what a forge tells of the files of one.</summary>
     public const int MostRemovals = 200;
 
+    /// <summary>How long a removal waits after a check that did not succeed on it: what was closed or masked is still served meanwhile.</summary>
+    private static readonly TimeSpan RemovalRetry = TimeSpan.FromMinutes(5);
+
+    /// <summary>The same for a mock to write: nothing masked is served meanwhile, and a check that is right to refuse is not asked for nothing.</summary>
+    private static readonly TimeSpan WriteRetry = TimeSpan.FromMinutes(30);
+
+    /// <summary>
+    /// How long after a check that did not succeed the same change is proposed again: a check may be red, cancelled or cut short for
+    /// a reason of its own, and nobody has to look at it for a decision to be applied.
+    /// </summary>
+    public TimeSpan RetryDelay => Written.Count == 0 ? RemovalRetry : WriteRetry;
+
     public bool IsEmpty => Written.Count == 0 && Removed.Count == 0;
 
     /// <summary>The names of the mocks it writes, in their order.</summary>

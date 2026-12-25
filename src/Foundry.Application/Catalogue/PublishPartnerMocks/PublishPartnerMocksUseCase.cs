@@ -10,7 +10,10 @@ namespace Foundry.Application.Catalogue;
 /// Microcks. The workflow of the repository comes first, in a pull request a person merges: nothing else is proposed before.
 /// Then the removals go through a pull request of their own, first, and the mocks to write through another, together. When its
 /// check refuses that one, each of its mocks gets its own: those that are right are merged, and the one that is not stays open
-/// without delaying a closing nor a mask of the others; what it served before is removed, as it may hold what was masked since.
+/// without delaying a closing nor a mask of the others. What a refused mock served before stays, unless a decision is newer than
+/// it (<see cref="PublishedMocks.Outdate"/>): it may then hold what was masked since, and is removed, whether the mock has a pull
+/// request of its own or none is left for it. The same change is proposed again a while after a check that did not succeed
+/// (<see cref="SandboxChange.RetryDelay"/>), so that no decision ever waits for a person because of a red check.
 /// Each is opened, or rewritten when what it changes is not what is wanted, or is no longer on top of the default
 /// branch; closed once nothing is to change; merged by Foundry only when what it changes is exactly what is wanted now, whoever opened it, and its check succeeded at the very commit read. Two replicas that run at
 /// once propose the same from the same branches.
@@ -68,32 +71,36 @@ public sealed class PublishPartnerMocksUseCase(
         var change = read.Files.ChangeTo([.. wanted.Files.Select(file => file.File())], wanted.Held);
         var alone = read.Mocks.Select(proposal => SandboxPullRequest.MockOf(proposal.Branch)).OfType<string>().ToHashSet(StringComparer.Ordinal);
         var together = change.WritesBut(alone);
+        var isRefused = !together.IsEmpty && read.From(SandboxPullRequest.MocksBranch) is { State: SandboxProposalState.Refused } refused && refused.Change.IsThatOf(together);
+        var apart = isRefused ? together.Mocks().Take(MostAlone - alone.Count).ToList() : [];
+        // Refused together, and no pull request left for any of them alone: none of those that remain goes through for now.
+        var stuck = isRefused && apart.Count == 0 ? change.Mocks().Where(mock => !alone.Contains(mock)) : [];
+        var outdated = RefusedAlone(read, change).Concat(stuck).Where(mock => wanted.Outdate(read.Files, mock)).ToHashSet(StringComparer.Ordinal);
         using WriteBudget budget = WriteBudget.After(ForgeWrites, cancellationToken);
         var sandbox = new Sandbox(repository, read, wanted, budget.Token);
-        await BringAsync(sandbox, SandboxPullRequest.RemovalsBranch, read.Files.Without(change, RefusedAlone(read, change)).Removals());
+        await BringAsync(sandbox, SandboxPullRequest.RemovalsBranch, read.Files.Without(change, outdated).Removals());
         foreach (var mock in alone)
         {
             await BringAsync(sandbox, SandboxPullRequest.BranchOf(mock), change.WritesOf(mock));
         }
 
-        if (read.From(SandboxPullRequest.MocksBranch) is not { State: SandboxProposalState.Refused } refused || !refused.Change.IsThatOf(together))
+        if (apart.Count == 0)
         {
             await BringAsync(sandbox, SandboxPullRequest.MocksBranch, together);
-            return;
         }
 
-        foreach (var mock in together.Mocks().Take(MostAlone - alone.Count))
+        foreach (var mock in apart)
         {
             await ProposeAsync(sandbox, SandboxPullRequest.BranchOf(mock), change.WritesOf(mock));
         }
     }
 
     /// <summary>The mocks the check refused, each alone, as they are wanted now.</summary>
-    private static HashSet<string> RefusedAlone(SandboxReading read, SandboxChange change) =>
-        [.. read.Mocks.Where(proposal => proposal.State == SandboxProposalState.Refused && SandboxPullRequest.MockOf(proposal.Branch) is { } mock && proposal.Change.IsThatOf(change.WritesOf(mock)))
-            .Select(proposal => SandboxPullRequest.MockOf(proposal.Branch)!)];
+    private static IEnumerable<string> RefusedAlone(SandboxReading read, SandboxChange change) =>
+        read.Mocks.Where(proposal => proposal.State == SandboxProposalState.Refused && SandboxPullRequest.MockOf(proposal.Branch) is { } mock && proposal.Change.IsThatOf(change.WritesOf(mock)))
+            .Select(proposal => SandboxPullRequest.MockOf(proposal.Branch)!);
 
-    /// <summary>Brings the pull request of this branch to this change: closed when there is none, merged once it is ready with it.</summary>
+    /// <summary>Brings the pull request of this branch to this change: closed when there is none, merged once it is ready with it, proposed again a while after a check that did not succeed.</summary>
     private async Task BringAsync(Sandbox sandbox, BranchName branch, SandboxChange change)
     {
         switch (sandbox.Read.From(branch))
@@ -106,7 +113,7 @@ public sealed class PublishPartnerMocksUseCase(
             case { State: SandboxProposalState.Ready } ready when ready.Change.IsThatOf(change):
                 await forge.MergeAsync(sandbox.Repository, ready, sandbox.Token);
                 return;
-            case { State: not SandboxProposalState.Outdated } waiting when waiting.Change.IsThatOf(change):
+            case { State: not SandboxProposalState.Outdated } waiting when waiting.Change.IsThatOf(change) && !waiting.IsToRetry(clock.GetUtcNow()):
                 return;
             default:
                 await ProposeAsync(sandbox, branch, change);

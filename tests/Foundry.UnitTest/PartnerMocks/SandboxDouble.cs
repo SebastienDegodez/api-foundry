@@ -24,6 +24,9 @@ internal sealed class SandboxDouble : ISandboxRepositoryForgeGateway
 
     internal bool ChecksFail { get; set; }
 
+    /// <summary>How many of the next pull requests the check does not succeed on, whatever they hold: a run cancelled, a runner lost.</summary>
+    internal int FailingChecks { get; set; }
+
     /// <summary>The mocks the check of the workflow refuses, wherever they are written.</summary>
     internal HashSet<string> RefusedMocks { get; } = [];
 
@@ -41,6 +44,9 @@ internal sealed class SandboxDouble : ISandboxRepositoryForgeGateway
     internal IReadOnlyDictionary<string, string> Main => main;
 
     internal int Opened { get; private set; }
+
+    /// <summary>How many times a pull request was opened or written again.</summary>
+    internal int Proposals => commits;
 
     internal bool MicrocksUnavailable { get; set; }
 
@@ -140,8 +146,8 @@ internal sealed class SandboxDouble : ISandboxRepositoryForgeGateway
 
         foreach (var waiting in mocks.Values.Where(open => open.State == SandboxProposalState.Waiting).ToList())
         {
-            var refused = ChecksFail || waiting.Asked.Written.Any(file => RefusedMocks.Contains(SandboxTree.MockOf(file.Path)));
-            mocks[waiting.Asked.Branch.Value] = waiting with { State = refused ? SandboxProposalState.Refused : OnceChecked, CheckedAt = refused ? null : now };
+            var refused = ChecksFail || FailingChecks-- > 0 || waiting.Asked.Written.Any(file => RefusedMocks.Contains(SandboxTree.MockOf(file.Path)));
+            mocks[waiting.Asked.Branch.Value] = waiting with { State = refused ? SandboxProposalState.Refused : OnceChecked, CheckedAt = now };
         }
     }
 

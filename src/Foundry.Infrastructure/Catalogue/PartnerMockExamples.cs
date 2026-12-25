@@ -11,7 +11,8 @@ namespace Foundry.Infrastructure.Catalogue;
 /// The examples of a mock (FR-604, FR-602), read against the contract written for it and against the masks of the very place each
 /// body is of: the response its status takes, exact, by its hundred or by default. A parameter, a header or a field of a body
 /// the contract does not declare is not copied, nor what is masked, by its path, wherever the example wrote it
-/// (<see cref="PartnerMockBody"/>); a body no schema describes is left out. An example one of whose texts, its name included,
+/// (<see cref="PartnerMockBody"/>); a body no schema describes is left out, and one that is not the JSON the contract says withholds
+/// its example: what it holds beside the contract cannot be told. An example one of whose texts, its name included,
 /// still names what a partner may not read is withheld whole, the names of the parameters and of the fields the contract
 /// declares excepted, which it tells anyway: no part of it could be cut without telling that something was. So is an example
 /// where a masked field cannot be told from the rest, a body that is not JSON among them.
@@ -122,32 +123,28 @@ internal sealed partial class PartnerMockExamples(PartnerMockSchemas schemas)
         }
 
         var json = Parsed(text);
-        var (type, media) = content.FirstOrDefault(media => json is not null && media.Key.Contains("json", StringComparison.OrdinalIgnoreCase)) is { Key: not null } matching ? matching : content.First();
+        var declared = content.FirstOrDefault(media => media.Key.Contains("json", StringComparison.OrdinalIgnoreCase));
+        if (json is null && (declared.Key is not null || hidden.Any()))
+        {
+            return false;
+        }
+
+        var (type, media) = declared.Key is null ? content.First() : declared;
         if (media?["schema"] is not { } schema)
         {
             return true;
         }
 
         var body = new PartnerMockBody(schemas, hidden);
-        var read = json is null ? JsonValue.Create(text) : body.Kept(json, schema);
-        if (body.Undecided || (json is null && hidden.Any()))
+        var kept = json is null ? JsonValue.Create(text) : body.Kept(json, schema);
+        if (message.ContainsKey("status"))
         {
-            return false;
+            message["mediaType"] = type;
         }
 
+        message["body"] = kept;
         free.AddRange(body.Free);
-        if (read is { } kept)
-        {
-            message["mediaType"] = message.ContainsKey("status") ? type : null;
-            message["body"] = kept;
-        }
-
-        if (message["mediaType"] is null)
-        {
-            message.Remove("mediaType");
-        }
-
-        return true;
+        return !body.Undecided;
     }
 
     /// <summary>The body as JSON; none when it is not, or when an object of it says a member twice, of which one alone would be read.</summary>

@@ -60,10 +60,13 @@ public sealed record SandboxProposal(BranchName Branch, long Number, string Head
     /// <summary>How long a merge Foundry asks for at each pass may be refused before it is told as waiting for a person.</summary>
     internal static readonly TimeSpan Patience = TimeSpan.FromMinutes(5);
 
-    /// <summary>When its check succeeded at its head; none before.</summary>
+    /// <summary>When its check concluded at its head, whatever it concluded; none before.</summary>
     public DateTimeOffset? CheckedAt { get; init; }
 
-    /// <summary>Whether it goes on only once a person looked at it: its check refused it, or the forge keeps refusing to merge it.</summary>
+    /// <summary>Whether its check refused it long enough ago for the same change to be proposed again.</summary>
+    public bool IsToRetry(DateTimeOffset now) => State == SandboxProposalState.Refused && now - CheckedAt >= Change.RetryDelay;
+
+    /// <summary>Whether a person should look at it: its check refused it, or the forge keeps refusing to merge it.</summary>
     public bool AwaitsAPerson(DateTimeOffset now) =>
         State is SandboxProposalState.Refused or SandboxProposalState.Held || (State == SandboxProposalState.Ready && now - CheckedAt >= Patience);
 }
@@ -77,7 +80,7 @@ public enum SandboxProposalState
     /// <summary>Its check succeeded, and the forge would merge it.</summary>
     Ready,
 
-    /// <summary>Its check refused what it writes.</summary>
+    /// <summary>Its check did not succeed: it refused what it writes, or was cancelled, or cut short.</summary>
     Refused,
 
     /// <summary>Its check succeeded, and the rules of the repository ask for something else.</summary>

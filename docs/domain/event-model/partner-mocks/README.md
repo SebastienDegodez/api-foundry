@@ -64,7 +64,7 @@ Context: Catalogue. Trigger: the pass that writes the views of the partner compa
 | Reads | Gateway | `IKeptCatalogueGateway`, `IKeptPartnerDecisionsGateway`, `IPartnerCompaniesGateway` | the APIs, the openings, the masks, the companies |
 | Reads | Port | `IPartnerMockProjectionSources` | whether a repository is declared, the text of the contract and what tells it changed, the names no partner reads |
 | Domain | Value object | `PartnerMockName` | `<api>--<company>` |
-| State change | Read Model | `PartnerMocks` | for each API: its version, `openapi.json`, `examples.yaml`, what they count, when it was asked for, the last decision taken into account |
+| State change | Read Model | `PartnerMocks` | for each API: its version, `openapi.json`, `examples.yaml`, what they count, when it was asked for, the last decision taken into account, the contracts written since that decision; and the print of what they were all written from |
 
 Rules:
 
@@ -72,7 +72,8 @@ Rules:
   schemas, by the keywords that say their shape. No description, tag, server, security, callback nor extension is copied.
 - **Verified examples only.** An example Foundry delivered, reviewed, that no mask hides; its masked fields are removed,
   each compared by its path in the response it really answers (its status, then its range, then the default), and an
-  example whose place cannot be decided, as a body that is not JSON of a response with a masked field, is left out.
+  example whose place cannot be decided, as a body that is not JSON of a response with a masked field, is left out. So is one whose
+  body is not the JSON the contract says, cut or with a member written twice, masked field or not.
   One whose values name what is masked, a team, a repository, a service or another company is left out. None comes from the
   traffic.
 - **The values of the dictionary are served.** An example whose values come from the business dictionary of the team is in
@@ -83,8 +84,9 @@ Rules:
 - **What a mask cannot reach is served.** A mask names the fields of the first media type of a body, those of `allOf`
   included. The members of a `oneOf` or an `anyOf`, the fields of `additionalProperties`, those of another media type and of
   an array at the root cannot be masked, and are served: mask the operation when one must stay internal.
-- **Nothing read again for nothing.** While the pass of the catalogue, the contracts kept, the decisions, the companies and
-  the names of the teams are the same, a pass opens no contract.
+- **No contract opened for nothing.** The print of the pass of the catalogue, the contracts kept, the verified examples, the
+  decisions, the companies and the names of the teams is kept with the mocks of each company. While each print is that of what a
+  pass reads, by any replica, it opens no contract and writes nothing; mocks another replica dropped, or lost, are written again.
 - **A private API has no mock**, whatever its openings.
 - **Never the former content for want of the new one.** A mock that cannot be written after a decision is dropped, and the
   sandbox repository loses it.
@@ -107,8 +109,12 @@ Rules:
   `foundry/mocks`. A forge gives a branch one open pull request: opened, rewritten when what is wanted changed, closed when
   nothing is left to change.
 - **A refused mock delays no other.** When its check refuses the pull request of the mocks, each of them gets its own,
-  `foundry/mock-<name>`, ten at most: the right ones are merged, the refused one stays open and waits for a person. The
-  mock it would replace is removed: it may serve what was masked since.
+  `foundry/mock-<name>`, ten at most: the right ones are merged, the refused one stays open.
+- **The former version of a refused mock goes only when a decision is newer.** Its contract is then none of those written
+  since the last decision, and it may serve what was masked: it is removed, whether the mock has a pull request of its own or
+  comes past the ten. When only a new version is refused, the former one stays served, and the tab says « en préparation ».
+- **A check that did not succeed is asked again.** Red, cancelled or timed out, the same change is proposed again: a removal
+  5 minutes later, a mock 30 minutes later. No decision waits for a person because of it.
 - **Merged only as Foundry wrote it.** Foundry merges a pull request, whoever opened it, when it changes exactly what is
   wanted now, every commit is Foundry's, and the check `foundry-mocks` succeeded on the very commit it names. A commit of
   someone else is written over, a draft replaced; a pull request from a fork is not looked at.
