@@ -88,6 +88,19 @@ public sealed class ClientGenerationRulesTests
         Assert.Throws<ArgumentNullException>(() => proof.Proves(null!));
     }
 
+    // .NET was offered before its first proof; Python and Java wait for theirs.
+    [Theory]
+    [InlineData("csharp", true)]
+    [InlineData("python", false)]
+    [InlineData("java", false)]
+    public void A_language_is_offered_once_proved_and_NET_before_too(string language, bool withoutProof)
+    {
+        var proof = new GeneratorProof(GeneratorVersion.Of("1.40.0"), new ProofRun(DateTimeOffset.UnixEpoch, new ReferenceContract("order-api-1.3", 12)));
+
+        Assert.True(ClientLanguage.Of(language).IsOfferedWith(proof));
+        Assert.Equal(withoutProof, ClientLanguage.Of(language).IsOfferedWith(null));
+    }
+
     [Theory]
     [InlineData("not json")]
     [InlineData("[]")]

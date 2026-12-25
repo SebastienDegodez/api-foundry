@@ -20,10 +20,10 @@ public sealed record ClientLanguage
     public string Stack { get; }
 
     /// <summary>
-    /// Whether the portal offers the client of that language only once the version pinned is proved in it (FR-410, FR-411): Python
-    /// and Java. .NET was offered before its first proof, which is shown beside it.
+    /// Whether the portal offers the client of that language with this proof of the version pinned, or without any (FR-410,
+    /// FR-411): Python and Java only once proved. .NET was offered before its first proof, which is shown beside it.
     /// </summary>
-    public bool OfferedOnceProved => this != CSharp;
+    public bool IsOfferedWith(GeneratorProof? proof) => proof is not null || this == CSharp;
 
     public static ClientLanguage CSharp { get; } = new("csharp", "dotnet");
 

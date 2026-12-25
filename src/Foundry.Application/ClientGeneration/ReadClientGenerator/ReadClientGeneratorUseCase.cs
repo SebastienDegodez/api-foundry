@@ -29,7 +29,7 @@ public sealed class ReadClientGeneratorUseCase(IPinnedClientGenerator pinned, IG
         return new ClientLanguageViewModel(language.Value, pinned.PackagesOf(language))
         {
             Proof = proof is null ? null : ViewOf(proof.Run),
-            Commands = proof is null && language.OfferedOnceProved ? null : CommandsOf(language),
+            Commands = language.IsOfferedWith(proof) ? CommandsOf(language) : null,
         };
     }
 

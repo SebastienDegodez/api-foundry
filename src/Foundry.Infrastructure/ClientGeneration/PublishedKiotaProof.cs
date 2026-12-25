@@ -22,7 +22,6 @@ internal sealed class PublishedKiotaProof(Func<ClientLanguage, Stream?> source) 
 
     public GeneratorProof? LastOf(ClientLanguage language)
     {
-        ArgumentNullException.ThrowIfNull(language);
         using var stream = source(language);
         return stream is null ? null : Read(stream, language);
     }
