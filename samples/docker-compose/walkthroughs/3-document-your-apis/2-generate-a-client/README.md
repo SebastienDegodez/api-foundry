@@ -14,8 +14,7 @@ The script starts Foundry, Keycloak and Microcks if they are not up.
 ## 2. Copy the command
 
 Sign in as `karim` (password `karim-password`), open **Catalogue**, click **Operations** on the card
-`Underwriting cases`, then the tab **SDK**.
-Click **Copy the command**.
+`Underwriting cases`, then the tab **SDK**. Click **Copy the command**.
 
 ## 3. Generate the client
 

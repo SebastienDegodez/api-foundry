@@ -26,14 +26,14 @@ et son origine est `générateur`.
 
 ## 4. Générer avec IA
 
-L'équipe de `nadia` a le droit à l'IA. Connectez-vous en tant que `nadia` (mot de passe `nadia-password`) et faites
+L'équipe de `nadia` a droit à l'IA. Connectez-vous en tant que `nadia` (mot de passe `nadia-password`) et faites
 pareil avec le même fichier. Le prix est maintenant `12.50`, son origine est **IA**, et l'exemple indique
 **Généré par l'IA, à relire**.
 
 ## 5. Relire ce que l'IA a écrit
 
 Le score est de 0,70, sous le seuil 0,80 de l'équipe : rien n'est accepté sans une personne. **Accepter** l'exemple,
-**Modifier** le prix, ou **Régénérer l'IA** pour redemander.
+**Corriger** le prix, ou **Régénérer l'IA** pour redemander.
 
 ## Bon à savoir
 

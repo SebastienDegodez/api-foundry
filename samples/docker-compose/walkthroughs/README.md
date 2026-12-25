@@ -26,7 +26,7 @@ first demo: it builds every image, which takes a few minutes the first time.
 
 ## Good to know
 
-- Needs Docker, `curl` and `jq`. One piece alone: run its `play.sh`.
+- Needs Docker with a recent Docker Compose, `curl` and `jq`. One piece alone: run its `play.sh`.
 - Users: `nadia`, `karim` or `ada` (administrator), password `<name>-password`. The page has its language in the top bar.
 - `q` stops a script. `OPEN=0` keeps the browser closed. `AUTO=1` plays everything without waiting.
 - The pieces of journey 1 restart Foundry's API: the traffic it keeps lives in memory.

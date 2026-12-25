@@ -21,12 +21,12 @@ bash samples/docker-compose/demo.sh reset   # avant chaque démo : tout est remi
 bash samples/docker-compose/demo.sh 1 fr    # parcours 1, 2 ou 3, en français
 ```
 
-Chaque étape dit quoi faire, ouvre l'écran, contrôle ce que vous devez voir, puis attend Entrée. Lancez un premier reset
+Chaque étape dit quoi faire, ouvre l'écran, contrôle ce que vous devez voir (en anglais), puis attend Entrée. Lancez un premier reset
 bien avant la démo : il construit toutes les images, ce qui prend quelques minutes la première fois.
 
 ## Bon à savoir
 
-- Il faut Docker, `curl` et `jq`. Pour un seul morceau, lancez son `play.sh`.
+- Il faut Docker avec un Docker Compose récent, `curl` et `jq`. Pour un seul morceau, lancez son `play.sh`.
 - Utilisateurs : `nadia`, `karim` ou `ada` (administratrice), mot de passe `<nom>-password`. La langue de la page se choisit
   dans la barre du haut.
 - `q` arrête un script. `OPEN=0` n'ouvre pas le navigateur. `AUTO=1` joue tout sans attendre.

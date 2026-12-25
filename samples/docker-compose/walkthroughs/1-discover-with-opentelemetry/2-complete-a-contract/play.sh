@@ -32,8 +32,16 @@ follow_ups=$(call nadia /api/traffic/divergences/follow-ups)
 printf '%s' "$follow_ups" \
   | jq -r --arg api "$api" '.followUps[] | select(.divergence.apiName == $api) | .divergence as $d
       | "   \($d.operation)  \($d.part)  \($d.field // "" | if . == "" then $d.location else . end)  \($d.rule)  → \(.treatment)"'
-call nadia /api/traffic/coverage \
-  | jq -r --arg api "$api" '.apis[] | select(.apiName == $api) | .undocumented[] | "   not in the contract: \(.method) \(.pattern)  \(.calls) calls"'
+coverage=$(call nadia /api/traffic/coverage)
+printf '%s' "$coverage" | jq -r --arg api "$api" '.apis[] | select(.apiName == $api) | .undocumented[] | "   not in the contract: \(.method) \(.pattern)  \(.calls) calls"'
+for gap in moisture status species; do
+  printf '%s' "$follow_ups" | jq -e --arg api "$api" --arg f "$gap" 'any(.followUps[].divergence; .apiName == $api and .field == $f)' >/dev/null \
+    && ok "the gap on $gap is found" || ko "no gap found on $gap"
+done
+printf '%s' "$follow_ups" | jq -e --arg api "$api" 'any(.followUps[].divergence; .apiName == $api and .rule == "status-not-declared")' >/dev/null \
+  && ok "the 404 is found" || ko "the 404 is not found"
+printf '%s' "$coverage" | jq -e --arg api "$api" 'any(.apis[] | select(.apiName == $api) | .undocumented[]; .pattern | endswith("/waterings"))' >/dev/null \
+  && ok "the waterings are missing from the contract" || ko "the waterings are not listed as missing from the contract"
 pause
 
 step
@@ -46,10 +54,15 @@ if [ "${AUTO:-0}" = 1 ]; then
           call nadia "/api/traffic/divergences/decisions" -o /dev/null -H 'Content-Type: application/json' -d "$body"
         done
   done
-  ok "decisions taken through the API (AUTO=1)"
 fi
 pause
-call nadia /api/traffic/divergences/follow-ups \
+follow_ups=$(call nadia /api/traffic/divergences/follow-ups)
+for decision in status=contract-outdated species=implementation-suspect; do
+  printf '%s' "$follow_ups" \
+    | jq -e --arg api "$api" --arg f "${decision%%=*}" --arg c "${decision#*=}" 'any(.followUps[]; .divergence.apiName == $api and .divergence.field == $f and .choice == $c)' >/dev/null \
+    && ok "decided: $decision" || ko "not decided yet: $decision"
+done
+printf '%s' "$follow_ups" \
   | jq -r --arg api "$api" '.followUps[] | select(.divergence.apiName == $api and .choice != "none") | "   \(.divergence.field): \(.choice) (\(.decider))"'
 
 step

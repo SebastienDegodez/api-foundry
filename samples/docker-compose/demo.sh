@@ -12,7 +12,8 @@ usage() {
 }
 
 reset() {
-  # Every image first: nothing is left to build in front of the audience, and a failed build keeps the running sample.
+  # Every image first: nothing is left to fetch in front of the audience, and a failed build keeps the running sample.
+  compose --profile demo --profile insurance pull --ignore-buildable --policy missing
   compose --profile demo --profile insurance --profile client build
   compose --profile "*" down -v
   rm -rf "$sample/out/src/Generated" "$sample/out/underwriting.arazzo.yaml"
@@ -26,7 +27,8 @@ play() { # <journey> [en|fr]
     en | fr) export GUIDE_LANG=$2 ;;
     *) usage 1 ;;
   esac
-  export QUIT_CODE=3
+  # No tool the scripts call exits with it, so an error never passes for a q.
+  export QUIT_CODE=86
   local script status
   for script in "$sample/walkthroughs/$1"-*/*/play.sh; do
     status=0

@@ -18,7 +18,7 @@ la carte `Underwriting cases`, puis sur l'onglet **SDK**. Cliquez sur **Copier l
 
 ## 3. Générer le client
 
-Le script lance cette commande dans un conteneur, dans le dossier `samples/docker-compose/out` qui joue le dépôt du
+Le script lance cette commande dans un conteneur, dans le dossier `samples/docker-compose/out` qui tient lieu de dépôt du
 développeur. Le premier passage construit le conteneur.
 
 ## 4. Regarder le code

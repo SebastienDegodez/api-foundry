@@ -45,8 +45,11 @@ jobs:
           test -s samples/docker-compose/out/examples/order-api-1.3.examples.yaml
       - name: The three journeys, in order
         run: for journey in 1 2 3; do AUTO=1 bash samples/docker-compose/demo.sh "$journey"; done
-      - name: The French guides
-        run: AUTO=1 bash samples/docker-compose/demo.sh 3 fr
+      - name: Reset, then a journey in French that starts the stack itself
+        run: |
+          bash samples/docker-compose/demo.sh reset
+          $COMPOSE down -v
+          AUTO=1 bash samples/docker-compose/demo.sh 3 fr
       - name: API Foundry MCP
         run: |
           $COMPOSE --profile mcp up -d --build --wait

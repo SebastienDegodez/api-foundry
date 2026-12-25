@@ -55,7 +55,11 @@ run() {
 
 browse() { # <path of the page> <what to do there>
   printf '   %s→ %s%s%s\n' "$bold" "$WEB/$1" "$off" "${2:+  ($2)}"
-  if [ "${AUTO:-0}" != 1 ] && [ "${OPEN:-1}" = 1 ] && command -v open >/dev/null; then open "$WEB/$1"; fi
+  [ "${AUTO:-0}" != 1 ] && [ "${OPEN:-1}" = 1 ] || return 0
+  local opener
+  for opener in open xdg-open; do
+    if command -v "$opener" >/dev/null; then "$opener" "$WEB/$1" >/dev/null 2>&1 || true; return 0; fi
+  done
 }
 
 ok() { printf '   %s✓ %s%s\n' "$green" "$1" "$off"; }
@@ -63,8 +67,9 @@ ko() { printf '   %s✗ %s%s\n' "$red" "$1" "$off"; exit 1; }
 
 pause() {
   [ "${AUTO:-0}" = 1 ] && return 0
-  local answer
-  read -r -p "   ↵ Enter for the next step, q to stop " answer </dev/tty
+  local answer prompt="Enter for the next step, q to stop"
+  [ "$GUIDE_LANG" != fr ] || prompt="Entrée pour l'étape suivante, q pour arrêter"
+  read -r -p "   ↵ $prompt " answer </dev/tty
   # demo.sh gives a code of its own to q, to stop the journey too.
   [ "$answer" != q ] || exit "${QUIT_CODE:-0}"
 }
@@ -87,7 +92,7 @@ call() { # <user> <path> [curl options]
 need_stack() {
   command -v jq >/dev/null || ko "jq is needed to check what the screens show"
   if ! curl -fs -o /dev/null --max-time 5 "$WEB/q/health/ready"; then
-    say "The stack is not up. Starting it (first build: a few minutes)."
+    printf '   %s\n' "The stack is not up. Starting it (first build: a few minutes)."
     run compose up -d --build --wait
   fi
   ok "API Foundry answers at $WEB"
