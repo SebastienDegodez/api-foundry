@@ -10,6 +10,7 @@ using Foundry.Application.Proposal.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Catalogue;
+using Foundry.Infrastructure.Access;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.FoundryInstances;
 using Foundry.Infrastructure.ContractAudits;
@@ -256,6 +257,7 @@ public static class CatalogueModule
         services.TryAddSingleton<ReadMaskablePartsUseCase>();
         services.TryAddSingleton<ListTeamPartnerDecisionsUseCase>();
         services.TryAddSingleton(provider => (IKeptConsumersGateway)provider.GetRequiredService<IApiOperationsStoreGateway>());
+        services.AddGivenSpaceNames(configuration);
         services.TryAddSingleton<IPartnerContentSources, PartnerContentSources>();
         services.TryAddSingleton<ProjectPartnerCataloguesUseCase>();
         services.TryAddSingleton<ReadPartnerCatalogueUseCase>();

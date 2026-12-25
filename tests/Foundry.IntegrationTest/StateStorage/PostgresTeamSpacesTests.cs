@@ -1,4 +1,5 @@
 using Foundry.Application.Access;
+using Foundry.Application.Shared;
 using Foundry.Domain.Access;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
@@ -33,6 +34,8 @@ public sealed class PostgresTeamSpacesTests(PostgresServer postgres) : IClassFix
 
         var read = await first.GetRequiredService<IKeptSpacesGateway>().ReadAsync(token);
         Assert.Equal([new RecordedSpaceDecision(renamed, created.Change.Named.Name), new RecordedSpaceDecision(created, null)], read.Journal());
+        // FR-607: every name it had is withheld from the partners, on either replica.
+        Assert.Equal(["paiements", "Équipe Paiements", "Paiements Europe"], await first.GetRequiredService<IGivenSpaceNames>().EverGivenAsync(token));
     }
 
     [Fact]

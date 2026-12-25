@@ -61,6 +61,22 @@ public sealed class TeamSpaceAdministrationApiTest(FoundryHost host) : IClassFix
         Assert.Equal("""["payments-team"]""", api.GetProperty("owner").GetProperty("teams").GetRawText());
     }
 
+    // FR-607: a common word given as a name withholds the guides that write it, and still does once the space has another name.
+    [Fact]
+    public async Task A_guide_that_writes_a_name_a_space_has_or_had_is_withheld_from_the_partners()
+    {
+        using var open = new HostWithPartner();
+        await open.SeedAsync();
+        var before = await open.ExplanationAsync();
+
+        await Send(HttpMethod.Post, Spaces, Administrator, new { space = "acomptes", name = "Remboursement" }, open);
+        var named = await open.ExplanationAsync();
+        await Send(HttpMethod.Put, Spaces + "/acomptes", Administrator, new { name = "Équipe Acomptes" }, open);
+        var renamed = await open.ExplanationAsync();
+
+        Assert.Equal(("Envoyez reason à chaque remboursement.", null, null), (before, named, renamed));
+    }
+
     [Theory]
     [InlineData("Paiements", "Paiements", "SpaceIdentifierUnreadable")]
     [InlineData("foundry-admins", "Administrators", "SpaceIdentifierReserved")]
@@ -126,6 +142,42 @@ public sealed class TeamSpaceAdministrationApiTest(FoundryHost host) : IClassFix
         {
             ["foundry.decisions.directory"] = decisions.FullName,
             ["foundry.catalogue.projection-interval"] = "0",
+        };
+
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing);
+            if (disposing && Directory.Exists(decisions.FullName))
+            {
+                decisions.Delete(recursive: true);
+            }
+        }
+    }
+
+    /// <summary>A host whose acme-payments is open to Lumen Bank, with the guide <see cref="PartnerChangesSeed"/> published.</summary>
+    private sealed class HostWithPartner : FoundryHost
+    {
+        private readonly DirectoryInfo decisions = Directory.CreateTempSubdirectory("foundry-spaces-with-partner-");
+
+        public Task SeedAsync() => PartnerChangesSeed.WriteAsync(decisions.FullName, TestContext.Current.CancellationToken);
+
+        /// <summary>What Lumen Bank reads of the guide after the next pass of the partner views.</summary>
+        public async Task<string?> ExplanationAsync()
+        {
+            var token = TestContext.Current.CancellationToken;
+            await CatalogueModule.PartnerProjectionPassOf(Services)(PassId.New(), token);
+            var view = await new FilePartnerCatalogueStore(decisions.FullName).ReadAsync(new PartnerCompanyId("lumen-bank"), token);
+            return Assert.Single(Assert.Single(view!.Content(new ApiName("acme-payments"))!.Changes).Changes).Guide.Text.Explanation;
+        }
+
+        protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
+        {
+            ["foundry.decisions.directory"] = decisions.FullName,
+            ["foundry.catalogue.projection-interval"] = "0",
+            ["foundry.catalogue.partner-projection-interval"] = "0",
+            ["foundry.partners"] = "lumen-bank",
+            ["foundry.partner.lumen-bank.name"] = "Lumen Bank",
+            ["foundry.partner.lumen-bank.issuer"] = "https://sso.lumenbank.example",
         };
 
         protected override void Dispose(bool disposing)

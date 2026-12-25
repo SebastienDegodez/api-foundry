@@ -44,11 +44,29 @@ public static class AccessModule
             provider.GetRequiredService<IKeptRolesGateway>(), provider.GetRequiredService<IKeptApiRightsGateway>(), provider.GetRequiredService<IDeclaredTeamSpaces>(),
             provider.GetRequiredService<IStateSpaces>(), UserAuthorizationModule.AdministratorsGroupOf(configuration),
             reason => Console.Error.WriteLine("team spaces of a source not listed: " + reason)));
-        services.TryAddSingleton<IKeptSpacesGateway>(provider => provider.GetRequiredService<ISpaceJournalGateway>());
+        services.AddGivenSpaceNames(configuration);
         services.TryAddSingleton<CreateTeamSpaceUseCase>();
         services.TryAddSingleton<RenameTeamSpaceUseCase>();
         services.TryAddSingleton<ListMyTeamSpacesUseCase>();
         services.TryAddSingleton<ListTeamSpacesUseCase>();
+    }
+
+    /// <summary>The names given to the team spaces, with the journal they are read from: every module that withholds them registers them.</summary>
+    internal static void AddGivenSpaceNames(this IServiceCollection services, IConfiguration configuration)
+    {
+        AddSpaceJournal(services, configuration);
+        services.TryAddSingleton<IKeptSpacesGateway>(provider => provider.GetRequiredService<ISpaceJournalGateway>());
+        services.TryAddSingleton<IGivenSpaceNames>(provider => new GivenSpaceNames(provider.GetRequiredService<IKeptSpacesGateway>()));
+    }
+
+    private static void AddSpaceJournal(IServiceCollection services, IConfiguration configuration)
+    {
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            services.TryAddSingleton<ISpaceJournalGateway>(provider => new DatabaseSpaceJournal(provider.GetRequiredService<IStateDatabase>()));
+        }
+
+        services.TryAddSingleton<ISpaceJournalGateway>(_ => new FileSpaceJournal(StoresModule.DecisionsDirectoryOf(configuration)));
     }
 
     private static void AddJournals(IServiceCollection services, IConfiguration configuration)
@@ -61,7 +79,6 @@ public static class AccessModule
             services.TryAddSingleton(provider => new DatabaseApiRightJournal(provider.GetRequiredService<IStateDatabase>()));
             services.TryAddSingleton<IApiRightJournalGateway>(provider => provider.GetRequiredService<DatabaseApiRightJournal>());
             services.TryAddSingleton<IKeptApiRightsGateway>(provider => provider.GetRequiredService<DatabaseApiRightJournal>());
-            services.TryAddSingleton<ISpaceJournalGateway>(provider => new DatabaseSpaceJournal(provider.GetRequiredService<IStateDatabase>()));
             services.TryAddSingleton<IStateSpaces>(provider => new DatabaseStateSpaces(provider.GetRequiredService<IStateDatabase>()));
             return;
         }
@@ -72,7 +89,6 @@ public static class AccessModule
         services.TryAddSingleton(_ => new FileApiRightJournal(StoresModule.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IApiRightJournalGateway>(provider => provider.GetRequiredService<FileApiRightJournal>());
         services.TryAddSingleton<IKeptApiRightsGateway>(provider => provider.GetRequiredService<FileApiRightJournal>());
-        services.TryAddSingleton<ISpaceJournalGateway>(_ => new FileSpaceJournal(StoresModule.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IStateSpaces>(_ => new FileStateSpaces(StoresModule.DecisionsDirectoryOf(configuration)));
     }
 }

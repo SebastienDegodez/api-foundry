@@ -21,6 +21,9 @@ public sealed class SpaceRegister
     /// <summary>Every space known, each once, by identifier.</summary>
     public IReadOnlyList<TeamSpaceId> Spaces => [.. entries.Spaces.Concat(bornElsewhere).Distinct().OrderBy(space => space.Value, StringComparer.Ordinal)];
 
+    /// <summary>The entries of the journal this Foundry does not apply.</summary>
+    public IReadOnlyList<UnappliedSpaceEntry> Unapplied => entries.Unapplied;
+
     /// <summary>The spaces the entries of the journal name.</summary>
     public static SpaceRegister Of(SpaceEntries entries) => new(entries, []);
 
@@ -33,6 +36,14 @@ public sealed class SpaceRegister
     /// <summary>The decisions, the most recent first, each with the name it replaced.</summary>
     public IReadOnlyList<RecordedSpaceDecision> Journal() =>
         [.. entries.Decisions.Select((decision, rank) => new RecordedSpaceDecision(decision, NameAfter(entries.Decisions.Take(rank), decision.Change.Named.Space))).Reverse()];
+
+    /// <summary>
+    /// The identifier of every space the journal names and every name it ever gave one, present or past, each once; none when an
+    /// entry is not applied, since it may hold a name nobody can tell.
+    /// </summary>
+    public IReadOnlyList<string>? NamesEverGiven() => entries.Unapplied.Count > 0
+        ? null
+        : [.. entries.Decisions.Select(decision => decision.Change.Named).SelectMany(named => new[] { named.Space.Value, named.Name.Value }).Distinct()];
 
     /// <summary>The decision that creates this space; refused as <see cref="Admit"/> says.</summary>
     public SpaceDecision Create(NamedSpace space, RoleTrace trace)

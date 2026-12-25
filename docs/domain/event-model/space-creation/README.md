@@ -97,8 +97,13 @@ Rules:
   Administration.
 - **The identifier alone goes elsewhere**: the owner team of an API, `llms.txt`, the Markdown of the portal, the CLI, the notices and the
   exports. The name enters neither the catalogue nor what a partner reads.
+- **A guide that writes a name is withheld from the partners.** Every identifier and every name ever given, present or past, is
+  told to the pass of the partner views (`IGivenSpaceNames`), which withholds the texts that write one
+  ([Change notices of the partner portal](../partner-changes/README.md)). A name that is a common word, « Paiements » for example,
+  withholds the texts of every guide that writes that word, for good: the hint of the form says so.
 - **A line of the journal this version cannot apply stops nobody**: a step a later version adds, or a damaged line. The spaces and the
-  other names are read, the identifier the line holds stays taken, and the space keeps the last name that reads.
+  other names are read, the identifier the line holds stays taken, and the space keeps the last name that reads. The texts of the guides are then withheld
+  from every partner, since the line may hold a name, and the log says so.
 - **A source of the spaces that cannot be read is left out of the list**, and the operator is told; a creation or a new name fails
   instead, since an identifier must not be taken for a free one.
 
