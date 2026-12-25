@@ -105,6 +105,21 @@ Fonctionnalité: Demander à rejoindre un espace
     Quand Claire demande à rejoindre paiements
     Alors Inès voit 1 demande
 
+  Scénario: Une demande n'est retirée que par la personne qui l'a faite, elle-même
+    Étant donné la demande de Claire en attente pour paiements
+    Quand Karim tente de retirer la demande de Claire
+    Alors Karim lit que cette demande n'attend plus de réponse
+    Quand Claire tente de retirer sa demande pour une entreprise partenaire
+    Alors le retrait est refusé car un partenaire n'est pas une personne de l'instance
+    Et Claire lit « Demande en attente » pour paiements
+
+  Scénario: La demande la plus ancienne se lit d'abord, une demande refaite comptant du jour où elle l'est
+    Étant donné la demande de Claire en attente pour paiements
+    Quand Karim demande à rejoindre paiements le 2026-12-26
+    Et Claire retire sa demande pour paiements
+    Et Claire demande à rejoindre paiements le 2026-12-27
+    Alors Inès lit la demande de Karim, puis celle de Claire
+
   # Exemple 9
   Scénario: Un rôle donné directement clôt la demande
     Étant donné la demande de Claire en attente pour paiements
@@ -124,6 +139,7 @@ Fonctionnalité: Demander à rejoindre un espace
 
   Scénario: Une personne ne demande que ce qu'elle n'a pas, parmi ce que Foundry connaît
     Étant donné que Claire est Lecteur de checkout
+    Et que des exemples sont gardés pour l'espace foundry-admins
     Quand Claire ouvre la liste des espaces à rejoindre
     Alors elle y lit « Équipe Paiements »
     Quand Claire tente de demander à rejoindre checkout
@@ -132,6 +148,11 @@ Fonctionnalité: Demander à rejoindre un espace
     Alors sa demande est refusée car Foundry ne connaît pas cet espace
     Quand Claire tente de demander à rejoindre foundry-admins
     Alors sa demande est refusée car Foundry ne connaît pas cet espace
+
+  Scénario: Une personne déjà dans l'espace par son groupe ne le demande pas
+    Étant donné que Lina est du groupe checkout
+    Quand Lina tente de demander à rejoindre checkout
+    Alors sa demande est refusée car elle est déjà dans cet espace
 
   Scénario: Un espace disparu ne s'ouvre plus, et sa demande peut être refusée
     Étant donné que des exemples sont gardés pour l'espace ephemere

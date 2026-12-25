@@ -41,6 +41,7 @@ public sealed class JoinRequestsSteps : IDisposable
     private readonly FileSpaceJournal spaces;
     private readonly JoinRequestJournal requests;
     private readonly Dictionary<string, Claim[]> unverified = [];
+    private readonly Dictionary<string, string> groups = new() { ["Nadia"] = Administrators };
     private JoinableSpacesViewModel? offered;
     private JoinRequestId? request;
     private Exception? refusal;
@@ -70,6 +71,9 @@ public sealed class JoinRequestsSteps : IDisposable
 
     [Given(@"^(?:que )?le groupe (\S+) est Administrateur d'espace de (\S+)$")]
     public Task GroupHolds(string group, string space) => DecideAsync("Nadia", GroupName.Named(group)!, SpaceRole.Administrator, space);
+
+    [Given(@"^(?:que )?(\S+) est du groupe (\S+)$")]
+    public void IsInTheGroup(string person, string group) => groups[person] = group;
 
     [Given(@"^(?:que )?des exemples sont gardés pour l'espace (\S+)$")]
     public void Kept(string space) => Directory.CreateDirectory(Path.Combine(directory, space));
@@ -117,9 +121,15 @@ public sealed class JoinRequestsSteps : IDisposable
     public async Task Withdraw(string person, string space)
     {
         var mine = (await OfferedToAsync(person)).Spaces.Single(one => one.Space == space).Request!.Id;
-        var caller = IdentityOf(person);
-        await new WithdrawJoinRequestUseCase(requests, SignedInAs(caller), clock, await RightsOfAsync(caller)).HandleAsync(new WithdrawJoinRequestCommand(new JoinRequestId(mine)), Token);
+        await WithdrawAsync(IdentityOf(person), new JoinRequestId(mine));
+        Assert.Null(refusal);
     }
+
+    [When(@"^Karim tente de retirer la demande de Claire$")]
+    public Task TryToWithdrawAnother() => WithdrawAsync(IdentityOf("Karim"), request!);
+
+    [When(@"^Claire tente de retirer sa demande pour une entreprise partenaire$")]
+    public Task TryToWithdrawAsAPartner() => WithdrawAsync(IdentityBy("Claire", "pour une entreprise partenaire"), request!);
 
     [When(@"^(\S+) l'accepte le (\S+) sans changer le rôle proposé$")]
     public async Task AcceptAsProposed(string person, string day)
@@ -208,6 +218,9 @@ public sealed class JoinRequestsSteps : IDisposable
         Assert.Equal((space, person, alone.Length > 0), (seen.Space, seen.Person, seen.WithoutAdministrator));
     }
 
+    [Then(@"^Inès lit la demande de (\S+), puis celle de (\S+)$")]
+    public async Task ReadsInOrder(string first, string second) => Assert.Equal([first, second], (await RequestsForAsync("Inès")).Requests.Select(one => one.Person));
+
     [Then(@"^(\S+) voit (\d+) demande$")]
     public async Task SeesAsMany(string administrator, int count) => Assert.Equal(count, (await RequestsForAsync(administrator)).Requests.Count);
 
@@ -255,6 +268,9 @@ public sealed class JoinRequestsSteps : IDisposable
     [Then(@"^la réponse est refusée car aucune adresse vérifiée ne dit qui répond$")]
     public void AnsweredByAPerson() => Assert.IsType<AddressNotVerifiedException>(refusal);
 
+    [Then(@"^le retrait est refusé car un partenaire n'est pas une personne de l'instance$")]
+    public void PartnerRefused() => Assert.IsType<NotAnInternalUserException>(refusal);
+
     [Then(@"^sa demande est refusée car une autre est déjà en attente$")]
     public void AlreadyWaiting() => Assert.IsType<JoinRequestAlreadyWaitingException>(refusal);
 
@@ -288,7 +304,7 @@ public sealed class JoinRequestsSteps : IDisposable
         [
             new("iss", "https://id.acme.example"), new("sub", person), new("preferred_username", person), new(ClaimsUserAuthorization.EmailClaim, AddressOf(person).ToUpperInvariant()),
             .. unverified.GetValueOrDefault(person) ?? [new Claim(ClaimsUserAuthorization.EmailVerifiedClaim, "true")],
-            .. person == "Nadia" ? [new Claim(ClaimsUserAuthorization.GroupsClaim, Administrators)] : Array.Empty<Claim>(), .. more,
+            .. groups.TryGetValue(person, out var group) ? [new Claim(ClaimsUserAuthorization.GroupsClaim, group)] : Array.Empty<Claim>(), .. more,
         ], "test", "preferred_username", ClaimsUserAuthorization.GroupsClaim));
 
     /// <summary>The same person through something else than the web page: their rights are read, and they are not there.</summary>
@@ -322,6 +338,12 @@ public sealed class JoinRequestsSteps : IDisposable
         var ask = new AskToJoinUseCase(requests, ToJoin(), SignedInAs(person), clock, await RightsOfAsync(person));
         refusal = await Record.ExceptionAsync(() => ask.HandleAsync(new AskToJoinCommand(id, new TeamSpaceId(space)), Token));
         request = refusal is null ? id : request;
+    }
+
+    private async Task WithdrawAsync(ClaimsPrincipal caller, JoinRequestId asked)
+    {
+        var withdraw = new WithdrawJoinRequestUseCase(requests, SignedInAs(caller), clock, await RightsOfAsync(caller));
+        refusal = await Record.ExceptionAsync(() => withdraw.HandleAsync(new WithdrawJoinRequestCommand(asked), Token));
     }
 
     private Task AnswerAsync(string answer, ClaimsPrincipal caller, string person) =>

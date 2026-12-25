@@ -94,6 +94,16 @@ public sealed class JoinRequestJournalsTest : IDisposable
         Assert.Equal(SpaceRole.Administrator, (await roles.ReadAsync(Payments, Stop)).StrongestOf([Claire]));
     }
 
+    // The use case read the roles before the journal was held.
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task A_role_given_just_before_a_request_is_recorded_refuses_it(string mode)
+    {
+        await RolesOf(mode).RecordAsync(Payments, NewId(), new RoleDecision(new RoleChange(Claire, new RoleReplacement(null, SpaceRole.Reader)), By("Nadia")), Stop);
+
+        await Assert.ThrowsAsync<AlreadyInTeamSpaceException>(() => AskedAsync(JournalOf(mode)));
+    }
+
     [Theory]
     [MemberData(nameof(Modes))]
     public async Task Of_two_acceptances_at_once_one_decision_joins_the_journal_of_the_roles(string mode)
