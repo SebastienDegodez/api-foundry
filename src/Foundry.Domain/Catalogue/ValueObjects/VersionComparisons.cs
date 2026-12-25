@@ -59,11 +59,11 @@ public sealed class VersionComparisons : IEnumerable<VersionComparison>
     }
 
     /// <summary>
-    /// The comparisons of the API of this version in force the partners read of on that day, replaced or not, the most recent
+    /// The comparisons of this API the partners read of on that day, replaced or not, the most recent
     /// first (FR-609, <see cref="VersionComparison.IsTold"/>).
     /// </summary>
-    public VersionComparisons ToldOf(ApiIdentity inForce, ServiceEndAnnouncements ends, DateOnly today) =>
-        new(comparisons.Concat(Replaced).Where(comparison => comparison.Api() == inForce.Name && comparison.IsTold(inForce, ends.Until(comparison.Versions().Current), today)));
+    public VersionComparisons ToldOf(ApiName api, ServiceEndAnnouncements ends, DateOnly today) =>
+        new(comparisons.Concat(Replaced).Where(comparison => comparison.Api() == api && comparison.IsTold(ends.Until(comparison.Versions().Current), today)));
 
     /// <summary>The most recent comparison of each API, the one the « Changements » page and the calendar read first (FR-305).</summary>
     public VersionComparisons Latest() => new(comparisons.DistinctBy(comparison => comparison.Api()));

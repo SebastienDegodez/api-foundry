@@ -19,11 +19,12 @@ internal sealed class PostgresApiOperationsStore : IApiOperationsStoreGateway, I
         "INSERT INTO api_operations (api, version, document) VALUES (@name, @version, @document) "
         + "ON CONFLICT (api) DO UPDATE SET version = excluded.version, document = excluded.document";
 
-    private const string ConsumersQuery = "SELECT document FROM api_operations";
+    private const string ConsumersQuery = "SELECT api, document FROM api_operations";
     private const string ReadQuery = "SELECT document FROM api_operations WHERE api = @name AND version = @version";
 
     private readonly PostgresStateDatabase database;
     private readonly Action<string> skipped;
+    private readonly ConsumerDocuments consumers;
 
     /// <param name="database">The database of the instance's state.</param>
     /// <param name="skipped">Told why a document was ignored; a warning on the standard error by default.</param>
@@ -31,6 +32,7 @@ internal sealed class PostgresApiOperationsStore : IApiOperationsStoreGateway, I
     {
         this.database = database ?? throw new ArgumentNullException(nameof(database));
         this.skipped = skipped ?? StoreFiles.Warn;
+        consumers = new ConsumerDocuments(this.skipped);
     }
 
     public async Task WriteAsync(
@@ -58,13 +60,15 @@ internal sealed class PostgresApiOperationsStore : IApiOperationsStoreGateway, I
     public async Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         (await KeptAsync(api, StoredOperationsJson.Default.StoredAnswers, cancellationToken).ConfigureAwait(false))?.Answers ?? [];
 
-    /// <summary>The services every row names the caller of an operation; none when a document cannot be read.</summary>
-    public async Task<IReadOnlyList<string>?> ConsumersAsync(CancellationToken cancellationToken)
+    /// <summary>The services the row of each of these APIs names the caller of an operation; none when one cannot be read. Of each document the names alone are held.</summary>
+    public async Task<IReadOnlyList<string>?> ConsumersAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken)
     {
+        var asked = apis.ToHashSet();
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var documents = await PostgresStateDatabase.RowsAsync(connection, null, ConsumersQuery, row => row.GetString(0), cancellationToken).ConfigureAwait(false);
-        return StoredConsumers.NamesIn([.. documents.Select(document =>
-            StoredRows.ReadOrSkip(document, text => JsonSerializer.Deserialize(text, StoredOperationsJson.Default.StoredConsumers), skipped, "Ignored the unreadable operations of the database: "))]);
+        return ConsumerDocuments.All(await PostgresStateDatabase.RowsAsync(connection, null, ConsumersQuery, row => ServicesIn(new ApiName(row.GetString(0)), row.GetString(1)), cancellationToken).ConfigureAwait(false));
+
+        IReadOnlyList<string>? ServicesIn(ApiName api, string document) =>
+            asked.Contains(api) ? consumers.ServicesIn(api, () => JsonSerializer.Deserialize(document, StoredOperationsJson.Default.StoredConsumers)) : [];
     }
 
     private Task<StoredOperations?> StoredAsync(ApiIdentity api, CancellationToken cancellationToken) =>

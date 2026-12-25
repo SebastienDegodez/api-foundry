@@ -26,7 +26,8 @@ internal sealed class PartnerContentSources(
 
     public Task<ServiceEndAnnouncements> ServiceEndsOfAsync(ApiName api, CancellationToken cancellationToken) => ends.ReadAsync(api, cancellationToken);
 
-    public Task<IReadOnlyList<string>?> ConsumersAsync(CancellationToken cancellationToken) => consumers.ConsumersAsync(cancellationToken);
+    public Task<IReadOnlyList<string>?> ConsumersAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken) =>
+        consumers.ConsumersAsync(apis, cancellationToken);
 
     public async Task<IReadOnlyList<string>?> TeamNamesAsync(CancellationToken cancellationToken) =>
         await teams.KnownAsync(cancellationToken) is { } known ? [.. known.Names, .. known.Repositories.SelectMany(InternalNames.NamesOf)] : null;

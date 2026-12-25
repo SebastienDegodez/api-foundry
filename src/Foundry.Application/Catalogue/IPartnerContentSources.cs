@@ -16,6 +16,6 @@ public interface IPartnerContentSources : IKeptApiOperationsGateway, IKeptConsum
     /// <summary>The dates its owner team announced (<see cref="IKeptServiceEndsGateway"/>).</summary>
     Task<ServiceEndAnnouncements> ServiceEndsOfAsync(ApiName api, CancellationToken cancellationToken);
 
-    /// <summary>The names of the team spaces, of the services they declare and of the repositories bound to them; none when one of them cannot be read, which is not the same as no name.</summary>
+    /// <summary>The names of the team spaces, of the services they declare and of the repositories bound to them or named in their settings; none when one of them cannot be read, which is not the same as no name.</summary>
     Task<IReadOnlyList<string>?> TeamNamesAsync(CancellationToken cancellationToken);
 }

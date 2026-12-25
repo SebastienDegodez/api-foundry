@@ -42,10 +42,10 @@ public sealed class ProjectPartnerCataloguesUseCase(
         List<OpenApi> open = [];
         foreach (var name in views.SelectMany(view => view.Apis).Select(api => api.Name).Distinct())
         {
-            open.Add(await OpenApi.ReadAsync(sources, kept!, name, masks.InForce(name), cancellationToken));
+            open.Add(await OpenApis.ReadAsync(sources, kept!, name, masks.InForce(name), cancellationToken));
         }
 
-        var names = await OpenApi.NamesAsync(sources, whole!, declared, open, cancellationToken);
+        var names = await OpenApis.NamesAsync(sources, whole!, declared, open, cancellationToken);
         foreach (var view in views)
         {
             await store.WriteAsync(new PartnerView(view, [.. open.Where(api => view.Find(api.Content.Api) is not null).Select(api => api.ReadBy(view, names))]), cancellationToken);

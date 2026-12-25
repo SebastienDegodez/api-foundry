@@ -344,6 +344,7 @@ public static class CatalogueModule
         // their team space (FR-303).
         services.TryAddSingleton<ITeamServiceFilesGateway>(_ => new FileSystemTeamServices(TeamSpaceModule.TeamSpacesDirectoryOf(configuration)));
         services.TryAddSingleton<ITeamSpaceServices, TeamSpaceServices>();
+        services.TryAddSingleton<ITeamNameFilesGateway>(_ => new FileSystemTeamNames(TeamSpaceModule.TeamSpacesDirectoryOf(configuration)));
         services.TryAddSingleton<ITeamSpaceNames, TeamSpaceNames>();
         services.TryAddSingleton<ITeamSubscriptionFilesGateway>(_ => new FileSystemTeamSubscriptions(TeamSpaceModule.TeamSpacesDirectoryOf(configuration)));
         services.TryAddSingleton<ITeamSpaceSubscriptions, TeamSpaceSubscriptions>();

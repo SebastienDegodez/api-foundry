@@ -24,7 +24,7 @@ internal static class PartnerContentOf
 
     private sealed class NoConsumers : IKeptConsumersGateway
     {
-        public Task<IReadOnlyList<string>?> ConsumersAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<string>?>([]);
+        public Task<IReadOnlyList<string>?> ConsumersAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<string>?>([]);
     }
 }
 

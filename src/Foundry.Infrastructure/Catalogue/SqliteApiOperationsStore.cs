@@ -20,6 +20,7 @@ internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway, IKe
 {
     private readonly SqliteStateDatabase database;
     private readonly Action<string> skipped;
+    private readonly ConsumerDocuments consumers;
 
     /// <param name="database">The database of the instance's state.</param>
     /// <param name="skipped">Told why a document was ignored; a warning on the standard error by default.</param>
@@ -27,6 +28,7 @@ internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway, IKe
     {
         this.database = database ?? throw new ArgumentNullException(nameof(database));
         this.skipped = skipped ?? StoreFiles.Warn;
+        consumers = new ConsumerDocuments(this.skipped);
     }
 
     /// <summary>
@@ -66,13 +68,15 @@ internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway, IKe
     public async Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         (await KeptAsync(api, StoredOperationsJson.Default.StoredAnswers, cancellationToken).ConfigureAwait(false))?.Answers ?? [];
 
-    /// <summary>The services every row names the caller of an operation; none when a document cannot be read.</summary>
-    public async Task<IReadOnlyList<string>?> ConsumersAsync(CancellationToken cancellationToken)
+    /// <summary>The services the row of each of these APIs names the caller of an operation; none when one cannot be read. Of each document the names alone are held.</summary>
+    public async Task<IReadOnlyList<string>?> ConsumersAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken)
     {
+        var asked = apis.ToHashSet();
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var documents = await SqliteStateDatabase.RowsAsync(connection, null, "SELECT document FROM api_operations", row => row.GetString(0), cancellationToken).ConfigureAwait(false);
-        return StoredConsumers.NamesIn([.. documents.Select(document =>
-            StoredRows.ReadOrSkip(document, text => JsonSerializer.Deserialize(text, StoredOperationsJson.Default.StoredConsumers), skipped, "Ignored the unreadable operations of the database: "))]);
+        return ConsumerDocuments.All(await SqliteStateDatabase.RowsAsync(connection, null, "SELECT api, document FROM api_operations", row => ServicesIn(new ApiName(row.GetString(0)), row.GetString(1)), cancellationToken).ConfigureAwait(false));
+
+        IReadOnlyList<string>? ServicesIn(ApiName api, string document) =>
+            asked.Contains(api) ? consumers.ServicesIn(api, () => JsonSerializer.Deserialize(document, StoredOperationsJson.Default.StoredConsumers)) : [];
     }
 
     private Task<StoredOperations?> StoredAsync(ApiIdentity api, CancellationToken cancellationToken) =>

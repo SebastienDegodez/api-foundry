@@ -167,6 +167,7 @@ public sealed class PartnerChangesSteps : IDisposable
     public async Task APublishedGuide(string place, string day, string before, string after) =>
         await RecordAsync(place, day, "Envoyez reason.", new MigrationCalls(new GuideExample(Reviewed, false), new CallPair(before, after)));
 
+    [When(@"^le guide publié de « ([^»]+) » de refunds\.create, relu le " + Day + @", explique « (.+) » et montre après « (.+) »$")]
     [Given(@"^le guide publié de « ([^»]+) » de refunds\.create, relu le " + Day + @", explique « (.+) » et montre après « (.+) »$")]
     public async Task APublishedGuideExplains(string place, string day, string explanation, string after) =>
         await RecordAsync(place, day, explanation, new MigrationCalls(new GuideExample(Reviewed, false), new CallPair("Amount = 1250", after)));
@@ -362,17 +363,32 @@ public sealed class PartnerChangesSteps : IDisposable
         teams.Unreadable = source == "les espaces d'équipe";
         if (!teams.Unreadable)
         {
-            var before = Directory.GetFiles(directory, "*.json", SearchOption.AllDirectories);
-            await operations.WriteAsync(ApiIdentity.Of("acme-billing", "2.3.0"), new CatalogueOperationDescription([]), new OperationsTraffic(clock.Now, []), [], Token);
-            await File.WriteAllTextAsync(Assert.Single(Directory.GetFiles(directory, "*.json", SearchOption.AllDirectories).Except(before)), "{", Token);
+            await DamageCallsOfAsync("acme-billing");
         }
 
         await ProjectAsync();
     }
 
+    [When(@"^les appels d'(acme-legacy), qui n'est plus au catalogue, ne se lisent plus$")]
+    public async Task TheCallsOfARemovedApiAreNotRead(string api)
+    {
+        await DamageCallsOfAsync(api);
+        await ProjectAsync();
+    }
+
+    private async Task DamageCallsOfAsync(string api)
+    {
+        var before = Directory.GetFiles(directory, "*.json", SearchOption.AllDirectories);
+        await operations.WriteAsync(ApiIdentity.Of(api, "2.3.0"), new CatalogueOperationDescription([]), new OperationsTraffic(clock.Now, []), [], Token);
+        await File.WriteAllTextAsync(Assert.Single(Directory.GetFiles(directory, "*.json", SearchOption.AllDirectories).Except(before)), "{", Token);
+    }
+
     [Given(@"^Inès lit dans l'onglet « Partenaires » que (\d+) changements? publiés? (?:n'est pas lu|ne sont pas lus) en entier$")]
     [Then(@"^Inès lit dans l'onglet « Partenaires » que (\d+) changements? publiés? (?:n'est pas lu|ne sont pas lus) en entier$")]
     public async Task InesReadsHowMany(int withheld) => Assert.Equal(withheld, (await TabAsync(SignedInUser.ManagerOf(Team))).GuidesWithheld);
+
+    [Then(@"^Inès ne lit aucun changement retenu dans l'onglet « Partenaires »$")]
+    public async Task InesReadsNone() => await InesReadsHowMany(0);
 
     [Then(@"^Karim, de checkout-team, ne lit pas ce nombre$")]
     public async Task KarimDoesNot() => Assert.Equal(0, (await TabAsync(SignedInUser.MemberOf("checkout-team"))).GuidesWithheld);

@@ -57,11 +57,12 @@ public sealed class ReadPartnerOpeningsUseCase(
         var views = declared.Select(company => PartnerCatalogue.Project(company.Declared.Id, kept, decisions)).Where(view => view.Find(api) is not null).ToList();
         if (views.Count == 0)
         {
+            // Nothing is read for no one; an API private to its team is not even in what the partners may be told of.
             return 0;
         }
 
-        var open = await OpenApi.ReadAsync(sources, kept, api, masks, cancellationToken);
-        var names = await OpenApi.NamesAsync(sources, whole, declared, [open], cancellationToken);
+        var open = await OpenApis.ReadAsync(sources, kept, api, masks, cancellationToken);
+        var names = await OpenApis.NamesAsync(sources, whole, declared, [open], cancellationToken);
         return views.SelectMany(view => open.WithheldFrom(view, names)).Distinct().Count();
     }
 

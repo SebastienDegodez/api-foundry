@@ -189,7 +189,8 @@ Feature: Léa Martin est prévenue dans son portail d'un changement cassant d'ac
       | annonce la v2.3.0 servie jusqu'au 2027-03-31  | 3.0.0      | 2027-04-01 | ne voit plus |
       | n'annonce aucune fin de service               | 2.3.0      | 2027-04-01 | voit         |
       | n'annonce aucune fin de service               | 3.0.0      | 2027-04-01 | voit         |
-      | n'annonce aucune fin de service               | 3.1.0      | 2027-04-01 | ne voit plus |
+      | n'annonce aucune fin de service               | 3.0.1      | 2027-04-01 | voit         |
+      | n'annonce aucune fin de service               | 3.1.0      | 2027-04-01 | voit         |
 
   @edge-case
   Scenario: S17_le partenaire lit qu'une version n'est que proposée, jusqu'à ce qu'elle soit fusionnée
@@ -217,3 +218,21 @@ Feature: Léa Martin est prévenue dans son portail d'un changement cassant d'ac
     When payments-team publie le guide de « body.internalRiskScore » de refunds.create le 2026-12-16
     Then Inès lit dans l'onglet « Partenaires » que 2 changements publiés ne sont pas lus en entier
     And Karim, de checkout-team, ne lit pas ce nombre
+
+  @edge-case
+  Scenario: S20_les appels d'une API retirée du catalogue, même illisibles, ne retiennent rien
+    Given le guide publié de « body.reason » de refunds.create, relu le 2026-12-15, explique « Envoyez reason. » et montre après « Reason = 1 »
+    When les appels d'acme-legacy, qui n'est plus au catalogue, ne se lisent plus
+    Then l'explication est montrée et le code est montré
+
+  @edge-case
+  Scenario: S21_un changement retenu pour deux entreprises compte une fois
+    Given Inès, de payments-team, ouvre acme-payments à Norda Bank le 2026-12-10
+    When le guide publié de « body.reason » de refunds.create, relu le 2026-12-15, explique « Demandez à payments-team. » et montre après « Reason = 1 »
+    Then Inès lit dans l'onglet « Partenaires » que 1 changement publié n'est pas lu en entier
+
+  @edge-case
+  Scenario: S22_une API devenue privée n'est lue par aucune entreprise : rien n'y est compté
+    Given le guide publié de « body.reason » de refunds.create, relu le 2026-12-15, explique « Demandez à payments-team. » et montre après « Reason = 1 »
+    When acme-payments devient privée
+    Then Inès ne lit aucun changement retenu dans l'onglet « Partenaires »

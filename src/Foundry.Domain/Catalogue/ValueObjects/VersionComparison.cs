@@ -98,10 +98,10 @@ public sealed record VersionComparison(ComparisonSubject Subject, ComparisonOutc
 
     /// <summary>
     /// Whether the partners read of it (FR-609): while it is only proposed; once merged, as long as the version it breaks is
-    /// served, the announced day included, or, while no date is announced, as long as the version in force is one of its two.
+    /// served as far as Foundry knows, the announced day included. Without an announced date nothing tells that it no longer is,
+    /// whatever version came into force since.
     /// </summary>
-    internal bool IsTold(ApiIdentity inForce, DateOnly? servedUntil, DateOnly today) =>
-        !IsMerged() || (servedUntil is { } last ? today <= last : Compares(inForce));
+    internal bool IsTold(DateOnly? servedUntil, DateOnly today) => !IsMerged() || servedUntil is not { } last || today <= last;
 
     /// <summary>Its changes that break a consumer, operation by operation, in the order of its changes.</summary>
     internal IEnumerable<NamedChange> BreakingChanges() => Outcome.BreakingChanges();

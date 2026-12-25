@@ -31,10 +31,10 @@ Context: Catalogue. Trigger: the pass that writes the view of each partner compa
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `ProjectPartnerCatalogues` | `Pass: PassId` |
-| Reads | Port | `IPartnerContentSources` (new) | the operations of each API, the guides published, the ends announced, the services seen calling any API, and the names Team context knows (`ITeamSpaceNames`); none when a source of names cannot be read |
+| Reads | Port | `IPartnerContentSources` (new) | the operations of each API, the guides published, the ends announced, the services seen calling the APIs of the catalogue, and the names Team context knows (`ITeamSpaceNames`); none when a source of names cannot be read |
 | Reads | Gateway | `IKeptCatalogueGateway`, `IPartnerCompaniesGateway` | the whole internal view, private APIs included, for the names it holds; the partner companies |
 | Domain | Value object | `OpenPart` (new) | the changes a partner may read, and the text of their guides: `PublishedVersion` in, `PartnerChange` out |
-| Domain | Value object | `KnownNames` (new) | the names of the whole catalogue (APIs, owner teams, repositories, services calling a version), those of Team context (team spaces, services declared, repositories bound), the services seen calling, and the partner companies, those withdrawn included, by each name and each address they have or had |
+| Domain | Value object | `KnownNames` (new) | the names of the whole catalogue (APIs, owner teams, repositories, services calling a version), those of Team context (team spaces, services declared, repositories bound or named in the settings of a team), the services seen calling, and the partner companies, those withdrawn included, by each name and each address they have or had |
 | Domain | Value object | `InternalNames` (new) | of these names, those one company may not read: all but its own, the APIs open to it and what it reads of the API; or none can be told (`Unreadable`), and every text is withheld |
 | Domain | Value object | `VersionComparisons` | `Replaced` (new): the merged comparisons with a breaking change a more recent one replaced, ten at most for an API; `ToldOf`: those the partners read of |
 | State change | Read Model | `PartnerView` | `PartnerApiContent.Changes`: list of `PartnerVersionChanges` (`Release`: the versions compared, the date the version in force is served until and whether the other one is only proposed; `Changes`: the operation, the change and its `PartnerGuide`) |
@@ -48,8 +48,9 @@ Rules:
   the company, awaits the answer of its owner team or becomes private. A company the API is opened to later reads the
   notice at the date of the guide.
 - **As long as the version it breaks is served.** Once merged, a version stays told until the end announced for the version
-  it breaks, that day (UTC) included; while no end is announced, as long as the version in force of the API is one of the
-  two compared. A more recent comparison of the API, which replaces it on the internal pages, takes nothing away here.
+  it breaks, that day (UTC) included. While no end is announced, nothing tells Foundry that this version is no longer served:
+  the change stays told, whatever version came into force since. A more recent comparison of the API, which replaces it on the
+  internal pages, takes nothing away here; but an end can no longer be announced once it did.
 - **Proposed until merged.** The page marks « proposée » a version whose pull request is not merged: it may change, or never
   be. The notice names no version, and bears no mark.
 - **A change of what is masked does not exist.** It is left out when its operation is masked, when a mask of that operation
@@ -63,16 +64,23 @@ Rules:
   request, whatever else bears that name, or come from an example that is masked or taken from the traffic.
 - **In the usual forms of a name.** Case, accents, hyphens, camel case, a plural, the `I` of a C# interface, a number that
   follows, and the escapes of an address or of HTML.
-- **When in doubt, withheld.** When the team folders, a declaration of services or the operations kept of an API cannot be
-  read, every text is withheld until they can.
+- **When in doubt, withheld.** When the team folders, the `services.yaml` or the `config.yaml` of a team, or the operations
+  kept of an API of the catalogue cannot be read, every text is withheld from every company until they can: the name missed
+  could be in any of them. Foundry writes to its log which file, or the operations of which API, and why, once for each state.
+  An absent file, an empty one or one that holds comments alone declares no name and withholds nothing; neither does what is
+  kept of an API gone from the catalogue.
 - **The partner is told nothing, the owner team how many.** A guide that shows no call says « Aucun exemple d'appel n'est
   publié pour ce changement », whether it has none or has one that is withheld. The « Partenaires » tab of the API tells
   its owner team how many published changes at least one company does not read, or not whole, never which company nor why:
-  a team may not know who the partners of another are.
+  a team may not know who the partners of another are. The count is for information: the review of a guide is final
+  ([Migration guides](../migration-guides/README.md)), so the page where the team reviews it says, before it accepts, that
+  the partners read it and which names withhold a text from them.
 - **Where the example of a guide comes from.** It is kept with the guide when the team accepts it. For a guide accepted
-  before, nothing tells: the calls are left out until the guide is reviewed again.
-- **What it does not read.** An internal name Foundry does not know, the short name of a company (« Norda » for « Norda
-  Bank »), or a figure of the traffic typed in an explanation: the owner team reviews the guide before it publishes it. The
+  before, nothing tells: the calls are left out for good, as this guide cannot be reviewed again while the shape proposed
+  stays the same. A new shape brings a new guide, whose example is kept.
+- **What it does not read.** An internal name Foundry does not know (an entry of `services.yaml` without a name, the API of a
+  contract still in design), the short name of a company (« Norda » for « Norda Bank »), a repository covered only by a binding
+  to a whole owner, a name escaped twice, or a figure of the traffic typed in an explanation: the owner team reviews the guide before it publishes it. The
   words of the contract itself, a value of an `enum` that names a service among them, are those of the published contract:
   masked by its owner team or read, never judged by these names.
 

@@ -26,6 +26,7 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway, IKept
 
     private readonly string folder;
     private readonly Action<string> skipped;
+    private readonly ConsumerDocuments consumers;
 
     /// <param name="directory">The folder shared by the replicas (<c>foundry.decisions.directory</c>).</param>
     /// <param name="skipped">Told why a document was ignored; a warning on the standard error by default.</param>
@@ -34,6 +35,7 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway, IKept
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         folder = Path.Combine(Path.GetFullPath(directory), FileCatalogueStore.Folder, Folder);
         this.skipped = skipped ?? StoreFiles.Warn;
+        consumers = new ConsumerDocuments(this.skipped);
     }
 
     /// <summary>
@@ -79,17 +81,35 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway, IKept
     public async Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         (await KeptAsync(api, StoredOperationsJson.Default.StoredAnswers, cancellationToken))?.Answers ?? [];
 
-    /// <summary>The services every document names the caller of an operation; none when a document cannot be read.</summary>
-    public async Task<IReadOnlyList<string>?> ConsumersAsync(CancellationToken cancellationToken)
+    /// <summary>The services the document of each of these APIs names the caller of an operation; none when one cannot be read, a link included.</summary>
+    public async Task<IReadOnlyList<string>?> ConsumersAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken)
     {
-        var kept = new List<StoredConsumers?>();
-        foreach (var file in Directory.Exists(folder) ? Directory.GetFiles(folder, "*.json") : [])
+        var read = new List<IReadOnlyList<string>?>();
+        foreach (var api in apis)
         {
-            StoreFiles.RefuseLinks(file);
-            kept.Add(await ParsedAsync(file, StoredOperationsJson.Default.StoredConsumers, cancellationToken));
+            read.Add(await ConsumersOfAsync(api, cancellationToken));
         }
 
-        return StoredConsumers.NamesIn(kept);
+        return ConsumerDocuments.All(read);
+    }
+
+    private async Task<IReadOnlyList<string>?> ConsumersOfAsync(ApiName api, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var file = FileOf(api);
+            StoreFiles.RefuseLinks(file);
+            var document = await File.ReadAllBytesAsync(file, cancellationToken);
+            return consumers.ServicesIn(api, () => JsonSerializer.Deserialize(document, StoredOperationsJson.Default.StoredConsumers));
+        }
+        catch (Exception missing) when (missing is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return consumers.Nothing(api);
+        }
+        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
+        {
+            return consumers.Unread(api, unreadable);
+        }
     }
 
     private Task<StoredOperations?> StoredAsync(ApiIdentity api, CancellationToken cancellationToken) =>
@@ -152,10 +172,8 @@ internal sealed record StoredAnswers(string Name, string Version, IReadOnlyList<
 /// <summary>The traffic in the same document, read alone for the services it names (FR-607); none in a document written before it was kept.</summary>
 internal sealed record StoredConsumers(OperationsTraffic? Traffic = null)
 {
-    /// <summary>The services these documents name; none when one of them could not be read.</summary>
-    internal static IReadOnlyList<string>? NamesIn(IReadOnlyCollection<StoredConsumers?> read) => read.Contains(null)
-        ? null
-        : [.. read.SelectMany(document => document!.Traffic?.Operations ?? []).SelectMany(operation => operation.Consumers).Select(consumer => consumer.Service)];
+    /// <summary>The services this document names.</summary>
+    internal IReadOnlyList<string> Services() => [.. (Traffic?.Operations ?? []).SelectMany(operation => operation.Consumers).Select(consumer => consumer.Service)];
 }
 
 /// <summary>The document as it is written: what every page reads, then the fields of the responses, which only a mask reads.</summary>

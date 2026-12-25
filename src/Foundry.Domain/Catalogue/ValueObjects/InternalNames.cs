@@ -19,11 +19,18 @@ public sealed class InternalNames
     public static InternalNames Unreadable { get; } = new(null);
 
     /// <summary>These names, beside those the partner reads.</summary>
-    public static InternalNames Of(IEnumerable<string> names, IEnumerable<string> shown)
+    public static InternalNames Of(IEnumerable<string> names, IEnumerable<string> shown) => OfLetters(LettersOf(names), shown);
+
+    /// <summary>The names of these letters (<see cref="LettersOf"/>), beside those the partner reads.</summary>
+    internal static InternalNames OfLetters(IEnumerable<string> letters, IEnumerable<string> shown)
     {
-        List<string> read = [.. shown.Select(Unaccented.Of)];
-        return new(HiddenWords.Of(names.Select(Unaccented.Of), read).But(read));
+        List<string> read = [.. LettersOf(shown)];
+        return new(HiddenWords.OfLetters(letters.Except(read), read));
     }
+
+    /// <summary>The letters a text is searched for, accents ignored, each once; a name without any letter nor digit is in no text.</summary>
+    internal static IEnumerable<string> LettersOf(IEnumerable<string> names) =>
+        names.Select(name => NameLetters.Of(Unaccented.Of(name))).Where(letters => letters.Length > 0).Distinct();
 
     /// <summary>How a text may name this repository: whole, or by its last segment.</summary>
     public static IEnumerable<string> NamesOf(RepositoryName repository) => [repository.Value, repository.Value[(repository.Value.LastIndexOf('/') + 1)..]];

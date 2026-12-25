@@ -135,17 +135,56 @@ public sealed class FileApiOperationsStoreTest : IDisposable
     }
 
     [Fact]
-    public async Task One_document_that_cannot_be_read_leaves_every_consumer_unknown_and_is_told()
+    public async Task One_document_that_cannot_be_read_leaves_every_consumer_unknown_and_is_told_once_for_each_state()
     {
-        await Store().WriteAsync(ApiIdentity.Of("acme-orders", "1.0.0"), Described,
-            new OperationsTraffic(NoCount.CountedAt, [new OperationTraffic("GET /refunds", 3, []) { Consumers = [new ConsumerTraffic("checkout-service", 3)] }]), [], TestContext.Current.CancellationToken);
-        Assert.Equal(["checkout-service"], await Store().ConsumersAsync(TestContext.Current.CancellationToken));
+        var store = Store();
+        await store.WriteAsync(Orders, Described, CalledBy("checkout-service"), [], Token);
+        Assert.Equal(["checkout-service"], await store.ConsumersAsync([Orders.Name, Payments.Name], Token));
 
-        File.WriteAllText(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")), "{ not json");
+        await DamageAsync("acme-payments", "{ not json");
 
-        Assert.Null(await Store().ConsumersAsync(TestContext.Current.CancellationToken));
-        Assert.Single(skipped);
+        // The others are still read: each that does not is told, once however many passes find it so.
+        Assert.Null(await store.ConsumersAsync([Payments.Name, Orders.Name], Token));
+        Assert.Null(await store.ConsumersAsync([Payments.Name, Orders.Name], Token));
+        Assert.Contains("the operations kept of acme-payments", Assert.Single(skipped), StringComparison.Ordinal);
+        // An API gone from the catalogue is not asked for: nothing of it counts.
+        Assert.Equal(["checkout-service"], await store.ConsumersAsync([Orders.Name], Token));
+
+        // Read again, then damaged as before: told again.
+        await store.WriteAsync(Payments, Described, CalledBy("checkout-service", "cart-service"), [], Token);
+        Assert.Equal(["checkout-service", "cart-service"], await store.ConsumersAsync([Orders.Name, Payments.Name], Token));
+        await DamageAsync("acme-payments", "{ not json");
+        Assert.Null(await store.ConsumersAsync([Payments.Name], Token));
+        Assert.Equal(2, skipped.Count);
+        await DamageAsync("acme-payments", "null");
+        Assert.Null(await store.ConsumersAsync([Payments.Name], Token));
+        Assert.Equal(3, skipped.Count);
     }
+
+    [Fact]
+    public async Task A_document_behind_a_link_leaves_every_consumer_unknown_and_one_removed_names_none()
+    {
+        var store = Store();
+        await store.WriteAsync(Orders, Described, CalledBy("checkout-service"), [], Token);
+        var link = Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments"));
+        File.CreateSymbolicLink(link, FileName("acme-orders"));
+
+        Assert.Null(await store.ConsumersAsync([Payments.Name], Token));
+        File.Delete(link);
+        Assert.Empty((await store.ConsumersAsync([Payments.Name], Token))!);
+        File.CreateSymbolicLink(link, FileName("acme-orders"));
+        Assert.Null(await store.ConsumersAsync([Payments.Name], Token));
+        Assert.Equal(2, skipped.Count);
+    }
+
+    private static readonly ApiIdentity Orders = ApiIdentity.Of("acme-orders", "1.0.0");
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private static OperationsTraffic CalledBy(params string[] services) =>
+        new(NoCount.CountedAt, [new OperationTraffic("GET /refunds", 3, []) { Consumers = [.. services.Select(service => new ConsumerTraffic(service, 3))] }]);
+
+    private Task DamageAsync(string api, string document) => File.WriteAllTextAsync(Path.Combine(directory, ".catalogue", "operations", FileName(api)), document, Token);
 
     private static string FileName(string name) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(name))) + ".json";
 

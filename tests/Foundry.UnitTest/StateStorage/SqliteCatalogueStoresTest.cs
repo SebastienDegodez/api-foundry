@@ -62,8 +62,12 @@ public sealed class SqliteCatalogueStoresTest : IDisposable
     {
         SqliteSchema.Execute(path, "INSERT INTO api_operations (api, version, document) VALUES ('acme-orders', '2.3.0', '{}'), ('acme-payments', '2.3.0', '{ not json');");
 
-        Assert.Null(await new SqliteApiOperationsStore(database, skipped.Add).ConsumersAsync(TestContext.Current.CancellationToken));
-        Assert.Single(skipped);
+        var store = new SqliteApiOperationsStore(database, skipped.Add);
+        var (orders, payments) = (new ApiName("acme-orders"), new ApiName("acme-payments"));
+        Assert.Null(await store.ConsumersAsync([orders, payments], TestContext.Current.CancellationToken));
+        Assert.Null(await store.ConsumersAsync([orders, payments], TestContext.Current.CancellationToken));
+        Assert.Contains("acme-payments", Assert.Single(skipped), StringComparison.Ordinal);
+        Assert.Empty((await store.ConsumersAsync([orders], TestContext.Current.CancellationToken))!);
     }
 
     [Fact]
