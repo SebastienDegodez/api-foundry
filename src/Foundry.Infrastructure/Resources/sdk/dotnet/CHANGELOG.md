@@ -1,5 +1,5 @@
 # Changelog
 
-## Unreleased
+## {{SdkVersion}}
 
-- Initialised by API Foundry: the client of {{Api|line}} {{Version|line}}, written by Kiota {{KiotaVersion}}.
+- Initialisé par API Foundry : le client du contrat {{Api|code}} {{Version|code}}, écrit par Kiota `{{KiotaVersion}}`.

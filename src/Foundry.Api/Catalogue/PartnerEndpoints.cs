@@ -22,7 +22,8 @@ namespace Foundry.Api.Catalogue;
 /// <c>GET …/partner-masks?operation=</c>, for who manages its partners, gives what may still be masked in one operation, its fields and its
 /// examples, refused alike. The « Portail partenaires », under
 /// <c>/api/partner</c>, for a person of a partner company alone (<c>NotAPartner</c>, 403): <c>GET /api/partner/catalogue</c>,
-/// the view of their company; <c>GET /api/partner/apis/{name}</c>, the page of an API open to it, an API not open answering
+/// the view of their company and the notices of the breaking changes (FR-609); <c>GET /api/partner/apis/{name}/changes</c>, these changes
+/// for one API and their published guides, refused as its page is; <c>GET /api/partner/apis/{name}</c>, the page of an API open to it, an API not open answering
 /// <c>PageNotFound</c> (404) exactly as one that exists nowhere; <c>GET /api/partner/search?q=</c>, the APIs, operations
 /// and fields of that view of whose name each word typed starts a word; <c>GET /api/partner/apis/{name}/operations/{operation}</c>, the page of an operation of an API
 /// open to it, its fields and its verified examples, <c>PageNotFound</c> as above for an operation its contract does not
@@ -62,6 +63,9 @@ internal static class PartnerEndpoints
             await read.HandleAsync(new ReadPartnerCatalogueQuery(), cancellationToken));
         partner.MapGet("/apis/{name}", async (string name, ReadPartnerApiUseCase read, CancellationToken cancellationToken) =>
             await read.HandleAsync(new ReadPartnerApiQuery(name), cancellationToken));
+        // EP-006-S13 (FR-609, FR-607): the breaking changes of an API open to the company whose migration guide is published.
+        partner.MapGet("/apis/{name}/changes", async (string name, ReadPartnerChangesUseCase read, CancellationToken cancellationToken) =>
+            await read.HandleAsync(new ReadPartnerChangesQuery(name), cancellationToken));
         // EP-006-S02 (FR-607, FR-104, FR-201, FR-202, Q1): the page of an operation open to the company, its Markdown at
         // « {operation}.md » (a segment with a literal wins over a bare one), and the index of the portal, all read from the
         // document of the company alone; the Markdown and the index in the language of the request. An operation without

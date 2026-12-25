@@ -1,6 +1,7 @@
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
+using Foundry.UnitTest.PartnerChanges;
 
 namespace Foundry.UnitTest.Catalogue;
 
@@ -309,6 +310,30 @@ public sealed class FileCatalogueStoreTest : IDisposable
         var read = (await Store().ReadAsync(TestContext.Current.CancellationToken))!.InForce;
         Assert.Empty(read);
         Assert.Equal([ApiIdentity.Of("acme-payments", "3.0.0")], read.OnlyProposed);
+    }
+
+    /// <summary>FR-609: the comparisons a more recent one replaced are read back beside those kept; a document without any does not name them, as before they were kept.</summary>
+    [Fact]
+    public async Task The_replaced_comparisons_are_read_back_apart()
+    {
+        var name = new OperationName(new OperationKey("POST /refunds"), new OperationId("refunds.create"));
+        var replaced = PaymentsProposal.Of(new PullRequestKey(new RepositoryName(Forge.GitHub, "acme/payments-contracts"), new PullRequestNumber(42)), "3.0.0", PassedAt,
+            [new ChangedOperation(name, new OperationChanges([PaymentsProposal.Change("request", "body.reason", "required", string.Empty, "added", "breaking")]))]).MergedOn(PassedAt.AddDays(1));
+        var kept = VersionComparisons.Of([Foundry.UnitTest.ReleaseCalendar.ReleaseCalendarComparisons.Proposing("2.4.1", "3.1.0")]);
+        var entries = CatalogueEntries.Of([Entry("acme-payments", "2.4.1", ApiOwner.Common(), null)], []);
+
+        await Store().WriteAsync(InternalCatalogue.Of(entries, new CataloguePass(PassedAt, kept)), TestContext.Current.CancellationToken);
+        Assert.DoesNotContain("replaced", File.ReadAllText(Path.Combine(directory, ".catalogue", "internal.json")), StringComparison.OrdinalIgnoreCase);
+        Assert.Empty((await Store().ReadAsync(TestContext.Current.CancellationToken))!.Comparisons.Replaced);
+
+        await Store().WriteAsync(InternalCatalogue.Of(entries, new CataloguePass(PassedAt, kept.Replacing([replaced]))), TestContext.Current.CancellationToken);
+        var read = (await Store().ReadAsync(TestContext.Current.CancellationToken))!.Comparisons;
+        Assert.Equal(["3.1.0"], read.Select(comparison => comparison.Versions().Proposed.Value));
+        var back = Assert.Single(read.Replaced);
+        Assert.Equal((replaced.Subject, replaced.Versions(), true), (back.Subject, back.Versions(), back.IsMerged()));
+        // The guides published are found by it.
+        Assert.Equal(MigrationGuideId.Of(replaced, new NamedChange(name, replaced.Outcome.Findings.Operations.Single().Changes.First())),
+            MigrationGuideId.Of(back, back.Headline()!));
     }
 
     [Fact]

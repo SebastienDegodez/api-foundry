@@ -4,6 +4,8 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Foundry.Api.Security;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
 using Foundry.IntegrationTest.Containers;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -60,7 +62,7 @@ public sealed class PartnerFederationTest(SharedInfrastructure infrastructure) :
         Assert.Equal("""{"company":"lumen-bank","name":"Lumen Bank","address":"lumen-bank","signIn":"/bff/partners/lumen-bank/login"}""", address);
         Assert.Equal("/#portal/lumen-bank", back);
         Assert.Equal("""{"company":"lumen-bank","name":"Lumen Bank","address":"lumen-bank","signIn":null}""", portal);
-        Assert.Equal("""{"company":"lumen-bank","name":"Lumen Bank","apis":[],"administrator":true}""", catalogue);
+        Assert.Equal("""{"company":"lumen-bank","name":"Lumen Bank","apis":[],"administrator":true,"notices":[]}""", catalogue);
 
         using var person = await marc.SendAsync(WithCsrf(HttpMethod.Get, "/bff/user"), Token);
         var logout = (await person.Content.ReadFromJsonAsync<JsonElement>(Token)).GetProperty("logoutUrl").GetString()!;
@@ -93,6 +95,52 @@ public sealed class PartnerFederationTest(SharedInfrastructure infrastructure) :
         Assert.Equal("Page introuvable", JsonDocument.Parse(body).RootElement.GetProperty("detail").GetString());
         Assert.DoesNotContain("Lumen", System.Text.Encoding.UTF8.GetString(body), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("\"name\":\"Norda Bank\"", await ReadAsync(ana, Portals + "norda-bank"), StringComparison.Ordinal);
+    }
+
+    // #607, FR-609, FR-607, NFR-07: Léa reads the notice of the breaking change of an API open to her company and its page, their
+    // answers holding nothing of the team, of its consumers nor of what is masked; Ana, to whose company it is not open, reads
+    // nothing of it, and its page answers her as that of an API that does not exist, byte for byte.
+    [Fact]
+    public async Task Lea_reads_the_breaking_change_of_the_API_open_to_Lumen_Bank_and_Ana_of_Norda_Bank_learns_nothing_of_it()
+    {
+        var decisions = Directory.CreateTempSubdirectory("foundry-partner-changes-").FullName;
+        await PartnerChangesSeed.WriteAsync(decisions, Token);
+        using var host = await HostAsync(decisions);
+        using var administrator = await BearerOf(host, "foundry", "administrator");
+        (await DeclareAsync(administrator, "Lumen Bank", Realm("lumen-bank"), "marc.roy@lumenbank.example")).Dispose();
+        (await DeclareAsync(administrator, "Norda Bank", Realm("norda-bank"), "ana.silva@nordabank.example")).Dispose();
+        await CatalogueModule.PartnerProjectionPassOf(host.Services)(PassId.New(), Token);
+        using var lea = Browser(host);
+        using var ana = Browser(host);
+        await SignInAsync(lea, "lumen-bank", "lea");
+        await SignInAsync(ana, "norda-bank", "ana");
+
+        var home = await ReadAsync(lea, "/api/partner/catalogue");
+        var changes = await ReadAsync(lea, "/api/partner/apis/acme-payments/changes");
+        var elsewhere = await ReadAsync(ana, "/api/partner/catalogue");
+        using var closed = await ana.SendAsync(WithCsrf(HttpMethod.Get, "/api/partner/apis/acme-payments/changes"), Token);
+        using var nowhere = await ana.SendAsync(WithCsrf(HttpMethod.Get, "/api/partner/apis/acme-nowhere/changes"), Token);
+        using var internalPerson = await administrator.GetAsync("/api/partner/apis/acme-payments/changes", Token);
+
+        Assert.EndsWith("\"notices\":[{\"api\":\"acme-payments\",\"operation\":\"refunds.create\",\"publishedOn\":\"2026-12-15\"}]}", home, StringComparison.Ordinal);
+        var version = Assert.Single(JsonDocument.Parse(changes).RootElement.GetProperty("versions").EnumerateArray());
+        Assert.Equal(("2.3.0", "3.0.0", "2027-03-31"), (Text(version, "currentVersion"), Text(version, "proposedVersion"), Text(version, "servedUntil")));
+        Assert.True(version.GetProperty("proposed").GetBoolean());
+        var change = Assert.Single(version.GetProperty("changes").EnumerateArray());
+        var guide = change.GetProperty("guide");
+        Assert.Equal(("refunds.create", "required", "2026-12-15"), (Text(change, "operation"), Text(change.GetProperty("change"), "kind"), Text(guide, "reviewedOn")));
+        Assert.DoesNotContain("Reason", Text(guide, "before"), StringComparison.Ordinal);
+        Assert.Contains("Reason = RefundReason.CustomerRequest", Text(guide, "after"), StringComparison.Ordinal);
+        Assert.All(PartnerChangesSeed.Internal, hidden => Assert.DoesNotContain(hidden, System.Text.RegularExpressions.Regex.Unescape(home + changes), StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("""{"company":"norda-bank","name":"Norda Bank","apis":[],"administrator":true,"notices":[]}""", elsewhere);
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.Forbidden), (closed.StatusCode, nowhere.StatusCode, internalPerson.StatusCode));
+        Assert.Equal(await nowhere.Content.ReadAsByteArrayAsync(Token), await closed.Content.ReadAsByteArrayAsync(Token));
+        Assert.Equal(HeadersOf(nowhere), HeadersOf(closed));
+        // Lucas, of its owner team, alone is told that one of the two published changes is not read by the partners.
+        using var lucas = await BearerOf(host, "foundry", "lucas");
+        var tab = await lucas.GetFromJsonAsync<JsonElement>("/api/portal/apis/acme-payments/partners", Token);
+        Assert.Equal((true, 1), (tab.GetProperty("changeable").GetBoolean(), tab.GetProperty("guidesWithheld").GetInt32()));
+        Directory.Delete(decisions, recursive: true);
     }
 
     // AC-04, Q2: the internal issuer never federates a partner, however it is written; nothing is kept.

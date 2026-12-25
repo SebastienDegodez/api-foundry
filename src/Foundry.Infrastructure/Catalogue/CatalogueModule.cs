@@ -148,8 +148,9 @@ public static class CatalogueModule
         services.TryAddSingleton<IKeptApiOperationsGateway>(provider => provider.GetRequiredService<IApiOperationsStoreGateway>());
         // A5.2: whether a person of some teams sees an API, published for the other contexts (the SDK repositories, EP-007).
         services.TryAddSingleton<ISeenApis>(provider => new SeenApis(provider.GetRequiredService<IKeptCatalogueGateway>()));
-        // EP-007: the version in force of an API, published for the SDK repositories, which follow it.
-        services.TryAddSingleton<IContractsInForce>(provider => new ContractsInForce(provider.GetRequiredService<IKeptCatalogueGateway>(), MocksOf(configuration)));
+        // EP-007: the version in force of an API and its published guides, for the SDK repositories, which follow it.
+        services.TryAddSingleton<IContractsInForce>(provider => new ContractsInForce(
+            provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptMigrationGuideReviewsGateway>(), MocksOf(configuration)));
         // The APIs of a team space, among which a right on a single API is given (Access, A2.2).
         services.TryAddSingleton<ITeamSpaceApis>(provider => new TeamSpaceApis(provider.GetRequiredService<IKeptCatalogueGateway>()));
         services.TryAddSingleton(provider => new CatalogueFreshness(provider.GetRequiredService<StalenessThreshold>(), provider.GetRequiredService<TimeProvider>()));
@@ -254,9 +255,12 @@ public static class CatalogueModule
         services.TryAddSingleton<ReadPartnerOpeningsUseCase>();
         services.TryAddSingleton<ReadMaskablePartsUseCase>();
         services.TryAddSingleton<ListTeamPartnerDecisionsUseCase>();
+        services.TryAddSingleton(provider => (IKeptConsumersGateway)provider.GetRequiredService<IApiOperationsStoreGateway>());
+        services.TryAddSingleton<IPartnerContentSources, PartnerContentSources>();
         services.TryAddSingleton<ProjectPartnerCataloguesUseCase>();
         services.TryAddSingleton<ReadPartnerCatalogueUseCase>();
         services.TryAddSingleton<ReadPartnerApiUseCase>();
+        services.TryAddSingleton<ReadPartnerChangesUseCase>();
         services.TryAddSingleton<SearchPartnerCatalogueUseCase>();
         services.TryAddSingleton<ReadPartnerOperationUseCase>();
         services.TryAddSingleton<WritePartnerOperationContextUseCase>();
@@ -341,6 +345,8 @@ public static class CatalogueModule
         // their team space (FR-303).
         services.TryAddSingleton<ITeamServiceFilesGateway>(_ => new FileSystemTeamServices(TeamSpaceModule.TeamSpacesDirectoryOf(configuration)));
         services.TryAddSingleton<ITeamSpaceServices, TeamSpaceServices>();
+        services.TryAddSingleton<ITeamNameFilesGateway>(_ => new FileSystemTeamNames(TeamSpaceModule.TeamSpacesDirectoryOf(configuration)));
+        services.TryAddSingleton<ITeamSpaceNames, TeamSpaceNames>();
         services.TryAddSingleton<ITeamSubscriptionFilesGateway>(_ => new FileSystemTeamSubscriptions(TeamSpaceModule.TeamSpacesDirectoryOf(configuration)));
         services.TryAddSingleton<ITeamSpaceSubscriptions, TeamSpaceSubscriptions>();
         services.TryAddSingleton<IConsumerTeamsGateway, TeamContextConsumerTeams>();

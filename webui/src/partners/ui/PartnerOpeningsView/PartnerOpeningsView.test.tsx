@@ -28,7 +28,7 @@ function viewModel(overrides: Partial<PartnerOpeningsViewModel> = {}): PartnerOp
     titleNode: () => {},
     journal: [{ key: 'one', text: 'Inès · 2026-12-10 · Lumen Bank · ouverture' }],
     masks: [],
-    lift: vi.fn(), withheld: null, status: '', headingNode: () => {},
+    lift: vi.fn(), withheld: null, guidesWithheld: null, status: '', headingNode: () => {},
     masking: { operations: [], operation: '', chooseOperation: vi.fn(), groups: [], part: 'operation', choosePart: vi.fn(), mask: vi.fn(), submitNode: () => {} },
     ...overrides
   };

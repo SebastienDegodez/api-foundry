@@ -11,7 +11,7 @@ import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/k
 import { useFocus, type FocusNode } from '../../../shared/useFocus/useFocus';
 import type { PartnerOpeningsGateway } from '../../application/PartnersGateway';
 import {
-  decidePartnerMask, decisionText, journalLines, maskDecision, maskLines, operationChoices, partGroups, readMaskableParts, WHOLE, withheldText,
+  decidePartnerMask, decisionText, journalLines, maskDecision, maskLines, operationChoices, partGroups, readMaskableParts, WHOLE, guidesWithheldText, withheldText,
   type MaskChoice, type MaskDecision, type MaskLine, type MaskPartGroup
 } from '../../application/masks';
 import { answerPartnerProposal, decidePartnerOpening, partnerRows, readPartnerOpenings, type DecisionLine, type PartnerRow } from '../../application/partners';
@@ -49,6 +49,7 @@ export type PartnerOpeningsViewModel = {
   masks: MaskLine[];
   // « Textes que les partenaires ne lisent plus, parce qu'ils nomment ce qui est masqué : 3 », for the owner team; none when none.
   withheld: string | null;
+  guidesWithheld: string | null;
   lift: (line: MaskLine) => void;
   // What a screen reader hears once a mask is put or lifted; empty before.
   status: string;
@@ -174,6 +175,7 @@ export function usePartnerOpeningsViewModel({ api, name, labels, onRefusal }: Pa
     titleNode: nodeOf('title'),
     masks: openings ? maskLines(labels, openings) : [],
     withheld: openings ? withheldText(labels, openings) : null,
+    guidesWithheld: openings ? guidesWithheldText(labels, openings) : null,
     lift: line => sendMask(line.lift),
     status: done ? decisionText(labels, done) : '',
     headingNode: nodeOf('heading'),

@@ -118,6 +118,27 @@ public abstract class CatalogueStoresContractTests : IDisposable
         Assert.Null(await Start().Operations.ReadAsync(ApiIdentity.Of("acme-payments", "2.4.0"), token));
     }
 
+    /// <summary>FR-607: the services the traffic of these APIs names, whatever their version; none known is not none readable.</summary>
+    [Fact]
+    public async Task The_consumers_of_these_APIs_are_read_together_whatever_their_version()
+    {
+        var token = TestContext.Current.CancellationToken;
+        ApiName[] apis = [AcmePayments.Name, new("acme-orders"), new("acme-billing"), new("acme-new")];
+        Assert.Empty((await Consumers().ConsumersAsync(apis, token))!);
+
+        static OperationsTraffic Called(params string[] services) => new(PassedAt, [new OperationTraffic("POST /refunds", 1284, []) { Consumers = [.. services.Select(service => new ConsumerTraffic(service, 1))] }]);
+        await Start().Operations.WriteAsync(AcmePayments, Described, Called("checkout-service", "cart-service"), [], token);
+        await Start().Operations.WriteAsync(ApiIdentity.Of("acme-orders", "1.0.0"), Described, Called("ledger-service", "cart-service"), [], token);
+        await Start().Operations.WriteAsync(ApiIdentity.Of("acme-billing", "1.0.0"), Described, NoCount, [], token);
+
+        // One gone from the catalogue is asked for by no one: its callers do not count.
+        await Start().Operations.WriteAsync(ApiIdentity.Of("acme-legacy", "1.0.0"), Described, Called("legacy-service"), [], token);
+
+        Assert.Equal(["cart-service", "checkout-service", "ledger-service"], (await Consumers().ConsumersAsync(apis, token))!.Order(StringComparer.Ordinal));
+    }
+
+    private IKeptConsumersGateway Consumers() => (IKeptConsumersGateway)Start().Operations;
+
     [Fact]
     public async Task The_operations_of_an_API_are_read_for_the_version_described_only_and_replaced_by_a_later_pass()
     {

@@ -10,6 +10,8 @@
     <RootNamespace>{{Project}}</RootNamespace>
     <IsAotCompatible>true</IsAotCompatible>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- A regeneration by API Foundry raises it, from the changes of the contract. -->
+    <Version>{{SdkVersion}}</Version>
     <PackageId>{{Project}}</PackageId>
     <Description>The .NET client of {{Api|xml}}, written by Kiota.</Description>
   </PropertyGroup>

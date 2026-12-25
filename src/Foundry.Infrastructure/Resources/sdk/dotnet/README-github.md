@@ -14,8 +14,20 @@ a regeneration.
 
 When a new contract of {{Api|line}} is in force, API Foundry starts `.github/workflows/regenerate.yml`, which also checks every
 night that no start was lost. It opens one pull request, or updates the one still open, keeping the commits you put on it: the
-generated code, the contract and `.foundry/manifest.json` change, nothing else, and the CI runs on it. A pull request you close
+generated code, the contract and `.foundry/manifest.json` change, then the `<Version>` of the project and its entry in
+`CHANGELOG.md`, nothing else, and the CI runs on it. A pull request you close
 without merging is not opened again by the nightly check for the same version.
+
+The version and the entry are deduced from every change between the contract of the default branch and the one in force: a pull
+request updated for a newer contract is never raised twice. What you write on its branch stays: another version, unless a later
+contract calls for a higher one or it is below the one of the default branch, and your own lines of the changelog, in the section
+where you put them. Keep the line « Contrat … » as it is: the next run finds its entry by it. A section `## [Unreleased]` stays first.
+
+If you would rather manage the version elsewhere, take `<Version>` out of the project once it comes from `Directory.Build.props` or
+`Directory.Build.targets`, a file the project imports, a condition, an expression, or MinVer, Nerdbank.GitVersioning or
+GitVersion.MsBuild: the changelog then says which number to raise and the project is left as it is. A version given any other
+way, by the command line of your build for instance, is not seen: a project that seems to state none is taken for {{SdkVersion}} and
+gets a `<Version>`.
 
 The workflow runs what the default branch holds, its versions of .NET and of Kiota included, never the branch of the pull
 request. A run that failed or was stopped is made good by the next one: start it again by hand, or wait for the night.
@@ -28,4 +40,5 @@ the repository:
   written in the workflow.
 
 By hand, with the `foundry` command line, the Kiota of `.config/dotnet-tools.json` in the PATH and your own token:
-`foundry client generate <api> --project`, the API named in the manifest.
+`foundry client generate <api> --project`, the API named in the manifest, on the default branch: on the branch of a pull request
+still open, the version would be raised and the entry written a second time.

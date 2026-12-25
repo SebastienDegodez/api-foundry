@@ -92,7 +92,7 @@ public sealed class PartnerCompanyExportTest : IAsyncLifetime
         clock.Advance(TimeSpan.FromSeconds(2));
         using var marc = Bearer(host!, lumen.Bearer());
         await PassAsync();
-        const string Empty = """{"company":"lumen-bank","name":"Lumen Bank","apis":[],"administrator":true}""";
+        const string Empty = """{"company":"lumen-bank","name":"Lumen Bank","apis":[],"administrator":true,"notices":[]}""";
         Assert.Equal(Empty, await TextAsync(marc, "/api/partner/catalogue"));
 
         // NFR-07: Marc exports, imports, reads the tab and answers nothing.

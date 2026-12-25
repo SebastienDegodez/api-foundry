@@ -29,7 +29,7 @@ public sealed class MigrationGuideJournalsTest : IDisposable
     {
         var journal = JournalOf(mode);
         var accepted = Review("3f9c2a71b04e8d15", new PublishedGuide(new GuideExplanation("« reason » est désormais obligatoire."),
-            new MigrationCalls("remboursement partiel", new CallPair("before();", "after();"))));
+            new MigrationCalls(new GuideExample("remboursement partiel", false), new CallPair("before();", "after();"))));
         var rejected = Review("9d41e07a6c2b53f8", null);
 
         await journal.RecordAsync(AcmePayments, accepted, TestContext.Current.CancellationToken);
@@ -40,6 +40,23 @@ public sealed class MigrationGuideJournalsTest : IDisposable
         Assert.Equal(accepted, reviews.Of(accepted.Guide));
         Assert.Equal(rejected, reviews.Of(rejected.Guide));
         Assert.Null((await journal.ReadAsync(new ApiName("acme-orders"), TestContext.Current.CancellationToken)).Of(accepted.Guide));
+    }
+
+    [Fact]
+    public async Task Whether_the_traffic_gave_the_example_is_kept_and_is_unknown_in_a_line_written_before_it_was()
+    {
+        var journal = new FileMigrationGuideJournal(folder, skipped.Add);
+        Directory.CreateDirectory(Path.Combine(folder, ".catalogue"));
+        await File.WriteAllTextAsync(Path.Combine(folder, ".catalogue", "migration-guides.jsonl"),
+            """{"api":"acme-payments","guide":"9d41e07a6c2b53f8","team":"payments-team","at":"2026-12-10T09:00:00Z","published":{"explanation":"a","calls":{"example":"b","before":"c","after":null}}}""" + "\n",
+            TestContext.Current.CancellationToken);
+        await journal.RecordAsync(AcmePayments, Review("3f9c2a71b04e8d15", new PublishedGuide(new GuideExplanation("a"), new MigrationCalls(new GuideExample("d", true), new CallPair("c", null)))),
+            TestContext.Current.CancellationToken);
+
+        var reviews = await journal.ReadAsync(AcmePayments, TestContext.Current.CancellationToken);
+
+        Assert.Equal([new GuideExample("b", null), new GuideExample("d", true)], reviews.Select(review => review.Published()!.Calls!.Example));
+        Assert.Empty(skipped);
     }
 
     [Fact]

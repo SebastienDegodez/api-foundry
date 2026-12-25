@@ -59,6 +59,6 @@ public sealed record MigrationCallsViewModel(string Example, string Before, stri
     public static MigrationCallsViewModel Of(MigrationCalls calls)
     {
         var (example, (before, after)) = calls;
-        return new(example, before, after);
+        return new(example.Name, before, after);
     }
 }

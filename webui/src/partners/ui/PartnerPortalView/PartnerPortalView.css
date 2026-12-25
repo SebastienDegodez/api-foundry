@@ -22,6 +22,9 @@
     margin: 0;
     padding: 0;
   }
+  .notices {
+    margin-bottom: 1.6em;
+  }
   li {
     display: flex;
     flex-wrap: wrap;

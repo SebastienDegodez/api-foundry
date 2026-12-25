@@ -225,8 +225,9 @@ export function pageNotFound(refusal: Refusal): boolean {
 }
 
 // The page a hash of the portal opens: an API, « #partners/acme-payments », or one of its operations,
-// « #partners/acme-payments/refunds.create »; none on the portal itself.
-export type PartnerPage = { api: string; operation: string | null };
+// « #partners/acme-payments/refunds.create », or its breaking changes, « #partner-changes/acme-payments », an address no
+// operation of an API can take; none on the portal itself.
+export type PartnerPage = { api: string; operation: string | null; changes?: true };
 
 function decoded(part: string): string {
   try {
@@ -237,6 +238,10 @@ function decoded(part: string): string {
 }
 
 export function openedPage(hash: string): PartnerPage | null {
+  const changes = /^#partner-changes\/(.+)$/.exec(hash)?.[1];
+  if (changes) {
+    return { api: decoded(changes), operation: null, changes: true };
+  }
   const parts = /^#partners\/([^/]+)(?:\/(.+))?$/.exec(hash);
   if (!parts?.[1]) {
     return null;
@@ -253,6 +258,11 @@ export function portalCompany(hash: string): string | null {
 // The hash of the page of an API of the portal.
 export function apiHash(name: string): string {
   return `#partners/${encodeURIComponent(name)}`;
+}
+
+// The hash of the page of its breaking changes.
+export function changesHash(name: string): string {
+  return `#partner-changes/${encodeURIComponent(name)}`;
 }
 
 // The hash of the page of one of its operations.

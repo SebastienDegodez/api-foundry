@@ -605,6 +605,7 @@ operations:
                 example: null
           maskable: []
           withheld: 0
+          guidesWithheld: 0
   # FR-602: a mask refused to Karim, payments-team not owning the HTTP API contract.
   GET /api/portal/apis/{name}/partner-masks:
     notOwner:
@@ -744,6 +745,22 @@ operations:
           reason: PageNotFound
           parameters: []
   GET /api/partner/apis/{name}:
+    internal:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 403
+        mediaType: application/problem+json
+        body:
+          title: Forbidden
+          status: 403
+          detail: "reserved to the people of a partner company: the partner portal shows the APIs open to their company"
+          reason: NotAPartner
+          parameters: []
+  GET /api/partner/apis/{name}/changes:
     internal:
       request:
         parameters:

@@ -51,7 +51,7 @@ Context: Team context. Trigger: the pass of the catalogue asks the published que
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ITeamSpaceServices.DeclaredAsync` (new, published) | — |
-| Reads | Gateway | `ITeamServiceFilesGateway.DeclaredAsync` (new) | every team space of `foundry.team-spaces.directory`, its `.foundry/services.yaml`: `services`, a list of service names |
+| Reads | Gateway | `ITeamServiceFilesGateway.DeclaredAsync` (new) | every team space of `foundry.team-spaces.directory`, its `.foundry/services.yaml`: `services`, a list of service names, or of maps with a `name` |
 | Outcome | Read Model | `DeclaredService` (new, published) | `Service: text`, `TeamSpace: TeamSpaceId` |
 
 Rules:

@@ -21,6 +21,9 @@ public sealed class RepositoryOwners
     /// <summary>The team spaces a binding names, each once.</summary>
     public IReadOnlyList<TeamSpaceId> TeamSpaces => [.. bindings.Select(binding => binding.TeamSpace).Distinct()];
 
+    /// <summary>The repositories the bindings name: none for a binding to every repository of an owner.</summary>
+    public IReadOnlyList<RepositoryName> Repositories => [.. bindings.Select(binding => binding.Scope.Repository()).OfType<RepositoryName>()];
+
     /// <summary>The owner of this repository: common when no binding covers it.</summary>
     public ApiOwner OwnerOf(RepositoryName repository)
     {

@@ -20,7 +20,7 @@ function viewModel(overrides: Partial<PartnerOpeningsViewModel> = {}): PartnerOp
     label: key => labels[key] ?? key,
     shown: true, rows: [], changeable: true, missingRight: null, busy: false, decide: vi.fn(), answer: vi.fn(), answered: '', awaiting: false, titleNode: () => {}, journal: [],
     masks: [masked, { ...masked, key: 'two', text: 'gone.get', note: 'absent du contrat en vigueur', action: 'Lever le masque de gone.get' }],
-    lift: vi.fn(), withheld: null, status: '', headingNode: () => {},
+    lift: vi.fn(), withheld: null, guidesWithheld: null, status: '', headingNode: () => {},
     masking: {
       operations: [{ value: 'POST /refunds', text: 'refunds.create · POST /refunds' }, { value: 'GET /methods', text: 'methods.list · GET /methods' }],
       operation: 'POST /refunds', chooseOperation: vi.fn(),
@@ -94,12 +94,19 @@ describe('PartnerMasks', () => {
     rerender(<PartnerMasks viewModel={viewModel({ withheld: 'Textes retirés : 3' })} />);
     expect(screen.getByText('Textes retirés : 3')).not.toBeNull();
   });
+
+  it('tells how many published changes a company does not read whole, only when some are', () => {
+    const { rerender } = render(<PartnerMasks viewModel={viewModel()} />);
+    expect(screen.queryByText('Changements lus en partie : 2')).toBeNull();
+    rerender(<PartnerMasks viewModel={viewModel({ guidesWithheld: 'Changements lus en partie : 2' })} />);
+    expect(screen.getByText('Changements lus en partie : 2')).not.toBeNull();
+  });
 });
 
 describe('the focus and the status once a mask is put or lifted', () => {
   const spoken = { ...labels, 'ui.partners.mask.done.masking': 'Masqué : {0}', 'ui.partners.mask.done.lifting': 'Levé : {0}', 'ui.partners.mask.lift': 'Lever le masque de {0}' };
   const [list, remove] = [{ operation: 'GET /methods', name: 'methods.list' }, { operation: 'DELETE /methods/{id}', name: 'methods.delete' }];
-  const before: PartnerOpenings = { api: 'acme-payments', changeable: true, missingRightIn: null, companies: [], decisions: [], masks: [], maskDecisions: [], maskable: [remove, list], withheld: 0 };
+  const before: PartnerOpenings = { api: 'acme-payments', changeable: true, missingRightIn: null, companies: [], decisions: [], masks: [], maskDecisions: [], maskable: [remove, list], withheld: 0, guidesWithheld: 0 };
   const after: PartnerOpenings = { ...before, masks: [{ mask: { ...remove, field: null, example: null }, standing: 'hiding' }], maskable: [list] };
   const open = (kept: PartnerOpenings, answer: () => Promise<PartnerOpenings>) => render(
     <PartnerOpeningsScreen api={fakeFoundryApi({ partnerOpenings: async () => kept, maskFromPartners: answer })} name="acme-payments" labels={spoken} onRefusal={vi.fn()} />

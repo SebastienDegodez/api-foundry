@@ -43,6 +43,11 @@ export function withheldText(labels: Labels, { withheld }: PartnerOpenings): str
   return withheld === 0 ? null : labelOf(labels, 'ui.partners.masks.withheld', withheld);
 }
 
+// How many of the breaking changes it published a company does not read whole; nothing when each is.
+export function guidesWithheldText(labels: Labels, { guidesWithheld }: PartnerOpenings): string | null {
+  return guidesWithheld === 0 ? null : labelOf(labels, 'ui.partners.guides.withheld', guidesWithheld);
+}
+
 // The masks in force, in the order they were put.
 export function maskLines(labels: Labels, openings: PartnerOpenings): MaskLine[] {
   const label: Label = (key, ...parameters) => labelOf(labels, key, ...parameters);

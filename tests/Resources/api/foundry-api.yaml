@@ -2236,7 +2236,7 @@ paths:
   /api/portal/apis/{name}/sdk-repositories/{language}/contract:
     get:
       operationId: "SdkContractResource_described"
-      description: "EP-007: the contract the SDK is generated from: the last version Foundry imported, or the one of this repository at this commit (both or none), with the address of its mock. For a member of the owner team, or the CI of the SDK repository by the OIDC token its forge signs for this Foundry (signature, issuer, audience, time, repository_id, default branch), which opens these two routes alone. 403 SdkContractReserved, whatever the API; 404 SdkContractNotImported; 400 ContractCommitInvalid, RepositoryLocationInvalid, ClientLanguageNotAvailable; 503 IdentityProviderUnavailable, SdkRepositoryForgeUnavailable, SdkContractUnreadable."
+      description: "EP-007: the contract the SDK is generated from: the last version Foundry imported, or the one of this repository at this commit (both or none), with the address of its mock and the changes this version brought whose migration guide is published. For a member of the owner team, or the CI of the SDK repository by the OIDC token its forge signs for this Foundry (signature, issuer, audience, time, repository_id, default branch), which opens these two routes alone. 403 SdkContractReserved, whatever the API; 404 SdkContractNotImported; 400 ContractCommitInvalid, RepositoryLocationInvalid, ClientLanguageNotAvailable; 503 IdentityProviderUnavailable, SdkRepositoryForgeUnavailable, SdkContractUnreadable."
       parameters:
         - name: "name"
           in: "path"
@@ -2265,7 +2265,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["api", "version", "repository", "commit", "mock"]
+                required: ["api", "version", "repository", "commit", "mock", "guides"]
                 properties:
                   api:
                     type: "string"
@@ -2277,6 +2277,26 @@ paths:
                     type: "string"
                   mock:
                     type: "string"
+                  guides:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["operation", "part", "location", "kind", "value", "sign"]
+                      properties:
+                        operation:
+                          type: "string"
+                        part:
+                          type: "string"
+                        location:
+                          type: "array"
+                          items:
+                            type: "string"
+                        kind:
+                          type: "string"
+                        value:
+                          type: "string"
+                        sign:
+                          type: "string"
         "403":
           description: "The caller is neither the CI of the SDK repository on its default branch nor of the owner team"
           content:
@@ -4125,6 +4145,49 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PartnerApiPage"
+        "403":
+          description: "NotAPartner"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAPartner"]
+        "404":
+          description: "PageNotFound"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PageNotFound"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "partner"
+  /api/partner/apis/{name}/changes:
+    get:
+      operationId: "PartnerResource_changes"
+      description: "FR-609, FR-607: the breaking changes of an API open to the company of the caller whose migration guide the owner team published, version by version, the most recent first, each with the date until which the version in force stays served, when it is announced. Nothing of a team, a consumer, a pull request nor the traffic, nor of what the owner team masks. No version when there is none to read. 404 PageNotFound, without parameter, for an API not open to it exactly as for one that exists nowhere. 403 NotAPartner for anyone else."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerChanges"
         "403":
           description: "NotAPartner"
           content:
@@ -6974,7 +7037,7 @@ components:
     PartnerOpenings:
       type: "object"
       description: "FR-601: the « Partenaires » tab of an API: the companies the platform declares and whether the API is open to each, whether the caller may change it, or the owner team they belong to without the right « Partners: Manage » (missingRightIn), and the journal of its decisions, the most recent first."
-      required: ["api", "changeable", "missingRightIn", "companies", "decisions", "masks", "maskDecisions", "maskable", "withheld"]
+      required: ["api", "changeable", "missingRightIn", "companies", "decisions", "masks", "maskDecisions", "maskable", "withheld", "guidesWithheld"]
       properties:
         api:
           type: "string"
@@ -7046,6 +7109,9 @@ components:
         withheld:
           type: "integer"
           description: "FR-602: how many texts of the contract, descriptions, groups and names of examples, no partner reads because they name what is masked; 0 for anyone but the owner team."
+        guidesWithheld:
+          type: "integer"
+          description: "FR-609, FR-607: how many of its breaking changes whose migration guide is published at least one company the API is open to does not read, or not whole; 0 for anyone but the owner team."
     MaskableParts:
       type: "object"
       description: "FR-602: what the owner team may still mask in an operation. A field a request requires is named, and cannot be masked."
@@ -7342,8 +7408,8 @@ components:
                 nullable: true
     PartnerCatalogue:
       type: "object"
-      description: "FR-601, FR-603: the company of the caller, its slug and its name, the APIs open to it, by name, and whether the caller is the administrator declared for it."
-      required: ["company", "name", "apis", "administrator"]
+      description: "FR-601, FR-603: the company of the caller, its slug and its name, the APIs open to it, by name, and whether the caller is the administrator declared for it; the notices of the breaking changes of these APIs (FR-609), the most recent first."
+      required: ["company", "name", "apis", "administrator", "notices"]
       properties:
         company:
           type: "string"
@@ -7355,6 +7421,90 @@ components:
             $ref: "#/components/schemas/PartnerApi"
         administrator:
           type: "boolean"
+        notices:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/PartnerNotice"
+    PartnerNotice:
+      type: "object"
+      description: "FR-609: a breaking change of an operation of an API open to the company, dated by the day (UTC) the owner team published its migration guide."
+      required: ["api", "operation", "publishedOn"]
+      properties:
+        api:
+          type: "string"
+        operation:
+          type: "string"
+        publishedOn:
+          type: "string"
+          format: "date"
+    PartnerChanges:
+      type: "object"
+      description: "FR-609, FR-607: the page « Changements » of an API at the partner portal; no version when there is nothing to read."
+      required: ["api", "versions"]
+      properties:
+        api:
+          type: "string"
+        versions:
+          type: "array"
+          items:
+            type: "object"
+            required: ["currentVersion", "proposedVersion", "proposed", "servedUntil", "changes"]
+            properties:
+              currentVersion:
+                type: "string"
+              proposedVersion:
+                type: "string"
+              proposed:
+                type: "boolean"
+                description: "Whether this version is only proposed: its pull request is not merged, it may change or never be."
+              servedUntil:
+                type: "string"
+                format: "date"
+                nullable: true
+              changes:
+                type: "array"
+                items:
+                  type: "object"
+                  required: ["operation", "change", "guide"]
+                  properties:
+                    operation:
+                      type: "string"
+                    change:
+                      type: "object"
+                      description: "The change as diff.classifier v1 gives it: its part (request, or the status of a response), its location, its kind, its value, its sign and its verdict, always breaking."
+                      required: ["part", "location", "kind", "value", "sign", "verdict"]
+                      properties:
+                        part:
+                          type: "string"
+                        location:
+                          type: "array"
+                          items:
+                            type: "string"
+                        kind:
+                          type: "string"
+                        value:
+                          type: "string"
+                        sign:
+                          type: "string"
+                        verdict:
+                          type: "string"
+                    guide:
+                      type: "object"
+                      description: "The published guide: the day (UTC) the owner team reviewed it, its explanation and its calls in C#; null when the guide holds none, or none a partner may read."
+                      required: ["reviewedOn", "explanation", "before", "after"]
+                      properties:
+                        reviewedOn:
+                          type: "string"
+                          format: "date"
+                        explanation:
+                          type: "string"
+                          nullable: true
+                        before:
+                          type: "string"
+                          nullable: true
+                        after:
+                          type: "string"
+                          nullable: true
     PartnerPortalAddress:
       type: "object"
       description: "FR-603: the company whose portal is at this address, or was, its present address, and the one that signs its people in; null once signed in."

@@ -57,7 +57,19 @@ public sealed partial class SdkContractApiTest : IAsyncLifetime
         var (status, body) = await AsCiAsync(Contract);
 
         Assert.Equal(HttpStatusCode.OK, status);
-        Assert.Equal($$"""{"api":"acme-payments","version":"2.4.0","repository":"payments-team/acme-payments-api","commit":"{{Commit}}","mock":"http://microcks.acme.example:8080/rest/acme-payments/2.4.0"}""", body.GetRawText());
+        Assert.Equal($$"""{"api":"acme-payments","version":"2.4.0","repository":"payments-team/acme-payments-api","commit":"{{Commit}}","mock":"http://microcks.acme.example:8080/rest/acme-payments/2.4.0","guides":[]}""", body.GetRawText());
+    }
+
+    // AC-02, AC-04 of the changelog: which changes a guide is published for, and nothing else of the guides.
+    [Fact]
+    public async Task The_CI_reads_which_changes_of_the_version_have_a_published_guide()
+    {
+        await host.GuidePublishedAsync(Token);
+
+        var (status, body) = await AsCiAsync(Contract);
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal("""[{"operation":"POST /payments/{paymentId}/refunds","part":"201","location":["body","refundId"],"kind":"property","value":"","sign":"removed"}]""", body.GetProperty("guides").GetRawText());
     }
 
     // AC-01: the contract of the dispatch, an earlier one included.

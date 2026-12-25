@@ -20,12 +20,13 @@ namespace Foundry.Infrastructure.Catalogue;
 /// cannot read (written by a later version) counts as none and the last is reported to <c>skipped</c>: the next pass
 /// writes it again.
 /// </summary>
-internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway
+internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway, IKeptConsumersGateway
 {
     private const string Folder = "operations";
 
     private readonly string folder;
     private readonly Action<string> skipped;
+    private readonly ConsumerDocuments consumers;
 
     /// <param name="directory">The folder shared by the replicas (<c>foundry.decisions.directory</c>).</param>
     /// <param name="skipped">Told why a document was ignored; a warning on the standard error by default.</param>
@@ -34,6 +35,7 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         folder = Path.Combine(Path.GetFullPath(directory), FileCatalogueStore.Folder, Folder);
         this.skipped = skipped ?? StoreFiles.Warn;
+        consumers = new ConsumerDocuments(this.skipped);
     }
 
     /// <summary>
@@ -78,6 +80,37 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway
     /// <summary>The fields of the responses kept for this version of the API, read apart from its operations; none when none, or when they were kept before the fields were.</summary>
     public async Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         (await KeptAsync(api, StoredOperationsJson.Default.StoredAnswers, cancellationToken))?.Answers ?? [];
+
+    /// <summary>The services the document of each of these APIs names the caller of an operation; none when one cannot be read, a link included.</summary>
+    public async Task<IReadOnlyList<string>?> ConsumersAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken)
+    {
+        var read = new List<IReadOnlyList<string>?>();
+        foreach (var api in apis)
+        {
+            read.Add(await ConsumersOfAsync(api, cancellationToken));
+        }
+
+        return ConsumerDocuments.All(read);
+    }
+
+    private async Task<IReadOnlyList<string>?> ConsumersOfAsync(ApiName api, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var file = FileOf(api);
+            StoreFiles.RefuseLinks(file);
+            var document = await File.ReadAllBytesAsync(file, cancellationToken);
+            return consumers.ServicesIn(api, () => JsonSerializer.Deserialize(document, StoredOperationsJson.Default.StoredConsumers));
+        }
+        catch (Exception missing) when (missing is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return consumers.Nothing(api);
+        }
+        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
+        {
+            return consumers.Unread(api, unreadable);
+        }
+    }
 
     private Task<StoredOperations?> StoredAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         KeptAsync(api, StoredOperationsJson.Default.StoredOperations, cancellationToken);
@@ -136,6 +169,13 @@ internal sealed record StoredOperations(
 /// <summary>The fields of the responses in the same document (FR-602), read alone; none in a document written before they were kept.</summary>
 internal sealed record StoredAnswers(string Name, string Version, IReadOnlyList<CatalogueAnswer>? Answers = null) : IStoredOfApi;
 
+/// <summary>The traffic in the same document, read alone for the services it names (FR-607); none in a document written before it was kept.</summary>
+internal sealed record StoredConsumers(OperationsTraffic? Traffic = null)
+{
+    /// <summary>The services this document names.</summary>
+    internal IReadOnlyList<string> Services() => [.. (Traffic?.Operations ?? []).SelectMany(operation => operation.Consumers).Select(consumer => consumer.Service)];
+}
+
 /// <summary>The document as it is written: what every page reads, then the fields of the responses, which only a mask reads.</summary>
 internal sealed record WrittenOperations(
     string Name, string Version, CatalogueOperationDescription Operations, OperationsTraffic Traffic, IReadOnlyList<ImportedExampleRequest> Requests,
@@ -152,5 +192,6 @@ internal sealed record WrittenOperations(
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]
 [JsonSerializable(typeof(StoredOperations))]
 [JsonSerializable(typeof(StoredAnswers))]
+[JsonSerializable(typeof(StoredConsumers))]
 [JsonSerializable(typeof(WrittenOperations))]
 internal sealed partial class StoredOperationsJson : JsonSerializerContext;

@@ -29,6 +29,7 @@ describe('usePartnerApiViewModel', () => {
     await waitFor(() => expect(hook.result.current.line).toEqual({ name: 'acme-payments', version: 'version 2.3.0', verified: 'vérifiée le 2026-12-10' }));
     expect(partnerApi).toHaveBeenCalledWith('acme-payments');
     expect(hook.result.current.notFound).toBe(false);
+    expect(hook.result.current.changes).toBe('#partner-changes/acme-payments');
     expect(hook.result.current.description).toBe('Les paiements et remboursements.');
     expect(hook.result.current.operations).toEqual([
       { name: 'refunds.create', href: '#partners/acme-payments/refunds.create', key: 'POST /refunds', group: 'remboursements' }
