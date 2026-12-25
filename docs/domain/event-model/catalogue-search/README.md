@@ -55,10 +55,10 @@ Context: API Foundry MCP, then Catalogue. Trigger: an agent connected by a perso
 Rules:
 
 - **The agent sees what the person sees.** The tool is the search of the top bar, called with the person's token: the same results, the same total, the same empty answer for a private and an unknown term. The internal view is the only one the catalogue keeps: the agent never sees a private API of another space.
-- **One tool, read only.** The configuration plan of API Foundry MCP (`deploy/mcp/configuration`) exposes `GET /api/portal/search` alone, renamed `search_apis` by a CustomTools artifact; the others arrive with their stories.
+- **Read only.** The configuration plan of API Foundry MCP (`deploy/mcp/configuration`) exposes `GET /api/portal/search`, renamed `search_apis` by a CustomTools artifact, beside the other tools an agent reads with ([get_operation](../agent-context/README.md#read-an-operation-through-api-foundry-mcp), [get_team_context](../agent-team-context/README.md)).
 - **No token, no secret.** No answer of the server, to the agent or to the person's browser, an error included, carries a token (the agent's, the person's) or a secret of the stack (client secrets, keys of the control plane and of the gateway, the person's password).
 
-Observed: `tools/list` gives `search_apis` alone; `search_apis` with `remboursement` gives refunds.create of acme-payments, `payments-team`, `2.3.0`, `divergences` 0 / 0 / 0 checked at 2026-12-08T10:20:00Z; with `merchantReference` and `payments-team`, the bytes of the top bar for the same person; an agent token expired ten minutes ago is refused 401, a token of the Foundry API 403.
+Observed: `search_apis` with `remboursement` gives refunds.create of acme-payments, `payments-team`, `2.3.0`, `divergences` 0 / 0 / 0 checked at 2026-12-08T10:20:00Z; with `merchantReference` and `payments-team`, the bytes of the top bar for the same person; an agent token expired ten minutes ago is refused 401, a token of the Foundry API 403.
 
 ## Traceability
 

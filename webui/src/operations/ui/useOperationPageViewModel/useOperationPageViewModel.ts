@@ -5,13 +5,14 @@
 // API and of the operation, each field in how many calls of recette it appears (EP-001-S11); its context for an agent, the
 // same page Foundry writes in Markdown, copied with one click (EP-002-S01, FR-206).
 // Read only: the page reads what the last pass of the projection kept, never Microcks. An operation the version in force
-// no longer holds is said on the page, with the way back to the page of the API; any other refusal is shown by the
+// does not hold, as any of an API only proposed, is said on the page, with the way back to the page of the API; any other refusal is shown by the
 // shell. An answer is dropped when it is no longer the one asked for (another API or operation, a new gateway, or the end
 // of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { ApiPage, OperationTrial } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { OperationsGateway } from '../../application/OperationsGateway';
+import { openedPage } from '../../application/openedPage';
 import { cardFacts, cardLine, consumerLines, exampleLines, examplesByOperation, fieldRows, operationDivergencesText, operationGroups, operationTrafficText, qualityFacts, type CardFact, type ConsumerLines, type ExampleLine, type ExampleLines, type FieldRow, type OperationExamplesGroup, type OperationGroup, type QualityFacts, type VerbAndPath, verbAndPath } from '../../application/operations';
 import { ownerText, protocolText } from '../../../shared/kernel/apiFacts';
 import { versionText } from '../../../shared/kernel/written';
@@ -111,8 +112,6 @@ export type OperationPageViewModel = {
   back: () => void;
 };
 
-const NOT_FOUND = 'OperationNotFound';
-
 const clipboard = (text: string) => navigator.clipboard.writeText(text);
 
 const TABS: ApiTab[] = ['operations', 'examples', 'sdk', 'changes', 'quality', 'partners'];
@@ -154,21 +153,15 @@ export function useOperationPageViewModel({
     setTrialOpen(false);
     setShownExample(null);
     setAllExamples(false);
-    const read = chosen === null ? api.apiPage(name) : api.operationPage(name, chosen);
-    read.then(answer => {
+    openedPage(api, name, chosen).then(opened => {
       if (thisReading === reading.current) {
-        setPage(answer);
+        setPage(shown => opened.page ?? shown);
+        setNotFound(opened.notFound);
       }
     }, error => {
-      if (thisReading !== reading.current) {
-        return;
+      if (thisReading === reading.current) {
+        reportRefusal(refusalOf(error));
       }
-      const refusal = refusalOf(error);
-      if (refusal.reason === NOT_FOUND) {
-        setNotFound(refusal);
-        return;
-      }
-      reportRefusal(refusal);
     });
     return () => {
       reading.current++;

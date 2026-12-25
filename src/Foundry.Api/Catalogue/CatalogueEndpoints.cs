@@ -53,10 +53,8 @@ internal static class CatalogueEndpoints
             ApiOperationView.Of(await read.HandleAsync(new ReadApiOperationQuery(new ApiName(name), OperationSegment.Of(operation)), cancellationToken)));
         // EP-002-S01: the context of an operation for an agent, the page of the operation as the last pass kept it, written
         // in Markdown in the language of the request (FR-201, NFR-05): the same document as the page, read once.
-        api.MapGet("/portal/apis/{name}/operations/{operation}/context.md", async (string name, string operation, HttpRequest request, ReadApiOperationUseCase read, WriteOperationContextUseCase write, CancellationToken cancellationToken) =>
-            Results.Text(
-                write.Handle(new WriteOperationContextQuery(await read.HandleAsync(new ReadApiOperationQuery(new ApiName(name), OperationSegment.Of(operation)), cancellationToken), RequestLanguage.Of(request))),
-                "text/markdown; charset=utf-8"));
+        api.MapGet("/portal/apis/{name}/operations/{operation}/context.md", (string name, string operation, HttpRequest request, IServiceProvider services, CancellationToken cancellationToken) =>
+            AgentContextEndpoints.OperationContextAsync(new ReadApiOperationQuery(new ApiName(name), OperationSegment.Of(operation)), request, services, cancellationToken));
         // EP-001-S08: the trial of a reviewed example of an operation on the mock of its API, relayed by the server to the
         // mock and nowhere else (FR-104, FR-105): the answer of the mock as it is, whatever its status, in its envelope; a
         // mock that does not answer is a bare 502, no answer invented. A query: it changes nothing in Foundry.

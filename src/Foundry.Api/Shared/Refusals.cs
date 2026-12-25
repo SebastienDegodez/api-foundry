@@ -218,7 +218,7 @@ internal static class Refusals
 
         // The catalogue: the page of an API and of one of its operations (FR-103).
         ApiNotInCatalogueException refusal => (404, ApiNotInCatalogueException.Reason, [refusal.Api.Value]),
-        OperationNotFoundException refusal => (404, OperationNotFoundException.Reason, [refusal.Api.Value, refusal.Operation]),
+        OperationNotFoundException refusal => (404, OperationNotFoundException.Reason, [refusal.Api.Value, refusal.Operation, .. refusal.Known]),
         ExampleNotTryableException refusal => (404, ExampleNotTryableException.Reason, [refusal.Api.Value, refusal.Operation, refusal.Example]),
         MigrationGuideNotFoundException refusal => (404, MigrationGuideNotFoundException.Reason, [refusal.Api.Value, refusal.Guide]),
         MigrationGuideAlreadyReviewedException refusal => (409, MigrationGuideAlreadyReviewedException.Reason, [refusal.Api.Value, refusal.Guide]),

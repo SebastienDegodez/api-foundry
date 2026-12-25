@@ -1,8 +1,8 @@
 name: Samples
 
 # Plays the compose sample as its README does: the smoke test, the command line, the three journeys in order on one
-# stack, then API Foundry MCP. Each night, because any change of Foundry can break a walkthrough, and on a pull request
-# that changes the sample. "Install on kind" (ci.yml) runs the smoke test alone.
+# stack, then API Foundry MCP. On a pull request that changes the sample, or by hand after a change of Foundry that could
+# break a walkthrough: never on a schedule. "Install on kind" (ci.yml) runs the smoke test alone.
 on:
   pull_request:
     paths:
@@ -11,8 +11,6 @@ on:
       - 'deploy/mcp/**'
       - 'src/Foundry.Infrastructure/Resources/i18n/**'
       - '.github/workflows/samples.yml'
-  schedule:
-    - cron: '43 2 * * *'
   workflow_dispatch:
 
 concurrency:

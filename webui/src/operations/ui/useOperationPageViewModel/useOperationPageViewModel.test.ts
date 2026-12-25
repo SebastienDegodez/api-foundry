@@ -264,6 +264,26 @@ describe('useOperationPageViewModel', () => {
     hook.unmount();
   });
 
+  // An API only proposed has a page and no operation in force yet: its page stays one click away.
+  it('says on the page of an API only proposed that the operation is not in force, with the way back to the API', async () => {
+    const proposed: ApiPage = { ...apiPage, operations: [] };
+    const hook = setup({ apiPage: async () => proposed, operationPage: async () => { throw new FoundryRefusal('aucune API de ce nom', 'ApiNotInCatalogue', ['acme-payments']); } }, { operation: 'refunds.create' });
+    await waitFor(() => expect(hook.result.current.notFound).toBe('Opération introuvable dans la version en vigueur'));
+    expect([hook.result.current.card, hook.result.current.operation, hook.onRefusal.mock.calls.length]).toEqual(['payments-team · version 2.3.0', null, 0]);
+    act(() => hook.result.current.backToApi());
+    await waitFor(() => expect(hook.result.current.notFound).toBeNull());
+    expect(hook.result.current.header).not.toBeNull();
+    hook.unmount();
+  });
+
+  it('hands the refusal of an API the catalogue does not hold to the shell, an operation chosen or not', async () => {
+    const unknown = async () => { throw new FoundryRefusal('aucune API legacy dans le catalogue', 'ApiNotInCatalogue', ['legacy']); };
+    const hook = setup({ apiPage: unknown, operationPage: unknown }, { operation: 'refunds.create' });
+    await waitFor(() => expect(hook.onRefusal).toHaveBeenCalledWith({ message: 'aucune API legacy dans le catalogue', reason: 'ApiNotInCatalogue', parameters: ['legacy'] }));
+    expect(hook.result.current.notFound).toBeNull();
+    hook.unmount();
+  });
+
   it('hands any other refusal to the shell', async () => {
     const hook = setup({ apiPage: async () => { throw new FoundryRefusal('aucune API legacy dans le catalogue', 'ApiNotInCatalogue', ['legacy']); } });
     await waitFor(() => expect(hook.onRefusal).toHaveBeenCalledWith({ message: 'aucune API legacy dans le catalogue', reason: 'ApiNotInCatalogue', parameters: ['legacy'] }));

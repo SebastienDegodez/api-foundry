@@ -119,11 +119,14 @@ public sealed partial class ApiFoundryMcpTest
         {
             var name = (string)tool!["name"]!;
             var properties = tool["inputSchema"]?["properties"]?.AsObject().Select(property => property.Key).ToList() ?? [];
-            answers.Add((await agent.CallAsync(name, new JsonObject())).Text);
             foreach (var argument in new[] { "payments-team", "remboursement", "plafonné" })
             {
                 answers.Add((await agent.CallAsync(name, Arguments(properties, argument))).Text);
             }
+
+            // Karim is connected by now: without a required argument the server answers an error, no result.
+            var (_, bare, _) = await agent.RpcAsync("tools/call", new JsonObject { ["name"] = name, ["arguments"] = new JsonObject() });
+            answers.Add(bare!.ToJsonString());
         }
 
         // Every Markdown and every page of the portal Karim opens, as a member of checkout-team.

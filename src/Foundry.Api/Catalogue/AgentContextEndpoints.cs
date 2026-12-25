@@ -15,7 +15,11 @@ namespace Foundry.Api.Catalogue;
 /// Markdown of each of its operations; both in the language of the request. Neither reads Microcks: the entry point reads
 /// the catalogue and the page as the last pass kept them, then hands them to the use case that writes them. The catalogue is
 /// read first: it refuses a partner (<c>NotAnInternalUser</c>, 403) before the page could tell an API that exists from one
-/// that does not.
+/// that does not. With <c>?operation=</c>, the context of an API answers the context of that operation instead, the document
+/// of <c>/operations/{operation}/context.md</c> byte for byte (FR-202): the operation is a value, never a segment of the
+/// address, so an agent names <c>GET /health</c> as the catalogue does; a blank one is an operation the API does not hold, never the
+/// context of the whole API. It is read signed in only (401 otherwise): an agent whose
+/// token expired signs in again, and never reads that an API it knows does not exist.
 /// </summary>
 internal static class AgentContextEndpoints
 {
@@ -33,8 +37,15 @@ internal static class AgentContextEndpoints
 
     public static RouteGroupBuilder MapApiContext(this RouteGroupBuilder api)
     {
-        api.MapGet("/portal/apis/{name}/context.md", async (string name, HttpRequest request, IServiceProvider services, CancellationToken cancellationToken) =>
+        api.MapGet("/portal/apis/{name}/context.md", async (string name, string? operation, HttpRequest request, IServiceProvider services, CancellationToken cancellationToken) =>
         {
+            if (operation is not null)
+            {
+                return IsSignedIn(request)
+                    ? await OperationContextAsync(new ReadApiOperationQuery(new ApiName(name), operation), request, services, cancellationToken)
+                    : Results.Challenge();
+            }
+
             if (!IsSignedIn(request))
             {
                 var published = await services.GetRequiredService<ReadPublicApiUseCase>().HandleAsync(new ReadPublicApiQuery(new ApiName(name)), cancellationToken);
@@ -46,6 +57,13 @@ internal static class AgentContextEndpoints
             return Results.Text(services.GetRequiredService<WriteApiContextUseCase>().Handle(new WriteApiContextQuery(card, read, RequestLanguage.Of(request))), Markdown);
         }).AllowAnonymous();
         return api;
+    }
+
+    /// <summary>The context of an operation for an agent (FR-201), whichever address asks for it: its page, read once, written in Markdown.</summary>
+    public static async Task<IResult> OperationContextAsync(ReadApiOperationQuery asked, HttpRequest request, IServiceProvider services, CancellationToken cancellationToken)
+    {
+        var page = await services.GetRequiredService<ReadApiOperationUseCase>().HandleAsync(asked, cancellationToken);
+        return Results.Text(services.GetRequiredService<WriteOperationContextUseCase>().Handle(new WriteOperationContextQuery(page, RequestLanguage.Of(request))), Markdown);
     }
 
     /// <summary>The index of the catalogue, at the root of the portal, beside <c>/api</c>: the internal view signed in, the public view otherwise.</summary>

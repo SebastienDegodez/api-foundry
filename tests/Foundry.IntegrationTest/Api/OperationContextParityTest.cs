@@ -16,7 +16,9 @@ namespace Foundry.IntegrationTest.Api;
 /// (<c>refunds-create.json</c>) and as Foundry writes it in Markdown in French (<c>refunds-create.fr.md</c>), both in
 /// <c>tests/Resources/reference/operation-context/</c>. The web UI renders its page from the same JSON and compares it with the
 /// same Markdown (<c>webui/src/operations/ui/OperationPageView/OperationContextParity.test.tsx</c>): a change of either writing
-/// that the other does not follow fails one of the two.
+/// that the other does not follow fails one of the two. API Foundry MCP answers that Markdown byte for byte
+/// (<c>Mcp/ApiFoundryMcpOperationTest.cs</c>): the page, the Markdown and the tool say the same thing. The example made of
+/// values of a dictionary is on the page, and in the Markdown by its name alone (NFR-02).
 /// </summary>
 public sealed class OperationContextParityTest
 {
@@ -47,14 +49,22 @@ public sealed class OperationContextParityTest
             new("reason", "body", new("string", null, null, null), false, NoRule with { MaxLength = 140 }),
         ])
         {
+            Description = "Rembourse tout ou partie d'un paiement.",
             Responses = ["201", "422"],
             Security = ["http bearer"],
             Examples = new OperationExamplesViewModel(
                 [
                     new("remboursement-total", "nominal", "201", "nominal", ["dictionary"], "Inès Garnier",
-                        new DateTimeOffset(2026, 12, 8, 9, 12, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 8, 16, 30, 0, TimeSpan.Zero)),
+                        new DateTimeOffset(2026, 12, 8, 9, 12, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 8, 16, 30, 0, TimeSpan.Zero))
+                    {
+                        Exchange = new("""{"paymentId":"PAY-TEMOIN-001","amount":4500}""", "201", """{"refundId":"REF-TEMOIN-001"}"""),
+                    },
                     new("montant-superieur-au-paiement", "error", "422", "declared-error", ["technique"], "Inès Garnier",
-                        new DateTimeOffset(2026, 12, 8, 9, 14, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 8, 16, 30, 0, TimeSpan.Zero)),
+                        new DateTimeOffset(2026, 12, 8, 9, 14, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 8, 16, 30, 0, TimeSpan.Zero))
+                    {
+                        Exchange = new("""{"amount":99999999}""", "422", """{"error":"amount_too_high"}"""),
+                        ReadableByAgents = true,
+                    },
                 ],
                 [
                     new("remboursement-partiel", "nominal", "201", "nominal", ["dictionary"], null, null,

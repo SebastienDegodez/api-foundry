@@ -27,8 +27,9 @@ public sealed class TryExampleOnMockUseCase(
         var server = microcks ?? throw new MockAddressUnknownException();
         var entry = (await SeenCatalogue.ReadAsync(catalogue, authorization, cancellationToken))?.Entries.Named(query.Api) ?? throw new ApiNotInCatalogueException(query.Api);
         var api = entry.Api.Identity;
-        var operation = ((await operations.ReadAsync(api, cancellationToken))?.Operations ?? []).FirstOrDefault(described => described.Name == query.Operation)
-            ?? throw new OperationNotFoundException(query.Api, query.Operation);
+        var described = (await operations.ReadAsync(api, cancellationToken))?.Operations ?? [];
+        var operation = described.FirstOrDefault(known => known.Name == query.Operation)
+            ?? throw new OperationNotFoundException(query.Api, query.Operation) { Known = [.. described.Select(known => known.Name)] };
         var request = TryableRequest(entry.Examples, new ExampleOfOperation(new OperationKey(operation.Key), query.Example), await operations.ExampleRequestsOfAsync(api, cancellationToken))
             ?? throw new ExampleNotTryableException(query.Api, query.Operation, query.Example);
         var call = MockCall.Of(MockAddress.Of(server, api), request.Path, request.Query)

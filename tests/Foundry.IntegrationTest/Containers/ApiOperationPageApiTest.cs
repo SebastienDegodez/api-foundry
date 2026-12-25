@@ -87,8 +87,11 @@ public sealed class ApiOperationPageApiTest(SharedInfrastructure infrastructure)
 
             var unknown = await Answer(client, "/api/portal/apis/acme-payments/operations/refunds.cancel", token);
             Assert.Equal(HttpStatusCode.NotFound, unknown.Status);
-            Assert.Equal(("OperationNotFound", "Opération introuvable dans la version en vigueur"),
-                (unknown.Body.GetProperty("reason").GetString(), unknown.Body.GetProperty("detail").GetString()));
+            Assert.Equal("OperationNotFound", unknown.Body.GetProperty("reason").GetString());
+            Assert.StartsWith("Opération inconnue dans la version en vigueur", unknown.Body.GetProperty("detail").GetString(), StringComparison.Ordinal);
+            Assert.Equal(["acme-payments", "refunds.cancel", "payments.capture", "refunds.create"],
+                unknown.Body.GetProperty("parameters").EnumerateArray().Select(parameter => parameter.GetString()).Take(2)
+                    .Concat(unknown.Body.GetProperty("parameters").EnumerateArray().Select(parameter => parameter.GetString()).Skip(2).Order(StringComparer.Ordinal)));
 
             // A name no test of the shared Microcks imports: its catalogue holds the APIs of every test of the run.
             var other = await Answer(client, "/api/portal/apis/never-imported/operations", token);

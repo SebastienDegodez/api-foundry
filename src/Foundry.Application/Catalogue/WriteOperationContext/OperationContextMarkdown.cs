@@ -47,5 +47,11 @@ internal sealed class OperationContextMarkdown(string announcement)
         }
     }
 
+    /// <summary>What <paramref name="part"/> holds, as it was written there.</summary>
+    public void Add(OperationContextMarkdown part) => text.Append(part.text);
+
+    /// <summary>How many characters it holds.</summary>
+    public int Length() => text.Length;
+
     public string Text() => text.ToString().TrimEnd('\n') + "\n";
 }
