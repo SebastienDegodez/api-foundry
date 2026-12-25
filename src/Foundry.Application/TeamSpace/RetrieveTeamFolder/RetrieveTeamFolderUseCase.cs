@@ -9,6 +9,8 @@ namespace Foundry.Application.TeamSpace;
 /// A dictionary a generation cannot read is still listed, with no field and no value, and a threshold that is not one is
 /// given as written, so that both can be fixed (E5.3). The repositories listed are those the team space reaches: named in
 /// its settings and bound to it by an administrator (<see cref="ITeamRepositoryReads"/>).
+/// While the repositories of the team spaces cannot be read, the whole answer is refused rather than given with none, which
+/// would read as a team space that reaches no repository (A2.8).
 /// </summary>
 public sealed class RetrieveTeamFolderUseCase(
     ITeamFolderGateway teamFolder,

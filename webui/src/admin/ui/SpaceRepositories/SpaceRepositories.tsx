@@ -19,8 +19,9 @@ export const SpaceRepositories = ({ label, panel, nodeOf }: SpaceRepositoriesPro
       </header>
       <p className="hint">{label('ui.admin.spaces.repositories.intro')}</p>
       {panel.empty ? <p className="empty">{panel.empty}</p> : null}
+      {panel.orphans ? <p id="space-repositories-orphans" className="hint">{panel.orphans}</p> : null}
       {rows && rows.length > 0 ? (
-        <ul className="held" aria-labelledby="space-repositories-title">
+        <ul className="held" aria-labelledby="space-repositories-title" aria-describedby={panel.orphans ? 'space-repositories-orphans' : undefined}>
           {rows.map(({ key, repository, configured, detach }, index) => (
             <li key={key}>
               <span className="repository"><code id={`space-repository-${index}`}>{repository}</code>{configured ? ` · ${configured}` : null}</span>

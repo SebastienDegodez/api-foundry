@@ -14,6 +14,7 @@ const labels = {
   'ui.setup.forge.github': 'GitHub', 'ui.setup.forge.azure-devops': 'Azure DevOps', 'ui.admin.spaces.repositories.repository': 'Dépôt',
   'ui.admin.spaces.repositories.hint': 'propriétaire/dépôt', 'ui.admin.spaces.repositories.shared': 'Les API de {0} seront à {1} et à {2}',
   'ui.admin.spaces.repositories.taken': 'Les API de {0} seront à {2} seul, plus à {1}', 'ui.admin.spaces.repositories.confirm': 'Rattacher quand même',
+  'ui.admin.spaces.repositories.orphans': 'Une API sans espace devient commune',
   'ui.admin.spaces.repositories.close': 'Fermer', 'ui.admin.spaces.repositories.journal': 'Journal des dépôts', 'ui.admin.spaces.repositories.journal.attached': '{0} rattaché',
   'ui.admin.spaces.repositories.journal.detached': '{0} détaché', 'ui.refusal.RepositoryAttachedElsewhere': 'Déjà rattaché à {0}', 'ui.refusal.RepositoryCoveredElsewhere': 'Déjà rattaché à {0}',
   'ui.refusal.RepositoryNameUnreadable': 'Ce nom ne se lit pas', 'ui.refusal.RepositoryNotAttached': 'Cet espace n\'a pas ce dépôt'
@@ -83,7 +84,10 @@ describe('the repositories of a team space in the Administration (A2.8)', () => 
     const api = foundry([{ forge: 'github', repository: 'acme/payments-api', configured: false }]);
     mount(api);
     await open();
+    expect(panel().getByRole('list', { name: 'Dépôts de paiements', description: 'Une API sans espace devient commune' })).not.toBeNull();
     await press('Détacher', 'acme/payments-api');
+    expect(panel().queryByText('Une API sans espace devient commune')).toBeNull();
+    expect(panel().getByRole('status').textContent).toBe('acme/payments-api est détaché');
     expect(api.detachRepository).toHaveBeenCalledWith('paiements', { forge: 'github', repository: 'acme/payments-api' });
     expect(panel().getByText('Aucun dépôt')).not.toBeNull();
     expect(items('Journal des dépôts')).toEqual(['acme/payments-api détaché Nadia, 2026-12-25']);
@@ -95,6 +99,7 @@ describe('the repositories of a team space in the Administration (A2.8)', () => 
     await open();
     expect(items('Dépôts de paiements')).toEqual(['acme/checkout-api · réglage de l\'instance']);
     expect(panel().queryByRole('button', { name: 'Détacher' })).toBeNull();
+    expect(panel().queryByText('Une API sans espace devient commune')).toBeNull();
   });
 
   it.each([

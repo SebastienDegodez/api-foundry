@@ -82,6 +82,19 @@ public sealed class RepositoryJournalsTest : IDisposable
         Assert.True((await journal.RepositoriesOfAsync(Paiements, Token)).Covers(new RepositoryName(Forge.GitHub, "acme/ledger")));
     }
 
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task A_store_that_does_not_open_refuses_a_decision_as_it_refuses_a_reading(string mode)
+    {
+        var journal = JournalOf(mode);
+        Directory.CreateDirectory(Journal);
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        File.Delete(database ?? Path.Combine(folder, "none"));
+
+        await Assert.ThrowsAsync<TeamRepositoriesUnreadableException>(() => journal.RecordAsync(NewId(), held => held.Detach(OrderApi, Trace(26)), Token));
+        Assert.StartsWith("No repository is read for a team space", Assert.Single(told), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task A_list_of_the_team_spaces_leaves_an_unreadable_journal_out_and_a_new_space_waits_for_it()
     {

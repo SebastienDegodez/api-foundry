@@ -54,8 +54,8 @@ public sealed record OwnedApi
             ImportedAt = imported.ImportedAt,
             Protocol = imported.Protocol,
             BoundRepositories = bound,
-            ReadRepositories = [.. imported.Repositories.Distinct()],
-            UnlinkedRepositories = [.. imported.UnlinkedRepositories.Distinct()],
+            ReadRepositories = imported.Repositories,
+            UnlinkedRepositories = imported.UnlinkedRepositories,
             ContractFiles = [.. imported.ContractFiles.Where(file => bound.Contains(file.Repository))],
         };
     }

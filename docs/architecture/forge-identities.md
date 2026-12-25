@@ -110,7 +110,7 @@ azureDevOps:
   existingSecret: foundry-azure-devops
 ```
 
-Then bind the repositories to the team spaces (`teamSpaces.azureDevOpsBindings`). Never put the identity on a branch policy bypass list.
+Then bind the repositories to the team spaces, in the settings (`teamSpaces.azureDevOpsBindings`) or from the Administration. Never put the identity on a branch policy bypass list.
 
 ## SDK repositories
 

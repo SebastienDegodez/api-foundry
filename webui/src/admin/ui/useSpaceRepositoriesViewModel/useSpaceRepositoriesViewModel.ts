@@ -22,6 +22,8 @@ export type SpaceRepositoriesPanel = {
   // None while Foundry answers.
   rows: { key: string; repository: string; configured: string | null; detach: (() => void) | null }[] | null;
   empty: string | null;
+  // What becomes of an API that a detachment leaves without a space; none when nothing here can be detached.
+  orphans: string | null;
   // Why the repositories cannot be read, or one of them detached.
   refusal: string | null;
   // What was just done; empty before.
@@ -156,6 +158,7 @@ export function useSpaceRepositoriesViewModel({ api, labels }: SpaceRepositories
         detach: configured ? null : () => detach({ forge, repository })
       })),
       empty: read?.repositories.length === 0 ? label('ui.admin.spaces.repositories.none') : null,
+      orphans: read?.repositories.some(({ configured }) => !configured) ? label('ui.admin.spaces.repositories.orphans') : null,
       refusal: refusalFrom('list') && refusalText(labels, refusalFrom('list')),
       said,
       form: {

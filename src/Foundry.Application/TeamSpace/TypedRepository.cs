@@ -18,7 +18,7 @@ public sealed record TypedRepository(string? Space, string? Forge, string? Repos
         var space = TeamSpaceId.IsTeamSpace(Space) ? new TeamSpaceId(Space!) : throw new AttachedSpaceUnknownException(Space ?? string.Empty);
         try
         {
-            return new SpaceRepository(space, new RepositoryName(Domain.SharedKernel.Forge.Named(Forge), Repository?.Trim() ?? string.Empty));
+            return SpaceRepository.Typed(space, Domain.SharedKernel.Forge.Named(Forge), Repository?.Trim() ?? string.Empty);
         }
         catch (RepositoryLocationInvalidException)
         {

@@ -67,7 +67,11 @@ public sealed class SpaceRepositoriesSteps : IDisposable
     public Task ImportedFromAzure(string api, string repository) => PassAsync(api, new RepositoryName(Forge.AzureDevOps, repository));
 
     [Given(@"^(\S+), rattaché à (\S+) par les réglages de l'instance$")]
-    public void Configured(string repository, string space) => settings.Add($"{space}={repository}");
+    public void Configured(string repository, string space)
+    {
+        settings.Add($"{space}={repository}");
+        journal = null;
+    }
 
     [Given(@"^une ligne du journal des dépôts que rien ne permet de lire$")]
     public async Task Damaged()
@@ -182,6 +186,14 @@ public sealed class SpaceRepositoriesSteps : IDisposable
 
     [Then(@"^choisir (\S+) pour lire un contrat de (\S+) échoue$")]
     public async Task ChoiceFails(string repository, string space) => await Assert.ThrowsAsync<TeamRepositoriesUnreadableException>(() => FindAsync(space, repository));
+
+    [Then(@"^lire le dossier d'équipe de (\S+) échoue$")]
+    public async Task TeamFolderFails(string space)
+    {
+        var files = new FileSystemTeamFolder(folders);
+        await Assert.ThrowsAsync<TeamRepositoriesUnreadableException>(() => new RetrieveTeamFolderUseCase(files, files, new TeamRepositoryReads(files, Journal()))
+            .HandleAsync(new RetrieveTeamFolderQuery(new TeamSpaceId(space)), Token));
+    }
 
     [Then(@"^les noms à taire aux partenaires sont inconnus$")]
     public async Task NamesUnknown() => Assert.Null(await NamesAsync());

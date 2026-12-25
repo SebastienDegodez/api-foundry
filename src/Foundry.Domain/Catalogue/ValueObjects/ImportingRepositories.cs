@@ -18,5 +18,5 @@ public sealed record ImportingRepositories(ValueList<RepositoryName> Read, Value
     internal RepositoryName? BoundBy(Func<RepositoryName, ApiOwner> ownerOf) => Read.FirstOrDefault(repository => ownerOf(repository).Teams.Count > 0);
 
     private static List<TeamSpaceId> TeamsOf(IEnumerable<RepositoryName> repositories, Func<RepositoryName, ApiOwner> ownerOf) =>
-        [.. repositories.SelectMany(repository => ownerOf(repository).Teams).Distinct()];
+        [.. repositories.SelectMany(repository => ownerOf(repository).Teams)];
 }

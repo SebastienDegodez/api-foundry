@@ -68,6 +68,33 @@ Fonctionnalité: Rattacher un dépôt à un espace d'équipe
     Quand Nadia confirme le rattachement de acme/payments-api à paiements, ayant lu « checkout »
     Alors api-paiement appartient à paiements
 
+  Scénario: Un dépôt que l'espace tient déjà par une règle plus large se rattache sans confirmation, et lui reste une fois détaché
+    Étant donné api-paiement, importée de acme/payments-api
+    Et acme/*, rattaché à paiements par les réglages de l'instance
+    Quand Nadia rattache acme/payments-api à paiements le 2026-12-25
+    Et Nadia détache acme/payments-api de paiements le 2026-12-26
+    Alors api-paiement appartient à paiements
+    Et les dépôts de paiements sont « acme/* · réglage de l'instance »
+
+  Scénario: Les réglages d'abord, chaque dépôt une seule fois, puis ceux rattachés ici par leur nom
+    Étant donné que Nadia a rattaché acme/payments-api à paiements le 2026-12-25
+    Et que Nadia a rattaché acme/ledger à paiements le 2026-12-25
+    Et que Nadia a rattaché acme/accounts à paiements le 2026-12-25
+    Et acme/payments-api, rattaché à paiements par les réglages de l'instance
+    Alors les dépôts de paiements sont « acme/payments-api · réglage de l'instance, acme/accounts, acme/ledger »
+
+  Scénario: Une adresse de clonage GitHub nomme le dépôt sans son .git
+    Étant donné api-paiement, importée de acme/payments-api
+    Quand Nadia rattache acme/payments-api.git à paiements le 2026-12-25
+    Alors api-paiement appartient à paiements
+    Et les dépôts de paiements sont « acme/payments-api »
+    Quand Nadia détache acme/payments-api.GIT de paiements le 2026-12-26
+    Alors paiements n'a aucun dépôt
+
+  Scénario: Sur Azure DevOps, .git fait partie du nom
+    Quand Nadia rattache contoso/Payments/order-api.git d'Azure DevOps à paiements le 2026-12-25
+    Alors les dépôts de paiements sont « contoso/Payments/order-api.git »
+
   Scénario: Exemple 6 Un dépôt Azure DevOps se rattache par son organisation, son projet et son nom
     Étant donné api-commande, importée de contoso/Payments/order-api sur Azure DevOps
     Quand Nadia rattache contoso/Payments/order-api d'Azure DevOps à paiements le 2026-12-25
@@ -90,9 +117,10 @@ Fonctionnalité: Rattacher un dépôt à un espace d'équipe
 
     Exemples:
       | dépôt                                 | espace    | refus                                                                                                                                     |
-      | payments-api                          | paiements | Le dépôt s'écrit propriétaire/dépôt sur GitHub, organisation/projet/dépôt sur Azure DevOps. Foundry rattache un dépôt à la fois, sans * ni adresse |
-      | acme/*                                | paiements | Le dépôt s'écrit propriétaire/dépôt sur GitHub, organisation/projet/dépôt sur Azure DevOps. Foundry rattache un dépôt à la fois, sans * ni adresse |
-      | https://github.com/acme/payments-api  | paiements | Le dépôt s'écrit propriétaire/dépôt sur GitHub, organisation/projet/dépôt sur Azure DevOps. Foundry rattache un dépôt à la fois, sans * ni adresse |
+      | payments-api                          | paiements | Le dépôt s'écrit propriétaire/dépôt sur GitHub, organisation/projet/dépôt sur Azure DevOps. Foundry rattache un dépôt à la fois, sans * ni adresse, et ne lit que les lettres sans accent, les chiffres, le point, « _ » et « - » |
+      | acme/*                                | paiements | Le dépôt s'écrit propriétaire/dépôt sur GitHub, organisation/projet/dépôt sur Azure DevOps. Foundry rattache un dépôt à la fois, sans * ni adresse, et ne lit que les lettres sans accent, les chiffres, le point, « _ » et « - » |
+      | https://github.com/acme/payments-api  | paiements | Le dépôt s'écrit propriétaire/dépôt sur GitHub, organisation/projet/dépôt sur Azure DevOps. Foundry rattache un dépôt à la fois, sans * ni adresse, et ne lit que les lettres sans accent, les chiffres, le point, « _ » et « - » |
+      | acme/.git                             | paiements | Le dépôt s'écrit propriétaire/dépôt sur GitHub, organisation/projet/dépôt sur Azure DevOps. Foundry rattache un dépôt à la fois, sans * ni adresse, et ne lit que les lettres sans accent, les chiffres, le point, « _ » et « - » |
       | acme/payments-api                     | inconnu   | Foundry ne connaît aucun espace inconnu                                                                                                    |
 
   Scénario: Un dépôt que rien ne rattache ne se détache pas
@@ -105,6 +133,7 @@ Fonctionnalité: Rattacher un dépôt à un espace d'équipe
     Et une ligne du journal des dépôts que rien ne permet de lire
     Alors personne ne sait à qui api-paiement appartient, et aucun espace ne peut la changer
     Et choisir acme/payments-api pour lire un contrat de paiements échoue
+    Et lire le dossier d'équipe de paiements échoue
     Et les noms à taire aux partenaires sont inconnus
     Et l'exploitant lit une seule fois pourquoi
     Quand Nadia tente de rattacher acme/ledger à paiements le 2026-12-26

@@ -76,8 +76,11 @@ test('A2.8 AC-01: Nadia attaches a repository to a space, reads it traced, then 
   await expect(held).toHaveText([/^acme\/payments-api/]);
   const decisions = repositories.getByRole('list', { name: 'Journal of the repositories' }).getByRole('listitem');
   await expect(decisions.first()).toHaveText('acme/payments-api attached Nadia, 2026-12-25');
+  await expect(repositories.getByText('An API that no space owns any more becomes common')).toBeVisible();
   await held.getByRole('button', { name: 'Detach' }).click();
   await expect(repositories.getByText('No repository yet')).toBeVisible();
+  await expect(repositories.getByRole('status').filter({ hasText: 'is detached' })).toHaveText(
+    'acme/payments-api is detached. Its APIs leave the space, except those a wider setting or another repository still gives it.');
   await expect(decisions.first()).toHaveText('acme/payments-api detached Nadia, 2026-12-26');
 });
 

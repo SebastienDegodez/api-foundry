@@ -29,7 +29,7 @@ internal sealed class RepositoryJournal(IRepositoryLines lines, ConfiguredTeamBi
             unread.Forget(Source);
             return held;
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or DbException)
+        catch (Exception error) when (DoesNotRead(error))
         {
             throw Unreadable(error);
         }
@@ -41,7 +41,7 @@ internal sealed class RepositoryJournal(IRepositoryLines lines, ConfiguredTeamBi
         {
             await lines.AppendAsync(id.Text, kept => RepositoryLines.Keep(kept, id) ? null : RepositoryLines.LineOf(id, decide(HeldIn(kept))), cancellationToken).ConfigureAwait(false);
         }
-        catch (InvalidDataException error)
+        catch (Exception error) when (DoesNotRead(error))
         {
             throw Unreadable(error);
         }
@@ -53,6 +53,8 @@ internal sealed class RepositoryJournal(IRepositoryLines lines, ConfiguredTeamBi
     public async ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) => (await ReadAsync(cancellationToken).ConfigureAwait(false)).Owners();
 
     private SpaceRepositories HeldIn(IReadOnlyList<string> kept) => SpaceRepositories.Of(configured.Owners(), RepositoryLines.DecisionsOf(kept));
+
+    private static bool DoesNotRead(Exception error) => error is IOException or UnauthorizedAccessException or InvalidDataException or DbException;
 
     private TeamRepositoriesUnreadableException Unreadable(Exception error)
     {

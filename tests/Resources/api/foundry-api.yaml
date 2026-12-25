@@ -808,7 +808,7 @@ paths:
         - "access"
     put:
       operationId: "SpaceRepositoryResource_attach"
-      description: "A2.8 (principle 7): an administrator of the instance attaches one repository, by its name on its forge, to a team space, by a decision traced with the name of the caller and when; answered with the repositories as they now are. From the next request on, the APIs imported from it belong to the space. 409 RepositoryAlreadyAttached; 409 RepositoryAttachedElsewhere when other spaces own it, which would then share its APIs, and RepositoryCoveredElsewhere when they hold it by a wider setting, and would then lose them: its parameter names them, separated by a comma and a space, until confirmed gives every one; 422 RepositoryNameUnreadable for an address, a pattern or an incomplete name; 404 SpaceUnknown; 403 NotAnAdministrator for anyone else, whatever they ask."
+      description: "A2.8 (principle 7): an administrator of the instance attaches one repository, by its name on its forge, to a team space, by a decision traced with the name of the caller and when; answered with the repositories as they now are. From the next request on, the APIs imported from it belong to the space. 409 RepositoryAlreadyAttached; 409 RepositoryAttachedElsewhere when other spaces own it, which would then share its APIs, and RepositoryCoveredElsewhere when they hold it by a wider setting, and would then lose them: its parameter names them, separated by a comma and a space, until confirmed gives every one; 422 RepositoryNameUnreadable for an address, a pattern, an incomplete name, or one with a space or an accent; the .git that ends a GitHub address to clone is left out; 404 SpaceUnknown; 403 NotAnAdministrator for anyone else, whatever they ask."
       parameters:
         - name: "space"
           in: "path"
@@ -904,7 +904,7 @@ paths:
         - "access"
     delete:
       operationId: "SpaceRepositoryResource_detach"
-      description: "A2.8 (principle 7): an administrator of the instance detaches a repository attached to the team space, by a decision traced as the one that attached it; answered with the repositories as they now are. From the next request on, the space neither reads it nor owns its APIs. The repository is in the query, since its name holds a slash. 409 RepositoryBoundByConfiguration for one the settings of the instance bind, 404 RepositoryNotAttached or SpaceUnknown, 422 RepositoryNameUnreadable, 403 NotAnAdministrator."
+      description: "A2.8 (principle 7): an administrator of the instance detaches a repository attached to the team space, by a decision traced as the one that attached it; answered with the repositories as they now are. From the next request on, it gives the space neither its contracts nor its APIs, unless a wider setting still does; an API that no space owns any more is common. The repository is in the query, since its name holds a slash. 409 RepositoryBoundByConfiguration for one the settings of the instance bind, 404 RepositoryNotAttached or SpaceUnknown, 422 RepositoryNameUnreadable, 403 NotAnAdministrator, 503 TeamRepositoriesUnreadable while the journal cannot be read or written."
       parameters:
         - name: "space"
           in: "path"
@@ -2103,6 +2103,17 @@ paths:
                       type: "array"
                       items:
                         type: "string"
+        "503":
+          description: "TeamRepositoriesUnreadable, MicrocksUnavailable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TeamRepositoriesUnreadable", "MicrocksUnavailable"]
         default:
           description: "Error answered by the host"
       tags:
@@ -6229,6 +6240,7 @@ paths:
   /api/team-folder:
     get:
       operationId: "TeamFolderResource_overview"
+      description: "What a member edits in the folder of their team space, and the repositories a pull request may go to. 503 TeamRepositoriesUnreadable while the journal of the repositories of the team spaces cannot be read (A2.8): nobody can tell which ones the space reaches, and none is not the answer."
       responses:
         "200":
           description: "OK"
@@ -6236,6 +6248,17 @@ paths:
             application/json:
               schema:
                 type: "object"
+        "503":
+          description: "TeamRepositoriesUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TeamRepositoriesUnreadable"]
         default:
           description: "Error answered by the host"
       tags:

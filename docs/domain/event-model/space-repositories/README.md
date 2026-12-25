@@ -36,11 +36,11 @@ Context: Team context. Trigger: `PUT /api/admin/team-spaces/{space}/repositories
 | State change | Journal | `IRepositoryJournalGateway.Record` | `RepositoryDecision` (new): `RepositoryChange` (attached or detached, the space, the repository) and `RepositoryTrace` (who, when). `<foundry.decisions.directory>/.access/repositories.jsonl`, one line per decision, appended; or one row of `team_repository_decisions` in the database of the state; never rewritten |
 | Refusal | Exception | `NotAnAdministrator` (403) | anyone else, the administrator of a space included: the same answer whatever they typed |
 | Refusal | Exception | `SpaceUnknown` (404) | Foundry knows no such space |
-| Refusal | Exception | `RepositoryNameUnreadable` (422, new) | an address, a pattern (`acme/*`), an unknown forge, or a name without its owner or its project |
+| Refusal | Exception | `RepositoryNameUnreadable` (422, new) | an address, a pattern (`acme/*`), an unknown forge, a name without its owner or its project, or one with a space or an accent |
 | Refusal | Exception | `RepositoryAlreadyAttached` (409, new) | the space has it by name, from the settings or from a decision |
 | Refusal | Exception | `RepositoryAttachedElsewhere` (409, new) | other spaces own it by name and were not all confirmed; its parameter names them |
 | Refusal | Exception | `RepositoryCoveredElsewhere` (409, new) | other spaces hold it by a wider setting and were not all confirmed; its parameter names them |
-| Refusal | Exception | `TeamRepositoriesUnreadable` (503, new) | the journal cannot be read |
+| Refusal | Exception | `TeamRepositoriesUnreadable` (503, new) | the journal cannot be read, or does not open to record the decision |
 
 Rules:
 
@@ -54,7 +54,10 @@ Rules:
 - **Two consequences, two questions.** A repository attached by name to other spaces is shared with them. One that they hold by a
   wider setting (`acme/*`) leaves them, since the attachment is narrower: the screen says so.
 - **One repository at a time, by its name**: only the settings bind every repository of an owner. A name is read as the settings read
-  it: GitHub names in lower case, Azure DevOps names as typed, compared whatever their case.
+  it: GitHub names in lower case, Azure DevOps names as typed, compared whatever their case. The `.git` that ends the address a GitHub repository is cloned by is left out, since GitHub names no
+  repository so; Azure DevOps keeps it.
+- **A name with a space or an accent is not attached**, frequent as it is on Azure DevOps: the settings refuse it too. The screen says
+  which characters are read.
 
 ## Detach a repository
 
@@ -72,6 +75,18 @@ Context: Team context. Trigger: `DELETE /api/admin/team-spaces/{space}/repositor
 Rule: **it holds at the next request, on every replica.** No reader keeps the bindings. The catalogue keeps, beside each API, the
 repositories its importers read, and tells its owner again at every reading: it does not wait for the next pass.
 
+Rule: **the detachment takes back what it gave, and nothing else.** A wider setting of the space (`acme/*`), or another repository of
+the same API, still gives it the API; a wider setting of another space gives it to that space again. The screen says so once detached.
+
+Rule: **an API that no space owns any more is common**, as one that nothing ever bound, and the screen says it above the list as soon
+as a repository can be detached, without asking a confirmation:
+
+- every space may change it and see its audit;
+- private to its team, it is hidden from everybody, its former team included;
+- open to a partner company, it stays open, and nobody may close it or mask a part of it: only the administrators of an owner space do.
+
+Attaching the repository again gives all of it back.
+
 ## Read the repositories of a space
 
 Context: Team context. Trigger: `GET /api/admin/team-spaces/{space}/repositories`, for an administrator of the instance.
@@ -87,11 +102,14 @@ Context: Team context. Trigger: `GET /api/admin/team-spaces/{space}/repositories
 A line that is damaged, or of a step a later version adds, is never skipped: skipping a detachment would give the repository back, and
 skipping an attachment would make an API of a space a common one, which every space changes. The whole journal then answers nobody, not
 even with what the settings bind, and the log says why, once. This is the choice made for the roles; the journal of the spaces,
-which opens nothing by itself, stays readable around such a line.
+which opens nothing by itself, stays readable around such a line. A file or a database that does not open answers the same.
 
 | Reader | Meanwhile |
 | --- | --- |
 | Reading a contract, changing an API, a pull request, an audit, the first launch, this zone | refused, `TeamRepositoriesUnreadable` (503) |
+| The list of the APIs Microcks imported (`GET /api/microcks/apis`) | refused, the same: it tells who owns each one |
+| The team folder (`GET /api/team-folder`): the dictionaries, the confidence threshold and the repositories allowed, which the screens Context and Settings and the choice of a repository for a pull request read | refused, the same. Answering without a repository would read as « this space reaches none », and no pull request could leave anyway |
+| The language and the retention of the space (`GET /api/team-folder/settings`), its memory, its skills and its audit rules | read as usual: they need no repository |
 | The catalogue | readable; the owner of every imported API is unknown, so that it admits no team |
 | The pass of the catalogue | fails; the last catalogue stays |
 | The texts written for the partners | withheld from every partner company |
