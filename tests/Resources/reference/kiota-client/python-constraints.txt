@@ -1,0 +1,30 @@
+# The libraries the Python packages of Kiota (src/Foundry.Infrastructure/Resources/kiota/python.json) bring with them, each at one
+# version, for the container that calls the generated client: pip install --constraint. Written again with Kiota's own list.
+aiohappyeyeballs==2.7.1
+aiohttp==3.14.5
+aiosignal==1.4.0
+anyio==4.16.0
+async-timeout==5.0.1
+attrs==26.1.0
+azure-core==1.41.0
+certifi==2026.11.20
+charset-normalizer==3.5.3
+exceptiongroup==1.3.2
+frozenlist==1.8.0
+h11==0.16.0
+h2==4.4.1
+hpack==4.2.0
+httpcore==1.0.9
+httpx==0.29.0
+hyperframe==6.1.0
+idna==3.22
+multidict==7.1.0
+opentelemetry-api==1.46.2
+opentelemetry-sdk==1.46.2
+opentelemetry-semantic-conventions==0.67b2
+propcache==0.5.4
+requests==2.34.2
+std-uritemplate==2.1.0
+typing_extensions==4.16.0
+urllib3==2.8.1
+yarl==1.25.1

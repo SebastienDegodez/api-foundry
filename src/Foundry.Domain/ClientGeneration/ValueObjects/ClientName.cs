@@ -4,49 +4,67 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Domain.ClientGeneration;
 
 /// <summary>
-/// The name of the typed client of an API, derived from the name of the API (EP-004-S02 Q5): each run of letters and
-/// digits starts with a capital and the rest is dropped (« acme-payments » gives « AcmePayments »), a name that would start
-/// with a digit is prefixed with « Api ». It is the namespace of the client, its class is that name followed by « Client »
-/// (« AcmePaymentsClient »), and it is written in the folder <c>src/Generated/&lt;name&gt;</c> of the person's repository,
-/// so that two APIs never collide in one repository (Kiota's own defaults, ApiClient and ApiSdk, would).
+/// The name of the typed client of an API in a language, derived from the name of the API (EP-004-S02 Q5), its runs of letters
+/// and digits, as that language writes it (<see cref="ClientNaming"/>): « acme-payments » gives the namespace
+/// <c>AcmePayments</c> in <c>src/Generated/AcmePayments</c> in .NET, the package <c>acme_payments</c> in
+/// <c>src/generated/acme_payments</c> in Python, and the class <c>AcmePaymentsClient</c> in both. Each client has its own folder
+/// and its own lock (Kiota's own defaults, ApiClient and ApiSdk, would be the same for every API).
 /// </summary>
 public sealed partial record ClientName
 {
-    /// <summary>The folder of the clients in the repository, relative to its root.</summary>
-    public const string GeneratedFolder = "src/Generated";
-
-    private ClientName(string value)
+    private ClientName(ApiName api, ClientLanguage language)
     {
-        Value = value;
+        Api = api;
+        Language = language;
     }
 
-    /// <summary>The namespace of the client: <c>AcmePayments</c>.</summary>
-    public string Value { get; }
+    public ApiName Api { get; }
+
+    public ClientLanguage Language { get; }
+
+    /// <summary>The namespace of the client, or its package: <c>AcmePayments</c>, <c>acme_payments</c>.</summary>
+    public string Value => Naming.SpaceOf(Words(Api));
+
+    /// <summary>The namespace Kiota is given: <c>AcmePayments</c>, <c>src.generated.acme_payments</c>.</summary>
+    public string Namespace => Naming.NamespaceOf(Value);
 
     /// <summary>The class of the client: <c>AcmePaymentsClient</c>.</summary>
-    public string ClassName => Value + "Client";
+    public string ClassName => Naming.ClassOf(Words(Api));
+
+    /// <summary>The folder of the clients of that language, relative to the root of the repository, with forward slashes.</summary>
+    public string Root => Naming.Root;
 
     /// <summary>The folder of the client in the repository, relative to its root, with forward slashes.</summary>
-    public string Folder => GeneratedFolder + "/" + Value;
+    public string Folder => Root + "/" + Value;
 
     /// <summary>The lock Kiota writes beside the client, relative to the root of the repository (EP-004-S04).</summary>
     public string LockFile => Folder + "/kiota-lock.json";
 
-    /// <summary>The name of the client of this API; refused when the name of the API holds no letter nor digit.</summary>
-    public static ClientName Of(ApiName api)
+    /// <summary>What the file of its contract names it by: <c>AcmePayments</c>, or the name of the API in Python.</summary>
+    public string Contract => Naming.ContractOf(Api, Words(Api));
+
+    /// <summary>Whether the file of a contract named by this is that of an API whose client has the folder of this one.</summary>
+    internal bool SharesItsFolderWith(string contract)
     {
-        ArgumentNullException.ThrowIfNull(api);
-        var words = Words(api.Value);
-        return words.Length == 0
-            ? throw new ClientNameUnderivableException(api)
-            : new ClientName(char.IsAsciiDigit(words[0]) ? "Api" + words : words);
+        var api = new ApiName(Uri.UnescapeDataString(contract));
+        return Words(api).Count > 0 && new ClientName(api, Language) is var other && other.Contract == contract && other.Folder == Folder;
     }
 
-    private static string Words(string name) =>
-        string.Concat(Word().Matches(name).Select(match => Capitalised(match.Value)));
+    private ClientNaming Naming => ClientNaming.Of(Language);
+
+    /// <summary>The name of the .NET client of this API; refused when the name of the API holds no letter nor digit.</summary>
+    public static ClientName Of(ApiName api) => Of(api, ClientLanguage.CSharp);
+
+    /// <summary>The name of the client of this API in this language; refused when the name of the API holds no letter nor digit.</summary>
+    public static ClientName Of(ApiName api, ClientLanguage language)
+    {
+        ArgumentNullException.ThrowIfNull(api);
+        ArgumentNullException.ThrowIfNull(language);
+        return Words(api).Count == 0 ? throw new ClientNameUnderivableException(api) : new ClientName(api, language);
+    }
+
+    private static List<string> Words(ApiName api) => [.. Word().Matches(api.Value).Select(match => match.Value)];
 
     [GeneratedRegex("[A-Za-z0-9]+", RegexOptions.CultureInvariant)]
     private static partial Regex Word();
-
-    private static string Capitalised(string word) => char.ToUpperInvariant(word[0]) + word[1..];
 }

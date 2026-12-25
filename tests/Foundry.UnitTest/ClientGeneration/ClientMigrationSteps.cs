@@ -68,6 +68,31 @@ public sealed class ClientMigrationSteps : IDisposable
     [Given(@"^le client d'acme-orders du dépôt checkout est généré en (\w+)$")]
     public void AClientInThisLanguage(string language) => WriteLock(Pinned().Value, language);
 
+    [Given(@"^le dépôt checkout ne tient que le client Python d'acme-orders$")]
+    public void OnlyThePythonClient()
+    {
+        WriteLock(Pinned().Value, "Python");
+        var folder = Directory.CreateDirectory(Path.Combine(repository.FullName, "src", "generated"));
+        Directory.Move(Path.GetDirectoryName(LockPath())!, Path.Combine(folder.FullName, "acme_orders"));
+    }
+
+    [Given(@"^le dépôt checkout tient seulement le client Python d'« Acme Orders », qui a le même paquet$")]
+    public void OnlyThePythonClientOfAnotherApi()
+    {
+        OnlyThePythonClient();
+        File.WriteAllText(PythonLock(), File.ReadAllText(PythonLock()).Replace("../AcmeOrders-", "../Acme%20Orders-", StringComparison.Ordinal));
+        Assert.Contains("../Acme%20Orders-", File.ReadAllText(PythonLock()), StringComparison.Ordinal);
+    }
+
+    [Given(@"^le dépôt checkout tient seulement un verrou Python qu'une fusion a laissé en conflit$")]
+    public void OnlyAPythonLockInConflict()
+    {
+        OnlyThePythonClient();
+        File.WriteAllText(PythonLock(), "<<<<<<< HEAD\n{}\n=======\n{}\n>>>>>>> main\n");
+    }
+
+    private string PythonLock() => Path.Combine(repository.FullName, "src", "generated", "acme_orders", "kiota-lock.json");
+
     [Given(@"^le portail a comparé acme-orders 2\.4\.1 à la version 3\.0\.0, fusionnée$")]
     public void ThePortalComparedAMergedVersion() => standing = ComparisonStanding.Merged;
 
@@ -217,16 +242,20 @@ public sealed class ClientMigrationSteps : IDisposable
     [Then(@"^l'analyse est refusée : aucun code \.NET n'est généré pour « ([^»]+) », le client trouvé est en (\w+)$")]
     public void NoDotNetCodeButAnotherLanguage(string api, string language) => RefusedWithout(api, language);
 
+    [Then(@"^l'analyse est refusée : aucun code \.NET n'est généré pour « ([^»]+) », le client trouvé dans « ([^»]+) » est en (\w+)$")]
+    public void NoDotNetCodeButAnotherLanguageElsewhere(string api, string folder, string language) => RefusedWithout(api, language, folder);
+
     [Then(@"^ni Kiota ni le compilateur ne sont sollicités$")]
     public void NeitherKiotaNorTheCompilerIsAsked() => Assert.Equal((0, null), (installed.Asked, compiler.Asked));
 
     [Then(@"^rien n'est compilé$")]
     public void NothingIsCompiled() => Assert.Null(compiler.Asked);
 
-    private void RefusedWithout(string api, string? found)
+    private void RefusedWithout(string api, string? found, string folder = "src/Generated/AcmeOrders")
     {
         var absent = Assert.IsType<ClientNotGeneratedException>(refusal);
-        Assert.Equal((api, "src/Generated/AcmeOrders", found), (absent.Api.Value, absent.Folder, absent.Found?.Value));
+        Assert.Equal((api, folder, found), (absent.Api.Value, absent.Folder, absent.Found?.Value));
+        Assert.Equal(folder.StartsWith("src/generated/", StringComparison.Ordinal), absent.FoundApart);
         Assert.Null(analysed);
     }
 

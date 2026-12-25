@@ -1,4 +1,4 @@
-# Adapted for walkthrough 4 of the compose sample from arazzo-insurance-demo/contracts/underwriting-cases.openapi.yaml:
+# Adapted for walkthrough 1.3 of the compose sample from arazzo-insurance-demo/contracts/underwriting-cases.openapi.yaml:
 # the same API, with links that chain caseId to the next call and named examples that tell one coherent case
 # (Atelier Mécanique Durand, UW-1002), so API Foundry can ground the steps of the workflows it finds in the traffic.
 # The service underwriting-cases binds its traffic to this contract by name.

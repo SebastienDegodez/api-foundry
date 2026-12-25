@@ -85,10 +85,21 @@
 
 ## Walkthroughs
 
-- One folder per case under `walkthroughs/`: a `README.md` (step, do, see) and a `play.sh` sourcing `lib.sh`.
-- Check every step through the API with `ok`/`ko`; `AUTO=1` takes the page's decisions through the API and must pass on
-  a stack that already ran the case (decisions persist on `foundry-decisions`).
-- Restart `foundry-api` before a traffic case (`fresh_traffic`): its traffic lives in memory.
-- Keep `GREENHOUSE_SERVICE_NAME` exported in a case that starts Greenhouse, and start it with `--no-deps`, or a compose
+- Keep three journeys, in this order: OpenTelemetry up to Arazzo, API examples without then with AI, documentation of the
+  APIs. One folder per journey, one folder per small piece in it: `README.md`, `README.fr.md` and a `play.sh` sourcing
+  `lib.sh`.
+- Write a step once, in the guides, as a section `## N. Title`: each `step` of `play.sh` prints the next section in the
+  language of the person. Keep both guides on the same steps and the same buttons.
+- Put in bold only a name shown by the page, whole and on one line, as it reads in the language of the guide.
+  `python3 samples/docker-compose/check-guides.py` compares them with the texts of the page.
+- Check each step through the API with `ok`/`ko`; `AUTO=1` takes the page's decisions through the API and must pass on
+  a stack that already ran the piece (decisions persist on `foundry-decisions`).
+- Restart `foundry-api` before a traffic piece (`fresh_traffic`): its traffic lives in memory.
+- Keep `GREENHOUSE_SERVICE_NAME` exported in a piece that starts Greenhouse, and start it with `--no-deps`, or a compose
   call starts it again under its default name.
-- Run every `play.sh` with `AUTO=1` after changing a script, a contract or a service it uses.
+- Run `demo.sh 1`, `2` and `3` in order with `AUTO=1` on one stack after changing a script, a contract or a service: the
+  workflow `Samples` does it each night and on a pull request that changes the sample.
+- Keep `delivered-examples/underwriting-cases.jsonl` on the named examples of `contracts/underwriting-cases-1.0.0.yaml`:
+  it stands in for a merged pull request, and `seed.sh` writes it only when `claims-team` has no journal.
+- Run `foundry client generate` from `foundry-client` (profile `client`): the command line's image has no Kiota, and the
+  command line refuses to send a token over http to anything but localhost, hence the network of `foundry-api`.

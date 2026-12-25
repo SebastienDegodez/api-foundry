@@ -276,6 +276,19 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
         Assert.Equal(["acme-payments", ".NET"], refusal.GetProperty("parameters").EnumerateArray().Select(parameter => parameter.GetString()));
     }
 
+    // A client is generated in Python, an SDK repository is not.
+    [Fact]
+    public async Task No_SDK_repository_is_initialised_in_Python()
+    {
+        using var host = new SdkHost(infrastructure);
+        await host.SeedAsync(TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+
+        var (status, refusal) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Post, Initialisation.Replace("/csharp/", "/python/", StringComparison.Ordinal)));
+
+        Assert.Equal((HttpStatusCode.BadRequest, "ClientLanguageNotAvailable"), (status, Proposals.Refusal(refusal)));
+    }
+
     private static HttpRequestMessage AzureRepository(string repository, string api = "acme-payments") => Proposals.Request(HttpMethod.Put, "/api/admin/sdk-repositories/" + api + "/csharp", Administrator,
         new { forge = "azure-devops", repository = "contoso/Payments/" + repository });
 

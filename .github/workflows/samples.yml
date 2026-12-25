@@ -1,0 +1,59 @@
+name: Samples
+
+# Plays the compose sample as its README does: the smoke test, the command line, the three journeys in order on one
+# stack, then API Foundry MCP. Each night, because any change of Foundry can break a walkthrough, and on a pull request
+# that changes the sample. "Install on kind" (ci.yml) runs the smoke test alone.
+on:
+  pull_request:
+    paths:
+      - 'samples/docker-compose/**'
+      - 'deploy/Dockerfile'
+      - 'deploy/mcp/**'
+      - 'src/Foundry.Infrastructure/Resources/i18n/**'
+      - '.github/workflows/samples.yml'
+  schedule:
+    - cron: '43 2 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: samples-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    name: Play the compose sample
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE: docker compose -p foundry-sample -f samples/docker-compose/compose.yaml
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The guides name the buttons of the page
+        run: python3 samples/docker-compose/check-guides.py
+      - name: Start the stack
+        run: $COMPOSE up -d --build --wait
+      - name: Smoke test
+        run: EXPECT_AI=1 bash samples/docker-compose/smoke.sh
+      - name: Generate with the command line
+        run: |
+          $COMPOSE --profile cli run --rm --user "$(id -u):$(id -g)" foundry-cli \
+            generate --contract /contracts/order-api-1.3.yaml --team-space /team --output-directory /out
+          test -s samples/docker-compose/out/examples/order-api-1.3.examples.yaml
+      - name: The three journeys, in order
+        run: for journey in 1 2 3; do AUTO=1 bash samples/docker-compose/demo.sh "$journey"; done
+      - name: Reset, then a journey in French that starts the stack itself
+        run: |
+          bash samples/docker-compose/demo.sh reset
+          $COMPOSE down -v
+          AUTO=1 bash samples/docker-compose/demo.sh 3 fr
+      - name: API Foundry MCP
+        run: |
+          $COMPOSE --profile mcp up -d --build --wait
+          bash samples/docker-compose/mcp/check.sh
+      - name: Show the logs
+        if: failure()
+        run: $COMPOSE --profile demo --profile insurance --profile mcp logs --tail 100

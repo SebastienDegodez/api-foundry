@@ -113,7 +113,7 @@ internal static class SdkManifestJson
         var json = Parsed(manifest);
         return (TextOf(json?["api"]), TextOf(json?["language"]), TextOf(json?[Contract]), TextOf((json?[Generator] as JsonObject)?[Version])) is
             ({ Length: > 0 } api, { Length: > 0 } language, { Length: > 0 } contract, { Length: > 0 } generator)
-            ? (new SdkBuild(ApiIdentity.Of(api, contract), GeneratorVersion.Of(generator)), ClientLanguage.Of(language))
+            ? (new SdkBuild(ApiIdentity.Of(api, contract), GeneratorVersion.Of(generator)), ClientLanguage.OfSdk(language))
             : null;
     }
 

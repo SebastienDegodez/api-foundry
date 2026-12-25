@@ -23,28 +23,19 @@ token. Its keys are made at the first `up`, in the volume `browser-session`.
 Generate with the command line:
 
 ```bash
-docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile cli run --rm foundry-cli \
-  generate --contract /contracts/order-api-1.3.yaml --team-space /team --output-directory /out
+docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile cli run --rm --user "$(id -u):$(id -g)" foundry-cli \
+  generate --contract /contracts/order-api-1.3.yaml --team-space /team --output-directory /out   # in samples/docker-compose/out
 ```
 
-## Demo: discover what the contract does not say
+## Discover it, or give a demo
 
-Greenhouse, a small plant-care API, sends its HTTP traces to an OpenTelemetry Collector, which exports them to Foundry.
-Its contract `contracts/greenhouse-api-1.0.yaml` is out of date on purpose.
+Three journeys, in English and [in French](walkthroughs/README.fr.md): discover your APIs with OpenTelemetry up to an Arazzo
+workflow, build API examples without then with AI, document your APIs. [walkthroughs/](walkthroughs/README.md) lists them.
 
 ```bash
-docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile demo up -d --build --wait
-docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile demo run --rm demo-traffic   # plays the session again
+bash samples/docker-compose/demo.sh reset   # everything as new, before each demo
+bash samples/docker-compose/demo.sh 1       # journey 1, 2 or 3, step by step; add fr for French
 ```
-
-Sign in as `nadia`, then open **Contract vs traffic**: a new operation (waterings), a new field (`moisture`), a status
-outside the enum (`flowering`), a missing species and an undocumented 404. **Review** asks who is right.
-
-Without a contract: start Greenhouse under another name, `GREENHOUSE_SERVICE_NAME=greenhouse-lab`, before the `up` above.
-Its flow is listed as unmatched: confirm its path patterns in **Sources**, then **Generate › Contract from traffic**
-builds the contract from what was observed.
-
-Greenhouse publishes on port 8090; `GREENHOUSE_PORT=<port>` before the `up` when it is taken.
 
 ## API Foundry MCP (profile `mcp`)
 
@@ -64,15 +55,5 @@ first `search_apis` asks karim to connect to the Foundry API in a browser page, 
 the search then answers with karim's rights. Until Foundry issues agent tokens (#694), Keycloak's client
 `foundry-mcp-check` stands in for it, its tokens for the public address with the scope `api_foundry.catalogue`
 (given by `mcp-keycloak-scope`). `check.sh` needs the Foundry API (`foundry-api`) up to answer the search.
-
-## Step by step
-
-[walkthroughs/](walkthroughs/README.md) plays four cases, each with a guide and a script that pauses between steps:
-examples from a Gherkin feature, a contract from traffic, an existing contract completed, and Arazzo workflows
-discovered in the traffic of an insurance service (profile `insurance`, the underwriting service and its advisors).
-
-```bash
-bash samples/docker-compose/walkthroughs/1-examples-from-a-feature/play.sh
-```
 
 No forge is simulated, so pull requests cannot be opened. Details for contributors and agents: [AGENTS.md](AGENTS.md).

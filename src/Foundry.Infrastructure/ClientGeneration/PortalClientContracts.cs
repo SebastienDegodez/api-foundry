@@ -11,14 +11,13 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// contract its catalogue serves to them, in force or at the version a lock fixes
 /// (<c>GET /api/portal/apis/{name}/client-contract[?version=]</c>, EP-004-S02 Q6, EP-004-S04 Q1), and reads its operations
 /// with the published reader of Contract governance: each one with its <c>operationId</c>, if any, its path and its method
-/// (EP-004-S04 Q3). The instance no longer serving that version is <see cref="LockedVersionNotServedException"/>; any other
-/// refusal passes as it is (<see cref="FoundryRefusedException"/>), in the person's language.
+/// (EP-004-S04 Q3). None when the instance no longer serves that version; any other refusal passes as it is (<see cref="FoundryRefusedException"/>), in the person's language.
 /// </summary>
 internal sealed class PortalClientContracts(FoundryInstance foundry, IContractOperations reader) : IClientContractsGateway
 {
     private const string VersionNotServed = "ContractVersionNotServed";
 
-    public async Task<ServedClientContract> ServedAsync(ApiName api, ApiVersion? version, CancellationToken cancellationToken)
+    public async Task<ServedClientContract?> ServedAsync(ApiName api, ApiVersion? version, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(api);
         try
@@ -32,7 +31,7 @@ internal sealed class PortalClientContracts(FoundryInstance foundry, IContractOp
         }
         catch (FoundryRefusedException refused) when (refused.Reason == VersionNotServed && version is not null)
         {
-            throw new LockedVersionNotServedException(new ApiIdentity(api, version));
+            return null;
         }
     }
 

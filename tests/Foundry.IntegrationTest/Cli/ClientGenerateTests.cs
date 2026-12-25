@@ -159,12 +159,12 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
 
     // Q1: a language not delivered yet is refused, in the person's language, before anything is asked.
     [Theory]
-    [InlineData("en_US.UTF-8", "language not available yet: python; only csharp is delivered")]
-    [InlineData("fr_FR.UTF-8", "langage pas encore disponible : python ; seul csharp est livré")]
+    [InlineData("en_US.UTF-8", "language not available yet: java; delivered: csharp, python")]
+    [InlineData("fr_FR.UTF-8", "langage pas encore disponible : java ; livrés : csharp, python")]
     public async Task A_language_not_delivered_yet_is_refused(string locale, string message)
     {
         var run = await CliRun.In(repository.FullName, new Dictionary<string, string> { ["LANG"] = locale, ["PATH"] = MachinePath() },
-            "client", "generate", "acme-payments", "--lang", "python");
+            "client", "generate", "acme-payments", "--lang", "java");
 
         Assert.True(run.ExitCode == 64, run.Described);
         Assert.Equal(message + "\n", run.Errors);
@@ -182,18 +182,20 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
         Assert.StartsWith(reason + "\nUsage: foundry client generate ", run.Errors, StringComparison.Ordinal);
     }
 
-    // AC-05, FR-411: the packages the « SDK » tab lists are those the pinned Kiota itself lists, run without any contract.
-    [Fact]
-    public async Task The_packages_listed_are_those_the_pinned_Kiota_lists_without_any_contract()
+    // AC-05, FR-411: the packages the « SDK » tab lists, and those the command line gives in Python, are those the pinned Kiota itself lists, run without any contract.
+    [Theory]
+    [InlineData("csharp")]
+    [InlineData("python")]
+    public async Task The_packages_listed_are_those_the_pinned_Kiota_lists_without_any_contract(string language)
     {
         var token = TestContext.Current.CancellationToken;
-        var info = await ProcessRun.Of(Kiota(), ["info", "-l", "csharp", "--json"], repository.FullName, TimeSpan.FromMinutes(1), token);
+        var info = await ProcessRun.Of(Kiota(), ["info", "-l", language, "--json"], repository.FullName, TimeSpan.FromMinutes(1), token);
         Assert.True(info.ExitCode == 0, info.Output);
         using var listed = JsonDocument.Parse(info.Output[info.Output.IndexOf('{', StringComparison.Ordinal)..]);
 
         var expected = listed.RootElement.GetProperty("dependencies").EnumerateArray()
             .Select(dependency => (dependency.GetProperty("name").GetString(), dependency.GetProperty("version").GetString()));
-        Assert.Equal(expected, new PinnedKiota().PackagesOf(ClientLanguage.CSharp).Select(package => ((string?)package.Name, (string?)package.Version)));
+        Assert.Equal(expected, new PinnedKiota().PackagesOf(ClientLanguage.Of(language)).Select(package => ((string?)package.Name, (string?)package.Version)));
     }
 
     private async Task<ClientHost> StartedAsync(CancellationToken token)
