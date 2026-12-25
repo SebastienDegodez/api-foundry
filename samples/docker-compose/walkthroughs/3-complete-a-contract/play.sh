@@ -9,8 +9,8 @@ export GREENHOUSE_SERVICE_NAME=greenhouse-api
 title "Walkthrough 3 · Complete an existing contract" \
   "Greenhouse API has a contract in Microcks, written before the last changes of the service. The traffic shows what the contract does not say: a new path, new fields, a new status, an answer it does not declare. For each gap the team decides who is right; Foundry then writes the contract update."
 
-step "Start the stack, with the OpenTelemetry demo (profile demo)"
-need_stack demo
+step "Start the stack"
+need_stack
 fresh_traffic
 pause
 
@@ -47,8 +47,8 @@ pause
 
 step "Who is right?"
 say "Open each divergence that waits for a decision and answer Who is right?:"
-say "  · status = flowering: the service has a new status. Choose The contract is outdated."
-say "  · species = null: the fern was never given a species, yet the contract requires one. Choose The implementation looks wrong: the contract stays as is, and Propose the Microcks test opens the test of GET /plants/{id} in Microcks."
+say "  · status = flowering: the service has a new status. Choose The contract is outdated, then Create PR on git: the click records the decision and opens the update of the next step."
+say "  · species = null: the fern was never given a species, yet the contract requires one. Choose The implementation looks wrong, then Propose the Microcks test: the click records the decision, the contract stays as is, and a link leads to the test of GET /plants/{id} in Microcks."
 say "A decision is kept in the decision journal (volume foundry-decisions): on a second run it is already taken."
 follow_ups=$(curl -fsS -H "Authorization: Bearer $NADIA" "$API/api/traffic/divergences/follow-ups")
 if [ "${AUTO:-0}" = 1 ]; then
@@ -68,7 +68,7 @@ curl -fsS -H "Authorization: Bearer $NADIA" "$API/api/traffic/divergences/test-p
 pause
 
 step "The contract update"
-say "On the divergence decided The contract is outdated, Create PR on git opens the update: the contract with the lines" \
+say "Create PR on git, on the divergence decided The contract is outdated, opened the update: the contract with the lines" \
     "the decisions change, and the checks of every delivery. Greenhouse API was read in Microcks, not in a team" \
     "repository: there is no pull request to open, so Download fixed contract gives the file to commit yourself."
 say "Signals (moisture, the 404) change no line: the contract update writes only what a decision settled. The waterings" \

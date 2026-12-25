@@ -146,11 +146,10 @@ services:
       timeout: 3s
       retries: 20
 
-  # docker compose -p foundry-sample --profile cli run --rm foundry-cli generate --contract /contracts/order-api-1.3.yaml --team-space /team --output-directory /out
+  # docker compose -p foundry-sample --profile cli run --rm --user "$(id -u):$(id -g)" foundry-cli generate --contract /contracts/order-api-1.3.yaml --team-space /team --output-directory /out
   foundry-cli:
     profiles: ["cli"]
-    # Runs as the caller so that ./out is writable on Linux: UID=$(id -u) GID=$(id -g) docker compose ... (bash does not export them).
-    user: "${UID:-1000}:${GID:-1000}"
+    # --user is the caller, so that the image's own user need not write into ./out on Linux.
     build:
       context: ../..
       dockerfile: deploy/Dockerfile
@@ -162,7 +161,7 @@ services:
 
   # Demo (profile "demo"): Greenhouse sends its HTTP traces to an OpenTelemetry Collector, which exports them to Foundry.
   # Its contract, contracts/greenhouse-api-1.0.yaml, lags behind it: Foundry shows what the traffic adds.
-  #   docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile demo up -d --build --wait
+  #   docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile demo up -d --build
   greenhouse:
     profiles: ["demo"]
     build:
@@ -204,7 +203,7 @@ services:
 
   # Walkthrough 4 (profile "insurance"): the underwriting service of an insurer, its traces sent straight to Foundry for
   # claims-team (karim), and the navigation of its advisors, which Foundry turns into Arazzo workflows.
-  #   docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile insurance up -d --build --wait
+  #   docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile insurance up -d --build
   underwriting:
     profiles: ["insurance"]
     build:

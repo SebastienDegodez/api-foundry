@@ -20,7 +20,7 @@ bash samples/docker-compose/walkthroughs/1-examples-from-a-feature/play.sh
 | 4 | The script checks the scenarios | 3 scenarios, each linked to an operation of the contract |
 | 5 | Sign in as `karim`. **Generate** › 1 · What to build: **Examples from a contract**. 1 · Contract: Claims API, imported in Microcks. 2 · Scenarios: drop `claims.feature`. **Generate examples** | The proposal opens in **Review** |
 | 6 | Read the **Review** | 5 examples, one per row: `declarer-un-sinistre-1` to `3`, `consulter-un-sinistre-1`, `clore-un-sinistre-1`. Each value says where it comes from: the Gherkin cell, the contract, or a generator |
-| 7 | **Accept** the examples (or reject one, saying why), then **Preview** | The checks run before anything leaves Foundry; download the ZIP of APIExamples and import it into Microcks |
+| 7 | **Accept** the examples (or reject one, saying why), then **Preview** | The checks run before anything leaves Foundry. **Approve**, then **Download ZIP**: the APIExamples to import into Microcks |
 
 The tutorial journey **Deliver examples from a contract** shows the same path in the page.
 

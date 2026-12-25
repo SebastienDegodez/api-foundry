@@ -10,10 +10,17 @@ SAMPLE="$ROOT/samples/docker-compose"
 WEB="${FOUNDRY_WEB:-http://localhost:8084}"
 API="${FOUNDRY_API:-http://localhost:8088}"
 KEYCLOAK="${KEYCLOAK:-http://localhost:8180}"
-# The demo services publish a port each; when another program already holds it, take the next one.
-free_port() { local port=$1; while (echo >"/dev/tcp/127.0.0.1/$port") 2>/dev/null; do port=$((port + 1)); done; echo "$port"; }
-export GREENHOUSE_PORT="${GREENHOUSE_PORT:-$(free_port 8090)}"
 compose() { docker compose -p foundry-sample -f "$SAMPLE/compose.yaml" "$@"; }
+# The demo services publish a port each: the one a service already holds, so that a walkthrough leaves the ports of the
+# others free, else the first free port from its default.
+free_port() { local port=$1; while (echo >"/dev/tcp/127.0.0.1/$port") 2>/dev/null; do port=$((port + 1)); done; echo "$port"; }
+demo_port() { # <service> <default port>
+  local published
+  published="$(compose --profile demo --profile insurance port "$1" 8080 2>/dev/null)" || published=""
+  if [[ "${published##*:}" =~ ^[1-9][0-9]*$ ]]; then echo "${published##*:}"; else free_port "$2"; fi
+}
+export GREENHOUSE_PORT="${GREENHOUSE_PORT:-$(demo_port greenhouse 8090)}"
+export UNDERWRITING_PORT="${UNDERWRITING_PORT:-$(demo_port underwriting 8091)}"
 
 if [ -t 1 ]; then bold=$'\033[1m'; dim=$'\033[2m'; green=$'\033[32m'; red=$'\033[31m'; off=$'\033[0m'; else bold=; dim=; green=; red=; off=; fi
 step_number=0
@@ -68,13 +75,13 @@ token() {
     -d grant_type=password -d client_id=foundry-smoke -d "username=$1" -d "password=$1-password" | jq -er .access_token
 }
 
-need_stack() { # <compose profiles...>
+# Without the demo profiles: each case starts the service it shows, and a one-shot traffic container that exits makes
+# "up --wait" fail.
+need_stack() {
   command -v jq >/dev/null || ko "jq is needed to check what the screens show"
   if ! curl -fs -o /dev/null --max-time 5 "$WEB/q/health/ready"; then
     say "The stack is not up. Starting it (first build: a few minutes)."
-    local profiles=()
-    for profile in "$@"; do profiles+=(--profile "$profile"); done
-    run compose "${profiles[@]}" up -d --build --wait
+    run compose up -d --build --wait
   fi
   ok "API Foundry answers at $WEB"
 }

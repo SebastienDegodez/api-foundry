@@ -8,13 +8,13 @@ out="${OUT:-${tmp%/}/foundry-walkthrough-4}"
 title "Walkthrough 4 · Discover the Arazzo workflows" \
   "Underwriting cases is the API advisors use to underwrite a company's insurance: open a case, wait for the data review, validate the data, wait for the suggestion, decide. Each advisor session carries an x-correlation-id header; Foundry groups the calls of a session and turns the journey most sessions follow into an Arazzo 1.1 workflow."
 
-step "Start the stack (profiles demo and insurance)"
-need_stack demo insurance
+step "Start the stack"
+need_stack
 fresh_traffic
 pause
 
 step "The contract"
-say "contracts/underwriting-cases-1.0.0.yaml, imported in Microcks: five operations. Its links say which output feeds" \
+say "contracts/underwriting-cases-1.0.0.yaml, imported in Microcks: four operations. Its links say which output feeds" \
     "which input (caseId from the 202 of createUnderwritingCase), its named examples tell one case: UW-1002," \
     "Atelier Mécanique Durand. A workflow step takes an operation and one of these examples; no value of the traffic."
 run grep -nE 'operationId:|operationRef|caseId: \$response|^ +atelier-durand[a-z-]*:' "$contract"
@@ -41,7 +41,7 @@ pause
 
 step "Workflows › Build from traffic"
 say "Sign in as karim / karim-password (claims-team). In Workflows, Build from traffic: Contract (OpenAPI) is the file" \
-    "above, Correlation header is x-correlation-id. Leave Fall back to trace_id off: every advisor call carries the" \
+    "above, Correlation header is x-correlation-id. Untick Fall back to trace_id: every advisor call carries the" \
     "header. Then Build the workflows from traffic. Tutorial › Chain operations with Arazzo shows the way."
 browse "#workflows" "karim / karim-password"
 built=$(curl -fsS -H "Authorization: Bearer $KARIM" -F "contract=@$contract" -F header=x-correlation-id -F traceFallback=false "$API/api/workflows/traffic")

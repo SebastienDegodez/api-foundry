@@ -20,7 +20,8 @@ bash samples/docker-compose/walkthroughs/1-examples-from-a-feature/play.sh   # f
   checked.
 - Each traffic case (2, 3, 4) restarts Foundry's API first: the traffic lives in memory, so a case starts on a clean
   slate. Decisions stay on the volume `foundry-decisions`.
-- Greenhouse publishes on port 8090, or the next free port (`GREENHOUSE_PORT` to choose it).
+- Greenhouse publishes on port 8090 and the underwriting service on 8091, or the next free port (`GREENHOUSE_PORT`,
+  `UNDERWRITING_PORT` to choose them).
 - The scripts sign in with the client `foundry-smoke` (direct grant) to check what the page shows; you sign in to the
   page as `nadia`, `karim` or `ada`, password `<name>-password`.
 - No forge is simulated: where the page would open a pull request, you download the file instead.

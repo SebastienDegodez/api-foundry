@@ -16,7 +16,7 @@ bash samples/docker-compose/walkthroughs/2-contract-from-traffic/play.sh
 
 | Step | Do | See |
 | --- | --- | --- |
-| 1 | The script starts the stack (profile `demo`) and restarts Foundry's API | No traffic kept yet |
+| 1 | The script starts the stack and restarts Foundry's API | No traffic kept yet |
 | 2 | The script starts Greenhouse as `greenhouse-lab` | No contract bears that name |
 | 3 | The script replays the navigation | List, read, plant, water, an unknown plant (404), three rounds; the flow `greenhouse-lab` is unmatched |
 | 4 | Sign in as `nadia`. **Sources** › **Path patterns**: **Confirm** each pattern, or **Correct** one | `/plants`, `/plants/{id}`, `/plants/{plantId}/waterings`; only confirmed patterns become operations |
