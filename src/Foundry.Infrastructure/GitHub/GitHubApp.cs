@@ -66,7 +66,7 @@ internal sealed class GitHubApp(GitHubApi api, GitHubAppKey key, TimeProvider cl
             return null;
         }
         var found = Succeeded(installation);
-        return new Installation(found.Path("id").AsLong(0), found.Path("permissions"));
+        return new Installation(found.Path("id").AsLong(0), found.Path("permissions")) { Login = found.Path("app_slug").AsText(string.Empty) + "[bot]" };
     }
 
     private static InstallationToken TokenOf(GitHubAnswer answer) => new(Succeeded(answer).Path("token").AsText());

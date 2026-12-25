@@ -7,7 +7,7 @@
 -- The version of this schema, one per dialect: the default of its only column, so that the schema alone carries it, no
 -- row needed. Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version bigint NOT NULL DEFAULT 23
+  version bigint NOT NULL DEFAULT 24
 );
 
 -- One proposal per row (EP-008-S06): the JSON document the file mode writes, as text (jsonb would rewrite it), and the
@@ -103,18 +103,22 @@ CREATE TABLE catalogue (
 );
 
 -- The passes of the projection of the instance (FR-101, #618 Q1): one row, the interval the last pass claimed, counted
--- from the epoch in intervals of the projection, so that the replicas run one pass per interval between them.
+-- from the epoch in intervals of the projection, so that the replicas run one pass per interval between them; a second
+-- row does the same for the pass that writes and proposes the mocks of the partners (FR-604).
 CREATE TABLE catalogue_passes (
-  id integer PRIMARY KEY CHECK (id = 1),
+  id integer PRIMARY KEY CHECK (id IN (1, 2)),
   slot bigint NOT NULL
 );
 
 -- The operations of each API of the catalogue (FR-103): one row per API name, the version described and the JSON
--- document the file mode writes, replaced by each pass.
+-- document the file mode writes, the text of its contract (FR-604), read by the mocks of the partners alone, and what
+-- changes with either of the two, replaced by each pass.
 CREATE TABLE api_operations (
   api text PRIMARY KEY,
   version text NOT NULL,
-  document text NOT NULL
+  document text NOT NULL,
+  contract text,
+  revision text NOT NULL DEFAULT ''
 );
 
 -- The traffic counts of each replica and start, per team space (FR-102, FR-103): names and numbers only, never a value
@@ -373,6 +377,21 @@ CREATE TABLE team_repository_decisions (
 -- file mode appends (the identifier of the decision, created or renamed, the team space, its name from then on, who decided it
 -- and when), never rewritten.
 CREATE TABLE team_space_decisions (
+  position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  id text NOT NULL UNIQUE,
+  line text NOT NULL
+);
+
+-- The mocks of the partner companies (FR-604): one row per company, the JSON document the file mode writes (the texts of the
+-- contract and of the examples of each API open to it, without what is masked), replaced whole by each pass that changes it.
+CREATE TABLE partner_mocks (
+  company text NOT NULL PRIMARY KEY,
+  document text NOT NULL
+);
+
+-- The declarations of the sandbox repository by the administrators (FR-604): one per row, in the order they were recorded, the
+-- JSON line the file mode appends (the identifier, the forge, the repository, who declared it and when), never rewritten.
+CREATE TABLE sandbox_repositories (
   position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   id text NOT NULL UNIQUE,
   line text NOT NULL

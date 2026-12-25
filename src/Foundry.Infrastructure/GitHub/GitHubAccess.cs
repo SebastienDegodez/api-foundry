@@ -52,6 +52,9 @@ internal sealed class GitHubAccess
     /// <summary>The contracts SDK repositories are generated from, and what the CI of these is told and known by, as the App (EP-007); none without a GitHub App.</summary>
     public ISdkContractForge? SdkContracts { get; }
 
+    /// <summary>The sandbox repository of the mocks of the partners, as the App (FR-604); none without a GitHub App.</summary>
+    public ISandboxRepositoryForgeGateway? Sandbox { get; private init; }
+
     /// <summary>
     /// The web address of the GitHub of its API, where a person reads a repository: <c>https://github.com/</c>, or the host of a
     /// GitHub Enterprise Server whose API is <c>https://host/api/v3</c>.
@@ -78,6 +81,7 @@ internal sealed class GitHubAccess
         return new GitHubAccess(contracts, contracts, new GitHubPullRequests(app), new GitHubPullRequestMerges(app, log), new GitHubOpenPullRequests(app), (new GitHubSdkRepositories(app), new GitHubSdkInitialisations(app), new GitHubSdkContracts(app)))
         {
             Web = WebOf(api),
+            Sandbox = new GitHubSandboxRepositories(app, log),
         };
     }
 

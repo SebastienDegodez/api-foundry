@@ -46,4 +46,7 @@ internal static class PostgresLockKinds
 
     /// <summary>The journal of the repositories of the team spaces of the instance, read before a decision is appended to it (<c>team_repository_decisions</c>).</summary>
     internal const int TeamRepositories = 13;
+
+    /// <summary>The pass that writes and proposes the mocks of the partners, held for the whole pass by one replica (<c>partner_mocks</c>).</summary>
+    internal const int PartnerMocks = 14;
 }

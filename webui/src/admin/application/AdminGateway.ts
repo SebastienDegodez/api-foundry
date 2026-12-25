@@ -1,4 +1,4 @@
-import type { AiProviders, AiUsage, BuiltFile, Catalogue, CatalogueFilter, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SdkRepositories, SpaceRepositories, TeamSpaces } from '../../shared/kernel/foundry';
+import type { AiProviders, AiUsage, BuiltFile, Catalogue, CatalogueFilter, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SandboxRepository, SdkRepositories, SpaceRepositories, TeamSpaces } from '../../shared/kernel/foundry';
 
 // What the Administration screen asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface AdminGateway {
@@ -18,6 +18,9 @@ export interface AdminGateway {
   // to the teams that own the APIs (FR-601).
   exportPartnerCompany(company: string): Promise<BuiltFile>;
   importPartnerCompany(file: Blob): Promise<PartnerCompanyImported>;
+  // The git repository the mocks of the partner companies come through, on GitHub, and its declaration (FR-604).
+  sandboxRepository(): Promise<SandboxRepository>;
+  declareSandboxRepository(repository: string): Promise<SandboxRepository>;
   // Every team space, and the creation and the name of one (A2.2).
   teamSpaces(): Promise<TeamSpaces>;
   createTeamSpace(space: string, name: string): Promise<TeamSpaces>;

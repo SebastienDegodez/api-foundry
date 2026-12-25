@@ -75,8 +75,13 @@
           Link="Dispatchers/reference/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/cli/reference/**/*.yaml"
           Link="Dispatchers/reference/cli/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../Resources/reference/**/*.yaml"
+    <!-- Without the contracts of partner-mocks: their dispatchers are written for their own examples, not for generated ones. -->
+    <None Include="../Resources/reference/**/*.yaml" Exclude="../Resources/reference/partner-mocks/*"
           Link="Dispatchers/reference/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- EP-006-S04: acme-payments with 14 operations and 12 examples, whose partner companies get their mocks. -->
+  <ItemGroup>
+    <None Include="../Resources/reference/partner-mocks/*" Link="PartnerMocks/reference/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- EP-004-S02: acme-payments 2.3.0, whose typed .NET client Kiota generates. -->
   <ItemGroup>

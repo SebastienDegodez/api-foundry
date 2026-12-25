@@ -1,4 +1,4 @@
-import type { AiProvider, AiProviders, BuiltFile, Catalogue, PartnerCompany, PartnerCompanyDecision, PartnerCompanyImported, SdkRepository } from '../../shared/kernel/foundry';
+import type { AiProvider, AiProviders, BuiltFile, Catalogue, DeclaredSandbox, PartnerCompany, PartnerCompanyDecision, PartnerCompanyImported, SdkRepository } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import { dayAndTime } from '../../shared/kernel/written';
 // The Administration screen of the AI providers (PRD §19, Administration :
@@ -104,6 +104,23 @@ export function partnerCompanyRows(label: Label, companies: PartnerCompany[]): P
     change: row.changedBy ? label('ui.admin.partners.changed', row.changedBy, dayOf(row.changedAt)) : null,
     decidable: row.revision !== null
   }));
+}
+
+// The sandbox repository as the Administration shows it (FR-604): « acme-org/sandbox · déclaré par Thomas le 2026-12-09 », how its
+// workflow stands, and the pull requests to open: the one a person merges, then those Foundry does, unless they wait for a person.
+export type SandboxLine = { text: string; workflow: string; inPlace: boolean; links: { href: string; text: string }[] };
+
+export function sandboxLine(label: Label, declared: DeclaredSandbox): SandboxLine {
+  const awaited = declared.workflow === 'toMerge' && declared.workflowPullRequest === null;
+  return {
+    text: label('ui.admin.sandbox.declared', declared.name, declared.by, dayOf(declared.at)),
+    workflow: label(`ui.admin.sandbox.workflow.${awaited ? 'none' : declared.workflow}`),
+    inPlace: declared.workflow === 'inPlace',
+    links: [
+      ...(declared.workflowPullRequest === null ? [] : [{ href: declared.workflowPullRequest, text: label('ui.admin.sandbox.workflow.link') }]),
+      ...declared.mocksPullRequests.map(({ address, number, pending }) => ({ href: address, text: label(`ui.admin.sandbox.mocks.${pending ? 'pending' : 'link'}`, number) }))
+    ]
+  };
 }
 
 export type PartnerCompanyJournalLine = { key: number; text: string };

@@ -36,5 +36,5 @@ public sealed class InternalNames
     public static IEnumerable<string> NamesOf(RepositoryName repository) => [repository.Value, repository.Value[(repository.Value.LastIndexOf('/') + 1)..]];
 
     /// <summary>Whether this text writes one of them.</summary>
-    internal bool ToldBy(string text) => words is null || words.ToldBy(WrittenText.Of(Unaccented.Of(text)).Words);
+    public bool ToldBy(string text) => words is null || words.ToldBy(WrittenText.Of(Unaccented.Of(text)).Words);
 }

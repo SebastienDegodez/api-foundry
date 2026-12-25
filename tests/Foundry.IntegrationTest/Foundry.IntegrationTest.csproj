@@ -40,6 +40,8 @@
     <Compile Include="../Foundry.UnitTest/StateStorage/CatalogueStoresContractTests.cs" Link="StateStorage/CatalogueStoresContractTests.cs" />
     <Compile Include="../Foundry.UnitTest/StateStorage/TeamContextAndAiStoresContractTests.cs" Link="StateStorage/TeamContextAndAiStoresContractTests.cs" />
     <Compile Include="../Foundry.UnitTest/StateStorage/ConsumerNoticesStoresContractTests.cs" Link="StateStorage/ConsumerNoticesStoresContractTests.cs" />
+    <Compile Include="../Foundry.UnitTest/PartnerMocks/MockTrialExamples.cs" Link="Containers/MockTrialExamples.cs" />
+    <Compile Include="../Foundry.UnitTest/Catalogue/NoEventOperations.cs" Link="Containers/NoEventOperations.cs" />
   </ItemGroup>
   <!-- Every layer, to scan them all. -->
   <ItemGroup>
@@ -63,6 +65,7 @@
     <!-- #618: the PostgreSQL schema of the same project, applied by Atlas with the URL of the connection Secret's file. -->
     <None Include="../../deploy/helm/foundry/schema/postgresql/schema.sql"
           Link="StateStorage/schema/postgresql/schema.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/reference/partner-mocks/*" Link="PartnerMocks/reference/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/keycloak/microcks-realm.json"
           Link="Simulations/keycloak/microcks-realm.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/keycloak/foundry-realm.json"

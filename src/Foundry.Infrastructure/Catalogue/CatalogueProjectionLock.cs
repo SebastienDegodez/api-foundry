@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// </summary>
 internal sealed class CatalogueProjectionLock : ICatalogueProjectionLock
 {
-    private const string FileName = "projection.lock";
+    private const string ProjectionFile = "projection.lock";
 
     private readonly string? file;
 
@@ -19,10 +19,11 @@ internal sealed class CatalogueProjectionLock : ICatalogueProjectionLock
     private readonly string gateKey;
 
     /// <param name="directory">The folder shared by the replicas (<c>foundry.decisions.directory</c>).</param>
-    public CatalogueProjectionLock(string directory)
+    /// <param name="name">The name of the file of the lock: that of the projection of the catalogue unless told.</param>
+    public CatalogueProjectionLock(string directory, string name = ProjectionFile)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
-        file = Path.Combine(Path.GetFullPath(directory), FileCatalogueStore.Folder, FileName);
+        file = Path.Combine(Path.GetFullPath(directory), FileCatalogueStore.Folder, name);
         gateKey = file;
     }
 

@@ -9,7 +9,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// catalogue. The lock is released when the pass ends, and by PostgreSQL itself when the replica dies with its session. It
 /// needs the session it was taken on: a pooler in transaction mode between Foundry and the database would break it.
 /// </summary>
-internal sealed class PostgresCatalogueProjectionLock(PostgresStateDatabase database) : ICatalogueProjectionLock
+internal sealed class PostgresCatalogueProjectionLock(PostgresStateDatabase database, int kind = PostgresLockKinds.CatalogueProjection) : ICatalogueProjectionLock
 {
     private const string TryLockQuery = "SELECT pg_try_advisory_lock(@kind, 0)";
     private const string UnlockQuery = "SELECT pg_advisory_unlock(@kind, 0)";
@@ -22,7 +22,7 @@ internal sealed class PostgresCatalogueProjectionLock(PostgresStateDatabase data
         ArgumentNullException.ThrowIfNull(pass);
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         var taken = await PostgresStateDatabase.RowsAsync(connection, null, TryLockQuery, row => row.GetBoolean(0), cancellationToken,
-            ("@kind", PostgresLockKinds.CatalogueProjection)).ConfigureAwait(false);
+            ("@kind", kind)).ConfigureAwait(false);
         if (!taken[0])
         {
             return false;
@@ -44,13 +44,13 @@ internal sealed class PostgresCatalogueProjectionLock(PostgresStateDatabase data
     /// the release waits on its own bound. A release that fails never hides the outcome of the pass: closing the connection
     /// ends the session, and PostgreSQL releases the lock with it.
     /// </summary>
-    private static async Task ReleaseAsync(Npgsql.NpgsqlConnection connection)
+    private async Task ReleaseAsync(Npgsql.NpgsqlConnection connection)
     {
         using var release = new CancellationTokenSource(ReleaseWait);
         try
         {
             await PostgresStateDatabase.RowsAsync(connection, null, UnlockQuery, row => row.GetBoolean(0), release.Token,
-                ("@kind", PostgresLockKinds.CatalogueProjection)).ConfigureAwait(false);
+                ("@kind", kind)).ConfigureAwait(false);
         }
         catch (Exception unreleased) when (unreleased is OperationCanceledException or System.Data.Common.DbException or TimeoutException)
         {

@@ -1,0 +1,211 @@
+{
+  "GET /payments": {
+    "paiements-captures": {
+      "request": {
+        "parameters": {
+          "status": "captured"
+        }
+      },
+      "response": {
+        "status": "200",
+        "mediaType": "application/json",
+        "body": [
+          {
+            "id": "pay_31Fz9c",
+            "amount": 12500,
+            "currency": "EUR",
+            "status": "captured"
+          }
+        ]
+      }
+    }
+  },
+  "POST /payments": {
+    "paiement-125-eur": {
+      "request": {
+        "body": {
+          "amount": 12500,
+          "currency": "EUR",
+          "method": "pm_8Wd2Kc"
+        }
+      },
+      "response": {
+        "status": "201",
+        "mediaType": "application/json",
+        "body": {
+          "id": "pay_31Fz9c",
+          "amount": 12500,
+          "currency": "EUR",
+          "status": "authorized"
+        }
+      }
+    }
+  },
+  "GET /payments/{id}": {
+    "pay_31Fz9c": {
+      "request": {
+        "parameters": {
+          "id": "pay_31Fz9c"
+        }
+      },
+      "response": {
+        "status": "200",
+        "mediaType": "application/json",
+        "body": {
+          "id": "pay_31Fz9c",
+          "amount": 12500,
+          "currency": "EUR",
+          "status": "captured",
+          "method": "pm_8Wd2Kc",
+          "internalRiskScore": 87
+        }
+      }
+    },
+    "404 PAYMENT_NOT_FOUND": {
+      "request": {
+        "parameters": {
+          "id": "pay_000000"
+        }
+      },
+      "response": {
+        "status": "404",
+        "mediaType": "application/json",
+        "body": {
+          "code": "PAYMENT_NOT_FOUND"
+        }
+      }
+    }
+  },
+  "POST /refunds": {
+    "remboursement-partiel-25-eur": {
+      "request": {
+        "body": {
+          "payment": "pay_31Fz9c",
+          "amount": 2500
+        }
+      },
+      "response": {
+        "status": "201",
+        "mediaType": "application/json",
+        "body": {
+          "id": "re_7Kp2",
+          "payment": "pay_31Fz9c",
+          "amount": 2500
+        }
+      }
+    },
+    "404 PAYMENT_NOT_FOUND": {
+      "request": {
+        "body": {
+          "payment": "pay_000000",
+          "amount": 2500
+        }
+      },
+      "response": {
+        "status": "404",
+        "mediaType": "application/json",
+        "body": {
+          "code": "PAYMENT_NOT_FOUND"
+        }
+      }
+    },
+    "422 AMOUNT_EXCEEDS_PAYMENT": {
+      "request": {
+        "body": {
+          "payment": "pay_1mCap",
+          "amount": 999999
+        }
+      },
+      "response": {
+        "status": "422",
+        "mediaType": "application/json",
+        "body": {
+          "code": "AMOUNT_EXCEEDS_PAYMENT"
+        }
+      }
+    }
+  },
+  "GET /refunds/{id}": {
+    "re_7Kp2": {
+      "request": {
+        "parameters": {
+          "id": "re_7Kp2"
+        }
+      },
+      "response": {
+        "status": "200",
+        "mediaType": "application/json",
+        "body": {
+          "id": "re_7Kp2",
+          "payment": "pay_31Fz9c",
+          "amount": 2500
+        }
+      }
+    }
+  },
+  "GET /methods": {
+    "moyens-de-paiement": {
+      "request": {},
+      "response": {
+        "status": "200",
+        "mediaType": "application/json",
+        "body": [
+          {
+            "id": "pm_8Wd2Kc",
+            "brand": "visa",
+            "last4": "4242"
+          }
+        ]
+      }
+    }
+  },
+  "POST /methods": {
+    "carte-visa": {
+      "request": {
+        "body": {
+          "brand": "visa",
+          "last4": "4242"
+        }
+      },
+      "response": {
+        "status": "201",
+        "mediaType": "application/json",
+        "body": {
+          "id": "pm_8Wd2Kc",
+          "brand": "visa",
+          "last4": "4242"
+        }
+      }
+    }
+  },
+  "GET /methods/{id}": {
+    "pm_8Wd2Kc": {
+      "request": {
+        "parameters": {
+          "id": "pm_8Wd2Kc"
+        }
+      },
+      "response": {
+        "status": "200",
+        "mediaType": "application/json",
+        "body": {
+          "id": "pm_8Wd2Kc",
+          "brand": "visa",
+          "last4": "4242"
+        }
+      }
+    }
+  },
+  "DELETE /methods/{id}": {
+    "pm_8Wd2Kc": {
+      "request": {
+        "parameters": {
+          "id": "pm_8Wd2Kc"
+        }
+      },
+      "response": {
+        "status": "204"
+      }
+    }
+  }
+}

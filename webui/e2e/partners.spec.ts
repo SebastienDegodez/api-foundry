@@ -274,6 +274,37 @@ test.describe('the openings of an API to partner companies', () => {
     });
   }
 
+  // EP-006-S04, tests/Foundry.UnitTest/PartnerMocks/partner-mocks.feature: from the opening to the import, then the closing,
+  // Inès reads where the mock of Lumen Bank stands, each answer being Foundry's.
+  const mocks = (page: Page) => partners(page).getByRole('region', { name: 'Mocks of the partners' });
+  const lumenMock = { company: 'lumen-bank', companyName: 'Lumen Bank', mock: 'acme-payments--lumen-bank' };
+  const standing = (page: Page, ...lines: object[]) => page.route('**/api/portal/apis/acme-payments/partner-mocks', route => route.fulfill({
+    json: { api: 'acme-payments', microcksRead: true, mocks: lines }
+  }));
+
+  for (const { theme, name } of THEMES) {
+    test(`S1_S5_Inès suit le mock de Lumen Bank, de l'ouverture à la fermeture (${name})`, async ({ page }) => {
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+      await openPartnersOfPayments(page);
+      await expect(mocks(page).getByText('The API is open to no partner company: there is no mock.')).toBeVisible();
+
+      await standing(page, { ...lumenMock, standing: 'preparing', at: '2026-12-09T14:00:00Z', served: null });
+      await partners(page).getByRole('button', { name: 'Open to Lumen Bank' }).click();
+      await expect(mocks(page).getByRole('listitem')).toHaveText([/^mock Lumen Bank in preparation · requested on 2026-12-09 \d\d:00$/]);
+
+      await standing(page, { ...lumenMock, standing: 'imported', at: '2026-12-09T14:06:00Z', served: { version: '2.3.0', operations: 14, examples: 12 } });
+      await page.goto('about:blank');
+      await openPartnersOfPayments(page);
+      await expect(mocks(page).getByRole('listitem')).toHaveText(['mock Lumen Bank imported · v2.3.0 · 2026-12-09 · 14 operations · 12 verified examples']);
+      await page.screenshot({ path: `e2e-captures/partners-mocks-${name}.png`, fullPage: true });
+
+      await standing(page, { ...lumenMock, standing: 'withdrawing', at: '2026-12-16T11:00:00Z', served: null });
+      await page.goto('about:blank');
+      await openPartnersOfPayments(page);
+      await expect(mocks(page).getByRole('listitem')).toHaveText([/^mock Lumen Bank being removed · requested on 2026-12-16 \d\d:00$/]);
+    });
+  }
+
   // #595, tests/Foundry.UnitTest/PartnerMasks/partner-masks.feature: Inès masks a part of acme-payments from every partner,
   // the journal keeps the decision; Léa finds and reads nothing of it, as of what exists nowhere.
   const masks = (page: Page) => partners(page).getByRole('region', { name: 'Masked from the partners' });

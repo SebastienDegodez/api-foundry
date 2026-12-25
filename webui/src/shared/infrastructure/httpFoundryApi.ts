@@ -39,12 +39,14 @@ import {
   type PartnerCatalogue, PartnerChanges,
   type PartnerCompanies,
   type PartnerCompanyImported,
+  type PartnerMocks,
   type PartnerOpenings,
   type PartnerOperation,
   type PartnerPortalAddress,
   type PartnerSearch,
   type TeamMigrations,
   type ClientGenerator,
+  type SandboxRepository,
   type SdkRepositories,
   type PublishedMigrationGuides,
   type DictionaryProposals,
@@ -310,6 +312,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
       ask<PartnerOpenings>(`/api/portal/apis/${encodeURIComponent(name)}/partner-masks`, { json: move, method: 'PUT' }),
     maskableParts: (name, operation) =>
       ask<MaskableParts>(`/api/portal/apis/${encodeURIComponent(name)}/partner-masks?operation=${encodeURIComponent(operation)}`),
+    partnerMocks: name => ask<PartnerMocks>(`/api/portal/apis/${encodeURIComponent(name)}/partner-mocks`),
     partnerCatalogue: () => ask<PartnerCatalogue>('/api/partner/catalogue'),
     searchPartnerCatalogue: text => ask<PartnerSearch>(`/api/partner/search?q=${encodeURIComponent(text)}`),
     partnerPortal: company => ask<PartnerPortalAddress>(`/api/partner/portals/${encodeURIComponent(company)}`),
@@ -358,6 +361,8 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
       ask<ApiRights>(`/api/admin/team-spaces/${encodeURIComponent(space)}/api-rights`, { json: { ...holder, api, right }, method: 'PUT' }),
     withdrawApiRight: (space, { kind, name }, api) =>
       ask<ApiRights>(`/api/admin/team-spaces/${encodeURIComponent(space)}/api-rights?kind=${kind}&name=${encodeURIComponent(name)}&api=${encodeURIComponent(api)}`, 'delete'),
+    sandboxRepository: () => ask<SandboxRepository>('/api/admin/sandbox-repository'),
+    declareSandboxRepository: repository => ask<SandboxRepository>('/api/admin/sandbox-repository', { json: { forge: 'github', repository }, method: 'PUT' }),
     sdkRepositories: () => ask<SdkRepositories>('/api/admin/sdk-repositories'),
     giveSdkRepository: (name, language, given) =>
       ask<SdkRepositories>(`/api/admin/sdk-repositories/${encodeURIComponent(name)}/${encodeURIComponent(language)}`, { json: given, method: 'PUT' }),

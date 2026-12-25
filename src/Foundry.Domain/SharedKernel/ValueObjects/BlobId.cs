@@ -2,11 +2,11 @@ using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Foundry.Domain.Proposal;
+namespace Foundry.Domain.SharedKernel;
 
 /// <summary>
 /// The Git identity of a file's content (E5.3): the SHA-1 of <c>blob &lt;length&gt;\0&lt;bytes&gt;</c>, as Git,
-/// GitHub and Azure DevOps name a blob.
+/// GitHub and Azure DevOps name a blob. Shared kernel.
 /// </summary>
 public sealed record BlobId(string Value)
 {

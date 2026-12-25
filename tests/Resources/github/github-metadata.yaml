@@ -11,6 +11,13 @@ operations:
   POST /app/installations/{installation_id}/access_tokens:
     dispatcher: JS
     dispatcherRules: |-
+      const asked = JSON.parse(mockRequest.getRequestContent());
+      if ((asked.repositories || []).length === 1 && asked.repositories[0].indexOf("sandbox-") === 0) {
+        const rights = Object.keys(asked.permissions || {}).sort().map((permission) => permission + ":" + asked.permissions[permission]).join(",");
+        const tokens = {"checks:read,contents:read,pull_requests:read": "sandbox-read", "contents:write,pull_requests:write": "sandbox-write",
+            "contents:write,pull_requests:write,workflows:write": "sandbox-workflow"};
+        return tokens[rights] || "unexpected-token";
+      }
       const request = JSON.parse(mockRequest.getRequestContent());
       const repositories = request.repositories || [];
       const permissions = request.permissions || {};
@@ -52,6 +59,9 @@ operations:
   PUT /repos/{owner}/{repo}/contents/{path}:
     dispatcher: JS
     dispatcherRules: |-
+      const sandbox = mockRequest.getURIParameter("owner") === "acme-org" && mockRequest.getURIParameter("repo");
+      const first = JSON.parse(mockRequest.getRequestContent());
+      if (sandbox === "sandbox-empty" && mockRequest.getURIParameter("path") === "README.md" && first.branch === "main" && first.content === "IyBzYW5kYm94LWVtcHR5Cg==") { return "sandbox-seed"; }
       const request = JSON.parse(mockRequest.getRequestContent());
       const onContract = mockRequest.getURIParameter("owner") === "payments" && mockRequest.getURIParameter("repo") === "order-api"
           && mockRequest.getURIParameter("path") === "openapi.yaml" && request.branch === "main";
@@ -66,6 +76,10 @@ operations:
   GET /repos/{owner}/{repo}/git/trees/{tree_sha}:
     dispatcher: JS
     dispatcherRules: |-
+      const sandbox = mockRequest.getURIParameter("owner") === "acme-org" && mockRequest.getURIParameter("repo");
+      if (sandbox && mockRequest.getURIParameter("tree_sha") === "main" && ((mockRequest.getRequest().parameters || {}).recursive || [])[0] === "1") {
+        return {"sandbox-cut": "sandbox-files-cut", "sandbox-empty": "sandbox-files-none", "sandbox-foreign": "sandbox-files-foreign"}[sandbox] || "sandbox-files";
+      }
       const onOrderApi = mockRequest.getURIParameter("owner") === "payments" && mockRequest.getURIParameter("repo") === "order-api";
       const sha = mockRequest.getURIParameter("tree_sha");
       const state = store.get("order-api-main");
@@ -81,6 +95,14 @@ operations:
   POST /repos/{owner}/{repo}/git/trees:
     dispatcher: JS
     dispatcherRules: |-
+      const sandbox = mockRequest.getURIParameter("owner") === "acme-org" && mockRequest.getURIParameter("repo");
+      if (sandbox) {
+        const proposed = JSON.parse(mockRequest.getRequestContent());
+        const plain = proposed.tree.every((file) => file.mode === "100644" && file.type === "blob" && (file.sha === "a117ff1d367fc9376280922a0e711bdbb7faafdc" || file.sha === null || (typeof file.content === "string" && file.sha === undefined)));
+        const removed = proposed.tree.filter((file) => file.sha === null).map((file) => file.path).join(",");
+        const right = removed === "mocks/acme-refunds--lumen-bank/openapi.json" || proposed.tree[0].path === ".github/workflows/foundry-mocks.yml";
+        return plain && right && proposed.base_tree === "006a02b170c4eeb742e33b5080679d4d23eb4b83" ? "sandbox-tree" : "unexpected-tree";
+      }
       const request = JSON.parse(mockRequest.getRequestContent());
       const files = request.tree || [];
       const examples = (file) => file.path === "examples/order-api-1.3.examples.yaml" && file.mode === "100644"
@@ -128,6 +150,11 @@ operations:
   POST /repos/{owner}/{repo}/git/commits:
     dispatcher: JS
     dispatcherRules: |-
+      const sandbox = mockRequest.getURIParameter("owner") === "acme-org" && mockRequest.getURIParameter("repo");
+      if (sandbox) {
+        const made = JSON.parse(mockRequest.getRequestContent());
+        return made.tree === "7f1ccc30eb9535d9ca257270f16203d65f1c52a6" && made.parents.join(",") === "00aa3b885c47150b3c554560400bd90945181ffe" && made.message.length > 0 && !made.author ? "sandbox-commit" : "unexpected-commit";
+      }
       const request = JSON.parse(mockRequest.getRequestContent());
       const parents = request.parents || [];
       if (mockRequest.getURIParameter("repo") === "acme-payments" && request.tree === "c3e5a7b92a4d6f8b0c2e4a6b8d0f2c4e6a8b0c03" && parents.length === 1
@@ -152,6 +179,13 @@ operations:
   POST /repos/{owner}/{repo}/git/refs:
     dispatcher: JS
     dispatcherRules: |-
+      const sandbox = mockRequest.getURIParameter("owner") === "acme-org" && mockRequest.getURIParameter("repo");
+      if (sandbox) {
+        const made = JSON.parse(mockRequest.getRequestContent());
+        const named = made.ref === "refs/heads/foundry/mocks" || made.ref === "refs/heads/foundry/workflow-0123456789ab";
+        if (!named || made.sha !== "be5132db8833838af9f129cb14f87de5afa3300b") { return "unexpected-branch"; }
+        return sandbox === "sandbox-ready" ? "sandbox-branch-left" : "sandbox-branch";
+      }
       const request = JSON.parse(mockRequest.getRequestContent());
       const ref = request.ref || "";
       if (request.sha === "af4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b" && ref.indexOf("refs/heads/foundry/config-") === 0) { return "team-folder-branch"; }
@@ -173,6 +207,12 @@ operations:
   POST /repos/{owner}/{repo}/pulls:
     dispatcher: JS
     dispatcherRules: |-
+      const sandbox = mockRequest.getURIParameter("owner") === "acme-org" && mockRequest.getURIParameter("repo");
+      if (sandbox) {
+        const asked = JSON.parse(mockRequest.getRequestContent());
+        const right = asked.base === "main" && asked.head.indexOf("foundry/") === 0 && asked.title.length > 0 && asked.body.length > 0;
+        return right && sandbox !== "sandbox-ready" ? (sandbox === "sandbox-race" ? "sandbox-already-open" : "sandbox-opened") : "unexpected-pull-request";
+      }
       const request = JSON.parse(mockRequest.getRequestContent());
       const head = request.head || "";
       if (mockRequest.getURIParameter("owner") === "paiements" && mockRequest.getURIParameter("repo") === "acme-payments"
@@ -198,6 +238,8 @@ operations:
   GET /repos/{owner}/{repo}/pulls/{pull_number}:
     dispatcher: JS
     dispatcherRules: |-
+      const sandbox = mockRequest.getURIParameter("owner") === "acme-org" && mockRequest.getURIParameter("repo");
+      if (sandbox) { return "sandbox-pull-" + mockRequest.getURIParameter("pull_number"); }
       const onOrderApi = mockRequest.getURIParameter("owner") === "payments" && mockRequest.getURIParameter("repo") === "order-api";
       const states = {"42": "pull-42-clean", "51": "pull-51-blocked", "52": "pull-52-dirty", "53": "pull-53-clean", "54": "pull-54-clean",
           "55": "pull-55-pushed", "56": "pull-56-closed", "57": "pull-57-merged", "58": "pull-58-retargeted"};
@@ -210,6 +252,11 @@ operations:
   PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge:
     dispatcher: JS
     dispatcherRules: |-
+      const sandbox = mockRequest.getURIParameter("owner") === "acme-org" && mockRequest.getURIParameter("repo");
+      if (sandbox) {
+        const head = JSON.parse(mockRequest.getRequestContent() || "{}").sha;
+        return head === "be5132db8833838af9f129cb14f87de5afa3300b" ? ({"sandbox-moved": "sandbox-head-moved", "sandbox-refusing": "sandbox-merge-refused"}[sandbox] || "sandbox-merged") : "unexpected-merge";
+      }
       const request = JSON.parse(mockRequest.getRequestContent() || "{}");
       const onOrderApi = mockRequest.getURIParameter("owner") === "payments" && mockRequest.getURIParameter("repo") === "order-api";
       const number = mockRequest.getURIParameter("pull_number");
@@ -221,6 +268,19 @@ operations:
   GET /repos/{owner}/{repo}/pulls:
     dispatcher: JS
     dispatcherRules: |-
+      const sandbox = mockRequest.getURIParameter("owner") === "acme-org" && mockRequest.getURIParameter("repo");
+      if (sandbox) {
+        const asked = mockRequest.getRequest().parameters || {};
+        const from = (asked.head || [""])[0];
+        const which = (asked.state || [""])[0];
+        if (which === "all" && from.indexOf("acme-org:foundry/workflow") === 0) { return sandbox === "sandbox-ready" ? "sandbox-pulls-workflow" : "sandbox-pulls-none"; }
+        const open = {"sandbox-ready": "sandbox-pulls-ready", "sandbox-pushed": "sandbox-pulls-ready", "sandbox-other": "sandbox-pulls-other",
+            "sandbox-red": "sandbox-pulls-red", "sandbox-behind": "sandbox-pulls-behind", "sandbox-held": "sandbox-pulls-held", "sandbox-draft": "sandbox-pulls-draft"};
+        const whole = from === "" && (asked.per_page || [""])[0] === "100" && (asked.page || [""])[0] === "1";
+        if (which === "open" && from === "acme-org:foundry/mocks" && sandbox === "sandbox-ready") { return "sandbox-pulls-of-the-branch"; }
+        if (which === "open" && (whole || from === "acme-org:foundry/mocks")) { return open[sandbox] || "sandbox-pulls-none"; }
+        if (which === "open" && from === "acme-org:foundry/workflow-0123456789ab") { return "sandbox-pulls-none"; }
+      }
       const query = mockRequest.getRequest().parameters || {};
       const onPaymentsContracts = mockRequest.getURIParameter("owner") === "acme" && mockRequest.getURIParameter("repo") === "payments-contracts";
       const state = (query.state || ["open"])[0];
@@ -241,6 +301,12 @@ operations:
   PATCH /repos/{owner}/{repo}/pulls/{pull_number}:
     dispatcher: JS
     dispatcherRules: |-
+      const sandbox = mockRequest.getURIParameter("owner") === "acme-org" && mockRequest.getURIParameter("repo");
+      if (sandbox && ["1", "7"].indexOf(mockRequest.getURIParameter("pull_number")) >= 0) {
+        const asked = JSON.parse(mockRequest.getRequestContent());
+        const fields = Object.keys(asked).sort().join(",");
+        if ((fields === "body,title" && sandbox !== "sandbox-draft") || (fields === "state" && asked.state === "closed")) { return "sandbox-rewritten"; }
+      }
       const request = JSON.parse(mockRequest.getRequestContent() || "{}");
       const onAcmePayments = mockRequest.getURIParameter("owner") === "paiements" && mockRequest.getURIParameter("repo") === "acme-payments";
       if (onAcmePayments && mockRequest.getURIParameter("pull_number") === "483" && request.title === "Rejeu acme-payments 3.0.0"
@@ -250,6 +316,8 @@ operations:
   GET /repos/{owner}/{repo}:
     dispatcher: JS
     dispatcherRules: |-
+      const sandbox = mockRequest.getURIParameter("owner") === "acme-org" && mockRequest.getURIParameter("repo");
+      if (sandbox) { return "sandbox-repository"; }
       const repositories = {"acme-payments-sdk-dotnet": "sdk-dotnet-repository", "acme-payments-sdk-empty": "sdk-empty-repository",
           "acme-payments-sdk-left": "sdk-dotnet-repository", "acme-payments-sdk-e2e": "sdk-dotnet-repository"};
       const onSdk = mockRequest.getURIParameter("owner") === "payments-team" && repositories[mockRequest.getURIParameter("repo")];
@@ -257,8 +325,29 @@ operations:
   GET /repos/{owner}/{repo}/commits/{ref}:
     dispatcher: JS
     dispatcherRules: |-
+      const sandbox = mockRequest.getURIParameter("owner") === "acme-org" && mockRequest.getURIParameter("repo");
+      if (sandbox && mockRequest.getURIParameter("ref") === "main") { return sandbox === "sandbox-empty" ? "sdk-empty-head" : "sandbox-head"; }
       const heads = {"acme-payments-sdk-dotnet": "sdk-dotnet-head", "acme-payments-sdk-empty": "sdk-empty-head", "acme-payments-sdk-left": "sdk-dotnet-head",
           "acme-payments-sdk-e2e": "sdk-dotnet-head"};
       const onSdk = mockRequest.getURIParameter("owner") === "payments-team" && heads[mockRequest.getURIParameter("repo")]
           && mockRequest.getURIParameter("ref") === "main";
       return onSdk ? heads[mockRequest.getURIParameter("repo")] : "unexpected-head";
+  GET /repos/{owner}/{repo}/compare/{basehead}:
+    dispatcher: JS
+    dispatcherRules: |-
+      const sandbox = mockRequest.getURIParameter("owner") === "acme-org" && mockRequest.getURIParameter("repo");
+      if (sandbox && mockRequest.getURIParameter("basehead") === "main...be5132db8833838af9f129cb14f87de5afa3300b") { return sandbox === "sandbox-pushed" ? "sandbox-compared-pushed" : "sandbox-compared"; }
+      return "unexpected-comparison";
+  GET /repos/{owner}/{repo}/commits/{ref}/check-runs:
+    dispatcher: JS
+    dispatcherRules: |-
+      const sandbox = mockRequest.getURIParameter("owner") === "acme-org" && mockRequest.getURIParameter("repo");
+      const checked = ((mockRequest.getRequest().parameters || {}).check_name || [])[0] === "foundry-mocks" && mockRequest.getURIParameter("ref") === "be5132db8833838af9f129cb14f87de5afa3300b";
+      if (sandbox && checked) { return sandbox === "sandbox-red" ? "sandbox-check-failed" : "sandbox-checked"; }
+      return "unexpected-check-runs";
+  POST /repos/{owner}/{repo}/git/blobs:
+    dispatcher: JS
+    dispatcherRules: |-
+      const sandbox = mockRequest.getURIParameter("owner") === "acme-org" && mockRequest.getURIParameter("repo");
+      const blob = JSON.parse(mockRequest.getRequestContent());
+      return sandbox && blob.encoding === "utf-8" && blob.content.length > 0 ? "sandbox-blob" : "unexpected-blob";
