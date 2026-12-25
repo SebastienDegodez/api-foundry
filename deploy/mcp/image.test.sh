@@ -31,6 +31,34 @@ notice="$(docker run --rm --entrypoint cat "$image" /licenses/NOTICE /licenses/L
 grep -q 'reShapr' <<< "$notice" && grep -q 'Apache License' <<< "$notice" \
   && pass "the notice keeps reShapr's Apache 2.0 license" || fail "no notice or license in /licenses"
 
+# The tools the configuration gives the gateway: each one named in the plan, a reading of the contract of the Foundry API
+# the plan includes, and described as such; the image's own Python reads them.
+if tools="$(docker run --rm --entrypoint python3 --volume "$PWD/deploy/mcp/configuration:/configuration:ro" \
+  --volume "$PWD/tests/Resources/api/foundry-api.yaml:/foundry-api.yaml:ro" "$image" -I -c '
+import glob, json, os, re, sys
+plan = json.load(open("/configuration/api-foundry-mcp.json"))
+declared = [os.path.basename(path) for path in plan["tools"]]
+included = plan["configurationPlan"]["includedOperations"]
+files = sorted(os.path.basename(p) for p in glob.glob("/configuration/*.json") if "customTools" in json.load(open(p)))
+wrong = [] if sorted(declared) == files == sorted(plan["configurationPlan"]["includedArtifacts"]) else ["the plan names %s, the tools are %s" % (declared, files)]
+contract, path, verbs = open("/foundry-api.yaml").read(), None, set()
+for line in contract.splitlines():
+    if m := re.match(r"  (/\S+):$", line): path = m[1]
+    elif m := re.match(r"    (get|post|put|patch|delete):$", line): verbs.add(m[1].upper() + " " + str(path))
+names = []
+for file in files:
+    for name, tool in json.load(open("/configuration/" + file))["customTools"].items():
+        names.append(name)
+        inputs, sent = tool["input"], re.findall(r"\$\{(\w+)\}", " ".join(tool["arguments"].values()))
+        if not tool["tool"].startswith("GET "): wrong.append(name + " is not a reading")
+        if tool["tool"] not in included or tool["tool"] not in verbs: wrong.append(name + " calls " + tool["tool"] + ", which the plan or the contract does not hold")
+        if not tool["description"].endswith("Read only."): wrong.append(name + " does not say it is read only")
+        if sorted(sent) != sorted(inputs["properties"]) or not set(inputs.get("required", [])) <= set(sent): wrong.append(name + " does not send what it asks")
+print("; ".join(wrong) or " ".join(sorted(names)))
+sys.exit(bool(wrong))' 2>&1)"; then pass "each tool is a reading the contract holds: $tools"
+else fail "the tools of the configuration: $tools"; fi
+[[ " $tools " == *" get_operation "* ]] && pass "get_operation is configured" || fail "get_operation is not configured"
+
 # Every elicitation template of the application jar, the pages the gateway can render.
 templates="$(docker run --rm --entrypoint python3 "$image" -I -c '
 import glob, zipfile

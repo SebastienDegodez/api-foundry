@@ -76,7 +76,7 @@
   `/mcp/api_foundry/`, and back in the challenge and the resource metadata), `/.well-known/oauth-protected-resource/`
   and `/elicitation/`, and drops the `X-Reshapr-*` headers. Keep `RESHAPR_GATEWAY_FQDNS` equal to its public address.
   The tests of `tests/Foundry.IntegrationTest/Mcp/` run this `mcp/nginx.conf` as is.
-- Change the configuration in `deploy/mcp/configuration/` (`api-foundry-mcp.json`, the tools of `search-apis.json`);
+- Change the configuration in `deploy/mcp/configuration/` (`api-foundry-mcp.json`, one file per tool, such as `search-apis.json`);
   `mcp-configure` applies it through the control plane's API at each start (`configure.py`, idempotent, standard
   library only), each `{{NAME}}` of it from the variable `MCP_NAME` of the job.
 - Keep the elicitation's client secret in the gateway's environment (`${env:...}` in the plan), never in the plan.

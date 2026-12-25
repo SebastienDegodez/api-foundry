@@ -249,7 +249,7 @@ public sealed class ApiOperationPageSteps
     {
         var notFound = Assert.IsType<OperationNotFoundException>(refusal);
         Assert.Equal(name, notFound.Api.Value);
-        Assert.Equal(message, MessageBundle.For(Language.French).Text(OperationNotFoundException.Reason));
+        Assert.Equal(message, MessageBundle.For(Language.French).Text("ui.refusal." + OperationNotFoundException.Reason));
     }
 
     [Then("^aucun champ, type ni règle n'est montré$")]

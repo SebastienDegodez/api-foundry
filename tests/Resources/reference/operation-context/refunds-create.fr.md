@@ -33,6 +33,14 @@ POST /refunds
 remboursements
 ```
 
+Description
+
+Texte du contrat :
+
+```text
+Rembourse tout ou partie d'un paiement.
+```
+
 ## Champs
 
 1 284 appels observés · comptes du 2026-12-09 08:30 UTC · vu il y a 2 h 10 min
@@ -86,6 +94,8 @@ relu et livré
 relu par Inès Garnier le 2026-12-08
 ```
 
+Requête et réponse non données : Foundry ne peut pas établir qu'un agent peut lire chacune de leurs valeurs. Votre utilisateur les lit sur la page de l'opération.
+
 Texte du contrat :
 
 ```text
@@ -95,6 +105,22 @@ technique : Erreurs déclarées
 provenance : technique
 relu et livré
 relu par Inès Garnier le 2026-12-08
+```
+
+Requête
+
+Texte du contrat :
+
+```text
+{"amount":99999999}
+```
+
+Réponse · 422
+
+Texte du contrat :
+
+```text
+{"error":"amount_too_high"}
 ```
 
 ### Acceptés par la règle automatique

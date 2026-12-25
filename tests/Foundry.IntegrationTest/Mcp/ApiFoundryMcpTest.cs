@@ -8,7 +8,7 @@ namespace Foundry.IntegrationTest.Mcp;
 
 /// <summary>
 /// API Foundry MCP as Karim's agent reaches it (EP-002-S03, FR-203, FR-205, NFR-04): at its public address, with an agent
-/// token for it, the agent lists one tool, search_apis, and calls it; the first call asks Karim to connect in his browser,
+/// token for it, the agent lists the tools, search_apis among them, and calls it; the first call asks Karim to connect in his browser,
 /// and the gateway then calls the search of the catalogue of the Foundry API with Karim's own token, never the agent's.
 /// The tool answers what the top bar of the portal answers Karim. A token expired or issued for another service is
 /// refused before any API is returned, and nothing the agent or the person receives carries a token or a secret.
@@ -21,6 +21,8 @@ public sealed partial class ApiFoundryMcpTest(ApiFoundryMcp mcp) : IClassFixture
     private const string SearchApis = "search_apis";
 
     private const string GetTeamContext = "get_team_context";
+
+    private const string GetOperation = "get_operation";
 
     // Walking skeleton of S1_L'agent de Karim trouve acme-payments par le besoin « remboursement », avec son équipe, sa version et ses écarts datés
     [Fact]
@@ -35,7 +37,7 @@ public sealed partial class ApiFoundryMcpTest(ApiFoundryMcp mcp) : IClassFixture
 
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.StartsWith("API Foundry MCP", initialized!["result"]!["serverInfo"]!["name"]!.GetValue<string>(), StringComparison.Ordinal);
-        Assert.Equal([GetTeamContext, SearchApis], tools.Order(StringComparer.Ordinal));
+        Assert.Equal([GetOperation, GetTeamContext, SearchApis], tools.Order(StringComparer.Ordinal));
         Assert.False(isError, text);
         var found = JsonNode.Parse(text)!["results"]!.AsArray();
         var refunds = Assert.Single(found, result => (string?)result!["operation"] == "refunds.create")!;

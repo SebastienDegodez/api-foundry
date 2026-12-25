@@ -65,7 +65,7 @@ name="$(json "d['result']['serverInfo']['name']" < "$work/b" 2>/dev/null || true
 session="$(grep -i '^mcp-session-id:' "$work/h" | cut -d' ' -f2 | tr -d '\r')"
 status="$(rpc 2 tools/list '{}' "$session")"
 tools="$(json "' '.join(sorted(t['name'] for t in d['result']['tools']))" < "$work/b" 2>/dev/null || true)"
-[[ "$status" == 200 && "$tools" == "get_team_context search_apis" ]] && ok "tools/list: $tools" || ko "tools/list: $status $tools"
+[[ "$status" == 200 && "$tools" == "get_operation get_team_context search_apis" ]] && ok "tools/list: $tools" || ko "tools/list: $status $tools"
 search_tool=search_apis
 
 # First call: the server asks the person to connect to the Foundry API, by a page outside the client.
@@ -100,6 +100,14 @@ if [[ "$status" == 200 ]] && json "d['result']['isError']" < "$work/b" 2>/dev/nu
 else
   ko "tools/call after consent: $status $(head -c 300 "$work/b")"
 fi
+
+# One operation the search found, read in one call.
+operation='{"name":"get_operation","arguments":{"api":"Claims API","operation":"closeClaim"}}'
+status="$(rpc 5 tools/call "$operation" "$session")"
+context="$(json "d['result']['content'][0]['text']" < "$work/b" 2>/dev/null || true)"
+[[ "$status" == 200 && "$context" == *closeClaim* && "$context" == *'```text'* ]] && json "d['result']['isError']" < "$work/b" | grep -q False \
+  && ok "get_operation: closeClaim of Claims API, $(grep -c '```text' <<< "$context") blocks of the contract" \
+  || ko "get_operation: $status $(head -c 300 "$work/b")"
 
 # What the agent and the person received.
 if grep -qi 'reshapr' "$seen"; then ko "an answer names reShapr: $(grep -io '.\{0,40\}reshapr.\{0,40\}' "$seen" | head -1)"
