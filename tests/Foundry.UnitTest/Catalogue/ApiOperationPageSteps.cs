@@ -1,4 +1,3 @@
-using Foundry.UnitTest.ApiAssignments;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.TeamSpace;
@@ -86,7 +85,7 @@ public sealed class ApiOperationPageSteps
     {
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader(), Assigned.Nothing))),
+            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()))),
             new ProposedVersionSourcesReader(
                 sources,
                 new ContractGovernanceVersions(new ContractIdentities(shapes)),

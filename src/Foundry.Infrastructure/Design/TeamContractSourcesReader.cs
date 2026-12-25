@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.Design;
 /// hands the reads to the pure statics of <see cref="TeamContracts"/>, which decide. Owns no rule itself.
 /// </summary>
 internal sealed class TeamContractSourcesReader(
-    IOwnedApis ownership,
+    IContractOwners ownership,
     IMicrocksContractsGateway microcks,
     IDeclaredContractFiles declaredFiles,
     ITeamRepositoryBindings bindings,

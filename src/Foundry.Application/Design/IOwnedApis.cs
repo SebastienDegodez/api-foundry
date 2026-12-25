@@ -26,7 +26,4 @@ public interface IOwnedApis
 
     /// <summary>The owner of a repository.</summary>
     ValueTask<ApiOwner> OfRepositoryAsync(RepositoryName repository, CancellationToken cancellationToken);
-
-    /// <summary>The APIs an administrator assigned, which tell the owner of a contract read in a repository before the repository does (A4.1).</summary>
-    ValueTask<AssignedApis> AssignedAsync(CancellationToken cancellationToken);
 }

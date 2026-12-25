@@ -8,7 +8,7 @@ namespace Foundry.Application.TeamSpace;
 /// ever attached, detached since or not, with their spaces, and the spaces an API was ever assigned to, all read again on every call. No entry point: the catalogue calls it
 /// through the interface.
 /// </summary>
-public sealed class TeamSpaceNames(ITeamNameFilesGateway files, IKeptRepositoriesGateway repositories, IKeptAssignmentsGateway assignments) : ITeamSpaceNames
+public sealed class TeamSpaceNames(ITeamNameFilesGateway files, IKeptRepositoriesGateway repositories) : ITeamSpaceNames
 {
     public async ValueTask<KnownTeamNames?> KnownAsync(CancellationToken cancellationToken)
     {
@@ -20,7 +20,7 @@ public sealed class TeamSpaceNames(ITeamNameFilesGateway files, IKeptRepositorie
         try
         {
             var held = await repositories.ReadAsync(cancellationToken);
-            var assigned = await assignments.ReadAsync(cancellationToken);
+            var assigned = await repositories.AssignmentsAsync(cancellationToken);
             return new KnownTeamNames([.. written.Names, .. held.SpacesEverHolding().Union(assigned.SpacesEverAssigned()).Select(space => space.Value)], [.. written.Repositories, .. held.RepositoriesEverHeld()]);
         }
         catch (Exception unreadable) when (unreadable is TeamRepositoriesUnreadableException or ApiAssignmentsUnreadableException)

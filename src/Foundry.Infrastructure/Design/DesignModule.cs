@@ -162,7 +162,8 @@ public static class DesignModule
     {
         services.TryAddSingleton<CheckScenarioFileUseCase>();
         services.TryAddSingleton<IWorkflowTeamInputsGateway, TeamWorkflowInputs>();
-        services.TryAddSingleton<IOwnedApis, OwnedApis>();
+        services.TryAddSingleton<IContractOwners, OwnedApis>();
+        services.TryAddSingleton<IOwnedApis>(provider => provider.GetRequiredService<IContractOwners>());
         services.TryAddSingleton<IDesignScenarioWorkflows, ScenarioWorkflowsOfDesign>();
         services.TryAddSingleton<IScenarioWorkflowComposition, ScenarioWorkflowComposition>();
         services.TryAddSingleton<PreviewScenarioWorkflowsUseCase>();
@@ -220,7 +221,8 @@ public static class DesignModule
         // The contracts each team space reads: Microcks' and those of the repository its first launch declared.
         services.TryAddSingleton<ITeamSpaceContracts, TeamSpaceContracts>();
         services.TryAddSingleton<IDeclaredContractFiles, TeamDeclaredContractFiles>();
-        services.TryAddSingleton<IOwnedApis, OwnedApis>();
+        services.TryAddSingleton<IContractOwners, OwnedApis>();
+        services.TryAddSingleton<IOwnedApis>(provider => provider.GetRequiredService<IContractOwners>());
         services.TryAddSingleton<ITeamContractSources, TeamContractSourcesReader>();
         services.TryAddSingleton<ITeamSpaceBindings, TeamSpaceBindings>();
         services.TryAddSingleton<ITeamRepositoryBindings, TeamRepositoryBindings>();

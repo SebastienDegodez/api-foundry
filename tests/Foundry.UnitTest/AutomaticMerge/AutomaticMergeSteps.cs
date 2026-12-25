@@ -50,7 +50,7 @@ public sealed class AutomaticMergeSteps
     private readonly ITeamAcceptanceRules rules;
     private readonly IProposalRepositoryReads reads;
     private readonly IRepositoryOwners owners;
-    private readonly Assigned assigned = new();
+    private readonly Assigned assigned;
     private readonly SharedLocks locks = new();
     private readonly FlakyJournal mergeJournal;
     private readonly MergeAutomaticallyUseCase mergeAutomatically;
@@ -79,10 +79,11 @@ public sealed class AutomaticMergeSteps
             new TeamRepositories(teamSpace => new AllowedRepositories(Repositories(configurations.GetValueOrDefault(teamSpace, "")))),
             new TeamBindings(teamSpace => new BoundRepositories(bindings.Where(binding => binding.TeamSpace == teamSpace)
                 .Select(binding => binding.Scope)))));
-        owners = new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new InstanceBindings(() => new RepositoryOwners(bindings))));
+        assigned = new Assigned(new InstanceBindings(() => new RepositoryOwners(bindings)));
+        owners = new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(assigned));
         mergeJournal = new FlakyJournal(journal);
         mergeAutomatically = new MergeAutomaticallyUseCase(proposals, new MergesOnForge(merges, forge),
-            new MergeSourcesReader(rules, gate, reads, owners, assigned, maximumAge), new DecisionJournals(mergeJournal, clock, retryLog), locks);
+            new MergeSourcesReader(rules, gate, reads, owners, maximumAge), new DecisionJournals(mergeJournal, clock, retryLog), locks);
         cancel = new CancelAutomaticAcceptanceUseCase(proposals.ToChange(), proposals,
             new DecisionJournals(journal, clock, new NoAutomaticMergeLog()), filter, locks);
         withdrawals = new RetrieveWithdrawalUseCase(proposals);

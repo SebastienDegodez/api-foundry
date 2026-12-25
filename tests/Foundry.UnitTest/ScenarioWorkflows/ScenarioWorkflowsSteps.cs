@@ -1,4 +1,3 @@
-using Foundry.UnitTest.ApiAssignments;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposals;
@@ -60,7 +59,7 @@ public sealed class ScenarioWorkflowsSteps
     public ScenarioWorkflowsSteps()
     {
         composition = new ScenarioWorkflowComposition(new ScenarioWorkflowsOfDesign(
-            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader, Assigned.Nothing),
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader),
             new PreparedWorkflowContracts(orderApi.Contract),
             features,
             TeamInputs.Of(PaymentsTeam, links, new InMemoryTeamFolder(), traffic, mappings),

@@ -1,4 +1,3 @@
-using Foundry.UnitTest.ApiAssignments;
 using Foundry.UnitTest.Authorization;
 using Foundry.Application.Proposal;
 using Foundry.Infrastructure.Proposals;
@@ -35,7 +34,7 @@ internal sealed class TrafficDesign
     {
         var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         var teamContracts = new TeamContractSourcesReader(
-            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader(), Assigned.Nothing),
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             sources,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)),
             sources,

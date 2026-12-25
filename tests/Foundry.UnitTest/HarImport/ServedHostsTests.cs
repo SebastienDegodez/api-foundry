@@ -1,4 +1,3 @@
-using Foundry.UnitTest.ApiAssignments;
 using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
@@ -24,7 +23,7 @@ public sealed class ServedHostsTests
         var servers = new InMemoryContractServers();
         servers.ServeAt(Contract.Name, " ", "Api-Pastry.Preprod.Local");
         var teamContracts = new TeamContractSourcesReader(
-            new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader(), Assigned.Nothing), contracts,
+            new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader()), contracts,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), contracts, contracts, contracts);
 
         var hosts = await new ServedHostsOfDesign(teamContracts, servers).ServedHostsOfAsync(Bakery, TestContext.Current.CancellationToken);

@@ -1,5 +1,4 @@
 using Foundry.Application.Proposal;
-using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -11,7 +10,7 @@ namespace Foundry.Infrastructure.Proposals;
 /// delivery gate's rejection filter, checks and writer, from their own ports. Owns no rule: it decides nothing.
 /// </summary>
 internal sealed class MergeSourcesReader(ITeamAcceptanceRules rules, IDeliverySources deliveries, IProposalRepositoryReads reads,
-    IRepositoryOwners owners, ITeamSpaceAssignments assignments, TimeSpan maximumAge) : IMergeSources
+    IRepositoryOwners owners, TimeSpan maximumAge) : IMergeSources
 {
     public TimeSpan MaximumAge => maximumAge;
 
@@ -23,7 +22,7 @@ internal sealed class MergeSourcesReader(ITeamAcceptanceRules rules, IDeliverySo
     public ValueTask<ApiOwner> OwnerOfAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         owners.OwnerOfAsync(repository, cancellationToken);
 
-    public ValueTask<AssignedApis> AssignedAsync(CancellationToken cancellationToken) => assignments.AssignedAsync(cancellationToken);
+    public ValueTask<AssignedApis> AssignedAsync(CancellationToken cancellationToken) => owners.AssignedAsync(cancellationToken);
 
     public async ValueTask<bool> ReachesAsync(TeamSpaceId teamSpace, RepositoryName repository, CancellationToken cancellationToken) =>
         (await reads.SettingsOfAsync(teamSpace, cancellationToken)).Reaches(repository, await reads.BoundToAsync(teamSpace, cancellationToken));

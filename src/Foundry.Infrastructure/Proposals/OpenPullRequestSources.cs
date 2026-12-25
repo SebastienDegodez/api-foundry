@@ -1,5 +1,4 @@
 using Foundry.Application.Proposal;
-using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -10,7 +9,7 @@ namespace Foundry.Infrastructure.Proposals;
 /// Proposal's <see cref="IOpenPullRequestSources"/>: forwards each read to the reach reads of Team context, the owners of
 /// the repositories, the APIs assigned and the sources of the delivery. It decides nothing.
 /// </summary>
-internal sealed class OpenPullRequestSources(IProposalRepositoryReads reads, IRepositoryOwners owners, IDeliverySources deliveries, ITeamSpaceAssignments assignments)
+internal sealed class OpenPullRequestSources(IProposalRepositoryReads reads, IRepositoryOwners owners, IDeliverySources deliveries)
     : IOpenPullRequestSources
 {
     public ValueTask<AllowedRepositories> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
@@ -21,7 +20,7 @@ internal sealed class OpenPullRequestSources(IProposalRepositoryReads reads, IRe
     public ValueTask<ApiOwner> OwnerOfAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         owners.OwnerOfAsync(repository, cancellationToken);
 
-    public ValueTask<AssignedApis> AssignedAsync(CancellationToken cancellationToken) => assignments.AssignedAsync(cancellationToken);
+    public ValueTask<AssignedApis> AssignedAsync(CancellationToken cancellationToken) => owners.AssignedAsync(cancellationToken);
 
     public IRejectionFilter Filter => deliveries.Filter;
 

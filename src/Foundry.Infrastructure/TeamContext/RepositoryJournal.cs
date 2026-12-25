@@ -11,7 +11,8 @@ namespace Foundry.Infrastructure.TeamContext;
 /// The repositories of the team spaces, the settings of the instance (<see cref="ConfiguredTeamBindings"/>) and the journal of the
 /// administrators' decisions together (A2.8), behind every port that asks for them. The journal is read again on every call, so that
 /// a detachment holds from the next request on, whichever replica serves it. One that cannot be read answers nobody, not even with
-/// what the settings bind, since a decision could change it; the operator is told once, until it is read again.
+/// what the settings bind, since a decision could change it; the operator is told once, until it is read again. The assignments of the
+/// APIs, kept in the same place, are its own to read (<see cref="Assignments"/>, A4.1): who owns what is never told without them.
 /// </summary>
 internal sealed class RepositoryJournal(IRepositoryLines lines, ConfiguredTeamBindings configured, Action<string>? tell = null)
     : IRepositoryJournalGateway, ITeamBindings, IInstanceBindings
@@ -20,6 +21,9 @@ internal sealed class RepositoryJournal(IRepositoryLines lines, ConfiguredTeamBi
     private const string Stopped = "No repository is read for a team space, and no API is changed or shown to belong to one,";
 
     private readonly UnreadSources unread = new(tell ?? StoreFiles.Warn, Stopped);
+
+    /// <summary>The journal of the assignments of the APIs, kept beside this one.</summary>
+    internal AssignmentJournal Assignments { get; } = new(lines.Assignments, tell);
 
     public async Task<SpaceRepositories> ReadAsync(CancellationToken cancellationToken)
     {
@@ -48,9 +52,15 @@ internal sealed class RepositoryJournal(IRepositoryLines lines, ConfiguredTeamBi
     }
 
     public async ValueTask<BoundRepositories> RepositoriesOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-        new((await OwnersAsync(cancellationToken).ConfigureAwait(false)).ScopesOf(teamSpaceId));
+        new((await ReadAsync(cancellationToken).ConfigureAwait(false)).Owners().ScopesOf(teamSpaceId));
 
-    public async ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) => (await ReadAsync(cancellationToken).ConfigureAwait(false)).Owners();
+    public async ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken)
+    {
+        var held = await ReadAsync(cancellationToken).ConfigureAwait(false);
+        return held.Owners().Assigning((await AssignmentsAsync(cancellationToken).ConfigureAwait(false)).InForce());
+    }
+
+    public Task<ApiAssignments> AssignmentsAsync(CancellationToken cancellationToken) => Assignments.ReadAsync(cancellationToken);
 
     private SpaceRepositories HeldIn(IReadOnlyList<string> kept) => SpaceRepositories.Of(configured.Owners(), RepositoryLines.DecisionsOf(kept));
 

@@ -108,7 +108,7 @@ public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructur
             var clock = new FixedTime(Pass);
             var contracts = new MicrocksRestContracts(
                 microcks, TimeSpan.FromSeconds(10), MicrocksServiceAccount.Anonymous(), new ImporterRepositories(new Uri(GitHub), new Uri("https://dev.azure.com")), new ConsoleImporterLog());
-            var ownership = new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(SettingsAlone.Of("logistics-team=acme/logistics-contracts,warehouse-team=acme/stock-legacy", null))), new OpenApiContractReader(), NothingAssigned.Read);
+            var ownership = new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(SettingsAlone.Of("logistics-team=acme/logistics-contracts,warehouse-team=acme/stock-legacy", null))), new OpenApiContractReader());
             var audits = new ImportedContractAudits(
                 new DesignImportedContractTexts(new ImportedContractTextsOfDesign(contracts)),
                 new YamlContractOutlines(),

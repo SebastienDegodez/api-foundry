@@ -1,4 +1,3 @@
-using Foundry.UnitTest.ApiAssignments;
 using Foundry.UnitTest.Authorization;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Application.ContractAudits;
@@ -42,7 +41,7 @@ internal sealed class CorrectionWiring
     /// <summary>The wiring once the team's contracts have been audited.</summary>
     public static async Task<CorrectionWiring> AuditedAsync(CorrectionSources sources)
     {
-        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader(), Assigned.Nothing);
+        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var declaredFiles = new TeamSpaceContracts(sources);
         var owned = new OwnedAuditSourceReader(
             sources,

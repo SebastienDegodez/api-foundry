@@ -1,22 +1,32 @@
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
+using Foundry.Application.Proposal;
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.TeamSpace;
+using Foundry.Domain.Catalogue;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
+using Foundry.Infrastructure.Proposals;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.ContractAudits;
 using Foundry.UnitTest.ContractCorrection;
+using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.NominalExamples;
+using Foundry.UnitTest.Proposal;
+using Foundry.UnitTest.TeamContext;
 
 namespace Foundry.UnitTest.ApiAssignments;
 
 /// <summary>
 /// The readers that find an API in the repository of a team, where the repository alone would tell its owner (A4.1): the audit of its
-/// contracts, the audits kept, the pairs of its two sources and the contracts its traffic is read with all follow the assignment.
+/// contracts, the audits kept, the pairs of its two sources, the contracts its traffic is read with, the catalogue and the pull requests
+/// all follow the assignment.
 /// checkout keeps api-facture and api-panier in its repository; api-facture is assigned to paiements.
 /// </summary>
 public sealed class AssignedApiReadersTest
@@ -26,13 +36,14 @@ public sealed class AssignedApiReadersTest
 
     private readonly CorrectionSources sources = new();
     private readonly InMemoryContractReader contracts = new();
-    private readonly Assigned assigned = new();
+    private readonly Assigned assigned;
     private readonly TeamContractSourcesReader teamContracts;
     private readonly OwnedAuditSourceReader audits;
 
     public AssignedApiReadersTest()
     {
-        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contracts, assigned);
+        assigned = new Assigned(sources);
+        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(assigned)), contracts);
         var declared = new TeamSpaceContracts(sources);
         teamContracts = new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declared), sources, sources, sources);
         audits = new OwnedAuditSourceReader(sources, new OwnedApisOfDesign(ownership), new TeamDeclaredRepositories(declared), Primary());
@@ -109,7 +120,64 @@ public sealed class AssignedApiReadersTest
             read.Contracts.Select(contract => (contract.Contract.Api.Name.Value, Assert.Single(contract.Owner.Teams).Value)));
     }
 
+    [Fact]
+    public async Task The_catalogue_tells_the_space_of_each_API_assigned_whatever_its_repositories_and_leaves_one_without_contract_to_its_team()
+    {
+        var folder = Directory.CreateTempSubdirectory("foundry-catalogue-assigned-");
+        try
+        {
+            var store = new FileCatalogueStore(folder.FullName);
+            await store.WriteAsync(InternalCatalogue.Of(
+            [
+                Imported("api-attached", new ImportRepositories(null, new ImportingRepositories([Repository], []))),
+                Imported("api-lost", new ImportRepositories(null, new ImportingRepositories([], [Repository]))),
+                Imported("api-kept-before", new ImportRepositories(null, null)),
+                CatalogueEntry.WithoutContract(Served("api-traffic-only"), ApiOwner.Of([Checkout]), new ContractProposal(
+                    new Domain.Catalogue.ProposalReview(ProposalReviewState.InReview, new ReviewDates(DateTimeOffset.UnixEpoch, null)), new ProposedShape([]))),
+            ], DateTimeOffset.UnixEpoch), Token);
+            foreach (var api in new[] { "api-attached", "api-lost", "api-kept-before", "api-traffic-only" })
+            {
+                assigned.Give(api, "paiements");
+            }
+
+            var read = await new CatalogueOwnedNow(store, new TeamSpaceRepositoryOwners(assigned)).ReadAsync(Token);
+
+            Assert.Equal(
+                [("api-attached", "paiements"), ("api-kept-before", "paiements"), ("api-lost", "paiements"), ("api-traffic-only", "checkout")],
+                read!.Entries.Select(entry => (entry.Api.Identity.Name.Value, Assert.Single(entry.Import.Owner.Teams).Value)).Order());
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>The repository stays the team's, but the API of the proposal was assigned to another team since: nothing is approved and the forge is not asked.</summary>
+    [Fact]
+    public async Task A_pull_request_about_an_API_assigned_elsewhere_is_refused_before_its_proposal_is_approved()
+    {
+        InMemoryProposalRepository proposals = new();
+        ProposalId id = new("api-facture-1.0");
+        await new SubmitProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new SubmitProposalCommand(id, Checkout, "api-facture", "1.0", id.Value,
+            [new SubmittedFile("examples/api-facture-1.0.examples.yaml", "kind: APIExamples\n")],
+            [new ReviewItemDraft(new OperationKey("GET /items"), "item 1", "nominal")]), Token);
+        assigned.Give("api-facture", "paiements");
+        var openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()), new UnaskedForge(),
+            AdminBindings.DeclaredAndBound(AdminBindings.Settings(_ => new AllowedRepositories([Repository]))), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(assigned)));
+
+        var refusal = await Assert.ThrowsAsync<ApiOwnedByAnotherTeamException>(() => openPullRequest.HandleAsync(
+            new OpenPullRequestCommand(id, Checkout, RepositoryBranch.Of(Forge.GitHub, Repository.Value, "main"), new Reviewer("Lina")), Token));
+
+        Assert.Equal([new TeamSpaceId("paiements")], refusal.Owner.Teams);
+        Assert.False((await proposals.FindAsync(id, Checkout, Token))!.IsApproved());
+    }
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private static CatalogueEntry Imported(string api, ImportRepositories repositories) =>
+        new(Served(api), new ApiImport(ApiOwner.Of([Checkout]), new ImportOrigin(new ImportDate(null), repositories)));
+
+    private static ServedApi Served(string api) => new(ApiIdentity.Of(api, "1.0"), ApiProtocol.Rest);
 
     private static TeamPrimarySources Primary() => new(new TeamSpacePrimarySources(new GitIsPrimary()));
 
@@ -121,6 +189,13 @@ public sealed class AssignedApiReadersTest
     private Task<AuditOverviewViewModel> AuditAsync(TeamSpaceId space) => new AuditContractsUseCase(
         new AuditContractSourceReader(audits, new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))),
         new StoppedClock(), sources, sources, Contributor.OfTheTeam).AuditAsync(space, Token);
+
+    private sealed class UnaskedForge : IPullRequestForgeGateway
+    {
+        public ValueTask<Uri?> AddressOfAsync(RepositoryName repository, BranchName head, CancellationToken cancellationToken) => throw new InvalidOperationException("the forge is asked");
+
+        public ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) => throw new InvalidOperationException("the forge is asked");
+    }
 
     private sealed class GitIsPrimary : ITeamContractSourcesGateway
     {

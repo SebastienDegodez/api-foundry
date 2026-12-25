@@ -1,4 +1,3 @@
-using Foundry.UnitTest.ApiAssignments;
 using Foundry.Infrastructure.ImportedApis;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
@@ -52,7 +51,7 @@ public sealed class MicrocksContractsSteps
     /// <summary>Karim's team space has its seed, so that a generation can run; the seed decides no outcome of these scenarios.</summary>
     public MicrocksContractsSteps()
     {
-        listImportedApis = new ListImportedApisUseCase(new DesignImportedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())), new InMemoryContractReader(), Assigned.Nothing))));
+        listImportedApis = new ListImportedApisUseCase(new DesignImportedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())), new InMemoryContractReader()))));
         retrieveImportedContract = new RetrieveImportedContractUseCase(microcks);
         inspectContract = new InspectContractUseCase(contractReader);
         generateExamples = ContractExampleProposals.Of(

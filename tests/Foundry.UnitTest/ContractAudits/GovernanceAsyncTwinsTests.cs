@@ -1,4 +1,3 @@
-using Foundry.UnitTest.ApiAssignments;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
@@ -62,7 +61,7 @@ public sealed class GovernanceAsyncTwinsTests
     [Fact]
     public async Task The_owned_sources_of_the_audits_answer_without_blocking_as_they_answer_with_it()
     {
-        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader(), Assigned.Nothing);
+        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var owned = new OwnedAuditSourceReader(sources, new OwnedApisOfDesign(ownership), new TeamDeclaredRepositories(new TeamSpaceContracts(sources)),
             new TeamPrimarySources(new TeamSpacePrimarySources(new Designated())));
         await sources.ReplaceAsync(Payments, SourceKind.Git, PaymentRepository, [], token);
@@ -75,7 +74,7 @@ public sealed class GovernanceAsyncTwinsTests
 
     private DesignTeamContracts TeamContracts()
     {
-        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader(), Assigned.Nothing);
+        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         return new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)), sources, sources, sources)));
     }

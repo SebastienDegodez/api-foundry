@@ -1,17 +1,16 @@
-using Foundry.Application.TeamSpace.Published;
+using Foundry.Application.TeamSpace;
 using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
 
 namespace Foundry.UnitTest.ApiAssignments;
 
-/// <summary>The APIs assigned to a team space (A4.1), as a test says; none for the scenarios that assign none.</summary>
-internal sealed class Assigned : ITeamSpaceAssignments
+/// <summary>What the team spaces hold, as the instance tells it: these repositories, none by default, and the APIs a test assigns (A4.1).</summary>
+internal sealed class Assigned(IInstanceBindings? repositories = null) : IInstanceBindings
 {
     private readonly Dictionary<ApiName, TeamSpaceId> spaces = [];
 
-    /// <summary>No API assigned, for the tests that never assign one.</summary>
-    internal static ITeamSpaceAssignments Nothing { get; } = new Assigned();
-
     public void Give(string api, string space) => spaces[new ApiName(api)] = new TeamSpaceId(space);
 
-    public ValueTask<AssignedApis> AssignedAsync(CancellationToken cancellationToken) => new(new AssignedApis(spaces));
+    public async ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) =>
+        (repositories is null ? RepositoryOwners.None() : await repositories.OwnersAsync(cancellationToken)).Assigning(new AssignedApis(spaces));
 }

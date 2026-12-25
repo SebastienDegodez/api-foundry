@@ -1,4 +1,3 @@
-using Foundry.UnitTest.ApiAssignments;
 using Foundry.UnitTest.Authorization;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
@@ -93,7 +92,7 @@ public sealed class ContractCorrectionSteps
     [MemberNotNull(nameof(auditContracts), nameof(preview), nameof(openPullRequest), nameof(retrieveOpened))]
     private void Wire()
     {
-        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader(), Assigned.Nothing);
+        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var declaredFiles = new TeamSpaceContracts(sources);
         var owned = new OwnedAuditSourceReader(
             sources,

@@ -84,8 +84,8 @@ graph LR
   CAT -->|"Open Host Service / Published Language: ITeamSpaceApis, through the port ISpaceApis"| ACC["Access<br/>Supporting"]
   TC -->|"Open Host Service / Published Language: IDeclaredTeamSpaces, through the port IExistingSpaces"| ACC
   TC -->|"Open Host Service / Published Language: ApiAssignmentDecided"| ACC
-  TC -->|"Open Host Service / Published Language: ITeamSpaceAssignments, answering AssignedApis"| TD
-  TC -->|"Open Host Service / Published Language: ITeamSpaceAssignments"| CAT
+  TC -->|"Open Host Service / Published Language: ITeamSpaceRepositoryOwners, answering ApiOwner and AssignedApis"| TD
+  TC -->|"Open Host Service / Published Language: ITeamSpaceRepositoryOwners"| CAT
   ACC -.->|"IGivenSpaceNames (Foundry.Application.Shared): the names no partner reads"| CAT
   SK["Shared Kernel<br/>TeamSpaceId, OperationKey, AlgorithmRef, Seed, ExamplesMode, Language, RepositoryBranch, ContractFilePattern, PrimarySource"] -.- TD
   SK -.- PR

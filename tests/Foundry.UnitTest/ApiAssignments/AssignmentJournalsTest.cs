@@ -109,16 +109,39 @@ public sealed class AssignmentJournalsTest : IDisposable
         Assert.Equal(2, told.Count);
     }
 
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task Who_owns_what_is_told_with_the_assignments_kept_in_the_same_place(string mode)
+    {
+        await AssignAsync(JournalOf(mode), NewId(), Paiements, 25);
+
+        var owners = await RepositoriesOf(mode).OwnersAsync(Token);
+
+        Assert.Equal(Paiements, owners.Assigned.SpaceOf(Facture.Api));
+        Assert.Equal([new TeamSpaceId("checkout"), Paiements], owners.TeamSpaces);
+    }
+
+    [Fact]
+    public async Task While_the_assignments_cannot_be_read_nobody_is_told_who_owns_a_repository_but_each_space_still_reads_its_own()
+    {
+        await WriteAsync("{ torn");
+        var repositories = RepositoriesOf("file");
+
+        await Assert.ThrowsAsync<ApiAssignmentsUnreadableException>(async () => await repositories.OwnersAsync(Token));
+
+        Assert.Single((await repositories.RepositoriesOfAsync(new TeamSpaceId("checkout"), Token)).Scopes());
+    }
+
     [Fact]
     public async Task A_space_an_API_is_assigned_to_exists_and_an_unreadable_journal_is_left_out_of_the_list_alone()
     {
         await AssignAsync(JournalOf("file"), NewId(), Paiements, 25);
         List<string> unread = [];
         var existing = new ExistingSpaces(new FileRoleJournal(folder), new FileApiRightJournal(folder),
-            new DeclaredTeamSpaces(SettingsAlone.Of(null, null), new FileSystemTeamSpaceFolders(folder), new TeamSpaceAssignments(JournalOf("file"))),
+            new DeclaredTeamSpaces(RepositoriesOf("file"), new FileSystemTeamSpaceFolders(folder)),
             new FileStateSpaces(folder), "foundry-admins", unread.Add);
 
-        Assert.Equal([Paiements], await existing.ReadAsync(Token));
+        Assert.Equal([new TeamSpaceId("checkout"), Paiements], await existing.ReadAsync(Token));
         await WriteAsync("{ torn");
 
         Assert.Empty(await existing.ReadableAsync(Token));
@@ -163,6 +186,10 @@ public sealed class AssignmentJournalsTest : IDisposable
         }
     }
 
-    private AssignmentJournal JournalOf(string mode) => new(
-        mode == "file" ? new FileAssignmentLines(folder) : new DatabaseAssignmentLines(new SqliteStateDatabase(database ??= SqliteSchema.AppliedIn(folder))), told.Add);
+    private AssignmentJournal JournalOf(string mode) => RepositoriesOf(mode).Assignments;
+
+    /// <summary>What the spaces hold in this storage, the settings binding one repository to checkout.</summary>
+    private RepositoryJournal RepositoriesOf(string mode) => new(
+        mode == "file" ? new FileRepositoryLines(folder) : new DatabaseRepositoryLines(new SqliteStateDatabase(database ??= SqliteSchema.AppliedIn(folder))),
+        ConfiguredTeamBindings.Of("checkout=acme/checkout-api", null), told.Add);
 }

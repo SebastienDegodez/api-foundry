@@ -1,4 +1,3 @@
-using Foundry.UnitTest.ApiAssignments;
 using Foundry.UnitTest.Authorization;
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.TeamSpace;
@@ -97,7 +96,7 @@ public sealed class GitHubRepositoriesSteps
         var repositoryGeneration = new ExampleGenerationSourceReader(
             new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader,
                 new DisplayNameWriter(), new SeededDrawSource(), AlgorithmCatalog.Of([])),
-            new ExampleOwnershipReads(new OwnedApis(microcks, repositoryOwners, contractReader, Assigned.Nothing), repositoryOwners, access, repositories, microcks),
+            new ExampleOwnershipReads(new OwnedApis(microcks, repositoryOwners, contractReader), repositoryOwners, access, repositories, microcks),
             new UnreadScenarioLinks());
         proposeRepositoryExamples = new ProposeRepositoryContractExamplesUseCase(repositoryGeneration, new NoGapAnswers(), Contributor.OfTheTeam);
         teamFolder.Configure(Payments, "4211");

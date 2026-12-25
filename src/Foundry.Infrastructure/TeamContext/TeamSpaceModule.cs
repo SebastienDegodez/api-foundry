@@ -178,7 +178,6 @@ public static class TeamSpaceModule
         if (services.TryAddDatabaseOfState(configuration))
         {
             services.TryAddSingleton<IRepositoryLines>(provider => new DatabaseRepositoryLines(provider.GetRequiredService<IStateDatabase>()));
-            services.TryAddSingleton<IAssignmentLines>(provider => new DatabaseAssignmentLines(provider.GetRequiredService<IStateDatabase>()));
         }
 
         services.TryAddSingleton<IRepositoryLines>(_ => new FileRepositoryLines(StoresModule.DecisionsDirectoryOf(configuration)));
@@ -188,10 +187,8 @@ public static class TeamSpaceModule
         services.TryAddSingleton<ITeamBindings>(provider => provider.GetRequiredService<RepositoryJournal>());
         services.TryAddSingleton<IInstanceBindings>(provider => provider.GetRequiredService<RepositoryJournal>());
         services.TryAddSingleton<ITeamSpaceRepositoryOwners, TeamSpaceRepositoryOwners>();
-        services.TryAddSingleton<IAssignmentLines>(_ => new FileAssignmentLines(StoresModule.DecisionsDirectoryOf(configuration)));
-        services.TryAddSingleton<IAssignmentJournalGateway>(provider => new AssignmentJournal(provider.GetRequiredService<IAssignmentLines>()));
+        services.TryAddSingleton<IAssignmentJournalGateway>(provider => provider.GetRequiredService<RepositoryJournal>().Assignments);
         services.TryAddSingleton<IKeptAssignmentsGateway>(provider => provider.GetRequiredService<IAssignmentJournalGateway>());
-        services.TryAddSingleton<ITeamSpaceAssignments, TeamSpaceAssignments>();
     }
 
     internal static IServiceCollection AddTeamFolder(this IServiceCollection services, IConfiguration configuration)
