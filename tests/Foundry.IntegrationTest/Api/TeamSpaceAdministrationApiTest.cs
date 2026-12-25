@@ -1,5 +1,10 @@
 using System.Net;
 using System.Text.Json;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.Contract;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.ContractAudits;
 
 namespace Foundry.IntegrationTest.Api;
 
@@ -41,6 +46,21 @@ public sealed class TeamSpaceAdministrationApiTest(FoundryHost host) : IClassFix
         Assert.Equal((HttpStatusCode.Conflict, "SpaceIdentifierTaken"), (status, Proposals.Refusal(refusal)));
     }
 
+    [Fact]
+    public async Task A_space_renamed_keeps_its_API_in_the_catalogue_and_one_whose_work_is_kept_is_taken()
+    {
+        using var inService = new HostInService();
+        await inService.SeedAsync(TestContext.Current.CancellationToken);
+
+        var (renamed, _) = await Send(HttpMethod.Put, Spaces + "/payments-team", Administrator, new { name = "Paiements Europe" }, inService);
+        var (_, found) = await Send(HttpMethod.Get, "/api/portal/search?q=acme", "payments-team", null, inService);
+        var (created, refusal) = await Send(HttpMethod.Post, Spaces, Administrator, new { space = "audited-team", name = "Another team" }, inService);
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Conflict, "SpaceIdentifierTaken"), (renamed, created, Proposals.Refusal(refusal)));
+        var api = Assert.Single(found.GetProperty("results").EnumerateArray());
+        Assert.Equal("""["payments-team"]""", api.GetProperty("owner").GetProperty("teams").GetRawText());
+    }
+
     [Theory]
     [InlineData("Paiements", "Paiements", "SpaceIdentifierUnreadable")]
     [InlineData("foundry-admins", "Administrators", "SpaceIdentifierReserved")]
@@ -80,10 +100,41 @@ public sealed class TeamSpaceAdministrationApiTest(FoundryHost host) : IClassFix
         .Where(decision => decision.GetProperty("space").GetString() == "paiements")
         .Select(decision => $"{decision.GetProperty("person")}: {decision.GetProperty("space")} {decision.GetProperty("created")} {decision.GetProperty("from")} -> {decision.GetProperty("to")}");
 
-    private async Task<(HttpStatusCode Status, JsonElement Body)> Send(HttpMethod method, string route, string groups, object? body = null)
+    private async Task<(HttpStatusCode Status, JsonElement Body)> Send(HttpMethod method, string route, string groups, object? body = null, FoundryHost? other = null)
     {
-        using var client = host.CreateClient();
+        using var client = (other ?? host).CreateClient();
         using var request = Proposals.Request(method, route, groups, body);
         return await Proposals.SendAsync(client, request);
+    }
+
+    /// <summary>A host in service: its catalogue holds acme-payments of payments-team, and it kept the audits of audited-team, which nothing else names.</summary>
+    private sealed class HostInService : FoundryHost
+    {
+        private static readonly DateTimeOffset LastPass = new(2026, 12, 24, 9, 0, 0, TimeSpan.Zero);
+
+        private readonly DirectoryInfo decisions = Directory.CreateTempSubdirectory("foundry-spaces-in-service-");
+
+        public async Task SeedAsync(CancellationToken cancellationToken)
+        {
+            await new FileCatalogueStore(decisions.FullName).WriteAsync(InternalCatalogue.Of(
+                [new CatalogueEntry(new ServedApi(ApiIdentity.Of("acme-payments", "2.1.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(LastPass)))],
+                LastPass), cancellationToken);
+            await new FileContractAudits(decisions.FullName).ReplaceAsync(new TeamSpaceId("audited-team"), SourceKind.File, null, [], cancellationToken);
+        }
+
+        protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
+        {
+            ["foundry.decisions.directory"] = decisions.FullName,
+            ["foundry.catalogue.projection-interval"] = "0",
+        };
+
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing);
+            if (disposing && Directory.Exists(decisions.FullName))
+            {
+                decisions.Delete(recursive: true);
+            }
+        }
     }
 }

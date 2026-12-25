@@ -1,11 +1,12 @@
 using Foundry.Application.Shared;
 using Foundry.Domain.Access;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Access;
 
-/// <summary>Every team space Foundry knows, for an administrator of the instance: created, born elsewhere, or their own. Takes its ports as arguments.</summary>
+/// <summary>Every team space Foundry knows, for an administrator of the instance: created, born elsewhere, or their own.</summary>
 internal static class KnownSpaces
 {
-    internal static async Task<SpaceRegister> ReadAsync(IKeptSpacesGateway kept, IExistingSpaces existing, IUserAuthorization administrator, CancellationToken cancellationToken) =>
-        (await kept.ReadAsync(cancellationToken)).And((await existing.ReadAsync(cancellationToken)).Concat(administrator.TeamSpaces()));
+    internal static SpaceRegister Of(SpaceRegister kept, IEnumerable<TeamSpaceId> existing, IUserAuthorization administrator) =>
+        kept.And(existing).And(administrator.TeamSpaces());
 }

@@ -1,7 +1,5 @@
 using Foundry.Application.Access;
 using Foundry.Application.Catalogue.Published;
-using Foundry.Application.Proposal;
-using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Infrastructure.Security;
@@ -42,10 +40,10 @@ public static class AccessModule
     /// <summary>The team spaces themselves: created, renamed and listed.</summary>
     private static void AddTeamSpaces(IServiceCollection services, IConfiguration configuration)
     {
-        services.TryAddSingleton<IProposalTeamSpaces, ProposalTeamSpaces>();
         services.TryAddSingleton<IExistingSpaces>(provider => new ExistingSpaces(
             provider.GetRequiredService<IKeptRolesGateway>(), provider.GetRequiredService<IKeptApiRightsGateway>(), provider.GetRequiredService<IDeclaredTeamSpaces>(),
-            provider.GetRequiredService<IProposalTeamSpaces>(), UserAuthorizationModule.AdministratorsGroupOf(configuration)));
+            provider.GetRequiredService<IStateSpaces>(), UserAuthorizationModule.AdministratorsGroupOf(configuration),
+            reason => Console.Error.WriteLine("team spaces of a source not listed: " + reason)));
         services.TryAddSingleton<IKeptSpacesGateway>(provider => provider.GetRequiredService<ISpaceJournalGateway>());
         services.TryAddSingleton<CreateTeamSpaceUseCase>();
         services.TryAddSingleton<RenameTeamSpaceUseCase>();
@@ -64,6 +62,7 @@ public static class AccessModule
             services.TryAddSingleton<IApiRightJournalGateway>(provider => provider.GetRequiredService<DatabaseApiRightJournal>());
             services.TryAddSingleton<IKeptApiRightsGateway>(provider => provider.GetRequiredService<DatabaseApiRightJournal>());
             services.TryAddSingleton<ISpaceJournalGateway>(provider => new DatabaseSpaceJournal(provider.GetRequiredService<IStateDatabase>()));
+            services.TryAddSingleton<IStateSpaces>(provider => new DatabaseStateSpaces(provider.GetRequiredService<IStateDatabase>()));
             return;
         }
 
@@ -74,5 +73,6 @@ public static class AccessModule
         services.TryAddSingleton<IApiRightJournalGateway>(provider => provider.GetRequiredService<FileApiRightJournal>());
         services.TryAddSingleton<IKeptApiRightsGateway>(provider => provider.GetRequiredService<FileApiRightJournal>());
         services.TryAddSingleton<ISpaceJournalGateway>(_ => new FileSpaceJournal(StoresModule.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton<IStateSpaces>(_ => new FileStateSpaces(StoresModule.DecisionsDirectoryOf(configuration)));
     }
 }

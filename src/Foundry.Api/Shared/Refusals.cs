@@ -177,6 +177,7 @@ internal static class Refusals
         // Entry point: the caller's team space and rights.
         NotATeamSpaceMemberException refusal => (403, NotATeamSpaceMemberException.Reason, [refusal.TeamSpace]),
         SpaceIdentifierTakenException => (409, SpaceIdentifierTakenException.Reason, []),
+        SpaceJournalDamagedException => (503, SpaceJournalDamagedException.Reason, []),
         SpaceIdentifierReservedException refusal => (422, SpaceIdentifierReservedException.Reason, [refusal.Space.Value]),
         SpaceIdentifierUnreadableException => (422, SpaceIdentifierUnreadableException.Reason, []),
         SpaceNameUnreadableException => (422, SpaceNameUnreadableException.Reason, []),

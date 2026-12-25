@@ -19,6 +19,11 @@ public sealed class SpaceNameTest
     [InlineData("Équipe \u2066Paiements", null)]
     [InlineData("Pai\u200Bements", null)]
     [InlineData("Équipe\u2028Paiements", null)]
+    [InlineData("\u3164\u3164", null)]
+    [InlineData("Équipe \u115F\u1160Paiements", null)]
+    [InlineData("Équipe\uFFA0", null)]
+    [InlineData("Équipe\u2800Paiements", null)]
+    [InlineData("한국 결제", "한국 결제")]
     public void A_name_is_kept_as_typed_unless_a_part_of_it_cannot_be_seen(string? text, string? named) => Assert.Equal(named, SpaceName.Named(text)?.Value);
 
     [Fact]

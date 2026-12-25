@@ -1,18 +1,23 @@
 using System.Globalization;
 using System.Security.Claims;
 using Foundry.Application.Access;
+using Foundry.Application.Catalogue;
 using Foundry.Application.Proposal;
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.Contract;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Access;
+using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Security;
+using Foundry.Infrastructure.Stores;
 using Foundry.Infrastructure.TeamContext;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
@@ -34,12 +39,14 @@ public sealed class SpaceCreationSteps : IDisposable
     private static readonly MessageBundle French = MessageBundle.For(Language.French);
 
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-space-creation-").FullName;
+    private readonly string folders = Directory.CreateTempSubdirectory("foundry-space-creation-folders-").FullName;
     private readonly PassTime clock = new();
-    private readonly InMemoryProposalStore proposals = new();
     private readonly FileSpaceJournal journal;
     private readonly FileRoleJournal roles;
     private readonly FileApiRightJournal rights;
     private readonly List<string> groupsOfNadia = [AdministratorsGroup];
+    private readonly List<string> unread = [];
+    private bool locked;
     private string? bindings;
     private ClaimsUserAuthorization? person;
     private MyTeamSpacesViewModel? mine;
@@ -53,7 +60,11 @@ public sealed class SpaceCreationSteps : IDisposable
         rights = new FileApiRightJournal(directory);
     }
 
-    public void Dispose() => Directory.Delete(directory, recursive: true);
+    public void Dispose()
+    {
+        Directory.Delete(directory, recursive: true);
+        Directory.Delete(folders, recursive: true);
+    }
 
     [Given(@"^(?:que )?Nadia a créé l'espace (\S+), affiché « (.+) », le (\S+)$")]
     public async Task Created(string space, string name, string day)
@@ -87,7 +98,11 @@ public sealed class SpaceCreationSteps : IDisposable
         new DecideSpaceRoleCommand(new RoleDecisionId(Guid.NewGuid()), new TeamSpaceId(space), new RoleChoice(GroupName.Named(group)!, SpaceRole.Contributor), "Nadia"), Token);
 
     [Given(@"^api-paiement, API de (\S+)$")]
-    public void Owned(string space) => bindings = $"{space}=acme/api-paiement";
+    public async Task Owned(string space)
+    {
+        bindings = $"{space}=acme/api-paiement";
+        await StillOwned(space);
+    }
 
     [Given(@"^(?:que )?personne n'a rien décidé sur l'espace checkout$")]
     public async Task Undecided() => Assert.Empty((await roles.ReadAllAsync(Token)).DecidedSpaces);
@@ -109,10 +124,16 @@ public sealed class SpaceCreationSteps : IDisposable
                 bindings = "checkout=acme/checkout";
                 break;
             case "son dossier":
-                Directory.CreateDirectory(Path.Combine(directory, "team-spaces", "checkout"));
+                Directory.CreateDirectory(Path.Combine(folders, "checkout"));
                 break;
             case "propositions de son groupe":
                 await SubmitAsync(checkout);
+                break;
+            case "exemples livrés de son groupe":
+                await new FileDeliveredExamplesJournal(directory).RecordAsync(checkout, Delivered(), Token);
+                break;
+            case "audits de ses contrats":
+                await new FileContractAudits(directory).ReplaceAsync(checkout, SourceKind.File, null, [], Token);
                 break;
             case "un groupe de Nadia":
                 groupsOfNadia.Add("checkout");
@@ -124,6 +145,22 @@ public sealed class SpaceCreationSteps : IDisposable
                 break;
         }
     }
+
+    [Given(@"^des dossiers d'équipe que Foundry ne peut plus lire$")]
+    public void Locked() => locked = true;
+
+    [Then(@"^la création échoue faute de tout lire$")]
+    public void NotCreated() => Assert.IsType<UnauthorizedAccessException>(refusal);
+
+    [Then(@"^l'exploitant lit pourquoi des espaces manquent$")]
+    public void OperatorTold() => Assert.Equal(["the folder is locked"], unread);
+
+    [Given(@"^une version suivante qui a archivé l'espace (\S+)$")]
+    public Task ArchivedLater(string space) =>
+        WriteLineAsync($$"""{"id":"7","step":"archived","space":"{{space}}","person":"Nadia","at":"2026-12-25T10:00:00Z"}""");
+
+    [Given(@"^une ligne du journal des espaces que rien ne permet de lire$")]
+    public Task Damaged() => WriteLineAsync("{ torn");
 
     [When(@"^(?:Claire|Karim), du groupe (\S+), ouvre Foundry$")]
     public async Task Open(string group) => mine = await new ListMyTeamSpacesUseCase(journal, await SignInAsync(group)).HandleAsync(Token);
@@ -166,11 +203,19 @@ public sealed class SpaceCreationSteps : IDisposable
         Assert.Equal(expected, $"{last.Person} · {last.At.ToString(Day, CultureInfo.InvariantCulture)} · {change}");
     }
 
+    // Read as Foundry reads it: the pass gives the API the owner its repository is bound to, and the catalogue it wrote answers.
     [Then(@"^api-paiement appartient toujours à (\S+)$")]
     public async Task StillOwned(string space)
     {
-        Assert.Equal([new TeamSpaceId(space)], ConfiguredTeamBindings.Of(bindings, null).Owners().OwnerOf(new RepositoryName(Forge.GitHub, "acme/api-paiement")).Teams);
-        Assert.Equal([space], (await ListAsync(await NadiaAsync())).Spaces);
+        var owner = ConfiguredTeamBindings.Of(bindings, null).Owners().OwnerOf(new RepositoryName(Forge.GitHub, "acme/api-paiement"));
+        await new FileCatalogueStore(directory).WriteAsync(InternalCatalogue.Of(
+            [new CatalogueEntry(new ServedApi(ApiIdentity.Of("api-paiement", "1.0"), ApiProtocol.Rest), new ApiImport(owner, new ImportDate(clock.Now)))], clock.Now), Token);
+
+        var spaces = (await ListAsync(await NadiaAsync())).Spaces;
+        var owned = await Task.WhenAll(spaces.Select(async one =>
+            (Space: one, Apis: await new TeamSpaceApis(new FileCatalogueStore(directory)).OwnedByAsync(new TeamSpaceId(one), [new TeamSpaceId(one)], Token))));
+
+        Assert.Equal((space, new ApiName("api-paiement")), Assert.Single(owned.SelectMany(one => one.Apis.Select(api => (one.Space, api)))));
     }
 
     [Then(@"^(\S+) est toujours Contributeur de (\S+)$")]
@@ -196,6 +241,16 @@ public sealed class SpaceCreationSteps : IDisposable
     private static string TextOf(TeamSpacesViewModel spaces) =>
         string.Join(", ", spaces.Spaces.Select(space => Shown(space, spaces.Names.SingleOrDefault(named => named.Space == space)?.Name)));
 
+    private Task WriteLineAsync(string line) => File.AppendAllTextAsync(Path.Combine(directory, ".access", "spaces.jsonl"), line + "\n", Token);
+
+    private static ExamplePullRequestOpened Delivered() => new(
+        new DeliveredExample(
+            new ExampleSubject(ApiIdentity.Of("acme-payments", "1.0"), new ReviewItemKey(new OperationKey("GET /payments"), new ItemName("One payment"))),
+            new ExampleReview(new ExampleProduction("nominal", new ValueOrigins([OriginKind.Contract])), new Reviewer("Karim"))),
+        new PullRequestOpening(new PullRequestLocation(
+            new PullRequestBranches(RepositoryBranch.Of(Forge.GitHub, "acme/checkout", "main"), new BranchName("foundry/checkout-1")),
+            new Uri("https://github.com/acme/checkout/pull/1"), new PullRequestPin("1", new MergeCommit("c0ffee1"))), new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero)));
+
     private void At(string day) => clock.Now = new DateTimeOffset(DateOnly.ParseExact(day, Day, CultureInfo.InvariantCulture), new TimeOnly(9, 0), TimeSpan.Zero);
 
     private Task<ClaimsUserAuthorization> NadiaAsync() => SignInAsync([.. groupsOfNadia]);
@@ -220,11 +275,17 @@ public sealed class SpaceCreationSteps : IDisposable
     private async Task<string> ListedTextAsync() => TextOf(await ListAsync(await NadiaAsync()));
 
     private ExistingSpaces Existing() => new(roles, rights,
-        new DeclaredTeamSpaces(ConfiguredTeamBindings.Of(bindings, null), new FileSystemTeamSpaceFolders(Path.Combine(directory, "team-spaces"))),
-        new ProposalTeamSpaces(proposals), AdministratorsGroup);
+        new DeclaredTeamSpaces(ConfiguredTeamBindings.Of(bindings, null), locked ? new LockedFolders() : new FileSystemTeamSpaceFolders(folders)),
+        new FileStateSpaces(directory), AdministratorsGroup, unread.Add);
 
-    private Task SubmitAsync(TeamSpaceId space) => new SubmitProposalUseCase(proposals, new SignedInUser([space], administrator: false)).HandleAsync(
+    private Task SubmitAsync(TeamSpaceId space) => new SubmitProposalUseCase(new RepositoryUnitOfWork(new FileProposalStore(directory, clock)), new SignedInUser([space], administrator: false)).HandleAsync(
         new SubmitProposalCommand(new ProposalId("acme-payments-1.0"), space, "acme-payments", "1.0", "acme-payments-1.0",
             [new SubmittedFile("examples/acme-payments-1.0.examples.yaml", "kind: APIExamples\n")],
             [new ReviewItemDraft(new OperationKey("GET /payments"), "One payment", "nominal")], [], [], [], null), Token);
+
+    /// <summary>The directory of the team spaces, there and not to be listed.</summary>
+    private sealed class LockedFolders : ITeamSpaceFoldersGateway
+    {
+        public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => throw new UnauthorizedAccessException("the folder is locked");
+    }
 }

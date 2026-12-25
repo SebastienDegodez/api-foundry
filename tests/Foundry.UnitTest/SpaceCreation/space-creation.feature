@@ -41,8 +41,39 @@ Fonctionnalité: Créer l'espace d'une équipe et le renommer
       | d'un dépôt lié dans les réglages   |
       | de son dossier                     |
       | des propositions de son groupe     |
+      | des exemples livrés de son groupe  |
+      | des audits de ses contrats         |
       | d'un groupe de Nadia               |
       | du nom que Nadia lui a donné       |
+
+  Scénario: Une étape que cette version ne connaît pas tient l'identifiant et laisse lire les autres espaces
+    Étant donné que Nadia a créé l'espace paiements, affiché « Équipe Paiements », le 2026-12-25
+    Et une version suivante qui a archivé l'espace livraison
+    Quand Karim, du groupe checkout, ouvre Foundry
+    Alors ses espaces sont « checkout »
+    Quand Nadia tente de créer l'espace livraison, affiché « Livraison », le 2026-12-26
+    Alors elle lit « Cet identifiant est déjà pris »
+    Et la liste des espaces montre « livraison, Équipe Paiements · paiements »
+
+  Scénario: Une ligne abîmée du journal n'arrête personne, et Foundry ne crée plus rien tant qu'elle n'est pas réparée
+    Étant donné que Nadia a créé l'espace paiements, affiché « Équipe Paiements », le 2026-12-25
+    Et une ligne du journal des espaces que rien ne permet de lire
+    Quand Karim, du groupe checkout, ouvre Foundry
+    Alors ses espaces sont « checkout »
+    Et la liste des espaces montre « Équipe Paiements · paiements »
+    Quand Nadia tente de créer l'espace livraison, affiché « Livraison », le 2026-12-26
+    Alors elle lit « Foundry ne crée plus d'espace : une ligne du journal des espaces ne se lit plus et pourrait tenir cet identifiant. Un opérateur doit la réparer »
+    Quand Nadia renomme paiements en « Paiements Europe » le 2026-12-26
+    Alors la liste des espaces montre « Paiements Europe · paiements »
+
+  Scénario: Une source illisible laisse lire les autres espaces, et aucun identifiant n'est donné sans elle
+    Étant donné que Nadia a créé l'espace paiements, affiché « Équipe Paiements », le 2026-12-25
+    Et des dossiers d'équipe que Foundry ne peut plus lire
+    Alors la liste des espaces montre « Équipe Paiements · paiements »
+    Et l'exploitant lit pourquoi des espaces manquent
+    Quand Nadia tente de créer l'espace livraison, affiché « Livraison », le 2026-12-26
+    Alors la création échoue faute de tout lire
+    Et la liste des espaces montre « Équipe Paiements · paiements »
 
   Plan du Scénario: AC-04 Seul un administrateur de l'instance crée ou renomme un espace, quoi que l'on tente
     Étant donné que Nadia a créé l'espace paiements, affiché « Équipe Paiements », le 2026-12-25

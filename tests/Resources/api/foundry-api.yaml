@@ -611,7 +611,7 @@ paths:
         - "access"
     post:
       operationId: "TeamSpaceResource_create"
-      description: "A2.2 (principle 7): an administrator of the instance creates a team space, by its identifier, which never changes, and the name it is shown under, by a decision traced with the name of the caller and when; answered with the team spaces as they now are. It names nobody: a role is then given in it. 403 NotAnAdministrator for anyone else, whatever the identifier; 409 SpaceIdentifierTaken for a space that exists, whatever it was born from; 422 SpaceIdentifierUnreadable, SpaceIdentifierReserved for the group of the administrators, SpaceNameUnreadable."
+      description: "A2.2 (principle 7): an administrator of the instance creates a team space, by its identifier, which never changes, and the name it is shown under, by a decision traced with the name of the caller and when; answered with the team spaces as they now are. It names nobody: a role is then given in it. 403 NotAnAdministrator for anyone else, whatever the identifier; 409 SpaceIdentifierTaken for a space that exists, whatever it was born from; 422 SpaceIdentifierUnreadable, SpaceIdentifierReserved for the group of the administrators, SpaceNameUnreadable; 503 SpaceJournalDamaged while a line of the journal of the spaces cannot be read, since it may hold the identifier."
       requestBody:
         required: true
         content:
@@ -670,6 +670,17 @@ paths:
                     properties:
                       reason:
                         enum: ["SpaceIdentifierUnreadable", "SpaceIdentifierReserved", "SpaceNameUnreadable"]
+        "503":
+          description: "SpaceJournalDamaged"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["SpaceJournalDamaged"]
         default:
           description: "Error answered by the host"
       tags:

@@ -15,7 +15,7 @@ public sealed class RenameTeamSpaceUseCase(ISpaceJournalGateway journal, IExisti
         authorization.RequireAdministrator();
         var (id, (identifier, name), person) = command;
         var asked = NamedSpace.Typed(identifier, name);
-        var known = await KnownSpaces.ReadAsync(journal, existing, authorization, cancellationToken);
+        var known = KnownSpaces.Of(await journal.ReadAsync(cancellationToken), await existing.ReadAsync(cancellationToken), authorization);
         if (known.Rename(asked, new RoleTrace(person, clock.GetUtcNow())) is not { } renamed)
         {
             return;

@@ -24,9 +24,17 @@ internal static class SpaceLines
             SpaceLineJson.Default.SpaceLine);
     }
 
-    /// <summary>The spaces the lines give, in their order. A whole line that cannot be read is never skipped: skipping a creation would let the space be created again.</summary>
-    /// <exception cref="InvalidDataException">A line cannot be read.</exception>
-    internal static SpaceRegister RegisterOf(IEnumerable<string> lines) => SpaceRegister.Of(lines.Select(Read).Select(DecisionOf));
+    /// <summary>
+    /// The spaces the lines give, in their order. A line of a step this version does not know, or a damaged one, stops nobody: it
+    /// is not applied, and what it names stays taken (<see cref="UnappliedSpaceEntry"/>), since skipping it could free an identifier.
+    /// </summary>
+    internal static SpaceRegister RegisterOf(IEnumerable<string> lines)
+    {
+        var read = lines.Select(Read).Select(line => (Line: line, Decision: DecisionOf(line))).ToList();
+        return SpaceRegister.Of(new SpaceEntries(
+            [.. read.Select(entry => entry.Decision).OfType<SpaceDecision>()],
+            [.. read.Where(entry => entry.Decision is null).Select(entry => new UnappliedSpaceEntry(SpaceOf(entry.Line)))]));
+    }
 
     /// <summary>
     /// Whether the lines, read under the lock of the journal, leave this decision to append: not when they hold its identifier. One
@@ -34,7 +42,7 @@ internal static class SpaceLines
     /// </summary>
     internal static bool Admit(IReadOnlyList<string> lines, RoleDecisionId id, SpaceDecision decision)
     {
-        if (lines.Any(line => Read(line).Id == id.Text))
+        if (lines.Any(line => Read(line)?.Id == id.Text))
         {
             return false;
         }
@@ -43,22 +51,29 @@ internal static class SpaceLines
         return true;
     }
 
-    private static SpaceLine Read(string line)
+    /// <summary>What the line holds, any of its fields maybe missing; none when it is no such JSON.</summary>
+    private static SpaceLine? Read(string line)
     {
         try
         {
-            return JsonSerializer.Deserialize(line, SpaceLineJson.Default.SpaceLine) is { Id: not null, Step: Created or Renamed, Person: not null, At: not null } read
-                ? read
-                : throw Unreadable(null);
+            return JsonSerializer.Deserialize(line, SpaceLineJson.Default.SpaceLine);
         }
-        catch (JsonException error)
+        catch (JsonException)
         {
-            throw Unreadable(error);
+            return null;
         }
     }
 
-    private static SpaceDecision DecisionOf(SpaceLine line)
+    private static TeamSpaceId? SpaceOf(SpaceLine? line) => TeamSpaceId.IsTeamSpace(line?.Space) ? new TeamSpaceId(line!.Space) : null;
+
+    /// <summary>The decision of this line; none when this version cannot apply it.</summary>
+    private static SpaceDecision? DecisionOf(SpaceLine? line)
     {
+        if (line is not { Id: not null, Step: Created or Renamed, Person: not null, At: not null })
+        {
+            return null;
+        }
+
         try
         {
             return new SpaceDecision(
@@ -67,11 +82,9 @@ internal static class SpaceLines
         }
         catch (Exception error) when (error is FormatException or SpaceIdentifierUnreadableException or SpaceNameUnreadableException)
         {
-            throw Unreadable(error);
+            return null;
         }
     }
-
-    private static InvalidDataException Unreadable(Exception? cause) => new("a decision on a team space cannot be read", cause);
 }
 
 /// <summary>One decision as a line. Additions only.</summary>

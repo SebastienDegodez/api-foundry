@@ -36,6 +36,7 @@ Context: Access. Trigger: `POST /api/admin/team-spaces`, body `{ "space": "paiem
 | State change | Journal | `ISpaceJournalGateway.Record` (new) | `SpaceDecision` (new): `SpaceChange` (the step, the identifier and the name) and `RoleTrace` (who, when). `<foundry.decisions.directory>/.access/spaces.jsonl`, one line per decision, appended; or one row of `team_space_decisions` in the database of the state (SQLite or PostgreSQL); never rewritten |
 | Refusal | Exception | `NotAnAdministrator` (403) | anyone else: the same answer whatever they typed, so that nothing tells them which spaces exist |
 | Refusal | Exception | `SpaceIdentifierTaken` (409, new) | a space has this identifier, whatever it was born from |
+| Refusal | Exception | `SpaceJournalDamaged` (503, new) | a line of the journal whose identifier nobody can read: no identifier is known to be free until an operator repairs it |
 | Refusal | Exception | `SpaceIdentifierUnreadable` (422, new) | not a `TeamSpaceId`, or longer than 63 characters |
 | Refusal | Exception | `SpaceIdentifierReserved` (422, new) | the group of the administrators of the instance, never a team space |
 | Refusal | Exception | `SpaceNameUnreadable` (422, new) | no letter nor digit, more than 100 characters, or a character nobody sees |
@@ -43,8 +44,9 @@ Context: Access. Trigger: `POST /api/admin/team-spaces`, body `{ "space": "paiem
 Rules:
 
 - **An identifier is taken whatever the space was born from.** Created or named here; a role or a right on an API was decided in it; the settings
-  bind a repository to it; it has a folder under the directory of the team spaces; it holds proposals; or it is one of the
-  administrator's own spaces.
+  bind a repository to it; it has a folder under the directory of the team spaces; the state of the instance keeps anything under it
+  (proposals, delivered examples, audits, AI calls, counts, memory, decisions, setups), long after its last proposal is forgotten;
+  or it is one of the administrator's own spaces.
 - **A group that left no trace is not known.** The identity provider does not list its groups: a space created with the name of
   such a group has that group as contributor from the start. The form says so.
 - **Of two administrators who create a space at once, one is refused.** The journal admits a creation again under its lock,
@@ -52,7 +54,7 @@ Rules:
 - **Creating a space names nobody.** It opens to the group or the person then [given a role](../space-roles/README.md) in it; until
   then only the administrators of the instance see it.
 - **A name is any text a person can read whole**, in any language, kept as typed and shown as text, never as HTML nor Markdown.
-  Control characters, line breaks, invisible characters and those that reverse the direction of the text are refused.
+  Control characters, line breaks, zero-width characters, the fillers drawn as blanks and those that reverse the direction of the text are refused.
 - **Two spaces may have the same name**: the identifier is always shown beside it, « Paiements Europe · paiements ».
 
 ## Rename a space
@@ -84,7 +86,7 @@ Context: Access. Triggers: `GET /api/admin/team-spaces`, `GET /api/my-team-space
 | --- | --- | --- | --- |
 | Trigger | Query | `ListTeamSpaces`, `ListMyTeamSpaces` | none |
 | Reads | Port | `IUserAuthorization.TeamSpaces`, `AdministersTheInstance` | the person's own team spaces; every known one for an administrator of the instance |
-| Reads | Port | `IExistingSpaces.Read` | answered by Access itself (roles, rights on an API), Team context (`IDeclaredTeamSpaces`: bindings and folders) and Proposal and decision (`IProposalTeamSpaces`) |
+| Reads | Port | `IExistingSpaces.Read` | answered by Access itself (roles, rights on an API), Team context (`IDeclaredTeamSpaces`: bindings and folders) and the layout of the state, by team space, whatever the store (`IStateSpaces`, identifiers only) |
 | Reads | Gateway | `IKeptSpacesGateway.Read` (new) | the names and the journal |
 | Outcome | Read Model | `TeamSpacesViewModel` | `Spaces`, by identifier; `Manageable`, whether the person creates and renames them; `Names` (`Space`, `Name`), for those that have one; `Decisions` (`Person`, `At`, `Space`, `Created`, `From`, `To`), the most recent first, none for a member |
 | Outcome | Read Model | `MyTeamSpacesViewModel` | each space with its `DisplayName`, none without one |
@@ -95,7 +97,10 @@ Rules:
   Administration.
 - **The identifier alone goes elsewhere**: the owner team of an API, `llms.txt`, the Markdown of the portal, the CLI, the notices and the
   exports. The name enters neither the catalogue nor what a partner reads.
-- **A journal of the spaces that cannot be read fails the request** (500): a line skipped would free an identifier or give a former name back.
+- **A line of the journal this version cannot apply stops nobody**: a step a later version adds, or a damaged line. The spaces and the
+  other names are read, the identifier the line holds stays taken, and the space keeps the last name that reads.
+- **A source of the spaces that cannot be read is left out of the list**, and the operator is told; a creation or a new name fails
+  instead, since an identifier must not be taken for a free one.
 
 ## Traceability
 

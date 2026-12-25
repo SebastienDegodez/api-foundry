@@ -8,6 +8,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Access;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.TeamContext;
+using Foundry.Infrastructure.Stores;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
 using Reqnroll;
@@ -122,7 +123,7 @@ public sealed class SpaceRolesSteps : IDisposable
     private Task<TeamSpacesViewModel> SpacesFor(SignedInUser user) => new ListTeamSpacesUseCase(new FileSpaceJournal(directory), Existing(), user).HandleAsync(Token);
 
     private ExistingSpaces Existing() => new(journal, new FileApiRightJournal(directory), new DeclaredTeamSpaces(bindings, new FileSystemTeamSpaceFolders(directory)),
-        new ProposalTeamSpaces(new InMemoryProposalStore()), "foundry-admins");
+        new FileStateSpaces(directory), "foundry-admins", reason => Assert.Fail(reason));
 
     private async Task ShowAsync(string space) =>
         shown = await new ListSpaceRolesUseCase(journal, SignedInUser.Administrator()).HandleAsync(new ListSpaceRolesQuery(new TeamSpaceId(space)), Token);

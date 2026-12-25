@@ -10,7 +10,8 @@ namespace Foundry.UnitTest.SpaceCreation;
 /// <summary>
 /// The journal of the team spaces (A2.2), <see cref="FileSpaceJournal"/> and <see cref="DatabaseSpaceJournal"/> on SQLite: each
 /// decision reads back as recorded, one identifier is kept once, and of two administrators who create a space at once one is
-/// refused. A line that cannot be read stops the reading: skipped, a creation would let the space be created again.
+/// refused. A line this version cannot apply stops nobody: the identifier it holds stays taken, or, when not even that can be read,
+/// nothing is created any more.
 /// </summary>
 public sealed class SpaceJournalsTest : IDisposable
 {
@@ -51,18 +52,41 @@ public sealed class SpaceJournalsTest : IDisposable
     }
 
     [Theory]
-    [InlineData("{ torn")]
-    [InlineData("""{"id":"1","step":"archived","space":"paiements","name":"Paiements","person":"Nadia","at":"2026-12-25T09:00:00Z"}""")]
-    [InlineData("""{"id":"1","step":"created","space":"Paiements","name":"Paiements","person":"Nadia","at":"2026-12-25T09:00:00Z"}""")]
-    [InlineData("""{"id":"1","step":"created","space":"paiements","person":"Nadia","at":"2026-12-25T09:00:00Z"}""")]
-    [InlineData("""{"id":"1","step":"created","space":"paiements","name":"Paiements","person":"Nadia","at":"yesterday"}""")]
-    [InlineData("""{"id":"1","step":"created","space":"paiements","name":"Paiements","at":"2026-12-25T09:00:00Z"}""")]
-    public async Task A_line_it_cannot_read_stops_the_reading(string line)
+    [InlineData("""{"id":"1","step":"archived","space":"livraison","person":"Nadia","at":"2026-12-25T09:00:00Z"}""")]
+    [InlineData("""{"id":"1","step":"archived","space":"livraison","reason":{"code":4}}""")]
+    [InlineData("""{"id":"1","step":"created","space":"livraison","person":"Nadia","at":"2026-12-25T09:00:00Z"}""")]
+    [InlineData("""{"id":"1","step":"created","space":"livraison","name":"Livraison","person":"Nadia","at":"yesterday"}""")]
+    [InlineData("""{"id":"1","step":"created","space":"livraison","name":"Livraison","at":"2026-12-25T09:00:00Z"}""")]
+    [InlineData("""{"step":"created","space":"livraison","name":"Livraison","person":"Nadia","at":"2026-12-25T09:00:00Z"}""")]
+    public async Task A_line_it_cannot_apply_keeps_its_identifier_taken_and_changes_nothing_else(string line)
     {
-        Directory.CreateDirectory(Path.Combine(folder, ".access"));
-        await File.WriteAllTextAsync(Path.Combine(folder, ".access", "spaces.jsonl"), line + "\n", Token);
+        await WriteAsync(line);
+        var journal = JournalOf("file");
 
-        await Assert.ThrowsAsync<InvalidDataException>(() => JournalOf("file").ReadAsync(Token));
+        await Assert.ThrowsAsync<SpaceIdentifierTakenException>(() => journal.RecordAsync(NewId(), Creation("livraison"), Token));
+        await journal.RecordAsync(NewId(), Creation("paiements"), Token);
+
+        var read = await journal.ReadAsync(Token);
+        Assert.Equal(["livraison", "paiements"], read.Spaces.Select(space => space.Value));
+        Assert.Null(read.NameOf(new TeamSpaceId("livraison")));
+        Assert.Single(read.Journal());
+    }
+
+    [Theory]
+    [InlineData("{ torn")]
+    [InlineData("null")]
+    [InlineData("""{"id":"1","step":"created","space":"Livraison !","name":"Livraison","person":"Nadia","at":"2026-12-25T09:00:00Z"}""")]
+    [InlineData("""{"id":"1","step":"created","space":7}""")]
+    public async Task A_line_whose_identifier_nobody_can_read_stops_the_creations_alone(string line)
+    {
+        await WriteAsync("""{"id":"0","step":"created","space":"paiements","name":"Paiements","person":"Nadia","at":"2026-12-25T09:00:00Z"}""" + "\n" + line);
+        var journal = JournalOf("file");
+
+        await Assert.ThrowsAsync<SpaceJournalDamagedException>(() => journal.RecordAsync(NewId(), Creation("livraison"), Token));
+        await Assert.ThrowsAsync<SpaceIdentifierTakenException>(() => journal.RecordAsync(NewId(), Creation("paiements"), Token));
+        await journal.RecordAsync(NewId(), Decision(SpaceStep.Renaming, "Paiements Europe", 26), Token);
+
+        Assert.Equal("Paiements Europe", (await journal.ReadAsync(Token)).NameOf(new TeamSpaceId("paiements"))?.Value);
     }
 
     public void Dispose()
@@ -72,6 +96,15 @@ public sealed class SpaceJournalsTest : IDisposable
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private static SpaceDecision Creation(string space) =>
+        new(new SpaceChange(SpaceStep.Creation, NamedSpace.Typed(space, "Livraison")), new RoleTrace("Nadia", new DateTimeOffset(2026, 12, 25, 9, 0, 0, TimeSpan.Zero)));
+
+    private async Task WriteAsync(string lines)
+    {
+        Directory.CreateDirectory(Path.Combine(folder, ".access"));
+        await File.WriteAllTextAsync(Path.Combine(folder, ".access", "spaces.jsonl"), lines + "\n", Token);
+    }
 
     private static RoleDecisionId NewId() => new(Guid.NewGuid());
 

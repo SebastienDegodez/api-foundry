@@ -16,7 +16,7 @@ public sealed class CreateTeamSpaceUseCase(ISpaceJournalGateway journal, IExisti
         authorization.RequireAdministrator();
         var (id, (identifier, name), person) = command;
         var asked = NamedSpace.Typed(identifier, name).Creatable(existing.Reserved());
-        var known = await KnownSpaces.ReadAsync(journal, existing, authorization, cancellationToken);
+        var known = KnownSpaces.Of(await journal.ReadAsync(cancellationToken), await existing.ReadAsync(cancellationToken), authorization);
         var created = known.Create(asked, new RoleTrace(person, clock.GetUtcNow()));
         using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
         await journal.RecordAsync(id, created, budget.Token);

@@ -1,7 +1,10 @@
 using Foundry.Application.Access;
 using Foundry.Domain.Access;
+using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Access;
+using Foundry.Infrastructure.ContractAudits;
+using Foundry.Infrastructure.Stores;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,7 +13,7 @@ namespace Foundry.IntegrationTest.StateStorage;
 /// <summary>
 /// The journal of the team spaces (A2.2), in the PostgreSQL database every replica shares, its schema applied from the chart's
 /// schema project: a space created on one replica is named on another, one identifier is kept once, and of two administrators who
-/// create the same space at once on two replicas one is refused.
+/// create the same space at once on two replicas one is refused; what any store keeps of a space tells its identifier.
 /// </summary>
 public sealed class PostgresTeamSpacesTests(PostgresServer postgres) : IClassFixture<PostgresServer>
 {
@@ -46,6 +49,16 @@ public sealed class PostgresTeamSpacesTests(PostgresServer postgres) : IClassFix
         Assert.Single(answers, answer => answer is null);
         Assert.Single(answers, answer => answer is SpaceIdentifierTakenException);
         Assert.Single((await first.GetRequiredService<IKeptSpacesGateway>().ReadAsync(token)).Journal());
+    }
+
+    [Fact]
+    public async Task What_any_store_keeps_of_a_space_tells_its_identifier()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var database = new PostgresStateDatabase(postgres.SecretOf(await postgres.AppliedDatabaseAsync()));
+        await new PostgresContractAudits(database).ReplaceAsync(new TeamSpaceId("audited-team"), SourceKind.File, null, [], token);
+
+        Assert.Equal([new TeamSpaceId("audited-team")], await new DatabaseStateSpaces(database).ReadAsync(token));
     }
 
     private static RoleDecisionId NewId() => new(Guid.NewGuid());
