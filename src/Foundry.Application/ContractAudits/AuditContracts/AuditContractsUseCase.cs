@@ -30,9 +30,8 @@ public sealed class AuditContractsUseCase(
         var contracts = await sources.ContractsOfAsync(teamSpaceId, cancellationToken);
         var now = clock.GetUtcNow();
         var unreadable = new List<string>();
-        var audited = contracts.Contracts
-            .Where(contract => contract.Owner.Admits(teamSpaceId))
-            .SelectMany(contract => Audited(contract, ruleset, now, unreadable).Where(audit => contracts.Admit(teamSpaceId, contract, audit.Audit.Contract.Api.Name)))
+        var audited = contracts.AdmittedTo(teamSpaceId)
+            .SelectMany(contract => Audited(contract, ruleset, now, unreadable).Where(audit => contracts.Assigned.LeaveTo(teamSpaceId, audit.Audit.Contract.Api.Name)))
             .ToList();
         foreach (var source in Answered(contracts))
         {

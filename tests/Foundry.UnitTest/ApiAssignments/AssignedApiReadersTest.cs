@@ -82,9 +82,19 @@ public sealed class AssignedApiReadersTest
     {
         assigned.Give("api-facture", "paiements");
 
-        var listed = await new ListContractSourcesUseCase(new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, Primary(), sources).ListAsync(Checkout, Token);
+        Assert.Equal(["api-panier"], (await ListedAsync(Checkout)).Apis.Select(api => api.ApiName));
+    }
 
-        Assert.Equal(["api-panier"], listed.Apis.Select(api => api.ApiName));
+    [Fact]
+    public async Task An_API_assigned_is_neither_audited_nor_listed_from_a_repository_its_new_space_does_not_hold()
+    {
+        var paiements = new TeamSpaceId("paiements");
+        sources.SetUp(paiements, new TeamSetup(new ContractSource(Repository, new ContractFilePattern("**/*.yaml")), new DeliveryPlan(DeliveryChannel.Zip, null)));
+        sources.Bind(paiements, new RepositoryScope(Forge.GitHub, "acme/*"));
+        assigned.Give("api-facture", "paiements");
+
+        Assert.Empty((await ListedAsync(paiements)).Apis);
+        Assert.Empty((await AuditAsync(paiements)).Contracts);
     }
 
     [Fact]
@@ -103,9 +113,14 @@ public sealed class AssignedApiReadersTest
 
     private static TeamPrimarySources Primary() => new(new TeamSpacePrimarySources(new GitIsPrimary()));
 
-    private Task<AuditOverviewViewModel> AuditAsync() => new AuditContractsUseCase(
+    private Task<ContractSourceListViewModel> ListedAsync(TeamSpaceId space) =>
+        new ListContractSourcesUseCase(new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, Primary(), sources).ListAsync(space, Token);
+
+    private Task<AuditOverviewViewModel> AuditAsync() => AuditAsync(Checkout);
+
+    private Task<AuditOverviewViewModel> AuditAsync(TeamSpaceId space) => new AuditContractsUseCase(
         new AuditContractSourceReader(audits, new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))),
-        new StoppedClock(), sources, sources, Contributor.OfTheTeam).AuditAsync(Checkout, Token);
+        new StoppedClock(), sources, sources, Contributor.OfTheTeam).AuditAsync(space, Token);
 
     private sealed class GitIsPrimary : ITeamContractSourcesGateway
     {
