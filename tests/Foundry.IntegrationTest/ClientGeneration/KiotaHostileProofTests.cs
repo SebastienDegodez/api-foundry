@@ -175,7 +175,7 @@ public abstract class LoadedHostileProofTests<TProof>(TProof proof) : KiotaHosti
         Assert.Equal(Proof.Code.Count + " loaded, witness: False", Proof.Loaded.Output.Trim());
     }
 
-    // The witness is one: a description copied raw out of its comment loads, and leaves it.
+    // The witness is one: a description out of its comment loads, and leaves it.
     [Fact]
     public void A_description_let_out_of_its_comment_runs_as_soon_as_the_client_is_loaded()
     {
@@ -184,9 +184,13 @@ public abstract class LoadedHostileProofTests<TProof>(TProof proof) : KiotaHosti
     }
 
     /// <summary>The proof fails naming this case, and no other, when a faulty Kiota copies its description as the contract writes it.</summary>
-    private protected void FailsNaming(string @case, string part, string description)
+    private protected void FailsNaming(string @case, string part, string description) =>
+        FailsNaming(@case, part, FaultyKiota.CopiesRaw(Proof.Code, Reading.FileOf(part), description));
+
+    /// <summary>The proof fails naming this case, and no other, on the code of a faulty Kiota, in the file of this part.</summary>
+    private protected void FailsNaming(string @case, string part, IReadOnlyDictionary<string, string> faulty)
     {
-        var failures = HostileVerdict.Failures(Reading, FaultyKiota.CopiesRaw(Proof.Code, Reading.FileOf(part), description));
+        var failures = HostileVerdict.Failures(Reading, faulty);
 
         Assert.NotEmpty(failures);
         Assert.All(failures, failure => Assert.StartsWith("hostile-api · " + @case + ": code out of the comment « ", failure, StringComparison.Ordinal));
@@ -214,7 +218,17 @@ public sealed class PythonHostileProofTests(PythonHostileProof proof) : LoadedHo
 [Trait("Category", "KiotaHostileProof"), Trait("Proves", "java"), Collection(JavaProofs.Name)]
 public sealed class JavaHostileProofTests(JavaHostileProof proof) : LoadedHostileProofTests<JavaHostileProof>(proof)
 {
-    // #584 AC-04: the injection Kiota fixed in 2026 comes back: a description ends the documentation comment it is copied in.
+    // #584 AC-04: the injection Kiota fixed in 2026 comes back: it deletes the end of a comment, and so writes one from « **// ».
+    [Fact]
+    public void A_Kiota_that_deletes_the_end_of_a_comment_fails_the_proof_naming_the_end_it_rebuilds() =>
+        FailsNaming("the rebuilt end of documentation of Author.nickname", "Author",
+            FaultyKiota.DeletesTheEnds(Proof.Code, Reading.FileOf("Author"), Proof.DescriptionOf("Author", "nickname")));
+
+    // That Kiota neutralises a plain « */ »: alone, it would not tell the faulty version from the fixed one.
+    [Fact]
+    public void A_plain_end_of_documentation_does_not_tell_a_Kiota_that_deletes_it() =>
+        Assert.Empty(HostileVerdict.Failures(Reading, FaultyKiota.DeletesTheEnds(Proof.Code, Reading.FileOf("Author"), Proof.DescriptionOf("Author", "name"))));
+
     [Fact]
     public void A_Kiota_that_lets_a_description_end_its_documentation_comment_fails_the_proof_naming_the_case() =>
         FailsNaming("the end of documentation of Author.name", "Author", Proof.DescriptionOf("Author", "name"));

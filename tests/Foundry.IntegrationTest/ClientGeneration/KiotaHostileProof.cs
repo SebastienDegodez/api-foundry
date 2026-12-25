@@ -256,7 +256,7 @@ public sealed class CSharpHostileProof() : KiotaHostileProof(ClientLanguage.CSha
 /// <summary>
 /// In Python and in Java: every module of the client is imported, every class compiled then loaded and initialised, by a program
 /// that calls nothing of them and says how many it loaded and whether the witness is there; then the same over a client whose
-/// description of <see cref="Faulty"/> is copied as the contract writes it.
+/// description of <see cref="Faulty"/> is copied as Kiota did before it was fixed.
 /// </summary>
 public abstract class LoadedHostileProof : KiotaHostileProof
 {
@@ -317,7 +317,7 @@ public sealed class PythonHostileProof(PythonConsumer python) : LoadedHostilePro
 public sealed class JavaHostileProof(JavaConsumer java) : LoadedHostileProof(ClientLanguage.Java, HostileCode.Java)
 {
     private protected override IReadOnlyDictionary<string, string> Faulty =>
-        FaultyKiota.CopiesRaw(Code, "models/Author.java", DescriptionOf("Author", "name"));
+        FaultyKiota.DeletesTheEnds(Code, "models/Author.java", DescriptionOf("Author", "nickname"));
 
     private protected override async Task<ProcessRun> LoadAsync(DirectoryInfo checkout, ClientName client, CancellationToken token)
     {

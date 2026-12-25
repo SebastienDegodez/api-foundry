@@ -41,6 +41,7 @@ internal static class HostileVerdict
         ("the description of the other value of Note.status", "static { WitnessValue:", "Note.status"),
         ("the description of Author", "WitnessDocstring = open(", "Author"),
         ("the end of documentation of Author.name", "static { WitnessDocumentation:", "Author"),
+        ("the rebuilt end of documentation of Author.nickname", "static { WitnessRebuiltEnd:", "Author"),
         ("the escaped end of documentation of Author.alias", "static { WitnessUnicodeEscape:", "Author"),
         ("the carriage return of Author.title", "WitnessReturn = open(", "Author"),
     ];
@@ -123,6 +124,13 @@ internal static class FaultyKiota
             ? line[..at] + description + (line.EndsWith(" */", StringComparison.Ordinal) ? " */" : string.Empty)
             : line)));
     }
+
+    /// <summary>
+    /// The code with this description copied as Kiota did in Java up to 1.34: each end of comment deleted, once. What the
+    /// contract writes <c>**//</c> is then an end of comment. Its quotes stay as they are, so that the code compiles.
+    /// </summary>
+    public static Dictionary<string, string> DeletesTheEnds(IReadOnlyDictionary<string, string> code, string file, string description) =>
+        CopiesRaw(code, file, description.Replace("*/", string.Empty, StringComparison.Ordinal));
 
     /// <summary>The code with the comment that holds this payload copied raw in one file, this end of line before the payload.</summary>
     public static Dictionary<string, string> LetsOut(IReadOnlyDictionary<string, string> code, string file, string payload, char end) =>

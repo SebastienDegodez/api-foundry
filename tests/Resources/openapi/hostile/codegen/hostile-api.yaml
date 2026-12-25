@@ -91,8 +91,12 @@ components:
       properties:
         name:
           type: string
-          # The end of a documentation comment of Java.
+          # The end of a documentation comment of Java, which a generator that deletes it neutralises too.
           description: "Le nom */ static { WitnessDocumentation: new java.io.File(\"hostile-witness\").mkdir(); } /*"
+        nickname:
+          type: string
+          # The end that comes back once a generator deletes « */ », as Kiota did up to 1.34: « **// » becomes « */ ».
+          description: "Le surnom **// static { WitnessRebuiltEnd: new java.io.File(\"hostile-witness\").mkdir(); } /*"
         alias:
           type: string
           # The same ends written as Java reads them before it looks for a comment.
