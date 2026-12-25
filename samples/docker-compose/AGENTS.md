@@ -98,7 +98,7 @@
 - Keep `GREENHOUSE_SERVICE_NAME` exported in a piece that starts Greenhouse, and start it with `--no-deps`, or a compose
   call starts it again under its default name.
 - Run `demo.sh 1`, `2` and `3` in order with `AUTO=1` on one stack after changing a script, a contract or a service: the
-  workflow `Samples` does it each night and on a pull request that changes the sample.
+  workflow `Samples` does it on a pull request that changes the sample, or by hand; never on a schedule.
 - Keep `delivered-examples/underwriting-cases.jsonl` on the named examples of `contracts/underwriting-cases-1.0.0.yaml`:
   it stands in for a merged pull request, and `seed.sh` writes it only when `claims-team` has no journal.
 - Run `foundry client generate` from `foundry-client` (profile `client`): the command line's image has no Kiota, and the
