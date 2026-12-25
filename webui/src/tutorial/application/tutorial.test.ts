@@ -38,8 +38,12 @@ describe('pageTour', () => {
     expect(pageTour('audit')?.steps.every(step => step.reveal === null)).toBe(true);
   });
 
+  it('explains the team spaces of the Administration', () => {
+    expect(pageTour('admin')?.steps.map(step => step.target)).toEqual([null, 'team-spaces-title']);
+  });
+
   it('has no tour for a screen it does not know', () => {
-    expect(pageTour('admin')).toBeNull();
+    expect(pageTour('unknown')).toBeNull();
   });
 });
 

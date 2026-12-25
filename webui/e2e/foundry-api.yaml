@@ -126,6 +126,25 @@ paths:
                       "ui.admin.sdk.repository": "Repository",
                       "ui.admin.sdk.state": "State",
                       "ui.admin.sdk.title": "SDK repositories",
+                      "ui.admin.spaces.cancel": "Cancel",
+                      "ui.admin.spaces.create": "Create the space",
+                      "ui.admin.spaces.create.hint": "Identifier: lower-case letters, digits and hyphens, for example payments. A group of the identity provider that has this very name is Contributor of the space from the start.",
+                      "ui.admin.spaces.create.title": "Create a space",
+                      "ui.admin.spaces.created": "{0} is created. Name its members to open it to them.",
+                      "ui.admin.spaces.field.name": "Displayed name",
+                      "ui.admin.spaces.field.space": "Identifier",
+                      "ui.admin.spaces.intro": "Each team works in its own space. The name is what people read, and it can change; the identifier never does.",
+                      "ui.admin.spaces.journal": "Journal of the spaces",
+                      "ui.admin.spaces.journal.created": "{0}: created, « {1} »",
+                      "ui.admin.spaces.journal.noName": "no name",
+                      "ui.admin.spaces.journal.renamed": "{0}: {1} → {2}",
+                      "ui.admin.spaces.journal.trace": "{0}, {1}",
+                      "ui.admin.spaces.members": "Members",
+                      "ui.admin.spaces.none": "No space yet",
+                      "ui.admin.spaces.rename": "Rename",
+                      "ui.admin.spaces.rename.title": "Rename {0}",
+                      "ui.admin.spaces.save": "Save",
+                      "ui.admin.spaces.title": "Spaces",
                       "ui.admin.title": "AI providers",
                       "ui.admin.usage": "Usage",
                       "ui.admin.usage.calls": "Calls · {0} days",
@@ -1675,6 +1694,11 @@ paths:
                       "ui.refusal.ServiceEndPassed": "v{0} is no longer served since {1}: its end of service is not moved any more",
                       "ui.refusal.ServiceEndReservedToOwnerTeam": "Reserved to the owner team: only the team that owns {0} fixes the date until which its old version is served",
                       "ui.refusal.ServiceEndVersionUnknown": "{0} has no version {1} that a proposed version replaces: no end of service to announce for it",
+                      "ui.refusal.SpaceIdentifierReserved": "{0} is reserved: it is the group of the administrators of the instance",
+                      "ui.refusal.SpaceIdentifierTaken": "This identifier is already taken",
+                      "ui.refusal.SpaceIdentifierUnreadable": "The identifier is written in lower-case letters, digits and hyphens, starts with a letter or a digit and has 63 characters at most",
+                      "ui.refusal.SpaceNameUnreadable": "The name holds at least one letter or digit, 100 characters at most and no invisible one",
+                      "ui.refusal.SpaceUnknown": "Foundry knows no space {0}",
                       "ui.refusal.TooManyRequests": "Too many requests: try again in a moment",
                       "ui.refusal.TrafficChangeMissing": "You are a reader of {0}: the right « Traffic: Modify » is missing, an administrator can give it to you",
                       "ui.refusal.VisibilityReservedToOwnerTeam": "Reserved to the owner team: only the team that owns {0} chooses who may read it",
@@ -1757,6 +1781,7 @@ paths:
                       "ui.rights.addException": "Add the exception",
                       "ui.rights.api": "API",
                       "ui.rights.atTheStart": "From the start",
+                      "ui.rights.back": "back to the spaces",
                       "ui.rights.by": "Given by",
                       "ui.rights.crumbs": "Administration / Foundry / Rights",
                       "ui.rights.exception": "{0}: {1}",
@@ -2096,6 +2121,7 @@ paths:
                       "ui.sources.title": "Sources",
                       "ui.sources.token": "Team token",
                       "ui.sources.waiting": "Waiting for traffic",
+                      "ui.space.named": "{0} · {1}",
                       "ui.tab.admin": "AI providers",
                       "ui.tab.agents": "For agents",
                       "ui.tab.audit": "Audit",
@@ -2191,6 +2217,7 @@ paths:
                       "ui.tutorial.menu.page": "This page",
                       "ui.tutorial.needsProposal": "This step needs a proposal. Generate examples first: the tutorial goes on once the proposal opens.",
                       "ui.tutorial.next": "Next",
+                      "ui.tutorial.page.admin": "Tour of the Administration",
                       "ui.tutorial.page.agents": "Tour of For agents",
                       "ui.tutorial.page.api": "Tour of the page of an API",
                       "ui.tutorial.page.audit": "Tour of the Audit",
@@ -2212,6 +2239,10 @@ paths:
                       "ui.tutorial.show": "Show it",
                       "ui.tutorial.skip": "Skip",
                       "ui.tutorial.start": "Tutorial",
+                      "ui.tutorial.step.admin.about.text": "Here the administrator of the instance reads which AI providers are enabled and what they were asked, and looks after the spaces of the teams and the partner companies.\n\nOnly an administrator of the instance changes something here. For example, Nadia creates the space of a team that arrives, then names its members.",
+                      "ui.tutorial.step.admin.about.title": "Administration",
+                      "ui.tutorial.step.admin.spaces.text": "Each team works in its own space, whatever its groups are called at the identity provider. The identifier is chosen once, because the APIs and the addresses rely on it; the name can change at any time.\n\nCreate the space, then open Members to name a group or a person. For example, payments, shown as Payments Team, open to GRP-SEC-PAY-0042.",
+                      "ui.tutorial.step.admin.spaces.title": "Spaces",
                       "ui.tutorial.step.agents.about.text": "Your AI agent can read the portal too, with your rights and nothing more, through API Foundry MCP. An agent that writes a call from the real contract, its rules and its verified examples makes far fewer mistakes than one that guesses.\n\nThis page tells you how to connect it once, and what it may then do.",
                       "ui.tutorial.step.agents.about.title": "For agents",
                       "ui.tutorial.step.agents.access.text": "These pills say what your agent may reach: your team space, and the reading of the catalogue. It never sees more than you do.\n\nIf an API is missing for your agent, check first that you can open it yourself in the catalogue.",
@@ -5888,14 +5919,15 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [name, changeable, changeableApis]
+                      required: [name, displayName, changeable, changeableApis]
                       properties:
                         name: {type: string}
+                        displayName: {type: string, nullable: true}
                         changeable: {type: boolean}
                         changeableApis: {type: array, items: {type: string}}
               examples:
                 only:
-                  value: {"spaces": [{"name": "payments-team", "changeable": true, "changeableApis": []}]}
+                  value: {"spaces": [{"name": "payments-team", "displayName": null, "changeable": true, "changeableApis": []}]}
   /api/admin/team-spaces:
     get:
       operationId: teamSpaces
@@ -5906,15 +5938,58 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                required: [spaces]
-                properties:
-                  spaces:
-                    type: array
-                    items: {type: string}
+                $ref: '#/components/schemas/TeamSpaces'
               examples:
                 known:
-                  value: {"spaces": ["checkout-team", "orders-team", "payments-team"]}
+                  value: {"spaces": ["checkout-team", "orders-team", "payments-team"], "manageable": true, "names": [], "decisions": []}
+    post:
+      operationId: createTeamSpace
+      summary: 'Creates a team space (A2.2). One example: paiements, « Équipe Paiements », created by Nadia.'
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object}
+            examples:
+              created:
+                value: {"space": "paiements", "name": "Équipe Paiements"}
+      responses:
+        '200':
+          description: The team spaces as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamSpaces'
+              examples:
+                created:
+                  value: {"spaces": ["checkout-team", "orders-team", "paiements", "payments-team"], "manageable": true, "names": [{"space": "paiements", "name": "Équipe Paiements"}], "decisions": [{"person": "Nadia", "at": "2026-12-24T09:00:00Z", "space": "paiements", "created": true, "from": null, "to": "Équipe Paiements"}]}
+  /api/admin/team-spaces/{space}:
+    put:
+      operationId: renameTeamSpace
+      summary: 'Renames a team space (A2.2). One example: paiements, renamed « Paiements Europe » by Nadia.'
+      parameters:
+        - name: space
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            renamed: {value: paiements}
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object}
+            examples:
+              renamed:
+                value: {"name": "Paiements Europe"}
+      responses:
+        '200':
+          description: The team spaces as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamSpaces'
+              examples:
+                renamed:
+                  value: {"spaces": ["checkout-team", "orders-team", "paiements", "payments-team"], "manageable": true, "names": [{"space": "paiements", "name": "Paiements Europe"}], "decisions": [{"person": "Nadia", "at": "2026-12-25T09:00:00Z", "space": "paiements", "created": false, "from": "Équipe Paiements", "to": "Paiements Europe"}, {"person": "Nadia", "at": "2026-12-24T09:00:00Z", "space": "paiements", "created": true, "from": null, "to": "Équipe Paiements"}]}
   /api/admin/team-spaces/{space}/roles:
     get:
       operationId: spaceRoles
@@ -9140,6 +9215,14 @@ components:
                 properties:
                   person: {type: string}
                   at: {type: string}
+    TeamSpaces:
+      type: object
+      required: [spaces, manageable, names, decisions]
+      properties:
+        spaces: {type: array, items: {type: string}}
+        manageable: {type: boolean}
+        names: {type: array, items: {type: object, required: [space, name]}}
+        decisions: {type: array, items: {type: object, required: [person, at, space, created, from, to]}}
     SpaceRoles:
       type: object
       required: [space, manageable, roles, decisions]

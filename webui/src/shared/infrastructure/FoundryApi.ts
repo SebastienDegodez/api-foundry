@@ -285,6 +285,9 @@ export interface FoundryApi {
   myTeamSpaces(): Promise<MyTeamSpaces>;
   // The team spaces whose rights the person may read, the roles in one, and each decision on them (A2.2).
   teamSpaces(): Promise<TeamSpaces>;
+  // The creation and the name of one, by an administrator of the instance: each answers the team spaces as they now are.
+  createTeamSpace(space: string, name: string): Promise<TeamSpaces>;
+  renameTeamSpace(space: string, name: string): Promise<TeamSpaces>;
   spaceRoles(space: string): Promise<SpaceRoles>;
   giveRole(space: string, holder: RoleHolder, role: SpaceRole): Promise<SpaceRoles>;
   withdrawRole(space: string, holder: RoleHolder): Promise<SpaceRoles>;

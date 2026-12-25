@@ -24,6 +24,12 @@ describe('useWorkingSpace', () => {
     expect(window.localStorage.getItem('foundry.team-space')).toBe('payments-team');
   });
 
+  it('gives the name of a space, none for one without a name', async () => {
+    const { result } = read(async () => ({ spaces: [{ name: 'checkout', displayName: null, changeable: true, changeableApis: [] }, { name: 'paiements', displayName: 'Équipe Paiements', changeable: true, changeableApis: [] }] }));
+    await waitFor(() => expect(result.current.nameOf('paiements')).toBe('Équipe Paiements'));
+    expect([result.current.nameOf('checkout'), result.current.nameOf('unknown')]).toEqual([null, undefined]);
+  });
+
   it('forgets a space kept where the person has no role any more', async () => {
     window.localStorage.setItem('foundry.team-space', 'gone-team');
     const { result } = read(both);

@@ -1,0 +1,94 @@
+@scope (#administration > section.card.team-spaces) {
+  h3 {
+    margin: 0 0 0.3em;
+    font-size: 1em;
+  }
+  h4 {
+    margin: 0;
+    font-size: 0.95em;
+  }
+  .hint,
+  .empty {
+    color: var(--muted);
+    font-size: 0.85em;
+    margin: 0 0 0.75em;
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .spaces li {
+    display: flex;
+    gap: 0.5em;
+    align-items: center;
+    padding: 0.5em 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .named {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+  }
+  .created {
+    display: block;
+    font-size: 0.85em;
+    border-left: 3px solid var(--accepted);
+    padding-left: 0.6em;
+    margin: 0.75em 0;
+  }
+  .created:empty {
+    display: none;
+  }
+  form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75em;
+    align-items: end;
+    margin: 1em 0;
+  }
+  form h4,
+  form .hint,
+  form .refusal {
+    flex-basis: 100%;
+    margin: 0;
+  }
+  label {
+    display: grid;
+    gap: 0.35em;
+    font-size: 0.75em;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  input {
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--ink);
+    padding: 0.4em 0.6em;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--soft);
+    min-width: 18em;
+  }
+  .refusal {
+    color: var(--ink);
+    font-size: 0.85em;
+    border-left: 3px solid var(--rejected);
+    padding-left: 0.6em;
+  }
+  .journal {
+    margin-top: 0.4em;
+    font-size: 0.85em;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
+  .trace {
+    color: var(--muted);
+  }
+}

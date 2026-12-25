@@ -1314,8 +1314,13 @@ export type PartnerOperation = {
   examples: PartnerExample[];
 };
 
-// The team spaces whose roles and rights the person may read (A2.2), by name.
-export type TeamSpaces = { spaces: string[] };
+// The team spaces whose roles and rights the person may read (A2.2), by identifier, and the name of those that have one.
+// « manageable »: whether the person creates and renames them; the decisions, the most recent first, are for them alone.
+export type TeamSpaces = { spaces: string[]; manageable: boolean; names: SpaceName[]; decisions: SpaceDecision[] };
+// The name a team space is shown under: it changes, its identifier does not.
+export type SpaceName = { space: string; name: string };
+// Who created or renamed which team space and when; « from » is null for a first name.
+export type SpaceDecision = { person: string; at: string; space: string; created: boolean; from: string | null; to: string };
 // What a group or a person may do in a team space: see it, work in it, manage it.
 export type SpaceRole = 'reader' | 'contributor' | 'administrator';
 // A group, by its name at the identity provider, or a person, by their e-mail address.
@@ -1337,5 +1342,5 @@ export type ExplainedApiRight = RoleHolder & { role: SpaceRole | null; right: Ap
 export type ExplainedApiRights = { space: string; api: string; rights: ExplainedApiRight[] };
 // The team spaces where the person has a role, by name: they change a changeable one and only read the others.
 // « changeableApis »: the APIs that a reader of the space was given and may change all the same (A2.2).
-export type MyTeamSpace = { name: string; changeable: boolean; changeableApis: string[] };
+export type MyTeamSpace = { name: string; displayName?: string | null; changeable: boolean; changeableApis: string[] };
 export type MyTeamSpaces = { spaces: MyTeamSpace[] };

@@ -1,13 +1,13 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FoundryRefusal, type ApiRight, type ApiRights, type RoleHolder, type SpaceRole, type SpaceRoles } from '../../../shared/kernel/foundry';
+import { FoundryRefusal, type ApiRight, type ApiRights, type RoleHolder, type SpaceName, type SpaceRole, type SpaceRoles } from '../../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../../testing/fakeFoundryApi';
 import { RightsScreen } from './RightsScreen';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const labels = {
-  'ui.rights.space': 'Espace', 'ui.rights.noSpace': 'Aucun espace', 'ui.rights.holders.title': 'Qui a un rôle', 'ui.rights.nobody': 'Personne n\'a de rôle',
+  'ui.rights.space': 'Espace', 'ui.rights.back': 'retour aux espaces', 'ui.space.named': '{0} · {1}', 'ui.rights.noSpace': 'Aucun espace', 'ui.rights.holders.title': 'Qui a un rôle', 'ui.rights.nobody': 'Personne n\'a de rôle',
   'ui.rights.kind.group': 'Groupe', 'ui.rights.kind.person': 'Personne', 'ui.rights.role': 'Rôle', 'ui.rights.role.reader': 'Lecteur',
   'ui.rights.role.contributor': 'Contributeur', 'ui.rights.role.administrator': 'Administrateur d\'espace', 'ui.rights.givenBy': '{0}, {1}',
   'ui.rights.atTheStart': 'Au départ', 'ui.rights.roleOf': 'Rôle de {0}', 'ui.rights.withdrawFrom': 'Retirer le rôle de {0}',
@@ -21,6 +21,8 @@ const labels = {
   'ui.refusal.MalformedRequest': 'Demande illisible', 'ui.refusal.NotAnAdministrator': 'Réservé',
   'ui.rights.readOnly': 'Lecture seule dans {0} : il manque « Membres : Gérer »'
 };
+
+const known = (spaces: string[], names: SpaceName[] = []) => ({ spaces, manageable: true, names, decisions: [] });
 
 // Foundry as far as the screen goes: the roles of each space, changed by each decision of Thomas on 2026-12-23.
 function foundry(...spaces: string[]) {
@@ -40,7 +42,7 @@ function foundry(...spaces: string[]) {
     return after;
   };
   return {
-    teamSpaces: async () => ({ spaces }),
+    teamSpaces: async () => known(spaces),
     spaceRoles: async (space: string) => kept.get(space)!,
     giveRole: vi.fn((space: string, holder: RoleHolder, role: SpaceRole) => decide(space, holder, role)),
     withdrawRole: vi.fn((space: string, holder: RoleHolder) => decide(space, holder, null))
@@ -71,6 +73,17 @@ describe('the « Droits » screen of the Administration (A2.2)', () => {
     expect(await rows()).toEqual(['payments-team · Groupe · Contributeur · Au départ']);
     expect(screen.getByText('Aucun changement')).not.toBeNull();
     expect(screen.getByRole('table', { name: 'Ce que chaque rôle permet' })).not.toBeNull();
+  });
+
+  it('#914: writes each space with its name, and leads back to the Administration that opened it', async () => {
+    const onBack = vi.fn();
+    const api = { ...foundry('checkout', 'paiements'), teamSpaces: async () => known(['checkout', 'paiements'], [{ space: 'paiements', name: 'Paiements Europe' }]) };
+    const readOnly = { ...api, spaceRoles: async (space: string) => ({ space, manageable: false, roles: [], decisions: [] }) };
+    render(<RightsScreen api={fakeFoundryApi(readOnly)} labels={labels} teamSpace="paiements" onBack={onBack} onRefusal={vi.fn()} />);
+    expect(await screen.findByText('Lecture seule dans Paiements Europe · paiements : il manque « Membres : Gérer »')).not.toBeNull();
+    expect(within(screen.getByRole('combobox', { name: 'Espace' })).getAllByRole('option').map(option => option.textContent)).toEqual(['checkout', 'Paiements Europe · paiements']);
+    fireEvent.click(screen.getByRole('link', { name: 'retour aux espaces' }));
+    expect(onBack).toHaveBeenCalledOnce();
   });
 
   it('AC-05: Thomas names Karim Lecteur by their address, raises them, then withdraws the role, and the journal names each decision', async () => {
@@ -106,7 +119,7 @@ describe('the « Droits » screen of the Administration (A2.2)', () => {
 
   it('#878: Inès leaves the space, and the screen shows another of hers', async () => {
     const api = foundry('checkout-team', 'payments-team');
-    mount({ ...api, teamSpaces: async () => ({ spaces: api.withdrawRole.mock.calls.length ? ['checkout-team'] : ['checkout-team', 'payments-team'] }) });
+    mount({ ...api, teamSpaces: async () => known(api.withdrawRole.mock.calls.length ? ['checkout-team'] : ['checkout-team', 'payments-team']) });
     fireEvent.click(await screen.findByRole('button', { name: 'Retirer le rôle de payments-team' }));
     await waitFor(async () => expect(await rows()).toEqual(['checkout-team · Groupe · Contributeur · Au départ']));
     expect(within(screen.getByRole('combobox', { name: 'Espace' })).getAllByRole('option')).toHaveLength(1);
@@ -182,7 +195,7 @@ describe('the « Droits » screen of the Administration (A2.2)', () => {
   });
 
   it('says so when Foundry knows no space', async () => {
-    mount({ teamSpaces: async () => ({ spaces: [] }) });
+    mount({ teamSpaces: async () => known([]) });
     expect(await screen.findByText('Aucun espace')).not.toBeNull();
     expect(screen.queryByRole('combobox')).toBeNull();
   });

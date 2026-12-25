@@ -35,7 +35,7 @@ const labels = {
   'ui.refusal.PartnerCompanyChanged': '{0} a changé depuis que vous l\'avez lue', 'ui.refusal.PartnerIssuerReserved': 'Cet émetteur est réservé à l\'interne'
 };
 
-const mount = (api: ReturnType<typeof fakeFoundryApi>, saveFile = vi.fn()) => render(<AdminScreen api={api} saveFile={saveFile} labels={labels} onBack={vi.fn()} onRefusal={vi.fn()} />);
+const mount = (api: ReturnType<typeof fakeFoundryApi>, saveFile = vi.fn()) => render(<AdminScreen api={api} saveFile={saveFile} labels={labels} onNamed={vi.fn()} onMembers={vi.fn()} onBack={vi.fn()} onRefusal={vi.fn()} />);
 const zone = () => screen.findByRole('region', { name: 'Entreprises partenaires' });
 
 async function declare(issuer: string) {

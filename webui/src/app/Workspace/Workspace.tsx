@@ -24,6 +24,7 @@ import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import type { Regeneration } from '../../shared/application/aiRegeneration';
 import { labelOf, refusalText, type Refusal } from '../../shared/kernel/labels';
 import { HOME, linkedScreen, openingScreen, portalEntries, portalPage } from '../../shared/application/navigation';
+import { spaceText } from '../../shared/kernel/spaces';
 import { clamped, holderOf, reachable, tourOf } from '../../tutorial/application/tutorial';
 import { showsWithoutMicrocks } from '../../onboarding/application/setup';
 import { AuditWithCorrection } from '../AuditWithCorrection/AuditWithCorrection';
@@ -140,6 +141,17 @@ export const Workspace = ({ api, host, language, session, administration, space 
   const { settings, reread } = useTeamSpace(api, administration, setRefusal);
   const frame = useDownloadLinks<HTMLDivElement>(host, session, space.spaces.length > 1 ? space.chosen : undefined, setRefusal);
 
+  // A team space as it is written: its name with its identifier (A2.2).
+  const written = (id: string) => spaceText(label, id, space.nameOf(id));
+  const teamSpace = settings ? written(settings.teamSpace) : undefined;
+  // The team space whose members the Administration was asked for: the rights open on it, and lead back.
+  const [membersOf, setMembersOf] = useState<string | null>(null);
+  useOnChange([screen], () => {
+    if (screen !== 'rights') {
+      setMembersOf(null);
+    }
+  });
+
   // Another space opens a new workspace. The proposal a review link opened stays in the space left; one that could not be read
   // here is asked again there, since the link does not name its space.
   const chooseSpace = (chosen: string) => {
@@ -189,8 +201,8 @@ export const Workspace = ({ api, host, language, session, administration, space 
 
   return (
     <div ref={frame} className={`foundry${standalone ? ' standalone' : ''}${sidebar ? '' : ' without-navigation'}${portal ? ' portal' : ''}`} lang={speech.language}>
-      <TopBar standalone={standalone} label={label} teamSpace={settings?.teamSpace}
-        picker={space.spaces.length > 1 ? <SpacePicker label={label} spaces={space.spaces} chosen={space.chosen} onSpace={chooseSpace} /> : null} onHome={() => setScreen(HOME)}
+      <TopBar standalone={standalone} label={label} teamSpace={teamSpace}
+        picker={space.spaces.length > 1 ? <SpacePicker label={label} spaces={space.spaces.map(id => ({ id, text: written(id) }))} chosen={space.chosen} onSpace={chooseSpace} /> : null} onHome={() => setScreen(HOME)}
         portal={portal ? <PortalNavigation label={label} entries={portalEntries(label, screen)} onEntry={openPortalPage} /> : null}>
         {navigation ? (
           <TutorialLauncherScreen labels={speech.labels} screen={shown} standalone={standalone} onStart={id => goToStep(id, 0)} />
@@ -207,7 +219,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
             }} />
         ) : null}
       </TopBar>
-      {portal ? null : <TeamSpaceLine settings={settings} label={label} />}
+      {portal ? null : <TeamSpaceLine settings={settings} teamSpace={teamSpace} label={label} />}
       {sidebar ? (
         <div className="sidebar">
           <NavigationScreen
@@ -227,7 +239,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
         </div>
       ) : null}
       <main>
-        {space.readOnly && space.chosen && !ADMINISTRATION.includes(screen) ? <ReaderNotice label={label} teamSpace={space.chosen} givenApis={space.givenApis} /> : null}
+        {space.readOnly && space.chosen && !ADMINISTRATION.includes(screen) ? <ReaderNotice label={label} teamSpace={written(space.chosen)} givenApis={space.givenApis} /> : null}
         {showsWithoutMicrocks(connections.setup, screen) ? (
           <WithoutMicrocksBanner label={label} onConnect={() => setScreen('onboarding')} />
         ) : null}
@@ -342,13 +354,19 @@ export const Workspace = ({ api, host, language, session, administration, space 
             saveFile={saveText}
             labels={speech.labels}
             language={speech.language}
-            teamSpace={settings?.teamSpace}
+            teamSpace={teamSpace}
+            onNamed={space.askAgain}
+            onMembers={named => {
+              setMembersOf(named);
+              setScreen('rights');
+            }}
             onBack={() => setScreen('context')}
             onRefusal={setRefusal}
           />
         ) : null}
         {screen === 'rights' ? (
-          <RightsScreen api={api} labels={speech.labels} teamSpace={space.chosen} onDecided={space.askAgain} onRefusal={setRefusal} />
+          <RightsScreen api={api} labels={speech.labels} teamSpace={membersOf ?? space.chosen} onDecided={space.askAgain}
+            onBack={membersOf ? () => setScreen('admin') : undefined} onRefusal={setRefusal} />
         ) : null}
         {screen === 'catalogue' || screen === 'changes' ? (
           <CatalogueWithChanges key={`${screen} ${visit} ${found?.round ?? 0}`} api={api} labels={speech.labels} onRefusal={setRefusal}
@@ -357,7 +375,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
         {screen === 'agents' ? <AgentsScreen api={api} labels={speech.labels} onRefusal={setRefusal} onCli={() => openPortalPage('cli')} /> : null}
         {screen === 'cli' ? <CliScreen api={api} labels={speech.labels} onRefusal={setRefusal} onAgents={() => openPortalPage('agents')} /> : null}
         {screen === 'settings' ? (
-          <SettingsScreen api={api} labels={speech.labels} teamSpace={settings?.teamSpace} onRefusal={setRefusal} />
+          <SettingsScreen api={api} labels={speech.labels} teamSpace={teamSpace} onRefusal={setRefusal} />
         ) : null}
         {screen === HOME ? (
           <OverviewScreen
