@@ -68,10 +68,7 @@ internal static partial class FoundrySecurity
         // to the internal scheme, which checks it as before. A6.1: what claims to be a personal token goes to its own scheme, first.
         authentication.AddScheme<AuthenticationSchemeOptions, PersonalTokenHandler>(UserAuthorizationModule.PersonalTokens, _ => { });
         authentication.AddPolicyScheme(IssuerScheme, IssuerScheme, options => options.ForwardDefaultSelector = context =>
-            PersonalTokenHandler.IsClaimedBy(context.Request) ? UserAuthorizationModule.PersonalTokens
-            : IssuerOf(context.Request) is { } named && context.RequestServices.GetRequiredService<PartnerProviders>().BearerSchemeOf(named) is { } partner
-                ? partner
-                : internalScheme);
+            PersonalTokenHandler.IsClaimedBy(context.Request) ? UserAuthorizationModule.PersonalTokens : PartnerSchemeOf(context) ?? internalScheme);
         // EP-007 (Q3): the token of the CI of an SDK repository, for the contract it is generated from and nothing else.
         authentication.AddSdkPipelines(configuration);
         services.AddSingleton(rules);
@@ -185,6 +182,10 @@ internal static partial class FoundrySecurity
 
     /// <summary>The rights in force for this request; none decided outside a request, where the user is anonymous.</summary>
     private static InstanceRights RightsOf(HttpContext? request) => request is null ? InstanceRights.Undecided : RightsOfTheRequest.Of(request);
+
+    /// <summary>The scheme of the partner company whose issuer the bearer token names; none for any other request.</summary>
+    private static string? PartnerSchemeOf(HttpContext context) =>
+        IssuerOf(context.Request) is { } named ? context.RequestServices.GetRequiredService<PartnerProviders>().BearerSchemeOf(named) : null;
 
     /// <summary>
     /// The issuer a bearer token names, read without checking it: it only picks the scheme, which checks the token, its

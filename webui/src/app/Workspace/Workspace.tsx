@@ -48,7 +48,7 @@ import type { WorkingSpace } from '../useWorkingSpace/useWorkingSpace';
 import { WithoutMicrocksBanner } from '../WithoutMicrocksBanner/WithoutMicrocksBanner';
 
 // The screens about the instance or the person, not about the team space they work in: a reader of it is told nothing there.
-const BEYOND_THE_SPACE = ['admin', 'rights', 'tokens'];
+const BEYOND_THE_SPACE = new Set(['admin', 'rights', 'tokens']);
 
 export type WorkspaceProps = {
   api: FoundryApi;
@@ -246,7 +246,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
         </div>
       ) : null}
       <main>
-        {space.readOnly && space.chosen && !BEYOND_THE_SPACE.includes(screen) ? <ReaderNotice label={label} teamSpace={written(space.chosen)} givenApis={space.givenApis} /> : null}
+        {space.readOnly && space.chosen && !BEYOND_THE_SPACE.has(screen) ? <ReaderNotice label={label} teamSpace={written(space.chosen)} givenApis={space.givenApis} /> : null}
         {showsWithoutMicrocks(connections.setup, screen) ? (
           <WithoutMicrocksBanner label={label} onConnect={() => setScreen('onboarding')} />
         ) : null}

@@ -13,7 +13,7 @@ export const CreatedToken = ({ label, created }: CreatedTokenProps) => (
     <div className="actions">
       <button type="button" className="primary" onClick={created.copy}>{label('ui.tokens.copy')}</button>
       <button type="button" className="secondary" onClick={created.close}>{label('ui.tokens.close')}</button>
-      <p role="status">{created.said}</p>
+      <output>{created.said}</output>
     </div>
     <p className="hint">{label('ui.tokens.created.use')}</p>
   </section>

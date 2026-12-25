@@ -26,8 +26,7 @@ internal static class PersonReadingDocuments
         try
         {
             return JsonSerializer.Deserialize(text, PersonReadingJson.Default.PersonReadingDocument) is { Issuer: { } issuer, Subject: { } subject, Login: { } login, Groups: { } groups, ReadAt: { } at } read
-                ? new PersonReading(new IdentifiedPerson(new PersonId(issuer, subject), new PersonStanding(login,
-                    [.. groups.Select(GroupName.Named).OfType<RoleHolder>(), .. PersonEmail.Named(read.Email) is { } address ? new RoleHolder[] { address } : []])), StoreFiles.Instant(at))
+                ? new PersonReading(new IdentifiedPerson(new PersonId(issuer, subject), new PersonStanding(login, HoldersOf(groups, read.Email))), StoreFiles.Instant(at))
                 : throw Unreadable(person, null);
         }
         catch (Exception error) when (error is JsonException or FormatException)
@@ -35,6 +34,9 @@ internal static class PersonReadingDocuments
             throw Unreadable(person, error);
         }
     }
+
+    private static IReadOnlyList<RoleHolder> HoldersOf(IReadOnlyList<string> groups, string? email) =>
+        [.. groups.Select(GroupName.Named).OfType<RoleHolder>(), .. new[] { PersonEmail.Named(email) }.OfType<RoleHolder>()];
 
     private static InvalidDataException Unreadable(string person, Exception? cause) => new($"the last reading of the person {person}", cause);
 }

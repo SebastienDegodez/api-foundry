@@ -136,7 +136,7 @@ const JOURNEYS: Record<string, string[]> = {
 
 const NEEDS_PROPOSAL = ['review', 'preview'];
 // The pages of the portal are pages of standalone Foundry only.
-const STANDALONE_ONLY = ['catalogue', 'changes', 'agents', 'cli', 'api', 'tokens'];
+const STANDALONE_ONLY = new Set(['catalogue', 'changes', 'agents', 'cli', 'api', 'tokens']);
 // A page shown inside another screen: the page of an API opens from the catalogue.
 const HOLDERS: Record<string, string> = { api: 'catalogue' };
 // Where the person opens such a page on the screen that holds it: the cards of the APIs of the catalogue.
@@ -174,7 +174,7 @@ function zoneStep(reference: string): TutorialStep {
   return stepOf(screen, zone);
 }
 
-const shown = (standalone: boolean) => (step: TutorialStep) => standalone || !STANDALONE_ONLY.includes(step.screen);
+const shown = (standalone: boolean) => (step: TutorialStep) => standalone || !STANDALONE_ONLY.has(step.screen);
 
 // The tour of the screen open, null for a screen without one.
 export function pageTour(screen: string): Tour | null {

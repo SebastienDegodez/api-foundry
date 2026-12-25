@@ -15,7 +15,7 @@ export type TokensViewModelInput = {
   labels: Labels;
   // The team spaces where the person has a role, and the one they work in, chosen first.
   spaces: SpaceChoice[];
-  teamSpace?: string | undefined;
+  teamSpace: string | undefined;
   onRefusal: (refusal: Refusal | null) => void;
   // Writes the token where the person pastes it; the browser's clipboard by default.
   copyText?: (text: string) => Promise<void>;

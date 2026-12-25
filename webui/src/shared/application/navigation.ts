@@ -160,7 +160,7 @@ export type NavigationEntry = { screen: string; text: string; current: boolean; 
 export type NavigationGroup = { key: string; heading: string | null; entries: NavigationEntry[] };
 
 // The screens of standalone Foundry only: inside a host page they are no entry.
-const STANDALONE_ONLY = ['admin', 'rights', 'tokens', 'catalogue'];
+const STANDALONE_ONLY = new Set(['admin', 'rights', 'tokens', 'catalogue']);
 
 // Zone 2: the Overview first, then the screens by what they are for (grouped, standalone), or all in one row (inside a
 // host page, where the Administration and the catalogue are not entries). Only the screens available are offered.
@@ -171,7 +171,7 @@ export function navigationEntries(label: Label, screen: string, grouped: boolean
   });
   const shown = GROUPS.map(group => ({
     key: group.key,
-    entries: group.screens.filter(name => available.includes(name) && (grouped || !STANDALONE_ONLY.includes(name))).map(entry)
+    entries: group.screens.filter(name => available.includes(name) && (grouped || !STANDALONE_ONLY.has(name))).map(entry)
   })).filter(group => group.entries.length > 0);
   return {
     home: entry(HOME),
