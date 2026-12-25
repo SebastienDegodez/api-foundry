@@ -22,26 +22,34 @@ public sealed class ClientGenerateCommandLineTests : IDisposable
             + "To generate from the contract in force: foundry client generate 'Order API' --lang csharp --update\n");
     }
 
-    [Fact]
-    public async Task The_command_proposed_for_a_version_no_longer_served_is_in_the_language_of_the_client()
+    [Theory]
+    [InlineData("python")]
+    [InlineData("java")]
+    public async Task The_command_proposed_for_a_version_no_longer_served_is_in_the_language_of_the_client(string language)
     {
         using var portal = new LocalAnswers(404, """{"reason":"ContractVersionNotServed","detail":"no"}""");
 
-        await RefusedAsync(portal.Address, "acme-payments", PythonLock("acme-payments"),
+        await RefusedAsync(portal.Address, "acme-payments", PackageLock(language, "acme-payments"),
             "acme-payments 2.3.0, the version the lock of Kiota fixes, is no longer served by the catalogue: nothing was written. "
-            + "To generate from the contract in force: foundry client generate acme-payments --lang python --update\n");
+            + "To generate from the contract in force: foundry client generate acme-payments --lang " + language + " --update\n");
     }
 
-    [Fact]
-    public Task The_client_of_another_API_whose_name_gives_the_same_package_is_not_replaced() =>
-        RefusedAsync("http://127.0.0.1:9", "acme-payments", PythonLock("Acme%20Payments"),
-            "src/generated/acme_payments/ holds the client of another API, whose name gives the same package (its lock names ../Acme%20Payments-2.3.0.openapi.yaml): nothing was written. "
+    [Theory]
+    [InlineData("python", "src/generated/acme_payments")]
+    [InlineData("java", "src/main/java/generated/acmepayments")]
+    public Task The_client_of_another_API_whose_name_gives_the_same_package_is_not_replaced(string language, string folder) =>
+        RefusedAsync("http://127.0.0.1:9", "acme-payments", PackageLock(language, "Acme%20Payments"),
+            folder + "/ holds the client of another API, whose name gives the same package (its lock names ../Acme%20Payments-2.3.0.openapi.yaml): nothing was written. "
             + "A repository holds only one of the two: to replace it, delete the folder, then run the command again.\n", "--update");
 
-    [Fact]
-    public Task A_client_Kiota_wrote_in_another_language_in_the_folder_is_not_replaced() =>
-        RefusedAsync("http://127.0.0.1:9", "acme-payments", ("src/Generated/AcmePayments", PythonLock("acme-payments").Content),
-            "src/Generated/AcmePayments/ holds a client Kiota wrote in Python, which the one asked would replace: nothing was written. Move it away, then run the command again.\n", "--update");
+    [Theory]
+    [InlineData("src/Generated/AcmePayments", "Python")]
+    [InlineData("src/Generated/AcmePayments", "Java")]
+    [InlineData("src/generated/acme_payments", "Java")]
+    [InlineData("src/main/java/generated/acmepayments", "Python")]
+    public Task A_client_Kiota_wrote_in_another_language_in_the_folder_is_not_replaced(string folder, string found) =>
+        RefusedAsync("http://127.0.0.1:9", "acme-payments", (folder, PackageLock(found, "acme-payments").Content),
+            folder + "/ holds a client Kiota wrote in " + found + ", which the one asked would replace: nothing was written. Move it away, then run the command again.\n", "--update");
 
     [Fact]
     public async Task An_operation_of_the_lock_the_contract_no_longer_holds_is_named_with_the_option_to_go_on()
@@ -66,17 +74,27 @@ public sealed class ClientGenerateCommandLineTests : IDisposable
         var file = Path.Combine(folder.FullName, "kiota-lock.json");
         await File.WriteAllTextAsync(file, kept.Content, TestContext.Current.CancellationToken);
 
-        var run = await CliRun.In(repository.FullName, ClientGenerateTests.Variables(address, ClientGenerateTests.MachinePath()), ["client", "generate", api, "--lang", kept.Folder.StartsWith("src/generated/", StringComparison.Ordinal) ? "python" : "csharp", .. options]);
+        var run = await CliRun.In(repository.FullName, ClientGenerateTests.Variables(address, ClientGenerateTests.MachinePath()), ["client", "generate", api, "--lang", LanguageOf(kept.Folder), .. options]);
 
         Assert.Equal((1, string.Empty, message), (run.ExitCode, run.Output, run.Errors));
         Assert.Equal([file], repository.EnumerateFiles("*", SearchOption.AllDirectories).Select(found => found.FullName));
         Assert.Equal(kept.Content, await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken));
     }
 
-    private static (string Folder, string Content) PythonLock(string contract) => ("src/generated/acme_payments", $$"""
+    /// <summary>The language of the clients of that folder: the one the command is asked.</summary>
+    private static string LanguageOf(string folder) => folder.Split('/') switch
+    {
+        ["src", "generated", _] => "python",
+        ["src", "main", ..] => "java",
+        _ => "csharp",
+    };
+
+    /// <summary>The lock of a client of acme-payments in a language of packages, in its own folder.</summary>
+    private static (string Folder, string Content) PackageLock(string language, string contract) =>
+        (language == "java" ? "src/main/java/generated/acmepayments" : "src/generated/acme_payments", $$"""
         {
           "descriptionLocation": "../{{contract}}-2.3.0.openapi.yaml",
-          "language": "Python",
+          "language": "{{language}}",
           "includePatterns": ["{{Refunds}}"],
           "excludePatterns": []
         }

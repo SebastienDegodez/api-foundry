@@ -77,6 +77,17 @@ public sealed class ClientLockRulesTests : IDisposable
     public void Only_a_contract_Foundry_handed_to_Kiota_for_another_API_is_of_another(string location, bool another) =>
         Assert.Equal(another, ContractFile.IsOfAnother(ClientName.Of(new ApiName("acme-payments"), ClientLanguage.Python), new ContractPlace(location)));
 
+    // In Java, the package keeps nothing between the words: more names give the same one.
+    [Theory]
+    [InlineData("../acme-payments-2.3.0.openapi.yaml", false)]
+    [InlineData("../acmepayments-2.3.0.openapi.yaml", true)]
+    [InlineData("../acme_payments-2.3.0-rc.1.openapi.yaml", true)]
+    [InlineData("../Acme%20Payments-2.3.0.openapi.yaml", true)]
+    [InlineData("../acme-payments.openapi.yaml", false)]
+    [InlineData("../acme-ledger-2.3.0.openapi.yaml", false)]
+    public void Only_a_contract_of_another_API_of_the_same_Java_package_is_of_another(string location, bool another) =>
+        Assert.Equal(another, ContractFile.IsOfAnother(ClientName.Of(new ApiName("acme-payments"), ClientLanguage.Java), new ContractPlace(location)));
+
     // The other way round: the client of « acme-payments- » is told from that of acme-payments, and its own lock is its own.
     [Theory]
     [InlineData("../acme-payments--2.3.0.openapi.yaml", true)]

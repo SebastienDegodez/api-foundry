@@ -4,7 +4,7 @@ namespace Foundry.Domain.ClientGeneration;
 
 /// <summary>
 /// The file Foundry hands the contract served to Kiota in, named with the client and the version of the API
-/// (<c>AcmePayments-2.3.0.openapi.yaml</c>; <c>acme-payments-2.3.0.openapi.yaml</c> in Python), beside the folders of the
+/// (<c>AcmePayments-2.3.0.openapi.yaml</c>; <c>acme-payments-2.3.0.openapi.yaml</c> in Python and in Java), beside the folders of the
 /// clients of its language, <c>src/Generated/</c> (FR-405, EP-004-S04). Kiota writes its place in the lock relative to the folder
 /// of the client, <c>../AcmePayments-2.3.0.openapi.yaml</c>, the same on every machine: the lock thus names the version of the
 /// contract, which Foundry reads back to ask the catalogue for it again. Foundry removes the file once Kiota has run. What names
@@ -50,7 +50,7 @@ public sealed record ContractFile
 
     /// <summary>
     /// Whether that place is one of a contract Foundry handed to Kiota for another API whose client has the same folder:
-    /// <c>../Acme%20Payments-1.0.0.openapi.yaml</c> for <c>acme-payments</c> in Python. Never in .NET, whose contracts are named by
+    /// <c>../Acme%20Payments-1.0.0.openapi.yaml</c> for <c>acme-payments</c> in Python or in Java. Never in .NET, whose contracts are named by
     /// the namespace those APIs share. A place Foundry would not write, as in a lock written by hand, is of no other API.
     /// </summary>
     public static bool IsOfAnother(ClientName client, ContractPlace place)

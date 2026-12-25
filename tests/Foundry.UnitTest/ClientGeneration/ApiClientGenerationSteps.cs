@@ -155,6 +155,13 @@ public sealed class ApiClientGenerationSteps
         Assert.Equal((className, package, "src/generated/" + package), (name.ClassName, name.Value, name.Folder));
     }
 
+    [Then(@"^le client Java de l'API « ([^»]+) » s'appelle « ([^»]+) » dans le paquet « ([^»]+) »$")]
+    public void TheJavaClientOfTheApiIsNamed(string api, string className, string package)
+    {
+        var name = ClientName.Of(new ApiName(api), ClientLanguage.Java);
+        Assert.Equal((className, package, "src/main/java/" + package.Replace('.', '/')), (name.ClassName, name.Namespace, name.Folder));
+    }
+
     private PlanApiClientUseCase Planning() => new(new PinnedKiota(), installed, instance, new NoLock());
 
     private ApiClientPlanViewModel Plan() => plan ?? throw new InvalidOperationException("no plan: " + refusal);

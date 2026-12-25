@@ -7,7 +7,8 @@ namespace Foundry.Domain.ClientGeneration;
 /// The name of the typed client of an API in a language, derived from the name of the API (EP-004-S02 Q5), its runs of letters
 /// and digits, as that language writes it (<see cref="ClientNaming"/>): « acme-payments » gives the namespace
 /// <c>AcmePayments</c> in <c>src/Generated/AcmePayments</c> in .NET, the package <c>acme_payments</c> in
-/// <c>src/generated/acme_payments</c> in Python, and the class <c>AcmePaymentsClient</c> in both. Each client has its own folder
+/// <c>src/generated/acme_payments</c> in Python, the package <c>generated.acmepayments</c> in
+/// <c>src/main/java/generated/acmepayments</c> in Java, and the class <c>AcmePaymentsClient</c> in each. Each client has its own folder
 /// and its own lock (Kiota's own defaults, ApiClient and ApiSdk, would be the same for every API).
 /// </summary>
 public sealed partial record ClientName
@@ -22,10 +23,10 @@ public sealed partial record ClientName
 
     public ClientLanguage Language { get; }
 
-    /// <summary>The namespace of the client, or its package: <c>AcmePayments</c>, <c>acme_payments</c>.</summary>
+    /// <summary>The namespace of the client, or its package, as its folder names it: <c>AcmePayments</c>, <c>acme_payments</c>, <c>acmepayments</c>.</summary>
     public string Value => Naming.SpaceOf(Words(Api));
 
-    /// <summary>The namespace Kiota is given: <c>AcmePayments</c>, <c>src.generated.acme_payments</c>.</summary>
+    /// <summary>The namespace Kiota is given: <c>AcmePayments</c>, <c>src.generated.acme_payments</c>, <c>generated.acmepayments</c>.</summary>
     public string Namespace => Naming.NamespaceOf(Value);
 
     /// <summary>The class of the client: <c>AcmePaymentsClient</c>.</summary>
@@ -40,7 +41,7 @@ public sealed partial record ClientName
     /// <summary>The lock Kiota writes beside the client, relative to the root of the repository (EP-004-S04).</summary>
     public string LockFile => Folder + "/kiota-lock.json";
 
-    /// <summary>What the file of its contract names it by: <c>AcmePayments</c>, or the name of the API in Python.</summary>
+    /// <summary>What the file of its contract names it by: <c>AcmePayments</c>, or the name of the API in Python and in Java.</summary>
     public string Contract => Naming.ContractOf(Api, Words(Api));
 
     /// <summary>Whether the file of a contract named by this is that of an API whose client has the folder of this one.</summary>
