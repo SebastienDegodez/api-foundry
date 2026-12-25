@@ -44,6 +44,8 @@ Rules:
 - **It counts while the space owns the API.** Once the API belongs to another team, the right gives nothing on it; it is
   still shown and can be withdrawn. Until then the person may still finish the proposals this team space keeps about the API, as
   its contributors may.
+- **An [assignment](../api-assignments/README.md) withdraws it.** Once an administrator of the instance assigns the API to another space, or
+  withdraws an assignment that gave it to this one, the right is withdrawn, in their name: it does not come back with the API.
 - **« API: Modify » lets a reader work on this API**: propose examples, decide on its proposals, open their pull requests, review
   its migration guides. « API: Manage » adds who may read the API, its recette address
   and the end of a version. « API: Read » is not given on a single
