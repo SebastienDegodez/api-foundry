@@ -52,10 +52,10 @@ const texts = (root: Element, selector: string) => [...root.querySelectorAll(sel
 
 // What the page shows, as the Markdown writes it: the blocks of the texts of the contract, in their order, each field with the
 // calls it appears in (EP-001-S11), and the dates: of the last verification, and of the traffic counted of the API and of
-// the operation, which the Markdown writes in UTC.
+// the operation, which the Markdown writes in UTC, then the titles of the request and the response an agent reads.
 const utc = (text: string) => text.replace(/(\d{4}-\d{2}-\d{2} \d{2}:\d{2})/, '$1 UTC');
 
-function shown(root: Element, reviewed: string[][]): Context {
+function shown(root: Element, reviewed: Reviewed[]): Context {
   const page = root.querySelector('#operations') as Element;
   const operation = page.querySelector('.operation') as Element;
   const crumbs = texts(page, 'nav.crumbs')[0]?.split(' › ') ?? [];
@@ -67,7 +67,7 @@ function shown(root: Element, reviewed: string[][]): Context {
       ...[...row.querySelectorAll('.seen')].map(seen => line('ui.operations.traffic.column', seen.textContent ?? ''))];
   });
   const automatic = [...operation.querySelectorAll('.examples ul.automatic li')].map(item => [...item.children].map(span => span.textContent ?? ''));
-  const examples = [...reviewed, ...automatic];
+  const examples = [...reviewed.flatMap(example => example.blocks), ...automatic];
   return {
     blocks: [
       [texts(page, '#operations-title')[0] ?? '', texts(page, 'nav.sidebar .line')[0] ?? ''],
@@ -80,7 +80,8 @@ function shown(root: Element, reviewed: string[][]): Context {
     outside: [
       label('ui.operations.verified', `${texts(page, '.card.api .updated dd')[0]?.replace(label('ui.operations.verified', ''), '')} UTC`),
       ...texts(page, 'aside .card.api .traffic dd').map(utc),
-      ...texts(operation, '.fields .traffic').map(utc)
+      ...texts(operation, '.fields .traffic').map(utc),
+      ...reviewed.flatMap(example => example.titles)
     ]
   };
 }
@@ -90,16 +91,18 @@ function differences(page: Context, context: Context): string[] {
     .map(block => `on the page only: ${block.join(' | ')}`);
   const extra = context.blocks.filter(written => !page.blocks.some(block => JSON.stringify(written) === JSON.stringify(block)))
     .map(block => `in the Markdown only: ${block.join(' | ')}`);
-  const dates = page.outside.filter(text => !context.outside.includes(text)).map(text => `date on the page only: ${text}`);
+  const dates = page.outside.filter(text => !context.outside.includes(text)).map(text => `outside the blocks, on the page only: ${text}`);
   return [...blocks, ...extra, ...dates];
 }
 
 // Each reviewed example as its tab shows it (EP-001-S22): its name, then its facts in chips; every tab, « +2 » opened. Then
-// its request and its response, that the Markdown holds unless a value of them comes from a dictionary, the memory of a team
-// or the traffic (NFR-02): the page, read by a person, shows those too.
+// its request and its response, that the Markdown holds when every value of them has an origin open to an agent (NFR-02): the
+// page, read by a person, shows the others too.
 const OPEN_TO_AGENTS = 'technique';
 
-function reviewedByTab(root: Element): string[][] {
+type Reviewed = { blocks: string[][]; titles: string[] };
+
+function reviewedByTab(root: Element): Reviewed[] {
   const more = root.querySelector('.example-tabs button.more');
   if (more) {
     fireEvent.click(more);
@@ -108,7 +111,8 @@ function reviewedByTab(root: Element): string[][] {
     fireEvent.click(tab);
     const name = (tab.textContent ?? '').split(label('ui.operations.examples.tab', '', '').trim())[0]?.trim() ?? '';
     const open = texts(root, '.example-tabs .provenance')[0] === label('ui.operations.examples.provenance', OPEN_TO_AGENTS);
-    return [[name, ...texts(root, '.example-tabs .facts li')], ...(open ? texts(root, '.example-tabs .exchange pre code').map(body => body.split('\n')) : [])];
+    const bodies = open ? texts(root, '.example-tabs .exchange pre code').map(body => body.split('\n')) : [];
+    return [{ blocks: [[name, ...texts(root, '.example-tabs .facts li')], ...bodies], titles: open ? texts(root, '.example-tabs .exchange figcaption') : [] }];
   });
 }
 
@@ -130,7 +134,7 @@ describe('the page of refunds.create and its context for an agent', () => {
   it('show the same card, date, mock, operation, fields, types, rules, calls of the traffic and examples', async () => {
     const page = await renderedPage();
     expect(page.blocks).toHaveLength(13);
-    expect(page.outside).toHaveLength(3);
+    expect(page.outside).toHaveLength(5);
     expect(differences(page, contextOf(reference('refunds-create.fr.md')))).toEqual([]);
   });
 
@@ -156,6 +160,12 @@ describe('the page of refunds.create and its context for an agent', () => {
     ]);
   });
 
+  it('differ as soon as the Markdown says another status of a response than the page', async () => {
+    const page = await renderedPage();
+    const diverging = reference('refunds-create.fr.md').replace('Réponse · 422', 'Réponse · 500');
+    expect(differences(page, contextOf(diverging))).toEqual(['outside the blocks, on the page only: Réponse · 422']);
+  });
+
   // EP-001-S11 with EP-002-S01 (Q2): the calls of recette traffic are on the page and in the Markdown alike.
   it('differ as soon as the Markdown says other calls of the traffic than the page', async () => {
     const page = await renderedPage();
@@ -165,7 +175,7 @@ describe('the page of refunds.create and its context for an agent', () => {
     expect(differences(page, contextOf(diverging))).toEqual([
       `on the page only: ${line('ui.operations.field', 'currency')} | ${line('ui.operations.type', 'chaîne')} | ${line('ui.operations.rule', 'requis · parmi EUR, USD, GBP')} | ${line('ui.operations.traffic.column', `0 sur 1${group}284 appels`)}`,
       `in the Markdown only: ${line('ui.operations.field', 'currency')} | ${line('ui.operations.type', 'chaîne')} | ${line('ui.operations.rule', 'requis · parmi EUR, USD, GBP')} | ${line('ui.operations.traffic.column', `3 sur 1${group}284 appels`)}`,
-      'date on the page only: 1 opération observée sur 2 · comptes du 2026-12-09 08:30 UTC · vu il y a 2 h 10 min'
+      'outside the blocks, on the page only: 1 opération observée sur 2 · comptes du 2026-12-09 08:30 UTC · vu il y a 2 h 10 min'
     ]);
   });
 });
