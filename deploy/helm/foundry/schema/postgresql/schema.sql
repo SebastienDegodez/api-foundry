@@ -7,7 +7,7 @@
 -- The version of this schema, one per dialect: the default of its only column, so that the schema alone carries it, no
 -- row needed. Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version bigint NOT NULL DEFAULT 27
+  version bigint NOT NULL DEFAULT 28
 );
 
 -- One proposal per row (EP-008-S06): the JSON document the file mode writes, as text (jsonb would rewrite it), and the
@@ -408,13 +408,17 @@ CREATE TABLE sandbox_repositories (
 
 -- The personal tokens of the people (A6.1, A6.3): one per row, in the order they were created, found by the SHA-256 of the token, which
 -- is kept nowhere; the person, as the SHA-256 of their identifier at the provider, and the JSON line the file mode appends (the
--- identifier, the name, the team space, the permission, the creation and the last day), never rewritten.
+-- identifier, the name, the team space, the permission, the creation and the last day), never rewritten. Beside it, the JSON line
+-- of its revocation (the token, who revoked it and when), written once, and the instant of its last use in milliseconds since 1970,
+-- written at most once an hour (A6.4).
 CREATE TABLE personal_tokens (
   position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   id text NOT NULL UNIQUE,
   fingerprint text NOT NULL UNIQUE,
   person text NOT NULL,
-  line text NOT NULL
+  line text NOT NULL,
+  revocation text,
+  used_at bigint
 );
 
 CREATE INDEX personal_tokens_person ON personal_tokens (person, position);

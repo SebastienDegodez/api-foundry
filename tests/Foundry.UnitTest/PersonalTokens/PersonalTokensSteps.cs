@@ -304,7 +304,7 @@ public sealed class PersonalTokensSteps : IDisposable
     private PersonSignedIn SignedInAs(ClaimsPrincipal person) => new(() => person, () => readAt ?? clock.Now, SignedInUser.MemberOf(), clock);
 
     private Task<PersonalTokensViewModel> ListAsync() =>
-        new ListPersonalTokensUseCase(tokens, tokens, SignedInAs(OnTheWebPage()), clock).HandleAsync(Token);
+        new ListPersonalTokensUseCase(tokens, new RememberedTokenUses(new FileTokenUses(directory)), tokens, SignedInAs(OnTheWebPage()), clock).HandleAsync(Token);
 
     private async Task CreateAsync(ClaimsPrincipal person, TypedToken typed)
     {

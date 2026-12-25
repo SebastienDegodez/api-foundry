@@ -1510,7 +1510,82 @@ operations:
               permission: reading
               expiresOn: "2027-02-11"
               expired: false
+              lastUsedAt: null
+              lastUseUnknown: false
+              revoked: null
           groupsReadAt: "2027-01-12T09:00:00+00:00"
+  # A6.4: the tokens of payments-team and of the instance, for an administrator; revoking one nobody created is refused 404.
+  GET /api/admin/team-spaces/{space}/personal-tokens:
+    administrator:
+      request:
+        parameters:
+          space: payments-team
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          tokens:
+            - person: karim
+              token:
+                id: 5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11
+                name: poste de Karim
+                space: payments-team
+                permission: reading
+                expiresOn: "2027-02-11"
+                expired: false
+                lastUsedAt: "2027-01-14T10:15:00+00:00"
+                lastUseUnknown: false
+                revoked: null
+  GET /api/admin/personal-tokens:
+    administrator:
+      request:
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          tokens:
+            - person: karim
+              token:
+                id: 5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11
+                name: poste de Karim
+                space: payments-team
+                permission: reading
+                expiresOn: "2027-02-11"
+                expired: false
+                lastUsedAt: "2027-01-14T10:15:00+00:00"
+                lastUseUnknown: false
+                revoked:
+                  person: Nadia
+                  at: "2027-01-15T08:30:00+00:00"
+  DELETE /api/personal-tokens/{id}:
+    unknown:
+      request:
+        parameters:
+          id: 00000000-0000-4000-8000-000000000000
+        headers:
+          Accept: application/json
+          Test-Groups: payments-team
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: "No personal token you may revoke has this identifier"
+          reason: PersonalTokenNotFound
+          parameters: []
   # A2.2: the team spaces of the caller, a member of payments-team no role was decided for.
   GET /api/my-team-spaces:
     member:

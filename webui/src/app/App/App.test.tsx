@@ -60,6 +60,7 @@ let partner: () => { status: number; body: unknown } = () => ({ status: 403, bod
 function answer(url: string, method: string): { status: number; body: unknown } {
   if (url.endsWith('/api/partner/catalogue')) return partner();
   if (url.includes('/api/partner/portals/')) return portal(url.split('/').pop()!);
+  if (url.endsWith('/personal-tokens')) return { status: 200, body: { tokens: [] } };
   if (url.endsWith('/api/admin/partner-companies')) return { status: 200, body: { companies: [], decisions: [] } };
   if (url.endsWith('/api/partner/apis/acme-payments')) {
     return { status: 200, body: { name: 'acme-payments', version: '2.3.0', verifiedAt: '2026-12-10T09:00:00Z', description: null, operations: [{ operation: 'refunds.create', key: 'POST /refunds', group: null }] } };

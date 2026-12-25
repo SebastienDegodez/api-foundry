@@ -1,8 +1,9 @@
-// The « Droits » screen of the Administration (A2.2): the requests to join that wait for an answer (A2.11), the team space, who has a role there and the form that gives one, the rights on
-// one API and why
-// each has theirs, then what each role allows beside the journal of the decisions. Who only reads the rights sees them all, with the
+// The « Droits » screen of the Administration (A2.2): the requests to join that wait for an answer (A2.11), the team space, who has a role
+// there and the form that gives one, the rights on one API and why each has theirs, the personal tokens created for the space (A6.4), then
+// what each role allows beside the journal of the decisions. Who only reads the rights sees them all, with the
 // reason why nothing can be changed. Every expression is a field of the ViewModel.
 import { ReadOnlyReason } from '../../../shared/ChangeButton/ChangeButton';
+import { IssuedTokens } from '../../../shared/IssuedTokens/IssuedTokens';
 import { ApiRightsCard } from '../ApiRightsCard/ApiRightsCard';
 import { JoinRequestsCard } from '../JoinRequestsCard/JoinRequestsCard';
 import { RoleForm } from '../RoleForm/RoleForm';
@@ -51,6 +52,7 @@ export const RightsView = ({ viewModel: vm }: RightsViewProps) => {
           </section>
         ) : null}
         {vm.onApi ? <ApiRightsCard label={label} card={vm.onApi} /> : null}
+        {vm.tokens ? <IssuedTokens label={label} tokens={vm.tokens} of="space" /> : null}
         <div className="columns">
           <RolePermissions label={label} roles={vm.roles} permissions={vm.permissions} />
           {vm.journal ? <RoleJournal label={label} journal={vm.journal} /> : null}

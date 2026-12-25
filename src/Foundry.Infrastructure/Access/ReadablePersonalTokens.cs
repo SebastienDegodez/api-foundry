@@ -28,6 +28,12 @@ internal sealed class ReadablePersonalTokens(IPersonalTokenRepository tokens, IP
 
     public Task<PersonalToken?> FindAsync(TokenFingerprint fingerprint, CancellationToken cancellationToken) => ReadAsync(OfTokens, () => tokens.FindAsync(fingerprint, cancellationToken));
 
+    public Task<PersonalToken?> FindAsync(PersonalTokenId id, CancellationToken cancellationToken) => ReadAsync(OfTokens, () => tokens.FindAsync(id, cancellationToken));
+
+    public Task<IReadOnlyList<PersonalToken>> AllAsync(CancellationToken cancellationToken) => ReadAsync(OfTokens, () => tokens.AllAsync(cancellationToken));
+
+    public Task SaveAsync(PersonalToken revoked, CancellationToken cancellationToken) => WriteAsync(OfTokens, () => tokens.SaveAsync(revoked, cancellationToken));
+
     public Task<IReadOnlyList<PersonalToken>> OfAsync(PersonId person, CancellationToken cancellationToken) => ReadAsync(OfTokens, () => tokens.OfAsync(person, cancellationToken));
 
     public Task<PersonReading?> FindAsync(PersonId person, CancellationToken cancellationToken) => ReadAsync(OfReadings, () => readings.FindAsync(person, cancellationToken));

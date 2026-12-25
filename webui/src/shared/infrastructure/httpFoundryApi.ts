@@ -67,6 +67,7 @@ import {
   type CreatedPersonalToken,
   type JoinableSpaces,
   type JoinRequests,
+  type IssuedTokens,
   type PersonalTokens,
   type OpenedPullRequest,
   type OpenProposals,
@@ -355,6 +356,11 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     joinRequests: () => ask<JoinRequests>('/api/admin/join-requests'),
     acceptJoinRequest: (id, role) => ask<JoinRequests>(`/api/admin/join-requests/${encodeURIComponent(id)}/acceptance`, { json: { role } }),
     refuseJoinRequest: id => ask<JoinRequests>(`/api/admin/join-requests/${encodeURIComponent(id)}/refusal`, { json: {} }),
+    spaceTokens: space => ask<IssuedTokens>(`/api/admin/team-spaces/${encodeURIComponent(space)}/personal-tokens`),
+    instanceTokens: () => ask<IssuedTokens>('/api/admin/personal-tokens'),
+    revokePersonalToken: async id => {
+      await ask(`/api/personal-tokens/${encodeURIComponent(id)}`, 'delete');
+    },
     teamSpaces: () => ask<TeamSpaces>('/api/admin/team-spaces'),
     createTeamSpace: (space, name) => ask<TeamSpaces>('/api/admin/team-spaces', { json: { space, name } }),
     renameTeamSpace: (space, name) => ask<TeamSpaces>(`/api/admin/team-spaces/${encodeURIComponent(space)}`, { json: { name }, method: 'PUT' }),

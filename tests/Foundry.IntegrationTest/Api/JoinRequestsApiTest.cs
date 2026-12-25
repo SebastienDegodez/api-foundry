@@ -109,11 +109,11 @@ public sealed class JoinRequestsApiTest : IDisposable
         var route = $"{Answers}/{await AskedAsync(host, "claire")}/{answer}";
         var karim = new { kind = "person", name = "karim@acme.example", role = "reader" };
 
-        var (agent, byAgent) = await SendAsync(host, "ines", HttpMethod.Post, route, prepare: request => request.Headers.Add(TestIdentity.ConsentHeader, "paiements"));
+        var (agent, byAgent) = await SendAsync(host, "ines", HttpMethod.Post, route, prepare: request => request.Headers.Add(TestIdentity.AgentSpaceHeader, "paiements"));
         var (undated, notThePage) = await SendAsync(host, "ines", HttpMethod.Post, route, prepare: request => request.Headers.Remove(TestIdentity.IssuedAtHeader));
         var (service, byService) = await SendAsync(host, null, HttpMethod.Post, route, groups: Administrators);
         var (_, waiting) = await SendAsync(host, "ines", HttpMethod.Get, Answers);
-        var (roles, _) = await SendAsync(host, "ines", HttpMethod.Put, "/api/admin/team-spaces/paiements/roles", karim, prepare: request => request.Headers.Add(TestIdentity.ConsentHeader, "paiements"));
+        var (roles, _) = await SendAsync(host, "ines", HttpMethod.Put, "/api/admin/team-spaces/paiements/roles", karim, prepare: request => request.Headers.Add(TestIdentity.AgentSpaceHeader, "paiements"));
 
         Assert.Equal((HttpStatusCode.Forbidden, "WebSignInRequired"), (agent, Proposals.Refusal(byAgent)));
         Assert.Equal((HttpStatusCode.Forbidden, "WebSignInRequired"), (undated, Proposals.Refusal(notThePage)));

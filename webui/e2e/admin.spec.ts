@@ -243,6 +243,25 @@ test.describe('standalone Administration', () => {
     await expect(zone.getByRole('textbox', { name: '.NET SDK repository' })).toHaveValue('payments-team/acme-payments-sdk-java');
   });
 
+  test('#924 AC-04: Nadia reads every personal token and revokes the one Karim has in paiements, which then bears her name', async ({ page }) => {
+    let revoked = false;
+    await page.route('**/api/admin/personal-tokens', async route => {
+      const answer = await route.fetch();
+      const { tokens } = await answer.json();
+      const bearing = revoked ? { person: 'Nadia', at: '2027-01-15T08:30:00Z' } : null;
+      await route.fulfill({ response: answer, json: { tokens: tokens.map((one: { person: string; token: object }) => (one.person === 'karim' ? { ...one, token: { ...one.token, revoked: bearing } } : one)) } });
+    });
+    await page.goto('/#admin');
+    const zone = page.getByRole('region', { name: 'Personal tokens' });
+    const karim = zone.getByRole('row', { name: /^poste de Karim/ });
+    await expect(karim.getByRole('cell')).toHaveText(['karim', 'paiements', 'Proposal', '2027-02-11', '2027-01-14 at 10:15', 'Revoke']);
+    await expect(zone.getByRole('row', { name: /^portable de Paul/ })).toContainText('Revoked by Nadia on 2027-01-12');
+    await karim.getByRole('button', { name: 'Revoke « poste de Karim » of karim, space paiements' }).click();
+    revoked = true;
+    await page.getByRole('dialog').getByRole('button', { name: 'Revoke « poste de Karim » of karim, space paiements' }).click();
+    await expect(karim).toContainText('Revoked by Nadia on 2027-01-15');
+  });
+
   test('offers the setting « .NET SDK repository » to no one who does not administer the instance', async ({ page }) => {
     await page.route('**/api/admin/sdk-repositories', route => route.fulfill({
       status: 403,

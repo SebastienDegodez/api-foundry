@@ -34,7 +34,8 @@ const tab = (key: string, name: string): Zone => ({ key, target: `api-tab-${name
 
 // The zones of each screen, in the order of its mock-up (PRD §19).
 const ZONES: Record<string, Zone[]> = {
-  admin: [ABOUT, { key: 'spaces', target: 'team-spaces-title' }, { key: 'apis', target: 'api-assignments-title' }],
+  admin: [ABOUT, { key: 'spaces', target: 'team-spaces-title' }, { key: 'apis', target: 'api-assignments-title' },
+    { key: 'tokens', target: 'instance-tokens-title' }],
   overview: [ABOUT, { key: 'proposedContracts', target: 'proposed-contracts-title' },
     { key: 'coverage', target: 'coverage-title' }, { key: 'operationsCoverage', target: 'operations-coverage-title' },
     { key: 'contractTraffic', target: 'contract-traffic-title' }, { key: 'deliveries', target: 'deliveries-title' },
@@ -109,7 +110,7 @@ const ZONES: Record<string, Zone[]> = {
     { key: 'change', target: 'change-heading' }],
   tokens: [ABOUT, { key: 'create', target: 'tokens-create-title' }, { key: 'list', target: 'tokens-list-title' }],
   join: [ABOUT, { key: 'spaces', target: 'join-spaces-title' }],
-  rights: [ABOUT, { key: 'requests', target: 'join-requests-title' }],
+  rights: [ABOUT, { key: 'requests', target: 'join-requests-title' }, { key: 'tokens', target: 'space-tokens-title' }],
   settings: [ABOUT, { key: 'microcks', target: 'microcks-title' }, { key: 'outputs', target: 'outputs-title' },
     { key: 'retention', target: 'retention-title' }, { key: 'language', target: 'space-language-title' },
     { key: 'divergences', target: 'divergence-handling-title' }, { key: 'change', target: 'settings-change-heading' }]

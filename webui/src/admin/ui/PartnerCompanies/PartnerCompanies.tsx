@@ -4,7 +4,7 @@
 import type { PartnerCompaniesViewModel } from '../usePartnerCompaniesViewModel/usePartnerCompaniesViewModel';
 import { PartnerCompanyForm } from '../PartnerCompanyForm/PartnerCompanyForm';
 import { PartnerCompanyImport } from '../PartnerCompanyImport/PartnerCompanyImport';
-import { WithdrawalWindow } from '../WithdrawalWindow/WithdrawalWindow';
+import { ConfirmationWindow } from '../../../shared/ConfirmationWindow/ConfirmationWindow';
 import './PartnerCompanies.css';
 
 export type PartnerCompaniesProps = { partners: PartnerCompaniesViewModel };
@@ -58,7 +58,7 @@ export const PartnerCompanies = ({ partners: vm }: PartnerCompaniesProps) => (
     <output className="exported">{vm.exported}</output>
     {vm.unread ? <p className="refusal" role="alert">{vm.unread}</p> : null}
     {vm.form ? <PartnerCompanyForm key={vm.form.title} form={vm.form} /> : null}
-    {vm.confirmation ? <WithdrawalWindow confirmation={vm.confirmation} /> : null}
+    {vm.confirmation ? <ConfirmationWindow confirmation={vm.confirmation} /> : null}
     <form className="declaration" onSubmit={vm.declare} noValidate>
       {vm.fields.map(field => (
         <label key={field.key}>

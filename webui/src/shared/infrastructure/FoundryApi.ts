@@ -54,6 +54,7 @@ import type {
   CreatedPersonalToken,
   JoinableSpaces,
   JoinRequests,
+  IssuedTokens,
   PersonalTokenRequest,
   PersonalTokens,
   MicrocksConnection,
@@ -326,6 +327,10 @@ export interface FoundryApi {
   joinRequests(): Promise<JoinRequests>;
   acceptJoinRequest(id: string, role: SpaceRole): Promise<JoinRequests>;
   refuseJoinRequest(id: string): Promise<JoinRequests>;
+  // The tokens of a team space and those of the instance, for their administrators, and one of them, or of the person, revoked (A6.4).
+  spaceTokens(space: string): Promise<IssuedTokens>;
+  instanceTokens(): Promise<IssuedTokens>;
+  revokePersonalToken(id: string): Promise<void>;
   spaceRoles(space: string): Promise<SpaceRoles>;
   giveRole(space: string, holder: RoleHolder, role: SpaceRole): Promise<SpaceRoles>;
   withdrawRole(space: string, holder: RoleHolder): Promise<SpaceRoles>;

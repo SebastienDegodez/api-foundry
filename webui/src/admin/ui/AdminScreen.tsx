@@ -1,3 +1,7 @@
+import { useCallback } from 'react';
+import { IssuedTokens } from '../../shared/IssuedTokens/IssuedTokens';
+import { labelOf } from '../../shared/kernel/labels';
+import { useIssuedTokens } from '../../shared/useIssuedTokens/useIssuedTokens';
 import { AdminView } from './AdminView';
 import { ApiAssignments } from './ApiAssignments/ApiAssignments';
 import { PartnerCompanies } from './PartnerCompanies/PartnerCompanies';
@@ -19,10 +23,15 @@ export const AdminScreen = ({ saveFile, onNamed, onMembers, ...input }: AdminScr
   const spaces = useTeamSpacesViewModel({ api: input.api, labels: input.labels, onNamed, onMembers, onRefusal: input.onRefusal });
   const assignments = useApiAssignmentsViewModel({ api: input.api, labels: input.labels, spaces: spaces?.rows ?? null });
   const repositories = useSpaceRepositoriesViewModel({ api: input.api, labels: input.labels, onChanged: assignments.reload });
+  const { api, labels } = input;
+  const label = (key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters);
+  const readTokens = useCallback(() => api.instanceTokens(), [api]);
+  const tokens = useIssuedTokens({ label, labels, read: readTokens, revoke: id => api.revokePersonalToken(id) });
   return (
     <AdminView viewModel={useAdminViewModel(input)}>
       {spaces ? <TeamSpaces spaces={spaces} repositories={repositories} /> : null}
       {assignments.panel ? <ApiAssignments panel={assignments.panel} /> : null}
+      {tokens ? <IssuedTokens label={label} tokens={tokens} of="instance" /> : null}
       {partners ? <PartnerCompanies partners={partners} /> : null}
       {sandbox ? <SandboxRepository sandbox={sandbox} /> : null}
     </AdminView>

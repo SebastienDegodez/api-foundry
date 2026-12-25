@@ -1806,6 +1806,7 @@ paths:
                       "ui.refusal.PartnerPortalAddressTaken": "This address is already the one of {0}",
                       "ui.refusal.PartnerPortalAddressUnreadable": "The address of the portal is written with lower-case letters without accent, digits and hyphens",
                       "ui.refusal.PartnersManagementMissing": "You do not manage the partners of {0}: the right « Partners: Manage » is missing, an administrator of the space or of the instance can give it to you",
+                      "ui.refusal.PersonalTokenNotFound": "No personal token you may revoke has this identifier",
                       "ui.refusal.PersonalTokensUnreadable": "Foundry cannot read the personal tokens: it accepts none and creates none. An operator must restore their storage",
                       "ui.refusal.ReaderMayNotChange": "You are a reader of {0}: the right « API: Modify » is missing, an administrator can give it to you",
                       "ui.refusal.RecetteAddressRefused": "The recette address must be an absolute https address, without credentials, parameters, fragment or space",
@@ -2339,11 +2340,22 @@ paths:
                       "ui.tokens.groupsReadAt": "Your groups were last read on {0} at {1}. Your tokens rely on them: after a change of group, sign in to Foundry again.",
                       "ui.tokens.intro": "A personal token lets the foundry CLI, or a script, work in your name in one team space. It never allows more than you may do there at the time of the call.",
                       "ui.tokens.lastDay": "Last day (UTC)",
+                      "ui.tokens.lastUse": "Last use",
+                      "ui.tokens.lastUse.at": "{0} at {1}",
+                      "ui.tokens.lastUse.hint": "The last use is noted once an hour at most, so it may be up to an hour late; a refused call does not count. A token that was revoked or has expired stays listed for 90 days.",
+                      "ui.tokens.lastUse.none": "No use recorded",
+                      "ui.tokens.lastUse.unknown": "Unknown: Foundry cannot read it",
                       "ui.tokens.list": "Tokens created",
                       "ui.tokens.name": "Name",
                       "ui.tokens.name.example": "Karim’s laptop",
-                      "ui.tokens.none": "You have no token yet.",
+                      "ui.tokens.none": "You have no token to show.",
                       "ui.tokens.noSpace": "You have no role in a team space: a token needs one. An administrator can give you a role.",
+                      "ui.tokens.of.instance.intro": "Every personal token of the instance, whose it is and the space it is for. Foundry never shows a token again, even to you.",
+                      "ui.tokens.of.instance.none": "No token to show.",
+                      "ui.tokens.of.instance.title": "Personal tokens",
+                      "ui.tokens.of.space.intro": "The personal tokens created for this space, and whose each is. Those the same people have in other spaces are not shown here.",
+                      "ui.tokens.of.space.none": "No token of this space to show.",
+                      "ui.tokens.of.space.title": "Tokens of the space",
                       "ui.tokens.permission": "Permission",
                       "ui.tokens.permission.generation": "Generation",
                       "ui.tokens.permission.generation.hint": "Also generates examples. Opens no pull request.",
@@ -2351,6 +2363,17 @@ paths:
                       "ui.tokens.permission.proposal.hint": "Also reviews examples and opens pull requests in your name.",
                       "ui.tokens.permission.reading": "Reading",
                       "ui.tokens.permission.reading.hint": "Reads the APIs open to the whole company and those of the space, their contracts, and what is under review in the space. Changes nothing.",
+                      "ui.tokens.person": "Person",
+                      "ui.tokens.revocation": "Revocation",
+                      "ui.tokens.revoke": "Revoke",
+                      "ui.tokens.revoke.cancel": "Keep the token",
+                      "ui.tokens.revoke.consequence": "A call already under way runs to its end. A revocation cannot be undone: another token will have to be created.",
+                      "ui.tokens.revoke.done": "Token « {0} » revoked",
+                      "ui.tokens.revoke.loss": "The terminal or the script that uses it is refused from its next call on.",
+                      "ui.tokens.revoke.title": "Revoke « {0} », space {1}",
+                      "ui.tokens.revoke.titleOf": "Revoke « {0} » of {1}, space {2}",
+                      "ui.tokens.revoke.titleUntil": "{0}, last day {1}",
+                      "ui.tokens.revokedBy": "Revoked by {0} on {1}",
                       "ui.tokens.space": "Space",
                       "ui.tokens.submit": "Create the token",
                       "ui.tokens.title": "My tokens",
@@ -2453,6 +2476,8 @@ paths:
                       "ui.tutorial.step.admin.apis.title": "API assignments",
                       "ui.tutorial.step.admin.spaces.text": "Each team works in its own space, whatever its groups are called at the identity provider. The identifier is chosen once, because the APIs and the addresses rely on it; the name can change at any time.\n\nCreate the space, then open Members to name a group or a person. For example, payments, shown as Payments Team, open to GRP-SEC-PAY-0042.\n\nOpen Repositories to attach the repositories of the team: the APIs imported from them belong to its space at once. Those the settings of the instance attach are only detached there.",
                       "ui.tutorial.step.admin.spaces.title": "Spaces",
+                      "ui.tutorial.step.admin.tokens.text": "You read here every personal token, whose it is, its space and its last use, never the token itself.\n\nRevoke one that leaked, or that nobody uses any more: every call it makes afterwards is refused, and its person reads your name beside it. For example, revoke the token of a laptop that was lost.",
+                      "ui.tutorial.step.admin.tokens.title": "Personal tokens",
                       "ui.tutorial.step.agents.about.text": "Your AI agent can read the portal too, with your rights and nothing more, through API Foundry MCP. An agent that writes a call from the real contract, its rules and its verified examples makes far fewer mistakes than one that guesses.\n\nThis page tells you how to connect it once, and what it may then do.",
                       "ui.tutorial.step.agents.about.title": "For agents",
                       "ui.tutorial.step.agents.access.text": "These pills say what your agent may reach: your team space, and the reading of the catalogue. It never sees more than you do.\n\nIf an API is missing for your agent, check first that you can open it yourself in the catalogue.",
@@ -2713,6 +2738,8 @@ paths:
                       "ui.tutorial.step.rights.about.title": "The rights of a space",
                       "ui.tutorial.step.rights.requests.text": "This zone is for administrators. You read the people who ask to join the spaces you administer, with their verified address.\n\nAccept gives the role chosen, Contributor by default. Refuse gives nothing, and the person may ask again. A role you give them yourself below closes their request too.",
                       "ui.tutorial.step.rights.requests.title": "Requests to join",
+                      "ui.tutorial.step.rights.tokens.text": "This zone is for administrators. You read the personal tokens created for the space, whose each is and its last use, never the token itself.\n\nRevoke one that leaked, or that nobody uses any more: its next call is refused, and its person reads your name beside it. For example, revoke the token of a laptop that was lost.",
+                      "ui.tutorial.step.rights.tokens.title": "Tokens of the space",
                       "ui.tutorial.step.settings.about.text": "Welcome to the settings of your team space: Microcks, outputs, retention, language and divergence handling. The data, links and skills of a space are invisible to the others, so what you set here stays with your team.\n\nChange what your team owns; what an administrator sets is read only. For example, payments-team has outputs to acme/payments, retention of 30 days and French as its language.",
                       "ui.tutorial.step.settings.about.title": "Settings",
                       "ui.tutorial.step.settings.change.text": "This is the pull request that carries your settings to the team folder. Settings are versioned with your contracts and reviewed like code, so teammates always see what changed.\n\nRead the diff, write the title, and open the pull request. For example, Set the retention to 30 days on acme/payments.",
@@ -2749,7 +2776,7 @@ paths:
                       "ui.tutorial.step.tokens.about.title": "My tokens",
                       "ui.tutorial.step.tokens.create.text": "Name the token after the place that will use it, then choose the least it needs. Generation includes Reading, and Proposal includes both.\n\nFor example, to list the APIs of your team, Reading is enough. The token is then shown once: copy it before you leave the page.",
                       "ui.tutorial.step.tokens.create.title": "Create a token",
-                      "ui.tutorial.step.tokens.list.text": "You read here each of your tokens, with its space, its permission and its last day, never the token itself. Nobody else sees this list.\n\nA lost token cannot be shown again: create another one.",
+                      "ui.tutorial.step.tokens.list.text": "You read here each of your tokens, with its space, its permission and its last day, never the token itself. The administrators of the space and of the instance read the same details, never the token.\n\nA token is lost, or its last use surprises you? Revoke it: its next call is refused. Then create another one.",
                       "ui.tutorial.step.tokens.list.title": "Tokens created",
                       "ui.tutorial.step.workflows.about.text": "Welcome to the workflows. Here are the Arazzo 1.1 documents built from correlated traffic or from Gherkin scenarios. A consumer rarely calls one operation; it follows a journey, and Arazzo describes it step by step.\n\nFind the journeys in the traffic, check their variants, then complete their examples. A typical one is to create an order, pay it and follow its delivery: three operations, one workflow.",
                       "ui.tutorial.step.workflows.about.title": "Workflows",
@@ -6329,7 +6356,7 @@ paths:
                 $ref: '#/components/schemas/PersonalTokens'
               examples:
                 over:
-                  value: {"tokens": [{"id": "0f2c9e0a-6a1f-4f0e-9d8a-3f1c2b4d5e6f", "name": "intégration de nuit", "space": "payments-team", "permission": "generation", "expiresOn": "2027-01-05", "expired": true}], "groupsReadAt": "2027-01-12T08:55:00Z"}
+                  value: {"tokens": [{"id": "0f2c9e0a-6a1f-4f0e-9d8a-3f1c2b4d5e6f", "name": "intégration de nuit", "space": "payments-team", "permission": "generation", "expiresOn": "2027-01-05", "expired": true, "lastUsedAt": "2027-01-05T02:10:00Z", "lastUseUnknown": false, "revoked": null}], "groupsReadAt": "2027-01-12T08:55:00Z"}
     post:
       operationId: createPersonalToken
       summary: 'Creates a personal token, answered this once (A6.3). One example, « poste de Karim », Reading, 30 days; the token is a made-up one.'
@@ -6349,7 +6376,58 @@ paths:
                 $ref: '#/components/schemas/PersonalTokens'
               examples:
                 laptop:
-                  value: {"token": "foundry_pat_0000000000000000000000000000000000000000000000000000000000000000", "tokens": [{"id": "5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11", "name": "poste de Karim", "space": "payments-team", "permission": "reading", "expiresOn": "2027-02-11", "expired": false}, {"id": "0f2c9e0a-6a1f-4f0e-9d8a-3f1c2b4d5e6f", "name": "intégration de nuit", "space": "payments-team", "permission": "generation", "expiresOn": "2027-01-05", "expired": true}], "groupsReadAt": "2027-01-12T09:00:00Z"}
+                  value: {"token": "foundry_pat_0000000000000000000000000000000000000000000000000000000000000000", "tokens": [{"id": "5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11", "name": "poste de Karim", "space": "payments-team", "permission": "reading", "expiresOn": "2027-02-11", "expired": false, "lastUsedAt": null, "lastUseUnknown": false, "revoked": null}, {"id": "0f2c9e0a-6a1f-4f0e-9d8a-3f1c2b4d5e6f", "name": "intégration de nuit", "space": "payments-team", "permission": "generation", "expiresOn": "2027-01-05", "expired": true, "lastUsedAt": "2027-01-05T02:10:00Z", "lastUseUnknown": false, "revoked": null}], "groupsReadAt": "2027-01-12T09:00:00Z"}
+  /api/personal-tokens/{id}:
+    delete:
+      operationId: revokePersonalToken
+      summary: 'Revokes a personal token (A6.4). One example for each list of tokens: those of payments-team and of the instance.'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            space: {value: 5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11}
+            instance: {value: 7d0e3c52-1b7a-4c1e-8f39-2a6b9c0d1e2f}
+      responses:
+        '204':
+          description: Refused from its next call on
+          x-microcks-refs: [space, instance]
+  /api/admin/personal-tokens:
+    get:
+      operationId: instanceTokens
+      summary: 'Every personal token of the instance (A6.4, administrators only). One example: Karim in paiements, Lina and Paul in checkout, one revoked.'
+      responses:
+        '200':
+          description: The tokens and whose each is
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssuedTokens'
+              examples:
+                all:
+                  value: {"tokens": [{"person": "karim", "token": {"id": "7d0e3c52-1b7a-4c1e-8f39-2a6b9c0d1e2f", "name": "poste de Karim", "space": "paiements", "permission": "proposal", "expiresOn": "2027-02-11", "expired": false, "lastUsedAt": "2027-01-14T10:15:00Z", "lastUseUnknown": false, "revoked": null}}, {"person": "lina", "token": {"id": "9a4b1f60-3c2d-4e5f-a1b2-c3d4e5f60718", "name": "recette", "space": "checkout", "permission": "generation", "expiresOn": "2027-03-01", "expired": false, "lastUsedAt": null, "lastUseUnknown": false, "revoked": null}}, {"person": "paul", "token": {"id": "c1d2e3f4-5a6b-4c7d-8e9f-0a1b2c3d4e5f", "name": "portable de Paul", "space": "checkout", "permission": "reading", "expiresOn": "2027-02-20", "expired": false, "lastUsedAt": "2027-01-09T17:40:00Z", "lastUseUnknown": false, "revoked": {"person": "Nadia", "at": "2027-01-12T08:30:00Z"}}}]}
+  /api/admin/team-spaces/{space}/personal-tokens:
+    get:
+      operationId: spaceTokens
+      summary: 'The personal tokens of a team space (A6.4). One example, whatever the space: Karim and Lina in payments-team.'
+      parameters:
+        - name: space
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            both: {value: payments-team}
+      responses:
+        '200':
+          description: The tokens and whose each is
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssuedTokens'
+              examples:
+                both:
+                  value: {"tokens": [{"person": "karim", "token": {"id": "5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11", "name": "poste de Karim", "space": "payments-team", "permission": "reading", "expiresOn": "2027-02-11", "expired": false, "lastUsedAt": "2027-01-14T10:15:00Z", "lastUseUnknown": false, "revoked": null}}, {"person": "lina", "token": {"id": "0f2c9e0a-6a1f-4f0e-9d8a-3f1c2b4d5e6f", "name": "intégration de nuit", "space": "payments-team", "permission": "generation", "expiresOn": "2027-01-05", "expired": true, "lastUsedAt": "2027-01-05T02:10:00Z", "lastUseUnknown": false, "revoked": null}}]}
   /api/my-team-spaces:
     get:
       operationId: myTeamSpaces
@@ -9969,16 +10047,34 @@ components:
         tokens:
           type: array
           items:
-            type: object
-            required: [id, name, space, permission, expiresOn, expired]
-            properties:
-              id: {type: string}
-              name: {type: string}
-              space: {type: string}
-              permission: {type: string, enum: [reading, generation, proposal]}
-              expiresOn: {type: string, format: date}
-              expired: {type: boolean}
+            $ref: '#/components/schemas/PersonalToken'
         groupsReadAt: {type: string, format: date-time, nullable: true}
+    PersonalToken:
+      type: object
+      required: [id, name, space, permission, expiresOn, expired, lastUsedAt, lastUseUnknown, revoked]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        space: {type: string}
+        permission: {type: string, enum: [reading, generation, proposal]}
+        expiresOn: {type: string, format: date}
+        expired: {type: boolean}
+        lastUsedAt: {type: string, format: date-time, nullable: true}
+        lastUseUnknown: {type: boolean}
+        revoked: {description: The person and the instant of the revocation, null while nobody revoked it}
+    IssuedTokens:
+      type: object
+      required: [tokens]
+      properties:
+        tokens:
+          type: array
+          items:
+            type: object
+            required: [person, token]
+            properties:
+              person: {type: string}
+              token:
+                $ref: '#/components/schemas/PersonalToken'
     SpaceRepositories:
       type: object
       required: [space, repositories, decisions]
