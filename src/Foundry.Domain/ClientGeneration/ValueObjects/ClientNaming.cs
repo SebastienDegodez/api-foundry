@@ -26,7 +26,7 @@ internal abstract record ClientNaming
     /// <summary>The namespace Kiota is given for the client of that name.</summary>
     public abstract string NamespaceOf(string space);
 
-    /// <summary>The class of the client.</summary>
+    /// <summary>The name of its class.</summary>
     public abstract string ClassOf(IReadOnlyList<string> words);
 
     /// <summary>What the file of the contract handed to Kiota, and so the lock, names the client by.</summary>
