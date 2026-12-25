@@ -13,7 +13,11 @@ public sealed class ClientProjectCommandTests : IDisposable
     private const string Commit = "3f9c2a10b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6";
     private const string Contracts = "payments-team/acme-payments-api";
     private const string Kiota = "1.35.0";
+    private const string Csproj = "src/AcmePayments.Client/AcmePayments.Client.csproj";
     private const string Yaml = "openapi: 3.0.3\ninfo:\n  title: acme-payments\n  version: \"2.4.0\"\npaths: {}\n";
+
+    /// <summary>The contract of the repository, one of whose operations the next one removes.</summary>
+    private const string Held = "openapi: 3.0.3\ninfo:\n  title: acme-payments\n  version: \"2.3.0\"\npaths:\n  /refunds:\n    get:\n      operationId: refunds.list\n      responses:\n        '200':\n          description: ok\n";
 
     private readonly DirectoryInfo repository = Directory.CreateTempSubdirectory("acme-payments-sdk-dotnet-");
     private readonly DirectoryInfo tools = Directory.CreateTempSubdirectory("foundry-kiota-project-");
@@ -25,6 +29,9 @@ public sealed class ClientProjectCommandTests : IDisposable
         Write("src/AcmePayments.Client/Generated/Gone.cs", "// removed from the contract\n");
         Write("src/AcmePayments.Client/Custom/Ours.cs", "// ours\n");
         Write("README.md", "Ours\n");
+        Write("contract/acme-payments.yaml", Held);
+        Write(Csproj, "<Project>\n  <PropertyGroup>\n    <Version>1.3.0</Version>\n  </PropertyGroup>\n</Project>\n");
+        Write("CHANGELOG.md", "# Changelog\n\n## 1.3.0\n\n- Ours\n");
     }
 
     public void Dispose()
@@ -48,6 +55,10 @@ public sealed class ClientProjectCommandTests : IDisposable
         Assert.False(File.Exists(Place("src/AcmePayments.Client/Generated/Gone.cs")));
         Assert.Equal(("// ours\n", "Ours\n"), (Text("src/AcmePayments.Client/Custom/Ours.cs"), Text("README.md")));
         Assert.Contains("\"contract\": \"2.4.0\"", Text(".foundry/manifest.json"), StringComparison.Ordinal);
+        Assert.All((string[])["1.3.0", "2.0.0"], version => Assert.Contains(version, run.Output, StringComparison.Ordinal));
+        Assert.Contains("<Version>2.0.0</Version>", Text(Csproj), StringComparison.Ordinal);
+        Assert.StartsWith($"# Changelog\n\n## 2.0.0\n\nContrat `acme-payments` `2.4.0`.\n\n### Cassant\n\n- Retiré : `refunds.list` — [guide de migration]({portal.Address}/#changes/acme-payments)\n\n## 1.3.0\n",
+            Text("CHANGELOG.md"), StringComparison.Ordinal);
 
         var again = await RunAsync(portal.Address, locale, "--project");
         Assert.True(again.ExitCode == 0, again.Described);
@@ -64,9 +75,61 @@ public sealed class ClientProjectCommandTests : IDisposable
         var upToDate = await RunAsync(portal.Address, "en_US.UTF-8", "--project", "--json");
 
         Assert.True(regenerated.ExitCode == 0, regenerated.Described);
-        Assert.Equal($$"""{"outcome":"regenerated","api":"acme-payments","version":"2.4.0","repository":"{{Contracts}}","commit":"{{Commit}}","kiota":"{{Kiota}}"}""" + "\n", regenerated.Output);
+        Assert.Equal($$"""{"outcome":"regenerated","api":"acme-payments","version":"2.4.0","repository":"{{Contracts}}","commit":"{{Commit}}","kiota":"{{Kiota}}","previousSdk":"1.3.0","sdk":"2.0.0"}""" + "\n", regenerated.Output);
         Assert.Equal("upToDate", JsonDocument.Parse(upToDate.Output).RootElement.GetProperty("outcome").GetString());
         Assert.Contains(portal.Requests, request => request.Line.Contains("commit=" + Commit, StringComparison.Ordinal));
+    }
+
+    // The pull request still open: its files as they are on its branch, whose version the team raised higher.
+    [Fact]
+    public async Task What_the_team_wrote_on_the_pull_request_still_open_is_kept()
+    {
+        using var portal = Portal();
+        Write("proposed/" + Csproj, Text(Csproj).Replace("1.3.0", "3.0.0", StringComparison.Ordinal));
+        Write("proposed/CHANGELOG.md", Text("CHANGELOG.md") + "- On the branch\n");
+
+        var run = await RunAsync(portal.Address, "en_US.UTF-8", "--project", "--proposed", "proposed", "--json");
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        Assert.Equal("3.0.0", JsonDocument.Parse(run.Output).RootElement.GetProperty("sdk").GetString());
+        Assert.Contains("<Version>3.0.0</Version>", Text(Csproj), StringComparison.Ordinal);
+        Assert.StartsWith("# Changelog\n\n## 3.0.0\n", Text("CHANGELOG.md"), StringComparison.Ordinal);
+        Assert.EndsWith("- On the branch\n", Text("CHANGELOG.md"), StringComparison.Ordinal);
+    }
+
+    // Chosen on the pull request of this very contract, below the version deduced: the report names what the project states.
+    [Fact]
+    public async Task A_lower_version_the_team_chose_for_this_contract_is_the_one_reported()
+    {
+        using var portal = Portal();
+        Write("proposed/" + Csproj, Text(Csproj).Replace("1.3.0", "1.3.1", StringComparison.Ordinal));
+        Write("proposed/CHANGELOG.md", Text("CHANGELOG.md"));
+        Write("proposed/.foundry/manifest.json", $$$"""{"source":{"commit":"{{{Commit}}}"},"release":{"version":"2.0.0","entry":["Contrat"]}}""");
+
+        var run = await RunAsync(portal.Address, "en_US.UTF-8", "--project", "--proposed", "proposed", "--json");
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        Assert.Equal("1.3.1", JsonDocument.Parse(run.Output).RootElement.GetProperty("sdk").GetString());
+        Assert.Contains("<Version>1.3.1</Version>", Text(Csproj), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("en_US.UTF-8")]
+    [InlineData("fr_FR.UTF-8")]
+    public async Task A_version_the_team_manages_is_left_and_a_changelog_that_is_no_text_refused(string locale)
+    {
+        using var portal = Portal();
+        Write(Csproj, "<Project><PropertyGroup><Version>$(Ours)</Version></PropertyGroup></Project>\n");
+        await File.WriteAllBytesAsync(Place("CHANGELOG.md"), [0x23, 0x20, 0xE9, 0x0A], TestContext.Current.CancellationToken);
+        var refused = await RunAsync(portal.Address, locale, "--project");
+        Assert.True(File.Exists(Place("src/AcmePayments.Client/Generated/Gone.cs")));
+        Write("CHANGELOG.md", string.Empty);
+        var left = await RunAsync(portal.Address, locale, "--project");
+
+        Assert.Equal((1, 0), (refused.ExitCode, left.ExitCode));
+        Assert.All((string[])[refused.Errors, left.Output], said => Assert.Contains("CHANGELOG.md", said, StringComparison.Ordinal));
+        Assert.Contains("$(Ours)", Text(Csproj), StringComparison.Ordinal);
+        Assert.StartsWith("## Prochaine version majeure\n", Text("CHANGELOG.md"), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -79,6 +142,7 @@ public sealed class ClientProjectCommandTests : IDisposable
     [InlineData("--project", "--contract-repository", "../other", "--commit", Commit)]
     [InlineData("--lang", "csharp", "--commit", Commit)]
     [InlineData("--lang", "csharp", "--json")]
+    [InlineData("--lang", "csharp", "--proposed", ".")]
     public async Task Options_that_do_not_go_together_are_refused_before_anything_is_asked(params string[] options)
     {
         using var portal = Portal();
@@ -164,7 +228,7 @@ public sealed class ClientProjectCommandTests : IDisposable
     /// <summary>A Foundry that holds acme-payments 2.4.0 at one commit.</summary>
     private static LocalAnswers Portal() => new(target => (200, target.Contains("/" + Commit + "?", StringComparison.Ordinal)
         ? Yaml
-        : $$"""{"api":"acme-payments","version":"2.4.0","repository":"{{Contracts}}","commit":"{{Commit}}","mock":"http://microcks.acme.example:8080/rest/acme-payments/2.4.0"}"""));
+        : $$"""{"api":"acme-payments","version":"2.4.0","repository":"{{Contracts}}","commit":"{{Commit}}","mock":"http://microcks.acme.example:8080/rest/acme-payments/2.4.0","guides":[{"operation":"GET /refunds","part":"","location":[],"kind":"operation","value":"","sign":"removed"}]}"""));
 
     private Task<CliRun> RunAsync(string portal, string locale, params string[] options) => options[0].StartsWith('-')
         ? RunAsync(portal, locale, Kiota, options)

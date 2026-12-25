@@ -150,11 +150,17 @@ public static class ClientGenerationModule
         new KiotaOnPath(path).GenerateAsync(plan, repository, cancellationToken);
 
     /// <summary>
-    /// What is to regenerate in the SDK repository at <paramref name="repository"/> for <c>foundry client generate --project</c>
-    /// (EP-007): the contract Foundry imported asked of this instance, Kiota looked for in this PATH.
+    /// What is to regenerate in the SDK repository of this working copy, its folder and that of the files of the pull request still
+    /// open (<see cref="SdkWorkingCopy"/>), for <c>foundry client generate --project</c>
+    /// (EP-007): the contract Foundry imported asked of this instance, Kiota looked for in this PATH, the changes since the contract
+    /// the repository holds classified here, by the classifier of Contract governance the portal uses.
     /// </summary>
-    public static PlanSdkRegenerationUseCase PlanningProject(FoundryInstance foundry, string? path, string repository) =>
-        new(new SdkCheckoutFolder(repository), new PortalSdkContracts(foundry, PointedAt), new KiotaOnPath(path));
+    public static PlanSdkRegenerationUseCase PlanningProject(FoundryInstance foundry, string? path, (string Repository, string? Proposed) copy) =>
+        new(new SdkCheckoutFolder(copy.Repository), new PortalSdkContracts(foundry, PointedAt), new KiotaOnPath(path), ReleasesOf(new SdkWorkingCopy(copy.Repository, copy.Proposed)));
+
+    /// <summary>The version of the SDK of this working copy, and the changes of its contract.</summary>
+    internal static ISdkReleasesGateway ReleasesOf(SdkWorkingCopy copy) =>
+        new SdkReleaseFolder(copy, new ContractCompatibilities(new YamlContractShapes()), new ContractOperationsDescriptions(new YamlContractDescriptions()));
 
     /// <summary>The contract as the Catalogue points it at its mock, as the one of the initialisation was; none when it cannot be read.</summary>
     private static string? PointedAt(string contract, MockAddress mock)
@@ -169,21 +175,34 @@ public static class ClientGenerationModule
         }
     }
 
-    /// <summary>Has the Kiota of this PATH write the code of the SDK, then writes it, its contract and its manifest in the repository; nothing for a plan without a contract.</summary>
-    public static Task RegenerateAsync(SdkRegenerationPlanViewModel plan, string? path, string repository, CancellationToken cancellationToken) =>
-        RegenerateAsync(plan, new KiotaOnPath(path).GenerateAsync, repository, cancellationToken);
-
-    internal static async Task RegenerateAsync(
-        SdkRegenerationPlanViewModel plan, Func<ApiClientPlanViewModel, string, CancellationToken, Task> generate, string repository, CancellationToken cancellationToken)
+    /// <summary>
+    /// Has the Kiota of this PATH write the code of the SDK, then writes it, its contract, its manifest, its version and its entry of
+    /// the changelog in the repository, whose guides are read on this instance; for a plan without a contract, only the version and
+    /// the entry of a pull request still open are taken back.
+    /// </summary>
+    public static Task RegenerateAsync(SdkRegenerationPlanViewModel plan, FoundryInstance foundry, string? path, (string Repository, string? Proposed) copy, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(plan);
-        if (plan.Contract is not { } contract)
+        ArgumentNullException.ThrowIfNull(foundry);
+        return RegenerateAsync(plan, new KiotaOnPath(path).GenerateAsync, new SdkWorkingCopy(copy.Repository, copy.Proposed), foundry.ChangesPageOf(plan.Source.Api), cancellationToken);
+    }
+
+    internal static async Task RegenerateAsync(
+        SdkRegenerationPlanViewModel plan, Func<ApiClientPlanViewModel, string, CancellationToken, Task> generate, SdkWorkingCopy copy, string guides, CancellationToken cancellationToken)
+    {
+        var folder = new SdkCheckoutFolder(copy.Repository);
+        if (plan is { Contract: { } contract, Release: { } release })
         {
+            var generated = await KiotaSdkProjects.GeneratedAsync(generate, SdkProject.Of(contract.Api.Name), contract, GeneratorVersion.Of(plan.GeneratorVersion), cancellationToken);
+            await folder.WriteAsync(new SdkGeneratedPlan(plan, contract, release), generated, copy.Proposed, guides, cancellationToken);
             return;
         }
 
-        var generated = await KiotaSdkProjects.GeneratedAsync(generate, SdkProject.Of(contract.Api.Name), contract, GeneratorVersion.Of(plan.GeneratorVersion), cancellationToken);
-        await new SdkCheckoutFolder(repository).WriteAsync(plan, contract, generated, cancellationToken);
+        if (copy.Proposed is { } proposed)
+        {
+            var api = new ApiName(plan.Source.Api);
+            await folder.WithdrawAsync(api, await ReleasesOf(copy).VersionsAsync(SdkProject.Of(api), plan.Source.Commit, cancellationToken), proposed, cancellationToken);
+        }
     }
 
     /// <summary>

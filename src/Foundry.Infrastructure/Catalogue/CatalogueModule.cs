@@ -148,8 +148,9 @@ public static class CatalogueModule
         services.TryAddSingleton<IKeptApiOperationsGateway>(provider => provider.GetRequiredService<IApiOperationsStoreGateway>());
         // A5.2: whether a person of some teams sees an API, published for the other contexts (the SDK repositories, EP-007).
         services.TryAddSingleton<ISeenApis>(provider => new SeenApis(provider.GetRequiredService<IKeptCatalogueGateway>()));
-        // EP-007: the version in force of an API, published for the SDK repositories, which follow it.
-        services.TryAddSingleton<IContractsInForce>(provider => new ContractsInForce(provider.GetRequiredService<IKeptCatalogueGateway>(), MocksOf(configuration)));
+        // EP-007: the version in force of an API and its published guides, for the SDK repositories, which follow it.
+        services.TryAddSingleton<IContractsInForce>(provider => new ContractsInForce(
+            provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptMigrationGuideReviewsGateway>(), MocksOf(configuration)));
         // The APIs of a team space, among which a right on a single API is given (Access, A2.2).
         services.TryAddSingleton<ITeamSpaceApis>(provider => new TeamSpaceApis(provider.GetRequiredService<IKeptCatalogueGateway>()));
         services.TryAddSingleton(provider => new CatalogueFreshness(provider.GetRequiredService<StalenessThreshold>(), provider.GetRequiredService<TimeProvider>()));

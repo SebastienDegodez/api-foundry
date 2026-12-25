@@ -14,6 +14,9 @@ namespace Foundry.Domain.ClientGeneration;
 /// </summary>
 public sealed partial record SdkProject
 {
+    /// <summary>The file that tells the versions of the SDK, the last one first.</summary>
+    public const string Changelog = "CHANGELOG.md";
+
     private SdkProject(ClientName client, string contractFile)
     {
         Client = client;
@@ -30,6 +33,9 @@ public sealed partial record SdkProject
 
     /// <summary>The folder of the project: <c>src/AcmePayments.Client</c>.</summary>
     public string Folder => "src/" + Value;
+
+    /// <summary>The file of the project, which states the version of the SDK: <c>src/AcmePayments.Client/AcmePayments.Client.csproj</c>.</summary>
+    public string File => Folder + "/" + Value + ".csproj";
 
     /// <summary>The folder Kiota writes, which only a generation changes: <c>src/AcmePayments.Client/Generated</c>.</summary>
     public string Generated => Folder + "/Generated";
@@ -52,6 +58,15 @@ public sealed partial record SdkProject
         var client = ClientName.Of(api);
         return new(client, string.Join('-', Word().Matches(api.Value).Select(word => word.Value.ToLowerInvariant())) + ".yaml");
     }
+
+    /// <summary>Who owns this path, relative to the root of the repository.</summary>
+    public SdkOwnership OwnershipOf(string path) => path switch
+    {
+        _ when path == Contract || IsGenerated(path) => SdkOwnership.Generated,
+        _ when path == File => SdkOwnership.CreatedOnceButVersion,
+        Changelog => SdkOwnership.CreatedOnceButHeadEntry,
+        _ => SdkOwnership.CreatedOnce,
+    };
 
     /// <summary>Whether this path, relative to the root of the repository, is one Kiota writes.</summary>
     public bool IsGenerated(string path)

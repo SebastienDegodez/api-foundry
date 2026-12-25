@@ -23,7 +23,7 @@ import { WorkflowsScreen } from '../../workflows/ui/WorkflowsScreen';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import type { Regeneration } from '../../shared/application/aiRegeneration';
 import { labelOf, refusalText, type Refusal } from '../../shared/kernel/labels';
-import { HOME, linkedScreen, openingScreen, portalEntries, portalPage } from '../../shared/application/navigation';
+import { HOME, linkedChanges, linkedScreen, openingScreen, portalEntries, portalPage } from '../../shared/application/navigation';
 import { clamped, holderOf, reachable, tourOf } from '../../tutorial/application/tutorial';
 import { showsWithoutMicrocks } from '../../onboarding/application/setup';
 import { AuditWithCorrection } from '../AuditWithCorrection/AuditWithCorrection';
@@ -69,11 +69,16 @@ export const Workspace = ({ api, host, language, session, administration, space 
   // A review link « ?proposal=<id>#<operation item> » (the link of a breaking change in a pull request description)
   // opens that proposal on the Review, with that item selected.
   const [linked] = useState(() => new URLSearchParams(window.location.search).get('proposal') ?? undefined);
+  // « #changes/<API> », the link of a migration guide in the changelog of an SDK (EP-007), opens the « Changements » page of that API.
+  const [linkedApi] = useState(() => (administration || linked ? null : linkedChanges(window.location.hash, standalone)));
   // « #admin » and « #rights » open their Administration screen alone: an administrator may belong to no team
   // space, so no navigation is shown and nothing it counts is read.
   const [screen, setScreen] = useState(() => {
     if (administration) {
       return linkedScreen(window.location.hash);
+    }
+    if (linkedApi) {
+      return 'catalogue';
     }
     return linked ? 'review' : openingScreen(window.location.hash, standalone);
   });
@@ -96,20 +101,21 @@ export const Workspace = ({ api, host, language, session, administration, space 
   const team = useRepositories(api, Boolean(proposalId));
   // Standalone: the first launch of the team space and the Connections panel (§19 « Foundry autonome », zone 2).
   const connections = useConnections(api, standalone && !administration);
-  // A team space without configuration opens on its first launch (E5.6), unless a review link opened a proposal: the
-  // linked proposal wins.
+  // A team space without configuration opens on its first launch (E5.6), unless a link opened a proposal or the
+  // « Changements » page of an API: the link wins.
   const firstLaunch = connections.setup?.firstLaunch === true;
   useEffect(() => {
-    if (firstLaunch && !linked) {
+    if (firstLaunch && !linked && !linkedApi) {
       setScreen('onboarding');
     }
-  }, [firstLaunch, linked]);
+  }, [firstLaunch, linked, linkedApi]);
   // An API the search of the top bar found: Generate opens with it chosen.
   const [picked, setPicked] = useState<ImportedApi | null>(null);
   // A name of the catalogue the search of the top bar found (EP-001-S05): the catalogue opens on the page of its API or of
   // its operation, anew for each choice, and no longer once another screen is shown.
   // A notice to the consumers of the Overview opens the « Changements » page of its API the same way (FR-303).
-  const [found, setFound] = useState<{ page?: 'operations' | 'changes'; name: string; operation: string | null; round: number } | null>(null);
+  const [found, setFound] = useState<{ page?: 'operations' | 'changes'; name: string; operation: string | null; round: number } | null>(
+    linkedApi ? { page: 'changes', name: linkedApi, operation: null, round: 0 } : null);
   useOnChange([screen], () => {
     if (screen !== 'catalogue') {
       setFound(null);

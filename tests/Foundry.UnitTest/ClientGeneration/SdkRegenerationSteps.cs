@@ -15,6 +15,7 @@ using Foundry.Infrastructure.DomainEvents;
 using Foundry.Infrastructure.Forges;
 using Foundry.SharedKernel.Events;
 using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.MigrationGuides;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -39,6 +40,7 @@ public sealed class SdkRegenerationSteps : IDisposable
     private const string ContractRepository = "payments-team/acme-payments-api";
     private const string ContractPath = "openapi/acme-payments.yaml";
     private const string Csproj = "src/AcmePayments.Client/AcmePayments.Client.csproj";
+    private const string Changelog = "CHANGELOG.md";
     private const string Extensions = "src/AcmePayments.Client/Custom/RefundsExtensions.cs";
 
     private static readonly DateTimeOffset PassedAt = new(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);
@@ -48,6 +50,7 @@ public sealed class SdkRegenerationSteps : IDisposable
 
     private readonly string folder = Directory.CreateTempSubdirectory("foundry-sdk-regeneration-").FullName;
     private readonly Kept catalogue = new();
+    private readonly KeptReviews reviews = new();
     private readonly GitForge forge = new();
     private readonly States states = new();
     private PipelineRun? running;
@@ -88,7 +91,7 @@ public sealed class SdkRegenerationSteps : IDisposable
 
     private ForgeSdkContractOrigins Origins => new(Forges, apis, new ContractIdentities(new YamlContractShapes()));
 
-    private CatalogueSdkContractsInForce InForce => new(new ContractsInForce(catalogue, Mocks));
+    private CatalogueSdkContractsInForce InForce => new(new ContractsInForce(catalogue, reviews, Mocks));
 
     private string Clone => Path.Combine(folder, "clone");
 
@@ -278,9 +281,10 @@ public sealed class SdkRegenerationSteps : IDisposable
     public async Task TheCiGenerates()
     {
         running = Ci;
-        plan = await new PlanSdkRegenerationUseCase(new SdkCheckoutFolder(Clone), new FoundryInProcess(this), new InstalledKiota())
+        var copy = new SdkWorkingCopy(Clone);
+        plan = await new PlanSdkRegenerationUseCase(new SdkCheckoutFolder(Clone), new FoundryInProcess(this), new InstalledKiota(), ClientGenerationModule.ReleasesOf(copy))
             .HandleAsync(new PlanSdkRegenerationQuery(AcmePayments), Token);
-        await ClientGenerationModule.RegenerateAsync(plan, GenerateAsync, Clone, Token);
+        await ClientGenerationModule.RegenerateAsync(plan, GenerateAsync, copy, "https://foundry.acme.internal/#changes/acme-payments", Token);
     }
 
     [Then(@"^Foundry déclenche une fois la CI de payments-team/acme-payments-sdk-dotnet pour acme-payments ([\d.]+) avec « (\S+) @ (\w+) »$")]
@@ -307,7 +311,7 @@ public sealed class SdkRegenerationSteps : IDisposable
     public async Task TheCiReads(string version, string repository, string commit)
     {
         await AsksAsync(Ci, "acme-payments");
-        Assert.Equal(new SdkContractViewModel("acme-payments", version, repository, Commit(commit).Value, MockAddress.Of(Mocks, ApiIdentity.Of("acme-payments", version)).Value), described);
+        Assert.Equal(new SdkContractViewModel("acme-payments", version, repository, Commit(commit).Value, MockAddress.Of(Mocks, ApiIdentity.Of("acme-payments", version)).Value), described! with { Guides = [] });
     }
 
     [Then(@"^elle reçoit les octets du fichier de ce commit$")]
@@ -356,7 +360,34 @@ public sealed class SdkRegenerationSteps : IDisposable
         Assert.All(["api", "language", "generator", "initialisation", "files"], field => Assert.Equal(held.RootElement.GetProperty(field).GetRawText(), written.RootElement.GetProperty(field).GetRawText()));
     }
 
-    [Then(@"^seuls src/AcmePayments\.Client/Generated/, contract/acme-payments\.yaml et \.foundry/manifest\.json ont changé$")]
+    [Then(@"^le projet garde ce que Lucas y a écrit et passe en version 1\.0\.1, que le CHANGELOG raconte$")]
+    public void TheVersionIsRaised()
+    {
+        Assert.Equal(before[Csproj].Replace("<Version>1.0.0<", "<Version>1.0.1<", StringComparison.Ordinal), Read(Csproj));
+        Assert.StartsWith("# Changelog\n\n## 1.0.1\n", Read(Changelog), StringComparison.Ordinal);
+    }
+
+    [Given(@"^la version 2\.4\.0 a retiré refundId puis status de la réponse de refunds\.create$")]
+    public void TheVersionBreaks() => Keep("2.4.0", Proposal("2.4.0", Removed("refundId"), Removed("status")).MergedOn(PassedAt));
+
+    [Given(@"^payments-team a publié le guide de migration du retrait de refundId, pas celui de status$")]
+    public Task OneGuideIsPublished()
+    {
+        var guide = Foundry.Domain.Catalogue.MigrationGuides.ProposedFor(catalogue.Catalogue!.Comparisons, ApiExamples.None, [])[0];
+        return reviews.RecordAsync(AcmePayments, new MigrationGuideReview(guide.Subject.Id,
+            new GuideVerdict(new GuideReviewer(new TeamSpaceId("payments-team"), PassedAt), new PublishedGuide(new GuideExplanation("refundId devient id"), null))), Token);
+    }
+
+    [Then(@"^elle lit que seul le retrait de refundId a un guide publié$")]
+    public void OneGuideIsRead()
+    {
+        Assert.Null(refusal);
+        var guided = Assert.Single(described!.Guides);
+        Assert.Equal(("POST /payments/{paymentId}/refunds", "201", "body.refundId", "property", string.Empty, "removed"),
+            (guided.Operation, guided.Part, string.Join('.', guided.Location), guided.Kind, guided.Value, guided.Sign));
+    }
+
+    [Then(@"^rien d'autre n'a changé$")]
     public void NothingElseChanged() => Assert.Equal(TheTeams(before), TheTeams(Files()));
 
     [Then(@"^le SDK est déjà sur 2\.3\.0 et aucun fichier n'a changé$")]
@@ -370,7 +401,7 @@ public sealed class SdkRegenerationSteps : IDisposable
     private string? asked;
 
     private static Dictionary<string, string> TheTeams(Dictionary<string, string> files) => files
-        .Where(file => !file.Key.StartsWith("src/AcmePayments.Client/Generated/", StringComparison.Ordinal) && file.Key is not ("contract/acme-payments.yaml" or SdkManifestJson.Path))
+        .Where(file => !file.Key.StartsWith("src/AcmePayments.Client/Generated/", StringComparison.Ordinal) && file.Key is not ("contract/acme-payments.yaml" or Csproj or Changelog or SdkManifestJson.Path))
         .ToDictionary();
 
     private async Task AsksAsync(PipelineRun run, string api)
@@ -402,13 +433,17 @@ public sealed class SdkRegenerationSteps : IDisposable
             new CataloguePass(PassedAt, VersionComparisons.Of(proposals)));
     }
 
-    private static VersionComparison Proposal(string proposed) => new(
+    private static OperationChange Removed(string field) => new(
+        new ChangeSite(new ChangePlace(new MessagePart("201"), ["body", field]), new ChangeFacet(new ChangeKind("property"), new ChangeValue(string.Empty))),
+        new ChangeJudgement(new ChangeSign("removed"), new ChangeVerdict("breaking")));
+
+    private static VersionComparison Proposal(string proposed, params OperationChange[] changes) => new(
         new ComparisonSubject(AcmePayments, new ProposingPullRequest(
             new PullRequestKey(new RepositoryName(Forge.GitHub, ContractRepository), new PullRequestNumber(42)),
             new PullRequestHead(new Uri("https://github.com/payments-team/acme-payments-api/pull/42"), new CommitId("a1b2c3d")))),
         new ComparisonOutcome(
             new ComparisonBasis(new ComparedVersions(new ApiVersion("2.3.0"), new ApiVersion(proposed)), new ComparisonPrint(new OperationsPrint("print-2.3.0"), new OperationsPrint("print-" + proposed))),
-            new ComparisonFindings(ComparisonState.ProposedAt(PassedAt), ChangedOperations.Of([]))));
+            new ComparisonFindings(ComparisonState.ProposedAt(PassedAt), ChangedOperations.Of(changes.Length == 0 ? [] : [new ChangedOperation(new OperationName(new OperationKey("POST /payments/{paymentId}/refunds"), null), new OperationChanges(changes))]))));
 
     private static SdkTarget Target(string api) => new(new ApiName(api), ClientLanguage.CSharp);
 

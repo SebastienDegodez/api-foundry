@@ -7,7 +7,8 @@ namespace Foundry.Application.ClientGeneration;
 /// <summary>
 /// Handles <see cref="ReadSdkContractQuery"/> (EP-007 AC-01, AC-03), for those <see cref="SdkContractReaders"/> admits: the last
 /// version of the contract Foundry imported for the SDK, or the version of the commit asked; refused with
-/// <see cref="SdkContractNotImportedException"/> when it imported none, or not that one.
+/// <see cref="SdkContractNotImportedException"/> when it imported none, or not that one. With it, the changes of that version whose
+/// guide is published: what the reader may already compare in the contract, and that a guide exists.
 /// </summary>
 public sealed class ReadSdkContractUseCase(
     ISdkRepositoryIdentitiesGateway identities,
@@ -24,7 +25,10 @@ public sealed class ReadSdkContractUseCase(
         var revision = (query.Reference is { } reference ? imported.At(query.Target, reference) : imported.LastOf(query.Target))
             ?? throw new SdkContractNotImportedException(query.Target.Api);
         var api = new ApiIdentity(query.Target.Api, revision.Version);
-        return new SdkContractViewModel(api.Name.Value, api.Version.Value, revision.Origin.Source.Repository.Value, revision.Origin.Commit.Value, contracts.MockOf(api));
+        return new SdkContractViewModel(api.Name.Value, api.Version.Value, revision.Origin.Source.Repository.Value, revision.Origin.Commit.Value, contracts.MockOf(api))
+        {
+            Guides = await contracts.GuidedChangesOfAsync(api, cancellationToken),
+        };
     }
 
     /// <summary>The CI of the run, else the signed-in person.</summary>

@@ -24,7 +24,7 @@ internal sealed class ClientGenerateCommand(TextWriter output, CliEnvironment en
 
     public async Task<int> RunAsync(CancellationToken cancellation)
     {
-        if (scan.Value(model.ClientContractRepository) is not null || scan.Value(model.ClientCommit) is not null || scan.Flag(model.ClientJson))
+        if (scan.Value(model.ClientContractRepository) is not null || scan.Value(model.ClientCommit) is not null || scan.Value(model.ClientProposed) is not null || scan.Flag(model.ClientJson))
         {
             throw new UsageRefusedException("usage.client-project-only");
         }

@@ -71,7 +71,7 @@ The per-context files are indexes of the features, by context: [design.md](desig
 | [Notices to the consumers of a proposed version](consumer-notices/README.md) | Catalogue, Team context, entry point |
 | [Release calendar](release-calendar/README.md) | Catalogue, entry point |
 | [Teams migrated to the new version](team-migrations/README.md) | Catalogue, reads Test design and Team context, entry point |
-| [Typed client generation](client-generation/README.md) | Catalogue, ClientGeneration, entry points |
+| [Typed client generation](client-generation/README.md) | Catalogue, ClientGeneration, Contract governance, entry points |
 | [Call of an operation from the command line](operation-call/README.md) | Catalogue, entry points |
 | [Discovery of the APIs from the command line](api-discovery/README.md) | Catalogue, entry points |
 | [Calls touched by a new version of an API](client-migration/README.md) | ClientGeneration, reads Catalogue, entry point |
