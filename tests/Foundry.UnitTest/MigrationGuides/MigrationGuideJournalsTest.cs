@@ -55,7 +55,7 @@ public sealed class MigrationGuideJournalsTest : IDisposable
 
         var reviews = await journal.ReadAsync(AcmePayments, TestContext.Current.CancellationToken);
 
-        Assert.Equal([new GuideExample("b", null), new GuideExample("d", true)], reviews.Select(review => review.Published()!.Calls!.Example));
+        Assert.Equal([new GuideExample("b", new GuideValues(null, false)), new GuideExample("d", true)], reviews.Select(review => review.Published()!.Calls!.Example));
         Assert.Empty(skipped);
     }
 
