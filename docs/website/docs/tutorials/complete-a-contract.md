@@ -34,7 +34,7 @@ You see five divergences, of two kinds:
 
 | Gap | Kind |
 | --- | --- |
-| The field `moisture` is not declared | Signal |
+| The field `moisture` is not declared, on two operations | Signal |
 | The 404 response is not declared | Signal |
 | `status` holds `flowering`, outside the enumeration | To decide |
 | `species` is null for the fern | To decide |
