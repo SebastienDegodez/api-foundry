@@ -210,6 +210,8 @@ Feature: Léa Martin est prévenue dans son portail d'un changement cassant d'ac
       | source                             |
       | les espaces d'équipe               |
       | les appels d'acme-billing          |
+      | les décisions sur les espaces      |
+      | les décisions d'une version suivante sur les espaces |
 
   @edge-case
   Scenario: S19_l'équipe propriétaire lit combien de changements publiés une entreprise ne lit pas, ou pas en entier
@@ -236,3 +238,17 @@ Feature: Léa Martin est prévenue dans son portail d'un changement cassant d'ac
     Given le guide publié de « body.reason » de refunds.create, relu le 2026-12-15, explique « Demandez à payments-team. » et montre après « Reason = 1 »
     When acme-payments devient privée
     Then Inès ne lit aucun changement retenu dans l'onglet « Partenaires »
+
+  @edge-case
+  Scenario Outline: S22_un guide qui nomme un espace créé dans Foundry est retenu, par son identifiant ou par un nom qu'il porte ou a porté
+    Given Nadia a créé l'espace « reglements », affiché « Équipe Encaissement », puis l'a renommé « Paiements »
+    And le guide publié de « body.reason » de refunds.create, relu le 2026-12-15, explique « <explication> » et montre après « Reason = 1 »
+    When Léa Martin ouvre la page « Changements » d'acme-payments
+    Then l'explication est <explication lue> et le code est montré
+
+    Examples:
+      | explication                             | explication lue |
+      | Envoyez reason.                         | montrée         |
+      | Demandez à reglements.                  | retenue         |
+      | Demandez à l'équipe encaissement.       | retenue         |
+      | Vos paiements déjà faits ne changent pas. | retenue       |

@@ -16,6 +16,8 @@ export type OnboardingViewModelInput = {
   labels: Labels;
   // What the team space recorded, read by the shell (GET /api/team-space/setup); null when it could not be read.
   setup: TeamSetup | null;
+  // The team space as the page writes it, its name with its identifier (A2.2).
+  written?: (teamSpace: string) => string;
   onFinished: (recorded: TeamSetup) => void;
   onSkip: () => void;
   onRefusal: (refusal: Refusal | null) => void;
@@ -65,7 +67,7 @@ export type OnboardingViewModel = {
 };
 
 export const useOnboardingViewModel = ({
-  api, labels, setup, onFinished, onSkip, onRefusal, location = window.location
+  api, labels, setup, written = id => id, onFinished, onSkip, onRefusal, location = window.location
 }: OnboardingViewModelInput): OnboardingViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const notify = useRef({ onFinished, onSkip, onRefusal });
@@ -142,8 +144,8 @@ export const useOnboardingViewModel = ({
     label,
     skip: () => notify.current.onSkip(),
     finish,
-    missingRight: setup && !setup.firstLaunch && !setup.manageable ? label('ui.settings.missing', setup.teamSpace) : null,
-    spaceName: setup?.teamSpace ?? '',
+    missingRight: setup && !setup.firstLaunch && !setup.manageable ? label('ui.settings.missing', written(setup.teamSpace)) : null,
+    spaceName: setup?.teamSpace ? written(setup.teamSpace) : '',
     contracts: {
       forge: {
         value: forge,

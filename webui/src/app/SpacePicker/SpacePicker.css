@@ -5,6 +5,8 @@
     gap: 0.75em;
   }
   select.foundry-select {
+    max-width: 24em;
+    text-overflow: ellipsis;
     font-weight: 600;
   }
 }

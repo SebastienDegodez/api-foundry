@@ -7,7 +7,7 @@ import { App } from './App';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const labels = {
-  'ui.overview.space': 'Space', 'ui.reader.title': 'Reader of {0}', 'ui.reader.missing': 'Missing right: API: Modify',
+  'ui.rights.space': 'Space', 'ui.rights.back': 'Back to the spaces', 'ui.admin.spaces.members': 'Members', 'ui.overview.space': 'Space', 'ui.reader.title': 'Reader of {0}', 'ui.reader.missing': 'Missing right: API: Modify',
   'ui.reader.titleExcept': 'Reader of {0}, except {1}', 'ui.reader.missingElsewhere': 'Missing on the rest: API: Modify',
   'ui.screens': 'Screens', 'ui.tab.overview': 'Overview', 'ui.tab.generate': 'Generate', 'ui.nav.build': 'Build',
   'ui.generate.heading': 'Generate examples', 'ui.generate': 'Generate', 'ui.microcks.choose': 'Choose an API',
@@ -48,7 +48,9 @@ let divergences: () => { status: number; body: unknown } = () => ({ status: 200,
 let teamFolder: () => { status: number; body: unknown } = () => ({ status: 200, body: { dictionaries: [], confidenceThreshold: '0.80', confidenceThresholdValid: true, repositories: [{ forge: 'github', name: 'acme/payments' }] } });
 let administrator: () => { status: number; body: unknown } = () => ({ status: 200, body: { providers: [] } });
 let teamSpace: () => { status: number; body: unknown } = () => ({ status: 200, body: { teamSpace: 'acme-payments', seed: 'seed-1' } });
-let mySpaces: { name: string; changeable: boolean; changeableApis: string[] }[] = [];
+const NO_SPACE = { spaces: [] as string[], manageable: false, names: [] as { space: string; name: string }[], decisions: [] };
+let administered = NO_SPACE;
+let mySpaces: { name: string; displayName?: string | null; changeable: boolean; changeableApis: string[] }[] = [];
 let setup: () => { status: number; body: unknown } = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: false, manageable: true, forge: 'github', repository: 'acme/payments' } });
 let generation: () => { status: number; body: unknown } = () => ({ status: 201, body: { proposalId: 'prop-9', items: [] } });
 
@@ -67,7 +69,9 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   }
   if (url.includes('/api/partner/apis/')) return { status: 404, body: { title: 'Refused', status: 404, detail: 'Page introuvable', reason: 'PageNotFound', parameters: [] } };
   if (url.endsWith('/api/messages')) return { status: 200, body: { language: 'en', messages: labels } };
-  if (url.endsWith('/api/admin/team-spaces')) return { status: 200, body: { spaces: [] } };
+  if (url.endsWith('/api/admin/team-spaces/paiements/roles')) return { status: 200, body: { space: 'paiements', manageable: true, roles: [], decisions: [] } };
+  if (url.endsWith('/api/admin/team-spaces/paiements/api-rights')) return { status: 200, body: { space: 'paiements', apis: [], given: [], decisions: [] } };
+  if (url.endsWith('/api/admin/team-spaces')) return { status: 200, body: administered };
   if (url.endsWith('/api/my-team-spaces')) return { status: 200, body: { spaces: mySpaces } };
   if (url.endsWith('/api/team-space')) return teamSpace();
   if (method === 'GET' && url.endsWith('/api/team-space/setup')) return setup();
@@ -153,6 +157,7 @@ function answer(url: string, method: string): { status: number; body: unknown } 
 
 beforeEach(() => {
   asked = [];
+  administered = NO_SPACE;
   mySpaces = [{ name: 'acme-payments', changeable: true, changeableApis: [] }];
   window.localStorage.clear();
   partner = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Réservé', reason: 'NotAPartner', parameters: [] } });
@@ -221,6 +226,28 @@ describe('App', () => {
       await mount();
       expect(picker()?.value).toBe('checkout-team');
       expect([...namedSpaces()]).toEqual(['checkout-team']);
+    });
+
+    it('#914: is read by its name with its identifier, and named by its identifier in each request', async () => {
+      mySpaces = [{ name: 'acme-payments', displayName: 'Paiements Europe', changeable: false, changeableApis: [] }];
+      await mount();
+      expect(await screen.findByText('Paiements Europe · acme-payments')).not.toBeNull();
+      expect(screen.getByText('Reader of Paiements Europe · acme-payments')).not.toBeNull();
+      expect([...namedSpaces()]).toEqual(['acme-payments']);
+      cleanup();
+      mySpaces = [...mySpaces, { name: 'checkout-team', displayName: null, changeable: true, changeableApis: [] }];
+      await mount();
+      expect([...picker()!.options].map(option => `${option.value}: ${option.text}`)).toEqual(['acme-payments: Paiements Europe · acme-payments', 'checkout-team: checkout-team']);
+    });
+
+    it('#914: is the one whose members are named, from the Administration and back', async () => {
+      administered = { ...NO_SPACE, spaces: ['acme-payments', 'paiements'], manageable: true, names: [{ space: 'paiements', name: 'Équipe Paiements' }] };
+      await mount();
+      fireEvent.click(tab('AI providers'));
+      fireEvent.click(await screen.findByRole('button', { name: 'Members', description: 'Équipe Paiements · paiements' }));
+      expect(await screen.findByRole('combobox', { name: 'Space' })).toHaveProperty('value', 'paiements');
+      fireEvent.click(screen.getByRole('link', { name: 'Back to the spaces' }));
+      expect(await screen.findByRole('heading', { name: 'Administration of the AI providers' })).not.toBeNull();
     });
 
     it('names it in a download too, once there are several, and leaves the proposal of a link behind with its space', async () => {

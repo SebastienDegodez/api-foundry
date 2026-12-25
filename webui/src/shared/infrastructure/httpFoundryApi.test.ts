@@ -424,6 +424,15 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(named).toEqual(['checkout-team', 'checkout-team', undefined, undefined]);
   });
 
+  it('creates a team space with a POST and renames it with a PUT on its identifier (A2.2)', async () => {
+    const created = await asked(api => api.createTeamSpace('paiements', 'Équipe Paiements'));
+    expect(created).toMatchObject({ url: 'http://foundry/api/admin/team-spaces', method: 'POST' });
+    expect(created.json).toEqual({ space: 'paiements', name: 'Équipe Paiements' });
+    const renamed = await asked(api => api.renameTeamSpace('paiements', 'Paiements Europe'));
+    expect(renamed).toMatchObject({ url: 'http://foundry/api/admin/team-spaces/paiements', method: 'PUT' });
+    expect(renamed.json).toEqual({ name: 'Paiements Europe' });
+  });
+
   it('reads the team spaces and the roles of one with a GET, gives a role with a PUT, withdraws it with a DELETE (A2.2)', async () => {
     const roles = 'http://foundry/api/admin/team-spaces/payments-team/roles';
     expect(await asked(api => api.teamSpaces())).toMatchObject({ url: 'http://foundry/api/admin/team-spaces', method: undefined });

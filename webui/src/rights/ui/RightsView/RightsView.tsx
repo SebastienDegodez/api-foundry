@@ -20,7 +20,10 @@ export const RightsView = ({ viewModel: vm }: RightsViewProps) => {
   return (
     <ReadOnlyReason value={vm.readOnly ? READ_ONLY : null}>
       <section id="rights" aria-labelledby="rights-heading">
-        <p className="crumbs">{label('ui.rights.crumbs')}</p>
+        <p className="crumbs">
+          {label('ui.rights.crumbs')}
+          {vm.back ? <>{' · '}<a href="#admin" onClick={vm.back}>{label('ui.rights.back')}</a></> : null}
+        </p>
         <div className="zone-header">
           <div>
             <h2 id="rights-heading">{label('ui.rights.title')}</h2>
@@ -30,7 +33,7 @@ export const RightsView = ({ viewModel: vm }: RightsViewProps) => {
             <label>
               {label('ui.rights.space')}
               <select className="foundry-select" value={spaces.chosen} onChange={event => spaces.choose(event.target.value)}>
-                {spaces.all.map(space => <option key={space}>{space}</option>)}
+                {spaces.all.map(({ id, text }) => <option key={id} value={id}>{text}</option>)}
               </select>
             </label>
           ) : null}

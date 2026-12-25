@@ -3,8 +3,10 @@ using System.Globalization;
 using System.Text.Json;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Shared;
+using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Access;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Messages;
 using Foundry.UnitTest.ApiChanges;
@@ -15,7 +17,7 @@ using Reqnroll;
 // Bindings of partner-changes.feature: what a partner reads of the breaking changes of an API open to their company, at the
 // use-case level (EP-006-S13, FR-609, FR-607, FR-602, NFR-07). The internal view a pass kept, with the comparison of the pull
 // request, the operations kept beside it with their traffic, the journals of the guides, of the ends of service, of the
-// openings and masks and of the visibility, and the views of the companies are the real file adapters, in a temporary
+// openings and masks, of the team spaces and of the visibility, and the views of the companies are the real file adapters, in a temporary
 // directory. The guides are accepted by the use case the owner team calls (AcceptMigrationGuideUseCase), or, when the scenario
 // writes their text, recorded in the journal. The views are written again after each event, as the pass does; what a partner
 // reads is read back from them, and written with the product's French labels (MessageBundle).
@@ -52,6 +54,7 @@ public sealed class PartnerChangesSteps : IDisposable
     private readonly FileMigrationGuideJournal guides;
     private readonly FileServiceEndJournal ends;
     private readonly FilePartnerCatalogueStore views;
+    private readonly FileSpaceJournal spaces;
     private VersionComparisons comparisons = VersionComparisons.None;
     private string inForce = "2.3.0";
     private readonly List<CatalogueEntry> entries = [];
@@ -66,6 +69,7 @@ public sealed class PartnerChangesSteps : IDisposable
         guides = new FileMigrationGuideJournal(directory);
         ends = new FileServiceEndJournal(directory);
         views = new FilePartnerCatalogueStore(directory);
+        spaces = new FileSpaceJournal(directory);
     }
 
     public void Dispose() => Directory.Delete(directory, recursive: true);
@@ -357,16 +361,35 @@ public sealed class PartnerChangesSteps : IDisposable
         Assert.Equal(("3.0.0", tells == "dit"), (version.ProposedVersion, version.Proposed));
     }
 
-    [When(@"^(les espaces d'équipe|les appels d'acme-billing) ne se lisent plus$")]
+    [Given(@"^Nadia a créé l'espace « (\S+) », affiché « ([^»]+) », puis l'a renommé « ([^»]+) »$")]
+    public async Task NadiaCreatesThenRenames(string space, string name, string renamed)
+    {
+        await DecideAsync(SpaceStep.Creation, space, name);
+        await DecideAsync(SpaceStep.Renaming, space, renamed);
+        await ProjectAsync();
+    }
+
+    private Task DecideAsync(SpaceStep step, string space, string name) => spaces.RecordAsync(
+        new RoleDecisionId(Guid.NewGuid()), new SpaceDecision(new SpaceChange(step, NamedSpace.Typed(space, name)), new RoleTrace("Nadia", clock.Now)), Token);
+
+    [When(@"^(les espaces d'équipe|les appels d'acme-billing|les décisions sur les espaces|les décisions d'une version suivante sur les espaces) ne se lisent plus$")]
     public async Task TheNamesAreNotRead(string source)
     {
         teams.Unreadable = source == "les espaces d'équipe";
-        if (!teams.Unreadable)
+        await (source switch
         {
-            await DamageCallsOfAsync("acme-billing");
-        }
-
+            "les appels d'acme-billing" => DamageCallsOfAsync("acme-billing"),
+            "les décisions sur les espaces" => WriteSpacesAsync("{ torn"),
+            "les décisions d'une version suivante sur les espaces" => WriteSpacesAsync("""{"id":"1","step":"archived","space":"reglements"}"""),
+            _ => Task.CompletedTask,
+        });
         await ProjectAsync();
+    }
+
+    private async Task WriteSpacesAsync(string line)
+    {
+        Directory.CreateDirectory(Path.Combine(directory, ".access"));
+        await File.WriteAllTextAsync(Path.Combine(directory, ".access", "spaces.jsonl"), line + "\n", Token);
     }
 
     [When(@"^les appels d'(acme-legacy), qui n'est plus au catalogue, ne se lisent plus$")]
@@ -462,8 +485,8 @@ public sealed class PartnerChangesSteps : IDisposable
     /// <summary>What a pass of the catalogue keeps of this comparison, beside those it kept before.</summary>
     private void Compare(VersionComparison comparison) => comparisons = VersionComparisons.KeptOf([.. comparisons, comparison], comparisons);
 
-    /// <summary>What the pass of the partner views reads, beside the names Team context knows.</summary>
-    private IPartnerContentSources Sources => PartnerContentOf.Of(operations, guides, ends, teams);
+    /// <summary>What the pass of the partner views reads, beside the names Team context knows and those of the spaces created.</summary>
+    private IPartnerContentSources Sources => PartnerContentOf.Of(operations, guides, ends, teams, new GivenSpaceNames(spaces, _ => { }));
 
     private async Task ProjectAsync() =>
         await new ProjectPartnerCataloguesUseCase(kept, Sources, journal, companies, views).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);

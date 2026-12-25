@@ -1,4 +1,4 @@
-import type { ApiRights, GivenApiRight, RoleHolder, SpaceRole, SpaceRoles } from '../../shared/kernel/foundry';
+import type { ApiRights, GivenApiRight, RoleHolder, SpaceRole, SpaceRoles, TeamSpaces } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import type { RightsGateway } from './RightsGateway';
 import { dayAndTime } from '../../shared/kernel/written';
@@ -14,18 +14,18 @@ export function shownSpace(spaces: string[], chosen: string, working: string): s
 }
 
 // What the person sees once a role is decided. They may have changed their own: Foundry answers a decision with the rights the
-// request began with, so what they may still do is asked again. `spaces` when they have left the space: those that remain.
+// request began with, so what they may still do is asked again. `left` when they have left the space: those that remain.
 // The decision is made: when Foundry does not answer this, its roles are shown all the same.
-export async function afterDecision(api: Pick<RightsGateway, 'teamSpaces' | 'spaceRoles'>, space: string, roles: SpaceRoles): Promise<{ spaces: string[] | null; roles: SpaceRoles }> {
+export async function afterDecision(api: Pick<RightsGateway, 'teamSpaces' | 'spaceRoles'>, space: string, roles: SpaceRoles): Promise<{ left: TeamSpaces | null; roles: SpaceRoles }> {
   try {
-    const { spaces } = await api.teamSpaces();
-    if (!spaces.includes(space)) {
-      return { spaces, roles };
+    const left = await api.teamSpaces();
+    if (!left.spaces.includes(space)) {
+      return { left, roles };
     }
     const { manageable } = await api.spaceRoles(space);
-    return { spaces: null, roles: { ...roles, manageable } };
+    return { left: null, roles: { ...roles, manageable } };
   } catch {
-    return { spaces: null, roles };
+    return { left: null, roles };
   }
 }
 

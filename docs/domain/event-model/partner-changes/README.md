@@ -31,10 +31,10 @@ Context: Catalogue. Trigger: the pass that writes the view of each partner compa
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `ProjectPartnerCatalogues` | `Pass: PassId` |
-| Reads | Port | `IPartnerContentSources` (new) | the operations of each API, the guides published, the ends announced, the services seen calling the APIs of the catalogue, and the names Team context knows (`ITeamSpaceNames`); none when a source of names cannot be read |
+| Reads | Port | `IPartnerContentSources` (new) | the operations of each API, the guides published, the ends announced, the services seen calling the APIs of the catalogue, the names Team context knows (`ITeamSpaceNames`) and those the administrators of the instance gave to the team spaces (`IGivenSpaceNames`); none when a source of names cannot be read |
 | Reads | Gateway | `IKeptCatalogueGateway`, `IPartnerCompaniesGateway` | the whole internal view, private APIs included, for the names it holds; the partner companies |
 | Domain | Value object | `OpenPart` (new) | the changes a partner may read, and the text of their guides: `PublishedVersion` in, `PartnerChange` out |
-| Domain | Value object | `KnownNames` (new) | the names of the whole catalogue (APIs, owner teams, repositories, services calling a version), those of Team context (team spaces, services declared, repositories bound or named in the settings of a team), the services seen calling, and the partner companies, those withdrawn included, by each name and each address they have or had |
+| Domain | Value object | `KnownNames` (new) | the names of the whole catalogue (APIs, owner teams, repositories, services calling a version), those of Team context (team spaces, services declared, repositories bound or named in the settings of a team), the identifier of each team space created or renamed in Foundry with every name it has or had, the services seen calling, and the partner companies, those withdrawn included, by each name and each address they have or had |
 | Domain | Value object | `InternalNames` (new) | of these names, those one company may not read: all but its own, the APIs open to it and what it reads of the API; or none can be told (`Unreadable`), and every text is withheld |
 | Domain | Value object | `VersionComparisons` | `Replaced` (new): the merged comparisons with a breaking change a more recent one replaced, ten at most for an API; `ToldOf`: those the partners read of |
 | State change | Read Model | `PartnerView` | `PartnerApiContent.Changes`: list of `PartnerVersionChanges` (`Release`: the versions compared, the date the version in force is served until and whether the other one is only proposed; `Changes`: the operation, the change and its `PartnerGuide`) |
@@ -64,9 +64,13 @@ Rules:
   request, whatever else bears that name, or come from an example that is masked or taken from the traffic.
 - **In the usual forms of a name.** Case, accents, hyphens, camel case, a plural, the `I` of a C# interface, a number that
   follows, and the escapes of an address or of HTML.
-- **When in doubt, withheld.** When the team folders, the `services.yaml` or the `config.yaml` of a team, or the operations
-  kept of an API of the catalogue cannot be read, every text is withheld from every company until they can: the name missed
-  could be in any of them. Foundry writes to its log which file, or the operations of which API, and why, once for each state.
+- **A common word given as a name withholds much.** The name of a [team space](../space-creation/README.md) is looked for as
+  any other: a space shown as « Paiements » withholds, from every partner, each text of a guide that writes « paiements »,
+  and still does once the space has another name, since its journal is never rewritten. A name the partner reads anyway, its
+  own or that of an API open to it, withholds nothing. The form where the name is typed says so.
+- **When in doubt, withheld.** When the team folders, the journal of the team spaces, the `services.yaml` or the `config.yaml` of a team, or the operations
+  kept of an API of the catalogue cannot be read, or a line of that journal is one this version does not apply, every text is withheld from every company until they can: the name missed
+  could be in any of them. Foundry writes to its log which file, which journal or the operations of which API, and why, once for each state.
   An absent file, an empty one or one that holds comments alone declares no name and withholds nothing; neither does what is
   kept of an API gone from the catalogue.
 - **The partner is told nothing, the owner team how many.** A guide that shows no call says « Aucun exemple d'appel n'est
@@ -78,7 +82,8 @@ Rules:
 - **Where the example of a guide comes from.** It is kept with the guide when the team accepts it. For a guide accepted
   before, nothing tells: the calls are left out for good, as this guide cannot be reviewed again while the shape proposed
   stays the same. A new shape brings a new guide, whose example is kept.
-- **What it does not read.** An internal name Foundry does not know (an entry of `services.yaml` without a name, the API of a
+- **What it does not read.** An internal name Foundry does not know (a team space known by a role or by the work kept under it alone,
+  an entry of `services.yaml` without a name, the API of a
   contract still in design), the short name of a company (« Norda » for « Norda Bank »), a repository covered only by a binding
   to a whole owner, a name escaped twice, or a figure of the traffic typed in an explanation: the owner team reviews the guide before it publishes it. The
   words of the contract itself, a value of an `enum` that names a service among them, are those of the published contract:

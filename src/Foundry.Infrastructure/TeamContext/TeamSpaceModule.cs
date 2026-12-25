@@ -67,6 +67,7 @@ public static class TeamSpaceModule
         services.TryAddSingleton<IInstanceBindings>(provider => provider.GetRequiredService<ConfiguredTeamBindings>());
         services.TryAddSingleton<IPullRequestLanguagesGateway, TeamFolderPullRequestLanguages>();
         services.TryAddSingleton<ITeamFolderWording, MessagesTeamFolderWording>();
+        services.TryAddSingleton<ITeamSpaceFoldersGateway>(_ => new FileSystemTeamSpaceFolders(TeamSpacesDirectoryOf(configuration)));
         services.TryAddSingleton<ITeamSkillFilesGateway>(_ => new FileSystemTeamSkills(TeamSpacesDirectoryOf(configuration)));
     }
 
@@ -100,7 +101,7 @@ public static class TeamSpaceModule
         // E4.2: the team memory learns each correction of a proposal, through the domain event Proposal publishes after its commit.
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IDomainEventHandler<ProposalItemCorrected>, RememberProposalCorrectionHandler>());
         services.TryAddSingleton<ITeamSpaceRepositoryOwners, TeamSpaceRepositoryOwners>();
-        services.TryAddSingleton<IBoundTeamSpaces, BoundTeamSpaces>();
+        services.TryAddSingleton<IDeclaredTeamSpaces, DeclaredTeamSpaces>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
         services.TryAddSingleton<ITeamSpaceDiscards, TeamSpaceDiscards>();

@@ -3,8 +3,9 @@
 // Every member of the space reads it; its administrators and those of the instance change it, the others read which right is missing. A decision is saved as soon
 // as it is made and counts from the next request on; Foundry decides, a refusal is written under the form.
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
-import type { SpaceRole, SpaceRoles } from '../../../shared/kernel/foundry';
+import type { SpaceRole, SpaceRoles, TeamSpaces } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
+import { spaceChoices, type SpaceChoice } from '../../../shared/kernel/spaces';
 import { useApiRightsViewModel, type ApiRightsCard } from '../useApiRightsViewModel/useApiRightsViewModel';
 import type { RightsGateway } from '../../application/RightsGateway';
 import { afterDecision, holderRows, journalLines, permissionRows, ROLES, shownSpace, typedHolder, type HolderRow, type JournalLine, type PermissionRow } from '../../application/rights';
@@ -17,6 +18,8 @@ export type RightsViewModelInput = {
   teamSpace?: string | undefined;
   // A role or a right on an API was given or withdrawn: the rest of the page may show what the person may do.
   onDecided?: (() => void) | undefined;
+  // Back to the zone of the Administration that opened the rights of a team space; none when they were opened by themselves.
+  onBack?: (() => void) | undefined;
   onRefusal: (refusal: Refusal | null) => void;
 };
 
@@ -24,7 +27,8 @@ export type RoleOption = { value: SpaceRole; text: string };
 
 export type RightsViewModel = {
   label: Label;
-  spaces: { all: string[]; chosen: string; choose: (space: string) => void } | null;
+  back: ((event: { preventDefault: () => void }) => void) | null;
+  spaces: { all: SpaceChoice[]; chosen: string; choose: (space: string) => void } | null;
   // The person has a role in no team space, or Foundry knows none yet.
   noSpace: boolean;
   // Why the person changes nothing in the space shown; null when they may, or until its roles are read.
@@ -53,10 +57,10 @@ export type RightsViewModel = {
   journal: { lines: JournalLine[]; empty: string | null } | null;
 };
 
-export function useRightsViewModel({ api, labels, teamSpace = '', onDecided, onRefusal }: RightsViewModelInput): RightsViewModel {
+export function useRightsViewModel({ api, labels, teamSpace = '', onDecided, onBack, onRefusal }: RightsViewModelInput): RightsViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const reportRefusal = useEffectEvent((error: unknown) => onRefusal(error === null ? null : refusalOf(error)));
-  const [spaces, setSpaces] = useState<string[] | null>(null);
+  const [spaces, setSpaces] = useState<TeamSpaces | null>(null);
   const [chosen, setChosen] = useState('');
   const [read, setRead] = useState<SpaceRoles | null>(null);
   const [who, setWho] = useState('');
@@ -66,15 +70,15 @@ export function useRightsViewModel({ api, labels, teamSpace = '', onDecided, onR
   // The roles of one space: another space, a new API, or the end of the screen, closes them.
   const scope = useRef(0);
 
-  const show = useEffectEvent((all: string[]) => {
+  const show = useEffectEvent((all: TeamSpaces) => {
     setSpaces(all);
-    setChosen(before => shownSpace(all, before, teamSpace));
+    setChosen(before => shownSpace(all.spaces, before, teamSpace));
   });
 
   useEffect(() => {
     let open = true;
     setSpaces(null);
-    api.teamSpaces().then(answer => open && show(answer.spaces), (error: unknown) => open && reportRefusal(error));
+    api.teamSpaces().then(answer => open && show(answer), (error: unknown) => open && reportRefusal(error));
     return () => {
       open = false;
     };
@@ -104,11 +108,11 @@ export function useRightsViewModel({ api, labels, teamSpace = '', onDecided, onR
     decision.then(roles => {
       onDecided?.();
       return afterDecision(api, space, roles);
-    }).then(({ spaces: left, roles }) => {
+    }).then(({ left, roles }) => {
       if (mine === scope.current) {
         if (left) {
           setSpaces(left);
-          setChosen(shownSpace(left, '', teamSpace));
+          setChosen(shownSpace(left.spaces, '', teamSpace));
           return;
         }
         setRead(roles);
@@ -123,13 +127,18 @@ export function useRightsViewModel({ api, labels, teamSpace = '', onDecided, onR
     });
   };
 
+  const choices = spaces && spaceChoices(spaces);
   const onApis = useApiRightsViewModel({ api, label, labels, space, roles: read, onDecided });
   const ready = read !== null && !deciding && who.trim() !== '';
   return {
     label,
-    spaces: spaces?.length ? { all: spaces, chosen: space, choose: setChosen } : null,
-    noSpace: spaces?.length === 0,
-    readOnly: read && !read.manageable ? label('ui.rights.readOnly', space) : null,
+    back: onBack ? event => {
+      event.preventDefault();
+      onBack();
+    } : null,
+    spaces: choices?.length ? { all: choices, chosen: space, choose: setChosen } : null,
+    noSpace: choices?.length === 0,
+    readOnly: read && !read.manageable ? label('ui.rights.readOnly', choices?.find(({ id }) => id === space)?.text) : null,
     roles: ROLES.map(value => ({ value, text: label(`ui.rights.role.${value}`) })),
     holders: read && {
       rows: holderRows(label, read, onApis.given).map(row => ({

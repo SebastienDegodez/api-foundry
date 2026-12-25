@@ -1,4 +1,5 @@
 using Foundry.Application.Catalogue;
+using Foundry.Application.Shared;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -8,18 +9,23 @@ using Foundry.UnitTest.MigrationGuides;
 
 namespace Foundry.UnitTest.PartnerChanges;
 
-/// <summary>What the pass of the partner views reads in a test: these operations through the real adapter, and no guide, no end of service, no consumer nor team but those given.</summary>
+/// <summary>What the pass of the partner views reads in a test: these operations through the real adapter, and no guide, no end of service, no consumer, team nor name of a space but those given.</summary>
 internal static class PartnerContentOf
 {
     internal static IPartnerContentSources Nothing => Of(new NoKeptOperations());
 
     internal static IPartnerContentSources Of(
-        IKeptApiOperationsGateway operations, IKeptMigrationGuideReviewsGateway? reviews = null, IKeptServiceEndsGateway? ends = null, ITeamSpaceNames? teams = null) =>
-        new PartnerContentSources(operations, reviews ?? new KeptReviews(), ends ?? new NoServiceEnds(), operations as IKeptConsumersGateway ?? new NoConsumers(), teams ?? new TeamsKnown());
+        IKeptApiOperationsGateway operations, IKeptMigrationGuideReviewsGateway? reviews = null, IKeptServiceEndsGateway? ends = null, ITeamSpaceNames? teams = null, IGivenSpaceNames? spaces = null) =>
+        new PartnerContentSources(operations, reviews ?? new KeptReviews(), ends ?? new NoServiceEnds(), operations as IKeptConsumersGateway ?? new NoConsumers(), teams ?? new TeamsKnown(), spaces ?? new NoSpaces());
 
     private sealed class NoServiceEnds : IKeptServiceEndsGateway
     {
         public Task<ServiceEndAnnouncements> ReadAsync(ApiName api, CancellationToken cancellationToken) => Task.FromResult(ServiceEndAnnouncements.None);
+    }
+
+    private sealed class NoSpaces : IGivenSpaceNames
+    {
+        public Task<IReadOnlyList<string>?> EverGivenAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<string>?>([]);
     }
 
     private sealed class NoConsumers : IKeptConsumersGateway
