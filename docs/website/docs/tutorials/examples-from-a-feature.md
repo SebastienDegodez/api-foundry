@@ -44,6 +44,8 @@ Notice two things:
 4. Under **Scenarios**, drop `claims.feature`.
 5. Click **Generate examples**.
 
+![The Generate screen: Claims API chosen as the contract, claims.feature linked to three operations](images/feature-generate.png)
+
 The **Review** screen opens on your proposal.
 
 ## 3. Review them
@@ -54,6 +56,8 @@ You see five examples, one per row of the feature:
 - `consulter-un-sinistre-1`;
 - `clore-un-sinistre-1`.
 
+![The Review screen: five examples, the origins of their values, and the content of the selected one](images/feature-review.png)
+
 Select one. Each value says where it comes from: a cell of the Gherkin table, the contract, or a generator.
 
 **Accept** each example. To see how a refusal works, **Reject** one instead and say why: it will not be delivered.
@@ -62,6 +66,8 @@ Select one. Each value says where it comes from: a cell of the Gherkin table, th
 
 Click **Preview**. API Foundry checks what is about to leave: the contract is valid, the examples are valid, the bodies
 match the contract, no secret is inside.
+
+![The preview: the file to deliver, the reason for each example, and the checks](images/feature-preview.png)
 
 Click **Approve**, then **Download ZIP**. The sample simulates no Git forge, so there is no pull request to open here.
 

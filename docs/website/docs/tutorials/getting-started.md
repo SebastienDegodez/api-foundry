@@ -38,6 +38,7 @@ You land on the **Overview** of `claims-team`, the team of Karim. The menu on th
 
 | Group | What you do there |
 | --- | --- |
+| **Portal** | Browse the APIs of the company |
 | **Build** | Generate examples, review them, build workflows |
 | **Check** | Compare contracts with the traffic, audit them |
 | **Configure** | Connect sources, share the team's values and settings |

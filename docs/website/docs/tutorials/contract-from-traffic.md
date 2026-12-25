@@ -40,6 +40,8 @@ Leave the script open on that pause.
 API Foundry read calls to individual plants and proposes the pattern behind them: `/plants/{id}`. You also see
 `/plants` and `/plants/{plantId}/waterings`.
 
+![The path patterns: three patterns to confirm, with the calls behind each one](images/traffic-path-patterns.png)
+
 Click **Confirm** on each one. Only a confirmed pattern becomes an operation of the contract.
 
 ## 3. Build the contract
@@ -50,6 +52,8 @@ Click **Confirm** on each one. Only a confirmed pattern becomes an operation of 
 
 You see four operations, with their parameters and their schemas, and every check passed.
 
+![The proposed contract: the fields of each operation, how often they were seen and their types](images/traffic-preview.png)
+
 Click **Download OpenAPI**. Open the file: it describes the structure of the calls, and holds none of the values that
 travelled.
 
@@ -57,6 +61,8 @@ travelled.
 
 Open **Overview**, then **Proposed contracts**. The contract of `greenhouse-lab` waits for the team: **Read** it, then
 **Accept** it.
+
+![The overview: the contract of greenhouse-lab waits for a decision](images/traffic-proposed-contract.png)
 
 🎉 The service nobody documented has a contract its team agreed on.
 

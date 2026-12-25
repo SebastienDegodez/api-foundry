@@ -30,7 +30,7 @@ The contract knows three statuses (`seedling`, `growing`, `ready`) and says that
 
 Sign in to http://localhost:8084 as `nadia`, password `nadia-password`, and open **Contract vs traffic**.
 
-You see two kinds of gaps:
+You see five divergences, of two kinds:
 
 | Gap | Kind |
 | --- | --- |
@@ -39,26 +39,43 @@ You see two kinds of gaps:
 | `status` holds `flowering`, outside the enumeration | To decide |
 | `species` is null for the fern | To decide |
 
+![Contract vs traffic: five divergences, two of them breaking for clients](images/complete-gaps.png)
+
 In **Contract coverage**, you also see that `POST /plants/{plantId}/waterings` is called but not in the contract.
 
 ## 3. Decide who is right
 
-Open the gap on `species`. Every plant should have one: the service is wrong. Under **Who is right?**, choose **The
-implementation looks wrong**, then click **Propose the Microcks test**. Your decision appears with your name, and a link
-to run the Microcks test of `GET /plants/{id}`.
+Click **Review** on a line of `GET /plants/{id}`. All the divergences of that operation open together, and **Who is
+right?** settles one at a time.
+
+Start with the species. Every plant should have one: the service is wrong.
+
+1. In the list **Divergence**, choose `200 · species`.
+2. Choose **The implementation looks wrong**.
+3. Click **Propose the Microcks test**.
+
+Your decision appears with your name, and a link to run the Microcks test of this operation.
 
 ## 4. Get the updated contract
 
-Open the gap on `status`. Plants do flower: the contract is late. Choose **The contract is outdated**, then click
-**Create PR on git**. Your decision is kept, and you see the change, and nothing else:
+Stay on the same screen for the status. Plants do flower: the contract is late.
 
-```yaml
-enum: [seedling, growing, ready, flowering]
-```
+1. In the list **Divergence**, choose `200 · status`.
+2. Choose **The contract is outdated**.
+3. Click **Create PR on git**.
+
+![Who is right? The divergence 200 · status is selected, with The contract is outdated](images/complete-who-is-right.png)
+
+Your decision is kept, and you see the only line that changes:
+
+![The change of the contract: flowering joins the enumeration of status](images/complete-change.png)
+
+API Foundry also warns that the change is risky for clients, since they may receive a value they do not know, and
+suggests a new version of the contract.
 
 Every check passed. The sample simulates no Git forge, so click **Download fixed contract**.
 
-🎉 The contract is up to date. Only the gap you settled in favour of the service changed the contract.
+🎉 The contract is up to date. Only the divergence you settled in favour of the service changed it.
 
 ## Next steps
 
