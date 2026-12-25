@@ -14,8 +14,15 @@ a regeneration.
 
 When a new contract of {{Api|line}} is in force, API Foundry starts `.github/workflows/regenerate.yml`, which also checks every
 night that no start was lost. It opens one pull request, or updates the one still open, keeping the commits you put on it: the
-generated code, the contract and `.foundry/manifest.json` change, nothing else, and the CI runs on it. A pull request you close
+generated code, the contract and `.foundry/manifest.json` change, then the `<Version>` of the project and its entry in
+`CHANGELOG.md`, nothing else, and the CI runs on it. A pull request you close
 without merging is not opened again by the nightly check for the same version.
+
+The version and the entry are deduced from every change between the contract of the default branch and the one in force: a pull
+request updated for a newer contract is never raised twice. What you write on its branch stays: another version, unless a later
+contract calls for a higher one, and your own lines of the changelog. If you would rather manage the version elsewhere
+(`Directory.Build.props`, a condition, MinVer), take `<Version>` out of the project for a property of your own: the changelog then says
+which number to raise and the project is left as it is.
 
 The workflow runs what the default branch holds, its versions of .NET and of Kiota included, never the branch of the pull
 request. A run that failed or was stopped is made good by the next one: start it again by hand, or wait for the night.

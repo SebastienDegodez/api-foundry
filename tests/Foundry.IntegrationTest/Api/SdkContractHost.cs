@@ -67,6 +67,32 @@ internal sealed class SdkContractHost(EnterpriseServer forge, string? publicAddr
             $$"""{"id":"{{Guid.NewGuid():N}}","api":"acme-payments","language":"csharp","version":"{{version}}","forge":"github","repository":"{{EnterpriseServer.ContractRepository}}","path":"{{EnterpriseServer.ContractPath}}","commit":"{{commit}}","sdkRepository":"812734","at":"2026-12-20T09:00:00Z"}""" + "\n", cancellationToken);
     }
 
+    /// <summary>The comparison of acme-payments 2.4.0, merged, removed refundId and status from the answer of refunds.create; the team published the guide of refundId.</summary>
+    public async Task GuidePublishedAsync(CancellationToken cancellationToken)
+    {
+        var at = new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);
+        var payments = new ApiName("acme-payments");
+        var operation = new OperationName(new OperationKey("POST /payments/{paymentId}/refunds"), new OperationId("refunds.create"));
+        var (guided, other) = (Removed("refundId"), Removed("status"));
+        var comparison = new VersionComparison(
+            new ComparisonSubject(payments, new ProposingPullRequest(
+                new PullRequestKey(new RepositoryName(Forge.GitHub, EnterpriseServer.ContractRepository), new PullRequestNumber(42)),
+                new PullRequestHead(new Uri("https://github.com/payments-team/acme-payments-api/pull/42"), new CommitId("a1b2c3d")))),
+            new ComparisonOutcome(
+                new ComparisonBasis(new ComparedVersions(new ApiVersion("2.3.0"), new ApiVersion("2.4.0")), new ComparisonPrint(new OperationsPrint("sha256:2.3.0"), new OperationsPrint("sha256:2.4.0"))),
+                new ComparisonFindings(ComparisonState.ProposedAt(at), ChangedOperations.Of([new ChangedOperation(operation, new OperationChanges([guided, other]))])))).MergedOn(at);
+        await new FileCatalogueStore(decisions.FullName).WriteAsync(InternalCatalogue.Of(CatalogueEntries.Of(
+            [new CatalogueEntry(new ServedApi(ApiIdentity.Of(payments.Value, "2.4.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(null)))], []),
+            new CataloguePass(at, VersionComparisons.Of([comparison]))), cancellationToken);
+        await new FileMigrationGuideJournal(decisions.FullName).RecordAsync(payments, new MigrationGuideReview(
+            MigrationGuideId.Of(comparison, new NamedChange(operation, guided)),
+            new GuideVerdict(new GuideReviewer(new TeamSpaceId("payments-team"), at), new PublishedGuide(new GuideExplanation("lire id"), null))), cancellationToken);
+    }
+
+    private static OperationChange Removed(string field) => new(
+        new ChangeSite(new ChangePlace(new MessagePart("201"), ["body", field]), new ChangeFacet(new ChangeKind("property"), new ChangeValue(string.Empty))),
+        new ChangeJudgement(new ChangeSign("removed"), new ChangeVerdict("breaking")));
+
     /// <summary>The lines of the journal of the contracts followed.</summary>
     public IReadOnlyList<string> Followed() =>
         Path.Combine(decisions.FullName, ".client-generation", "sdk-contracts.jsonl") is var journal && File.Exists(journal) ? File.ReadAllLines(journal) : [];

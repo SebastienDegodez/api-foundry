@@ -5,7 +5,7 @@ Feature: Régénérer le SDK par une PR de la CI du dépôt quand un nouveau con
   Quand Foundry l'importe et qu'il est en vigueur, il déclenche la CI du dépôt SDK en nommant le dépôt et le commit du contrat,
   une seule fois par version. La CI, qui présente le jeton signé par sa forge, lit alors dans Foundry le contrat à ce commit,
   octet pour octet, et rien d'autre : ni le contrat d'une autre API, ni un commit que Foundry n'a pas importé. Elle régénère
-  Generated/, le contrat et le manifeste, et laisse le reste à l'équipe. Un déclenchement perdu n'empêche jamais un import : la
+  Generated/, le contrat et le manifeste, monte la version du SDK, et laisse le reste à l'équipe. Un déclenchement perdu n'empêche jamais un import : la
   vérification planifiée le rattrape.
 
   Background:
@@ -120,13 +120,14 @@ Feature: Régénérer le SDK par une PR de la CI du dépôt quand un nouveau con
     Then Foundry refuse : le contrat d'un SDK n'est pas lu par une entreprise partenaire
 
   @AC-01 @AC-02 @happy-path
-  Scenario: S13_Le mode projet régénère Generated/, le contrat et le manifeste, et rien d'autre
+  Scenario: S13_Le mode projet régénère Generated/, le contrat et le manifeste, dit sa version, et rien d'autre
     Given le dépôt SDK récupéré, avec le csproj modifié par Lucas et Custom/RefundsExtensions.cs ajouté
     And Foundry a suivi le contrat 2.4.0 de payments-team/acme-payments-api au commit 3f9c2a1
     When la CI lance « foundry client generate acme-payments --project »
     Then Generated/ est ce que Kiota écrit depuis le contrat 2.4.0, dont le seul serveur est le mock
     And le manifeste dit 2.4.0, de payments-team/acme-payments-api @ 3f9c2a1, et garde ses autres champs
-    And seuls src/AcmePayments.Client/Generated/, contract/acme-payments.yaml et .foundry/manifest.json ont changé
+    And le projet garde ce que Lucas y a écrit et passe en version 1.0.1, que le CHANGELOG raconte
+    And rien d'autre n'a changé
 
   @AC-03 @edge-case
   Scenario: S14_Un manifeste déjà sur la dernière version importée ne régénère rien
@@ -169,3 +170,11 @@ Feature: Régénérer le SDK par une PR de la CI du dépôt quand un nouveau con
     When la CI d'un fork du dépôt SDK demande le contrat de payments-team/acme-payments-api au commit 3f9c2a1
     Then Foundry refuse : le contrat d'acme-payments est réservé à la CI de son dépôt SDK et à son équipe
     And elle ne reçoit aucun octet du contrat
+
+  @AC-02 @AC-04 @edge-case
+  Scenario: S19_La CI lit quels changements de la version ont un guide de migration publié
+    Given Foundry a suivi le contrat 2.4.0 de payments-team/acme-payments-api au commit 3f9c2a1
+    And la version 2.4.0 a retiré refundId puis status de la réponse de refunds.create
+    And payments-team a publié le guide de migration du retrait de refundId, pas celui de status
+    When la CI du dépôt SDK, sur sa branche par défaut, demande la dernière version importée d'acme-payments
+    Then elle lit que seul le retrait de refundId a un guide publié

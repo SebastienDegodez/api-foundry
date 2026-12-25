@@ -7,14 +7,15 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// <summary>
 /// A text a contract declares, written in a file of an SDK repository (EP-007) so that it stays a text where it lands: on one
 /// line (every control character and line separator a space), then escaped for XML, an XML comment, a C# string or a C#
-/// documentation comment.
+/// documentation comment, or put in a Markdown code span.
 /// </summary>
 internal static class Escaped
 {
-    /// <summary>The text escaped as the placeholder names it: <c>line</c>, <c>xml</c>, <c>xmlComment</c>, <c>cs</c> or <c>doc</c>.</summary>
+    /// <summary>The text escaped as the placeholder names it: <c>line</c>, <c>xml</c>, <c>xmlComment</c>, <c>cs</c> or <c>doc</c>; or <c>code</c>, a Markdown code span.</summary>
     public static string As(string escape, string text) => escape switch
     {
         "line" => Line(text),
+        "code" => Code(text),
         "xml" => Xml(text),
         "xmlComment" => XmlComment(text),
         "cs" => CSharp(text),
@@ -25,6 +26,19 @@ internal static class Escaped
     /// <summary>The text on one line: a control character or a line separator is a space.</summary>
     public static string Line(string text) =>
         string.Concat(text.Select(character => char.IsControl(character) || character is '\u2028' or '\u2029' ? ' ' : character));
+
+    /// <summary>
+    /// The text in a Markdown code span that no backtick of its own closes, on one line, without the characters that show nothing or
+    /// turn the direction of the text (a zero-width space, a right-to-left override); « ? » when nothing is left to show.
+    /// </summary>
+    public static string Code(string text)
+    {
+        var shown = string.Concat(Line(text).Where(character => char.GetUnicodeCategory(character) != UnicodeCategory.Format)).Trim();
+        var line = shown.Length == 0 ? "?" : shown;
+        var fence = new string('`', 1 + line.Split(line.Where(character => character != '`').Distinct().ToArray()).Max(run => run.Length));
+        var padding = line.StartsWith('`') || line.EndsWith('`') ? " " : string.Empty;
+        return fence + padding + line + padding + fence;
+    }
 
     /// <summary>The text of an XML element or attribute, on one line.</summary>
     public static string Xml(string text) => SecurityElement.Escape(Line(text));

@@ -1,3 +1,5 @@
+using Foundry.Domain.ClientGeneration;
+
 namespace Foundry.Application.ClientGeneration;
 
 /// <summary>
@@ -7,4 +9,7 @@ namespace Foundry.Application.ClientGeneration;
 public sealed record SdkRegenerationPlanViewModel(SdkContractViewModel Source, string GeneratorVersion)
 {
     public SdkContract? Contract { get; init; }
+
+    /// <summary>The version and the changes it releases; none when nothing is generated.</summary>
+    public SdkRelease? Release { get; init; }
 }

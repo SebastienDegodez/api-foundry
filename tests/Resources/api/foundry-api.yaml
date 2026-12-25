@@ -2236,7 +2236,7 @@ paths:
   /api/portal/apis/{name}/sdk-repositories/{language}/contract:
     get:
       operationId: "SdkContractResource_described"
-      description: "EP-007: the contract the SDK is generated from: the last version Foundry imported, or the one of this repository at this commit (both or none), with the address of its mock. For a member of the owner team, or the CI of the SDK repository by the OIDC token its forge signs for this Foundry (signature, issuer, audience, time, repository_id, default branch), which opens these two routes alone. 403 SdkContractReserved, whatever the API; 404 SdkContractNotImported; 400 ContractCommitInvalid, RepositoryLocationInvalid, ClientLanguageNotAvailable; 503 IdentityProviderUnavailable, SdkRepositoryForgeUnavailable, SdkContractUnreadable."
+      description: "EP-007: the contract the SDK is generated from: the last version Foundry imported, or the one of this repository at this commit (both or none), with the address of its mock and the changes this version brought whose migration guide is published. For a member of the owner team, or the CI of the SDK repository by the OIDC token its forge signs for this Foundry (signature, issuer, audience, time, repository_id, default branch), which opens these two routes alone. 403 SdkContractReserved, whatever the API; 404 SdkContractNotImported; 400 ContractCommitInvalid, RepositoryLocationInvalid, ClientLanguageNotAvailable; 503 IdentityProviderUnavailable, SdkRepositoryForgeUnavailable, SdkContractUnreadable."
       parameters:
         - name: "name"
           in: "path"
@@ -2265,7 +2265,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["api", "version", "repository", "commit", "mock"]
+                required: ["api", "version", "repository", "commit", "mock", "guides"]
                 properties:
                   api:
                     type: "string"
@@ -2277,6 +2277,26 @@ paths:
                     type: "string"
                   mock:
                     type: "string"
+                  guides:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["operation", "part", "location", "kind", "value", "sign"]
+                      properties:
+                        operation:
+                          type: "string"
+                        part:
+                          type: "string"
+                        location:
+                          type: "array"
+                          items:
+                            type: "string"
+                        kind:
+                          type: "string"
+                        value:
+                          type: "string"
+                        sign:
+                          type: "string"
         "403":
           description: "The caller is neither the CI of the SDK repository on its default branch nor of the owner team"
           content:

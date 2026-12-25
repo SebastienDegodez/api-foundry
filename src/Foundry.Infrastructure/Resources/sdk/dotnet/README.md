@@ -8,7 +8,11 @@ API Foundry initialised this repository. Who owns what is written in `.foundry/m
 | Path | Owner |
 | --- | --- |
 | `{{Generated}}/` and `contract/{{ContractFile}}` | generated: only a regeneration rewrites them, together, never edit them |
+| the `<Version>` of `{{ProjectFile}}` and the head entry of `CHANGELOG.md` | the team's files, in which a regeneration writes these alone |
 | every other file | created once: the team's, API Foundry never touches it again |
+
+The package has its own version, not the one of the contract. It starts at {{SdkVersion}}; a regeneration raises the major number for a
+change that breaks a consumer, the minor one for any other change of the contract, the patch when only its documentation changed.
 
 ## Use the client
 

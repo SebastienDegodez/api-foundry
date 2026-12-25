@@ -254,6 +254,11 @@ public sealed class FoundryInstance : IDisposable
     public async Task<byte[]> SdkContractFileAsync((string Api, string Language) sdk, string repository, string commit, CancellationToken cancellation) =>
         (await SendAsync(Get(SdkContractPath(sdk) + "/" + Encoded(commit) + "?repository=" + Encoded(repository), "*/*"), cancellation)).Body;
 
+    /// <summary>The page « Changements » of an API on the portal of this instance, as a person opens it; never the credentials an address may hold.</summary>
+    public string ChangesPageOf(string api) =>
+        new Uri(baseAddress).GetComponents(UriComponents.SchemeAndServer | UriComponents.Path, UriFormat.UriEscaped).TrimEnd('/').Replace("(", "%28", StringComparison.Ordinal).Replace(")", "%29", StringComparison.Ordinal)
+        + "/#changes/" + Encoded(api);
+
     private static string SdkContractPath((string Api, string Language) sdk) =>
         "/api/portal/apis/" + Encoded(sdk.Api) + "/sdk-repositories/" + Encoded(sdk.Language) + "/contract";
 

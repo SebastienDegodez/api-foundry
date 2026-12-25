@@ -78,6 +78,7 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
         SdkManifestUnreadableException unreadable => messages.Text(SdkManifestUnreadableException.Reason, unreadable.File),
         SdkCheckoutOfAnotherApiException other => messages.Text(SdkCheckoutOfAnotherApiException.Reason, other.Held.Value, other.Asked.Value),
         SdkContractUnreadableException unreadable => messages.Text(SdkContractUnreadableException.Reason, unreadable.Api.Value),
+        SdkChangelogUnreadableException => messages.Text(SdkChangelogUnreadableException.Reason),
         ClientFolderLinkedException linked => messages.Text("ClientFolderLinked", linked.Link),
         FoundryRefusedException refused => string.IsNullOrWhiteSpace(refused.Message) ? messages.Text("FoundryRefused", refused.Status) : refused.Message,
         FoundryUnreachableException unreachable => messages.Text("FoundryUnreachable", unreachable.Address),

@@ -26,7 +26,7 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// repository replaces. What the contract declares (its title, its version, the name of an operation or of an
 /// example) is written escaped for where it lands (<c>{{Api|xml}}</c> in XML, <c>{{Api|xmlComment}}</c> in an XML comment,
 /// <c>{{Api|cs}}</c> in a C# string, <c>{{Api|doc}}</c> in a C# documentation comment, <c>{{Api|line}}</c> in a comment or a
-/// text of one line), never as it is; each value is put in once, so that no value fills in another.
+/// text of one line, <c>{{Api|code}}</c> in a Markdown code span), never as it is; each value is put in once, so that no value fills in another.
 /// </summary>
 internal static class DotnetSdkTemplate
 {
@@ -48,7 +48,7 @@ internal static class DotnetSdkTemplate
         var aot = "tests/" + project.Value + ".AotCheck";
         return new SdkFiles(
         [
-            new SdkFile(project.Folder + "/" + project.Value + ".csproj", Render("Client.csproj.txt", values)),
+            new SdkFile(project.File, Render("Client.csproj.txt", values)),
             new SdkFile(project.Custom + "/README.md", Render("Custom-README.md", values)),
             new SdkFile(project.Contract, contract.Content),
             new SdkFile(tests + "/" + project.Value + ".Tests.csproj", Render("Tests.csproj.txt", values)),
@@ -59,7 +59,7 @@ internal static class DotnetSdkTemplate
             new SdkFile("global.json", Resource("sdk/global.json")),
             new SdkFile(ToolsPath, Tools(pinned.Generator().Version)),
             new SdkFile("README.md", Render("README.md", values) + Render("README-" + forge.Identifier + ".md", values)),
-            new SdkFile("CHANGELOG.md", Render("CHANGELOG.md", values)),
+            new SdkFile(SdkProject.Changelog, Render("CHANGELOG.md", values)),
         ]);
     }
 
@@ -82,6 +82,8 @@ internal static class DotnetSdkTemplate
         var trusted = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["Project"] = project.Value,
+            ["ProjectFile"] = project.File,
+            ["SdkVersion"] = SdkVersion.First.Value,
             ["ClassName"] = project.ClassName,
             ["Generated"] = project.Generated,
             ["Custom"] = project.Custom,
