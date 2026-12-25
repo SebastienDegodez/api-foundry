@@ -8,7 +8,8 @@ namespace Foundry.Application.Catalogue;
 /// Handles <see cref="DeclareSandboxRepositoryCommand"/> (FR-604): an administrator alone declares the repository, which the
 /// platform created. Foundry must be able to write there, else every right that is missing is named; and the repository must
 /// hold nothing but what a new one does and what Foundry writes, since Foundry removes from it what is no mock. Nothing is
-/// recorded on a refusal, nor when the repository is already the one in force. The next pass proposes its workflow.
+/// recorded on a refusal, nor when the repository is already the one in force. A last declaration that can no longer be read is
+/// put right by this one. The next pass proposes the workflow.
 /// </summary>
 public sealed class DeclareSandboxRepositoryUseCase(
     IUserAuthorization authorization, ISandboxRepositoryJournalGateway journal, ISandboxRepositoryForgeGateway forge, TimeProvider clock)
@@ -26,12 +27,24 @@ public sealed class DeclareSandboxRepositoryUseCase(
             throw new SandboxRepositoryNotDedicatedException(foreign);
         }
 
-        if ((await journal.CurrentAsync(cancellationToken))?.Name.IsThatOf(repository) == true)
+        if (await IsInForceAsync(repository, cancellationToken))
         {
             return;
         }
 
         using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
         await journal.RecordAsync(id, new SandboxRepository(repository, new PartnerDecisionTrace(by, clock.GetUtcNow())), budget.Token);
+    }
+
+    private async Task<bool> IsInForceAsync(RepositoryName repository, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return (await journal.CurrentAsync(cancellationToken))?.Name.IsThatOf(repository) == true;
+        }
+        catch (InvalidDataException)
+        {
+            return false;
+        }
     }
 }

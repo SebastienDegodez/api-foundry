@@ -12,6 +12,8 @@ internal sealed class PartnerMockProjectionSources(
 
     public Task<string?> ContractTextOfAsync(ApiIdentity api, CancellationToken cancellationToken) => texts.TextOfAsync(api, cancellationToken);
 
+    public Task<string> ContractsRevisionAsync(CancellationToken cancellationToken) => texts.RevisionAsync(cancellationToken);
+
     public PartnerMockFiles? Written(PartnerMockSource source) => contracts.Written(source);
 
     public Task<CatalogueOperationDescription?> ReadAsync(ApiIdentity api, CancellationToken cancellationToken) => content.ReadAsync(api, cancellationToken);

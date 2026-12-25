@@ -107,7 +107,7 @@ export function partnerCompanyRows(label: Label, companies: PartnerCompany[]): P
 }
 
 // The sandbox repository as the Administration shows it (FR-604): « acme-org/sandbox · déclaré par Thomas le 2026-12-09 », how its
-// workflow stands, and the pull requests to open: the one a person merges, then the one Foundry does.
+// workflow stands, and the pull requests to open: the one a person merges, then those Foundry does, unless they wait for a person.
 export type SandboxLine = { text: string; workflow: string; inPlace: boolean; links: { href: string; text: string }[] };
 
 export function sandboxLine(label: Label, declared: DeclaredSandbox): SandboxLine {
@@ -117,9 +117,9 @@ export function sandboxLine(label: Label, declared: DeclaredSandbox): SandboxLin
     workflow: label(`ui.admin.sandbox.workflow.${awaited ? 'none' : declared.workflow}`),
     inPlace: declared.workflow === 'inPlace',
     links: [
-      { href: declared.workflowPullRequest, text: label('ui.admin.sandbox.workflow.link') },
-      { href: declared.mocksPullRequest, text: label('ui.admin.sandbox.mocks.link') }
-    ].flatMap(({ href, text }) => href === null ? [] : [{ href, text }])
+      ...(declared.workflowPullRequest === null ? [] : [{ href: declared.workflowPullRequest, text: label('ui.admin.sandbox.workflow.link') }]),
+      ...declared.mocksPullRequests.map(({ address, number, pending }) => ({ href: address, text: label(`ui.admin.sandbox.mocks.${pending ? 'pending' : 'link'}`, number) }))
+    ]
   };
 }
 

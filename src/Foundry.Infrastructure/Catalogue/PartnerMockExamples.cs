@@ -8,16 +8,16 @@ using Foundry.Infrastructure.Yaml;
 namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
-/// The examples of a mock (FR-604, FR-602), read against the contract written for it: a parameter, a header or a field of a
-/// body the contract does not declare is not copied, so that what is masked is never answered, wherever the example wrote it;
-/// a body no schema describes is left out. An example one of whose texts, its name included, still names what a partner may not
-/// read is withheld whole, the names of the parameters and of the fields the contract declares excepted, which it tells anyway: no part of it could be cut without telling that something was. So is an example whose body is not
-/// JSON where a field is masked, since nothing tells the field in it.
+/// The examples of a mock (FR-604, FR-602), read against the contract written for it and against the masks of the very place each
+/// body is of: the response its status takes, exact, by its hundred or by default. A parameter, a header or a field of a body
+/// the contract does not declare is not copied, nor what is masked, by its path, wherever the example wrote it
+/// (<see cref="PartnerMockBody"/>); a body no schema describes is left out. An example one of whose texts, its name included,
+/// still names what a partner may not read is withheld whole, the names of the parameters and of the fields the contract
+/// declares excepted, which it tells anyway: no part of it could be cut without telling that something was. So is an example
+/// where a masked field cannot be told from the rest, a body that is not JSON among them.
 /// </summary>
 internal sealed partial class PartnerMockExamples(PartnerMockSchemas schemas)
 {
-    private const int DepthLimit = 64;
-
     /// <summary>The examples by operation then by name, as an APIExamples file of Microcks holds them, and how many there are.</summary>
     internal (JsonObject Operations, int Count) Of(IReadOnlyList<PartnerMockOperationWriter> written)
     {
@@ -57,7 +57,9 @@ internal sealed partial class PartnerMockExamples(PartnerMockSchemas schemas)
         Add(request, "parameters", ParametersOf(operation, example));
         Add(request, "headers", Declared(operation, "header", example.Headers));
         var response = new JsonObject { ["status"] = answer.Status };
-        if (!Body(operation, "body", example.Body, operation.RequestContent, request, free) || !Body(operation, MaskableField.PlaceOf(answer.Status), answer.Body, operation.ResponseContent(answer.Status), response, free))
+        var (place, content) = operation.ResponseTaken(answer.Status);
+        if (!Body(HiddenFields.At("body", operation.Operation.Masks), example.Body, operation.RequestContent, request, free)
+            || !Body(HiddenFields.At(place, operation.Operation.Masks), answer.Body, content, response, free))
         {
             return null;
         }
@@ -112,7 +114,7 @@ internal sealed partial class PartnerMockExamples(PartnerMockSchemas schemas)
     }
 
     /// <summary>Copies what the contract declares of a body into its message; false when the example cannot be told without what is masked.</summary>
-    private bool Body(PartnerMockOperationWriter operation, string place, string text, JsonObject? content, JsonObject message, List<string> free)
+    private bool Body(HiddenFields hidden, string text, JsonObject? content, JsonObject message, List<string> free)
     {
         if (text.Length == 0 || content is null || content.Count == 0)
         {
@@ -126,12 +128,15 @@ internal sealed partial class PartnerMockExamples(PartnerMockSchemas schemas)
             return true;
         }
 
-        if (json is null && operation.Operation.Masks.Any(mask => mask.Part is MaskedField field && field.Field.Place == place))
+        var body = new PartnerMockBody(schemas, hidden);
+        var read = json is null ? JsonValue.Create(text) : body.Kept(json, schema);
+        if (body.Undecided || (json is null && hidden.Any()))
         {
             return false;
         }
 
-        if ((json is null ? JsonValue.Create(text) : Kept(json, Alternatives(schema), free, 0)) is { } kept)
+        free.AddRange(body.Free);
+        if (read is { } kept)
         {
             message["mediaType"] = message.ContainsKey("status") ? type : null;
             message["body"] = kept;
@@ -145,77 +150,12 @@ internal sealed partial class PartnerMockExamples(PartnerMockSchemas schemas)
         return true;
     }
 
-    /// <summary>What these schemas declare of a value: the declared properties of an object, the items of an array, a plain value as it is; the names of its members the contract leaves free are added to <paramref name="free"/>.</summary>
-    private JsonNode? Kept(JsonNode? value, IReadOnlyList<JsonNode> declared, List<string> free, int depth)
-    {
-        if (depth > DepthLimit)
-        {
-            return null;
-        }
-
-        if (value is JsonArray array)
-        {
-            var items = Under(declared, "items");
-            return new JsonArray([.. array.Select(item => Kept(item, items, free, depth + 1))]);
-        }
-
-        if (value is not JsonObject members)
-        {
-            return value?.DeepClone();
-        }
-
-        // A schema that is « true » declares whatever is there.
-        if (declared.Any(schema => schema is JsonValue))
-        {
-            free.AddRange(NamesIn(members));
-            return members.DeepClone();
-        }
-
-        var kept = new JsonObject();
-        foreach (var (name, member) in members)
-        {
-            var properties = declared.Select(schema => (schema["properties"] as JsonObject)?[name]).OfType<JsonNode>().SelectMany(Alternatives).ToList();
-            var schemasOf = properties.Count > 0 ? properties : Under(declared, "additionalProperties");
-            if (schemasOf.Count > 0)
-            {
-                free.AddRange(properties.Count == 0 ? [name] : []);
-                kept[name] = Kept(member, schemasOf, free, depth + 1);
-            }
-        }
-
-        return kept;
-    }
-
-    private List<JsonNode> Under(IReadOnlyList<JsonNode> declared, string keyword) =>
-        [.. declared.OfType<JsonObject>().Select(schema => schema[keyword]).OfType<JsonNode>().SelectMany(Alternatives)];
-
-    /// <summary>A schema, followed, and every one it combines; none for the schema that takes nothing.</summary>
-    private List<JsonNode> Alternatives(JsonNode schema)
-    {
-        var found = new List<JsonNode>();
-        var pending = new Stack<JsonNode>([schema]);
-        while (pending.TryPop(out var next))
-        {
-            if (schemas.Followed(next) is not { } followed || followed is JsonValue closed && !closed.GetValue<bool>() || found.Contains(followed, ReferenceEqualityComparer.Instance))
-            {
-                continue;
-            }
-
-            found.Add(followed);
-            foreach (var member in (string[])["oneOf", "anyOf", "allOf"])
-            {
-                ((followed as JsonObject)?[member] as JsonArray)?.OfType<JsonNode>().ToList().ForEach(pending.Push);
-            }
-        }
-
-        return found;
-    }
-
+    /// <summary>The body as JSON; none when it is not, or when an object of it says a member twice, of which one alone would be read.</summary>
     private static JsonNode? Parsed(string text)
     {
         try
         {
-            return JsonNode.Parse(text, documentOptions: JsonAsYaml.Reading);
+            return JsonNode.Parse(text, documentOptions: JsonAsYaml.Reading with { AllowDuplicateProperties = false });
         }
         catch (JsonException)
         {
@@ -229,14 +169,6 @@ internal sealed partial class PartnerMockExamples(PartnerMockSchemas schemas)
         JsonObject members => members.SelectMany(member => Values(member.Value)),
         JsonArray items => items.SelectMany(Values),
         JsonValue value when value.GetValueKind() == JsonValueKind.String => [value.GetValue<string>()],
-        _ => [],
-    };
-
-    /// <summary>Every name of a member, at any depth.</summary>
-    private static IEnumerable<string> NamesIn(JsonNode? node) => node switch
-    {
-        JsonObject members => members.SelectMany(member => NamesIn(member.Value).Prepend(member.Key)),
-        JsonArray items => items.SelectMany(NamesIn),
         _ => [],
     };
 

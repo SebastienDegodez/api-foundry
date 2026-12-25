@@ -53,11 +53,12 @@ internal sealed partial class YamlPartnerMockContracts : IPartnerMockContracts
 
     private static PartnerMockFiles? Written(PartnerMockSource source, ContractNode root, string version)
     {
-        var schemas = new PartnerMockSchemas(root, text => source.Operations.Any(operation => operation.Tells(text)));
+        var schemas = new PartnerMockSchemas(root, text => source.Operations.Any(operation => operation.Tells(text)), source.IsInternal);
         var operations = source.Operations.Select(operation => new PartnerMockOperationWriter(root, schemas, operation)).ToList();
-        if (operations.Exists(operation => !operation.IsInTheContract))
+        if (operations.Exists(operation => !operation.IsInTheContract || !operation.Path.StartsWith('/')))
         {
-            // The operations kept are not those of this text: it is not the one they were read from.
+            // The operations kept are not those of this text, which is not the one they were read from; or the check of the
+            // workflow would refuse a path that does not start with a slash.
             return null;
         }
 

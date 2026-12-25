@@ -19,7 +19,7 @@ export const SandboxRepository = ({ sandbox: { label, declared, ...vm } }: Sandb
           </ul>
         ) : null}
       </>
-    ) : <p className="empty">{label('ui.admin.sandbox.none')}</p>}
+    ) : <p className="empty">{vm.none}</p>}
     <form onSubmit={vm.declare}>
       <label>
         {label('ui.admin.sandbox.field.repository')}

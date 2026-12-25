@@ -103,18 +103,22 @@ CREATE TABLE catalogue (
 );
 
 -- The passes of the projection of the instance (FR-101, #618 Q1): one row, the interval the last pass claimed, counted
--- from the epoch in intervals of the projection, so that the replicas run one pass per interval between them.
+-- from the epoch in intervals of the projection, so that the replicas run one pass per interval between them; a second
+-- row does the same for the pass that writes and proposes the mocks of the partners (FR-604).
 CREATE TABLE catalogue_passes (
-  id integer PRIMARY KEY CHECK (id = 1),
+  id integer PRIMARY KEY CHECK (id IN (1, 2)),
   slot bigint NOT NULL
 );
 
 -- The operations of each API of the catalogue (FR-103): one row per API name, the version described and the JSON
--- document the file mode writes, replaced by each pass.
+-- document the file mode writes, the text of its contract (FR-604), read by the mocks of the partners alone, and what
+-- changes with either of the two, replaced by each pass.
 CREATE TABLE api_operations (
   api text PRIMARY KEY,
   version text NOT NULL,
-  document text NOT NULL
+  document text NOT NULL,
+  contract text,
+  revision text NOT NULL DEFAULT ''
 );
 
 -- The traffic counts of each replica and start, per team space (FR-102, FR-103): names and numbers only, never a value

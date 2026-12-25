@@ -81,6 +81,32 @@ public sealed class PartnerMockStoresTest : IDisposable
         await Assert.ThrowsAsync<InvalidDataException>(() => JournalOf("file").CurrentAsync(Token));
     }
 
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task The_text_of_a_contract_is_kept_apart_and_its_revision_tells_a_change_without_reading_it(string mode)
+    {
+        var store = OperationsOf(mode);
+        var texts = (IKeptContractTextsGateway)store;
+        var api = ApiIdentity.Of("acme-payments", "2.3.0");
+        var none = await texts.RevisionAsync(Token);
+        await KeepAsync("first text");
+        var first = await texts.RevisionAsync(Token);
+
+        Assert.Equal("first text", await texts.TextOfAsync(api, Token));
+        Assert.Null(await texts.TextOfAsync(ApiIdentity.Of("acme-payments", "2.4.0"), Token));
+        Assert.Equal(first, await texts.RevisionAsync(Token));
+        Assert.Null((await store.ReadAsync(api, Token))!.Text);
+        await KeepAsync("another text");
+        var second = await texts.RevisionAsync(Token);
+        await KeepAsync(null);
+
+        Assert.Null(await texts.TextOfAsync(api, Token));
+        Assert.Equal(4, new HashSet<string> { none, first, second, await texts.RevisionAsync(Token) }.Count);
+        Assert.Empty(skipped);
+
+        Task KeepAsync(string? text) => store.WriteAsync(api, new CatalogueOperationDescription([]) { Text = text }, new OperationsTraffic(Asked, []), [], Token);
+    }
+
     public void Dispose()
     {
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
@@ -94,6 +120,10 @@ public sealed class PartnerMockStoresTest : IDisposable
     private IPartnerMockStoreGateway StoreOf(string mode) => mode == "file"
         ? new FilePartnerMockStore(folder, skipped.Add)
         : new DatabasePartnerMockStore(Database, skipped.Add);
+
+    private IApiOperationsStoreGateway OperationsOf(string mode) => mode == "file"
+        ? new FileApiOperationsStore(folder, skipped.Add)
+        : new SqliteApiOperationsStore(Database, skipped.Add);
 
     private ISandboxRepositoryJournalGateway JournalOf(string mode) => mode == "file"
         ? new FileSandboxRepositoryJournal(folder)

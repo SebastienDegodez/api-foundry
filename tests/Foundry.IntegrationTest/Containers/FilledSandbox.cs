@@ -24,7 +24,7 @@ internal static class FilledSandbox
     {
         var written = new YamlPartnerMockContracts().Written(new PartnerMockSource(
             PartnerMockName.Of(new ApiName("acme-payments"), new PartnerCompanyId("lumen-bank")), new ApiVersion(version), MockTrialExamples.Contract(version),
-            [.. MockTrialExamples.Requests.GroupBy(example => example.Operation).Select(examples => new PartnerMockOperation(new OperationKey(examples.Key), PartnerMasks.None, _ => false, [.. examples]))]))!;
+            [.. MockTrialExamples.Requests.GroupBy(example => example.Operation).Select(examples => new PartnerMockOperation(new OperationKey(examples.Key), PartnerMasks.None, _ => false, [.. examples]))], _ => false))!;
         return [new SandboxText($"mocks/{Mock}/openapi.json", written.Contract), new SandboxText($"mocks/{Mock}/examples.yaml", written.Examples)];
     }
 }

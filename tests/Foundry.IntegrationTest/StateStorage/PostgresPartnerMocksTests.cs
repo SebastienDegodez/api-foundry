@@ -36,6 +36,60 @@ public sealed class PostgresPartnerMocksTests(PostgresServer postgres) : IClassF
         Assert.Equal("acme-org/sandbox", (await first.GetRequiredService<IKeptSandboxRepositoryGateway>().CurrentAsync(cancellation))!.Name.Value);
     }
 
+    [Fact]
+    public async Task One_replica_at_a_time_makes_the_mocks_once_per_interval_beside_a_pass_of_the_catalogue()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        var secret = postgres.SecretOf(await postgres.AppliedDatabaseAsync());
+        await using var first = Started(secret);
+        await using var second = Started(secret);
+        var ran = new List<string>();
+
+        // The catalogue holds its own lock for the whole test: it never delays the mocks.
+        await first.GetRequiredService<ICatalogueProjectionLock>().AloneAsync(async token =>
+        {
+            await first.GetRequiredService<PartnerMockPasses>().AloneAsync(async inner =>
+            {
+                ran.Add("first");
+                await second.GetRequiredService<PartnerMockPasses>().AloneAsync(_ =>
+                {
+                    ran.Add("beside");
+                    return Task.CompletedTask;
+                }, inner);
+            }, token);
+            await second.GetRequiredService<PartnerMockPasses>().AloneAsync(_ =>
+            {
+                ran.Add("second");
+                return Task.CompletedTask;
+            }, token);
+        }, cancellation);
+
+        Assert.Equal(["first"], ran);
+    }
+
+    [Fact]
+    public async Task The_text_of_a_contract_is_kept_apart_and_its_revision_tells_a_change()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        await using var replica = Started(postgres.SecretOf(await postgres.AppliedDatabaseAsync()));
+        var store = replica.GetRequiredService<IApiOperationsStoreGateway>();
+        var texts = replica.GetRequiredService<IKeptContractTextsGateway>();
+        var api = ApiIdentity.Of("acme-payments", "2.3.0");
+
+        await KeepAsync("first");
+        var first = await texts.RevisionAsync(cancellation);
+        await KeepAsync("first");
+        Assert.Equal(first, await texts.RevisionAsync(cancellation));
+        await KeepAsync("second");
+
+        Assert.NotEqual(first, await texts.RevisionAsync(cancellation));
+        Assert.Equal("second", await texts.TextOfAsync(api, cancellation));
+        await KeepAsync(null);
+        Assert.Null(await texts.TextOfAsync(api, cancellation));
+
+        Task KeepAsync(string? text) => store.WriteAsync(api, new CatalogueOperationDescription([]) { Text = text }, new OperationsTraffic(At, []), [], cancellation);
+    }
+
     private static Task DeclareAsync(ServiceProvider replica, string name, CancellationToken cancellation) => replica.GetRequiredService<ISandboxRepositoryJournalGateway>().RecordAsync(
         new SandboxDeclarationId(Guid.NewGuid()), new SandboxRepository(new RepositoryName(Forge.GitHub, name), new PartnerDecisionTrace(new PartnerDecider("Thomas"), At)), cancellation);
 
@@ -43,5 +97,7 @@ public sealed class PostgresPartnerMocksTests(PostgresServer postgres) : IClassF
     {
         ["foundry:storage:mode"] = "postgresql",
         ["foundry:storage:postgresql:connection-path"] = secret,
+        // An interval no test crosses but by chance once in a hundred thousand.
+        ["foundry:catalogue:partner-projection-interval"] = "PT5M",
     }).Build()).BuildServiceProvider();
 }

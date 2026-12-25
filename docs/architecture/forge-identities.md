@@ -141,6 +141,6 @@ Foundry remembers the identifier GitHub gives an SDK repository from the first c
 
 The repository the mocks of the partner companies are imported from ([deployment](deployment.md#mocks-of-the-partner-companies)). An administrator creates it empty, adds it to the App's installation, and declares it in the Administration; no team space binds it. The App needs *Contents*, *Pull requests* and *Workflows* in writing and *Checks* in reading: Foundry checks them when the repository is declared, and names each one missing. An App created before that permission asks the organization to accept it.
 
-Foundry merges there the pull requests it opened itself, never the one of the workflow. A branch protection may require the check `foundry-mocks`; one that requires a review stops the mocks, and the App must not bypass it.
+Foundry merges there the pull requests of the mocks, which hold its own commits alone and change exactly what it wants, never the one of the workflow. Merge commits must be allowed. A branch protection may require the check `foundry-mocks`; one that requires a review stops the mocks, and the App must not bypass it.
 
 On GitHub only: Foundry refuses a sandbox repository on Azure DevOps.

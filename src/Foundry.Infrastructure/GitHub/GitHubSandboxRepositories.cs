@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.JsonTrees;
 
 namespace Foundry.Infrastructure.GitHub;
@@ -13,16 +14,18 @@ namespace Foundry.Infrastructure.GitHub;
 /// a token limited to the repository and to what it needs: <c>contents</c>, <c>pull_requests</c> and <c>checks</c> in reading;
 /// <c>contents</c> and <c>pull_requests</c> in writing, and <c>workflows</c> for the pull request of the workflow alone.
 /// It reads the whole tree of the default branch (<c>GET …/git/trees/{branch}?recursive=1</c>; a repository without a commit
-/// answers 409, and has no file), a listing GitHub cuts being a failure, never a repository with fewer files. The pull request
-/// open from the branch of the mocks is told by all it changes at its head (<c>GET …/compare/{base}...{head}</c>). It is ready
-/// when the App opened it and made each of its commits, the check of the workflow succeeded on that very commit, run by GitHub
-/// Actions, and GitHub says it would merge it (<c>clean</c>, <c>has_hooks</c>); one another person opened is never ready, so
-/// that a person merges it; one whose head another person moved, or that is no longer on top of the default branch, is written
-/// again. A proposal sends each file as a blob, then one tree on that of the default branch, one commit and the branch; a pull
-/// request already open from the branch (422) takes its new title and text. The merge names the commit read, and GitHub refuses
-/// it when the head moved meanwhile. Any repository of another forge is <see cref="SandboxForgeNotServedException"/>.
+/// answers 409, and has no file), a listing GitHub cuts being a failure, never a repository with fewer files. The pull requests
+/// open from the branches of the mocks, a fork left out, are each told by all it changes at its head
+/// (<c>GET …/compare/{base}...{head}</c>). One is ready when the App made each of its commits, whoever opened it, the check of
+/// the workflow succeeded on that very commit, run by GitHub Actions, and GitHub says it would merge it (<c>clean</c>,
+/// <c>has_hooks</c>); it is held when the rules of the repository ask for more; one whose head another person moved, a draft, or
+/// one no longer on top of the default branch, is written again. A proposal sends one tree on that of the default branch, its
+/// files within it (the largest each as a blob before), one commit and the branch; a pull request already open from the branch
+/// takes its new title and text. The merge names the commit read, and GitHub refuses it when the head moved meanwhile; one it
+/// keeps refusing at the same head is told once in the log (<see cref="RefusedMerges"/>). Any repository of another forge is
+/// <see cref="SandboxForgeNotServedException"/>.
 /// </summary>
-internal sealed class GitHubSandboxRepositories(GitHubApp app) : ISandboxRepositoryForgeGateway
+internal sealed class GitHubSandboxRepositories(GitHubApp app, IForgeLog log) : ISandboxRepositoryForgeGateway
 {
     /// <summary>What Foundry needs of the App on a sandbox repository.</summary>
     internal static readonly IReadOnlyList<KeyValuePair<string, string>> Needed =
@@ -32,11 +35,21 @@ internal sealed class GitHubSandboxRepositories(GitHubApp app) : ISandboxReposit
 
     private const string Sha = "sha";
     private const string Message = "message";
-    private const string User = "user";
     private const string Head = "head";
+    private const string Base = "base";
+    private const string Number = "number";
+    private const string FullName = "full_name";
+
+    /// <summary>How much text one tree carries itself: past it, a file is sent apart, before.</summary>
+    private const int MostTreeText = 1_000_000;
+
+    private const int PageSize = 100;
 
     private static readonly string[] Mergeable = ["clean", "has_hooks"];
-    private static readonly string[] OutOfDate = ["dirty", "behind"];
+    private static readonly string[] OutOfDate = ["dirty", "behind", "draft"];
+    private static readonly string[] AskingForMore = ["blocked", "unstable"];
+
+    private readonly RefusedMerges refusals = new(log);
 
     public async Task RequireRightsAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         await AnsweredAsync(repository, async () => await InstalledAsync(repository, Needed, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
@@ -57,18 +70,22 @@ internal sealed class GitHubSandboxRepositories(GitHubApp app) : ISandboxReposit
         ArgumentNullException.ThrowIfNull(pullRequest);
         await AnsweredAsync(repository, async () =>
         {
-            var rights = pullRequest.Branch == SandboxPullRequest.MocksBranch ? GitHubApp.WritePullRequest : GitHubSdkInitialisations.WriteInitialisation;
+            var rights = SandboxPullRequest.IsOfMocks(pullRequest.Branch) ? GitHubApp.WritePullRequest : GitHubSdkInitialisations.WriteInitialisation;
             var session = await SessionAsync(repository, rights, cancellationToken).ConfigureAwait(false);
             await session.ProposeAsync(pullRequest, cancellationToken).ConfigureAwait(false);
             return true;
         }).ConfigureAwait(false);
     }
 
-    public async Task<bool> MergeAsync(RepositoryName repository, SandboxProposal proposal, CancellationToken cancellationToken)
+    public async Task MergeAsync(RepositoryName repository, SandboxProposal proposal, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(proposal);
-        return await AnsweredAsync(repository, async () =>
+        var refusal = await AnsweredAsync(repository, async () =>
             await (await SessionAsync(repository, GitHubApp.WritePullRequest, cancellationToken).ConfigureAwait(false)).MergeAsync(proposal, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
+        if (refusal is not null)
+        {
+            refusals.Tell(proposal, refusal);
+        }
     }
 
     public async Task CloseAsync(RepositoryName repository, SandboxProposal proposal, CancellationToken cancellationToken)
@@ -146,19 +163,50 @@ internal sealed class GitHubSandboxRepositories(GitHubApp app) : ISandboxReposit
         internal async Task<Uri?> LastFromAsync(BranchName branch, CancellationToken cancellation) =>
             (await FromAsync(branch, "all", cancellation).ConfigureAwait(false)).Select(AddressOf).FirstOrDefault();
 
-        internal async Task<SandboxProposal?> MocksAsync(string main, CancellationToken cancellation)
+        /// <summary>The pull requests open onto the default branch from the branches of the mocks of this repository.</summary>
+        internal async Task<IReadOnlyList<SandboxProposal>> MocksAsync(string main, CancellationToken cancellation)
         {
-            if ((await FromAsync(SandboxPullRequest.MocksBranch, "open", cancellation).ConfigureAwait(false)).FirstOrDefault() is not { } listed)
+            var proposals = new List<SandboxProposal>();
+            foreach (var listed in (await OpenAsync(cancellation).ConfigureAwait(false)).Where(listed => IsOfMocks(listed, main)))
             {
-                return null;
+                proposals.Add(await ProposalAsync(listed.Path(Number).AsLong(0), main, cancellation).ConfigureAwait(false));
             }
 
-            var number = listed.Path("number").AsLong(0);
+            return proposals;
+        }
+
+        private static bool IsOfMocks(JsonTree listed, string main) =>
+            listed.Path(Base).Path("ref").AsText() == main && IsOfTheRepository(listed) && SandboxPullRequest.IsOfMocks(listed.Path(Head).Path("ref").AsText());
+
+        /// <summary>Whether its branch is of the repository itself: one of a fork is another person's.</summary>
+        private static bool IsOfTheRepository(JsonTree listed) =>
+            listed.Path(Head).Path("repo").Path(FullName).AsText(string.Empty) == listed.Path(Base).Path("repo").Path(FullName).AsText();
+
+        private async Task<List<JsonTree>> OpenAsync(CancellationToken cancellation)
+        {
+            var open = new List<JsonTree>();
+            for (var page = 1; ; page++)
+            {
+                var listed = (await GetAsync(Path + "/pulls?state=open&per_page=" + PageSize.ToString(CultureInfo.InvariantCulture) + "&page=" + page.ToString(CultureInfo.InvariantCulture), cancellation)
+                    .ConfigureAwait(false)).Elements().ToList();
+                open.AddRange(listed);
+                if (listed.Count < PageSize)
+                {
+                    return open;
+                }
+            }
+        }
+
+        private async Task<SandboxProposal> ProposalAsync(long number, string main, CancellationToken cancellation)
+        {
             var pullRequest = await GetAsync(PullRequest(number), cancellation).ConfigureAwait(false);
             var head = pullRequest.Path(Head).Path(Sha).AsText();
             var compared = await GetAsync(Path + "/compare/" + Uri.EscapeDataString(main) + "..." + Uri.EscapeDataString(head), cancellation).ConfigureAwait(false);
-            var state = await StateOfAsync(pullRequest, main, head, compared, cancellation).ConfigureAwait(false);
-            return new SandboxProposal(number, head, AddressOf(pullRequest), ChangeOf(compared), state);
+            var check = await CheckAsync(head, cancellation).ConfigureAwait(false);
+            return new SandboxProposal(new BranchName(pullRequest.Path(Head).Path("ref").AsText()), number, head, AddressOf(pullRequest), ChangeOf(compared), StateOf(pullRequest, main, compared, check))
+            {
+                CheckedAt = check.At,
+            };
         }
 
         internal async Task ProposeAsync(SandboxPullRequest pullRequest, CancellationToken cancellation)
@@ -166,15 +214,23 @@ internal sealed class GitHubSandboxRepositories(GitHubApp app) : ISandboxReposit
             var main = await DefaultBranchAsync(cancellation).ConfigureAwait(false);
             var (head, tree) = await HeadAsync(main, cancellation).ConfigureAwait(false);
             var entries = new JsonArray();
+            var carried = 0;
             foreach (var file in pullRequest.Written)
             {
+                if (carried + file.Text.Length <= MostTreeText)
+                {
+                    carried += file.Text.Length;
+                    entries.Add((JsonNode)Entry(file.Path, "content", file.Text));
+                    continue;
+                }
+
                 var blob = await WriteAsync(Api.PostAsync(Path + "/git/blobs", Token, new JsonObject { ["content"] = file.Text, ["encoding"] = "utf-8" }, cancellation)).ConfigureAwait(false);
-                entries.Add((JsonNode)Entry(file.Path, blob.Path(Sha).AsText()));
+                entries.Add((JsonNode)Entry(file.Path, Sha, blob.Path(Sha).AsText()));
             }
 
             foreach (var path in pullRequest.Removed)
             {
-                entries.Add((JsonNode)Entry(path, null));
+                entries.Add((JsonNode)Entry(path, Sha, null));
             }
 
             var written = await WriteAsync(Api.PostAsync(Path + "/git/trees", Token, new JsonObject { ["base_tree"] = tree, ["tree"] = entries }, cancellation)).ConfigureAwait(false);
@@ -188,18 +244,19 @@ internal sealed class GitHubSandboxRepositories(GitHubApp app) : ISandboxReposit
             await OpenAsync(pullRequest, main, cancellation).ConfigureAwait(false);
         }
 
-        internal async Task<bool> MergeAsync(SandboxProposal proposal, CancellationToken cancellation)
+        /// <summary>Merges the pull request at the head that was read; what GitHub answered when it refuses.</summary>
+        internal async Task<GitHubAnswer?> MergeAsync(SandboxProposal proposal, CancellationToken cancellation)
         {
             var merged = await Api.PutAsync(PullRequest(proposal.Number) + "/merge", Token, new JsonObject { [Sha] = proposal.Head }, cancellation).ConfigureAwait(false);
             if (merged.Is(405) || merged.Is(409) || merged.Is(422))
             {
-                return false;
+                return merged;
             }
 
             Written(merged);
             // Left behind, the branch is moved by the next proposal.
-            await Api.DeleteAsync(Path + "/git/refs/heads/" + SandboxPullRequest.MocksBranch.Value, Token, cancellation).ConfigureAwait(false);
-            return true;
+            await Api.DeleteAsync(Path + "/git/refs/heads/" + proposal.Branch.Value, Token, cancellation).ConfigureAwait(false);
+            return null;
         }
 
         internal async Task<JsonTree> WriteAsync(Task<GitHubAnswer> write) => Written(await write.ConfigureAwait(false));
@@ -212,28 +269,39 @@ internal sealed class GitHubSandboxRepositories(GitHubApp app) : ISandboxReposit
             GitHubApp.Succeeded(await Api.GetAsync(path, Token, cancellation).ConfigureAwait(false));
 
         private async Task<List<JsonTree>> FromAsync(BranchName branch, string state, CancellationToken cancellation) =>
-            [.. (await GetAsync(Path + "/pulls?head=" + Uri.EscapeDataString(Repository.Split('/')[0] + ":" + branch.Value) + "&state=" + state, cancellation).ConfigureAwait(false)).Elements()];
+            [.. (await GetAsync(Path + "/pulls?head=" + Uri.EscapeDataString(Repository.Split('/')[0] + ":" + branch.Value) + "&state=" + state, cancellation).ConfigureAwait(false)).Elements().Where(IsOfTheRepository)];
 
-        private async Task<SandboxProposalState> StateOfAsync(JsonTree pullRequest, string main, string head, JsonTree compared, CancellationToken cancellation)
+        private SandboxProposalState StateOf(JsonTree pullRequest, string main, JsonTree compared, WorkflowCheck check)
         {
             var mergeable = pullRequest.Path("mergeable_state").AsText("unknown");
-            if (OutOfDate.Contains(mergeable) || pullRequest.Path("base").Path("ref").AsText() != main
+            if (OutOfDate.Contains(mergeable) || pullRequest.Path("draft").AsBoolean(false) || pullRequest.Path(Base).Path("ref").AsText() != main
                 || !compared.Path("commits").Elements().All(commit => commit.Path("author").Path("login").AsText(string.Empty) == Login))
             {
                 return SandboxProposalState.Outdated;
             }
 
-            return Mergeable.Contains(mergeable) && pullRequest.Path(User).Path("login").AsText(string.Empty) == Login && await IsCheckedAsync(head, cancellation).ConfigureAwait(false)
-                ? SandboxProposalState.Ready
-                : SandboxProposalState.Waiting;
+            if (check.Succeeded != true)
+            {
+                return check.Succeeded == false ? SandboxProposalState.Refused : SandboxProposalState.Waiting;
+            }
+
+            return Mergeable.Contains(mergeable) ? SandboxProposalState.Ready : AskingForMore.Contains(mergeable) ? SandboxProposalState.Held : SandboxProposalState.Waiting;
         }
 
-        /// <summary>Whether the check of the workflow succeeded on this commit, each time it ran there.</summary>
-        private async Task<bool> IsCheckedAsync(string commit, CancellationToken cancellation)
+        /// <summary>What the check of the workflow concluded on this commit, each time it ran there: a success only when each run is one.</summary>
+        private async Task<WorkflowCheck> CheckAsync(string commit, CancellationToken cancellation)
         {
             var runs = (await GetAsync(Path + "/commits/" + Uri.EscapeDataString(commit) + "/check-runs?check_name=" + SandboxWorkflow.Check + "&filter=latest", cancellation).ConfigureAwait(false))
                 .Path("check_runs").Elements().Where(run => run.Path("app").Path("slug").AsText(string.Empty) == "github-actions").ToList();
-            return runs.Count > 0 && runs.TrueForAll(run => run.Path("conclusion").AsText(string.Empty) == "success");
+            string[] conclusions = [.. runs.Select(run => run.Path("conclusion").AsText(string.Empty))];
+            if (conclusions.Length == 0 || conclusions.Contains(string.Empty))
+            {
+                return new WorkflowCheck(null, null);
+            }
+
+            return conclusions.All(conclusion => conclusion == "success")
+                ? new WorkflowCheck(true, runs.Max(run => DateTimeOffset.Parse(run.Path("completed_at").AsText(), CultureInfo.InvariantCulture)))
+                : new WorkflowCheck(false, null);
         }
 
         private static SandboxChange ChangeOf(JsonTree compared)
@@ -247,7 +315,7 @@ internal sealed class GitHubSandboxRepositories(GitHubApp app) : ISandboxReposit
 
         private static Uri AddressOf(JsonTree pullRequest) => new(pullRequest.Path("html_url").AsText());
 
-        private static JsonObject Entry(string path, string? blob) => new() { ["path"] = path, ["mode"] = "100644", ["type"] = "blob", [Sha] = blob };
+        private static JsonObject Entry(string path, string holding, string? held) => new() { ["path"] = path, ["mode"] = "100644", ["type"] = "blob", [holding] = held };
 
         /// <summary>The head commit of the default branch and its tree; a repository without a commit gets its first one, a README of one line.</summary>
         private async Task<(string Head, string Tree)> HeadAsync(string main, CancellationToken cancellation)
@@ -285,14 +353,19 @@ internal sealed class GitHubSandboxRepositories(GitHubApp app) : ISandboxReposit
         private async Task OpenAsync(SandboxPullRequest pullRequest, string main, CancellationToken cancellation)
         {
             var words = new JsonObject { ["title"] = pullRequest.Words.Title, ["body"] = pullRequest.Words.Body };
-            if ((await FromAsync(pullRequest.Branch, "open", cancellation).ConfigureAwait(false)).FirstOrDefault() is { } open)
+            if ((await FromAsync(pullRequest.Branch, "open", cancellation).ConfigureAwait(false)).FirstOrDefault(open => open.Path(Base).Path("ref").AsText() == main) is { } open)
             {
-                await WriteAsync(Api.PatchAsync(PullRequest(open.Path("number").AsLong(0)), Token, words, cancellation)).ConfigureAwait(false);
-                return;
+                // A draft is never merged: another pull request takes its place.
+                var draft = open.Path("draft").AsBoolean(false);
+                await WriteAsync(Api.PatchAsync(PullRequest(open.Path(Number).AsLong(0)), Token, draft ? new JsonObject { ["state"] = "closed" } : words, cancellation)).ConfigureAwait(false);
+                if (!draft)
+                {
+                    return;
+                }
             }
 
             words[Head] = pullRequest.Branch.Value;
-            words["base"] = main;
+            words[Base] = main;
             var opened = await Api.PostAsync(Path + "/pulls", Token, words, cancellation).ConfigureAwait(false);
             // 422: another replica opened it meanwhile, from the same branch.
             if (!opened.Is(422))
@@ -301,4 +374,7 @@ internal sealed class GitHubSandboxRepositories(GitHubApp app) : ISandboxReposit
             }
         }
     }
+
+    /// <summary>What the check of the workflow concluded: nothing yet, a success and when, or a refusal.</summary>
+    private sealed record WorkflowCheck(bool? Succeeded, DateTimeOffset? At);
 }

@@ -26,12 +26,14 @@ public sealed class SandboxRepositoryApiTest(SharedInfrastructure infrastructure
         var (status, declared) = await DeclareAsync(client, new { repository = "acme-org/sandbox-ready" });
         var (_, read) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Get, Route, Administrator));
 
-        Assert.Equal("""{"repository":null}""", none.GetRawText());
+        Assert.Equal("""{"repository":null,"unreadable":false}""", none.GetRawText());
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Equal(declared.GetRawText(), read.GetRawText());
         var repository = read.GetProperty("repository");
         Assert.Equal(("github", "acme-org/sandbox-ready", "nadia", "toUpdate"), (Text(repository, "forge"), Text(repository, "name"), Text(repository, "by"), Text(repository, "workflow")));
-        Assert.Equal(("https://github.com/acme-org/sandbox/pull/9", "https://github.com/acme-org/sandbox/pull/1"), (Text(repository, "workflowPullRequest"), Text(repository, "mocksPullRequest")));
+        Assert.Equal("https://github.com/acme-org/sandbox/pull/9", Text(repository, "workflowPullRequest"));
+        // Its check succeeded long ago and it is still open: the forge does not let Foundry merge it.
+        Assert.Equal("""[{"number":1,"address":"https://github.com/acme-org/sandbox/pull/1","pending":true}]""", repository.GetProperty("mocksPullRequests").GetRawText());
     }
 
     [Theory]
@@ -49,7 +51,7 @@ public sealed class SandboxRepositoryApiTest(SharedInfrastructure infrastructure
 
         Assert.Equal((HttpStatusCode.UnprocessableEntity, reason), (status, Proposals.Refusal(refusal)));
         Assert.Contains(told, refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
-        Assert.Equal("""{"repository":null}""", kept.GetRawText());
+        Assert.Equal("""{"repository":null,"unreadable":false}""", kept.GetRawText());
     }
 
     [Fact]

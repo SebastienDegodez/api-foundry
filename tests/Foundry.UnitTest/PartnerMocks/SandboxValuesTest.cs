@@ -1,4 +1,5 @@
 using System.Globalization;
+using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
@@ -67,10 +68,58 @@ public sealed class SandboxValuesTest
         var written = Enumerable.Range(0, 21).SelectMany(index => (string[])[Path(index, "examples.yaml"), Path(index, "openapi.json")]).Select(path => File(path, "x")).ToValueList();
         var removed = Enumerable.Range(0, 201).Select(index => Path(index + 100, "openapi.json")).ToValueList();
 
-        var first = new SandboxChange(written, removed).First();
+        var change = new SandboxChange(written, removed);
+        var together = change.WritesBut(new HashSet<string> { "api-003--lumen-bank" });
 
-        Assert.Equal((40, 200), (first.Written.Count, first.Removed.Count));
-        Assert.Equal(20, first.Written.Select(file => file.Path.Split('/')[1]).Distinct().Count());
+        Assert.Equal((40, 0), (together.Written.Count, together.Removed.Count));
+        Assert.Equal(20, together.Mocks().Count);
+        Assert.DoesNotContain("api-003--lumen-bank", together.Mocks());
+        Assert.Equal([Path(3, "examples.yaml"), Path(3, "openapi.json")], change.WritesOf("api-003--lumen-bank").Written.Select(file => file.Path));
+        Assert.Equal((0, 200), (change.Removals().Written.Count, change.Removals().Removed.Count));
+    }
+
+    [Fact]
+    public void A_refused_mock_loses_all_it_had_and_no_other_does()
+    {
+        var change = SandboxTree.Of([Kept, Gone]).Without(new SandboxChange([Kept], [Gone.Path]), new HashSet<string> { "acme-payments--lumen-bank" });
+
+        Assert.Equal([Gone.Path, Kept.Path], change.Removed);
+    }
+
+    // A folder name is held within 255 bytes by every file system a workflow runs on.
+    [Fact]
+    public void A_very_long_name_is_shortened_and_stays_apart()
+    {
+        var long1 = NameOf(new string('a', 300));
+        var long2 = NameOf(new string('a', 301));
+
+        Assert.NotEqual(long1, long2);
+        Assert.All([long1, long2], name => Assert.InRange(name.Length, 1, 200));
+        Assert.Equal(new string('a', 90) + "--lumen-bank", NameOf(new string('a', 90)));
+    }
+
+    [Theory]
+    [InlineData("foundry/mocks", true)]
+    [InlineData("foundry/mocks-removed", true)]
+    [InlineData("foundry/mock-acme-payments--lumen-bank", true)]
+    [InlineData("foundry/workflow-0123456789ab", false)]
+    [InlineData("feature/mocks", false)]
+    [InlineData("foundry/mock-é~relu", false)]
+    public void The_branches_of_the_mocks_are_known(string branch, bool known) => Assert.Equal(known, SandboxPullRequest.IsOfMocks(branch));
+
+    [Theory]
+    [InlineData(SandboxProposalState.Waiting, 60, false)]
+    [InlineData(SandboxProposalState.Outdated, 60, false)]
+    [InlineData(SandboxProposalState.Ready, 4, false)]
+    [InlineData(SandboxProposalState.Ready, 5, true)]
+    [InlineData(SandboxProposalState.Held, 0, true)]
+    [InlineData(SandboxProposalState.Refused, 0, true)]
+    public void A_pull_request_awaits_a_person_once_refused_or_held_or_not_merged_after_five_minutes(SandboxProposalState state, int minutes, bool awaits)
+    {
+        var now = new DateTimeOffset(2026, 12, 9, 14, 0, 0, TimeSpan.Zero);
+        var proposal = new SandboxProposal(SandboxPullRequest.MocksBranch, 1, "head", new Uri("https://github.com/acme-org/sandbox/pull/1"), new SandboxChange([], []), state) { CheckedAt = now.AddMinutes(-minutes) };
+
+        Assert.Equal(awaits, proposal.AwaitsAPerson(now));
     }
 
     [Fact]

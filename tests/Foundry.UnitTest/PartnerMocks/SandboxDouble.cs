@@ -16,13 +16,22 @@ internal sealed class SandboxDouble : ISandboxRepositoryForgeGateway
     private readonly SortedDictionary<string, string> main = new(StringComparer.Ordinal);
     private readonly Dictionary<PartnerMockName, ServedPartnerMock> served = [];
     private readonly Lock gate = new();
-    private PullRequest? mocks;
+    private readonly SortedDictionary<string, PullRequest> mocks = new(StringComparer.Ordinal);
     private PullRequest? workflow;
     private int commits;
 
     internal bool Unavailable { get; set; }
 
     internal bool ChecksFail { get; set; }
+
+    /// <summary>The mocks the check of the workflow refuses, wherever they are written.</summary>
+    internal HashSet<string> RefusedMocks { get; } = [];
+
+    /// <summary>How the pull requests whose check succeeded stand: ready, or held by the rules of the repository.</summary>
+    internal SandboxProposalState OnceChecked { get; set; } = SandboxProposalState.Ready;
+
+    /// <summary>Whether the forge refuses each merge it is asked for.</summary>
+    internal bool RefusesMerges { get; set; }
 
     internal List<string> MissingRights { get; } = [];
 
@@ -38,7 +47,7 @@ internal sealed class SandboxDouble : ISandboxRepositoryForgeGateway
     internal IReadOnlyList<ServedPartnerMock>? Served => MicrocksUnavailable ? null : [.. served.Values];
 
     /// <summary>The branches of the pull requests open now.</summary>
-    internal IReadOnlyList<string> Open => [.. new[] { workflow, mocks }.OfType<PullRequest>().Select(open => open.Asked.Branch.Value)];
+    internal IReadOnlyList<string> Open => [.. mocks.Values.Prepend(workflow).OfType<PullRequest>().Select(open => open.Asked.Branch.Value)];
 
     internal void Hold(string path) => main[path] = "print()";
 
@@ -55,7 +64,7 @@ internal sealed class SandboxDouble : ISandboxRepositoryForgeGateway
         {
             return Task.FromResult(new SandboxReading(
                 SandboxTree.Of(main.Select(file => new SandboxFile(file.Key, BlobId.Of(file.Value)))),
-                mocks is { } open ? new SandboxProposal(1, open.Head, new Uri("https://github.com/acme-org/sandbox/pull/1"), ChangeOf(open), open.State) : null,
+                [.. mocks.Values.Select(open => new SandboxProposal(open.Asked.Branch, open.Number, open.Head, new Uri("https://github.com/acme-org/sandbox/pull/" + open.Number), ChangeOf(open), open.State) { CheckedAt = open.CheckedAt })],
                 this.workflow?.Asked.Branch == workflow ? new Uri("https://github.com/acme-org/sandbox/pull/2") : null));
         }
     }
@@ -67,40 +76,39 @@ internal sealed class SandboxDouble : ISandboxRepositoryForgeGateway
         lock (gate)
         {
             commits++;
-            var proposed = new PullRequest(pullRequest, "commit-" + commits, SandboxProposalState.Waiting);
-            if (pullRequest.Branch == SandboxPullRequest.MocksBranch)
+            var former = SandboxPullRequest.IsOfMocks(pullRequest.Branch) ? mocks.GetValueOrDefault(pullRequest.Branch.Value) : workflow;
+            Opened += former is null ? 1 : 0;
+            var proposed = new PullRequest(pullRequest, "commit-" + commits, SandboxProposalState.Waiting) { Number = former?.Number ?? Opened };
+            if (SandboxPullRequest.IsOfMocks(pullRequest.Branch))
             {
-                Opened += mocks is null ? 1 : 0;
-                mocks = proposed;
+                mocks[pullRequest.Branch.Value] = proposed;
             }
             else
             {
-                Opened += workflow is null ? 1 : 0;
                 workflow = proposed;
             }
         }
     }
 
-    public Task<bool> MergeAsync(RepositoryName repository, SandboxProposal proposal, CancellationToken cancellationToken)
+    public Task MergeAsync(RepositoryName repository, SandboxProposal proposal, CancellationToken cancellationToken)
     {
         Answer(repository);
         lock (gate)
         {
-            if (mocks is not { State: SandboxProposalState.Ready } ready || ready.Head != proposal.Head)
+            if (!RefusesMerges && mocks.GetValueOrDefault(proposal.Branch.Value) is { State: SandboxProposalState.Ready } ready && ready.Head == proposal.Head)
             {
-                return Task.FromResult(false);
+                Merge(ready.Asked);
+                mocks.Remove(proposal.Branch.Value);
             }
 
-            Merge(ready.Asked);
-            mocks = null;
-            return Task.FromResult(true);
+            return Task.CompletedTask;
         }
     }
 
     public Task CloseAsync(RepositoryName repository, SandboxProposal proposal, CancellationToken cancellationToken)
     {
         Answer(repository);
-        mocks = null;
+        mocks.Remove(proposal.Branch.Value);
         return Task.CompletedTask;
     }
 
@@ -118,11 +126,11 @@ internal sealed class SandboxDouble : ISandboxRepositoryForgeGateway
     /// <summary>Another person pushes this file on the branch of the pull request of the mocks.</summary>
     internal void Push(string path, string text)
     {
-        var asked = mocks!.Asked;
-        mocks = new PullRequest(asked with { Written = [.. asked.Written.Where(file => file.Path != path), new SandboxText(path, text)] }, "commit-of-another", SandboxProposalState.Outdated);
+        var asked = mocks[SandboxPullRequest.MocksBranch.Value].Asked;
+        mocks[asked.Branch.Value] = new PullRequest(asked with { Written = [.. asked.Written.Where(file => file.Path != path), new SandboxText(path, text)] }, "commit-of-another", SandboxProposalState.Outdated);
     }
 
-    /// <summary>A minute of its CI: what is on the default branch is imported, then the pull request open is checked.</summary>
+    /// <summary>A minute of its CI: what is on the default branch is imported, then each pull request open is checked.</summary>
     internal void Minute(DateTimeOffset now)
     {
         if (main.ContainsKey(SandboxWorkflow.Path) && !MicrocksUnavailable)
@@ -130,9 +138,10 @@ internal sealed class SandboxDouble : ISandboxRepositoryForgeGateway
             Import(now);
         }
 
-        if (mocks is { State: SandboxProposalState.Waiting } waiting && !ChecksFail)
+        foreach (var waiting in mocks.Values.Where(open => open.State == SandboxProposalState.Waiting).ToList())
         {
-            mocks = waiting with { State = SandboxProposalState.Ready };
+            var refused = ChecksFail || waiting.Asked.Written.Any(file => RefusedMocks.Contains(SandboxTree.MockOf(file.Path)));
+            mocks[waiting.Asked.Branch.Value] = waiting with { State = refused ? SandboxProposalState.Refused : OnceChecked, CheckedAt = refused ? null : now };
         }
     }
 
@@ -187,5 +196,10 @@ internal sealed class SandboxDouble : ISandboxRepositoryForgeGateway
         }
     }
 
-    private sealed record PullRequest(SandboxPullRequest Asked, string Head, SandboxProposalState State);
+    private sealed record PullRequest(SandboxPullRequest Asked, string Head, SandboxProposalState State)
+    {
+        internal int Number { get; init; }
+
+        internal DateTimeOffset? CheckedAt { get; init; }
+    }
 }

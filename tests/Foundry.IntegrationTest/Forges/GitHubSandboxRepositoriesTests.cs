@@ -1,6 +1,7 @@
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.GitHub;
 using Foundry.IntegrationTest.Containers;
 
@@ -9,8 +10,8 @@ namespace Foundry.IntegrationTest.Forges;
 /// <summary>
 /// The sandbox repository of the mocks of the partners on GitHub as the GitHub App (FR-604), against GitHub simulated by a
 /// real Microcks in a container (<see cref="GitHubSimulation"/>, PRD §11 Tests), whose dispatchers check every token and every
-/// write. Only a pull request the App opened, whose commits are all its own, checked by the workflow at its very head and that
-/// GitHub would merge, is ready; a listing that is cut is a failure, never a repository with fewer files.
+/// write. Only a pull request whose commits are all the App's, whoever opened it, checked by the workflow at its very head and
+/// that GitHub would merge, is ready; a listing that is cut is a failure, never a repository with fewer files.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class GitHubSandboxRepositoriesTests(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
@@ -27,9 +28,11 @@ public sealed class GitHubSandboxRepositoriesTests(SharedInfrastructure infrastr
         Assert.True(reading.Files.Holds([new SandboxFile("mocks/acme-payments--lumen-bank/openapi.json", new BlobId("5cff45adffd0291c0e0be719a592d39c923a9466"))]));
         Assert.Equal(4, reading.Files.Count());
         Assert.Equal(new Uri("https://github.com/acme-org/sandbox/pull/9"), reading.WorkflowPullRequest);
-        Assert.Equal((1, Head, new Uri("https://github.com/acme-org/sandbox/pull/1"), SandboxProposalState.Ready),
-            (reading.Mocks!.Number, reading.Mocks.Head, reading.Mocks.Address, reading.Mocks.State));
-        Assert.True(reading.Mocks.Change.IsThatOf(new SandboxChange(
+        // Neither the one of the same branch of a fork, nor that of another branch, nor that onto another branch.
+        var mocks = Assert.Single(reading.Mocks);
+        Assert.Equal((SandboxPullRequest.MocksBranch, 1, Head, new Uri("https://github.com/acme-org/sandbox/pull/1"), SandboxProposalState.Ready, new DateTimeOffset(2026, 12, 9, 14, 2, 0, TimeSpan.Zero)),
+            (mocks.Branch, mocks.Number, mocks.Head, mocks.Address, mocks.State, mocks.CheckedAt));
+        Assert.True(mocks.Change.IsThatOf(new SandboxChange(
             [
                 new SandboxFile("mocks/acme-payments--lumen-bank/openapi.json", new BlobId("6b910238d97e092522aed543180db1048244cb3b")),
                 new SandboxFile("mocks/new--lumen-bank/openapi.json", new BlobId("5120b0bee0033713564e43e8a59a6b062bab3b0c")),
@@ -38,12 +41,14 @@ public sealed class GitHubSandboxRepositoriesTests(SharedInfrastructure infrastr
     }
 
     [Theory]
-    [InlineData("other", SandboxProposalState.Waiting)]
-    [InlineData("red", SandboxProposalState.Waiting)]
+    [InlineData("other", SandboxProposalState.Ready)]
+    [InlineData("red", SandboxProposalState.Refused)]
+    [InlineData("held", SandboxProposalState.Held)]
     [InlineData("pushed", SandboxProposalState.Outdated)]
     [InlineData("behind", SandboxProposalState.Outdated)]
-    public async Task A_pull_request_of_another_person_or_red_or_moved_or_behind_is_never_ready(string repository, SandboxProposalState state) =>
-        Assert.Equal(state, (await Read(repository)).Mocks!.State);
+    [InlineData("draft", SandboxProposalState.Outdated)]
+    public async Task A_pull_request_is_known_by_its_commits_its_check_and_its_merge_and_not_by_who_opened_it(string repository, SandboxProposalState state) =>
+        Assert.Equal(state, Assert.Single((await Read(repository)).Mocks).State);
 
     [Fact]
     public async Task A_repository_without_a_commit_has_no_file()
@@ -51,7 +56,7 @@ public sealed class GitHubSandboxRepositoriesTests(SharedInfrastructure infrastr
         var reading = await Read("empty");
 
         Assert.Empty(reading.Files);
-        Assert.Null(reading.Mocks);
+        Assert.Empty(reading.Mocks);
         Assert.Null(reading.WorkflowPullRequest);
     }
 
@@ -60,15 +65,23 @@ public sealed class GitHubSandboxRepositoriesTests(SharedInfrastructure infrastr
         await Assert.ThrowsAsync<SandboxForgeUnavailableException>(() => Read("cut"));
 
     // none: a new branch and a new pull request; ready: both are there already, and are rewritten; race: another replica opens
-    // the pull request meanwhile; empty: a README of one line comes first. The simulation refuses any other write.
+    // the pull request meanwhile; draft: the one open is a draft, closed before another is opened; empty: a README of one line comes first. The simulation refuses any other write.
     [Theory]
     [InlineData("none")]
     [InlineData("ready")]
     [InlineData("race")]
+    [InlineData("draft")]
     [InlineData("empty")]
     public async Task The_mocks_are_proposed_in_one_commit_from_one_branch(string repository) =>
         await Forge().ProposeAsync(Named(repository), new SandboxPullRequest(SandboxPullRequest.MocksBranch, new SandboxWords("Mocks", "1 mock"),
             [new SandboxText("mocks/acme-payments--lumen-bank/openapi.json", "{}")], ["mocks/acme-refunds--lumen-bank/openapi.json"]), TestContext.Current.CancellationToken);
+
+    // Past a million characters in one tree, the simulation takes the next file as a blob.
+    [Fact]
+    public async Task A_file_too_large_for_the_tree_is_sent_apart() =>
+        await Forge().ProposeAsync(Named("none"), new SandboxPullRequest(SandboxPullRequest.MocksBranch, new SandboxWords("Mocks", "1 mock"),
+            [new SandboxText("mocks/acme-payments--lumen-bank/examples.yaml", new string('a', 1_000_000)), new SandboxText("mocks/acme-payments--lumen-bank/openapi.json", "{}")],
+            ["mocks/acme-refunds--lumen-bank/openapi.json"]), TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task The_workflow_is_proposed_with_the_right_to_write_workflows() =>
@@ -78,9 +91,28 @@ public sealed class GitHubSandboxRepositoriesTests(SharedInfrastructure infrastr
     [Fact]
     public async Task A_pull_request_is_merged_at_the_head_that_was_read_and_left_when_its_head_moved()
     {
-        Assert.True(await Forge().MergeAsync(Named("ready"), Proposal(Head), TestContext.Current.CancellationToken));
-        Assert.False(await Forge().MergeAsync(Named("moved"), Proposal(Head), TestContext.Current.CancellationToken));
-        Assert.False(await Forge().MergeAsync(Named("ready"), Proposal("c0ffee"), TestContext.Current.CancellationToken));
+        var log = new Told();
+        await Forge(log).MergeAsync(Named("ready"), Proposal(Head), TestContext.Current.CancellationToken);
+        await Forge(log).MergeAsync(Named("moved"), Proposal(Head), TestContext.Current.CancellationToken);
+        await Forge(log).MergeAsync(Named("moved"), Proposal(Head), TestContext.Current.CancellationToken);
+
+        Assert.Empty(log.Warnings);
+    }
+
+    // Asked again at each pass: the first refusal may pass by itself, and the next ones are told once for each head.
+    [Fact]
+    public async Task A_merge_GitHub_keeps_refusing_is_told_once_with_its_reason()
+    {
+        var log = new Told();
+        var forge = Forge(log);
+        await forge.MergeAsync(Named("refusing"), Proposal(Head), TestContext.Current.CancellationToken);
+        Assert.Empty(log.Warnings);
+        for (var pass = 0; pass < 3; pass++)
+        {
+            await forge.MergeAsync(Named("refusing"), Proposal(Head), TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(["GitHub refuses to merge https://github.com/acme-org/sandbox/pull/1, which stays open: Merge commits are not allowed on this repository."], log.Warnings);
     }
 
     [Fact]
@@ -108,7 +140,7 @@ public sealed class GitHubSandboxRepositoriesTests(SharedInfrastructure infrastr
     }
 
     private static SandboxProposal Proposal(string head) =>
-        new(1, head, new Uri("https://github.com/acme-org/sandbox/pull/1"), new SandboxChange([], []), SandboxProposalState.Ready);
+        new(SandboxPullRequest.MocksBranch, 1, head, new Uri("https://github.com/acme-org/sandbox/pull/1"), new SandboxChange([], []), SandboxProposalState.Ready);
 
     private Task<SandboxReading> Read(string repository) => Forge().ReadAsync(Named(repository), Workflow, TestContext.Current.CancellationToken);
 
@@ -116,5 +148,18 @@ public sealed class GitHubSandboxRepositoriesTests(SharedInfrastructure infrastr
 
     private static GitHubAppKey Key() => GitHubAppKey.FromFile(GitHubSimulation.AppId, GitHubAppKeys.Pkcs1File());
 
-    private ISandboxRepositoryForgeGateway Forge() => GitHubAccess.Of(GitHubSimulation.Simulation.Url(infrastructure), TimeSpan.FromSeconds(5), Key()).Sandbox!;
+    private ISandboxRepositoryForgeGateway Forge() => Forge(new Told());
+
+    private ISandboxRepositoryForgeGateway Forge(Told log) => GitHubAccess.Of(GitHubSimulation.Simulation.Url(infrastructure), TimeSpan.FromSeconds(5), Key(), log).Sandbox!;
+
+    private sealed class Told : IForgeLog
+    {
+        internal List<string> Warnings { get; } = [];
+
+        public void Info(string message)
+        {
+        }
+
+        public void Warn(string message) => Warnings.Add(message);
+    }
 }

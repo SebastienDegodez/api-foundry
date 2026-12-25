@@ -75,6 +75,33 @@ public sealed class PublishPartnerMocksTest
         Assert.Equal(91, forge.Main.Count);
     }
 
+    // 12 mocks in one pull request, two of them refused: ten are looked at each in its own first, then the two others together.
+    [Fact]
+    public async Task The_mocks_beside_a_refused_one_are_merged_and_the_refused_ones_wait_alone()
+    {
+        forge.RefusedMocks.UnionWith(["acme-02--lumen-bank", "acme-11--lumen-bank"]);
+        await OpenedAsync([.. Enumerable.Range(0, 12).Select(index => "acme-" + index.ToString("00", CultureInfo.InvariantCulture))]);
+
+        Assert.Equal(["foundry/mock-acme-02--lumen-bank", "foundry/mock-acme-11--lumen-bank"], forge.Open);
+        Assert.Equal(1 + (10 * 2), forge.Main.Count);
+    }
+
+    [Fact]
+    public async Task No_more_than_ten_refused_mocks_wait_apart_and_a_closing_still_goes_through()
+    {
+        await ServedAsync("acme-payments");
+        forge.RefusedMocks.UnionWith(Enumerable.Range(0, 15).Select(index => "acme-" + index.ToString("00", CultureInfo.InvariantCulture) + "--lumen-bank"));
+        await OpenedAsync([.. Enumerable.Range(0, 15).Select(index => "acme-" + index.ToString("00", CultureInfo.InvariantCulture))]);
+        Assert.Equal(11, forge.Open.Count);
+
+        known.Decide("acme-payments", Opened.AddHours(1), PartnerDecisionKind.Closing);
+        clock.SetUtcNow(Opened.AddHours(1));
+        await PassAsync();
+        await PassAsync();
+
+        Assert.Equal([SandboxWorkflow.Path], forge.Main.Keys);
+    }
+
     [Fact]
     public async Task An_instance_without_a_GitHub_App_writes_nowhere()
     {
@@ -90,6 +117,13 @@ public sealed class PublishPartnerMocksTest
     /// <summary>These APIs open to Lumen Bank, their mocks merged into the sandbox repository.</summary>
     private async Task ServedAsync(params string[] apis)
     {
+        await OpenedAsync(apis);
+        Assert.Empty(forge.Open);
+    }
+
+    /// <summary>These APIs open to Lumen Bank, their mocks written, and what a few passes make of them.</summary>
+    private async Task OpenedAsync(params string[] apis)
+    {
         foreach (var api in apis)
         {
             known.Decide(api, Opened);
@@ -97,13 +131,15 @@ public sealed class PublishPartnerMocksTest
         }
 
         await PassAsync();
-        forge.MergeWorkflow();
+        if (!forge.Main.ContainsKey(SandboxWorkflow.Path))
+        {
+            forge.MergeWorkflow();
+        }
+
         for (var pass = 0; pass < 6; pass++)
         {
             await PassAsync();
         }
-
-        Assert.Empty(forge.Open);
     }
 
     /// <summary>A pass of Foundry, then a minute of the CI, whose Microcks does not matter here.</summary>

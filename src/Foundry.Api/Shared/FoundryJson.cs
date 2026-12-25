@@ -183,9 +183,10 @@ internal static class FoundryJson
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<DeliveryPreviewViewModel.LineKind>(JsonNamingPolicy.SnakeCaseUpper));
             // The visibility of an API, as the body of its choice writes it: internal, public, private.
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ApiVisibility>(JsonNamingPolicy.CamelCase));
-            // The role of a group in a team space, as the body that gives it writes it: reader, contributor, administrator.
+            // How the mock of a partner stands, and the workflow of the sandbox repository: awaitingWorkflow, toMerge.
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<PartnerMockStanding>(JsonNamingPolicy.CamelCase));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<SandboxWorkflowStanding>(JsonNamingPolicy.CamelCase));
+            // The role of a group in a team space, as the body that gives it writes it: reader, contributor, administrator.
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<SpaceRole>(JsonNamingPolicy.CamelCase));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ApiRight>(JsonNamingPolicy.CamelCase));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<RoleHolderKind>(JsonNamingPolicy.CamelCase));

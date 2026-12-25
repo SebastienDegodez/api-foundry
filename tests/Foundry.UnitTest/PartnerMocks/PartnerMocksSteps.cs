@@ -48,7 +48,9 @@ public sealed class PartnerMocksSteps : IDisposable
     private readonly FileApiOperationsStore operations;
     private readonly FilePartnerMockStore mocks;
     private readonly FileSandboxRepositoryJournal declarations;
-    private readonly YamlPartnerMockContracts contracts = new();
+    private readonly ProjectPartnerMocksUseCase project;
+    private readonly CountedTexts texts;
+    private readonly List<ImportedExampleRequest> ofTheDictionary = [];
     private string pushed = string.Empty;
     private string? refusal;
     private Forge forge = Forge.GitHub;
@@ -62,6 +64,9 @@ public sealed class PartnerMocksSteps : IDisposable
         operations = new FileApiOperationsStore(directory);
         mocks = new FilePartnerMockStore(directory);
         declarations = new FileSandboxRepositoryJournal(directory);
+        texts = new CountedTexts(operations);
+        project = new ProjectPartnerMocksUseCase(
+            kept, new PartnerMockProjectionSources(PartnerContentOf.Of(operations, teams: teams), texts, declarations, new YamlPartnerMockContracts()), journal, companies, mocks);
     }
 
     public void Dispose()
@@ -84,7 +89,7 @@ public sealed class PartnerMocksSteps : IDisposable
         Assert.Equal((14, 3, 12), (described!.Operations.Count, described.Operations.Select(operation => operation.Group).Distinct().Count(), MockTrialExamples.Requests.Count));
     }
 
-    [When(@"^payments-team publie acme-payments v2\.4\.0 le (\S+) à (\S+)$")]
+    [When(@"^la passe du catalogue lit la version 2\.4\.0 que payments-team vient de publier, le (\S+) à (\S+)$")]
     public async Task ANewVersion(string day, string time)
     {
         clock.Now = At(day, time);
@@ -201,6 +206,29 @@ public sealed class PartnerMocksSteps : IDisposable
     [Given(@"^le contrôle des PR échoue$")]
     public void ChecksFail() => sandbox.ChecksFail = true;
 
+    [Given(@"^le contrôle refuse le mock « ([^»]+) »$")]
+    public void TheCheckRefuses(string mock) => sandbox.RefusedMocks.Add(mock);
+
+    [Given(@"^la forge refuse chaque fusion$")]
+    public void TheForgeRefusesMerges() => sandbox.RefusesMerges = true;
+
+    [Given(@"^les règles du dépôt demandent autre chose en plus$")]
+    public void TheRulesAskForMore() => sandbox.OnceChecked = SandboxProposalState.Held;
+
+    [Given(@"^la dernière déclaration du dépôt n'est plus lisible$")]
+    public async Task TheDeclarationIsUnreadable() =>
+        await File.AppendAllTextAsync(Path.Combine(directory, FileCatalogueStore.Folder, "sandbox-repository.jsonl"), "{\"id\":\"cut\"}\n", Token);
+
+    [Given(@"^un exemple vérifié « ([^»]+) » de « GET /payments/\{id\} » tire du dictionnaire la valeur « ([^»]+) »$")]
+    public async Task AnExampleOfTheDictionary(string name, string value)
+    {
+        ofTheDictionary.Add(new ImportedExampleRequest("GET /payments/{id}", name, "GET", "/payments/" + value, string.Empty, new Dictionary<string, string>(), string.Empty)
+        {
+            Response = new ImportedExampleResponse("200", $$"""{"id":"{{value}}","amount":1}"""),
+        });
+        await ServeAsync("2.3.0");
+    }
+
     [When(@"^Microcks ne répond plus$")]
     public void MicrocksIsDown() => sandbox.MicrocksUnavailable = true;
 
@@ -311,6 +339,52 @@ public sealed class PartnerMocksSteps : IDisposable
         Assert.Equal((2, 0), (sandbox.Opened, sandbox.Merged.Count));
     }
 
+    [Then(@"^une seule PR est ouverte, celle du mock « ([^»]+) »(|, et rien n'est fusionné)$")]
+    public void OnlyTheMock(string mock, string nothing)
+    {
+        Assert.Equal(["foundry/mock-" + mock], sandbox.Open);
+        Assert.True(nothing.Length == 0 || sandbox.Merged.Count == 0);
+    }
+
+    [Then(@"^l'Administration dit que cette PR est en attente$")]
+    public async Task ThePullRequestIsPending() => Assert.True(Assert.Single((await AdministrationAsync()).Repository!.MocksPullRequests).Pending);
+
+    [Then(@"^l'Administration dit que la déclaration n'est plus lisible$")]
+    public async Task TheDeclarationIsToldUnreadable() => Assert.Equal(new SandboxRepositoryViewModel(null, true), await AdministrationAsync());
+
+    [Then(@"^l'Administration montre le dépôt « ([^»]+) »$")]
+    public async Task TheRepositoryIsShown(string repository) => Assert.Equal(repository, (await AdministrationAsync()).Repository!.Name);
+
+    [When(@"^(\d+) passes ont lieu sans que rien ne change$")]
+    public async Task NothingChanges(int passes)
+    {
+        texts.Reads = 0;
+        for (var pass = 0; pass < passes; pass++)
+        {
+            await PassAsync();
+        }
+    }
+
+    [Then(@"^aucun contrat n'est relu$")]
+    public void NoContractIsRead() => Assert.Equal(0, texts.Reads);
+
+    [Then(@"^le contrat est relu$")]
+    public void TheContractIsRead() => Assert.NotEqual(0, texts.Reads);
+
+    [Then(@"^la page de Lumen Bank liste l'exemple « ([^»]+) » et ne montre pas « ([^»]+) »$")]
+    public async Task ThePageListsTheExample(string example, string value)
+    {
+        var views = new FilePartnerCatalogueStore(directory);
+        await new ProjectPartnerCataloguesUseCase(kept, PartnerContentOf.Of(operations, teams: teams), journal, companies, views).HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
+        var content = (await views.ReadAsync(LumenBank.Id, Token))!.Content(Payments)!;
+        Assert.Contains(example, content.Examples.All.Select(listed => listed.Example.Name));
+        // Nothing the company may read holds the value: its document is all its pages are written from.
+        Assert.DoesNotContain(value, await File.ReadAllTextAsync(Path.Combine(directory, FileCatalogueStore.Folder, "partners", LumenBank.Id.Text + ".json"), Token), StringComparison.Ordinal);
+    }
+
+    [Then(@"^le mock « ([^»]+) » contient « ([^»]+) »$")]
+    public void TheMockHolds(string mock, string value) => Assert.Contains(value, sandbox.Main[$"mocks/{mock}/examples.yaml"], StringComparison.Ordinal);
+
     [Then(@"^le contenu poussé par cette personne n'a jamais été fusionné$")]
     public void ThePushIsNotMerged() => Assert.All(sandbox.Merged, merged => Assert.DoesNotContain(pushed, merged.Values));
 
@@ -333,15 +407,21 @@ public sealed class PartnerMocksSteps : IDisposable
         var api = ApiIdentity.Of(Payments.Value, version);
         var text = MockTrialExamples.Contract(version);
         var described = await new PublishedContractTexts(null!, new ContractOperationsDescriptions(new YamlContractDescriptions()), NoEventOperations.Instance).OperationsAsync(text, Token);
-        await operations.WriteAsync(api, described! with { Text = text }, new OperationsTraffic(clock.Now, []), MockTrialExamples.Requests, Token);
+        await operations.WriteAsync(api, described! with { Text = text }, new OperationsTraffic(clock.Now, []), Examples, Token);
         await catalogue.WriteAsync(InternalCatalogue.Of([
             new CatalogueEntry(new ServedApi(api, ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId(Team)]), new ImportDate(null)))
-                .ExaminedAs(ApiExamples.Of(MockTrialExamples.Requests.Select(Delivered))),
+                .ExaminedAs(ApiExamples.Of(Examples.Select(Delivered))),
         ], clock.Now), Token);
     }
 
+    private IReadOnlyList<ImportedExampleRequest> Examples => [.. MockTrialExamples.Requests, .. ofTheDictionary];
+
+    private async Task<SandboxRepositoryViewModel> AdministrationAsync() =>
+        await new ReadSandboxRepositoryUseCase(SignedInUser.Administrator(), new PartnerMockPublicationSources(declarations, mocks, companies, visibilities), sandbox, clock)
+            .HandleAsync(new ReadSandboxRepositoryQuery(), Token);
+
     private DeliveredApiExample Delivered(ImportedExampleRequest example) => new(example.ExampleOf(),
-        new ExampleTrace(new ExampleMaking(new ExampleAnswer("boundary-values", example.Response!.Status), new ValueList<string>(["contract"])),
+        new ExampleTrace(new ExampleMaking(new ExampleAnswer("boundary-values", example.Response!.Status), new ValueList<string>([ofTheDictionary.Contains(example) ? "dictionary" : "contract"])),
             new ExampleProof(new ExampleEndorsement(new ExampleReviewer("Lucas", clock.Now.AddDays(-1)), clock.Now.AddDays(-1)), new ExampleReplay(ReplayOutcome.Passed, clock.Now.AddHours(-1)))));
 
     private async Task DeclareAsync(RepositoryName repository) =>
@@ -371,9 +451,7 @@ public sealed class PartnerMocksSteps : IDisposable
         sandbox.Minute(clock.Now);
     }
 
-    private async Task ProjectAsync() =>
-        await new ProjectPartnerMocksUseCase(kept, new PartnerMockProjectionSources(PartnerContentOf.Of(operations, teams: teams), operations, declarations, contracts), journal, companies, mocks)
-            .HandleAsync(new ProjectPartnerMocksCommand(PassId.New()), Token);
+    private Task ProjectAsync() => project.HandleAsync(new ProjectPartnerMocksCommand(PassId.New()), Token);
 
     private async Task PublishAsync() =>
         await new PublishPartnerMocksUseCase(new PartnerMockPublicationSources(declarations, mocks, companies, visibilities), journal, sandbox, clock)
@@ -429,6 +507,20 @@ public sealed class PartnerMocksSteps : IDisposable
             Task.FromResult<IReadOnlyList<ServedPartnerMock>?>(sandbox.Served?.Where(served => names.Contains(served.Name)).ToList());
 
         public Task<VisibilityDecisions> VisibilityOfAsync(ApiName api, CancellationToken cancellationToken) => visibilities.ReadAsync(api, cancellationToken);
+    }
+
+    /// <summary>The texts of the contracts kept, and how many times one was read.</summary>
+    private sealed class CountedTexts(FileApiOperationsStore operations) : IKeptContractTextsGateway
+    {
+        internal int Reads { get; set; }
+
+        public Task<string?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken)
+        {
+            Reads++;
+            return operations.TextOfAsync(api, cancellationToken);
+        }
+
+        public Task<string> RevisionAsync(CancellationToken cancellationToken) => operations.RevisionAsync(cancellationToken);
     }
 
     /// <summary>The journal of the decisions, whose file may no longer be readable for a while.</summary>

@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using Foundry.IntegrationTest.Containers;
 
 namespace Foundry.IntegrationTest.Traffic;
@@ -17,7 +16,7 @@ public sealed class TrafficCountsReplicasTest(SharedInfrastructure infrastructur
 {
     private const string Refunds = "POST /refunds";
     private const string Capture = "POST /payments/{paymentId}/capture";
-    private const string Payment = "pay_31Fz9c";
+    private const string Payment = "pay_7TrafficOnly";
     private const string Iban = "FR76 3000 6000 0112 3456 7890 189";
     private const string Counts = "/api/traffic/counts";
 
@@ -117,8 +116,7 @@ public sealed class TrafficCountsReplicasTest(SharedInfrastructure infrastructur
         Assert.All(kept, file =>
         {
             var text = File.ReadAllText(file.FullName);
-            Assert.All(Values().Where(value => value != Payment), value => Assert.DoesNotContain(value, text, StringComparison.Ordinal));
-            Assert.DoesNotContain(Payment, WithoutTheContract(file, text), StringComparison.Ordinal);
+            Assert.All(Values(), value => Assert.DoesNotContain(value, text, StringComparison.Ordinal));
             Assert.DoesNotContain(file.Extension == ".json" ? Leaves(JsonDocument.Parse(text).RootElement) : [], leaf => leaf == "2500");
         });
     }
@@ -186,22 +184,6 @@ public sealed class TrafficCountsReplicasTest(SharedInfrastructure infrastructur
     }
 
     private static string[] Values() => [Payment, Iban, Iban.Replace(" ", string.Empty, StringComparison.Ordinal), "requested_by_customer", RequestCarryingValues, ResponseRepeatingValues];
-
-    /// <summary>
-    /// What this file keeps but the text of a contract, as its team published it in Microcks: a contract of the shared Microcks
-    /// names the payment of the examples in its own dispatching rules, which no traffic wrote there.
-    /// </summary>
-    private static string WithoutTheContract(FileInfo file, string text)
-    {
-        if (file.Directory?.Name != "operations")
-        {
-            return text;
-        }
-
-        var kept = JsonNode.Parse(text)!.AsObject();
-        kept.Remove("text");
-        return kept.ToJsonString();
-    }
 
     private static int? Presence(JsonElement? operation, string field) =>
         operation?.GetProperty("fields").EnumerateArray()

@@ -1247,9 +1247,12 @@ export type PartnerMocks = { api: string; microcksRead: boolean; mocks: PartnerM
 // and the pull requests Foundry opened there; null before the first declaration.
 export type SandboxWorkflowStanding = 'toMerge' | 'toUpdate' | 'inPlace' | 'unread';
 export type DeclaredSandbox = {
-  forge: string; name: string; by: string; at: string; workflow: SandboxWorkflowStanding; workflowPullRequest: string | null; mocksPullRequest: string | null;
+  forge: string; name: string; by: string; at: string; workflow: SandboxWorkflowStanding; workflowPullRequest: string | null; mocksPullRequests: MocksPullRequest[];
 };
-export type SandboxRepository = { repository: DeclaredSandbox | null };
+// A pull request of the mocks open there; pending when it waits for a person.
+export type MocksPullRequest = { number: number; address: string; pending: boolean };
+// Unreadable: the last declaration can no longer be read, and is to be made again.
+export type SandboxRepository = { repository: DeclaredSandbox | null; unreadable: boolean };
 
 // GET /api/partner-decisions (FR-601, FR-602): the openings, the closings and the masks of the APIs of the team space, the most
 // recent first.

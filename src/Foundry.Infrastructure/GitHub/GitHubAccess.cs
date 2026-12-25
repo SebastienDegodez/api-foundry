@@ -81,7 +81,7 @@ internal sealed class GitHubAccess
         return new GitHubAccess(contracts, contracts, new GitHubPullRequests(app), new GitHubPullRequestMerges(app, log), new GitHubOpenPullRequests(app), (new GitHubSdkRepositories(app), new GitHubSdkInitialisations(app), new GitHubSdkContracts(app)))
         {
             Web = WebOf(api),
-            Sandbox = new GitHubSandboxRepositories(app),
+            Sandbox = new GitHubSandboxRepositories(app, log),
         };
     }
 

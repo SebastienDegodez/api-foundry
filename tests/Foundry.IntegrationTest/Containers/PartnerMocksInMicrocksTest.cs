@@ -138,7 +138,8 @@ public sealed class PartnerMocksInMicrocksTest(SharedInfrastructure infrastructu
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    private static Dictionary<string, string> Ci(Uri microcks) => new() { ["MICROCKS_URL"] = microcks.ToString() };
+    /// <summary>The variables of the import, told as GitHub Actions tells them: a command of the runner would show a secret in the log too.</summary>
+    private static Dictionary<string, string> Ci(Uri microcks) => new() { ["MICROCKS_URL"] = microcks.ToString(), ["GITHUB_ACTIONS"] = "true" };
 
     private Dictionary<string, string> Ci(Uri microcks, string account) => new(Ci(microcks))
     {

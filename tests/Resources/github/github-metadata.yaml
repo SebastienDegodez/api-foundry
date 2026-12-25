@@ -98,7 +98,7 @@ operations:
       const sandbox = mockRequest.getURIParameter("owner") === "acme-org" && mockRequest.getURIParameter("repo");
       if (sandbox) {
         const proposed = JSON.parse(mockRequest.getRequestContent());
-        const plain = proposed.tree.every((file) => file.mode === "100644" && file.type === "blob" && (file.sha === "a117ff1d367fc9376280922a0e711bdbb7faafdc" || file.sha === null));
+        const plain = proposed.tree.every((file) => file.mode === "100644" && file.type === "blob" && (file.sha === "a117ff1d367fc9376280922a0e711bdbb7faafdc" || file.sha === null || (typeof file.content === "string" && file.sha === undefined)));
         const removed = proposed.tree.filter((file) => file.sha === null).map((file) => file.path).join(",");
         const right = removed === "mocks/acme-refunds--lumen-bank/openapi.json" || proposed.tree[0].path === ".github/workflows/foundry-mocks.yml";
         return plain && right && proposed.base_tree === "006a02b170c4eeb742e33b5080679d4d23eb4b83" ? "sandbox-tree" : "unexpected-tree";
@@ -255,7 +255,7 @@ operations:
       const sandbox = mockRequest.getURIParameter("owner") === "acme-org" && mockRequest.getURIParameter("repo");
       if (sandbox) {
         const head = JSON.parse(mockRequest.getRequestContent() || "{}").sha;
-        return head === "be5132db8833838af9f129cb14f87de5afa3300b" ? (sandbox === "sandbox-moved" ? "sandbox-head-moved" : "sandbox-merged") : "unexpected-merge";
+        return head === "be5132db8833838af9f129cb14f87de5afa3300b" ? ({"sandbox-moved": "sandbox-head-moved", "sandbox-refusing": "sandbox-merge-refused"}[sandbox] || "sandbox-merged") : "unexpected-merge";
       }
       const request = JSON.parse(mockRequest.getRequestContent() || "{}");
       const onOrderApi = mockRequest.getURIParameter("owner") === "payments" && mockRequest.getURIParameter("repo") === "order-api";
@@ -275,8 +275,10 @@ operations:
         const which = (asked.state || [""])[0];
         if (which === "all" && from.indexOf("acme-org:foundry/workflow") === 0) { return sandbox === "sandbox-ready" ? "sandbox-pulls-workflow" : "sandbox-pulls-none"; }
         const open = {"sandbox-ready": "sandbox-pulls-ready", "sandbox-pushed": "sandbox-pulls-ready", "sandbox-other": "sandbox-pulls-other",
-            "sandbox-red": "sandbox-pulls-red", "sandbox-behind": "sandbox-pulls-behind"};
-        if (which === "open" && from === "acme-org:foundry/mocks") { return open[sandbox] || "sandbox-pulls-none"; }
+            "sandbox-red": "sandbox-pulls-red", "sandbox-behind": "sandbox-pulls-behind", "sandbox-held": "sandbox-pulls-held", "sandbox-draft": "sandbox-pulls-draft"};
+        const whole = from === "" && (asked.per_page || [""])[0] === "100" && (asked.page || [""])[0] === "1";
+        if (which === "open" && from === "acme-org:foundry/mocks" && sandbox === "sandbox-ready") { return "sandbox-pulls-of-the-branch"; }
+        if (which === "open" && (whole || from === "acme-org:foundry/mocks")) { return open[sandbox] || "sandbox-pulls-none"; }
         if (which === "open" && from === "acme-org:foundry/workflow-0123456789ab") { return "sandbox-pulls-none"; }
       }
       const query = mockRequest.getRequest().parameters || {};
@@ -300,10 +302,10 @@ operations:
     dispatcher: JS
     dispatcherRules: |-
       const sandbox = mockRequest.getURIParameter("owner") === "acme-org" && mockRequest.getURIParameter("repo");
-      if (sandbox && mockRequest.getURIParameter("pull_number") === "1") {
+      if (sandbox && ["1", "7"].indexOf(mockRequest.getURIParameter("pull_number")) >= 0) {
         const asked = JSON.parse(mockRequest.getRequestContent());
         const fields = Object.keys(asked).sort().join(",");
-        if (fields === "body,title" || (fields === "state" && asked.state === "closed")) { return "sandbox-rewritten"; }
+        if ((fields === "body,title" && sandbox !== "sandbox-draft") || (fields === "state" && asked.state === "closed")) { return "sandbox-rewritten"; }
       }
       const request = JSON.parse(mockRequest.getRequestContent() || "{}");
       const onAcmePayments = mockRequest.getURIParameter("owner") === "paiements" && mockRequest.getURIParameter("repo") === "acme-payments";

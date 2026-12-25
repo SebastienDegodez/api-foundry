@@ -46,12 +46,18 @@ internal sealed class PartnerMockOperationWriter
     /// <summary>The body of its request as written; none.</summary>
     internal JsonObject? RequestContent => written["requestBody"]?["content"] as JsonObject;
 
-    /// <summary>The body of the response of this status as written, that of its class (<c>4XX</c>) or the default one; none.</summary>
-    internal JsonObject? ResponseContent(string status) =>
-        written["responses"] is JsonObject responses
-        && (responses[status] ?? (status.Length == 0 ? null : responses[status[0] + "XX"] ?? responses[status[0] + "xx"]) ?? responses["default"]) is JsonObject response
-            ? response["content"] as JsonObject
-            : null;
+    /// <summary>
+    /// The response an answer of this status is described by: its own, else the one of its hundred (<c>4XX</c>), else the default
+    /// one, by the place its masks name it and with its body as written; none. The masks of any other response say nothing of it.
+    /// </summary>
+    internal (string Place, JsonObject? Content) ResponseTaken(string status)
+    {
+        var responses = written["responses"] as JsonObject ?? [];
+        var taken = ((string[])[status, ClassOf(status) + "XX", ClassOf(status) + "xx"]).FirstOrDefault(responses.ContainsKey) ?? "default";
+        return (MaskableField.PlaceOf(taken), responses[taken]?["content"] as JsonObject);
+    }
+
+    private static string ClassOf(string status) => string.Concat(status.Take(1));
 
     internal JsonObject Written()
     {
@@ -79,11 +85,14 @@ internal sealed class PartnerMockOperationWriter
         return written;
     }
 
-    /// <summary>How the mock picks its answer, when the contract says it with one of these dispatchers and names nothing a partner may not read; else Microcks infers it.</summary>
+    /// <summary>
+    /// How the mock picks its answer, when the contract says it with one of these dispatchers, names nothing a partner may not
+    /// read, and no part of the request is masked: the rule may read that part, and say its values. Else Microcks infers it.
+    /// </summary>
     internal void Dispatch(IReadOnlyCollection<string> dispatchers)
     {
         var asked = declared?.Child("x-microcks-operation");
-        if (asked?.Text("dispatcher") is { } dispatcher && dispatchers.Contains(dispatcher) && asked.Text("dispatcherRules") is { } rules && !Operation.Tells(rules))
+        if (asked?.Text("dispatcher") is { } dispatcher && dispatchers.Contains(dispatcher) && asked.Text("dispatcherRules") is { } rules && !Operation.Tells(rules) && !Operation.Masks.HideInRequests())
         {
             written["x-microcks-operation"] = new JsonObject { ["dispatcher"] = dispatcher, ["dispatcherRules"] = rules };
         }
@@ -95,7 +104,7 @@ internal sealed class PartnerMockOperationWriter
         var kept = new OrderedDictionary<(string Place, string Name), ContractNode>();
         foreach (var parameter in (item!.Child("parameters")?.Items() ?? []).Concat(declared!.Child("parameters")?.Items() ?? []).Select(parameter => root.Resolved(parameter, "parameters")).OfType<ContractNode>())
         {
-            if (parameter.Text("in") is "path" or "query" or "header" or "cookie" && parameter.Text("name") is { Length: > 0 } name && !Operation.Masks.Cover(new FieldSpot(parameter.Text("in")!, name)))
+            if (parameter.Text("in") is "path" or "query" or "header" or "cookie" && parameter.Text("name") is { Length: > 0 } name && !IsHidden(parameter.Text("in")!, name))
             {
                 kept[(parameter.Text("in")!, name)] = parameter;
             }
@@ -104,6 +113,13 @@ internal sealed class PartnerMockOperationWriter
         Parameters = [.. kept.Keys];
         return new JsonArray([.. kept.Select(parameter => (JsonNode)ParameterOf(parameter.Key.Place, parameter.Key.Name, parameter.Value))]);
     }
+
+    /// <summary>Whether this parameter is masked: a header whatever its case, and the header that carries every cookie once one is.</summary>
+    private bool IsHidden(string place, string name) => Operation.Masks.Select(mask => mask.Part).OfType<MaskedField>().Select(part => part.Field).Any(hidden =>
+        hidden == new FieldSpot(place, name)
+        || (place == "header" && (IsHeader(hidden, name) || (hidden.Place == "cookie" && name.Equals("cookie", StringComparison.OrdinalIgnoreCase)))));
+
+    private static bool IsHeader(FieldSpot hidden, string name) => hidden.Place == "header" && hidden.Path.Equals(name, StringComparison.OrdinalIgnoreCase);
 
     private JsonObject ParameterOf(string place, string name, ContractNode parameter)
     {
@@ -142,7 +158,11 @@ internal sealed class PartnerMockOperationWriter
         var content = new JsonObject();
         foreach (var (type, media) in holder?.Child("content")?.Entries() ?? [])
         {
-            content[type] = media.Child("schema") is { } schema ? new JsonObject { ["schema"] = schemas.Written(schema, Operation.Masks, place) } : new JsonObject();
+            // A media type under its own name takes the place of one that was given it.
+            if (schemas.NameOf(type) is { } name && (name == type || !content.ContainsKey(name)))
+            {
+                content[name] = media.Child("schema") is { } schema ? new JsonObject { ["schema"] = schemas.Written(schema, Operation.Masks, place) } : new JsonObject();
+            }
         }
 
         return content;

@@ -55,11 +55,14 @@ CREATE TABLE catalogue (
 );
 
 -- The operations of each API of the catalogue (FR-103): one row per API name, the version described and the JSON
--- document the file mode writes, replaced by each pass.
+-- document the file mode writes, the text of its contract (FR-604), read by the mocks of the partners alone, and what
+-- changes with either of the two, replaced by each pass.
 CREATE TABLE api_operations (
   api TEXT NOT NULL PRIMARY KEY,
   version TEXT NOT NULL,
-  document TEXT NOT NULL
+  document TEXT NOT NULL,
+  contract TEXT,
+  revision TEXT NOT NULL DEFAULT ''
 );
 
 -- The traffic counts of each replica and start, per team space (FR-102, FR-103): names and numbers only, never a value

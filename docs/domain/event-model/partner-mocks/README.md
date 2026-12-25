@@ -2,7 +2,7 @@
 
 Each partner company an API is open to has a mock of its own, `<api>--<company>`, that serves the open part of the API
 alone: neither what is masked, nor its examples, nor a name of a team. Foundry writes it from what the partners may read,
-proposes it by a pull request to one git repository, the sandbox repository, and merges that pull request once its check
+proposes it by pull requests to one git repository, the sandbox repository, and merges each once its check
 succeeds; the CI of that repository imports it into Microcks, or removes it. Foundry never writes to Microcks. The
 « Partenaires » tab of the API tells where each mock stands (FR-604, FR-602, NFR-07).
 
@@ -50,7 +50,8 @@ Rules:
 - **The workflow is merged by a person.** Foundry proposes it, with the script it runs, in a pull request of its own that
   Foundry never merges; nothing else is proposed before. A newer version of it is proposed the same way, while the one in
   place keeps serving. Closed without a merge, a version is not proposed again.
-- **One at a time.** The last declaration is in force. The former repository keeps its workflow: archive it, or it goes on
+- **One at a time.** The last declaration is in force. One that can no longer be read is told in the Administration, and
+  put right by declaring the repository again; nothing is proposed meanwhile. The former repository keeps its workflow: archive it, or it goes on
   removing what it does not hold.
 
 ## Write the mocks
@@ -61,7 +62,7 @@ Context: Catalogue. Trigger: the pass that writes the views of the partner compa
 | --- | --- | --- | --- |
 | Trigger | Command | `ProjectPartnerMocks` | `Pass: PassId` |
 | Reads | Gateway | `IKeptCatalogueGateway`, `IKeptPartnerDecisionsGateway`, `IPartnerCompaniesGateway` | the APIs, the openings, the masks, the companies |
-| Reads | Port | `IPartnerMockProjectionSources` | whether a repository is declared, the text of the contract, the names no partner reads |
+| Reads | Port | `IPartnerMockProjectionSources` | whether a repository is declared, the text of the contract and what tells it changed, the names no partner reads |
 | Domain | Value object | `PartnerMockName` | `<api>--<company>` |
 | State change | Read Model | `PartnerMocks` | for each API: its version, `openapi.json`, `examples.yaml`, what they count, when it was asked for, the last decision taken into account |
 
@@ -69,9 +70,21 @@ Rules:
 
 - **A white list.** The contract is written anew from the operations the partners read: their parameters, bodies and
   schemas, by the keywords that say their shape. No description, tag, server, security, callback nor extension is copied.
-- **Verified examples only.** An example Foundry delivered, reviewed, that no mask hides; its masked fields are removed.
+- **Verified examples only.** An example Foundry delivered, reviewed, that no mask hides; its masked fields are removed,
+  each compared by its path in the response it really answers (its status, then its range, then the default), and an
+  example whose place cannot be decided, as a body that is not JSON of a response with a masked field, is left out.
   One whose values name what is masked, a team, a repository, a service or another company is left out. None comes from the
   traffic.
+- **The values of the dictionary are served.** An example whose values come from the business dictionary of the team is in
+  the mock as it is in the page of the partner. The page names it and shows no value; the mock answers with them.
+- **Internal names.** A property or a media type that names a team, a repository, a service or another company is withheld
+  or written as `application/json`. A path, an `operationId`, the name of a parameter and that of a field of a request stay:
+  the partner portal shows them already.
+- **What a mask cannot reach is served.** A mask names the fields of the first media type of a body, those of `allOf`
+  included. The members of a `oneOf` or an `anyOf`, the fields of `additionalProperties`, those of another media type and of
+  an array at the root cannot be masked, and are served: mask the operation when one must stay internal.
+- **Nothing read again for nothing.** While the pass of the catalogue, the contracts kept, the decisions, the companies and
+  the names of the teams are the same, a pass opens no contract.
 - **A private API has no mock**, whatever its openings.
 - **Never the former content for want of the new one.** A mock that cannot be written after a decision is dropped, and the
   sandbox repository loses it.
@@ -84,17 +97,24 @@ Context: Catalogue. Trigger: the same pass, next.
 | --- | --- | --- | --- |
 | Trigger | Command | `PublishPartnerMocks` | `Pass: PassId` |
 | Reads | Port | `IPartnerMockPublicationSources` | the repository, the mocks last written, the companies, the private APIs, the workflow |
-| Reads | Gateway | `ISandboxRepositoryForgeGateway.Read` | `SandboxTree`: the files of the default branch; `SandboxProposal`: the pull request of the mocks |
-| Domain | Value object | `SandboxChange` | what to write and to remove, the most 20 mocks and 200 files at once |
-| State change | Gateway | `Propose`, `Merge`, `Close` | the one pull request from the branch `foundry/mocks` |
+| Reads | Gateway | `ISandboxRepositoryForgeGateway.Read` | `SandboxTree`: the files of the default branch; `SandboxProposal`: each pull request of the mocks, and how it stands |
+| Domain | Value object | `SandboxChange` | what to write and to remove, at most 20 mocks written and 200 files removed at once |
+| State change | Gateway | `Propose`, `Merge`, `Close` | a pull request from `foundry/mocks-removed`, `foundry/mocks`, or `foundry/mock-<name>` |
 
 Rules:
 
-- **One pull request.** Every change goes through the branch `foundry/mocks`, which a forge gives one open pull request:
-  opened, rewritten when what is wanted changed, closed when nothing is left to change. Several replicas share it.
-- **Merged only as Foundry wrote it.** Foundry merges the pull request it opened, when it changes exactly what is wanted
-  now, every commit is Foundry's, and the check `foundry-mocks` succeeded on the very commit it names. A commit of someone
-  else is written over.
+- **The removals apart, and first.** They go through the branch `foundry/mocks-removed`, the mocks to write through
+  `foundry/mocks`. A forge gives a branch one open pull request: opened, rewritten when what is wanted changed, closed when
+  nothing is left to change.
+- **A refused mock delays no other.** When its check refuses the pull request of the mocks, each of them gets its own,
+  `foundry/mock-<name>`, ten at most: the right ones are merged, the refused one stays open and waits for a person. The
+  mock it would replace is removed: it may serve what was masked since.
+- **Merged only as Foundry wrote it.** Foundry merges a pull request, whoever opened it, when it changes exactly what is
+  wanted now, every commit is Foundry's, and the check `foundry-mocks` succeeded on the very commit it names. A commit of
+  someone else is written over, a draft replaced; a pull request from a fork is not looked at.
+- **A refused merge is told.** One the forge refuses twice at the same commit is written once in the log, with its reason,
+  and the Administration shows it waiting, as one whose check is red.
+- **One replica at a time** writes the mocks and brings the repository to them.
 - **What cannot be read stops, or removes.** The table below.
 
 | What cannot be read | What happens |

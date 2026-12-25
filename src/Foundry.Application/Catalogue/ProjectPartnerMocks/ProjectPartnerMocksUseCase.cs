@@ -11,7 +11,8 @@ namespace Foundry.Application.Catalogue;
 /// A mock that cannot be written now, its contract not read yet for its version, or the names no partner reads not readable,
 /// stays the last one as long as the owner team decided nothing since; otherwise it is dropped, and the sandbox repository
 /// loses it: a masked part is never served for want of a new mock. Before the first pass of the catalogue nothing is known of
-/// any API, and what was written stays.
+/// any API, and what was written stays. A pass whose inputs are those of the last one that knew them all reads no contract and
+/// writes nothing (<see cref="MockInputs"/>).
 /// </summary>
 public sealed class ProjectPartnerMocksUseCase(
     IKeptCatalogueGateway catalogue,
@@ -21,6 +22,9 @@ public sealed class ProjectPartnerMocksUseCase(
     IPartnerMockStoreGateway store)
 {
     private readonly OneAtATime one = new();
+
+    /// <summary>What the last whole pass of this replica was made from.</summary>
+    private volatile MockInputs? last;
 
     public Task HandleAsync(ProjectPartnerMocksCommand command, CancellationToken cancellationToken) => one.RunAsync(ProjectAsync, cancellationToken);
 
@@ -35,7 +39,18 @@ public sealed class ProjectPartnerMocksUseCase(
         var kept = whole.SeenBy([], await catalogue.PrivateApisAsync(cancellationToken));
         var decisions = await journal.ReadAsync(cancellationToken);
         var masks = await journal.ReadMasksAsync(cancellationToken);
-        var names = await OpenApis.EveryNameAsync(sources, whole, declared, cancellationToken);
+        var views = declared.Select(company => PartnerCatalogue.Project(company.Declared.Id, kept, decisions)).ToList();
+        // Nothing open needs no name; the revision is read before what it tells of, so that a change meanwhile is seen next time.
+        var opened = views.SelectMany(view => view.Apis.Select(api => new PartnerOpening(api.Name, view.Company))).ToValueList();
+        var teams = opened.Count > 0 ? await sources.TeamNamesAsync(cancellationToken) : [];
+        var inputs = new MockInputs(kept.ProjectedAt, await sources.ContractsRevisionAsync(cancellationToken), new MockDecisions([.. decisions], [.. masks]),
+            [.. declared], opened, [.. teams ?? []]);
+        if (teams is not null && inputs == last)
+        {
+            return;
+        }
+
+        var names = opened.Count > 0 && teams is not null ? await OpenApis.EveryNameAsync(sources, whole, declared, teams, cancellationToken) : null;
         var former = new Dictionary<PartnerCompanyId, PartnerMocks?>();
         foreach (var company in declared.Select(company => company.Declared.Id))
         {
@@ -43,7 +58,6 @@ public sealed class ProjectPartnerMocksUseCase(
         }
 
         var written = former.Keys.ToDictionary(company => company, _ => new List<PartnerMock>());
-        var views = declared.Select(company => PartnerCatalogue.Project(company.Declared.Id, kept, decisions)).ToList();
         // One API at a time: its contract is read once, whatever the number of companies it is open to.
         foreach (var name in views.SelectMany(view => view.Apis).Select(api => api.Name).Distinct())
         {
@@ -63,6 +77,8 @@ public sealed class ProjectPartnerMocksUseCase(
         {
             await store.WriteAsync(company, mocks, cancellationToken);
         }
+
+        last = opened.Count > 0 && names is null ? null : inputs;
     }
 
     /// <summary>The mock after this pass: the same files were asked for when they were first, others by the last decision when it is newer than the last mock, else by the pass that read them.</summary>

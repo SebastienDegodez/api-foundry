@@ -6,14 +6,21 @@ namespace Foundry.Application.Catalogue;
 /// <summary>
 /// Handles <see cref="ReadSandboxRepositoryQuery"/> (FR-604), for an administrator alone: the repository in force, and how its
 /// workflow stands on the forge at this very reading. A forge that does not answer, or no longer lets Foundry read, does not
-/// hide the declaration.
+/// hide the declaration; one that can no longer be read is told, so that the administrator declares the repository again.
 /// </summary>
-public sealed class ReadSandboxRepositoryUseCase(IUserAuthorization authorization, IPartnerMockPublicationSources sources, ISandboxRepositoryStateGateway forge)
+public sealed class ReadSandboxRepositoryUseCase(IUserAuthorization authorization, IPartnerMockPublicationSources sources, ISandboxRepositoryStateGateway forge, TimeProvider clock)
 {
     public async Task<SandboxRepositoryViewModel> HandleAsync(ReadSandboxRepositoryQuery query, CancellationToken cancellationToken)
     {
         authorization.RequireAdministrator();
-        return new SandboxRepositoryViewModel(await sources.CurrentAsync(cancellationToken) is { } declared ? await StandingAsync(declared, cancellationToken) : null);
+        try
+        {
+            return new SandboxRepositoryViewModel(await sources.CurrentAsync(cancellationToken) is { } declared ? await StandingAsync(declared, cancellationToken) : null);
+        }
+        catch (InvalidDataException)
+        {
+            return new SandboxRepositoryViewModel(null, true);
+        }
     }
 
     private async Task<DeclaredSandboxViewModel> StandingAsync(SandboxRepository declared, CancellationToken cancellationToken)
@@ -29,7 +36,7 @@ public sealed class ReadSandboxRepositoryUseCase(IUserAuthorization authorizatio
             {
                 Workflow = inPlace ? SandboxWorkflowStanding.InPlace : read.HasWorkflow ? SandboxWorkflowStanding.ToUpdate : SandboxWorkflowStanding.ToMerge,
                 WorkflowPullRequest = inPlace ? null : read.WorkflowPullRequest,
-                MocksPullRequest = read.Mocks?.Address,
+                MocksPullRequests = [.. read.Mocks.Select(proposal => new MocksPullRequestViewModel(proposal.Number, proposal.Address, proposal.AwaitsAPerson(clock.GetUtcNow())))],
             };
         }
         catch (Exception unread) when (unread is SandboxForgeUnavailableException or SandboxRepositoryNotReachableException or SandboxRightMissingException or SandboxForgeNotServedException)

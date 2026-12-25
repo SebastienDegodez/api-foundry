@@ -10,16 +10,18 @@ namespace Foundry.Infrastructure.Catalogue;
 /// <summary>
 /// The operations of each API of the catalogue in the PostgreSQL database of the instance (FR-103, PRD of the portal §12),
 /// shared by every replica: one row of <c>api_operations</c> per API name, the version described and the very JSON document
-/// the file mode writes (<see cref="FileApiOperationsStore"/>) as <c>text</c>, replaced by each pass in one statement. A
+/// the file mode writes (<see cref="FileApiOperationsStore"/>) as <c>text</c>, the text of the contract in a column of its own, replaced by each pass in one statement. A
 /// document it cannot read (written by a later version) counts as none and is reported to <c>skipped</c>.
 /// </summary>
 internal sealed class PostgresApiOperationsStore : IApiOperationsStoreGateway, IKeptConsumersGateway, IKeptContractTextsGateway
 {
     private const string WriteQuery =
-        "INSERT INTO api_operations (api, version, document) VALUES (@name, @version, @document) "
-        + "ON CONFLICT (api) DO UPDATE SET version = excluded.version, document = excluded.document";
+        "INSERT INTO api_operations (api, version, document, contract, revision) VALUES (@name, @version, @document, @contract, @revision) "
+        + "ON CONFLICT (api) DO UPDATE SET version = excluded.version, document = excluded.document, contract = excluded.contract, revision = excluded.revision";
 
     private const string ConsumersQuery = "SELECT api, document FROM api_operations";
+    private const string TextQuery = "SELECT contract FROM api_operations WHERE api = @name AND version = @version AND contract IS NOT NULL";
+    private const string RevisionQuery = "SELECT api, revision FROM api_operations ORDER BY api";
     private const string ReadQuery = "SELECT document FROM api_operations WHERE api = @name AND version = @version";
 
     private readonly PostgresStateDatabase database;
@@ -44,7 +46,8 @@ internal sealed class PostgresApiOperationsStore : IApiOperationsStoreGateway, I
         var document = WrittenOperations.Of(api, operations, traffic, requests).Json();
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         await PostgresStateDatabase.ExecuteAsync(connection, WriteQuery, cancellationToken,
-            ("@name", api.Name.Value), ("@version", api.Version.Value), ("@document", document)).ConfigureAwait(false);
+            ("@name", api.Name.Value), ("@version", api.Version.Value), ("@document", document),
+            ("@contract", (object?)operations.Text ?? DBNull.Value), ("@revision", WrittenOperations.RevisionOf(document, operations.Text))).ConfigureAwait(false);
     }
 
     public async Task<CatalogueOperationDescription?> ReadAsync(ApiIdentity api, CancellationToken cancellationToken) =>
@@ -61,8 +64,20 @@ internal sealed class PostgresApiOperationsStore : IApiOperationsStoreGateway, I
         (await KeptAsync(api, StoredOperationsJson.Default.StoredAnswers, cancellationToken).ConfigureAwait(false))?.Answers ?? [];
 
     /// <summary>The text of the contract kept for this version of the API, read apart from its operations; none when none, or when they were kept before the texts were.</summary>
-    public async Task<string?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        (await KeptAsync(api, StoredOperationsJson.Default.StoredContractText, cancellationToken).ConfigureAwait(false))?.Text;
+    public async Task<string?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(api);
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        return (await PostgresStateDatabase.RowsAsync(connection, null, TextQuery, row => row.GetString(0), cancellationToken,
+            ("@name", api.Name.Value), ("@version", api.Version.Value)).ConfigureAwait(false)).SingleOrDefault();
+    }
+
+    /// <summary>The revision of each row: no document is read.</summary>
+    public async Task<string> RevisionAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        return string.Join('\n', await PostgresStateDatabase.RowsAsync(connection, null, RevisionQuery, row => row.GetString(0) + " " + row.GetString(1), cancellationToken).ConfigureAwait(false));
+    }
 
     /// <summary>The services the row of each of these APIs names the caller of an operation; none when one cannot be read. Of each document the names alone are held.</summary>
     public async Task<IReadOnlyList<string>?> ConsumersAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken)

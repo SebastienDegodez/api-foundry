@@ -14,6 +14,8 @@ export type SandboxRepositoryViewModel = {
   label: Label;
   // The repository in force; none before the first declaration.
   declared: SandboxLine | null;
+  // What is written in its place: none declared, or the last declaration no longer readable.
+  none: string;
   repository: string;
   typeRepository: (repository: string) => void;
   // « Déclarer le dépôt », then « Déclarer un autre dépôt ».
@@ -70,6 +72,7 @@ export function useSandboxRepositoryViewModel({ api, labels }: SandboxRepository
   return {
     label,
     declared: read.repository && sandboxLine(label, read.repository),
+    none: label(read.unreadable ? 'ui.admin.sandbox.unreadable' : 'ui.admin.sandbox.none'),
     repository,
     typeRepository: setRepository,
     action: label(read.repository ? 'ui.admin.sandbox.replace' : 'ui.admin.sandbox.declare'),

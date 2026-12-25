@@ -14,15 +14,11 @@ namespace Foundry.IntegrationTest.Containers;
 /// </summary>
 internal sealed partial class SandboxFolder(IReadOnlyDictionary<string, string> environment) : ISandboxRepositoryForgeGateway, IDisposable
 {
-    private static readonly string Branch = SandboxPullRequest.MocksBranch.Value;
-
     private readonly DirectoryInfo folder = Directory.CreateTempSubdirectory("foundry-sandbox-");
     private readonly SemaphoreSlim gate = new(1, 1);
     private SandboxPullRequest? workflow;
-    private string? proposed;
-    private string? examined;
+    private readonly SortedDictionary<string, Proposed> open = new(StringComparer.Ordinal);
     private string? imported;
-    private bool succeeded;
 
     /// <summary>What the last command of the workflow printed, and its outcome.</summary>
     internal string Log { get; private set; } = string.Empty;
@@ -74,9 +70,9 @@ internal sealed partial class SandboxFolder(IReadOnlyDictionary<string, string> 
     /// <summary>What the CI does of what is there: the check of the pull request, then the import of the default branch, once each.</summary>
     internal async Task MinuteAsync() => await InsideAsync(async () =>
     {
-        if (proposed is { } head && head != examined)
+        foreach (var branch in open.Where(proposed => proposed.Value.Succeeded is null).Select(proposed => proposed.Key).ToList())
         {
-            await CheckAsync(head);
+            await CheckAsync(branch);
         }
 
         var main = await GitAsync("rev-parse", "main");
@@ -93,48 +89,50 @@ internal sealed partial class SandboxFolder(IReadOnlyDictionary<string, string> 
     internal async Task<bool> ChecksAsync(IReadOnlyList<SandboxText> written, IReadOnlyList<string> removed)
     {
         await ProposeAsync(null!, new SandboxPullRequest(SandboxPullRequest.MocksBranch, new SandboxWords("Mocks", string.Empty), written, removed), CancellationToken.None);
-        return await InsideAsync(() => CheckAsync(proposed!));
+        return await InsideAsync(() => CheckAsync(SandboxPullRequest.MocksBranch.Value));
     }
 
     public Task RequireRightsAsync(RepositoryName repository, CancellationToken cancellationToken) => Task.CompletedTask;
 
     public Task<SandboxReading> ReadAsync(RepositoryName repository, BranchName workflow, CancellationToken cancellationToken) => InsideAsync(async () =>
-        new SandboxReading(SandboxTree.Of(await FilesOfMainAsync()),
-            proposed is { } head ? new SandboxProposal(1, head, new Uri("https://github.com/acme-org/sandbox/pull/1"), await ChangeOfAsync(head), examined == head && succeeded ? SandboxProposalState.Ready : SandboxProposalState.Waiting) : null,
-            this.workflow?.Branch == workflow ? new Uri("https://github.com/acme-org/sandbox/pull/2") : null));
+    {
+        var proposals = new List<SandboxProposal>();
+        foreach (var (branch, (head, succeeded)) in open)
+        {
+            var state = succeeded switch { null => SandboxProposalState.Waiting, true => SandboxProposalState.Ready, false => SandboxProposalState.Refused };
+            proposals.Add(new SandboxProposal(new BranchName(branch), 1, head, new Uri("https://github.com/acme-org/sandbox/pull/1"), await ChangeOfAsync(head), state));
+        }
+
+        return new SandboxReading(SandboxTree.Of(await FilesOfMainAsync()), proposals, this.workflow?.Branch == workflow ? new Uri("https://github.com/acme-org/sandbox/pull/2") : null);
+    });
 
     public Task ProposeAsync(RepositoryName repository, SandboxPullRequest pullRequest, CancellationToken cancellationToken) => InsideAsync(async () =>
     {
-        if (pullRequest.Branch.Value != Branch)
+        if (!SandboxPullRequest.IsOfMocks(pullRequest.Branch))
         {
             workflow = pullRequest;
             return true;
         }
 
-        await GitAsync("checkout", "--quiet", "-B", Branch, "main");
+        await GitAsync("checkout", "--quiet", "-B", pullRequest.Branch.Value, "main");
         await WriteAsync(pullRequest);
-        proposed = await GitAsync("rev-parse", Branch);
+        open[pullRequest.Branch.Value] = new Proposed(await GitAsync("rev-parse", pullRequest.Branch.Value), null);
         await GitAsync("checkout", "--quiet", "main");
         return true;
     });
 
-    public Task<bool> MergeAsync(RepositoryName repository, SandboxProposal proposal, CancellationToken cancellationToken) => InsideAsync(async () =>
+    public Task MergeAsync(RepositoryName repository, SandboxProposal proposal, CancellationToken cancellationToken) => InsideAsync(async () =>
     {
-        if (proposal.Head != proposed || examined != proposed || !succeeded)
+        if (open.GetValueOrDefault(proposal.Branch.Value) is { Succeeded: true } proposed && proposed.Head == proposal.Head)
         {
-            return false;
+            await GitAsync("merge", "--quiet", "--message=merge", proposal.Head);
+            open.Remove(proposal.Branch.Value);
         }
 
-        await GitAsync("merge", "--quiet", "--ff-only", proposal.Head);
-        proposed = null;
         return true;
     });
 
-    public Task CloseAsync(RepositoryName repository, SandboxProposal proposal, CancellationToken cancellationToken) => InsideAsync(() =>
-    {
-        proposed = null;
-        return Task.FromResult(true);
-    });
+    public Task CloseAsync(RepositoryName repository, SandboxProposal proposal, CancellationToken cancellationToken) => InsideAsync(() => Task.FromResult(open.Remove(proposal.Branch.Value)));
 
     public void Dispose()
     {
@@ -143,12 +141,13 @@ internal sealed partial class SandboxFolder(IReadOnlyDictionary<string, string> 
     }
 
     /// <summary>The job of the pull request, on its merge into the default branch.</summary>
-    private async Task<bool> CheckAsync(string head)
+    private async Task<bool> CheckAsync(string branch)
     {
+        var head = open[branch].Head;
         await GitAsync("checkout", "--quiet", "--detach", "main");
         await GitAsync("merge", "--quiet", "--no-ff", "--message=merge", head);
-        succeeded = await RunAsync("foundry-mocks");
-        examined = head;
+        var succeeded = await RunAsync("foundry-mocks");
+        open[branch] = new Proposed(head, succeeded);
         await GitAsync("checkout", "--quiet", "main");
         return succeeded;
     }
@@ -189,7 +188,7 @@ internal sealed partial class SandboxFolder(IReadOnlyDictionary<string, string> 
 
     private async Task<SandboxChange> ChangeOfAsync(string head)
     {
-        var changed = Lines(await GitAsync("diff", "--raw", "--no-renames", "--no-abbrev", "main", head)).Select(line => line.Split('\t')).Select(entry => (Path: entry[1], Told: entry[0].Split(' '))).ToList();
+        var changed = Lines(await GitAsync("diff", "--raw", "--no-renames", "--no-abbrev", "main..." + head)).Select(line => line.Split('\t')).Select(entry => (Path: entry[1], Told: entry[0].Split(' '))).ToList();
         return new SandboxChange(
             changed.Where(file => file.Told[4] != "D").Select(file => new SandboxFile(file.Path, new BlobId(file.Told[3]))).ToValueList(),
             changed.Where(file => file.Told[4] == "D").Select(file => file.Path).ToValueList());
@@ -228,6 +227,9 @@ internal sealed partial class SandboxFolder(IReadOnlyDictionary<string, string> 
     }
 
     private static string[] Lines(string text) => text.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>The head of a pull request open, and what its check said there; nothing yet.</summary>
+    private sealed record Proposed(string Head, bool? Succeeded);
 
     [GeneratedRegex("- run: (.+)")]
     private static partial Regex Command();

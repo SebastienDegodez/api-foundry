@@ -4,7 +4,8 @@ Feature: Chaque entreprise partenaire a un mock qui ne montre que ce qui lui est
   Foundry écrit la partie ouverte d'une API sous le nom <api>--<entreprise>, la propose par une PR au dépôt bac à sable que
   l'administrateur a déclaré, et la fusionne dès que son contrôle est vert ; la CI de ce dépôt l'importe dans Microcks, ou l'y
   supprime (FR-604, FR-602). Foundry n'écrit jamais dans Microcks. L'onglet « Partenaires » dit où en est chaque mock (Q2), au
-  plus tard 15 minutes après chaque ouverture, masque, nouvelle version ou fermeture (Q4).
+  plus tard 15 minutes après chaque ouverture, masque ou fermeture (Q4), et après la passe du catalogue, toutes les dix minutes, qui
+  lit une nouvelle version.
 
   Background:
     Given Lumen Bank et Norda Bank sont des entreprises partenaires de la plateforme
@@ -32,7 +33,7 @@ Feature: Chaque entreprise partenaire a un mock qui ne montre que ce qui lui est
   Scenario: S4_Une nouvelle version met à jour le mock, masques gardés, et retire l'ancienne
     Given le mock de Lumen Bank est importé
     And Inès, de payments-team, masque l'opération « DELETE /methods/{id} » le 2026-12-11 à 09:00
-    When payments-team publie acme-payments v2.4.0 le 2026-12-14 à 10:00
+    When la passe du catalogue lit la version 2.4.0 que payments-team vient de publier, le 2026-12-14 à 10:00
     Then au plus tard 15 minutes après, l'onglet montre « mock Lumen Bank importé · v2.4.0 · 2026-12-14 · 13 opérations · 11 exemples vérifiés »
     And le mock « acme-payments--lumen-bank » ne cite ni « methods.delete » ni « "delete" » ni « internalRiskScore »
     And Microcks ne sert plus la version 2.3.0 de « acme-payments--lumen-bank »
@@ -119,7 +120,8 @@ Feature: Chaque entreprise partenaire a un mock qui ne montre que ce qui lui est
     And le contrôle des PR échoue
     When Inès, de payments-team, ouvre acme-payments à Lumen Bank le 2026-12-09 à 14:00
     Then 15 minutes après, l'onglet montre encore « mock Lumen Bank en préparation · demandé le 2026-12-09 14:00 »
-    And une seule PR est ouverte, celle des mocks, et rien n'est fusionné
+    And une seule PR est ouverte, celle du mock « acme-payments--lumen-bank », et rien n'est fusionné
+    And l'Administration dit que cette PR est en attente
 
   @merge @error-case
   Scenario: S15_Un commit poussé par une autre personne sur la PR est remplacé, jamais fusionné
@@ -128,6 +130,55 @@ Feature: Chaque entreprise partenaire a un mock qui ne montre que ce qui lui est
     When une autre personne pousse « mocks/acme-payments--lumen-bank/openapi.json » sur la PR des mocks
     Then au plus tard 15 minutes après, l'onglet montre « mock Lumen Bank importé · v2.3.0 · 2026-12-09 · 14 opérations · 12 exemples vérifiés »
     And le contenu poussé par cette personne n'a jamais été fusionné
+
+  @merge @error-case
+  Scenario: S17_Un mock refusé par son contrôle ne retarde ni la fermeture ni le masque des autres
+    Given le mock de Lumen Bank est importé
+    And le mock de Norda Bank est importé
+    And le contrôle refuse le mock « acme-payments--norda-bank »
+    When Inès, de payments-team, masque l'opération « DELETE /methods/{id} » le 2026-12-11 à 09:00
+    Then au plus tard 15 minutes après, l'onglet montre « mock Lumen Bank importé · v2.3.0 · 2026-12-11 · 13 opérations · 11 exemples vérifiés »
+    And au plus tard 15 minutes après, Microcks ne sert plus « acme-payments--norda-bank »
+    And une seule PR est ouverte, celle du mock « acme-payments--norda-bank »
+    When Inès, de payments-team, referme acme-payments à Lumen Bank le 2026-12-16 à 11:00
+    Then au plus tard 15 minutes après, l'onglet n'a plus de ligne « mock Lumen Bank »
+
+  @merge @error-case
+  Scenario Outline: S18_Une fusion que la forge refuse est dite en attente, jamais « en cours »
+    Given le mock de Lumen Bank est importé
+    And <cause>
+    When Inès, de payments-team, referme acme-payments à Lumen Bank le 2026-12-16 à 11:00
+    Then 15 minutes après, l'onglet montre encore « mock Lumen Bank en cours de retrait · demandé le 2026-12-16 11:00 »
+    And l'Administration dit que cette PR est en attente
+
+    Examples:
+      | cause                                              |
+      | la forge refuse chaque fusion                      |
+      | les règles du dépôt demandent autre chose en plus  |
+
+  @declaration @error-case
+  Scenario: S19_Une déclaration devenue illisible est dite dans l'Administration, et réparée en déclarant de nouveau
+    Given le mock de Lumen Bank est importé
+    And la dernière déclaration du dépôt n'est plus lisible
+    Then l'Administration dit que la déclaration n'est plus lisible
+    When Thomas, administrateur, déclare le dépôt « acme-org/sandbox »
+    Then l'Administration montre le dépôt « acme-org/sandbox »
+
+  @unchanged @edge-case
+  Scenario: S21_Tant que rien ne change, aucun contrat n'est relu ; un masque le fait relire
+    Given le mock de Lumen Bank est importé
+    When 5 passes ont lieu sans que rien ne change
+    Then aucun contrat n'est relu
+    When Inès, de payments-team, masque l'opération « DELETE /methods/{id} » le 2026-12-11 à 09:00
+    Then au plus tard 15 minutes après, l'onglet montre « mock Lumen Bank importé · v2.3.0 · 2026-12-11 · 13 opérations · 11 exemples vérifiés »
+    And le contrat est relu
+
+  @dictionary @edge-case
+  Scenario: S20_Un exemple tiré du dictionnaire est dans le mock comme dans la page du partenaire, qui en dit le nom sans la valeur
+    Given un exemple vérifié « dictionary-values » de « GET /payments/{id} » tire du dictionnaire la valeur « pay_Dictionary7 »
+    And le mock de Lumen Bank est importé
+    Then la page de Lumen Bank liste l'exemple « dictionary-values » et ne montre pas « pay_Dictionary7 »
+    And le mock « acme-payments--lumen-bank » contient « pay_Dictionary7 »
 
   @replicas @edge-case
   Scenario: S16_Deux répliques qui passent au même instant n'ouvrent qu'une PR

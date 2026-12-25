@@ -29,6 +29,9 @@ public sealed class SandboxTree : IEnumerable<SandboxFile>
     /// <summary>The folder of the mock of this name.</summary>
     public static string FolderOf(PartnerMockName mock) => Mocks + mock.Value + "/";
 
+    /// <summary>The name of the mock whose folder holds the file at this path.</summary>
+    public static string MockOf(string path) => path.Split('/')[1];
+
     /// <summary>Whether it has a file at this path, whatever it holds.</summary>
     public bool Has(string path) => files.ContainsKey(path);
 
@@ -51,6 +54,10 @@ public sealed class SandboxTree : IEnumerable<SandboxFile>
             wanted.Where(file => files.GetValueOrDefault(file.Path) != file.Blob).ToValueList(),
             files.Keys.Where(path => IsMock(path) && !expected.Contains(path) && !left.Any(folder => path.StartsWith(folder, StringComparison.Ordinal))).ToValueList());
     }
+
+    /// <summary>This change, and the removal of all it has of these mocks.</summary>
+    public SandboxChange Without(SandboxChange change, IReadOnlySet<string> mocks) =>
+        change with { Removed = change.Removed.Concat(files.Keys.Where(path => IsMock(path) && mocks.Contains(MockOf(path)))).Distinct().ToValueList() };
 
     public IEnumerator<SandboxFile> GetEnumerator() => files.Select(file => new SandboxFile(file.Key, file.Value)).GetEnumerator();
 

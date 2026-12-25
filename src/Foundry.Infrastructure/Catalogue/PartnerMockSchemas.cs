@@ -7,13 +7,15 @@ namespace Foundry.Infrastructure.Catalogue;
 /// <summary>
 /// The schemas of the contract of a mock (FR-604, FR-602), written by a white list of the keywords that say a shape: a keyword
 /// not listed, a description or a default value among them, is not copied, and a list of values or a pattern that names what a
-/// partner may not read is left out. A schema nothing is hidden of stays a component, under a number instead of its name; one
+/// partner may not read is left out, and so is a field whose name tells a name kept inside the company. A schema nothing is hidden of stays a component, under a number instead of its name; one
 /// an operation hides a field of is written in place, for that operation alone, without the field nor anything under it, by the
 /// very paths the masks are put on (<c>customer.email</c>, <c>lines[].sku</c>). There, a schema that holds itself is left open
 /// without a field: no mask can be put on what is deeper. So is a reference to a file or to an address.
 /// </summary>
-internal sealed class PartnerMockSchemas(ContractNode root, Func<string, bool> tells)
+internal sealed class PartnerMockSchemas(ContractNode root, Func<string, bool> tells, Func<string, bool> isInternal)
 {
+    private const string PlainJson = "application/json";
+
     private const string Kind = "schemas";
     private const string Reference = "$ref";
 
@@ -22,7 +24,7 @@ internal sealed class PartnerMockSchemas(ContractNode root, Func<string, bool> t
 
     private static readonly string[] Switches = ["nullable", "uniqueItems", "readOnly", "writeOnly", "deprecated"];
     private static readonly string[] Texts = ["format", "pattern"];
-    private static readonly string[] Combinations = ["allOf", "anyOf", "oneOf"];
+    internal static readonly string[] Combinations = ["allOf", "anyOf", "oneOf"];
     private static readonly string[] Kinds = ["string", "number", "integer", "boolean", "array", "object", "null"];
 
     private readonly Dictionary<string, string> named = new(StringComparer.Ordinal);
@@ -33,6 +35,12 @@ internal sealed class PartnerMockSchemas(ContractNode root, Func<string, bool> t
     /// <summary>This schema without the fields these masks hide at this place of their operation.</summary>
     internal JsonNode Written(ContractNode? declared, PartnerMasks masks, string place) =>
         Written(declared, new Spot(masks.Any(mask => mask.Part is MaskedField field && field.Field.Place == place) ? masks : null, place, string.Empty, []), 0);
+
+    /// <summary>
+    /// What the mock calls this media type: itself, or plain JSON when it is JSON whose name tells a name kept inside the company
+    /// (<c>application/vnd.payments-team+json</c>); none for any other that does.
+    /// </summary>
+    internal string? NameOf(string media) => !isInternal(media) ? media : media.Contains("json", StringComparison.OrdinalIgnoreCase) ? PlainJson : null;
 
     /// <summary>Every component the schemas written refer to, and those these refer to in turn.</summary>
     internal JsonObject Components()
@@ -140,7 +148,7 @@ internal sealed class PartnerMockSchemas(ContractNode root, Func<string, bool> t
         foreach (var (name, property) in declared.Entries())
         {
             var under = spot.Under(name);
-            if (!under.IsHidden)
+            if (!under.IsHidden && !isInternal(name))
             {
                 properties[name] = Written(property, under, depth + 1);
             }

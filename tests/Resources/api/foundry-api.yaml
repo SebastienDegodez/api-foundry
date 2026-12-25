@@ -424,7 +424,7 @@ paths:
   /api/admin/sandbox-repository:
     get:
       operationId: "SandboxRepositoryResource_read"
-      description: "FR-604: the sandbox repository an administrator declared last, through which the partner companies get their mocks, by whom and when, how its workflow stands on the forge at this reading (toMerge, toUpdate, inPlace, unread when the forge does not tell), and the pull requests Foundry opened there; null before the first declaration. 403 NotAnAdministrator for anyone else."
+      description: "FR-604: the sandbox repository an administrator declared last, through which the partner companies get their mocks, by whom and when, how its workflow stands on the forge at this reading (toMerge, toUpdate, inPlace, unread when the forge does not tell), and the pull requests open there, that of the workflow and those of the mocks, one of which is pending when it waits for a person (its check refused it, or the forge does not let Foundry merge it); null before the first declaration, and when the last one can no longer be read (unreadable true), until it is declared again. 403 NotAnAdministrator for anyone else."
       responses:
         "200":
           description: "OK"
@@ -432,12 +432,14 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["repository"]
+                required: ["repository", "unreadable"]
                 properties:
+                  unreadable:
+                    type: "boolean"
                   repository:
                     description: "Declared without a type: Microcks refuses a null where a type is declared at this level, nullable or not."
                     nullable: true
-                    required: ["forge", "name", "by", "at", "workflow", "workflowPullRequest", "mocksPullRequest"]
+                    required: ["forge", "name", "by", "at", "workflow", "workflowPullRequest", "mocksPullRequests"]
                     properties:
                       forge:
                         type: "string"
@@ -452,9 +454,18 @@ paths:
                       workflowPullRequest:
                         type: "string"
                         nullable: true
-                      mocksPullRequest:
-                        type: "string"
-                        nullable: true
+                      mocksPullRequests:
+                        type: "array"
+                        items:
+                          type: "object"
+                          required: ["number", "address", "pending"]
+                          properties:
+                            number:
+                              type: "integer"
+                            address:
+                              type: "string"
+                            pending:
+                              type: "boolean"
         "403":
           description: "The caller does not administer the instance"
           content:
@@ -489,12 +500,14 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["repository"]
+                required: ["repository", "unreadable"]
                 properties:
+                  unreadable:
+                    type: "boolean"
                   repository:
                     type: "object"
                     nullable: true
-                    required: ["forge", "name", "by", "at", "workflow", "workflowPullRequest", "mocksPullRequest"]
+                    required: ["forge", "name", "by", "at", "workflow", "workflowPullRequest", "mocksPullRequests"]
                     properties:
                       forge:
                         type: "string"
@@ -509,9 +522,18 @@ paths:
                       workflowPullRequest:
                         type: "string"
                         nullable: true
-                      mocksPullRequest:
-                        type: "string"
-                        nullable: true
+                      mocksPullRequests:
+                        type: "array"
+                        items:
+                          type: "object"
+                          required: ["number", "address", "pending"]
+                          properties:
+                            number:
+                              type: "integer"
+                            address:
+                              type: "string"
+                            pending:
+                              type: "boolean"
         "400":
           description: "Not a repository"
           content:

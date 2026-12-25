@@ -5,9 +5,11 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// What the mock of a company is written from (FR-604, FR-602): its name, the version and the text of the contract of the API,
-/// and the operations the owner team shows, each with what it hides of it. An operation not listed does not exist for the mock.
+/// the operations the owner team shows, each with what it hides of it, and whether a name tells a team, a repository, a service or
+/// another company, as the pages of the portal withhold them. An operation not listed does not exist for the mock.
 /// </summary>
-public sealed record PartnerMockSource(PartnerMockName Name, ApiVersion Version, string Contract, IReadOnlyList<PartnerMockOperation> Operations);
+public sealed record PartnerMockSource(
+    PartnerMockName Name, ApiVersion Version, string Contract, IReadOnlyList<PartnerMockOperation> Operations, Func<string, bool> IsInternal);
 
 /// <summary>
 /// An operation the owner team shows: its verb and path, the masks about it, whether a text names what the partner may not

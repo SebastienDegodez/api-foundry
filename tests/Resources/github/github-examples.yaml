@@ -67,14 +67,17 @@
 # #1. acme-payments-sdk-empty has no commit (409): its README of one line is taken on main with that title (head a4b5c6d,
 # tree b5c6d7e), then the same writes on that head, its branch foundry/init-sdk-dotnet left already (422, moved by PATCH)
 # and its pull request already open (422). The sandbox repositories of the mocks of the partners (FR-604): the App
-# acme-foundry is installed on acme-org/sandbox-ready, -other, -pushed, -red, -behind, -cut, -moved, -none, -race, -empty
-# and -foreign (1100 to 1110), and without the rights it needs on sandbox-rights (1199); a token only with contents, pull_requests and
+# acme-foundry is installed on acme-org/sandbox-ready, -other, -pushed, -red, -behind, -cut, -moved, -none, -race, -empty,
+# -foreign, -held, -draft and -refusing (1100 to 1113), and without the rights it needs on sandbox-rights (1199); a token only with contents, pull_requests and
 # checks in reading, with contents and pull_requests in writing, or with workflows besides. Their main holds the workflow and
 # the mock acme-payments--lumen-bank; sandbox-empty has no commit, and the listing of sandbox-cut is cut, sandbox-foreign
 # holds src/main.py. The pull request
 # open from foundry/mocks is ready on sandbox-ready; opened by mallory on -other, holding the commit of another person on
-# -pushed, its check failed on -red, behind main on -behind; none is open on the others, and another replica opens one
-# meanwhile on -race (422). Its merge names its head, which moved on sandbox-moved (409). A proposal is taken only as blobs,
+# -pushed, its check failed on -red, behind main on -behind, another check of the repository failed on -held, a draft on
+# -draft; beside it, one of the same branch of a fork, one of another branch and one onto another branch; none is open on the
+# others, and another replica opens one
+# meanwhile on -race (422). Its merge names its head, which moved on sandbox-moved (409), and is refused on -refusing, which
+# takes no merge commit (405). A proposal is taken only as contents or blobs in
 # one tree on that of main, one commit on its head and a branch foundry/mocks or foundry/workflow-0123456789ab. Anything else
 # on these operations is refused. The
 # other operations of the official description answer with GitHub's own examples, which no test relies on.
@@ -295,6 +298,66 @@ operations:
         mediaType: application/json
         body:
           id: 1110
+          app_id: 123456
+          app_slug: acme-foundry
+          account:
+            login: acme-org
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
+            checks: read
+            metadata: read
+    sandbox-held:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-held
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1111
+          app_id: 123456
+          app_slug: acme-foundry
+          account:
+            login: acme-org
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
+            checks: read
+            metadata: read
+    sandbox-draft:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-draft
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1112
+          app_id: 123456
+          app_slug: acme-foundry
+          account:
+            login: acme-org
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
+            checks: read
+            metadata: read
+    sandbox-refusing:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-refusing
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1113
           app_id: 123456
           app_slug: acme-foundry
           account:
@@ -2423,6 +2486,49 @@ operations:
             sha: be5132db8833838af9f129cb14f87de5afa3300b
           base:
             ref: main
+    sandbox-pull-6:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-held
+          pull_number: 6
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 6
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/6
+          user:
+            login: acme-foundry[bot]
+          mergeable_state: unstable
+          head:
+            ref: foundry/mocks
+            sha: be5132db8833838af9f129cb14f87de5afa3300b
+          base:
+            ref: main
+    sandbox-pull-7:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-draft
+          pull_number: 7
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 7
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/7
+          user:
+            login: acme-foundry[bot]
+          mergeable_state: draft
+          draft: true
+          head:
+            ref: foundry/mocks
+            sha: be5132db8833838af9f129cb14f87de5afa3300b
+          base:
+            ref: main
     pull-42-clean:
       request:
         parameters:
@@ -2742,6 +2848,17 @@ operations:
         mediaType: application/json
         body:
           message: Head branch was modified. Review and try the merge again.
+    sandbox-merge-refused:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-refusing
+          pull_number: 1
+      response:
+        status: '405'
+        mediaType: application/json
+        body:
+          message: Merge commits are not allowed on this repository.
     merged-42:
       request:
         parameters:
@@ -2800,6 +2917,47 @@ operations:
         status: '200'
         mediaType: application/json
         body:
+        - number: 12
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/12
+          user:
+            login: mallory
+          head:
+            ref: foundry/mocks
+            sha: f4ff48db9dc9437a6889598a531ba39972b2bd1c
+            repo:
+              full_name: mallory/sandbox
+          base:
+            ref: main
+            repo:
+              full_name: acme-org/sandbox
+        - number: 11
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/11
+          user:
+            login: mallory
+          head:
+            ref: 'foundry/mock-é~relu'
+            sha: f4ff48db9dc9437a6889598a531ba39972b2bd1c
+            repo:
+              full_name: acme-org/sandbox
+          base:
+            ref: main
+            repo:
+              full_name: acme-org/sandbox
+        - number: 10
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/10
+          user:
+            login: mallory
+          head:
+            ref: foundry/mocks
+            sha: f4ff48db9dc9437a6889598a531ba39972b2bd1c
+            repo: null
+          base:
+            ref: other
+            repo:
+              full_name: acme-org/sandbox
         - number: 1
           state: open
           html_url: https://github.com/acme-org/sandbox/pull/1
@@ -2809,8 +2967,52 @@ operations:
           head:
             ref: foundry/mocks
             sha: be5132db8833838af9f129cb14f87de5afa3300b
+            repo:
+              full_name: acme-org/sandbox
           base:
             ref: main
+            repo:
+              full_name: acme-org/sandbox
+    sandbox-pulls-of-the-branch:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-ready
+          head: acme-org:foundry/mocks
+          state: open
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+        - number: 12
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/12
+          user:
+            login: mallory
+          head:
+            ref: foundry/mocks
+            sha: f4ff48db9dc9437a6889598a531ba39972b2bd1c
+            repo:
+              full_name: mallory/sandbox
+          base:
+            ref: main
+            repo:
+              full_name: acme-org/sandbox
+        - number: 1
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/1
+          user:
+            login: acme-foundry[bot]
+          mergeable_state: clean
+          head:
+            ref: foundry/mocks
+            sha: be5132db8833838af9f129cb14f87de5afa3300b
+            repo:
+              full_name: acme-org/sandbox
+          base:
+            ref: main
+            repo:
+              full_name: acme-org/sandbox
     sandbox-pulls-other:
       request:
         parameters:
@@ -2831,8 +3033,12 @@ operations:
           head:
             ref: foundry/mocks
             sha: be5132db8833838af9f129cb14f87de5afa3300b
+            repo:
+              full_name: acme-org/sandbox
           base:
             ref: main
+            repo:
+              full_name: acme-org/sandbox
     sandbox-pulls-red:
       request:
         parameters:
@@ -2853,8 +3059,12 @@ operations:
           head:
             ref: foundry/mocks
             sha: be5132db8833838af9f129cb14f87de5afa3300b
+            repo:
+              full_name: acme-org/sandbox
           base:
             ref: main
+            repo:
+              full_name: acme-org/sandbox
     sandbox-pulls-behind:
       request:
         parameters:
@@ -2875,8 +3085,63 @@ operations:
           head:
             ref: foundry/mocks
             sha: be5132db8833838af9f129cb14f87de5afa3300b
+            repo:
+              full_name: acme-org/sandbox
           base:
             ref: main
+            repo:
+              full_name: acme-org/sandbox
+    sandbox-pulls-held:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-held
+          head: acme-org:foundry/mocks
+          state: open
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+        - number: 6
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/6
+          user:
+            login: acme-foundry[bot]
+          head:
+            ref: foundry/mocks
+            sha: be5132db8833838af9f129cb14f87de5afa3300b
+            repo:
+              full_name: acme-org/sandbox
+          base:
+            ref: main
+            repo:
+              full_name: acme-org/sandbox
+    sandbox-pulls-draft:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-draft
+          head: acme-org:foundry/mocks
+          state: open
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+        - number: 7
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/7
+          user:
+            login: acme-foundry[bot]
+          draft: true
+          head:
+            ref: foundry/mocks
+            sha: be5132db8833838af9f129cb14f87de5afa3300b
+            repo:
+              full_name: acme-org/sandbox
+          base:
+            ref: main
+            repo:
+              full_name: acme-org/sandbox
     sandbox-pulls-none:
       request:
         parameters:
@@ -3321,6 +3586,7 @@ operations:
             name: foundry-mocks
             head_sha: be5132db8833838af9f129cb14f87de5afa3300b
             status: completed
+            completed_at: '2026-12-09T14:02:00Z'
             conclusion: success
             app:
               slug: github-actions
@@ -3328,6 +3594,7 @@ operations:
             name: foundry-mocks
             head_sha: be5132db8833838af9f129cb14f87de5afa3300b
             status: completed
+            completed_at: '2026-12-09T14:02:00Z'
             conclusion: failure
             app:
               slug: another-app
@@ -3347,6 +3614,7 @@ operations:
             name: foundry-mocks
             head_sha: be5132db8833838af9f129cb14f87de5afa3300b
             status: completed
+            completed_at: '2026-12-09T14:02:00Z'
             conclusion: failure
             app:
               slug: github-actions
@@ -3354,6 +3622,7 @@ operations:
             name: foundry-mocks
             head_sha: be5132db8833838af9f129cb14f87de5afa3300b
             status: completed
+            completed_at: '2026-12-09T14:02:00Z'
             conclusion: success
             app:
               slug: another-app

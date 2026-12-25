@@ -20,16 +20,23 @@ public sealed record SandboxChange(ValueList<SandboxFile> Written, ValueList<str
 
     public bool IsEmpty => Written.Count == 0 && Removed.Count == 0;
 
-    /// <summary>The first removals and the files of the first mocks it writes: what one pull request proposes.</summary>
-    public SandboxChange First()
-    {
-        var folders = Written.Select(FolderOf).Distinct().Take(MostMocks).ToHashSet(StringComparer.Ordinal);
-        return new SandboxChange(Written.Where(file => folders.Contains(FolderOf(file))).ToValueList(), Removed.Take(MostRemovals).ToValueList());
-    }
+    /// <summary>The names of the mocks it writes, in their order.</summary>
+    public IReadOnlyList<string> Mocks() => [.. Written.Select(MockOf).Distinct()];
+
+    /// <summary>The first removals alone: what one pull request removes, beside what the others write.</summary>
+    public SandboxChange Removals() => new([], Removed.Take(MostRemovals).ToValueList());
+
+    /// <summary>The first mocks it writes, whole, but these: what one pull request writes together.</summary>
+    public SandboxChange WritesBut(IReadOnlySet<string> mocks) => WritesOf(Mocks().Where(mock => !mocks.Contains(mock)).Take(MostMocks).ToHashSet(StringComparer.Ordinal));
+
+    /// <summary>What it writes of this mock alone.</summary>
+    public SandboxChange WritesOf(string mock) => WritesOf(new HashSet<string>(StringComparer.Ordinal) { mock });
 
     /// <summary>Whether this other change writes and removes the same.</summary>
     public bool IsThatOf(SandboxChange other) =>
         Written.ToHashSet().SetEquals(other.Written) && Removed.ToHashSet(StringComparer.Ordinal).SetEquals(other.Removed);
 
-    private static string FolderOf(SandboxFile file) => file.Path[..file.Path.LastIndexOf('/')];
+    private SandboxChange WritesOf(HashSet<string> mocks) => new(Written.Where(file => mocks.Contains(MockOf(file))).ToValueList(), []);
+
+    private static string MockOf(SandboxFile file) => SandboxTree.MockOf(file.Path);
 }

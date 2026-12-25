@@ -175,8 +175,8 @@ test.describe('standalone Administration', () => {
   }
 
   test('Thomas opens the pull request of the workflow, or reads the right that is missing', async ({ page }) => {
-    const repository = { forge: 'github', name: 'acme-org/sandbox', by: 'Thomas', at: '2026-12-10T10:00:00Z', workflow: 'toMerge', workflowPullRequest: 'https://github.com/acme-org/sandbox/pull/1', mocksPullRequest: null };
-    await page.route('**/api/admin/sandbox-repository', route => route.request().method() === 'GET' ? route.fulfill({ json: { repository } }) : route.fulfill({
+    const repository = { forge: 'github', name: 'acme-org/sandbox', by: 'Thomas', at: '2026-12-10T10:00:00Z', workflow: 'toMerge', workflowPullRequest: 'https://github.com/acme-org/sandbox/pull/1', mocksPullRequests: [] };
+    await page.route('**/api/admin/sandbox-repository', route => route.request().method() === 'GET' ? route.fulfill({ json: { repository, unreadable: false } }) : route.fulfill({
       status: 422, contentType: 'application/problem+json',
       json: { title: 'Unprocessable Entity', status: 422, detail: 'Right missing for the Foundry application on the sandbox repository: checks: read', reason: 'SandboxRightMissing', parameters: ['checks: read'] }
     }));
@@ -188,6 +188,28 @@ test.describe('standalone Administration', () => {
     await zone.getByRole('button', { name: 'Declare another repository' }).click();
     await expect(zone.getByRole('alert')).toContainText('checks: read');
     await expect(zone.getByRole('textbox', { name: 'GitHub repository' })).toHaveValue('acme-org/other');
+  });
+
+  test('Thomas reads which pull request of the mocks waits for someone', async ({ page }) => {
+    const mocksPullRequests = [{ number: 7, address: 'https://github.com/acme-org/sandbox/pull/7', pending: false }, { number: 8, address: 'https://github.com/acme-org/sandbox/pull/8', pending: true }];
+    const repository = { forge: 'github', name: 'acme-org/sandbox', by: 'Thomas', at: '2026-12-10T10:00:00Z', workflow: 'inPlace', workflowPullRequest: null, mocksPullRequests };
+    await page.route('**/api/admin/sandbox-repository', route => route.fulfill({ json: { repository, unreadable: false } }));
+    await page.goto('/#admin');
+    const zone = sandboxZone(page);
+    await expect(zone.getByRole('link', { name: 'Pull request 7 of the mocks, which Foundry merges' })).toHaveAttribute('href', 'https://github.com/acme-org/sandbox/pull/7');
+    await expect(zone.getByRole('link', { name: 'Pull request 8 of the mocks, waiting for someone', exact: false })).toHaveAttribute('href', 'https://github.com/acme-org/sandbox/pull/8');
+    await zone.screenshot({ path: 'e2e-captures/admin-sandbox-repository-pending.png' });
+  });
+
+  test('Thomas declares again a repository whose declaration can no longer be read', async ({ page }) => {
+    await page.route('**/api/admin/sandbox-repository', route => route.request().method() === 'GET' ? route.fulfill({ json: { repository: null, unreadable: true } }) : route.fallback());
+    await page.goto('/#admin');
+    const zone = sandboxZone(page);
+    await expect(zone.getByText('The last declaration can no longer be read', { exact: false })).toBeVisible();
+    await zone.screenshot({ path: 'e2e-captures/admin-sandbox-repository-unreadable.png' });
+    await zone.getByRole('textbox', { name: 'GitHub repository' }).fill('acme-org/sandbox');
+    await zone.getByRole('button', { name: 'Declare the repository' }).click();
+    await expect(zone.getByText('acme-org/sandbox · declared by Thomas on 2026-12-10')).toBeVisible();
   });
 
   test('Thomas gives Foundry a repository of Azure Repos, named by its organisation and its project', async ({ page }) => {

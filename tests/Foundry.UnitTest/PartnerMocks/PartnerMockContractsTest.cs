@@ -132,6 +132,30 @@ public sealed class PartnerMockContractsTest
         Assert.NotNull(Written(contract, Domain.Catalogue.PartnerMasks.None));
     }
 
+    // No page of the portal shows a media type nor a field of a response: the mock is the first place that would tell their names.
+    [Fact]
+    public void A_field_of_a_response_or_a_media_type_that_tells_an_internal_name_is_not_copied()
+    {
+        const string body = """{"id":"pay_31Fz9c","risk":87,"parent":{"id":"pay_1"}}""";
+        var contract = Payment.Replace("risk", "secretRisk", StringComparison.Ordinal);
+        var files = Written(contract.Replace("application/json", "application/vnd.secret-team+json", StringComparison.Ordinal), Domain.Catalogue.PartnerMasks.None, body.Replace("risk", "secretRisk", StringComparison.Ordinal))!;
+
+        Assert.DoesNotContain("secret", files.Contract + files.Examples, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(["application/json"], MediaTypes(files));
+        Assert.Contains("pay_31Fz9c", files.Examples, StringComparison.Ordinal);
+        Assert.Empty(MediaTypes(Written(contract.Replace("application/json", "application/vnd.secret-team", StringComparison.Ordinal), Domain.Catalogue.PartnerMasks.None, body)!));
+    }
+
+    [Theory]
+    [InlineData("application/vnd.secret-team+json: {schema: {type: string}}, application/json: {schema: {type: integer}}")]
+    [InlineData("application/json: {schema: {type: integer}}, application/vnd.secret-team+json: {schema: {type: string}}")]
+    public void A_media_type_that_tells_a_name_never_takes_the_place_of_the_plain_one(string content)
+    {
+        var contract = "openapi: 3.0.3\npaths:\n  /payments/{id}: {get: {responses: {'200': {description: d, content: {" + content + "}}}}}";
+
+        Assert.Contains("\"application/json\":{\"schema\":{\"type\":\"integer\"}}", Written(contract, Domain.Catalogue.PartnerMasks.None, "7")!.Contract, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("SCRIPT", "import groovy")]
     [InlineData("PROXY", "https://intranet.example")]
@@ -152,10 +176,14 @@ public sealed class PartnerMockContractsTest
         Assert.NotEqual(first.Contract, Written(Payment, Domain.Catalogue.PartnerMasks.None, """{"id":"pay_other"}""")!.Contract);
     }
 
+    private static IEnumerable<string> MediaTypes(PartnerMockFiles files) =>
+        (JsonNode.Parse(files.Contract)!["paths"]!["/payments/{id}"]!["get"]!["responses"]!["200"]!["content"]?.AsObject() ?? []).Select(media => media.Key);
+
     private static Domain.Catalogue.PartnerMasks Hiding(string field) => Domain.Catalogue.PartnerMasks.Of([new PartnerMask(new MaskedField(Get, new FieldSpot("response 200", field)), null)]);
 
     private static PartnerMockFiles? Written(string contract, Domain.Catalogue.PartnerMasks masks, string body = """{"id":"pay_31Fz9c","risk":87}""") =>
         new YamlPartnerMockContracts().Written(new PartnerMockSource(PartnerMockName.Of(new ApiName("acme-payments"), new PartnerCompanyId("lumen-bank")), new ApiVersion("2.3.0"), contract,
             [new PartnerMockOperation(Get, masks, text => text.Contains("secret", StringComparison.OrdinalIgnoreCase),
-                [new ImportedExampleRequest(Get.Value, "pay_31Fz9c", "GET", "/payments/pay_31Fz9c", string.Empty, new Dictionary<string, string>(), string.Empty) { Response = new ImportedExampleResponse("200", body) }])]));
+                [new ImportedExampleRequest(Get.Value, "pay_31Fz9c", "GET", "/payments/pay_31Fz9c", string.Empty, new Dictionary<string, string>(), string.Empty) { Response = new ImportedExampleResponse("200", body) }])],
+            text => text.Contains("secret", StringComparison.OrdinalIgnoreCase)));
 }

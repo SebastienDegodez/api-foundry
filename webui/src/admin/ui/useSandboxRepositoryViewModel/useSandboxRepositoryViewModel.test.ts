@@ -13,7 +13,8 @@ const labels = {
   'ui.admin.sandbox.replace': 'Déclarer un autre', 'ui.admin.sandbox.done': '{0} est déclaré', 'ui.refusal.SandboxRightMissing': 'Droit manquant : {0}'
 };
 const declared: SandboxRepository = {
-  repository: { forge: 'github', name: 'acme-org/sandbox', by: 'Thomas', at: '2026-12-09T12:00:00Z', workflow: 'toMerge', workflowPullRequest: 'https://github.com/acme-org/sandbox/pull/1', mocksPullRequest: null }
+  repository: { forge: 'github', name: 'acme-org/sandbox', by: 'Thomas', at: '2026-12-09T12:00:00Z', workflow: 'toMerge', workflowPullRequest: 'https://github.com/acme-org/sandbox/pull/1', mocksPullRequests: [] },
+  unreadable: false
 };
 const event = { preventDefault: () => {} } as FormEvent;
 const opened = async (overrides: Partial<FoundryApi>) => {
@@ -46,6 +47,14 @@ describe('useSandboxRepositoryViewModel', () => {
       repository: '', action: 'Déclarer un autre', done: 'acme-org/sandbox est déclaré',
       declared: { text: 'acme-org/sandbox · déclaré par Thomas le 2026-12-09', workflow: 'Workflow à fusionner', inPlace: false }
     });
+  });
+
+  it('says that the last declaration can no longer be read, and declares one again', async () => {
+    const { result } = await opened({ sandboxRepository: async () => ({ repository: null, unreadable: true }), declareSandboxRepository: async () => declared });
+    expect(result.current).toMatchObject({ none: 'ui.admin.sandbox.unreadable', declared: null, action: 'Déclarer' });
+    act(() => result.current?.typeRepository('acme-org/sandbox'));
+    await act(async () => result.current?.declare(event));
+    expect(result.current).toMatchObject({ declared: { text: 'acme-org/sandbox · déclaré par Thomas le 2026-12-09' }, none: 'ui.admin.sandbox.none' });
   });
 
   it('writes what was refused under the field, which stays filled', async () => {

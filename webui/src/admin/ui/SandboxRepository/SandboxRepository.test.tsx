@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SandboxRepositoryViewModel } from '../useSandboxRepositoryViewModel/useSandboxRepositoryViewModel';
 import { SandboxRepository } from './SandboxRepository';
 
-const labels: Record<string, string> = { 'ui.admin.sandbox.title': 'Dépôt bac à sable', 'ui.admin.sandbox.none': 'Aucun dépôt', 'ui.admin.sandbox.field.repository': 'Dépôt GitHub' };
+const labels: Record<string, string> = { 'ui.admin.sandbox.title': 'Dépôt bac à sable', 'ui.admin.sandbox.field.repository': 'Dépôt GitHub' };
 const viewModel = (overrides: Partial<SandboxRepositoryViewModel> = {}): SandboxRepositoryViewModel => ({
-  label: key => labels[key] ?? key, declared: null, repository: '', typeRepository: vi.fn(), action: 'Déclarer le dépôt', declarable: false, done: '', refusal: null,
+  label: key => labels[key] ?? key, declared: null, none: 'Aucun dépôt', repository: '', typeRepository: vi.fn(), action: 'Déclarer le dépôt', declarable: false, done: '', refusal: null,
   declare: vi.fn(event => event.preventDefault()), ...overrides
 });
 

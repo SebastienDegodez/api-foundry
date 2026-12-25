@@ -13,7 +13,7 @@ internal sealed class NoSandboxForge : ISandboxRepositoryForgeGateway
 
     public Task ProposeAsync(RepositoryName repository, SandboxPullRequest pullRequest, CancellationToken cancellationToken) => throw NotServed(repository);
 
-    public Task<bool> MergeAsync(RepositoryName repository, SandboxProposal proposal, CancellationToken cancellationToken) => throw NotServed(repository);
+    public Task MergeAsync(RepositoryName repository, SandboxProposal proposal, CancellationToken cancellationToken) => throw NotServed(repository);
 
     public Task CloseAsync(RepositoryName repository, SandboxProposal proposal, CancellationToken cancellationToken) => throw NotServed(repository);
 

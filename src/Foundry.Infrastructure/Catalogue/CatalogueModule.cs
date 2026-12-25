@@ -87,16 +87,17 @@ public static class CatalogueModule
     /// <summary>
     /// What the host runs at its interval: the writing above, then the mocks of the partners (FR-604), which the entry point never
     /// waits for: written from what the views are, then the sandbox repository brought to them, whatever became of the steps
-    /// before. Without a declared repository, neither of the two reads anything else.
+    /// before, by one replica at a time (<see cref="PartnerMockPasses"/>). Without a declared repository, neither of the two reads anything else.
     /// </summary>
     public static Func<PassId, CancellationToken, Task> PartnerPassOf(IServiceProvider provider)
     {
         var project = provider.GetRequiredService<ProjectPartnerMocksUseCase>();
         var publish = provider.GetRequiredService<PublishPartnerMocksUseCase>();
-        return StepsOf(
-            PartnerProjectionPassOf(provider),
+        var passes = provider.GetRequiredService<PartnerMockPasses>();
+        var mocks = StepsOf(
             async (pass, stopping) => await project.HandleAsync(new ProjectPartnerMocksCommand(pass), stopping),
             async (pass, stopping) => await publish.HandleAsync(new PublishPartnerMocksCommand(pass), stopping));
+        return StepsOf(PartnerProjectionPassOf(provider), (pass, stopping) => passes.AloneAsync(token => mocks(pass, token), stopping));
     }
 
     /// <summary>The interval of <see cref="ProjectionInterval"/>, ten minutes unless set: the host refuses at start one it cannot run.</summary>

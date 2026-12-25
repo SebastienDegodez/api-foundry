@@ -109,8 +109,6 @@ class Microcks:
         answer = json_of(sent("POST", url, {"Authorization": "Basic " + account, "Content-Type": "application/x-www-form-urlencoded"}, b"grant_type=client_credentials", "the token"), "the token")
         token = answer.get("access_token") if isinstance(answer, dict) else None
         require(isinstance(token, str) and token, "the identity provider gave no token")
-        if os.environ.get("GITHUB_ACTIONS") == "true":
-            print("::add-mask::" + token)
         return token
 
     def services(self):
