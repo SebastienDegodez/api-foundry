@@ -142,7 +142,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
   const frame = useDownloadLinks<HTMLDivElement>(host, session, space.spaces.length > 1 ? space.chosen : undefined, setRefusal);
 
   // A team space as it is written: its name with its identifier (A2.2).
-  const written = (id: string) => spaceText(label, id, space.nameOf(id));
+  const written = (id: string) => spaceText(id, space.nameOf(id));
   const teamSpace = settings ? written(settings.teamSpace) : undefined;
   // The team space whose members the Administration was asked for: the rights open on it, and lead back.
   const [membersOf, setMembersOf] = useState<string | null>(null);
@@ -244,7 +244,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
           <WithoutMicrocksBanner label={label} onConnect={() => setScreen('onboarding')} />
         ) : null}
         {screen === 'onboarding' ? (
-          <OnboardingScreen api={api} labels={speech.labels} setup={connections.setup}
+          <OnboardingScreen api={api} labels={speech.labels} setup={connections.setup} written={written}
             onFinished={recorded => {
               connections.recorded(recorded);
               setScreen(HOME);

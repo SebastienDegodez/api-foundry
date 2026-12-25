@@ -127,7 +127,7 @@ export function useRightsViewModel({ api, labels, teamSpace = '', onDecided, onB
     });
   };
 
-  const choices = spaces && spaceChoices(label, spaces);
+  const choices = spaces && spaceChoices(spaces);
   const onApis = useApiRightsViewModel({ api, label, labels, space, roles: read, onDecided });
   const ready = read !== null && !deciding && who.trim() !== '';
   return {

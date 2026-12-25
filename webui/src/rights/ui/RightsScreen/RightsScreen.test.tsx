@@ -7,7 +7,7 @@ import { RightsScreen } from './RightsScreen';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const labels = {
-  'ui.rights.space': 'Espace', 'ui.rights.back': 'retour aux espaces', 'ui.space.named': '{0} · {1}', 'ui.rights.noSpace': 'Aucun espace', 'ui.rights.holders.title': 'Qui a un rôle', 'ui.rights.nobody': 'Personne n\'a de rôle',
+  'ui.rights.space': 'Espace', 'ui.rights.back': 'retour aux espaces', 'ui.rights.noSpace': 'Aucun espace', 'ui.rights.holders.title': 'Qui a un rôle', 'ui.rights.nobody': 'Personne n\'a de rôle',
   'ui.rights.kind.group': 'Groupe', 'ui.rights.kind.person': 'Personne', 'ui.rights.role': 'Rôle', 'ui.rights.role.reader': 'Lecteur',
   'ui.rights.role.contributor': 'Contributeur', 'ui.rights.role.administrator': 'Administrateur d\'espace', 'ui.rights.givenBy': '{0}, {1}',
   'ui.rights.atTheStart': 'Au départ', 'ui.rights.roleOf': 'Rôle de {0}', 'ui.rights.withdrawFrom': 'Retirer le rôle de {0}',

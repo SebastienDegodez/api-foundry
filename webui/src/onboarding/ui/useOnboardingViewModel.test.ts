@@ -45,6 +45,11 @@ describe('useOnboardingViewModel', () => {
     expect(setup({}, { setup: null }).result.current.missingRight).toBeNull();
   });
 
+  it('#914: writes the space as the page does, its name with its identifier', () => {
+    const named = setup({}, { setup: recorded({ firstLaunch: false, manageable: false }), written: (space: string) => `Paiements · ${space}` }).result.current;
+    expect([named.spaceName, named.missingRight]).toEqual(['Paiements · acme-payments', 'Right missing in Paiements · acme-payments']);
+  });
+
   it('starts from what an earlier first launch recorded, and from the defaults otherwise', () => {
     const earlier = setup({}, { setup: recorded({ forge: 'azure-devops', repository: 'contoso/Payments/order-api', delivery: 'zip', microcksUrl: 'https://microcks.acme.test' }) });
     expect(earlier.result.current.contracts.forge.value).toBe('azure-devops');

@@ -17,11 +17,11 @@ async function create(page: Page, space: string, name: string) {
 
 test('AC-01: Nadia creates a space, reads it by its name, traced, then opens its members to name a group', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'AI providers' }).click();
+  await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Instance' }).click();
   const sent = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/api/admin/team-spaces'));
   await create(page, 'paiements', 'Équipe Paiements');
   expect((await sent).postDataJSON()).toEqual({ space: 'paiements', name: 'Équipe Paiements' });
-  await expect(zone(page).getByText('Équipe Paiements · paiements is created. Name its members to open it to them.')).toBeVisible();
+  await expect(zone(page).getByText('Équipe Paiements · paiements is created. Name its members to open it to them.', { exact: false })).toBeVisible();
   await expect(journal(page).first()).toHaveText('paiements: created, « Équipe Paiements » Nadia, 2026-12-24');
   const roles = page.waitForRequest(request => request.url().includes('/api/admin/team-spaces/') && request.url().endsWith('/roles'));
   await zone(page).getByRole('listitem').filter({ hasText: 'Équipe Paiements · paiements' }).getByRole('button', { name: 'Members' }).click();
@@ -51,6 +51,7 @@ test('AC-03: a taken identifier is refused under the form, and the spaces stay a
   await page.goto('/#admin');
   await create(page, 'payments-team', 'Payments');
   await expect(zone(page).getByRole('alert')).toHaveText('This identifier is already taken');
+  await expect(zone(page).getByRole('textbox', { name: 'Identifier' })).toBeFocused();
   await expect(page.getByRole('form', { name: 'Create a space' }).getByRole('textbox', { name: 'Identifier' })).toHaveValue('payments-team');
   await expect(zone(page).getByRole('list', { name: 'Spaces' }).getByRole('listitem')).toHaveCount(3);
 });

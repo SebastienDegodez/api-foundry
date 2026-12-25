@@ -76,6 +76,9 @@
     background: var(--soft);
     min-width: 18em;
   }
+  input[aria-invalid='true'] {
+    border-color: var(--rejected);
+  }
   .refusal {
     color: var(--ink);
     font-size: 0.85em;

@@ -51,9 +51,9 @@ const nav = (page, name) => page.getByRole('navigation', { name: 'Screens' }).ge
     const shown = text.match(/not found|unavailable|could not|error|refus|failed/i);
     note(name, failed.length === 0 && !shown, failed.length || shown ? `API refusals: ${failed.join(', ') || 'none'}; page says "${shown ? shown[0] : ''}"` : 'shown');
   }
-  const adminButton = nav(page, 'AI providers');
-  current = 'AI providers (as nadia)';
-  if (await adminButton.count()) { await adminButton.click(); await shot(page, 'nadia-09-ai-providers-as-member'); }
+  const adminButton = nav(page, 'Instance');
+  current = 'Instance (as nadia)';
+  if (await adminButton.count()) { await adminButton.click(); await shot(page, 'nadia-09-instance-as-member'); }
   await ctx.close();
 }
 {

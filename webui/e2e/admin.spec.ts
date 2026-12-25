@@ -17,9 +17,9 @@ test.describe('standalone Administration', () => {
   test('opens from its entry of the navigation, under « Administration »', async ({ page }) => {
     await page.goto('/');
     await expect(nav(page).getByRole('heading', { name: 'Administration' })).toBeVisible();
-    await nav(page).getByRole('button', { name: 'AI providers' }).click();
-    await expect(page.locator('#admin-heading')).toHaveText('AI providers');
-    await expect(nav(page).getByRole('button', { name: 'AI providers' })).toHaveAttribute('aria-current', 'page');
+    await nav(page).getByRole('button', { name: 'Instance' }).click();
+    await expect(page.locator('#admin-heading')).toHaveText('Administration of the instance');
+    await expect(nav(page).getByRole('button', { name: 'Instance' })).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#waiting-title')).toHaveCount(0);
     await expect(page.locator('.crumbs')).toHaveText('Administration / Foundry · back to space payments-team');
   });
@@ -39,7 +39,7 @@ test.describe('standalone Administration', () => {
   test('opens « #admin » alone, without the navigation', async ({ page }) => {
     await page.goto('/#admin');
     await page.reload();
-    await expect(page.locator('#admin-heading')).toHaveText('AI providers');
+    await expect(page.locator('#admin-heading')).toHaveText('Administration of the instance');
     await expect(nav(page)).toHaveCount(0);
     await expect(page.locator('.crumbs a')).toHaveText('back to space payments-team');
     await expect(page.locator('#waiting-title')).toHaveCount(0);

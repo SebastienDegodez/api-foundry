@@ -19,13 +19,16 @@ export type TeamSpacesViewModelInput = {
   onRefusal: (refusal: Refusal | null) => void;
 };
 
+// What a refusal is about: a field of the form, or the whole form.
+export type Refused = { text: string; field: 'space' | 'name' | null };
+
 export type TeamSpacesViewModel = {
   label: Label;
   rows: SpaceChoice[];
   empty: string | null;
   members: (space: string) => void;
   rename: (space: string) => void;
-  renaming: { title: string; name: string; write: (name: string) => void; ready: boolean; save: (event: FormEvent) => void; cancel: () => void; refusal: string | null } | null;
+  renaming: { title: string; name: string; write: (name: string) => void; ready: boolean; save: (event: FormEvent) => void; cancel: () => void; refusal: Refused | null } | null;
   creation: {
     space: string;
     name: string;
@@ -33,7 +36,7 @@ export type TeamSpacesViewModel = {
     writeName: (name: string) => void;
     ready: boolean;
     create: (event: FormEvent) => void;
-    refusal: string | null;
+    refusal: Refused | null;
   };
   // What is said once a space is created: nobody is named in it yet. Empty before.
   created: string;
@@ -42,6 +45,11 @@ export type TeamSpacesViewModel = {
 };
 
 const BLANK = { space: '', name: '' };
+
+// The field each refusal is about; any other one is about the whole form.
+const FIELDS: Record<string, Refused['field']> = {
+  SpaceIdentifierTaken: 'space', SpaceIdentifierReserved: 'space', SpaceIdentifierUnreadable: 'space', SpaceNameUnreadable: 'name'
+};
 
 export function useTeamSpacesViewModel({ api, labels, onNamed, onMembers, onRefusal }: TeamSpacesViewModelInput): TeamSpacesViewModel | null {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
@@ -69,12 +77,16 @@ export function useTeamSpacesViewModel({ api, labels, onNamed, onMembers, onRefu
   if (!read?.manageable) {
     return null;
   }
-  const decide = (form: 'creation' | 'renaming', decision: Promise<TeamSpaces>, done: () => void) => {
+  // The button of a form stays in use meanwhile, so that it keeps the focus.
+  const decide = (form: 'creation' | 'renaming', decision: () => Promise<TeamSpaces>, done: () => void) => {
+    if (deciding) {
+      return;
+    }
     const mine = scope.current;
     setDeciding(true);
     setRefused(null);
     setCreated(null);
-    decision.then(answer => {
+    decision().then(answer => {
       onNamed();
       if (mine === scope.current) {
         setRead(answer);
@@ -83,13 +95,19 @@ export function useTeamSpacesViewModel({ api, labels, onNamed, onMembers, onRefu
       }
     }, (error: unknown) => {
       if (mine === scope.current) {
-        setRefused({ form, refusal: refusalOf(error) });
+        const refusal = refusalOf(error);
+        const field = FIELDS[refusal.reason ?? ''];
+        setRefused({ form, refusal });
         setDeciding(false);
+        if (field) {
+          focusOn(form === 'renaming' ? form : `${form}:${field}`);
+        }
       }
     });
   };
-  const refusalOn = (form: 'creation' | 'renaming') => (refused?.form === form ? refusalText(labels, refused.refusal) : null);
-  const rows = spaceChoices(label, read);
+  const refusalOn = (form: 'creation' | 'renaming'): Refused | null =>
+    (refused?.form === form ? { text: refusalText(labels, refused.refusal), field: FIELDS[refused.refusal.reason ?? ''] ?? null } : null);
+  const rows = spaceChoices(read);
   const close = (space: string) => {
     setOpen(null);
     setRefused(null);
@@ -109,10 +127,10 @@ export function useTeamSpacesViewModel({ api, labels, onNamed, onMembers, onRefu
       title: open.title,
       name: open.name,
       write: name => setOpen({ ...open, name }),
-      ready: !deciding && open.name.trim() !== '',
+      ready: open.name.trim() !== '',
       save: event => {
         event.preventDefault();
-        decide('renaming', api.renameTeamSpace(open.space, open.name.trim()), () => close(open.space));
+        decide('renaming', () => api.renameTeamSpace(open.space, open.name.trim()), () => close(open.space));
       },
       cancel: () => close(open.space),
       refusal: refusalOn('renaming')
@@ -121,11 +139,11 @@ export function useTeamSpacesViewModel({ api, labels, onNamed, onMembers, onRefu
       ...typed,
       writeSpace: space => setTyped(before => ({ ...before, space })),
       writeName: name => setTyped(before => ({ ...before, name })),
-      ready: !deciding && typed.space.trim() !== '' && typed.name.trim() !== '',
+      ready: typed.space.trim() !== '' && typed.name.trim() !== '',
       create: event => {
         event.preventDefault();
         const space = typed.space.trim();
-        decide('creation', api.createTeamSpace(space, typed.name.trim()), () => {
+        decide('creation', () => api.createTeamSpace(space, typed.name.trim()), () => {
           setTyped(BLANK);
           setCreated(space);
           focusOn(`members:${space}`);
@@ -133,7 +151,7 @@ export function useTeamSpacesViewModel({ api, labels, onNamed, onMembers, onRefu
       },
       refusal: refusalOn('creation')
     },
-    created: created ? label('ui.admin.spaces.created', rows.find(({ id }) => id === created)?.text) : '',
+    created: created ? label('ui.admin.spaces.created', rows.find(({ id }) => id === created)?.text, created) : '',
     journal: read.decisions.map((decision, index) => ({ key: String(read.decisions.length - index), what: decided(label, decision), trace: label('ui.admin.spaces.journal.trace', decision.person, dayAndTime(decision.at)?.[0] ?? decision.at) })),
     nodeOf
   };
