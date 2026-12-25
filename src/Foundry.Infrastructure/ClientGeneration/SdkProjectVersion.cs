@@ -7,14 +7,18 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// <summary>
 /// The version a .NET project states (EP-007), and where in its text: <c>&lt;Version&gt;</c> in a property group of the project,
 /// without a condition; the place to state it when no property does. A version stated any other way (a condition, a prefix, an
-/// expression, several of them) is the team's to manage: there is none to read nor to write. Only the version is ever replaced,
-/// every other character of the text kept.
+/// expression, several of them, a package that reads it in git, a file the project imports) is the team's to manage: there is none
+/// to read nor to write. Only the version is ever replaced, every other character of the text kept.
 /// </summary>
 internal sealed class SdkProjectVersion
 {
     private const string Property = "Version";
     private const string Group = "PropertyGroup";
-    private static readonly string[] Others = ["VersionPrefix", "VersionSuffix", "PackageVersion"];
+    private const string Import = "Import";
+    private static readonly string[] Properties = [Property, "VersionPrefix", "VersionSuffix", "PackageVersion"];
+
+    /// <summary>The packages that give a project its version from git when it is built.</summary>
+    private static readonly string[] Generators = ["MinVer", "Nerdbank.GitVersioning", "GitVersion.MsBuild"];
 
     private readonly string project;
     private readonly Range place;
@@ -32,16 +36,16 @@ internal sealed class SdkProjectVersion
     /// <summary>The version of this project; none when the team manages it, or when the text is no project.</summary>
     public static SdkProjectVersion? Of(string project)
     {
-        if (RootOf(project) is not { } root)
+        if (RootOf(project) is not { } root || root.Descendants().Any(item => Generators.Contains(item.Attribute("Include")?.Value, StringComparer.OrdinalIgnoreCase)))
         {
             return null;
         }
 
-        XElement[] properties = [.. root.Descendants().Where(property => property.Parent?.Name.LocalName == Group && (property.Name.LocalName == Property || Others.Contains(property.Name.LocalName)))];
+        XElement[] properties = [.. root.Descendants().Where(property => property.Parent?.Name.LocalName == Group && Properties.Contains(property.Name.LocalName, StringComparer.OrdinalIgnoreCase))];
         return properties switch
         {
             [] => Unstated(project, root),
-            [{ Name.LocalName: Property } property] when IsPlain(property, root) => StatedBy(project, property),
+            [var property] when IsPlain(property, root) => StatedBy(project, property),
             _ => null,
         };
     }
@@ -61,6 +65,9 @@ internal sealed class SdkProjectVersion
         return before + "<" + Property + ">" + version.Value + "</" + Property + ">" + next + after;
     }
 
+    /// <summary>Whether this file, which MSBuild reads with a project that states no version, may give it one.</summary>
+    public static bool MayComeFrom(string shared) => Generators.Append("<" + Property).Append("<" + Import).Any(mark => shared.Contains(mark, StringComparison.OrdinalIgnoreCase));
+
     private static XElement? RootOf(string project)
     {
         try
@@ -76,7 +83,7 @@ internal sealed class SdkProjectVersion
     }
 
     private static bool IsPlain(XElement property, XElement root) =>
-        property.Parent!.Parent == root && property.Attribute("Condition") is null && property.Parent.Attribute("Condition") is null;
+        property.Name.LocalName.Equals(Property, StringComparison.OrdinalIgnoreCase) && property.Parent!.Parent == root && property.Attribute("Condition") is null && property.Parent.Attribute("Condition") is null;
 
     private static SdkProjectVersion? StatedBy(string project, XElement property)
     {
@@ -94,7 +101,7 @@ internal sealed class SdkProjectVersion
     private static SdkProjectVersion? Unstated(string project, XElement root)
     {
         var first = root.Elements().Where(group => group.Name.LocalName == Group && group.Attribute("Condition") is null).SelectMany(group => group.Elements()).FirstOrDefault();
-        if (first is null)
+        if (first is null || root.Descendants().Any(import => import.Name.LocalName == Import))
         {
             return null;
         }

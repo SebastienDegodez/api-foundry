@@ -32,7 +32,7 @@ public sealed class PlanSdkRegenerationUseCase(
 
         new PinnedGenerator(checkout.Toolchain.Generator).Require(await installed.VersionAsync(cancellationToken));
         var contract = await contracts.ContractAsync(target, source, cancellationToken);
-        var versions = await releases.VersionsAsync(SdkProject.Of(checkout.Api), cancellationToken);
+        var versions = await releases.VersionsAsync(SdkProject.Of(checkout.Api), source.Commit, cancellationToken);
         return plan with { Contract = contract, Release = new SdkRelease(versions, await releases.ChangesToAsync(contract, source.Guides, cancellationToken)) };
     }
 }

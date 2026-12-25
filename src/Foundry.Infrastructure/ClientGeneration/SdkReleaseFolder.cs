@@ -14,20 +14,28 @@ namespace Foundry.Infrastructure.ClientGeneration;
 internal sealed class SdkReleaseFolder(SdkWorkingCopy copy, IContractCompatibilities compatibilities, IContractOperations operations) : ISdkReleasesGateway
 {
     /// <summary>The files MSBuild reads by itself above a project, which may state its version too.</summary>
-    private const string Shared = "Directory.Build.props";
+    private static readonly string[] Shared = ["Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props"];
 
-    public async Task<SdkVersions> VersionsAsync(SdkProject project, CancellationToken cancellationToken)
+    public async Task<SdkVersions> VersionsAsync(SdkProject project, string commit, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(project);
-        var current = await StatedAsync(copy.Repository, project, cancellationToken).ConfigureAwait(false);
+        var stated = await StatedAsync(copy.Repository, project, cancellationToken).ConfigureAwait(false);
+        var current = stated is null || (stated.Stated is null && MayBeShared(project)) ? null : stated.Stated ?? SdkVersion.First;
         if (copy.Proposed is null || current is null)
         {
             return new SdkVersions(current);
         }
 
+        var held = await SdkReleaseHeld.ReadAsync(copy, cancellationToken).ConfigureAwait(false);
+        var written = SdkVersion.Of(held?.Version ?? string.Empty) ?? current;
         var proposed = await StatedAsync(copy.Proposed, project, cancellationToken).ConfigureAwait(false);
-        var written = SdkVersion.Of((await SdkReleaseHeld.ReadAsync(copy, cancellationToken).ConfigureAwait(false))?.Version ?? string.Empty) ?? current;
-        return proposed is null ? new SdkVersions(null) : new SdkVersions(current, proposed == written ? null : proposed);
+        if (proposed is null || (proposed.Stated is null && held is not null))
+        {
+            // The team manages it there, or took out the one a regeneration wrote for a property of its own.
+            return new SdkVersions(null);
+        }
+
+        return new SdkVersions(current, proposed.Stated is null || proposed.Stated == written ? null : new SdkChosenVersion(proposed.Stated, held?.Commit == commit));
     }
 
     public async Task<SdkChanges> ChangesToAsync(SdkContract next, IReadOnlyList<SdkGuidedChangeViewModel> guides, CancellationToken cancellationToken)
@@ -61,25 +69,18 @@ internal sealed class SdkReleaseFolder(SdkWorkingCopy copy, IContractCompatibili
     private static string KeyOf(string operation, string part, IReadOnlyList<string> location, string kind, string value, string sign) =>
         string.Join('\0', [operation, part, kind, value, sign, .. location]);
 
-    /// <summary>The version of the project in this folder; none when the team manages it elsewhere.</summary>
-    private async Task<SdkVersion?> StatedAsync(string folder, SdkProject project, CancellationToken cancellationToken)
-    {
-        if (SdkProjectVersion.Of(await SdkCheckoutFolder.EncodedAsync(folder, project.File, cancellationToken).ConfigureAwait(false) is { } file ? file.Text : string.Empty) is not { } version)
-        {
-            return null;
-        }
+    /// <summary>The version the project of this folder states; none when the team manages it elsewhere.</summary>
+    private static async Task<SdkProjectVersion?> StatedAsync(string folder, SdkProject project, CancellationToken cancellationToken) =>
+        SdkProjectVersion.Of((await SdkCheckoutFolder.EncodedAsync(folder, project.File, cancellationToken).ConfigureAwait(false))?.Text ?? string.Empty);
 
-        return version.Stated ?? (IsSharedVersion(project) ? null : SdkVersion.First);
-    }
-
-    /// <summary>Whether a file above the project, which MSBuild reads with it, names a version.</summary>
-    private bool IsSharedVersion(SdkProject project) => new[] { string.Empty, "src", project.Folder }
-        .Select(folder => Path.Combine(copy.Repository, folder, Shared))
-        .Any(file => File.Exists(file) && File.ReadAllText(file, Encoding.UTF8).Contains("<Version", StringComparison.Ordinal));
+    /// <summary>Whether a file above the project, which MSBuild reads with it, may give it its version.</summary>
+    private bool MayBeShared(SdkProject project) => new[] { string.Empty, "src", project.Folder }
+        .SelectMany(folder => Shared.Select(file => Path.Combine(copy.Repository, folder, file)))
+        .Any(file => File.Exists(file) && SdkProjectVersion.MayComeFrom(File.ReadAllText(file, Encoding.UTF8)));
 }
 
-/// <summary>What a regeneration wrote on the pull request still open (EP-007), as the manifest of its branch tells it: the version it deduced, none when the team manages it, and the lines of its entry.</summary>
-internal sealed record SdkReleaseHeld(string? Version, IReadOnlyList<string> Entry)
+/// <summary>What a regeneration wrote on the pull request still open (EP-007), as the manifest of its branch tells it: the version it deduced, none when the team manages it, the lines of its entry, and the commit of the contract it generated from.</summary>
+internal sealed record SdkReleaseHeld(string? Version, IReadOnlyList<string> Entry, string? Commit = null)
 {
     /// <summary>None without a pull request, or when its manifest holds nothing of its own: the release the main branch already tells is not its.</summary>
     public static async Task<SdkReleaseHeld?> ReadAsync(SdkWorkingCopy copy, CancellationToken cancellationToken)
@@ -93,6 +94,7 @@ internal sealed record SdkReleaseHeld(string? Version, IReadOnlyList<string> Ent
         return merged is not null && proposed.Is(merged) ? null : proposed;
     }
 
+    /// <summary>Whether both release the same version by the same entry.</summary>
     public bool Is(SdkReleaseHeld other) => Version == other.Version && Entry.SequenceEqual(other.Entry);
 
     private static async Task<SdkReleaseHeld?> OfAsync(string folder, CancellationToken cancellationToken)

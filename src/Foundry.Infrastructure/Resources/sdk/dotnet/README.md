@@ -12,7 +12,8 @@ API Foundry initialised this repository. Who owns what is written in `.foundry/m
 | every other file | created once: the team's, API Foundry never touches it again |
 
 The package has its own version, not the one of the contract. It starts at {{SdkVersion}}; a regeneration raises the major number for a
-change that breaks a consumer, the minor one for any other change of the contract, the patch when only its documentation changed.
+change that breaks a consumer, the minor one for any other change that adds or alters a call, the patch otherwise: its
+documentation changed, or a schema was renamed, which renames a C# class; the changelog then asks to read the generated code again.
 
 ## Use the client
 

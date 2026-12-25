@@ -59,6 +59,8 @@ public sealed class SdkReleaseSteps : IDisposable
     private Dictionary<string, byte[]> opened = [];
     private Dictionary<string, byte[]> main = [];
 
+    private string? announced;
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private string Clone => Path.Combine(root, "clone");
@@ -128,7 +130,7 @@ public sealed class SdkReleaseSteps : IDisposable
     }
 
     [Given(@"^l'équipe a remplacé sur la PR « (.*) » par « (.*) »$")]
-    public void TheTeamRewords(string written, string reworded) => Edit(Changelog, written, reworded);
+    public void TheTeamRewords(string written, string reworded) => Edit(Changelog, written, reworded.Replace("\\n", "\n", StringComparison.Ordinal));
 
     [Given(@"^l'équipe a ajouté sur la PR, sous l'entrée 1\.4\.0, « (.*) »$")]
     public void TheTeamAdds(string line) => Edit(Changelog, "- Ajouté : `refunds.list`\n", "- Ajouté : `refunds.list`\n" + line + "\n");
@@ -136,8 +138,18 @@ public sealed class SdkReleaseSteps : IDisposable
     [Given(@"^l'équipe a mis sur la PR la version ([\d.]+)$")]
     public void TheTeamChooses(string version) => Edit(Project.File, "<Version>1.4.0<", "<Version>" + version + "<");
 
+    [Given(@"^l'équipe a remplacé la version ([\d.]+) de la PR par ([\d.]+)$")]
+    public void TheTeamLowers(string deduced, string version) => Edit(Project.File, "<Version>" + deduced + "<", "<Version>" + version + "<");
+
     [Given(@"^le projet sans version$")]
     public void TheProjectStatesNoVersion() => Write(Clone, Project.File, Read(Project.File).Replace("    <Version>1.3.0</Version>\n", string.Empty, StringComparison.Ordinal));
+
+    [Given(@"^le projet dont la version vient de MinVer$")]
+    public void TheProjectUsesMinVer()
+    {
+        TheProjectStatesNoVersion();
+        Write(Clone, Project.File, Read(Project.File).Replace("  <ItemGroup>\n", "  <ItemGroup>\n    <PackageReference Include=\"MinVer\" />\n", StringComparison.Ordinal));
+    }
 
     [Given(@"^le projet en version ([\w.-]+)$")]
     public void TheProjectStates(string version) => Write(Clone, Project.File, Read(Project.File).Replace("<Version>1.3.0<", "<Version>" + version + "<", StringComparison.Ordinal));
@@ -172,6 +184,13 @@ public sealed class SdkReleaseSteps : IDisposable
     {
         Assert.Contains("<Version>" + version + "</Version>", Read(Project.File), StringComparison.Ordinal);
         AssertLineEndsKept(Project.File);
+    }
+
+    [Then(@"^la PR annonce la version ([\w.-]+)$")]
+    public void ThePullRequestNames(string version)
+    {
+        Assert.Equal(version, announced);
+        Assert.Contains("<Version>" + version + "</Version>", Read(Project.File), StringComparison.Ordinal);
     }
 
     [Then(@"^le projet n'a pas changé$")]
@@ -249,6 +268,7 @@ public sealed class SdkReleaseSteps : IDisposable
         var plan = await new PlanSdkRegenerationUseCase(new SdkCheckoutFolder(Clone), instance, new InstalledKiota(), ClientGenerationModule.ReleasesOf(copy))
             .HandleAsync(new PlanSdkRegenerationQuery(new ApiName("acme-payments")), Token);
         await ClientGenerationModule.RegenerateAsync(plan, GenerateAsync, copy, Page, Token);
+        announced = plan.Release?.Next?.Value;
     }
 
     /// <summary>The main branch again, as each run checks it out.</summary>
@@ -319,7 +339,10 @@ public sealed class SdkReleaseSteps : IDisposable
         }
 
         public Task<SdkContractViewModel> DescribedAsync(SdkTarget target, ContractReference? reference, CancellationToken cancellationToken) =>
-            Task.FromResult(new SdkContractViewModel(target.Api.Value, Contract.Api.Version.Value, "payments-team/acme-payments-api", new string('a', 40), "http://microcks.acme.internal") { Guides = Guides });
+            Task.FromResult(new SdkContractViewModel(target.Api.Value, Contract.Api.Version.Value, "payments-team/acme-payments-api", CommitOf(Contract.Content), "http://microcks.acme.internal") { Guides = Guides });
+
+        /// <summary>Another commit for another text, as in git.</summary>
+        private static string CommitOf(string text) => Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)))[..40];
 
         public Task<SdkContract> ContractAsync(SdkTarget target, SdkContractViewModel described, CancellationToken cancellationToken) => Task.FromResult(Contract);
     }

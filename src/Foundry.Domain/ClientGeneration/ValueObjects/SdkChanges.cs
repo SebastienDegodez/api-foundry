@@ -4,7 +4,7 @@ namespace Foundry.Domain.ClientGeneration;
 
 /// <summary>
 /// The changes between the contract an SDK is generated from on its main branch and the one in force, however many versions apart,
-/// first-class collection (EP-007); or that they could not be classified.
+/// as a collection of its own (EP-007); or that they could not be classified.
 /// </summary>
 public sealed class SdkChanges : IEnumerable<SdkChange>
 {

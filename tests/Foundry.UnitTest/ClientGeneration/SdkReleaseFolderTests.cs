@@ -21,6 +21,11 @@ public sealed class SdkReleaseFolderTests : IDisposable
     [InlineData("Directory.Build.props", "<Project><PropertyGroup><VersionPrefix>3.0.0</VersionPrefix></PropertyGroup></Project>", null)]
     [InlineData("src/Directory.Build.props", "<Project><PropertyGroup><Version>3.0.0</Version></PropertyGroup></Project>", null)]
     [InlineData("Directory.Build.props", "<Project><PropertyGroup><Nullable>enable</Nullable></PropertyGroup></Project>", "1.0.0")]
+    [InlineData("Directory.Build.targets", "<Project><PropertyGroup><Version>3.0.0</Version></PropertyGroup></Project>", null)]
+    [InlineData("Directory.Build.props", "<Project><Import Project=\"version.props\" /></Project>", null)]
+    [InlineData("Directory.Build.props", "<Project><ItemGroup><PackageReference Include=\"MinVer\" /></ItemGroup></Project>", null)]
+    [InlineData("Directory.Packages.props", "<Project><ItemGroup><GlobalPackageReference Include=\"Nerdbank.GitVersioning\" Version=\"3\" /></ItemGroup></Project>", null)]
+    [InlineData("Directory.Packages.props", "<Project><ItemGroup><PackageVersion Include=\"x\" Version=\"3\" /></ItemGroup></Project>", "1.0.0")]
     public async Task A_version_shared_above_the_project_is_the_teams(string file, string props, string? version)
     {
         Write("main/" + Project.File, "<Project><PropertyGroup><Nullable>enable</Nullable></PropertyGroup></Project>");
@@ -39,7 +44,34 @@ public sealed class SdkReleaseFolderTests : IDisposable
         Write("open/" + Project.File, Stating(proposed));
         Write("open/" + SdkManifestJson.Path, """{"release":{"version":"1.4.0","entry":["Contrat"]}}""");
 
-        Assert.Equal(("1.3.0", chosen), (await VersionsAsync("open")) is var versions ? (versions.Current?.Value, versions.Chosen?.Value) : default);
+        Assert.Equal(("1.3.0", chosen), (await VersionsAsync("open")) is var versions ? (versions.Current?.Value, versions.Chosen?.Version.Value) : default);
+    }
+
+    [Theory]
+    [InlineData("a", true)]
+    [InlineData("b", false)]
+    public async Task The_team_chose_for_the_contract_the_pull_request_was_generated_from(string commit, bool same)
+    {
+        Write("main/" + Project.File, Stating("1.3.0"));
+        Write("open/" + Project.File, Stating("1.3.1"));
+        Write("open/" + SdkManifestJson.Path, """{"source":{"commit":"a"},"release":{"version":"1.4.0","entry":["Contrat"]}}""");
+
+        Assert.Equal(same, (await VersionsAsync("open", commit)).Chosen?.ForThisContract);
+    }
+
+    // Written again beside the property the team moved it to, it would replace theirs.
+    [Theory]
+    [InlineData("""{"release":{"version":"1.4.0","entry":["Contrat"]}}""", null)]
+    [InlineData("{}", "1.0.0")]
+    public async Task A_version_the_team_took_out_of_the_project_on_the_pull_request_is_the_teams(string manifest, string? version)
+    {
+        const string None = "<Project><PropertyGroup><A>1</A></PropertyGroup></Project>";
+        Write("main/" + Project.File, None);
+        Write("open/" + Project.File, None);
+        Write("open/" + SdkManifestJson.Path, manifest);
+
+        var versions = await VersionsAsync("open");
+        Assert.Equal((version, null), (versions.Current?.Value, versions.Chosen));
     }
 
     [Fact]
@@ -71,6 +103,7 @@ public sealed class SdkReleaseFolderTests : IDisposable
     [InlineData("`", "`` ` ``")]
     [InlineData("a\r\n## b\u2028c", "`a  ## b c`")]
     [InlineData("a\u202Eb\u200Bc", "`abc`")]
+    [InlineData("a\U000E0041😀", "`a😀`")]
     [InlineData(" \t", "`?`")]
     public void What_a_contract_declares_stays_in_its_code_span(string text, string written) => Assert.Equal(written, Escaped.Code(text));
 
@@ -84,8 +117,8 @@ public sealed class SdkReleaseFolderTests : IDisposable
         Assert.Equal(page, foundry.ChangesPageOf("Order API/2"));
     }
 
-    private Task<SdkVersions> VersionsAsync(string? proposed) =>
-        ClientGenerationModule.ReleasesOf(new SdkWorkingCopy(Path.Combine(folder, "main"), proposed is null ? null : Path.Combine(folder, proposed))).VersionsAsync(Project, Token);
+    private Task<SdkVersions> VersionsAsync(string? proposed, string commit = "b") =>
+        ClientGenerationModule.ReleasesOf(new SdkWorkingCopy(Path.Combine(folder, "main"), proposed is null ? null : Path.Combine(folder, proposed))).VersionsAsync(Project, commit, Token);
 
     private static string Stating(string version) => "<Project><PropertyGroup><Version>" + version + "</Version></PropertyGroup></Project>";
 

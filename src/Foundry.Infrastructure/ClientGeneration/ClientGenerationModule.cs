@@ -201,7 +201,7 @@ public static class ClientGenerationModule
         if (copy.Proposed is { } proposed)
         {
             var api = new ApiName(plan.Source.Api);
-            await folder.WithdrawAsync(api, await ReleasesOf(copy).VersionsAsync(SdkProject.Of(api), cancellationToken), proposed, cancellationToken);
+            await folder.WithdrawAsync(api, await ReleasesOf(copy).VersionsAsync(SdkProject.Of(api), plan.Source.Commit, cancellationToken), proposed, cancellationToken);
         }
     }
 

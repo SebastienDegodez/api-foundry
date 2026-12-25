@@ -6,8 +6,8 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// <summary>
 /// The version of the project and the head entry of the changelog of an SDK repository (EP-007), the only two things a
 /// regeneration writes in files of the team. With a pull request still open, both files start from its branch, so that what the
-/// team wrote there stays: what a regeneration deduced again as it was changes nothing, otherwise its version and its entry
-/// replace the ones it wrote.
+/// team wrote there stays: an entry deduced again as it was is left as the team made it, otherwise it replaces the one of the
+/// last regeneration. The project always states the version the pull request is told to release.
 /// </summary>
 internal sealed class SdkReleaseWriting(SdkWorkingCopy copy, SdkProject project)
 {
@@ -17,7 +17,7 @@ internal sealed class SdkReleaseWriting(SdkWorkingCopy copy, SdkProject project)
         var held = await SdkReleaseHeld.ReadAsync(copy, cancellationToken).ConfigureAwait(false);
         if (held is not null && held.Is(new SdkReleaseHeld(release.Deduced?.Value, entry)))
         {
-            return await AsTheyAreAsync(cancellationToken).ConfigureAwait(false);
+            return [await VersionedAsync(release.Next, cancellationToken).ConfigureAwait(false), await AsItIsAsync(SdkProject.Changelog, cancellationToken).ConfigureAwait(false)];
         }
 
         var heading = SdkReleaseNotes.HeadingOf(release);
@@ -40,7 +40,7 @@ internal sealed class SdkReleaseWriting(SdkWorkingCopy copy, SdkProject project)
         var main = await ChangelogAsync(copy.Repository, cancellationToken).ConfigureAwait(false);
         return
         [
-            await VersionedAsync(versions.Chosen ?? versions.Current, cancellationToken).ConfigureAwait(false),
+            await VersionedAsync(versions.Chosen?.Version ?? versions.Current, cancellationToken).ConfigureAwait(false),
             await ChroniclingAsync(changelog => changelog.Withdrawn(held.Entry, main), cancellationToken).ConfigureAwait(false),
         ];
     }
@@ -57,11 +57,11 @@ internal sealed class SdkReleaseWriting(SdkWorkingCopy copy, SdkProject project)
         return new SdkWrittenFile(path, File.Exists(place) ? await File.ReadAllBytesAsync(place, cancellationToken).ConfigureAwait(false) : null);
     }
 
-    /// <summary>The project once it states this version; as it is when the team manages it.</summary>
+    /// <summary>The project once it states this version; as it is when it already does, or when the team manages it.</summary>
     private async Task<SdkWrittenFile> VersionedAsync(SdkVersion? version, CancellationToken cancellationToken)
     {
         var file = await SdkCheckoutFolder.EncodedAsync(Folder, project.File, cancellationToken).ConfigureAwait(false);
-        return version is not null && file is not null && SdkProjectVersion.Of(file.Text) is { } stated
+        return version is not null && file is not null && SdkProjectVersion.Of(file.Text) is { } stated && stated.Stated != version
             ? new SdkWrittenFile(project.File, file.With(stated.With(version)))
             : await AsItIsAsync(project.File, cancellationToken).ConfigureAwait(false);
     }

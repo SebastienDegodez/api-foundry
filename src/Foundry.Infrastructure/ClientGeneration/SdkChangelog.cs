@@ -2,7 +2,8 @@ namespace Foundry.Infrastructure.ClientGeneration;
 
 /// <summary>
 /// The changelog of an SDK repository (EP-007), the team's own file, in which a regeneration writes one entry: under a heading of
-/// the second level, before the first one of the file, or at its end when it has none. Everything else stays character for
+/// the second level, before the first one of the file, one of the changes not released yet (« ## [Unreleased] ») left above it, or
+/// at its end when it has none. Everything else stays character for
 /// character, and the entry ends its lines as the file does. A heading in a code block or in a comment is no heading.
 /// </summary>
 internal sealed class SdkChangelog
@@ -21,19 +22,19 @@ internal sealed class SdkChangelog
     /// <summary>The text once this entry is its first.</summary>
     public string Headed(string heading, IReadOnlyList<string> entry)
     {
-        var place = Headings().Append(lines.Count).First();
+        var place = Headings().Where(heading => !IsUnreleased(lines[heading])).Append(lines.Count).First();
         return Text(lines.Take(place), Written([heading, string.Empty, .. entry]), lines.Skip(place));
     }
 
     /// <summary>
     /// The text once this entry replaces the one a regeneration wrote on the same pull request: the lines the team added to it, or
-    /// changed, stay after those of the new one. An entry the team removed is written again, at the head.
+    /// changed, stay where they are (<see cref="SdkTeamNotes"/>). An entry the team removed is written again, at the head.
     /// </summary>
     public string Replaced(IReadOnlyList<string> held, SdkChangelog main, string heading, IReadOnlyList<string> entry) => SectionOf(held, main) is var (from, to)
-        ? Text(lines.Take(from), Written([heading, string.Empty, .. entry, .. TheTeams(held, from, to)]), lines.Skip(to))
+        ? Text(lines.Take(from), Written(TheTeams(held, from, to).In([heading, string.Empty, .. entry])), lines.Skip(to))
         : Headed(heading, entry);
 
-    /// <summary>The text without the entry a regeneration wrote on the pull request; the lines the team added to it stay under its heading.</summary>
+    /// <summary>The text without the entry a regeneration wrote on the pull request; what the team wrote in it stays under its heading.</summary>
     public string Withdrawn(IReadOnlyList<string> held, SdkChangelog main)
     {
         if (SectionOf(held, main) is not var (from, to))
@@ -41,8 +42,8 @@ internal sealed class SdkChangelog
             return string.Concat(lines);
         }
 
-        string[] kept = [.. TheTeams(held, from, to)];
-        return Text(lines.Take(from), kept.Length == 0 ? [] : Written([lines[from].TrimEnd(), .. kept]), lines.Skip(to));
+        var kept = TheTeams(held, from, to);
+        return Text(lines.Take(from), kept.Any ? Written(kept.In([lines[from].TrimEnd()])) : [], lines.Skip(to));
     }
 
     /// <summary>
@@ -63,13 +64,8 @@ internal sealed class SdkChangelog
 
     private int[] NamedBy(IReadOnlyList<string> held) => [.. Enumerable.Range(0, lines.Count).Where(at => lines[at].Trim() == held[0])];
 
-    /// <summary>What the team wrote in this section, a blank line before it; nothing when it wrote nothing.</summary>
-    private IEnumerable<string> TheTeams(IReadOnlyList<string> held, int from, int to)
-    {
-        var foundry = held.ToHashSet(StringComparer.Ordinal);
-        var kept = lines.Take(to).Skip(from + 1).Select(line => line.TrimEnd()).Where(line => line.Length > 0 && !foundry.Contains(line)).ToArray();
-        return kept.Length == 0 ? [] : kept.Prepend(string.Empty);
-    }
+    /// <summary>What the team wrote in this section.</summary>
+    private SdkTeamNotes TheTeams(IReadOnlyList<string> held, int from, int to) => new(held, lines.Take(to).Skip(from + 1).Select(line => line.TrimEnd('\r', '\n')));
 
     /// <summary>The lines of the headings of the second level.</summary>
     private IEnumerable<int> Headings()
@@ -84,7 +80,7 @@ internal sealed class SdkChangelog
                 continue;
             }
 
-            until = OpenedBy(line);
+            until = OpenedBy(line.TrimStart(' ', '-', '*', '+'));
             if (lines[at].StartsWith("## ", StringComparison.Ordinal))
             {
                 yield return at;
@@ -92,10 +88,12 @@ internal sealed class SdkChangelog
         }
     }
 
-    /// <summary>What closes the code block or the comment this line opens; none when it opens none.</summary>
+    private static bool IsUnreleased(string heading) => heading.TrimStart('#', ' ', '[').StartsWith("Unreleased", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>What closes the code block or the comment this line opens, its mark of a list left out; none when it opens none, as a code span of three backticks.</summary>
     private static string? OpenedBy(string line) => line switch
     {
-        _ when line.StartsWith("```", StringComparison.Ordinal) => "```",
+        _ when line.StartsWith("```", StringComparison.Ordinal) && !line.TrimStart('`').Contains('`') => "```",
         _ when line.StartsWith("~~~", StringComparison.Ordinal) => "~~~",
         _ when line.StartsWith("<!--", StringComparison.Ordinal) && !line.Contains("-->", StringComparison.Ordinal) => "-->",
         _ => null,

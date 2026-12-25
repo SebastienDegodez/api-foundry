@@ -143,12 +143,17 @@ Feature: Dire dans la PR de régénération ce que le contrat change et la nouve
       | le projet en version 1.4.0-rc.2              | 1.4.0        |
 
   @AC-01 @edge-case
-  Scenario: S12_Une version que l'équipe gère ailleurs n'est pas touchée, le CHANGELOG dit laquelle monter
-    Given le projet dont la version vient de $(ReleaseVersion)
+  Scenario Outline: S12_Une version que l'équipe gère ailleurs n'est pas touchée, le CHANGELOG dit laquelle monter
+    Given le projet dont la version vient de <origine>
     And le contrat 2.4.0 en vigueur, qui ajoute refunds.list
     When la CI du dépôt SDK régénère le SDK
     Then le projet n'a pas changé
     And l'entrée Prochaine version mineure du CHANGELOG dit « Ajouté : `refunds.list` »
+
+    Examples:
+      | origine           |
+      | $(ReleaseVersion) |
+      | MinVer            |
 
   @AC-04 @error-case
   Scenario: S13_Un contrat qui n'a pas pu être comparé monte la version majeure et le dit
@@ -177,3 +182,53 @@ Feature: Dire dans la PR de régénération ce que le contrat change et la nouve
     Given le contrat 2.4.0 en vigueur, qui ajoute refunds.list
     When la CI du dépôt SDK régénère le SDK
     Then le manifeste déclare la version du projet et l'entrée du CHANGELOG, et rien d'autre, comme écrites par une régénération
+
+  @AC-01 @edge-case
+  Scenario: S17_La PR annonce la version que l'équipe y a mise, même plus basse que celle déduite
+    Given le contrat 2.4.0 en vigueur, qui ajoute refunds.list
+    And la PR de régénération ouverte pour ce contrat
+    And l'équipe a mis sur la PR la version 1.3.1
+    When la CI du dépôt SDK régénère le SDK
+    Then la PR garde le projet et le CHANGELOG de l'équipe
+    And la PR annonce la version 1.3.1
+    Given le contrat 2.5.0 en vigueur, qui ajoute payments.cancel
+    When la CI du dépôt SDK régénère le SDK
+    Then la PR annonce la version 1.4.0
+
+  @AC-02 @edge-case
+  Scenario: S18_Un guide publié après l'ouverture de la PR y est lié, la version de l'équipe gardée
+    Given le contrat 3.0.0 en vigueur, qui renomme refundId en id dans la réponse de refunds.create
+    And la PR de régénération ouverte pour ce contrat
+    And l'équipe a remplacé la version 2.0.0 de la PR par 1.4.0
+    And le guide de migration de ce renommage publié
+    When la CI du dépôt SDK régénère le SDK
+    Then la PR annonce la version 1.4.0
+    And l'entrée 1.4.0 du CHANGELOG dit « [guide de migration](https://foundry.acme.internal/#changes/acme-payments) »
+
+  @AC-02 @edge-case
+  Scenario: S19_Ce que l'équipe explique sous un changement cassant reste dans « Cassant »
+    Given le contrat 3.0.0 en vigueur, qui renomme refundId en id dans la réponse de refunds.create
+    And la PR de régénération ouverte pour ce contrat
+    And l'équipe a remplacé sur la PR « guide de migration à venir » par « guide de migration à venir\n- Remplacez refundId par id\n\n  puis relancez les tests »
+    And le guide de migration de ce renommage publié
+    When la CI du dépôt SDK régénère le SDK
+    Then le CHANGELOG commence par :
+      """
+      ## 2.0.0
+
+      Contrat `acme-payments` `3.0.0`.
+
+      ### Cassant
+
+      - `refunds.create`, réponse `201` : `body.refundId` retiré — [guide de migration](https://foundry.acme.internal/#changes/acme-payments)
+
+      - Remplacez refundId par id
+
+        puis relancez les tests
+
+      ### Compatible
+
+      - `refunds.create`, réponse `201` : `body.id` ajouté
+
+      ## 1.3.0
+      """

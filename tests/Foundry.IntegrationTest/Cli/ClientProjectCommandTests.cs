@@ -97,6 +97,22 @@ public sealed class ClientProjectCommandTests : IDisposable
         Assert.EndsWith("- On the branch\n", Text("CHANGELOG.md"), StringComparison.Ordinal);
     }
 
+    // Chosen on the pull request of this very contract, below the version deduced: the report names what the project states.
+    [Fact]
+    public async Task A_lower_version_the_team_chose_for_this_contract_is_the_one_reported()
+    {
+        using var portal = Portal();
+        Write("proposed/" + Csproj, Text(Csproj).Replace("1.3.0", "1.3.1", StringComparison.Ordinal));
+        Write("proposed/CHANGELOG.md", Text("CHANGELOG.md"));
+        Write("proposed/.foundry/manifest.json", $$$"""{"source":{"commit":"{{{Commit}}}"},"release":{"version":"2.0.0","entry":["Contrat"]}}""");
+
+        var run = await RunAsync(portal.Address, "en_US.UTF-8", "--project", "--proposed", "proposed", "--json");
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        Assert.Equal("1.3.1", JsonDocument.Parse(run.Output).RootElement.GetProperty("sdk").GetString());
+        Assert.Contains("<Version>1.3.1</Version>", Text(Csproj), StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("en_US.UTF-8")]
     [InlineData("fr_FR.UTF-8")]

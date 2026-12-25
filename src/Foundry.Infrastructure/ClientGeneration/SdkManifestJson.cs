@@ -24,6 +24,8 @@ internal static class SdkManifestJson
     private const string File = "path";
     private const string Owner = "owner";
     private const string Generated = "generated";
+    private const string Source = "source";
+    private const string Commit = "commit";
     private const string Release = "release";
     private const string Entry = "entry";
 
@@ -59,7 +61,7 @@ internal static class SdkManifestJson
         var json = JsonNode.Parse(manifest)!.AsObject();
         json[Contract] = plan.Source.Version;
         json[Generator]!.AsObject()[Version] = plan.GeneratorVersion;
-        json["source"] = new JsonObject { ["repository"] = plan.Source.Repository, ["commit"] = plan.Source.Commit };
+        json[Source] = new JsonObject { ["repository"] = plan.Source.Repository, [Commit] = plan.Source.Commit };
         json[Release] = ReleaseJson(release);
         var project = SdkProject.Of(new ApiName(plan.Source.Api));
         foreach (var entry in (json[Files] as JsonArray ?? []).OfType<JsonObject>())
@@ -75,8 +77,8 @@ internal static class SdkManifestJson
 
     /// <summary>What a regeneration wrote of the release (<see cref="Regenerated"/>); none for a manifest that tells none.</summary>
     public static SdkReleaseHeld? ReleaseOf(string manifest) =>
-        Parsed(manifest)?[Release] is JsonObject release && release[Entry] is JsonArray entry && entry.Select(TextOf).OfType<string>().ToArray() is { Length: > 0 } lines
-            ? new SdkReleaseHeld(TextOf(release[Version]), lines)
+        Parsed(manifest) is { } json && json[Release] is JsonObject release && release[Entry] is JsonArray entry && entry.Select(TextOf).OfType<string>().ToArray() is { Length: > 0 } lines
+            ? new SdkReleaseHeld(TextOf(release[Version]), lines, TextOf((json[Source] as JsonObject)?[Commit]))
             : null;
 
     private static JsonObject ReleaseJson(SdkReleaseHeld release)

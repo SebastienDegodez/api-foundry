@@ -316,6 +316,13 @@ describe('App', () => {
       expect(container.querySelector('section.onboarding')).toBeNull();
     });
 
+    it('opens the « Changes » tab a changelog links to even when the team space was never set up', async () => {
+      setup = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: true, withoutMicrocks: false, manageable: true } });
+      window.history.replaceState(null, '', '/#changes/acme%20payments');
+      await mount();
+      expect((await screen.findByRole('tab', { name: /changes/i })).getAttribute('aria-selected')).toBe('true');
+    });
+
     it('says the space works without Microcks, and its link opens the first launch', async () => {
       setup = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: true, manageable: true } });
       const { container } = await mount();

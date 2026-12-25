@@ -33,7 +33,7 @@ internal static class Escaped
     /// </summary>
     public static string Code(string text)
     {
-        var shown = string.Concat(Line(text).Where(character => char.GetUnicodeCategory(character) != UnicodeCategory.Format)).Trim();
+        var shown = string.Concat(Line(text).EnumerateRunes().Where(character => Rune.GetUnicodeCategory(character) != UnicodeCategory.Format)).Trim();
         var line = shown.Length == 0 ? "?" : shown;
         var fence = new string('`', 1 + line.Split(line.Where(character => character != '`').Distinct().ToArray()).Max(run => run.Length));
         var padding = line.StartsWith('`') || line.EndsWith('`') ? " " : string.Empty;

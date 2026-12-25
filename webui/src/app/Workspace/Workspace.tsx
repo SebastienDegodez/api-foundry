@@ -101,14 +101,14 @@ export const Workspace = ({ api, host, language, session, administration, space 
   const team = useRepositories(api, Boolean(proposalId));
   // Standalone: the first launch of the team space and the Connections panel (§19 « Foundry autonome », zone 2).
   const connections = useConnections(api, standalone && !administration);
-  // A team space without configuration opens on its first launch (E5.6), unless a review link opened a proposal: the
-  // linked proposal wins.
+  // A team space without configuration opens on its first launch (E5.6), unless a link opened a proposal or the
+  // « Changements » page of an API: the link wins.
   const firstLaunch = connections.setup?.firstLaunch === true;
   useEffect(() => {
-    if (firstLaunch && !linked) {
+    if (firstLaunch && !linked && !linkedApi) {
       setScreen('onboarding');
     }
-  }, [firstLaunch, linked]);
+  }, [firstLaunch, linked, linkedApi]);
   // An API the search of the top bar found: Generate opens with it chosen.
   const [picked, setPicked] = useState<ImportedApi | null>(null);
   // A name of the catalogue the search of the top bar found (EP-001-S05): the catalogue opens on the page of its API or of

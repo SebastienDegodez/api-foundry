@@ -42,7 +42,15 @@ public sealed class SdkVersionTests
     [InlineData("1.4.0-rc.1", "1.4.0-rc.1")]
     [InlineData("1.3.9", "1.4.0")]
     public void The_version_the_team_chose_is_kept_unless_it_is_below(string? chosen, string next) =>
-        Assert.Equal(next, new SdkVersions(SdkVersion.Of("1.3.0"), chosen is null ? null : SdkVersion.Of(chosen)).Next(SdkBump.Minor)?.Value);
+        Assert.Equal(next, new SdkVersions(SdkVersion.Of("1.3.0"), chosen is null ? null : new SdkChosenVersion(SdkVersion.Of(chosen)!, ForThisContract: false)).Next(SdkBump.Minor)?.Value);
+
+    // On the contract the team read, its choice stands below the version deduced, never below the main branch.
+    [Theory]
+    [InlineData("1.3.1", "1.3.1")]
+    [InlineData("1.3.0", "1.3.0")]
+    [InlineData("1.2.9", "1.4.0")]
+    public void The_version_the_team_chose_for_this_contract_is_kept(string chosen, string next) =>
+        Assert.Equal(next, new SdkVersions(SdkVersion.Of("1.3.0"), new SdkChosenVersion(SdkVersion.Of(chosen)!, ForThisContract: true)).Next(SdkBump.Minor)?.Value);
 
     [Fact]
     public void A_version_the_team_manages_is_never_deduced()
