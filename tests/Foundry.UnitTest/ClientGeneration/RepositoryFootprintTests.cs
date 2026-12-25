@@ -33,6 +33,19 @@ public sealed class RepositoryFootprintTests
         Assert.Equal(ClientWrittenOutsideItsFolderException.Reason, refusal.Message);
     }
 
+    // On macOS and Windows, src/generated is the src/Generated of the .NET clients already there, and is listed under that name.
+    [Fact]
+    public void Where_the_case_of_a_path_does_not_matter_the_folder_of_the_client_is_the_one_already_there()
+    {
+        var folder = new RepositoryPath("src/generated/acme_payments");
+        var before = Footprint(("src/Generated/AcmePayments/AcmePaymentsClient.cs", "1"));
+        var after = Footprint(("src/Generated/AcmePayments/AcmePaymentsClient.cs", "1"), ("src/Generated/acme_payments/acme_payments_client.py", "1"));
+
+        before.RequireUnchangedOutside(after, folder, StringComparison.OrdinalIgnoreCase);
+
+        Assert.Throws<ClientWrittenOutsideItsFolderException>(() => before.RequireUnchangedOutside(after, folder));
+    }
+
     [Fact]
     public void The_files_created_changed_or_removed_are_named_in_ordinal_order()
     {

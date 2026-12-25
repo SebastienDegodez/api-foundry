@@ -1,4 +1,5 @@
 using Foundry.Domain.ClientGeneration;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.ClientGeneration;
 
@@ -24,7 +25,7 @@ public sealed class ListTouchedCallsUseCase(
     {
         var client = ClientName.Of(query.Api);
         // The repository first: one without .NET code to migrate is refused before Kiota, dotnet or the portal is asked anything.
-        var locked = await locks.LockOfAsync(client, cancellationToken) ?? throw new ClientNotGeneratedException(query.Api, null);
+        var locked = await locks.LockOfAsync(client, cancellationToken) ?? throw await AbsentAsync(query.Api, cancellationToken);
         locked.RequireDotNet(query.Api);
         var generator = pinned.Generator();
         generator.Require(await installed.VersionAsync(cancellationToken));
@@ -32,7 +33,7 @@ public sealed class ListTouchedCallsUseCase(
         var migration = new ClientMigration(new(query.Api, locked.VersionOf(client)), query.To);
         var breaking = (await sources.ComparisonsOfAsync(query.Api, cancellationToken)).Of(migration).Breaking(locked.Filters);
         var contract = await sources.ContractOfAsync(migration.Target, cancellationToken);
-        var plan = ApiClientPlanViewModel.Of(contract, client, ClientLanguage.CSharp, locked.Filters, generator);
+        var plan = ApiClientPlanViewModel.Of(contract, client, locked.Filters, generator);
         var (compiled, fixes) = await compiler.CompileAsync(plan, breaking, cancellationToken);
         return new TouchedCallsViewModel(migration, compiled.TouchedCalls(), compiled.ChangesToCheck())
         {
@@ -42,5 +43,31 @@ public sealed class ListTouchedCallsUseCase(
             Fixes = [.. fixes.Select(fix => new CallFixViewModel(fix.Call, fix.Answer.Missing, fixes.LinesOf(fix)))],
             Files = fixes.Files(),
         };
+    }
+
+    /// <summary>The refusal of a repository without a .NET client of this API, naming the one Foundry generated there in another language.</summary>
+    private async Task<ClientNotGeneratedException> AbsentAsync(ApiName api, CancellationToken cancellationToken)
+    {
+        foreach (var client in ClientLanguage.Delivered.Where(language => language != ClientLanguage.CSharp).Select(language => ClientName.Of(api, language)))
+        {
+            if (await HeldAsync(client, cancellationToken) is { } locked)
+            {
+                return new ClientNotGeneratedException(client, locked.Code.Language);
+            }
+        }
+        return new ClientNotGeneratedException(api, null);
+    }
+
+    /// <summary>The lock of that client; none when its folder holds that of another client, or a lock that cannot be read: no .NET code either way.</summary>
+    private async Task<ClientLock?> HeldAsync(ClientName client, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await locks.LockOfAsync(client, cancellationToken) is { } locked && locked.IsHeldBy(client) ? locked : null;
+        }
+        catch (ClientLockUnreadableException)
+        {
+            return null;
+        }
     }
 }

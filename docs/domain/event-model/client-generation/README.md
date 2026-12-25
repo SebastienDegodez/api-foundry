@@ -2,7 +2,7 @@
 
 A person who calls an API of the catalogue has Kiota, the open-source generator Foundry adopts, write the typed client of its operations, all of them or only those they call, in their own repository, with one command of the `foundry` command line, fixed by the lock Kiota writes beside the code: no package of the API is published, the code generated is reviewed in a pull request of that repository. Foundry runs the Kiota command line it pins and reimplements nothing. The « SDK » panel of the page of an API gives the command to copy and the Kiota packages to add, and says where the code comes from: the contract with its dated audit and divergences, Kiota with the date of its last proof on the reference contract, and how many verified examples of the API were replayed against the mock. Foundry adopts a version of Kiota only once the CI proved it.
 
-Contexts: Catalogue (the contract in force it serves, aimed at the mock), ClientGeneration (the language, the name of the client, the pinned generator, the footprint of the repository), entry points (the `foundry` command line, the HTTP API, the « SDK » panel). PRD: FR-401 (generation from the verified contract, one command), FR-405 (the lock and the reproducible generation), FR-404 (the proof of the generator), FR-408 (the texts of the contract escaped in the code generated), FR-102 (the dated audit and divergences), FR-410 (.NET first, Native AOT required for the .NET client), FR-411 (the portal gives the generation command per language).
+Contexts: Catalogue (the contract in force it serves, aimed at the mock), ClientGeneration (the language, the name of the client, the pinned generator, the footprint of the repository), entry points (the `foundry` command line, the HTTP API, the « SDK » panel). PRD: FR-401 (generation from the verified contract, one command), FR-405 (the lock and the reproducible generation), FR-404 (the proof of the generator), FR-408 (the texts of the contract escaped in the code generated), FR-102 (the dated audit and divergences), FR-410 (.NET first, Native AOT required for the .NET client, then Python), FR-411 (the portal gives the generation command per language).
 
 ```mermaid
 timeline
@@ -10,6 +10,7 @@ timeline
   section Command line
     foundry client generate acme-payments --ops refunds.create --lang csharp : the language, the name, the pinned Kiota, the lock, the contract served, the operations
     kiota generate : src/Generated/AcmePayments/ and kiota-lock.json
+    … --lang python : src/generated/acme_payments/ and its own kiota-lock.json
     foundry client generate acme-payments --lang csharp [--update] : the version and the filters of the lock, or the contract in force
   section CI of API Foundry
     Kiota proof : order-api-1.3, its 12 verified examples, Native AOT, the mock : record on the branch memory
@@ -50,19 +51,19 @@ Context: ClientGeneration, entry point (the command line). Trigger: `foundry cli
 | --- | --- | --- | --- |
 | Trigger | Query | `PlanApiClient` | the name of the API, the language typed, the operations of `--ops`, `--update` |
 | Reads | Port | `IPinnedClientGenerator`, `IInstalledClientGeneratorGateway`, `IClientLocksGateway`, `IClientContractsGateway` | the pinned Kiota, the version of the `kiota` of the PATH, the lock beside the client, the contract served and its operations |
-| Outcome | Read Model | `ApiClientPlanViewModel` | the contract, the language, the class `AcmePaymentsClient`, the namespace `AcmePayments`, the folder `src/Generated/AcmePayments`, the version of Kiota, the contract file, the paths included and excluded |
+| Outcome | Read Model | `ApiClientPlanViewModel` | the contract, the language, the class `AcmePaymentsClient`, the namespace `AcmePayments`, the folder `src/Generated/AcmePayments`, the packages, the version of Kiota, the contract file, the paths included and excluded |
 | Then | Adapter | `kiota generate … --clean-output --exclude-backward-compatible` | the client in the folder and `kiota-lock.json` |
 
 Rules:
 
-- **One language delivered: C#.** Any other is refused before anything is read: « language not available yet: python; only csharp is delivered » (« langage pas encore disponible : python ; seul csharp est livré »), exit code 64.
+- **Two languages delivered: C# and Python.** Any other is refused before anything is read: « language not available yet: java; delivered: csharp, python » (« langage pas encore disponible : java ; livrés : csharp, python »), exit code 64. What follows is said of the .NET client; [the Python one](#generate-the-python-client) differs only where told. An SDK repository is given in .NET alone.
 - **The name of the client.** Each run of letters and digits of the name of the API starts with a capital, the rest is dropped, « Api » before a leading digit: `acme-payments` gives the namespace `AcmePayments` and the class `AcmePaymentsClient`. A name without a letter or digit is refused (`ClientNameUnderivable`).
 - **The pinned Kiota, else nothing is written.** The version is the one of `.config/dotnet-tools.json`. Without `kiota` in the PATH, or at another version, the command refuses before reading the contract and gives the install command.
 - **The contract passed as a file.** Downloaded with the identity of the person, written beside the folders of the clients under a name that holds the client and the version (`src/Generated/AcmePayments-2.3.0.openapi.yaml`), removed after the run; Kiota writes the client and its lock in the repository, the lock naming the contract by `../AcmePayments-2.3.0.openapi.yaml`, the same on every machine, and the command line never changes the code produced nor the lock.
 - **The same code on every machine.** Kiota sorts the code it writes in the culture it runs in; Foundry always runs it in the invariant culture, so that the same contract gives the same code whatever the language of the machine, and in the image of Foundry.
 - **No obsolete code.** Kiota leaves out what it writes only for older clients (`--exclude-backward-compatible`): a path parameter that is not a text has one indexer, of its own type.
 - **Never a file of the repository.** The contract file is created only where nothing is: a file, a folder or a link already at its place is refused (`ContractFileTaken`), left as it is, Kiota not run. The folders created for it and left empty when Kiota fails are removed. A version served that holds a separator of paths names no file and is refused (`ContractVersionUnnamable`).
-- **The packages of the client.** The ones `kiota info -l csharp` lists at the pinned version, kept in `Resources/kiota/csharp.json` of Infrastructure; an integration test compares them with the live answer.
+- **The packages of the client.** The ones `kiota info -l <language>` lists at the pinned version, kept in `Resources/kiota/<language>.json` of Infrastructure; an integration test compares them with the live answer.
 - **Only the folder of the client changes.** Foundry takes the footprint of the files of the repository, hidden ones included, just before Kiota runs and just after, even when Kiota fails, runs out of time or is interrupted: a file created, changed or removed outside `src/Generated/<Api>/` refuses the generation, naming each one, « These files outside src/Generated/AcmePayments/ changed during the generation (Kiota or another program): src/evil.cs. The client is refused; check them before you commit. », exit code 1 (`ClientWrittenOutsideItsFolder`). Foundry passes its own class, namespace and folder whatever the contract's `x-ms-kiota-info` imposes.
 - **What the footprint sees.** A file by its size and the time of its last writing, a link by its target, without following it. Of `.git/`, only what git runs or obeys: `hooks/`, `info/` and `config`; the index and the objects are written again by any `git status`. It does not see: a content changed with the same size and time; the rest of `.git/`, the folders of the submodules in it included; what is outside the folder the command runs in; a file reached through a link that leads out of it. It names the files and restores none, and it cannot tell Kiota from another program that writes at the same moment.
 - **No link on the way to the client.** `src`, `src/Generated` or `src/Generated/<Api>` that is a link is refused before Kiota runs (`ClientFolderLinked`): Kiota would write, and clean, where it leads.
@@ -97,6 +98,33 @@ Rules:
 - **Another Kiota wrote the lock.** A lock whose `kiotaVersion` is not the pinned version is not refused: the command warns « the lock of Kiota was written by Kiota <version of the lock>; Kiota <pinned version>, the version Foundry pins, writes the client and its lock again », then Kiota writes them.
 
 Observed: `foundry client generate acme-payments --ops refunds.create --lang csharp` writes only `client.Payments["…"].Refunds.PostAsync`, the lock naming `../AcmePayments-2.3.0.openapi.yaml` and `/payments/{paymentId}/refunds#POST`; with 2.4.0 in force, a clone holding the lock alone gets the same files without `refundReference`; `--update` regenerates refunds.create with `refundReference`, the lock naming 2.4.0 and the same filter.
+
+## Generate the Python client
+
+Context: ClientGeneration, Catalogue, entry point (the command line). Trigger: `foundry client generate <api> [--ops <operations>] [--update] --lang python`.
+
+The same query, the same ports and the same rules as for .NET: the operations named by their `operationId`, the lock that fixes the version and the operations, `--update`, the refusals, nothing written outside the folder of the client. What differs:
+
+| | .NET | Python |
+| --- | --- | --- |
+| The folder and the lock | `src/Generated/AcmePayments/`, `kiota-lock.json` in it | `src/generated/acme_payments/`, `kiota-lock.json` in it |
+| The namespace or the package | `AcmePayments` | `acme_payments` |
+| The namespace Kiota is given | `AcmePayments` | `src.generated.acme_payments`, the path of the package |
+| The class | `AcmePaymentsClient` | `AcmePaymentsClient`, in `acme_payments/acme_payments_client.py` |
+| The contract the lock names | `../AcmePayments-2.3.0.openapi.yaml` | `../acme-payments-2.3.0.openapi.yaml` |
+| The packages to install | on the « SDK » tab | given by the command once the client is written |
+
+Rules:
+
+- **A package Python can import.** The runs of letters and digits of the name of the API, in lower case, joined by `_`. A name that starts with a digit, a keyword of Python or a word Kiota reserves with them (`list`, `dict`, `property`) is prefixed: `3d-secure` gives `api_3d_secure`, `class` gives `api_class`. Kiota would otherwise write the code of such a package in a folder `_` of it.
+- **Two ways to import it.** `from acme_payments.acme_payments_client import AcmePaymentsClient` with `src/generated` on the import path, `from generated.acme_payments.acme_payments_client import AcmePaymentsClient` with `src` on it: the code imports its own modules relatively, so both work. An API named as a module Python already finds, of the standard library (`email`) or of a package installed (`httpx`, which Kiota's own libraries bring), is only reached the second way: Python prefers that module to a folder of `src/generated`.
+- **The namespace Kiota is given is the path of the package.** Kiota removes that namespace wherever it finds it in the one of a module: with `orders` alone, the code of `/orders`, of `/customers/{id}/orders` and of `/suborders` would be written where no call finds it. With `src.generated.orders` it is written where it is called; only a path that itself holds `/src/generated/orders` would not be. A path named as the module of the client, `/orders-client`, has Kiota write the class one level deeper, in `orders.orders_client.orders_client`. The lock keeps it as `clientNamespaceName`; no import is written with it.
+- **Two APIs, one package.** « Acme Payments » and « acme-payments » both give `acme_payments`. The lock names the contract by the name of the API itself, its other characters escaped (`../Acme%20Payments-1.0.0.openapi.yaml`): the command for one refuses, with or without `--update`, the folder that holds the other (`ClientOfAnotherApi`), nothing written. Only a name and a version Foundry would have written there tell another API: a lock written by hand (`../acme-payments.openapi.yaml`) is one that names no contract Foundry served, which `--update` takes over. .NET has no such check: its lock names the namespace.
+- **A repository that holds both clients.** Each command reads and writes the lock of its own language alone: `--update` in Python leaves the .NET client at its version. A folder that holds a client in another language than the one asked is never replaced (`ClientOfAnotherLanguage`). `foundry migrate` compiles .NET: it reads the .NET lock, and names the Python client when the repository holds no other. `--project` and the SDK repositories are .NET alone.
+- **A file system that ignores case.** Where `src/Generated` and `src/generated` are one folder, as on macOS and Windows, the two clients of `acme-payments` still stand side by side, and those of an API of one word (`orders`: `Orders`, `orders`) do not: the second is refused as a client in another language.
+- **The packages.** « Its packages, as Kiota lists them, for Python … or later: pip install … »: the list of `kiota info -l python` at the pinned version, whole, for the oldest Python these libraries accept.
+
+Observed: `foundry client generate acme-payments --ops refunds.create --lang python` writes one operation, `client.payments.by_payment_id("…").refunds.post`, and a program that gives no address receives `rf_7Hk2Qa ACCEPTED` from the mock; with 2.4.0 in force and the code removed, the lock gives the same files back, byte for byte; `--update` moves the lock to 2.4.0 and leaves what is written beside the client.
 
 ## Prove the pinned Kiota on the reference contract
 
@@ -262,6 +290,7 @@ Until then the event of Foundry reaches the repository and starts nothing.
 | Read the contract of a client | #565 AC-01 (an API not in the catalogue refused as one that does not exist), Q2 (aimed at the mock), Q3 (a contract only proposed refused), Q6; #567 Q1 (the version a lock fixes, never one only proposed) |
 | Plan and generate the client | #565 AC-01, AC-02 (Native AOT without warning), AC-03 (the mock answers without an address), AC-04 (no Kiota at the pinned version, nothing written), Q1, Q4, Q5; #573 AC-03 (the names and the folder Foundry's, nothing outside the folder, no link on the way), Q4 (the footprint in each generation) |
 | Generate only the operations used, fixed by the lock | #567 AC-01 (only the operations asked, the lock of Kiota), AC-02 (the lock gives the same code again), AC-03 (`--update`), AC-04 (an operation not in the contract refused, nothing written), Q1 (a version no longer served, or only proposed, refused), Q2 (`--ops` replaces the operations of the lock), Q3 (`operationId` names), Q4 (Foundry reads the lock, never writes it; its filters never read as options; another Kiota warned of) |
+| Generate the Python client | #579 AC-01 (only the operations asked, the lock), AC-02 (the mock answers without an address), AC-03 (`--update`, what is beside the client untouched), AC-04 (the lock gives the same code again), Q1 (the folder and the package), Q2 (the oldest Python supported), Q3 (one lock per language) |
 | Prove the pinned Kiota on the hostile contract | #573 AC-01 (the description stays a comment, Native AOT, nothing runs), AC-02 (the hostile value a string, the call answers, exit code 0), AC-04 (a case let through fails naming it), Q1 (a second category in the job « Kiota proof »), Q2 (the witness file), Q3 (`hostile/codegen/`) |
 | Prove the pinned Kiota on the reference contract | #566 AC-01 (12 verified examples answered on the mock), AC-02 (a changed answer fails naming the example; no record), Q1, Q3 |
 | Show the SDK panel | #565 AC-05; #567 AC-05 (the command of the operations used); #566 AC-01, AC-02 (the proof of the version pinned only), AC-03 (audit, divergences, proof, dated), AC-04, AC-05 (verified examples, « non vérifié »), Q2 |

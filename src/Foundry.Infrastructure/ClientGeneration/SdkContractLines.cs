@@ -35,7 +35,7 @@ internal static class SdkContractLines
                 { Id: not null, Api: not null, Language: not null, Version: not null, Forge: not null, Repository: not null, Path: not null, Commit: not null, SdkRepository: not null } read)
             {
                 var source = new ContractSource(new RepositoryName(Forge.Named(read.Forge), read.Repository), new RepositoryPath(read.Path));
-                return (read.Id, new SdkContractImported(new KnownSdk(new SdkTarget(new ApiName(read.Api), ClientLanguage.Of(read.Language)), read.SdkRepository),
+                return (read.Id, new SdkContractImported(new KnownSdk(new SdkTarget(new ApiName(read.Api), ClientLanguage.OfSdk(read.Language)), read.SdkRepository),
                     new ContractRevision(new ApiVersion(read.Version), new ContractOrigin(source, new ContractCommit(read.Commit)))));
             }
         }

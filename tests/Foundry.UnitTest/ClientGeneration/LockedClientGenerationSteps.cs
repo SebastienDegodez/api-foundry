@@ -1,4 +1,4 @@
-// Bindings of locked-client-generation.feature: the plan of the typed client of the operations a person calls, fixed by the
+// Bindings of locked-client-generation.feature and python-client-generation.feature: the plan of the typed client of the operations a person calls, fixed by the
 // lock Kiota writes (EP-004-S04, FR-401, FR-405), at the use-case level. PlanApiClientUseCase reads the pinned Kiota (the real
 // PinnedKiota), the Kiota installed (a double), the lock of the repository through the real adapter over a temporary
 // checkout-service folder, and the contract the instance serves: the double of the instance answers through
@@ -24,10 +24,13 @@ namespace Foundry.UnitTest.ClientGeneration;
 
 [Binding]
 [Scope(Tag = "locked-client-generation")]
+[Scope(Tag = "python-client-generation")]
 [SuppressMessage("Performance", "CA1822", Justification = "Reqnroll binds instance methods")]
 public sealed class LockedClientGenerationSteps : IDisposable
 {
     private static readonly string Contracts = Path.Combine(AppContext.BaseDirectory, "ClientGeneration", "reference");
+
+    private const string PythonFolder = "src/generated/acme_payments";
 
     private static readonly DateTimeOffset PassedAt = new(2026, 12, 21, 9, 0, 0, TimeSpan.Zero);
 
@@ -58,6 +61,17 @@ public sealed class LockedClientGenerationSteps : IDisposable
 
     [Given(@"^le dépôt checkout n'a pas de verrou pour acme-payments$")]
     public void NoLock() => Assert.False(File.Exists(LockPath()));
+
+    [Given(@"^le dépôt checkout n'a pas de verrou Python pour acme-payments$")]
+    public void NoPythonLock() => Assert.False(File.Exists(Path.Combine(repository.FullName, PythonFolder, "kiota-lock.json")));
+
+    [Given(@"^le verrou Python du dépôt checkout désigne « ([^»]+) » avec le filtre « ([^»]+) »$")]
+    public void ThePythonLockNames(string location, string filter) =>
+        WriteLock(PythonFolder, "Python", location, filter, null, new PinnedKiota().Generator().Version.Value);
+
+    [Given(@"^le dossier « ([^»]+) » tient un client écrit par Kiota en « ([^»]+) »$")]
+    public void TheFolderHoldsAClientIn(string folder, string language) =>
+        WriteLock(folder, language, "../contract.yaml", "/payments/{paymentId}/refunds#POST", null, new PinnedKiota().Generator().Version.Value);
 
     [Given(@"^le verrou du dépôt checkout désigne « ([^»]+) » avec le filtre « ([^»]+) »$")]
     public void TheLockNames(string location, string filter) => TheLockNamesAndExcludes(location, filter, null);
@@ -103,19 +117,22 @@ public sealed class LockedClientGenerationSteps : IDisposable
         File.WriteAllText(LockPath(), "<<<<<<< HEAD\n" + File.ReadAllText(LockPath()) + "\n=======\n{}\n>>>>>>> main\n");
     }
 
-    private void WriteLock(string location, string filter, string? excluded, string kiota)
+    private void WriteLock(string location, string filter, string? excluded, string kiota) =>
+        WriteLock("src/Generated/AcmePayments", "CSharp", location, filter, excluded, kiota);
+
+    private void WriteLock(string folder, string language, string location, string filter, string? excluded, string kiota)
     {
         // The lock as Kiota writes it: Foundry reads its contract location and its filters, nothing else.
-        Directory.CreateDirectory(Path.GetDirectoryName(LockPath())!);
-        File.WriteAllText(LockPath(), $$"""
+        var held = Directory.CreateDirectory(Path.Combine(repository.FullName, folder));
+        File.WriteAllText(Path.Combine(held.FullName, "kiota-lock.json"), $$"""
             {
               "descriptionHash": "86E53860316EB628E2DFD1582A386604533B7A9D41F60B9D58DD61C6E44A29620BB9552B1A7A94DFDEF50606DC5DFD7BA307A08ECE5F97DDCA322D8C504FDAF7",
               "descriptionLocation": "{{location}}",
               "lockFileVersion": "1.0.0",
               "kiotaVersion": "{{kiota}}",
               "clientClassName": "AcmePaymentsClient",
-              "clientNamespaceName": "AcmePayments",
-              "language": "CSharp",
+              "clientNamespaceName": "{{Path.GetFileName(folder)}}",
+              "language": "{{language}}",
               "includePatterns": [
                 "{{filter}}"
               ],
@@ -183,6 +200,34 @@ public sealed class LockedClientGenerationSteps : IDisposable
     [Then(@"^Kiota lit le contrat dans « ([^»]+) »$")]
     public void KiotaReadsTheContractAt(string file) => Assert.Equal(file, Plan().ContractFile);
 
+    [Then(@"^Kiota écrit en « ([^»]+) » la classe « ([^»]+) » du paquet « ([^»]+) » dans « ([^»]+) »$")]
+    public void KiotaWritesTheClass(string language, string className, string package, string folder) =>
+        Assert.Equal((language, className, package, folder), (Plan().Language, Plan().ClassName, Path.GetFileName(Plan().Folder), Plan().Folder));
+
+    [Then(@"^l'espace de noms confié à Kiota est le chemin du paquet, « ([^»]+) »$")]
+    public void TheNamespaceIsThePathOfThePackage(string space) => Assert.Equal(space, Plan().Namespace);
+
+    [Then(@"^les paquets à installer sont ceux que Kiota liste pour « ([^»]+) », dont « ([^»]+) »$")]
+    public void ThePackagesAreThoseKiotaLists(string language, string bundle)
+    {
+        Assert.Equal(new PinnedKiota().PackagesOf(ClientLanguage.Of(language)), Plan().Packages);
+        Assert.Contains(bundle, Plan().Packages.Select(package => package.Name));
+    }
+
+    [Then(@"^la préparation est refusée : le dossier « ([^»]+) » tient un client en « ([^»]+) »$")]
+    public void RefusedClientOfAnotherLanguage(string folder, string language)
+    {
+        var refused = Assert.IsType<ClientOfAnotherLanguageException>(refusal);
+        Assert.Equal((folder, language), (refused.Folder, refused.Found.Value));
+    }
+
+    [Then(@"^la préparation est refusée : « ([^»]+) » tient le client d'une autre API, « ([^»]+) »$")]
+    public void RefusedClientOfAnotherApi(string folder, string place)
+    {
+        var refused = Assert.IsType<ClientOfAnotherApiException>(refusal);
+        Assert.Equal((folder, place), (refused.Folder, refused.Contract.Value));
+    }
+
     [Then(@"^la préparation est refusée en nommant les opérations inconnues « ([^»]+) »$")]
     public void RefusedNamingTheOperations(string unknown) =>
         Assert.Equal(unknown.Split(','), Assert.IsType<OperationsNotInContractException>(refusal).Operations);
@@ -246,20 +291,20 @@ public sealed class LockedClientGenerationSteps : IDisposable
 
     /// <summary>
     /// The Foundry instance, answering the contract of an API at a version as its endpoint does, through the use case behind
-    /// it; its refusal of a version it no longer serves reaches the command line as the adapter translates it.
+    /// it; none for a version it no longer serves, as the adapter translates its refusal.
     /// </summary>
     private sealed class CatalogueInstance(Func<ReadClientContractUseCase> read) : IClientContractsGateway
     {
-        public async Task<ServedClientContract> ServedAsync(ApiName api, ApiVersion? version, CancellationToken cancellationToken)
+        public async Task<ServedClientContract?> ServedAsync(ApiName api, ApiVersion? version, CancellationToken cancellationToken)
         {
             try
             {
                 var served = await read().HandleAsync(new ReadClientContractQuery(api) { Version = version }, cancellationToken);
                 return new ServedClientContract(served.Api, served.Content, PortalClientContracts.OperationsOf(new ContractOperationsDescriptions(new YamlContractDescriptions()), served.Content));
             }
-            catch (ContractVersionNotServedException notServed)
+            catch (ContractVersionNotServedException)
             {
-                throw new LockedVersionNotServedException(new ApiIdentity(notServed.Api, notServed.Version));
+                return null;
             }
         }
     }

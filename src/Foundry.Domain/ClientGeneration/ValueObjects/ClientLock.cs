@@ -24,6 +24,31 @@ public sealed record ClientLock(LockedOrigin Origin, LockedCode Code)
     }
 
     /// <summary>
+    /// Refuses the lock of another client than this one, which a generation would replace: in another language
+    /// (<see cref="ClientOfAnotherLanguageException"/>), or of another API whose name gives the same folder
+    /// (<see cref="ClientOfAnotherApiException"/>).
+    /// </summary>
+    public void RequireHeldBy(ClientName client)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        if (!Code.Language.Is(client.Language))
+        {
+            throw new ClientOfAnotherLanguageException(client.Folder, Code.Language);
+        }
+        if (ContractFile.IsOfAnother(client, Origin.Contract))
+        {
+            throw new ClientOfAnotherApiException(client.Folder, Origin.Contract);
+        }
+    }
+
+    /// <summary>Whether this is the lock of that client: neither in another language, nor of another API whose name gives the same folder.</summary>
+    public bool IsHeldBy(ClientName client)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        return Code.Language.Is(client.Language) && !ContractFile.IsOfAnother(client, Origin.Contract);
+    }
+
+    /// <summary>
     /// The version of the API the lock of <paramref name="client"/> fixes; refused with
     /// <see cref="ClientLockNotFromFoundryException"/> when its contract is not one Foundry served.
     /// </summary>
