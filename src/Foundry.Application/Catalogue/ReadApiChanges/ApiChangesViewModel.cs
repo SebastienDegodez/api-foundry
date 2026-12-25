@@ -19,6 +19,12 @@ public sealed record ApiChangesViewModel
     /// <summary>When Microcks imported the version shown; none when Microcks gives no date.</summary>
     public DateTimeOffset? ImportedAt { get; init; }
 
+    /// <summary>
+    /// Since which version <see cref="Comparisons"/> are, when a reader asked for one: they are then what came into force since, the
+    /// oldest first; none for the whole page.
+    /// </summary>
+    public ChangesSinceViewModel? Since { get; init; }
+
     /// <summary>When the last pass of the projection verified the page; none before the first one (NFR-03).</summary>
     public DateTimeOffset? VerifiedAt { get; init; }
 

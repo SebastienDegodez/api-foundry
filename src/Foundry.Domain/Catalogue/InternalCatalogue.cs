@@ -62,6 +62,34 @@ public sealed class InternalCatalogue
     public ApiVersion? VersionInForceOf(ApiName api) =>
         Entries.Named(api) is { Proposal: null } entry && IsMoreThanProposed(entry.Api.Identity) ? entry.Version() : null;
 
+    /// <summary>
+    /// What Foundry knows of the past of this API (FR-301): each version that was in force, seen by a pass or compared, the one in
+    /// force last; none for an API it does not hold, whose contract is only proposed, or no version of which was in force.
+    /// </summary>
+    public VersionHistory? HistoryOf(ApiName api)
+    {
+        if (Entries.Named(api) is not { Proposal: null } entry)
+        {
+            return null;
+        }
+
+        var comparisons = Comparisons.WithReplacedOf(api);
+        var served = IsServedForAProposal(entry.Api.Identity) ? null : entry.Version();
+        var known = KnownVersions.Of(PastOf(comparisons, api).Where(version => served is not null || version != entry.Version()), served, comparisons.BroughtAt);
+        return known.Any() ? new VersionHistory(known, comparisons) : null;
+    }
+
+    /// <summary>The versions of this API a pass saw in force, the one it holds, and those its comparisons started from or were merged into, but never one that was only proposed.</summary>
+    private IEnumerable<ApiVersion> PastOf(VersionComparisons comparisons, ApiName api) =>
+        InForce.Where(version => version.Name == api).Select(version => version.Version)
+            .Append(Entries.Named(api)!.Version())
+            .Concat(comparisons.Select(comparison => comparison.Versions().Current))
+            .Concat(comparisons.Merged().SelectMany(comparison => new[] { comparison.Versions().Current, comparison.Versions().Proposed }))
+            .Where(version => HasBeenInForce(new ApiIdentity(api, version)));
+
+    /// <summary>Whether Microcks holds this version for the replays of a pull request nobody merged, without its being in force.</summary>
+    private bool IsServedForAProposal(ApiIdentity version) => InForce.OnlyProposed.Contains(version) || !IsMoreThanProposed(version);
+
     private bool IsMoreThanProposed(ApiIdentity version) => InForce.Hold(version) || !Comparisons.OnlyPropose(version);
 
     /// <summary>The first team owning the API of this name that is among <paramref name="teams"/>; none for an API it does not hold, a common API, an unknown owner, or none among them.</summary>

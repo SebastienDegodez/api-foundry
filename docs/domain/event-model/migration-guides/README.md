@@ -14,7 +14,7 @@ timeline
     ReviewMigrationGuides : the guides proposed for each breaking change of an API, in the review of its owner team
     ReadMigrationGuides : the guides published of an API, for every signed-in person
     ReadApiChanges : the « Changements » page, each breaking change with its guide published or not (changed)
-    WriteChangesContext : that page written in Markdown for an agent, in a language
+    WriteChangesContext : that page, or what came into force since a version, written in Markdown for an agent, in a language
   section Read Model
     MigrationGuidesReviewViewModel : the team reviewing, each guide proposed, accepted or rejected
     PublishedMigrationGuidesViewModel : each guide published, its explanation, its calls and its review
@@ -65,7 +65,7 @@ Context: Catalogue. Trigger: a member of the owner team accepts (`POST /api/port
 | Trigger | Command | `RejectMigrationGuide` (new) | `Api: ApiName`, `Guide: MigrationGuideId`, `Teams: list of TeamSpaceId` |
 | Reads | Gateway | as `ReviewMigrationGuides` | the guide proposed, computed again, and whether it was already reviewed |
 | Reads | Clock | `TimeProvider` | the date of the review |
-| State change | Journal | `IMigrationGuideJournalGateway.Record` (new) | `MigrationGuideReview` (new): the guide, its reviewer `GuideReviewer` (the owner team, the date) and, once accepted, its `PublishedGuide` (the explanation and the calls accepted); none once rejected. `<foundry.decisions.directory>/.catalogue/migration-guides.jsonl`, one line per review, appended; or one row of `migration_guide_reviews` in the database of the state (SQLite or PostgreSQL), the same line; never rewritten |
+| State change | Journal | `IMigrationGuideJournalGateway.Record` (new) | `MigrationGuideReview` (new): the guide, its reviewer `GuideReviewer` (the owner team, the date) and, once accepted, its `PublishedGuide` (the explanation, the calls accepted and whether an agent may read them, `readableByAgents`); none once rejected. `<foundry.decisions.directory>/.catalogue/migration-guides.jsonl`, one line per review, appended; or one row of `migration_guide_reviews` in the database of the state (SQLite or PostgreSQL), the same line; never rewritten |
 | Refusal | Exception | `MigrationGuideNotFound` (404) | `[api, guide]`: no guide of that identifier proposed now, or the caller in no owner team |
 | Refusal | Exception | `MigrationGuideAlreadyReviewed` (409) | `[api, guide]`: a review is final |
 | Refusal | Exception | `MalformedRequest` (400) | `explanation`: missing, blank or beyond 4000 characters |
@@ -110,7 +110,7 @@ Observed: the « Changements » page of acme-orders v2.4.1 → v3.0.0, read by K
 
 ## Write the « Changements » page for an agent
 
-Context: Catalogue. Trigger: a signed-in person or their agent reads `GET /api/portal/apis/{name}/changes.md`, linked from the page « Changements »; no team space is asked. The entry point reads the page (`ReadApiChanges`), then hands it to `WriteChangesContext`: no use case calls another, and the Markdown never reads anything the page did not.
+Context: Catalogue. Trigger: a signed-in person or their agent reads `GET /api/portal/apis/{name}/changes.md`, linked from the page « Changements »; no team space is asked. The entry point reads the page (`ReadApiChanges`), then hands it to `WriteChangesContext`: no use case calls another, and the Markdown never reads anything the page did not. With `?since=`, the same address answers only what came into force since that version, the slice [Read the changes since a version](../agent-context/README.md#read-the-changes-since-a-version-through-api-foundry-mcp).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -123,7 +123,9 @@ Rules:
 
 - **One source.** The Markdown writes the document the page reads, at the same instant: the same changes, the same classification and the same guides; a test of coherence compares the page and the Markdown of one document of reference and fails as soon as a change, a classification or a guide differs.
 - **The words of the page.** The same labels and the same choices (a change written as the page writes it from its verdict); only the hours differ: the page writes the person's time, the Markdown UTC, said so.
-- **A text of a contract or of a team stays in its block.** Names, keys, change sentences, explanations and calls are in fenced blocks whose fence outlasts any run of backticks they hold.
+- **A text of a contract or of a team stays in its block.** Names, keys, change sentences, explanations and calls are in fenced blocks whose fence outlasts any run of backticks they hold; a version, which its contract also writes, is inline in a heading or a sentence with every mark of Markdown escaped.
+- **Only the calls an agent may read.** The calls before and after repeat the values of a verified example: they are written for an agent under the rule of the examples of an operation (`ExampleMaking`), every value from an open origin. Foundry decides it when the owner team accepts the guide and keeps the answer with the review (`readableByAgents`); a review kept without it, one accepted before Foundry recorded it included, gives its explanation and one sentence instead of the calls. The page a person reads shows them in every case.
+- **A guide whole or not at all.** The changes and their classification are always given. The published guides follow the order of the answer while the whole Markdown stays within 40,000 characters (`AgentAnswerCap`); one that would pass it is replaced by « Guide de migration publié, non donné ici », never confused with « guide de migration non publié », and a last sentence says how many are left out and where they are read. The page shows everything.
 
 Observed: `GET /api/portal/apis/acme-orders/changes.md` in French gives the three changes of acme-orders v2.4.1 → v3.0.0, two « Classement : cassant » and one « Classement : compatible », the guide « status sans PENDING » with its two calls and « relu par orders-team le 2026-12-08 », and « guide de migration non publié » under « body.customerId devient requis ».
 
@@ -134,4 +136,4 @@ Observed: `GET /api/portal/apis/acme-orders/changes.md` in French gives the thre
 | Propose the guides of the breaking changes, Review the guides of an API | #556 AC-01 (a guide before / after in C#, the values of the verified example), AC-02 (no guide for a compatible change), AC-05 (no value of the traffic); decisions Q1 (deterministic), Q2 (the template of the Kiota names), Q3 (a guide without call when no verified example) |
 | Accept or reject a guide, Read the published guides of an API | #556 AC-03 (published as corrected, « relu par payments-team le 2026-12-10 »), AC-04 (rejected: nothing published, « guide de migration non publié », nothing for checkout-team), AC-05 (the published guide holds no value of the traffic) |
 | Read the guide under each breaking change of the « Changements » page | #557 AC-01 (the guide published, before / after, « relu par orders-team le 2026-12-08 »), AC-02 (« guide de migration non publié », no call, no « relu »), AC-03 (nothing under a compatible change), AC-04 (« ancien » beyond the threshold of the instance); decisions Q1 (the threshold of the portal), Q3 (the calls as accepted) |
-| Write the « Changements » page for an agent | #557 AC-05 (the same changes, classification and guides as the page, test of coherence); decision Q2 |
+| Write the « Changements » page for an agent | #557 AC-05 (the same changes, classification and guides as the page, test of coherence); decision Q2; #927 (the calls an agent may read, a guide never cut) |

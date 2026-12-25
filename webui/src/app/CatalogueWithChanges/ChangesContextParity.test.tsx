@@ -4,7 +4,8 @@
 // what it shows of each change (its sentence, its classification, and under a breaking change its guide published, its
 // calls before and after and « relu par … le … », or « guide de migration non publié ») is compared with the Markdown
 // Foundry writes from the same document (acme-orders.fr.md), which Foundry.IntegrationTest's ChangesContextParityTest pins
-// to the writing of Foundry. A page that says other than the Markdown fails here. Elements are found by role and text.
+// to the writing of Foundry. The Markdown of acme-payments since 2.3.0 (acme-payments.since-2.3.0.fr.md), what the tool
+// get_changes of API Foundry MCP answers an agent, is held to its page the same way, its versions included. A page that says other than the Markdown fails here. Elements are found by role and text.
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -110,9 +111,9 @@ function shownChanges(): Change[] {
   });
 }
 
-async function renderedPage(changed: (page: ApiChanges) => ApiChanges = page => page) {
-  const page = changed(JSON.parse(reference('acme-orders.changes.json')) as ApiChanges);
-  render(<ApiChangesScreen api={fakeFoundryApi({ apiChanges: async () => page })} name="acme-orders" labels={labels} onRefusal={vi.fn()} onBack={vi.fn()} />);
+async function renderedPage(changed: (page: ApiChanges) => ApiChanges = page => page, name = 'acme-orders') {
+  const page = changed(JSON.parse(reference(`${name}.changes.json`)) as ApiChanges);
+  render(<ApiChangesScreen api={fakeFoundryApi({ apiChanges: async () => page })} name={name} labels={labels} onRefusal={vi.fn()} onBack={vi.fn()} />);
   await waitFor(() => expect(screen.getByRole('table')).toBeTruthy());
   return shownChanges();
 }
@@ -148,5 +149,20 @@ describe('the « Changements » page of acme-orders and its Markdown for an agen
       return page;
     });
     expect(writtenChanges(reference('acme-orders.fr.md'))).not.toEqual(shown);
+  });
+
+  it('show the changes since 2.3.0 the tool get_changes answers, under the same versions', async () => {
+    const shown = await renderedPage(undefined, 'acme-payments');
+    const since = reference('acme-payments.since-2.3.0.fr.md');
+    expect(shown.map(change => change.verdict)).toEqual(['cassant', 'cassant', 'compatible']);
+    expect(writtenChanges(since)).toEqual(shown);
+    const versions = since.split('\n').find(line => line.startsWith('## v'))?.slice('## '.length) ?? '';
+    expect(screen.getByRole('heading', { name: versions })).toBeTruthy();
+  });
+
+  it('differ as soon as get_changes gives another guide than the page', async () => {
+    const shown = await renderedPage(undefined, 'acme-payments');
+    const diverging = reference('acme-payments.since-2.3.0.fr.md').replace("l'identifiant du client.", 'son adresse.');
+    expect(writtenChanges(diverging)).not.toEqual(shown);
   });
 });

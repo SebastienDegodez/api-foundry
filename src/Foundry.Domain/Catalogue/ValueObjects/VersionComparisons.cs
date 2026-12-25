@@ -77,6 +77,18 @@ public sealed class VersionComparisons : IEnumerable<VersionComparison>
     /// <summary>The comparisons of this API, the most recent first.</summary>
     public VersionComparisons Of(ApiName api) => new(comparisons.Where(comparison => comparison.Api() == api));
 
+    /// <summary>The comparisons of this API, with those a more recent one replaced (FR-301).</summary>
+    internal VersionComparisons WithReplacedOf(ApiName api) =>
+        new(comparisons.Where(comparison => comparison.Api() == api), Replaced.Where(comparison => comparison.Api() == api));
+
+    /// <summary>The comparisons whose pull request was merged, replaced or not, the oldest merge first.</summary>
+    internal IEnumerable<VersionComparison> Merged() =>
+        comparisons.Concat(Replaced).Where(comparison => comparison.IsMerged()).OrderBy(comparison => comparison.MergedAt()).ThenBy(comparison => comparison.ComparedAt());
+
+    /// <summary>When the pull request that brought this version was merged; the earliest date for a version none of them brought.</summary>
+    internal DateTimeOffset BroughtAt(ApiVersion version) =>
+        Merged().LastOrDefault(comparison => comparison.Versions().Proposed == version)?.MergedAt() ?? DateTimeOffset.MinValue;
+
     /// <summary>The comparisons this pull request proposes, one per API.</summary>
     public VersionComparisons ProposedBy(PullRequestKey pullRequest) => new(comparisons.Where(comparison => comparison.IsProposedBy(pullRequest)));
 

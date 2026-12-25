@@ -57,7 +57,9 @@ for file in files:
 print("; ".join(wrong) or " ".join(sorted(names)))
 sys.exit(bool(wrong))' 2>&1)"; then pass "each tool is a reading the contract holds: $tools"
 else fail "the tools of the configuration: $tools"; fi
-[[ " $tools " == *" get_operation "* ]] && pass "get_operation is configured" || fail "get_operation is not configured"
+for tool in get_operation get_changes; do
+  [[ " $tools " == *" $tool "* ]] && pass "$tool is configured" || fail "$tool is not configured"
+done
 
 # Every elicitation template of the application jar, the pages the gateway can render.
 templates="$(docker run --rm --entrypoint python3 "$image" -I -c '

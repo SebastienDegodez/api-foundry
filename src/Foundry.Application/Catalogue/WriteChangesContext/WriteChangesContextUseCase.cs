@@ -1,3 +1,5 @@
+using Foundry.Domain.Catalogue;
+
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
@@ -8,39 +10,62 @@ namespace Foundry.Application.Catalogue;
 /// compared; each operation, its consumers, the traffic samples its replay writes (counts only, EP-003-S04), and each
 /// change with its classification; under each breaking change its migration guide as the owner team published it (the
 /// explanation, the calls before and after, the example, « relu par … le … », « ancien » once stale) or « guide de
-/// migration non publié ». It writes what the page holds and nothing else. Each text of a contract or of a team is in a
-/// fenced block (<see cref="ContractTextBlock"/>); the hours are in UTC.
+/// migration non publié ». The calls of a guide hold the values of an example: they are left out, and it says so, when an agent
+/// may not read each of them (NFR-02). A guide is given whole or not at all, and how many are not is said, so that the whole
+/// stays under the length an agent reads (<see cref="AgentAnswerCap"/>); a change and its classification are never cut. Asked
+/// since a version, it says up to which one, « Aucun changement depuis 3.0.0 » when nothing came into force since, whether changes may
+/// be missing, and the versions not in force yet by name alone, then each comparison written as on the whole page.
+/// It writes what the page holds and nothing else. Each text of a contract or of a team is in a
+/// fenced block (<see cref="ContractTextBlock"/>) or escaped inline (<see cref="MarkdownInline"/>); the hours are in UTC.
 /// </summary>
 public sealed class WriteChangesContextUseCase(IOperationContextWording wording)
 {
     public string Handle(WriteChangesContextQuery query)
     {
-        var page = query.Page;
         string Say(Phrase phrase) => wording.Said(phrase, query.Language);
-        var context = new OperationContextMarkdown(Say(Phrase.Label("operation.context.contract")));
-        context.Heading(1, Say(Phrase.Label("changes.context.title")));
-        context.Paragraph(Say(Phrase.Label("changes.context.preamble")));
-        context.Heading(2, Say(Phrase.Label("operation.context.api")));
+        IReadOnlyList<OperationContextMarkdown> guides =
+        [
+            .. query.Page.Comparisons.SelectMany(comparison => comparison.Operations.SelectMany(operation => operation.Changes)
+                .Where(change => change.Guide is { Published: true }).Select(change => Guide(Say, comparison, change.Guide!))),
+        ];
+        var inFull = AgentAnswerCap.InFull(Written(Say, query, new(guides, 0)).Length(), [.. guides.Select(guide => guide.Length())]);
+        return Written(Say, query, new(guides, inFull)).Text();
+    }
+
+    /// <summary>The whole document, the first <c>InFull</c> of the published guides written in full.</summary>
+    private static OperationContextMarkdown Written(Func<Phrase, string> say, WriteChangesContextQuery query, PublishedGuides guides)
+    {
+        var page = query.Page;
+        var context = Markdown(say);
+        context.Heading(1, say(Phrase.Label("changes.context.title")));
+        context.Paragraph(say(Phrase.Label(page.Since is null ? "changes.context.preamble" : "changes.context.since.preamble")));
+        context.Heading(2, say(Phrase.Label("operation.context.api")));
         context.Contract([query.Api.Value]);
         if (page.VerifiedAt is { } verifiedAt)
         {
-            context.Paragraph(Say(ChangesContextWords.Verified(verifiedAt, page.Stale)));
+            context.Paragraph(say(ChangesContextWords.Verified(verifiedAt, page.Stale)));
         }
 
-        if (page.Comparisons.Count == 0)
+        foreach (var said in page.Since is { } since ? ChangesContextWords.Since(since, page.Comparisons.Count) : ChangesContextWords.Compared(page))
         {
-            context.Paragraph(Say(page.FirstVersion ? ChangesContextWords.FirstVersion(page.ImportedAt) : Phrase.Label("ui.changes.none")));
+            context.Paragraph(say(said));
         }
 
+        var inFull = new Queue<OperationContextMarkdown>(guides.Published.Take(guides.InFull));
         foreach (var comparison in page.Comparisons)
         {
-            WriteComparison(context, Say, comparison);
+            WriteComparison(context, say, comparison, inFull);
         }
 
-        return context.Text();
+        if (guides.Cut() is > 0 and var cut)
+        {
+            context.Paragraph(say(ChangesContextWords.Cut(cut, page.Since is not null)));
+        }
+
+        return context;
     }
 
-    private static void WriteComparison(OperationContextMarkdown context, Func<Phrase, string> say, VersionComparisonViewModel comparison)
+    private static void WriteComparison(OperationContextMarkdown context, Func<Phrase, string> say, VersionComparisonViewModel comparison, Queue<OperationContextMarkdown> guides)
     {
         context.Heading(2, say(ChangesContextWords.Versions(comparison)));
         context.Paragraph(say(ChangesContextWords.State(comparison)));
@@ -68,42 +93,77 @@ public sealed class WriteChangesContextUseCase(IOperationContextWording wording)
 
             foreach (var change in operation.Changes)
             {
-                WriteChange(context, say, comparison, change);
+                WriteChange(context, say, change, guides);
             }
         }
     }
 
-    private static void WriteChange(OperationContextMarkdown context, Func<Phrase, string> say, VersionComparisonViewModel comparison, ApiChangeViewModel change)
+    private static void WriteChange(OperationContextMarkdown context, Func<Phrase, string> say, ApiChangeViewModel change, Queue<OperationContextMarkdown> guides)
     {
         context.Contract([say(Phrase.Label("operation.context.line", Phrase.Label("ui.changes.change"), ChangesContextWords.Change(change)))]);
         context.Paragraph(say(Phrase.Label("operation.context.line", Phrase.Label("ui.changes.verdict"), ChangesContextWords.Verdict(change))));
-        if (change.Guide is not { } guide)
-        {
-            return;
-        }
-
-        if (!guide.Published)
+        if (change.Guide is { Published: false })
         {
             context.Paragraph(say(Phrase.Label("ui.migrationGuides.unpublished")));
+        }
+
+        if (change.Guide is not { Published: true })
+        {
             return;
         }
 
+        if (guides.TryDequeue(out var guide))
+        {
+            context.Add(guide);
+            return;
+        }
+
+        context.Paragraph(say(Phrase.Label("changes.context.guide.cut")));
+    }
+
+    /// <summary>A published guide whole: its explanation, its calls when an agent may read them, and its review.</summary>
+    private static OperationContextMarkdown Guide(Func<Phrase, string> say, VersionComparisonViewModel comparison, ChangeGuideViewModel guide)
+    {
+        var context = Markdown(say);
         context.Block(say(Phrase.Label("changes.context.guide")), [guide.Explanation ?? string.Empty], "text");
         if (guide.Calls is { } calls)
         {
-            context.Block(say(Phrase.Label("changes.context.call", Phrase.Label("ui.migrationGuides.before", ChangesContextWords.Version(comparison.CurrentVersion)))), [calls.Before], "csharp");
-            if (calls.After is { } after)
-            {
-                context.Block(say(Phrase.Label("changes.context.call", Phrase.Label("ui.migrationGuides.after", ChangesContextWords.Version(comparison.ProposedVersion)))), [after], "csharp");
-            }
-            else
-            {
-                context.Paragraph(say(Phrase.Label("ui.migrationGuides.removed", ChangesContextWords.Version(comparison.ProposedVersion))));
-            }
-
+            WriteCalls(context, say, comparison, calls);
             context.Paragraph(say(Phrase.Label("ui.migrationGuides.example", MarkdownInline.Of(calls.Example))));
         }
 
         context.Paragraph(say(ChangesContextWords.Reviewed(guide)));
+        return context;
+    }
+
+    private static void WriteCalls(OperationContextMarkdown context, Func<Phrase, string> say, VersionComparisonViewModel comparison, MigrationCallsViewModel calls)
+    {
+        if (!calls.ReadableByAgents)
+        {
+            context.Paragraph(say(Phrase.Label("changes.context.calls.withheld")));
+        }
+
+        if (calls.ReadableByAgents)
+        {
+            context.Block(say(Phrase.Label("changes.context.call", Phrase.Label("ui.migrationGuides.before", ChangesContextWords.Version(comparison.CurrentVersion)))), [calls.Before], "csharp");
+        }
+
+        if (calls is { ReadableByAgents: true, After: { } after })
+        {
+            context.Block(say(Phrase.Label("changes.context.call", Phrase.Label("ui.migrationGuides.after", ChangesContextWords.Version(comparison.ProposedVersion)))), [after], "csharp");
+        }
+
+        if (calls.After is null)
+        {
+            context.Paragraph(say(Phrase.Label("ui.migrationGuides.removed", ChangesContextWords.Version(comparison.ProposedVersion))));
+        }
+    }
+
+    private static OperationContextMarkdown Markdown(Func<Phrase, string> say) => new(say(Phrase.Label("operation.context.contract")));
+
+    /// <summary>The published guides, in the order of the changes, and how many of the first are written in full.</summary>
+    private sealed record PublishedGuides(IReadOnlyList<OperationContextMarkdown> Published, int InFull)
+    {
+        public int Cut() => Published.Count - InFull;
     }
 }

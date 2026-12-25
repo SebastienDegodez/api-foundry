@@ -185,19 +185,21 @@ public sealed class MigrationGuidesTest
         Assert.Equal(Call("Amount = 1250,"), guide.Calls?.After);
     }
 
+    // Whether an agent may read the calls is the rule of the examples (ExampleMakingTest), kept with the guide.
     [Theory]
-    [InlineData("traffic", true)]
-    [InlineData("nominal", false)]
-    public void MigrationGuides_say_whether_the_traffic_gave_the_example_of_the_calls(string technique, bool fromTraffic)
+    [InlineData("traffic", "contract", true, false)]
+    [InlineData("nominal", "dictionary", false, false)]
+    [InlineData("nominal", "contract", false, true)]
+    public void MigrationGuides_say_whether_the_traffic_gave_the_example_of_the_calls_and_whether_an_agent_may_read_them(string technique, string origin, bool fromTraffic, bool readable)
     {
         var key = new OperationKey(CreateRefund);
         var delivered = Delivered(CreateRefund, ReplayOutcome.Passed);
-        var examples = ApiExamples.Of([delivered with { Trace = delivered.Trace with { Making = new ExampleMaking(new ExampleAnswer(technique, "201"), ["dictionary"]) } }]);
+        var examples = ApiExamples.Of([delivered with { Trace = delivered.Trace with { Making = new ExampleMaking(new ExampleAnswer(technique, "201"), [origin]) } }]);
         var requests = ExampleCalls.Of([new ImportedExampleRequest(CreateRefund, Example, "POST", Path, string.Empty, new Dictionary<string, string>(), Refund)], null);
 
         var guide = Assert.Single(Domain.Catalogue.MigrationGuides.ProposedFor(Comparisons(CreateRefund, Change("request", "body.reason", "required", "added")), examples, requests));
 
-        Assert.Equal((key, new GuideExample(Example, fromTraffic)), (guide.Subject.Change.Change.Operation.Key, guide.Calls!.Example));
+        Assert.Equal((key, new GuideExample(Example, new GuideValues(fromTraffic, readable))), (guide.Subject.Change.Change.Operation.Key, guide.Calls!.Example));
     }
 
     [Fact]

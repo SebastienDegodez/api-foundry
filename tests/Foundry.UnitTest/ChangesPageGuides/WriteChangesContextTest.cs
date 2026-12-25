@@ -76,7 +76,7 @@ public sealed class WriteChangesContextTest
     [Fact]
     public void The_guide_of_an_operation_removed_has_no_call_after_and_a_guide_without_example_no_call_at_all()
     {
-        var removed = Guide(new MigrationCallsViewModel("commande", "await client.Orders[\"42\"].GetAsync();", null));
+        var removed = Guide(new MigrationCallsViewModel("commande", "await client.Orders[\"42\"].GetAsync();", null) { ReadableByAgents = true });
         var written = Written(Page(Comparison([Guided(removed)])));
         var bare = Written(Page(Comparison([Guided(Guide(null))])));
 
@@ -85,6 +85,41 @@ public sealed class WriteChangesContextTest
         Assert.DoesNotContain("Avant", bare, StringComparison.Ordinal);
         Assert.DoesNotContain("tiré de l'exemple", bare, StringComparison.Ordinal);
         Assert.Contains("\nrelu par orders-team le 2026-12-08\n", bare, StringComparison.Ordinal);
+    }
+
+    // NFR-02: the calls hold the values of an example. A guide without them still says it is reviewed, and what is removed.
+    [Fact]
+    public void Calls_an_agent_may_not_read_are_said_not_given_and_no_value_of_them_is_written()
+    {
+        var written = Written(Page(Comparison([Guided(Guide(new MigrationCallsViewModel("commande", "Iban = \"FR76\"", null)))])));
+
+        Assert.Contains("""
+            status sans PENDING
+            ```
+
+            Appels avant et après non donnés : Foundry ne peut pas établir qu'un agent peut lire chacune de leurs valeurs. Votre utilisateur les demande à l'équipe propriétaire.
+
+            cette opération n'existe plus dans v3.0.0
+
+            tiré de l'exemple vérifié « commande »
+
+            relu par orders-team le 2026-12-08
+            """.ReplaceLineEndings("\n"), written, StringComparison.Ordinal);
+        Assert.DoesNotContain("FR76", written, StringComparison.Ordinal);
+        Assert.DoesNotContain("csharp", written, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(1, "1 guide publié ci-dessus n'est pas donné : la réponse serait trop longue pour un agent. Votre utilisateur le lit sur la page « Changements ».")]
+    [InlineData(2, "2 guides publiés ci-dessus ne sont pas donnés : la réponse serait trop longue pour un agent. Votre utilisateur les lit sur la page « Changements ».")]
+    public void The_whole_page_too_long_for_an_agent_says_how_many_guides_it_leaves_out(int cut, string said)
+    {
+        var longest = Guided(Guide(null) with { Explanation = new string('g', 25_000) });
+        var written = Written(Page(Comparison([.. Enumerable.Repeat(longest, cut + 1)])));
+
+        Assert.InRange(written.Length, 25_000, 40_000);
+        Assert.EndsWith("\n\n" + said + "\n", written, StringComparison.Ordinal);
+        Assert.Equal(cut, written.Split('\n').Count(line => line == "Guide de migration publié, non donné ici : la réponse serait trop longue pour un agent."));
     }
 
     [Fact]
@@ -106,7 +141,7 @@ public sealed class WriteChangesContextTest
     [Fact]
     public void The_whole_page_is_written_for_an_agent_in_the_order_of_the_page()
     {
-        var calls = new MigrationCallsViewModel("commande", "await client.Orders[\"42\"].GetAsync();", "await client.V3.Orders[\"42\"].GetAsync();");
+        var calls = new MigrationCallsViewModel("commande", "await client.Orders[\"42\"].GetAsync();", "await client.V3.Orders[\"42\"].GetAsync();") { ReadableByAgents = true };
         var operation = Guided(Guide(calls)) with { Samples = new TrafficSamplesViewModel(5, 1240, Compared) };
         var page = Page(Comparison([operation])) with { VerifiedAt = Compared };
 

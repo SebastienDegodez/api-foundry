@@ -15,7 +15,9 @@ namespace Foundry.Api.Catalogue;
 /// projection kept, never Microcks. <c>GET /api/portal/apis/{name}/changes</c>, signed in, no team space asked: the
 /// « Changements » page of an API, its versions proposed before their merge compared with the version in force (FR-301),
 /// each breaking change with its migration guide published or not (FR-304); <c>GET /api/portal/apis/{name}/changes.md</c>:
-/// that page written in Markdown for an agent (<c>text/markdown</c>), in the language of the request (FR-201, NFR-05).
+/// that page written in Markdown for an agent (<c>text/markdown</c>), in the language of the request (FR-201, NFR-05); with
+/// <c>?since=</c>, what came into force since that version, which the tool get_changes of API Foundry MCP reads: the version is
+/// a value, never a segment of the address, and a blank one is a version the API never had, never the whole page.
 /// <c>state</c> keeps the APIs without contract (<c>without-contract</c>) or those whose proposed contract is in review or
 /// accepted (<c>proposed</c>), or those with at least one contract / traffic divergence not accepted (<c>divergences</c>,
 /// « avec écarts », EP-001-S10); none, every state; any other value is a bare 400 (EP-001-S15). <c>sort</c> orders the APIs
@@ -40,10 +42,10 @@ internal static class CatalogueEndpoints
         api.MapGet("/portal/apis/{name}/changes", async (string name, ReadApiChangesUseCase read, CancellationToken cancellationToken) =>
             ApiChangesView.Of(await read.HandleAsync(new ReadApiChangesQuery(new ApiName(name)), cancellationToken)));
         // EP-003-S09: the « Changements » page of an API for an agent, the same document as the page, read once, written in
-        // Markdown in the language of the request (FR-201, FR-304, NFR-05).
-        api.MapGet("/portal/apis/{name}/changes.md", async (string name, HttpRequest request, ReadApiChangesUseCase read, WriteChangesContextUseCase write, CancellationToken cancellationToken) =>
+        // Markdown in the language of the request (FR-201, FR-304, NFR-05); since a version, for the tool get_changes.
+        api.MapGet("/portal/apis/{name}/changes.md", async (string name, string? since, HttpRequest request, ReadApiChangesUseCase read, WriteChangesContextUseCase write, CancellationToken cancellationToken) =>
             Results.Text(
-                write.Handle(new WriteChangesContextQuery(new ApiName(name), await read.HandleAsync(new ReadApiChangesQuery(new ApiName(name)), cancellationToken), RequestLanguage.Of(request))),
+                write.Handle(new WriteChangesContextQuery(new ApiName(name), await read.HandleAsync(new ReadApiChangesQuery(new ApiName(name)) { Since = since }, cancellationToken), RequestLanguage.Of(request))),
                 "text/markdown; charset=utf-8"));
         // EP-001-S04: the page of an API and of one of its operations, as the last pass kept them (FR-103, FR-105, NFR-03).
         api.MapGet("/portal/apis/{name}/operations", async (string name, ReadApiOperationUseCase read, CancellationToken cancellationToken) =>

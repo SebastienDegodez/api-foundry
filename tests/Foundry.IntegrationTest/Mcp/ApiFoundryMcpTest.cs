@@ -24,6 +24,8 @@ public sealed partial class ApiFoundryMcpTest(ApiFoundryMcp mcp) : IClassFixture
 
     private const string GetOperation = "get_operation";
 
+    private const string GetChanges = "get_changes";
+
     // Walking skeleton of S1_L'agent de Karim trouve acme-payments par le besoin « remboursement », avec son équipe, sa version et ses écarts datés
     [Fact]
     public async Task S1_Walking_skeleton_the_agent_of_Karim_finds_acme_payments_by_the_need_remboursement_through_search_apis()
@@ -37,7 +39,7 @@ public sealed partial class ApiFoundryMcpTest(ApiFoundryMcp mcp) : IClassFixture
 
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.StartsWith("API Foundry MCP", initialized!["result"]!["serverInfo"]!["name"]!.GetValue<string>(), StringComparison.Ordinal);
-        Assert.Equal([GetOperation, GetTeamContext, SearchApis], tools.Order(StringComparer.Ordinal));
+        Assert.Equal([GetChanges, GetOperation, GetTeamContext, SearchApis], tools.Order(StringComparer.Ordinal));
         Assert.False(isError, text);
         var found = JsonNode.Parse(text)!["results"]!.AsArray();
         var refunds = Assert.Single(found, result => (string?)result!["operation"] == "refunds.create")!;
