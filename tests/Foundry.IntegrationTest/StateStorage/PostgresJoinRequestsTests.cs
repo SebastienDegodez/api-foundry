@@ -40,6 +40,51 @@ public sealed class PostgresJoinRequestsTests(PostgresServer postgres) : IClassF
         }
     }
 
+    [Fact]
+    public async Task Of_the_same_request_then_of_the_same_acceptance_at_once_on_two_replicas_one_counts()
+    {
+        var database = await postgres.AppliedDatabaseAsync();
+        await using var first = Replica(postgres.SecretOf(database));
+        await using var second = Replica(postgres.SecretOf(database));
+        IJoinRequestJournalGateway[] replicas = [first.GetRequiredService<IJoinRequestJournalGateway>(), second.GetRequiredService<IJoinRequestJournalGateway>()];
+        var claire = PersonEmail.Named("claire@acme.example")!;
+
+        var refusals = await Task.WhenAll(replicas.Concat(replicas).Select(replica => Record.ExceptionAsync(() =>
+            replica.RecordAsync(requests => requests.Ask(new JoinRequest(new JoinRequestId(Guid.NewGuid()), new JoinWish(Payments, claire)), By("Claire")), Stop)).AsTask()));
+        var id = Assert.Single((await replicas[0].ReadAsync(Stop)).Waiting()).Change.Request.Id;
+        var answers = await Task.WhenAll(replicas.Concat(replicas).Select(replica => AnsweredAsync(() =>
+            replica.AcceptAsync(new RoleDecisionId(Guid.NewGuid()), requests => requests.Accept(id, SpaceRole.Contributor, By("Inès")), Stop))));
+
+        Assert.Equal(3, refusals.Count(refusal => refusal is JoinRequestAlreadyWaitingException));
+        Assert.Single(answers, answered => answered);
+        Assert.Single((await first.GetRequiredService<IRoleJournalGateway>().ReadAsync(Payments, Stop)).Journal());
+    }
+
+    // Example 9, at the worst moment: the acceptance was decided from no role, and its line is not written yet.
+    [Fact]
+    public async Task A_role_given_directly_while_a_request_is_accepted_is_not_replaced_by_the_one_accepted()
+    {
+        var database = await postgres.AppliedDatabaseAsync();
+        await using var first = Replica(postgres.SecretOf(database));
+        await using var second = Replica(postgres.SecretOf(database));
+        var (journal, roles) = (first.GetRequiredService<IJoinRequestJournalGateway>(), second.GetRequiredService<IRoleJournalGateway>());
+        var (id, claire) = (new JoinRequestId(Guid.NewGuid()), PersonEmail.Named("claire@acme.example")!);
+        await journal.RecordAsync(requests => requests.Ask(new JoinRequest(id, new JoinWish(Payments, claire)), By("Claire")), Stop);
+        var directly = new RoleDecision(new RoleChange(claire, new RoleReplacement(null, SpaceRole.Administrator)), By("Nadia"));
+        var given = Task.CompletedTask;
+
+        await journal.AcceptAsync(new RoleDecisionId(Guid.NewGuid()), requests =>
+        {
+            var accepted = requests.Accept(id, SpaceRole.Contributor, By("Inès"));
+            given = Task.Run(() => roles.RecordAsync(Payments, new RoleDecisionId(Guid.NewGuid()), directly, Stop), Stop);
+            SpinWait.SpinUntil(() => given.IsCompleted, TimeSpan.FromSeconds(1));
+            return accepted;
+        }, Stop);
+        await given;
+
+        Assert.Equal(SpaceRole.Administrator, (await roles.ReadAsync(Payments, Stop)).StrongestOf([claire]));
+    }
+
     private static CancellationToken Stop => TestContext.Current.CancellationToken;
 
     private static RoleTrace By(string person) => new(person, new DateTimeOffset(2027, 1, 12, 9, 0, 0, TimeSpan.Zero));

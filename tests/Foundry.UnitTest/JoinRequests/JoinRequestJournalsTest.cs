@@ -55,6 +55,47 @@ public sealed class JoinRequestJournalsTest : IDisposable
 
     [Theory]
     [MemberData(nameof(Modes))]
+    public async Task Of_an_acceptance_and_a_withdrawal_at_once_one_counts_and_the_role_agrees_with_it(string mode)
+    {
+        var (first, second, roles) = (JournalOf(mode), JournalOf(mode), RolesOf(mode));
+        for (var round = 0; round < Rounds; round++)
+        {
+            var (id, person) = (new JoinRequestId(Guid.NewGuid()), PersonEmail.Named($"person-{round}@acme.example")!);
+            await first.RecordAsync(requests => requests.Ask(new JoinRequest(id, new JoinWish(Payments, person)), By(person.Value)), Stop);
+
+            var answers = await Task.WhenAll(
+                Task.Run(() => AnsweredAsync(() => first.AcceptAsync(NewId(), requests => requests.Accept(id, SpaceRole.Contributor, By("Inès")), Stop)), Stop),
+                Task.Run(() => AnsweredAsync(() => second.RecordAsync(requests => requests.Withdraw(id, person, By(person.Value)), Stop)), Stop));
+
+            Assert.Single(answers, answered => answered);
+            Assert.Equal(answers[0] ? SpaceRole.Contributor : null, (await roles.ReadAsync(Payments, Stop)).StrongestOf([person]));
+        }
+    }
+
+    // Example 9, at the worst moment: the acceptance was decided from no role, and its line is not written yet.
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task A_role_given_directly_while_a_request_is_accepted_is_not_replaced_by_the_one_accepted(string mode)
+    {
+        var (journal, roles) = (JournalOf(mode), RolesOf(mode));
+        var id = await AskedAsync(journal);
+        var directly = new RoleDecision(new RoleChange(Claire, new RoleReplacement(null, SpaceRole.Administrator)), By("Nadia"));
+        var given = Task.CompletedTask;
+
+        await journal.AcceptAsync(NewId(), requests =>
+        {
+            var accepted = requests.Accept(id, SpaceRole.Contributor, By("Inès"));
+            given = Task.Run(() => roles.RecordAsync(Payments, NewId(), directly, Stop), Stop);
+            SpinWait.SpinUntil(() => given.IsCompleted, TimeSpan.FromMilliseconds(300));
+            return accepted;
+        }, Stop);
+        await given;
+
+        Assert.Equal(SpaceRole.Administrator, (await roles.ReadAsync(Payments, Stop)).StrongestOf([Claire]));
+    }
+
+    [Theory]
+    [MemberData(nameof(Modes))]
     public async Task Of_two_acceptances_at_once_one_decision_joins_the_journal_of_the_roles(string mode)
     {
         var id = await AskedAsync(JournalOf(mode));

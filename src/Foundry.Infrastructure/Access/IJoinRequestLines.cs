@@ -11,7 +11,10 @@ internal interface IJoinRequestLines
     /// <summary>Appends the line <paramref name="next"/> gives from those read while nobody else decides on a request.</summary>
     Task AppendAsync(Func<KeptJoinLines, string> next, CancellationToken cancellationToken);
 
-    /// <summary>The same, for the decision that gives a role: its line joins those of the roles, under this identifier, and no other is written.</summary>
+    /// <summary>
+    /// The same, for the decision that gives a role: its line joins those of the roles, under this identifier, and no other is written; no role is
+    /// given directly meanwhile either.
+    /// </summary>
     Task GiveAsync(RoleDecisionId id, Func<KeptJoinLines, JoinAcceptance> next, CancellationToken cancellationToken);
 }
 

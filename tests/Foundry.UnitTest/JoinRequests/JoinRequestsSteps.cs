@@ -111,14 +111,7 @@ public sealed class JoinRequestsSteps : IDisposable
     public Task TryToAsk(string person, string space) => AskAsync(IdentityOf(person), space);
 
     [When(@"^Claire tente de demander à rejoindre (\S+) (avec un jeton personnel|par un agent|pour une entreprise partenaire)$")]
-    public Task TryToAskOtherwise(string space, string way) => AskAsync(way switch
-    {
-        "avec un jeton personnel" => PersonalTokenIdentity.Of(new TokenBearer(
-            new IdentifiedPerson(new PersonId("https://id.acme.example", "claire"), new PersonStanding("Claire", [PersonEmail.Named(AddressOf("Claire"))!])),
-            new TokenScope(new TeamSpaceId("checkout"), TokenAbility.Proposal)), "preferred_username"),
-        "par un agent" => IdentityOf("Claire", new Claim(ClaimsUserAuthorization.ConsentClaim, "checkout")),
-        _ => IdentityOf("Claire", new Claim(ClaimsUserAuthorization.PartnerClaim, "partner:lumen-bank")),
-    }, space);
+    public Task TryToAskOtherwise(string space, string way) => AskAsync(IdentityBy("Claire", way), space);
 
     [When(@"^(\S+) retire sa demande pour (\S+)$")]
     public async Task Withdraw(string person, string space)
@@ -146,6 +139,17 @@ public sealed class JoinRequestsSteps : IDisposable
     [When(@"^(\S+) tente de l'accepter$")]
     public Task TryToAccept(string person) => AcceptAsync(person, SpaceRole.Administrator);
 
+    [When(@"^(Inès) tente de (l'accepter|la refuser) (avec un jeton personnel|par un agent)$")]
+    public Task TryToAnswerOtherwise(string person, string answer, string way) => AnswerAsync(answer, IdentityBy(person, way), person);
+
+    // A service account signed in with its own token, as the page is without the server-side session: a name and a date, no address.
+    [When(@"^un compte de service des administrateurs de l'instance tente de (l'accepter|la refuser)$")]
+    public Task TryToAnswerAsAService(string answer)
+    {
+        unverified["foundry-ci"] = [];
+        return AnswerAsync(answer, IdentityOf("foundry-ci", new Claim(ClaimsUserAuthorization.GroupsClaim, Administrators)), "foundry-ci");
+    }
+
     [When(@"^(\S+) la refuse$")]
     public async Task Refuse(string person)
     {
@@ -154,11 +158,7 @@ public sealed class JoinRequestsSteps : IDisposable
     }
 
     [When(@"^(\S+) tente de la refuser$")]
-    public async Task TryToRefuse(string person)
-    {
-        var refuse = new RefuseJoinRequestUseCase(requests, clock, await RightsOfAsync(IdentityOf(person)));
-        refusal = await Record.ExceptionAsync(() => refuse.HandleAsync(new RefuseJoinRequestCommand(request!, person), Token));
-    }
+    public Task TryToRefuse(string person) => RefuseAsync(IdentityOf(person), person);
 
     [When(@"^Inès donne directement à (\S+) le rôle (\S+) de (\S+)$")]
     public Task GiveDirectly(string person, string role, string space) => DecideAsync("Inès", PersonEmail.Named(AddressOf(person))!, Roles[role], space);
@@ -249,6 +249,12 @@ public sealed class JoinRequestsSteps : IDisposable
     [Then(@"^\S+ lit que cette demande n'attend plus de réponse$")]
     public void NotWaiting() => Assert.IsType<JoinRequestNotWaitingException>(refusal);
 
+    [Then(@"^la réponse est refusée car il faut se connecter à la page web$")]
+    public void AnsweredFromTheWebPage() => Assert.IsType<WebSignInRequiredException>(refusal);
+
+    [Then(@"^la réponse est refusée car aucune adresse vérifiée ne dit qui répond$")]
+    public void AnsweredByAPerson() => Assert.IsType<AddressNotVerifiedException>(refusal);
+
     [Then(@"^sa demande est refusée car une autre est déjà en attente$")]
     public void AlreadyWaiting() => Assert.IsType<JoinRequestAlreadyWaitingException>(refusal);
 
@@ -285,6 +291,16 @@ public sealed class JoinRequestsSteps : IDisposable
             .. person == "Nadia" ? [new Claim(ClaimsUserAuthorization.GroupsClaim, Administrators)] : Array.Empty<Claim>(), .. more,
         ], "test", "preferred_username", ClaimsUserAuthorization.GroupsClaim));
 
+    /// <summary>The same person through something else than the web page: their rights are read, and they are not there.</summary>
+    private ClaimsPrincipal IdentityBy(string person, string way) => way switch
+    {
+        "avec un jeton personnel" => PersonalTokenIdentity.Of(new TokenBearer(
+            new IdentifiedPerson(new PersonId("https://id.acme.example", person), new PersonStanding(person, [PersonEmail.Named(AddressOf(person))!])),
+            new TokenScope(new TeamSpaceId("checkout"), TokenAbility.Proposal)), "preferred_username"),
+        "par un agent" => IdentityOf(person, new Claim(ClaimsUserAuthorization.ConsentClaim, "checkout")),
+        _ => IdentityOf(person, new Claim(ClaimsUserAuthorization.PartnerClaim, "partner:lumen-bank")),
+    };
+
     private static ClaimsUserAuthorization RightsOf(ClaimsPrincipal person, InstanceRoles held) =>
         new(() => person, Administrators, () => PartnerCompanies.None, () => InstanceRights.Of(held, []));
 
@@ -308,9 +324,20 @@ public sealed class JoinRequestsSteps : IDisposable
         request = refusal is null ? id : request;
     }
 
-    private async Task AcceptAsync(string person, SpaceRole? role)
+    private Task AnswerAsync(string answer, ClaimsPrincipal caller, string person) =>
+        answer == "l'accepter" ? AcceptAsync(caller, person, SpaceRole.Administrator) : RefuseAsync(caller, person);
+
+    private Task AcceptAsync(string person, SpaceRole? role) => AcceptAsync(IdentityOf(person), person, role);
+
+    private async Task RefuseAsync(ClaimsPrincipal caller, string person)
     {
-        var accept = new AcceptJoinRequestUseCase(requests, ToJoin(), clock, await RightsOfAsync(IdentityOf(person)));
+        var refuse = new RefuseJoinRequestUseCase(requests, SignedInAs(caller), clock, await RightsOfAsync(caller));
+        refusal = await Record.ExceptionAsync(() => refuse.HandleAsync(new RefuseJoinRequestCommand(request!, person), Token));
+    }
+
+    private async Task AcceptAsync(ClaimsPrincipal caller, string person, SpaceRole? role)
+    {
+        var accept = new AcceptJoinRequestUseCase(requests, ToJoin(), SignedInAs(caller), clock, await RightsOfAsync(caller));
         refusal = await Record.ExceptionAsync(() => accept.HandleAsync(new AcceptJoinRequestCommand(NewId(), request!, role, person), Token));
     }
 

@@ -53,6 +53,6 @@ internal static class PostgresLockKinds
     /// <summary>The journal of the assignments of the APIs of the instance, read before a decision is appended to it (<c>api_assignment_decisions</c>).</summary>
     internal const int ApiAssignments = 15;
 
-    /// <summary>The journal of the requests to join the team spaces of the instance, read before one is made or answered (<c>space_join_requests</c>).</summary>
+    /// <summary>The journal of the requests to join the team spaces of the instance, read before one is made or answered (<c>space_join_requests</c>), held by a role given directly too.</summary>
     internal const int JoinRequests = 16;
 }

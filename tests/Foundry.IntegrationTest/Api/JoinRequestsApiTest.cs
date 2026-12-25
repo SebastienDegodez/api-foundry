@@ -99,6 +99,29 @@ public sealed class JoinRequestsApiTest : IDisposable
         Assert.Equal(1, waiting.GetProperty("requests").GetArrayLength());
     }
 
+    // An agent of Inès, a call that does not come from the page, and a service account of the administrators: none answers in the name of a person.
+    [Theory]
+    [InlineData("acceptance")]
+    [InlineData("refusal")]
+    public async Task Only_a_person_signed_in_to_the_page_answers(string answer)
+    {
+        await using var host = await StartedAsync("file");
+        var route = $"{Answers}/{await AskedAsync(host, "claire")}/{answer}";
+        var karim = new { kind = "person", name = "karim@acme.example", role = "reader" };
+
+        var (agent, byAgent) = await SendAsync(host, "ines", HttpMethod.Post, route, prepare: request => request.Headers.Add(TestIdentity.ConsentHeader, "paiements"));
+        var (undated, notThePage) = await SendAsync(host, "ines", HttpMethod.Post, route, prepare: request => request.Headers.Remove(TestIdentity.IssuedAtHeader));
+        var (service, byService) = await SendAsync(host, null, HttpMethod.Post, route, groups: Administrators);
+        var (_, waiting) = await SendAsync(host, "ines", HttpMethod.Get, Answers);
+        var (roles, _) = await SendAsync(host, "ines", HttpMethod.Put, "/api/admin/team-spaces/paiements/roles", karim, prepare: request => request.Headers.Add(TestIdentity.ConsentHeader, "paiements"));
+
+        Assert.Equal((HttpStatusCode.Forbidden, "WebSignInRequired"), (agent, Proposals.Refusal(byAgent)));
+        Assert.Equal((HttpStatusCode.Forbidden, "WebSignInRequired"), (undated, Proposals.Refusal(notThePage)));
+        Assert.Equal((HttpStatusCode.Forbidden, "AddressNotVerified"), (service, Proposals.Refusal(byService)));
+        Assert.Equal(1, waiting.GetProperty("requests").GetArrayLength());
+        Assert.Equal(HttpStatusCode.OK, roles);
+    }
+
     [Fact]
     public async Task A_provider_that_says_nothing_of_the_address_lets_nobody_ask()
     {
@@ -185,7 +208,7 @@ public sealed class JoinRequestsApiTest : IDisposable
     }
 
     /// <summary>What a person asks signed in to the page, their address verified; that of nobody named, passed over in silence.</summary>
-    private async Task<(HttpStatusCode Status, JsonElement Body)> SendAsync(PersonalTokenHost host, string? person, HttpMethod method, string route, object? body = null, string groups = Nobody)
+    private async Task<(HttpStatusCode Status, JsonElement Body)> SendAsync(PersonalTokenHost host, string? person, HttpMethod method, string route, object? body = null, string groups = Nobody, Action<HttpRequestMessage>? prepare = null)
     {
         using var client = host.CreateClient();
         using var request = Proposals.Request(method, route, groups, body);
@@ -198,6 +221,8 @@ public sealed class JoinRequestsApiTest : IDisposable
         {
             request.Headers.Add(TestIdentity.EmailHeader, person + "@acme.example");
         }
+
+        prepare?.Invoke(request);
 
         return await Proposals.SendAsync(client, request);
     }

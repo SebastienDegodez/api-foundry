@@ -26,7 +26,7 @@ internal sealed class DatabaseJoinRequestLines(IStateDatabase database) : IJoinR
     public Task GiveAsync(RoleDecisionId id, Func<KeptJoinLines, JoinAcceptance> next, CancellationToken cancellationToken) => HoldingAsync((transaction, kept) =>
     {
         var (space, decision) = next(kept);
-        return DatabaseRoleJournal.AppendAsync(transaction.Connection!, transaction, id, space, decision, cancellationToken);
+        return DatabaseRoleJournal.AppendAsync(transaction, id, space, decision, cancellationToken);
     }, cancellationToken);
 
     private async Task HoldingAsync(Func<DbTransaction, KeptJoinLines, Task> write, CancellationToken cancellationToken)

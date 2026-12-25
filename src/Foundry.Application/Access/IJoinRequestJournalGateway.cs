@@ -17,7 +17,7 @@ public interface IJoinRequestJournalGateway
 
     /// <summary>
     /// The same for a request accepted: the only thing written is the decision, under its identifier, in the journal of the roles, which gives
-    /// the role and closes the request at once.
+    /// the role and closes the request at once. A role given directly is recorded before it, and then closes the request, or after it, and then stands.
     /// </summary>
     Task AcceptAsync(RoleDecisionId id, Func<JoinRequests, JoinAcceptance> decide, CancellationToken cancellationToken);
 }

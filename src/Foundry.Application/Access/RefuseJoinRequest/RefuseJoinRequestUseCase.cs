@@ -4,14 +4,15 @@ using Foundry.Domain.Access;
 namespace Foundry.Application.Access;
 
 /// <summary>
-/// Handles <see cref="RefuseJoinRequestCommand"/> (A2.11): the caller manages the members of the team space (<see cref="JoinAnswers.RequireAnswerable"/>).
-/// The person reads that it is refused, not by whom, and may ask again.
+/// Handles <see cref="RefuseJoinRequestCommand"/> (A2.11): a person signed in to the web page (<see cref="JoinAnswers.RequirePerson"/>) who manages the members of
+/// the team space (<see cref="JoinAnswers.RequireAnswerable"/>) refuses. The person reads that it is refused, not by whom, and may ask again.
 /// </summary>
-public sealed class RefuseJoinRequestUseCase(IJoinRequestJournalGateway journal, TimeProvider clock, IUserAuthorization authorization)
+public sealed class RefuseJoinRequestUseCase(IJoinRequestJournalGateway journal, IPersonSignedIn signedIn, TimeProvider clock, IUserAuthorization authorization)
 {
     public async Task HandleAsync(RefuseJoinRequestCommand command, CancellationToken cancellationToken)
     {
         var (request, person) = command;
+        JoinAnswers.RequirePerson(signedIn);
         using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
         await journal.RecordAsync(requests =>
         {

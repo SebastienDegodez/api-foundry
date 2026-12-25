@@ -1088,7 +1088,7 @@ paths:
   /api/admin/join-requests/{id}/acceptance:
     post:
       operationId: "JoinRequestResource_accept"
-      description: "A2.11: an administrator of the space, or of the instance, accepts a request by giving a role, the one proposed when the body names none: the decision joins the journal of the roles of the space. Answers the requests that still wait. 404 JoinRequestNotWaiting, the same answer for a request answered, taken back, unknown, or of a space the caller does not administer."
+      description: "A2.11: an administrator of the space, or of the instance, accepts a request by giving a role, the one proposed when the body names none: the decision joins the journal of the roles of the space. Answers the requests that still wait. 404 JoinRequestNotWaiting, the same answer for a request answered, taken back, unknown, or of a space the caller does not administer. 403 WebSignInRequired for a personal token, an agent or an identity that does not come from the web page, and 403 AddressNotVerified for an identity without a verified address, such as a service account: a person answers, by themselves."
       parameters:
         - name: "id"
           in: "path"
@@ -1123,7 +1123,7 @@ paths:
                       reason:
                         enum: ["MalformedRequest"]
         "403":
-          description: "NotAnInternalUser"
+          description: "AddressNotVerified, NotAnInternalUser, WebSignInRequired"
           content:
             application/problem+json:
               schema:
@@ -1132,7 +1132,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnInternalUser"]
+                        enum: ["AddressNotVerified", "NotAnInternalUser", "WebSignInRequired"]
         "404":
           description: "JoinRequestNotWaiting, SpaceUnknown"
           content:
@@ -1162,7 +1162,7 @@ paths:
   /api/admin/join-requests/{id}/refusal:
     post:
       operationId: "JoinRequestResource_refuse"
-      description: "A2.11: an administrator of the space, or of the instance, refuses a request; the person reads that it is refused, not by whom. Answers the requests that still wait. 404 as for an acceptance."
+      description: "A2.11: an administrator of the space, or of the instance, refuses a request; the person reads that it is refused, not by whom. Answers the requests that still wait. 403 and 404 as for an acceptance."
       parameters:
         - name: "id"
           in: "path"
@@ -1177,7 +1177,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/JoinRequests"
         "403":
-          description: "NotAnInternalUser"
+          description: "AddressNotVerified, NotAnInternalUser, WebSignInRequired"
           content:
             application/problem+json:
               schema:
@@ -1186,7 +1186,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnInternalUser"]
+                        enum: ["AddressNotVerified", "NotAnInternalUser", "WebSignInRequired"]
         "404":
           description: "JoinRequestNotWaiting"
           content:

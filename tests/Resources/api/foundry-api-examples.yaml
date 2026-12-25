@@ -1433,6 +1433,10 @@ operations:
           Accept: application/json
           Content-Type: application/json
           Test-Groups: payments-team
+          Test-Subject: ines
+          Test-Email: ines@acme.example
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
         body:
           role: contributor
       response:
@@ -1452,6 +1456,10 @@ operations:
         headers:
           Accept: application/json
           Test-Groups: payments-team
+          Test-Subject: ines
+          Test-Email: ines@acme.example
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
       response:
         status: 404
         mediaType: application/problem+json

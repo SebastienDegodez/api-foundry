@@ -161,3 +161,19 @@ Fonctionnalité: Demander à rejoindre un espace
     Quand Claire tente de demander à rejoindre paiements pour une entreprise partenaire
     Alors sa demande est refusée car elle doit se connecter à la page web
     Et Inès ne voit aucune demande
+
+  Plan du Scénario: Ni un jeton personnel, ni un agent, ni un compte de service ne répond, même avec les droits d'une administratrice
+    Étant donné la demande de Claire en attente pour paiements
+    Quand Inès tente de <répondre> avec un jeton personnel
+    Alors la réponse est refusée car il faut se connecter à la page web
+    Quand Inès tente de <répondre> par un agent
+    Alors la réponse est refusée car il faut se connecter à la page web
+    Quand un compte de service des administrateurs de l'instance tente de <répondre>
+    Alors la réponse est refusée car aucune adresse vérifiée ne dit qui répond
+    Et Claire lit « Demande en attente » pour paiements
+    Et Claire n'a aucun rôle dans paiements
+
+    Exemples:
+      | répondre   |
+      | l'accepter |
+      | la refuser |
