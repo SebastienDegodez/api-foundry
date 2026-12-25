@@ -40,4 +40,7 @@ internal static class PostgresLockKinds
 
     /// <summary>The decisions about the partners of one API, whose name stands for the team space, read before an answer is appended to them (<c>partner_decisions</c>).</summary>
     internal const int PartnerDecisions = 11;
+
+    /// <summary>The journal of the team spaces of the instance, read before a decision is appended to it (<c>team_space_decisions</c>).</summary>
+    internal const int TeamSpaces = 12;
 }

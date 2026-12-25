@@ -87,7 +87,7 @@ public sealed class ReaderRightsSteps : IDisposable
     public async Task OpenSpaces(string groups)
     {
         await SignInAsync(GroupsOf(groups));
-        spaces = new ListMyTeamSpacesUseCase(person!).Handle();
+        spaces = await new ListMyTeamSpacesUseCase(new FileSpaceJournal(directory), person!).HandleAsync(Token);
     }
 
     private static Claim[] GroupsOf(string groups) => [.. groups.Split(" et ").Select(group => new Claim(ClaimsUserAuthorization.GroupsClaim, group))];

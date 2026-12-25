@@ -30,11 +30,15 @@ public static class UserAuthorizationModule
     {
         // A value that is no boolean stops the start, rather than the first declaration.
         _ = AllowsTestNetwork(configuration);
-        var group = FoundrySettings.Text(configuration, AdministratorsGroupSetting) is { Length: > 0 } named ? named : DefaultAdministratorsGroup;
+        var group = AdministratorsGroupOf(configuration);
         services.TryAddSingleton<IUserAuthorization>(provider => new ClaimsUserAuthorization(() => currentUser(provider), group, () => partners(provider), () => rights(provider)));
         services.TryAddSingleton<IPartnerIssuerSettings>(provider => new InstancePartnerIssuers(configuration, () => currentUser(provider)));
         return services;
     }
+
+    /// <summary>The group of the administrators of the instance.</summary>
+    internal static string AdministratorsGroupOf(IConfiguration configuration) =>
+        FoundrySettings.Text(configuration, AdministratorsGroupSetting) is { Length: > 0 } named ? named : DefaultAdministratorsGroup;
 
     /// <summary>
     /// The rights of the person who runs the command line on their own folder: a contributor of its team space alone. The run keeps

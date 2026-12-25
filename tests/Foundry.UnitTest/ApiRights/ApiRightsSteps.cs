@@ -236,7 +236,7 @@ public sealed class ApiRightsSteps : IDisposable
     public async Task StillSees(string holder, string api) => Assert.Equal("payments-team", (await VisibilityOf(api, holder)).MissingRightIn);
 
     [When(@"^(\S+) ouvre ses espaces$")]
-    public async Task OpenSpaces(string holder) => spaces = new ListMyTeamSpacesUseCase(await SignInAsync(holder)).Handle();
+    public async Task OpenSpaces(string holder) => spaces = await new ListMyTeamSpacesUseCase(new FileSpaceJournal(directory), await SignInAsync(holder)).HandleAsync(Token);
 
     [Then(@"^ses espaces sont$")]
     public void SpacesAre(DataTable expected) => Assert.Equal(

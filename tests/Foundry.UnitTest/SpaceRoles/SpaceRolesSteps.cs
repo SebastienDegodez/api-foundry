@@ -1,10 +1,12 @@
 using System.Globalization;
 using Foundry.Application.Access;
+using Foundry.Application.Proposal;
 using Foundry.Application.Shared;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Access;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Access;
+using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.TeamContext;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
@@ -117,7 +119,10 @@ public sealed class SpaceRolesSteps : IDisposable
         await ShowAsync(space);
     }
 
-    private Task<TeamSpacesViewModel> SpacesFor(SignedInUser user) => new ListTeamSpacesUseCase(journal, new BoundTeamSpaces(bindings), user).HandleAsync(Token);
+    private Task<TeamSpacesViewModel> SpacesFor(SignedInUser user) => new ListTeamSpacesUseCase(new FileSpaceJournal(directory), Existing(), user).HandleAsync(Token);
+
+    private ExistingSpaces Existing() => new(journal, new FileApiRightJournal(directory), new DeclaredTeamSpaces(bindings, new FileSystemTeamSpaceFolders(directory)),
+        new ProposalTeamSpaces(new InMemoryProposalStore()), "foundry-admins");
 
     private async Task ShowAsync(string space) =>
         shown = await new ListSpaceRolesUseCase(journal, SignedInUser.Administrator()).HandleAsync(new ListSpaceRolesQuery(new TeamSpaceId(space)), Token);

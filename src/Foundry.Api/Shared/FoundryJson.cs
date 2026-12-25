@@ -64,6 +64,8 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(MyTeamSpacesViewModel))]
 [JsonSerializable(typeof(SpaceRolesViewModel))]
 [JsonSerializable(typeof(SpaceRoleBody))]
+[JsonSerializable(typeof(TeamSpaceBody))]
+[JsonSerializable(typeof(TeamSpaceNameBody))]
 [JsonSerializable(typeof(ApiRightsViewModel))]
 [JsonSerializable(typeof(ExplainedApiRightsViewModel))]
 [JsonSerializable(typeof(ApiRightBody))]

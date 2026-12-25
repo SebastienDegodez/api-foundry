@@ -21,6 +21,10 @@ internal sealed class TeamSpaceFolders
         this.directory = directory;
     }
 
+    /// <summary>The team spaces of the directory, by the name of their folder. Refused by the file system when it cannot be listed.</summary>
+    public IReadOnlyList<TeamSpaceId> Listed() =>
+        [.. new DirectoryInfo(directory).EnumerateDirectories().Select(folder => folder.Name).Where(TeamSpaceId.IsTeamSpace).Order(StringComparer.Ordinal).Select(name => new TeamSpaceId(name))];
+
     /// <summary>The team space's folder, as named (not resolved).</summary>
     public string TeamSpace(TeamSpaceId teamSpaceId) => Path.Combine(directory, teamSpaceId.Value);
 

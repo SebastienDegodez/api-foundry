@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Text;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Catalogue;
@@ -25,7 +23,7 @@ public sealed record PartnerPortal
     public PortalAddresses Addresses { get; }
 
     /// <summary>Whether its name is short enough to be read, and holds no character nobody sees: a control, a line break, a change of the way it is read.</summary>
-    public bool IsLegible => Name.Length <= Longest && !Name.EnumerateRunes().Any(IsUnseen);
+    public bool IsLegible => Name.Length <= Longest && !UnseenCharacters.IsIn(Name);
 
     /// <summary>
     /// This portal under another name; refused with <see cref="PartnerCompanyNameUnreadableException"/> when no slug can be read
@@ -49,9 +47,6 @@ public sealed record PartnerPortal
     /// </summary>
     internal static string SlugOf(string? name) =>
         WrittenAsSlug(name ?? string.Empty) is { Length: > 0 } slug ? slug : throw new PartnerCompanyNameUnreadableException();
-
-    private static bool IsUnseen(Rune character) => Rune.GetUnicodeCategory(character) is
-        UnicodeCategory.Control or UnicodeCategory.Format or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator;
 
     private static string WrittenAsSlug(string name) => string.Join('-', Words(Unaccented.Of(name)).Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
