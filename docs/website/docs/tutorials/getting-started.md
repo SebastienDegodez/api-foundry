@@ -28,7 +28,7 @@ Start API Foundry, with Keycloak for the sign-in and Microcks for the contracts:
 docker compose -p foundry-sample -f samples/docker-compose/compose.yaml up -d --build --wait
 ```
 
-The first build takes a few minutes. ☕ The command gives the hand back when everything answers.
+The first build takes a few minutes. ☕ The command returns when everything answers.
 
 ## 2. Sign in
 
