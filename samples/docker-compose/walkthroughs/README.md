@@ -1,29 +1,34 @@
-# Walkthroughs: API Foundry step by step
+# Three journeys through API Foundry
 
-Four cases, each played on the Docker Compose sample: a guide (`README.md`) and a script (`play.sh`) that runs a
-step, shows what to do in the page and what you should see, checks it through the API, then waits for Enter.
+*[En français](README.fr.md)*
 
-| Case | What you start from | What Foundry gives |
+Play them in this order, one small piece at a time.
+
+| Journey | Piece | What it shows |
 | --- | --- | --- |
-| [1 · Examples from a feature](1-examples-from-a-feature/README.md) | A contract and the team's Gherkin scenarios | The API examples of the scenarios, for Microcks |
-| [2 · A contract from the traffic](2-contract-from-traffic/README.md) | A service without contract, its OpenTelemetry traces | The OpenAPI contract its traffic implies |
-| [3 · Complete an existing contract](3-complete-a-contract/README.md) | A contract behind its service, the service's traces | The gaps, a decision per gap, the contract update |
-| [4 · Discover the Arazzo workflows](4-insurance-arazzo/README.md) | An insurance service, its advisors' correlated sessions | Arazzo 1.1 workflows of the journeys |
+| 1 · Discover your APIs with OpenTelemetry | [1.1 A contract from the traffic](1-discover-with-opentelemetry/1-contract-from-traffic/README.md) | A service without contract gets one |
+| | [1.2 Complete an existing contract](1-discover-with-opentelemetry/2-complete-a-contract/README.md) | The gaps between a contract and its traffic, a decision per gap |
+| | [1.3 Discover Arazzo](1-discover-with-opentelemetry/3-arazzo-workflow/README.md) | A business journey found in the calls, written as a workflow |
+| 2 · Build API examples | [2.1 Without AI](2-build-examples/1-without-ai/README.md) | Gherkin scenarios become examples |
+| | [2.2 With AI](2-build-examples/2-with-ai/README.md) | The AI fills a gap, a person reviews it |
+| 3 · Document your APIs | [3.1 Read an API and try it](3-document-your-apis/1-read-and-try/README.md) | One page per API, its examples, a try on the mock |
+| | [3.2 Generate the client of an API](3-document-your-apis/2-generate-a-client/README.md) | The .NET client in one command |
+
+## Give a demo
 
 ```bash
-bash samples/docker-compose/walkthroughs/1-examples-from-a-feature/play.sh   # from the repository root
+bash samples/docker-compose/demo.sh reset   # before each demo: everything as new
+bash samples/docker-compose/demo.sh 1       # journey 1, 2 or 3; add fr for French
 ```
 
-- Needs Docker, `curl` and `jq`. A script starts the stack when it is not up (first build: a few minutes).
-- `q` at a pause stops the script; run it again to start over. `OPEN=0` keeps the browser closed.
-- `AUTO=1` plays every step without pausing and takes the page's decisions through the API: it is how the scripts are
-  checked.
-- Each traffic case (2, 3, 4) restarts Foundry's API first: the traffic lives in memory, so a case starts on a clean
-  slate. Decisions stay on the volume `foundry-decisions`.
-- Greenhouse publishes on port 8090 and the underwriting service on 8091, or the next free port (`GREENHOUSE_PORT`,
-  `UNDERWRITING_PORT` to choose them).
-- The scripts sign in with the client `foundry-smoke` (direct grant) to check what the page shows; you sign in to the
-  page as `nadia`, `karim` or `ada`, password `<name>-password`.
-- No forge is simulated: where the page would open a pull request, you download the file instead.
-- `docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile demo --profile insurance down -v`
-  stops everything and forgets it.
+Each step prints what to do, opens the screen, checks what you should see, then waits for Enter. Reset once well before the
+first demo: it builds every image, which takes a few minutes the first time.
+
+## Good to know
+
+- Needs Docker with a recent Docker Compose, `curl` and `jq`. One piece alone: run its `play.sh`.
+- Users: `nadia`, `karim` or `ada` (administrator), password `<name>-password`. The page has its language in the top bar.
+- `q` stops a script. `OPEN=0` keeps the browser closed. `AUTO=1` plays everything without waiting.
+- The pieces of journey 1 restart Foundry's API: the traffic it keeps lives in memory.
+- No git forge is simulated: where the page would open a pull request, you download the file.
+- Port 8090 or 8091 taken? The next free one is used (`GREENHOUSE_PORT`, `UNDERWRITING_PORT` to choose).
