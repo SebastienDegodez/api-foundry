@@ -47,17 +47,12 @@ public sealed class ApiAssignmentsSteps : IDisposable, IMicrocksContractsGateway
     private readonly Dictionary<string, ImportedApi> imported = [];
     private readonly Dictionary<string, PartnerCompany> companies = [];
     private readonly InMemoryContractReader contracts = new();
-    private readonly AssignmentJournal journal;
     private readonly List<string> groupsOfNadia = [AdministratorsGroup];
     private string? settings;
+    private RepositoryJournal? repositories;
     private Func<Task> meanwhile = () => Task.CompletedTask;
     private bool microcksAnswers = true;
     private Exception? refusal;
-
-    public ApiAssignmentsSteps()
-    {
-        journal = new AssignmentJournal(new FileAssignmentLines(directory), told.Add);
-    }
 
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
@@ -273,7 +268,7 @@ public sealed class ApiAssignmentsSteps : IDisposable, IMicrocksContractsGateway
     }
 
     [Then(@"^(\S+) n'est plus affectée à aucun espace$")]
-    public async Task AssignedNoMore(string api) => Assert.Null((await journal.ReadAsync(Token)).InForce().SpaceOf(new ApiName(api)));
+    public async Task AssignedNoMore(string api) => Assert.Null((await Journal().ReadAsync(Token)).InForce().SpaceOf(new ApiName(api)));
 
     [Given(@"^Nadia ne lit pas le nom d'(\S+) dans les affectations$")]
     [Then(@"^Nadia ne lit pas le nom d'(\S+) dans les affectations$")]
@@ -312,12 +307,12 @@ public sealed class ApiAssignmentsSteps : IDisposable, IMicrocksContractsGateway
 
     Task<PartnerCompanies> IPartnerCompaniesGateway.ReadAsync(CancellationToken cancellationToken) => new PartnersOf([.. companies.Values]).ReadAsync(cancellationToken);
 
-    Task<Foundry.Domain.TeamContext.ApiAssignments> IKeptAssignmentsGateway.ReadAsync(CancellationToken cancellationToken) => journal.ReadAsync(cancellationToken);
+    Task<Foundry.Domain.TeamContext.ApiAssignments> IKeptAssignmentsGateway.ReadAsync(CancellationToken cancellationToken) => Journal().ReadAsync(cancellationToken);
 
     /// <summary>The real journal, under whose lock something else happens before the decision is made.</summary>
     Task<ApiAssignmentDecision?> IAssignmentJournalGateway.RecordAsync(ApiAssignmentDecisionId id,
         Func<Foundry.Domain.TeamContext.ApiAssignments, CancellationToken, Task<ApiAssignmentDecision>> decide, CancellationToken cancellationToken) =>
-        journal.RecordAsync(id, async (held, token) =>
+        Journal().RecordAsync(id, async (held, token) =>
         {
             await meanwhile();
             return await decide(held, token);
@@ -358,13 +353,14 @@ public sealed class ApiAssignmentsSteps : IDisposable, IMicrocksContractsGateway
 
     private async Task TryAsync(Func<Task> decision) => refusal = await Record.ExceptionAsync(decision);
 
-    private RepositoryJournal Repositories() => new(new FileRepositoryLines(directory), ConfiguredTeamBindings.Of(settings, null), told.Add);
+    /// <summary>What the spaces hold, the settings of the instance told by the first steps.</summary>
+    private RepositoryJournal Repositories() => repositories ??= new RepositoryJournal(new FileRepositoryLines(directory), ConfiguredTeamBindings.Of(settings, null), told.Add);
 
-    private TeamSpaceAssignments Assignments() => new(journal);
+    private AssignmentJournal Journal() => Repositories().Assignments;
 
     private AssignmentSources Sources(IUserAuthorization user) => new(
         new KnownTeamSpaces(new FileSpaceJournal(directory), new ExistingSpaces(new FileRoleJournal(directory), new FileApiRightJournal(directory),
-            new DeclaredTeamSpaces(Repositories(), new FileSystemTeamSpaceFolders(directory), Assignments()), new FileStateSpaces(directory), AdministratorsGroup, told.Add), user),
+            new DeclaredTeamSpaces(Repositories(), new FileSystemTeamSpaceFolders(directory)), new FileStateSpaces(directory), AdministratorsGroup, told.Add), user),
         new CatalogueAssignableApis(Catalogue(), new FilePartnerDecisionJournal(directory), this));
 
     private Task AssignAsync(IUserAuthorization user, string api, string space, PartnersRead read, string by) =>
@@ -373,14 +369,14 @@ public sealed class ApiAssignmentsSteps : IDisposable, IMicrocksContractsGateway
     private Task WithdrawAsync(IUserAuthorization user, string api, string by) =>
         new WithdrawApiAssignmentUseCase(this, Sources(user), clock, user, this).HandleAsync(new WithdrawApiAssignmentCommand(NewId(), api, PartnersRead.None, by), Token);
 
-    private Task<ApiAssignmentsViewModel> ListAsync(IUserAuthorization user) => new ListApiAssignmentsUseCase(journal, Sources(user), user).HandleAsync(new ListApiAssignmentsQuery(), Token);
+    private Task<ApiAssignmentsViewModel> ListAsync(IUserAuthorization user) => new ListApiAssignmentsUseCase(Journal(), Sources(user), user).HandleAsync(new ListApiAssignmentsQuery(), Token);
 
     private static ApiAssignmentDecisionId NewId() => new(Guid.NewGuid());
 
     private VisibleKeptCatalogue Catalogue() => new(
-        new CatalogueOwnedNow(new FileCatalogueStore(directory), new TeamSpaceRepositoryOwners(Repositories()), Assignments()), new FileVisibilityJournal(directory));
+        new CatalogueOwnedNow(new FileCatalogueStore(directory), new TeamSpaceRepositoryOwners(Repositories())), new FileVisibilityJournal(directory));
 
-    private OwnedApis Owned() => new(this, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(Repositories())), contracts, Assignments());
+    private OwnedApis Owned() => new(this, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(Repositories())), contracts);
 
     private async Task<ApiOwner> OwnerAsync(string api) => (await Catalogue().ReadAsync(Token))!.Entries.Named(new ApiName(api))!.Import.Owner;
 
@@ -394,7 +390,7 @@ public sealed class ApiAssignmentsSteps : IDisposable, IMicrocksContractsGateway
     private Task ProposeAsync(string space, string api) =>
         Owned().RequireChangeOfAsync(new TeamSpaceId(space), new ContractDocument(api + ".yaml", Content), Token).AsTask();
 
-    private ValueTask<KnownTeamNames?> NamesAsync() => new TeamSpaceNames(new FileSystemTeamNames(directory), Repositories(), journal).KnownAsync(Token);
+    private ValueTask<KnownTeamNames?> NamesAsync() => new TeamSpaceNames(new FileSystemTeamNames(directory), Repositories()).KnownAsync(Token);
 
     private Task PassAsync(string api, string version, string repository)
     {

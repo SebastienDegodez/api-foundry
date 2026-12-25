@@ -1,4 +1,3 @@
-using Foundry.UnitTest.ApiAssignments;
 using Foundry.UnitTest.Authorization;
 using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
@@ -118,7 +117,7 @@ public sealed class OwnedAuditListsTests
 
     private (AuditContractsUseCase Audit, IOwnedAuditSources Owned) Wired(PrimarySource primary, List<(SourceKind, RepositoryName?)> calls)
     {
-        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader(), Assigned.Nothing);
+        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var declared = new TeamSpaceContracts(sources);
         var owned = new OwnedAuditSourceReader(
             sources,

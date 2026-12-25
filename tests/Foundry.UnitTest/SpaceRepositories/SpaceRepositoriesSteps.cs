@@ -1,4 +1,3 @@
-using Foundry.UnitTest.ApiAssignments;
 using System.Globalization;
 using System.Security.Claims;
 using Foundry.Application.Access;
@@ -242,9 +241,9 @@ public sealed class SpaceRepositoriesSteps : IDisposable
     private Task<FoundContractsViewModel> FindAsync(string space, string repository) => new FindRepositoryContractsUseCase(new OneContract(), Journal())
         .FindAsync(new FindRepositoryContractsQuery(new TeamSpaceId(space), RepositoryBranch.Of(Forge.GitHub, repository, "main"), new ContractFilePattern("**/*.yaml")), Token).AsTask();
 
-    private ValueTask<KnownTeamNames?> NamesAsync() => new TeamSpaceNames(new FileSystemTeamNames(folders), Journal(), new AssignmentJournal(new FileAssignmentLines(directory))).KnownAsync(Token);
+    private ValueTask<KnownTeamNames?> NamesAsync() => new TeamSpaceNames(new FileSystemTeamNames(folders), Journal()).KnownAsync(Token);
 
-    private CatalogueOwnedNow Catalogue() => new(new FileCatalogueStore(directory), new TeamSpaceRepositoryOwners(Journal()), Assigned.Nothing);
+    private CatalogueOwnedNow Catalogue() => new(new FileCatalogueStore(directory), new TeamSpaceRepositoryOwners(Journal()));
 
     private async Task<ApiOwner> OwnerAsync(string api) => (await Catalogue().ReadAsync(Token))!.Entries.Named(new ApiName(api))!.Import.Owner;
 
@@ -253,7 +252,7 @@ public sealed class SpaceRepositoriesSteps : IDisposable
             new ImportOrigin(new ImportDate(clock.Now), new ImportRepositories(null, new ImportingRepositories([repository], [])))))], clock.Now), Token);
 
     private ExistingSpaces Existing() => new(new FileRoleJournal(directory), new FileApiRightJournal(directory),
-        new DeclaredTeamSpaces(Journal(), new FileSystemTeamSpaceFolders(folders), Assigned.Nothing), new FileStateSpaces(directory), AdministratorsGroup, told.Add);
+        new DeclaredTeamSpaces(Journal(), new FileSystemTeamSpaceFolders(folders)), new FileStateSpaces(directory), AdministratorsGroup, told.Add);
 
     /// <summary>A forge whose every repository holds one contract.</summary>
     private sealed class OneContract : IBranchFiles

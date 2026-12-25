@@ -147,9 +147,12 @@ public static class ProposalModule
         services.TryAddSingleton<ITeamSpaceRepositoryReads, TeamSpaceRepositoryReads>();
         services.TryAddSingleton<IProposalRepositoryReads, ProposalRepositoryReads>();
         services.TryAddSingleton<IDesignRepositoryReads, DesignRepositoryReads>();
-        services.TryAddSingleton<IOwnedApis, OwnedApis>();
-        services.TryAddSingleton<IDesignOwnedApis, OwnedApisOfDesign>();
-        services.TryAddSingleton<Foundry.Application.Design.IRepositoryOwners, TeamRepositoryOwners>();
+        services.TryAddSingleton<IContractOwners, OwnedApis>();
+        services.TryAddSingleton<IOwnedApis>(provider => provider.GetRequiredService<IContractOwners>());
+        services.TryAddSingleton<IDesignContractOwners, OwnedApisOfDesign>();
+        services.TryAddSingleton<IDesignOwnedApis>(provider => provider.GetRequiredService<IDesignContractOwners>());
+        services.TryAddSingleton<ITeamHoldings, TeamRepositoryOwners>();
+        services.TryAddSingleton<Foundry.Application.Design.IRepositoryOwners>(provider => provider.GetRequiredService<ITeamHoldings>());
         services.TryAddSingleton<Foundry.Application.Proposal.IRepositoryOwners, ProposalRepositoryOwners>();
         services.TryAddSingleton<IImportedApiOwnerships, DesignImportedApiOwnerships>();
         services.TryAddSingleton<ListImportedApisUseCase>();
@@ -173,7 +176,7 @@ public static class ProposalModule
         var maximumAge = AutomaticMergeAge.Of(configuration);
         services.TryAddSingleton<IMergeSources>(provider => new MergeSourcesReader(provider.GetRequiredService<ITeamAcceptanceRules>(),
             provider.GetRequiredService<IDeliverySources>(), provider.GetRequiredService<IProposalRepositoryReads>(),
-            provider.GetRequiredService<Application.Proposal.IRepositoryOwners>(), provider.GetRequiredService<ITeamSpaceAssignments>(), maximumAge));
+            provider.GetRequiredService<Application.Proposal.IRepositoryOwners>(), maximumAge));
         services.TryAddSingleton<IDecisionJournals>(provider => new DecisionJournals(provider.GetRequiredService<IDecisionJournalGateway>(),
             provider.GetRequiredService<IDecisionClock>(), provider.GetService<IAutomaticMergeLog>() ?? new NoAutomaticMergeLog()));
         services.TryAddSingleton<IMergesOnForge>(provider => new MergesOnForge(provider.GetRequiredService<IAutomaticMergeRepository>(),
@@ -185,8 +188,7 @@ public static class ProposalModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IDomainEventHandler<ProposalPullRequestOpened>, MergeAutomaticallyUseCase>(
             provider => provider.GetRequiredService<MergeAutomaticallyUseCase>()));
         services.TryAddSingleton<IOpenPullRequestSources>(provider => new OpenPullRequestSources(provider.GetRequiredService<IProposalRepositoryReads>(),
-            provider.GetRequiredService<Foundry.Application.Proposal.IRepositoryOwners>(), provider.GetRequiredService<IDeliverySources>(),
-            provider.GetRequiredService<ITeamSpaceAssignments>()));
+            provider.GetRequiredService<Foundry.Application.Proposal.IRepositoryOwners>(), provider.GetRequiredService<IDeliverySources>()));
         // Scoped: the publisher of the domain events is scoped, so that its handlers resolve in the request's scope.
         services.TryAddScoped<IPullRequestJournals>(provider => new PullRequestJournals(provider.GetRequiredService<IDecisionJournalGateway>(),
             provider.GetRequiredService<IDeliveredExamplesJournalGateway>(), provider.GetRequiredService<IDecisionClock>(), new ApiExamplesStatuses(),

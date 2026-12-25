@@ -1,4 +1,3 @@
-using Foundry.UnitTest.ApiAssignments;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.Infrastructure.Design;
 using Foundry.Application.Design;
@@ -40,7 +39,7 @@ internal sealed class CountingFoundry
     public CountingFoundry()
     {
         teamContracts = new TeamContractSourcesReader(
-            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader(), Assigned.Nothing),
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             sources,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)),
             sources,

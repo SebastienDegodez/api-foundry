@@ -1,4 +1,3 @@
-using Foundry.UnitTest.ApiAssignments;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -20,7 +19,6 @@ public sealed class CatalogueOwnedNowTest : IDisposable
     private static readonly ApiOwner Checkout = ApiOwner.Of([new TeamSpaceId("checkout")]);
     private static readonly ApiOwner Paiements = ApiOwner.Of([new TeamSpaceId("paiements")]);
 
-    private readonly Assigned assigned = new();
     private readonly string folder = Directory.CreateTempSubdirectory("foundry-catalogue-owned-").FullName;
 
     [Fact]
@@ -46,23 +44,6 @@ public sealed class CatalogueOwnedNowTest : IDisposable
     }
 
     [Fact]
-    public async Task An_API_assigned_belongs_to_its_space_whatever_its_repositories_and_one_without_contract_stays_with_its_team()
-    {
-        await PassAsync();
-        foreach (var api in new[] { "acme-payments", "kept-before", "lost-orders", "traffic-only" })
-        {
-            assigned.Give(api, "livraison");
-        }
-
-        await AttachAsync(Lost);
-
-        var livraison = ApiOwner.Of([new TeamSpaceId("livraison")]);
-        Assert.Equal(
-            [("acme-payments", livraison, null), ("kept-before", livraison, null), ("lost-orders", livraison, null), ("traffic-only", Checkout, null)],
-            await ReadAsync());
-    }
-
-    [Fact]
     public async Task A_journal_that_cannot_be_read_leaves_the_owner_of_every_imported_API_unknown()
     {
         await PassAsync();
@@ -82,7 +63,7 @@ public sealed class CatalogueOwnedNowTest : IDisposable
         new SpaceRepository(new TeamSpaceId("paiements"), repository), ConfirmedSpaces.None, new RepositoryTrace("Nadia", DateTimeOffset.UnixEpoch)), Token);
 
     private async Task<List<(string Api, ApiOwner Owner, RepositoryName? Repository)>> ReadAsync() =>
-        [.. (await new CatalogueOwnedNow(new FileCatalogueStore(folder), new TeamSpaceRepositoryOwners(Journal()), assigned).ReadAsync(Token))!.Entries
+        [.. (await new CatalogueOwnedNow(new FileCatalogueStore(folder), new TeamSpaceRepositoryOwners(Journal())).ReadAsync(Token))!.Entries
             .Select(entry => (entry.Api.Identity.Name.Value, entry.Import.Owner, entry.Import.Repository))
             .OrderBy(api => api.Item1, StringComparer.Ordinal)];
 

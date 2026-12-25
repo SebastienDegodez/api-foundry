@@ -154,8 +154,10 @@ public static class CatalogueModule
         services.TryAddSingleton<ITrafficDivergencesGateway, TestDesignTrafficDivergences>();
         // EP-001-S15: the APIs without contract, through the contracts Proposal and decision proposed from traffic.
         services.TryAddSingleton<IProposedApisGateway, ProposedApisOfTeamSpaces>();
-        services.TryAddSingleton<IOwnedApis, OwnedApis>();
-        services.TryAddSingleton<IDesignOwnedApis, OwnedApisOfDesign>();
+        services.TryAddSingleton<IContractOwners, OwnedApis>();
+        services.TryAddSingleton<IOwnedApis>(provider => provider.GetRequiredService<IContractOwners>());
+        services.TryAddSingleton<IDesignContractOwners, OwnedApisOfDesign>();
+        services.TryAddSingleton<IDesignOwnedApis>(provider => provider.GetRequiredService<IDesignContractOwners>());
         services.TryAddSingleton<IServedApiOwnerships, DesignServedApiOwnerships>();
         services.TryAddSingleton<ProjectCatalogueUseCase>();
         // One store, one instance and one gate per process: the read ports are the same instance as the gateways.

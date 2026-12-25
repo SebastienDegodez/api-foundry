@@ -91,7 +91,7 @@ public sealed class PostgresApiAssignmentsTests(PostgresServer postgres) : IClas
 
     /// <summary>The owner of api-facture, whose repository belongs to checkout.</summary>
     private static async Task<ApiOwner> OwnerAsync(ServiceProvider replica) =>
-        (await replica.GetRequiredService<ITeamSpaceAssignments>().AssignedAsync(Token)).OwnerOf(Facture, Checkout);
+        (await replica.GetRequiredService<ITeamSpaceRepositoryOwners>().AssignedAsync(Token)).OwnerOf(Facture, Checkout);
 
     private static ServiceProvider Replica(string secret)
     {

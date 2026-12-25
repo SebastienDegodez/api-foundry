@@ -1,4 +1,3 @@
-using Foundry.UnitTest.ApiAssignments;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
 // Bindings of generate-scenarios.feature: Lina's team space with an in-memory team folder and no mapping (her scenarios link
@@ -54,7 +53,7 @@ public sealed class GenerateScenariosSteps
             scenarioLinks,
             new ApiDisplayNameWriter(),
             new SeededDrawSource(),
-            new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(microcks)), contractReader, Assigned.Nothing));
+            new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(microcks)), contractReader));
     }
 
     [Given(@"^l'équipe de Lina a la graine (\d+)$")]

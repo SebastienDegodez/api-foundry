@@ -4,7 +4,6 @@
 // replica kept by hour and the divergence decisions of each team space; a person reads the catalogue
 // (ReadCatalogueUseCase) at the moment the scenario gives. The doubles are those of catalogue-traffic-divergences.feature:
 // the in-memory sources, the in-memory shared volume of the traffic counts and the in-memory journal of the decisions.
-using Foundry.UnitTest.ApiAssignments;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.TeamSpace;
@@ -50,7 +49,7 @@ public sealed class CatalogueRecentDivergencesSteps
         var threshold = new StalenessThreshold(TimeSpan.FromDays(7));
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader(), Assigned.Nothing))),
+            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()))),
             new ProposedVersionSourcesReader(
                 sources,
                 new ContractGovernanceVersions(new ContractIdentities(shapes)),

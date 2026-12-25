@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// repositories belong to (A2.8), when it is read, not when the last pass wrote it: whoever reads the catalogue to show an API or to
 /// decide a right sees a decision at the next request. While the repositories of the teams or the assignments cannot be read, nobody can tell the owner of an API: it admits no team.
 /// </summary>
-internal sealed class CatalogueOwnedNow(ICatalogueStoreGateway store, ITeamSpaceRepositoryOwners owners, ITeamSpaceAssignments assignments) : ICatalogueStoreGateway
+internal sealed class CatalogueOwnedNow(ICatalogueStoreGateway store, ITeamSpaceRepositoryOwners owners) : ICatalogueStoreGateway
 {
     public Task WriteAsync(InternalCatalogue catalogue, CancellationToken cancellationToken) => store.WriteAsync(catalogue, cancellationToken);
 
@@ -22,7 +22,7 @@ internal sealed class CatalogueOwnedNow(ICatalogueStoreGateway store, ITeamSpace
         try
         {
             var known = await owners.OwnersOfAsync([.. catalogue.ImportingRepositories()], cancellationToken);
-            return catalogue.OwnedAs(repository => known[repository], await assignments.AssignedAsync(cancellationToken));
+            return catalogue.OwnedAs(repository => known[repository], await owners.AssignedAsync(cancellationToken));
         }
         catch (Exception unreadable) when (unreadable is TeamRepositoriesUnreadableException or ApiAssignmentsUnreadableException)
         {

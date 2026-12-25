@@ -83,8 +83,10 @@ public static class ContractAuditsModule
         services.TryAddSingleton<IDesignTeamContracts, TeamContractsOfDesign>();
         services.TryAddSingleton<IImportedContractTexts, DesignImportedContractTexts>();
         services.TryAddSingleton<IDesignImportedContractTexts, ImportedContractTextsOfDesign>();
-        services.TryAddSingleton<IOwnedApis, OwnedApis>();
-        services.TryAddSingleton<IDesignOwnedApis, OwnedApisOfDesign>();
+        services.TryAddSingleton<IContractOwners, OwnedApis>();
+        services.TryAddSingleton<IOwnedApis>(provider => provider.GetRequiredService<IContractOwners>());
+        services.TryAddSingleton<IDesignContractOwners, OwnedApisOfDesign>();
+        services.TryAddSingleton<IDesignOwnedApis>(provider => provider.GetRequiredService<IDesignContractOwners>());
         services.TryAddSingleton<IOwnedAuditSources, OwnedAuditSourceReader>();
         services.TryAddSingleton<IAuditContractsSources, AuditContractSourceReader>();
         services.TryAddSingleton<ITeamContractSources, TeamContractSourcesReader>();

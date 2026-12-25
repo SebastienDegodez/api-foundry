@@ -67,8 +67,8 @@ public sealed class PartnerMocksSteps : IDisposable
         journal = new UnreadableJournal(new FilePartnerDecisionJournal(directory));
         catalogue = new FileCatalogueStore(directory);
         visibilities = new FileVisibilityJournal(directory);
-        assignments = new AssignmentJournal(new FileAssignmentLines(directory), _ => { });
-        kept = new VisibleKeptCatalogue(new CatalogueOwnedNow(catalogue, new TeamSpaceRepositoryOwners(Repositories()), new TeamSpaceAssignments(assignments)), visibilities);
+        assignments = Repositories().Assignments;
+        kept = new VisibleKeptCatalogue(new CatalogueOwnedNow(catalogue, new TeamSpaceRepositoryOwners(Repositories())), visibilities);
         operations = new FileApiOperationsStore(directory);
         mocks = new FilePartnerMockStore(directory);
         declarations = new FileSandboxRepositoryJournal(directory);
@@ -551,7 +551,7 @@ public sealed class PartnerMocksSteps : IDisposable
         kept, new PartnerMockProjectionSources(PartnerContentOf.Of(operations, teams: TeamNames()), texts, declarations, new YamlPartnerMockContracts()), journal, companies, mocks);
 
     /// <summary>The names no partner reads, those of the repositories attached in the Administration by the real journal.</summary>
-    private TeamSpaceNames TeamNames() => new(new NamesOfFiles(teams), Repositories(), assignments);
+    private TeamSpaceNames TeamNames() => new(new NamesOfFiles(teams), Repositories());
 
     private RepositoryJournal Repositories() => new(new FileRepositoryLines(directory), ConfiguredTeamBindings.Of(null, null), _ => { });
 

@@ -7,7 +7,6 @@
 // Microcks, the counts of the traffic and the stores of the catalogue are the in-memory doubles of CatalogueSources; the
 // real Microcks is read by the walking skeleton of Foundry.IntegrationTest. The summary of the last audit is the one
 // EP-001-S03 keeps on the entry, set on the catalogue the pass kept. The clocks are fixed; the dates are read in UTC.
-using Foundry.UnitTest.ApiAssignments;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
@@ -70,7 +69,7 @@ public sealed class ApiPageTabsSteps : IDisposable
     {
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader(), Assigned.Nothing))),
+            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()))),
             new ProposedVersionSourcesReader(
                 sources,
                 new ContractGovernanceVersions(new ContractIdentities(shapes)),

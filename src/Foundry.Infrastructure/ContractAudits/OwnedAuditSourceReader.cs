@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.ContractAudits;
 /// </summary>
 internal sealed class OwnedAuditSourceReader(
     IContractAuditsGateway audits,
-    IDesignOwnedApis ownership,
+    IDesignContractOwners ownership,
     IDeclaredRepositories declared,
     IPrimarySources primary) : IOwnedAuditSources
 {
