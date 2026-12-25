@@ -84,6 +84,21 @@ public static class CatalogueModule
             async (pass, stopping) => await publish.HandleAsync(new ProjectPublicCatalogueCommand(pass), stopping));
     }
 
+    /// <summary>
+    /// What the host runs at its interval: the writing above, then the mocks of the partners (FR-604), which the entry point never
+    /// waits for: written from what the views are, then the sandbox repository brought to them, whatever became of the steps
+    /// before. Without a declared repository, neither of the two reads anything else.
+    /// </summary>
+    public static Func<PassId, CancellationToken, Task> PartnerPassOf(IServiceProvider provider)
+    {
+        var project = provider.GetRequiredService<ProjectPartnerMocksUseCase>();
+        var publish = provider.GetRequiredService<PublishPartnerMocksUseCase>();
+        return StepsOf(
+            PartnerProjectionPassOf(provider),
+            async (pass, stopping) => await project.HandleAsync(new ProjectPartnerMocksCommand(pass), stopping),
+            async (pass, stopping) => await publish.HandleAsync(new PublishPartnerMocksCommand(pass), stopping));
+    }
+
     /// <summary>The interval of <see cref="ProjectionInterval"/>, ten minutes unless set: the host refuses at start one it cannot run.</summary>
     internal static TimeSpan ProjectionIntervalOf(IConfiguration configuration) =>
         FoundryDurations.Parse(FoundrySettings.Text(configuration, ProjectionInterval) is { Length: > 0 } text ? text : "PT10M");
@@ -243,6 +258,8 @@ public static class CatalogueModule
         {
             services.TryAddSingleton<IPartnerDecisionJournalGateway>(provider => new DatabasePartnerDecisionJournal(provider.GetRequiredService<IStateDatabase>()));
             services.TryAddSingleton<IPartnerCatalogueStoreGateway>(provider => new DatabasePartnerCatalogueStore(provider.GetRequiredService<IStateDatabase>()));
+            services.TryAddSingleton<IPartnerMockStoreGateway>(provider => new DatabasePartnerMockStore(provider.GetRequiredService<IStateDatabase>()));
+            services.TryAddSingleton<ISandboxRepositoryJournalGateway>(provider => new DatabaseSandboxRepositoryJournal(provider.GetRequiredService<IStateDatabase>()));
         }
 
         services.TryAddSingleton<IPartnerDecisionJournalGateway>(_ => new FilePartnerDecisionJournal(StoresModule.DecisionsDirectoryOf(configuration)));
@@ -260,6 +277,23 @@ public static class CatalogueModule
         services.AddGivenSpaceNames(configuration);
         services.TryAddSingleton<IPartnerContentSources, PartnerContentSources>();
         services.TryAddSingleton<ProjectPartnerCataloguesUseCase>();
+        // EP-006-S04 (FR-604): the mock of each partner company, written from the open part alone, proposed to the sandbox
+        // repository an administrator declares, whose CI imports it into Microcks.
+        services.TryAddSingleton<IPartnerMockStoreGateway>(_ => new FilePartnerMockStore(StoresModule.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton<IKeptPartnerMocksGateway>(provider => provider.GetRequiredService<IPartnerMockStoreGateway>());
+        services.TryAddSingleton<ISandboxRepositoryJournalGateway>(_ => new FileSandboxRepositoryJournal(StoresModule.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton<IKeptSandboxRepositoryGateway>(provider => provider.GetRequiredService<ISandboxRepositoryJournalGateway>());
+        services.TryAddSingleton(provider => (IKeptContractTextsGateway)provider.GetRequiredService<IApiOperationsStoreGateway>());
+        services.TryAddSingleton<IPartnerMockContracts, YamlPartnerMockContracts>();
+        services.TryAddSingleton(_ => new MicrocksPartnerMocks(MicrocksReadsOf(configuration)));
+        services.TryAddSingleton<IPartnerMockProjectionSources, PartnerMockProjectionSources>();
+        services.TryAddSingleton<IPartnerMockPublicationSources, PartnerMockPublicationSources>();
+        services.TryAddSingleton<IPartnerMockStandingSources, PartnerMockStandingSources>();
+        services.TryAddSingleton<ProjectPartnerMocksUseCase>();
+        services.TryAddSingleton<PublishPartnerMocksUseCase>();
+        services.TryAddSingleton<ReadPartnerMocksUseCase>();
+        services.TryAddSingleton<DeclareSandboxRepositoryUseCase>();
+        services.TryAddSingleton<ReadSandboxRepositoryUseCase>();
         services.TryAddSingleton<ReadPartnerCatalogueUseCase>();
         services.TryAddSingleton<ReadPartnerApiUseCase>();
         services.TryAddSingleton<ReadPartnerChangesUseCase>();

@@ -41,6 +41,9 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(MigrationGuideAcceptance))]
 [JsonSerializable(typeof(ApiCalendarViewModel))]
 [JsonSerializable(typeof(PartnerOpeningsView))]
+[JsonSerializable(typeof(PartnerMocksView))]
+[JsonSerializable(typeof(SandboxRepositoryViewModel))]
+[JsonSerializable(typeof(SandboxRepositoryGift))]
 [JsonSerializable(typeof(TeamPartnerDecisionsView))]
 [JsonSerializable(typeof(PartnerCompaniesViewModel))]
 [JsonSerializable(typeof(PartnerCompanyImportedView))]
@@ -181,6 +184,8 @@ internal static class FoundryJson
             // The visibility of an API, as the body of its choice writes it: internal, public, private.
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ApiVisibility>(JsonNamingPolicy.CamelCase));
             // The role of a group in a team space, as the body that gives it writes it: reader, contributor, administrator.
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<PartnerMockStanding>(JsonNamingPolicy.CamelCase));
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<SandboxWorkflowStanding>(JsonNamingPolicy.CamelCase));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<SpaceRole>(JsonNamingPolicy.CamelCase));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ApiRight>(JsonNamingPolicy.CamelCase));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<RoleHolderKind>(JsonNamingPolicy.CamelCase));

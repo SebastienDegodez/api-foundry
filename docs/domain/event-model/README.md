@@ -81,6 +81,7 @@ The per-context files are indexes of the features, by context: [design.md](desig
 | [Open part of an API at the partner portal](partner-content/README.md) | Catalogue, entry point |
 | [Partner companies welcomed by their federated identity](partner-companies/README.md) | Catalogue, Shared (security), entry point |
 | [Masks on an API for its partners](partner-masks/README.md) | Catalogue, Contract governance, entry point |
+| [Mocks dedicated to partner companies](partner-mocks/README.md) | Catalogue, entry point |
 | [Change notices of the partner portal](partner-changes/README.md) | Catalogue, entry point |
 | [Roles in a team space](space-roles/README.md) | Access, entry point |
 | [Rights on a single API](api-rights/README.md) | Access, Catalogue, entry point |

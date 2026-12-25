@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callTime, credentialText, enabledFor, providerRows, refusedField, SDK_LANGUAGE, sdkApis, sdkRows } from './admin';
+import { callTime, credentialText, enabledFor, providerRows, refusedField, sandboxLine, SDK_LANGUAGE, sdkApis, sdkRows } from './admin';
 import { labelOf } from '../../shared/kernel/labels';
 
 const labels = {
@@ -57,6 +57,26 @@ describe('the SDK repositories of the Administration (EP-007)', () => {
     const api = (name: string) => ({ name } as never);
     expect(sdkApis({ apis: [api('acme-payments'), api('acme-orders'), api('acme-payments')] } as never)).toEqual(['acme-orders', 'acme-payments']);
     expect(SDK_LANGUAGE).toBe('csharp');
+  });
+});
+
+describe('the sandbox repository (FR-604)', () => {
+  const keyed = (key: string, ...parameters: unknown[]) => [key, ...parameters].join(' ');
+  const declared = { forge: 'github', name: 'acme-org/sandbox', by: 'Thomas', at: '2026-12-09T12:00:00Z', workflow: 'inPlace' as const, workflowPullRequest: null, mocksPullRequest: null };
+
+  it('says who declared it and how its workflow stands', () => {
+    expect(sandboxLine(keyed, declared)).toEqual({
+      text: 'ui.admin.sandbox.declared acme-org/sandbox Thomas 2026-12-09', workflow: 'ui.admin.sandbox.workflow.inPlace', inPlace: true, links: []
+    });
+  });
+
+  it('gives the pull requests open there, and says when the one of the workflow is still to come', () => {
+    expect(sandboxLine(keyed, { ...declared, workflow: 'toMerge' }).workflow).toBe('ui.admin.sandbox.workflow.none');
+    expect(sandboxLine(keyed, { ...declared, workflow: 'toMerge', workflowPullRequest: 'https://github.com/1', mocksPullRequest: 'https://github.com/2' })).toMatchObject({
+      workflow: 'ui.admin.sandbox.workflow.toMerge', inPlace: false,
+      links: [{ href: 'https://github.com/1', text: 'ui.admin.sandbox.workflow.link' }, { href: 'https://github.com/2', text: 'ui.admin.sandbox.mocks.link' }]
+    });
+    expect(sandboxLine(keyed, { ...declared, workflow: 'unread' }).workflow).toBe('ui.admin.sandbox.workflow.unread');
   });
 });
 

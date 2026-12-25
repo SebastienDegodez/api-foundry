@@ -55,6 +55,13 @@ internal sealed class MaskedDescription
     internal PartnerExamples Shown(PartnerExamples examples) => PartnerExamples.Of(shown.SelectMany(operation => ShownOf(operation.Maskable, examples)));
 
     /// <summary>
+    /// The operations of the mock of a company (FR-604), each with its masks, its examples that are read as those of the page
+    /// (<see cref="Shown(PartnerExamples)"/>), and what a text of it may not name: what is masked, and these names.
+    /// </summary>
+    internal IReadOnlyList<PartnerMockOperation> OfMock(OpenExamples examples, InternalNames internals) =>
+        [.. shown.Select(operation => OfMock(operation.Maskable, examples, internals))];
+
+    /// <summary>
     /// How many texts no partner reads because they name what is masked: the description of the API, those of its operations,
     /// their groups, and the examples of these by their name. The owner team alone is told: a common word masks many.
     /// </summary>
@@ -65,6 +72,14 @@ internal sealed class MaskedDescription
         return Told([described.Description, .. operations.Select(operation => operation.Description)], [view.Description, .. view.Operations.Select(operation => operation.Description)])
             + Told(operations.Select(operation => operation.Group).Distinct(), view.Operations.Select(operation => operation.Group).Distinct())
             + shown.Sum(operation => LeftOf(operation.Maskable, examples).Count()) - Shown(examples).All.Count;
+    }
+
+    private PartnerMockOperation OfMock(MaskableOperation operation, OpenExamples examples, InternalNames internals)
+    {
+        var told = texts.ButThoseLeftIn([operation], masks);
+        var read = ShownOf(operation, examples.Verified).Select(example => example.Example).ToHashSet();
+        return new PartnerMockOperation(operation.Named.Key, masks.About(operation.Named), text => told.ToldBy(text) || internals.ToldBy(text),
+            [.. examples.Requests.Where(request => read.Contains(request.ExampleOf()))]);
     }
 
     private static int Told(IEnumerable<string?> written, IEnumerable<string?> left) => written.OfType<string>().Count() - left.OfType<string>().Count();

@@ -1,0 +1,152 @@
+using System.Globalization;
+using Foundry.Application.Catalogue;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Forges;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Foundry.UnitTest.PartnerMocks;
+
+/// <summary>
+/// What a pass of the publication proposes when it does not know everything (FR-604): a mock not written again since a decision
+/// stays a few minutes and no more, the mocks of a company that cannot be read stay, and one pull request is never larger than
+/// what a forge tells whole. The rest is in <c>partner-mocks.feature</c>.
+/// </summary>
+public sealed class PublishPartnerMocksTest
+{
+    private static readonly DateTimeOffset Opened = new(2026, 12, 9, 14, 0, 0, TimeSpan.Zero);
+    private static readonly PartnerCompanyId Lumen = new("lumen-bank");
+
+    private readonly SandboxDouble forge = new();
+    private readonly Known known = new();
+    private readonly FakeTimeProvider clock = new(Opened);
+
+    [Fact]
+    public async Task A_mock_not_written_again_since_the_last_decision_stays_five_minutes_and_no_more()
+    {
+        await ServedAsync("acme-payments");
+        known.Decide("acme-payments", Opened.AddHours(1));
+
+        clock.SetUtcNow(Opened.AddHours(1).AddMinutes(5).AddTicks(-1));
+        await PassAsync();
+        Assert.Empty(forge.Open);
+        clock.SetUtcNow(Opened.AddHours(1).AddMinutes(5));
+        await PassAsync();
+        await PassAsync();
+
+        Assert.Equal([SandboxWorkflow.Path], forge.Main.Keys);
+    }
+
+    [Fact]
+    public async Task The_mocks_of_a_company_that_cannot_be_read_stay_except_those_the_journal_closed()
+    {
+        await ServedAsync("acme-orders", "acme-payments");
+        known.Unreadable = true;
+        known.Decide("acme-orders", Opened.AddHours(1), PartnerDecisionKind.Closing);
+        clock.SetUtcNow(Opened.AddDays(1));
+
+        await PassAsync();
+        await PassAsync();
+
+        Assert.Equal([SandboxWorkflow.Path, "mocks/acme-payments--lumen-bank/examples.yaml", "mocks/acme-payments--lumen-bank/openapi.json"], forge.Main.Keys);
+    }
+
+    [Fact]
+    public async Task A_pull_request_with_nothing_left_to_change_is_closed()
+    {
+        await ServedAsync("acme-payments");
+        known.Write("acme-payments", "another text", Opened);
+        await new PublishPartnerMocksUseCase(known, known, forge, clock).HandleAsync(new PublishPartnerMocksCommand(PassId.New()), Token);
+        Assert.Equal(["foundry/mocks"], forge.Open);
+
+        known.Write("acme-payments", "acme-payments", Opened);
+        await PassAsync();
+
+        Assert.Empty(forge.Open);
+        Assert.Equal("acme-payments", forge.Main["mocks/acme-payments--lumen-bank/openapi.json"]);
+    }
+
+    [Fact]
+    public async Task Many_mocks_go_through_one_pull_request_after_the_other()
+    {
+        await ServedAsync([.. Enumerable.Range(0, 45).Select(index => "acme-" + index.ToString("00", CultureInfo.InvariantCulture))]);
+
+        Assert.Equal([40, 40, 10], forge.Merged.Select(merged => merged.Count));
+        Assert.Equal(91, forge.Main.Count);
+    }
+
+    [Fact]
+    public async Task An_instance_without_a_GitHub_App_writes_nowhere()
+    {
+        known.Decide("acme-payments", Opened);
+        var refusal = await Assert.ThrowsAsync<SandboxForgeNotServedException>(() =>
+            new PublishPartnerMocksUseCase(known, known, new NoSandboxForge(), clock).HandleAsync(new PublishPartnerMocksCommand(PassId.New()), Token));
+
+        Assert.Equal(Forge.GitHub, refusal.Forge);
+    }
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    /// <summary>These APIs open to Lumen Bank, their mocks merged into the sandbox repository.</summary>
+    private async Task ServedAsync(params string[] apis)
+    {
+        foreach (var api in apis)
+        {
+            known.Decide(api, Opened);
+            known.Write(api, api, Opened);
+        }
+
+        await PassAsync();
+        forge.MergeWorkflow();
+        for (var pass = 0; pass < 6; pass++)
+        {
+            await PassAsync();
+        }
+
+        Assert.Empty(forge.Open);
+    }
+
+    /// <summary>A pass of Foundry, then a minute of the CI, whose Microcks does not matter here.</summary>
+    private async Task PassAsync()
+    {
+        forge.MicrocksUnavailable = true;
+        await new PublishPartnerMocksUseCase(known, known, forge, clock).HandleAsync(new PublishPartnerMocksCommand(PassId.New()), Token);
+        forge.Minute(clock.GetUtcNow());
+    }
+
+    /// <summary>All the publication reads, held in memory.</summary>
+    private sealed class Known : IPartnerMockPublicationSources, IKeptPartnerDecisionsGateway
+    {
+        private readonly List<PartnerDecision> decisions = [];
+        private readonly SortedDictionary<string, PartnerMock> mocks = new(StringComparer.Ordinal);
+
+        internal bool Unreadable { get; set; }
+
+        internal void Decide(string api, DateTimeOffset at, PartnerDecisionKind kind = PartnerDecisionKind.Opening) =>
+            decisions.Add(new PartnerDecision(new PartnerMove(new PartnerOpening(new ApiName(api), Lumen), kind), new PartnerDecisionTrace(new PartnerDecider("Inès"), at)));
+
+        internal void Write(string api, string contract, DateTimeOffset decidedAt) => mocks[api] = new PartnerMock(new ApiName(api), PartnerMockName.Of(new ApiName(api), Lumen),
+            new PartnerMockFiles(new ApiVersion("2.3.0"), contract, "examples", new PartnerMockCounts(1, 1)), new PartnerMockDates(decidedAt, decidedAt));
+
+        public Task<SandboxRepository?> CurrentAsync(CancellationToken cancellationToken) => Task.FromResult<SandboxRepository?>(
+            new SandboxRepository(new RepositoryName(Forge.GitHub, "acme-org/sandbox"), new PartnerDecisionTrace(new PartnerDecider("Thomas"), Opened)));
+
+        public Task<Application.Catalogue.PartnerMocks?> MocksOfAsync(PartnerCompanyId company, CancellationToken cancellationToken) =>
+            Task.FromResult(Unreadable ? null : new Application.Catalogue.PartnerMocks(mocks.Values.ToValueList()));
+
+        Task<PartnerCompanies> IPartnerCompaniesGateway.ReadAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(PartnerCompanies.Of([new PartnerDeclaration(new FederatedCompany(new PartnerCompany(Lumen, "Lumen Bank"), new PartnerFederation(PartnerIssuer.Of("https://sso.lumen-bank.example"), null)), null)]));
+
+        public Task<PrivateApis> PrivateApisAsync(CancellationToken cancellationToken) => Task.FromResult(PrivateApis.None);
+
+        public SandboxWorkflow Workflow() => new([new SandboxText(SandboxWorkflow.Path, "on: push")]);
+
+        public SandboxWords WordsOfWorkflow() => new("workflow", "body");
+
+        public SandboxWords WordsOf(IReadOnlyList<string> written, IReadOnlyList<string> removed) => new("mocks", "body");
+
+        Task<PartnerDecisions> IKeptPartnerDecisionsGateway.ReadAsync(CancellationToken cancellationToken) => Task.FromResult(PartnerDecisions.Of(decisions));
+
+        public Task<PartnerMaskDecisions> ReadMasksAsync(CancellationToken cancellationToken) => Task.FromResult(PartnerMaskDecisions.None);
+    }
+}

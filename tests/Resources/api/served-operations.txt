@@ -65,6 +65,10 @@ PUT /api/portal/apis/{name}/partner-masks
 # What may still be masked in one operation, for its owner team.
 GET /api/portal/apis/{name}/partner-masks
 # FR-601 (#593 AC-02, AC-05): the openings of the APIs of payments-team for its decision journal, none on the parity host.
+# EP-006-S04 (FR-604): the mock of each partner company of an API, and the sandbox repository it comes through.
+GET /api/portal/apis/{name}/partner-mocks
+GET /api/admin/sandbox-repository
+PUT /api/admin/sandbox-repository
 GET /api/partner-decisions
 GET /api/partner/catalogue
 # FR-603: the portal at the address of a partner company, not found for a person who is not of it.

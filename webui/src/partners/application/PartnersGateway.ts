@@ -1,4 +1,4 @@
-import type { MaskableParts, PartnerApiPage, PartnerChanges, PartnerMaskMove, PartnerOpenings, PartnerOperation, PartnerPortalAddress, PartnerSearch } from '../../shared/kernel/foundry';
+import type { MaskableParts, PartnerApiPage, PartnerChanges, PartnerMaskMove, PartnerMocks, PartnerOpenings, PartnerOperation, PartnerPortalAddress, PartnerSearch } from '../../shared/kernel/foundry';
 
 // What the « Partenaires » tab of an API and the « Portail partenaires » ask of Foundry, and nothing more: app/ hands them
 // the HTTP adapter.
@@ -15,6 +15,8 @@ export interface PartnerOpeningsGateway {
   maskFromPartners(name: string, move: PartnerMaskMove): Promise<PartnerOpenings>;
   // The fields and the examples that may still be masked in one operation: only a member of the owner team may ask.
   maskableParts(name: string, operation: string): Promise<MaskableParts>;
+  // How the mock of each partner company stands (FR-604), for any internal person.
+  partnerMocks(name: string): Promise<PartnerMocks>;
 }
 
 export interface PartnerPortalAddressGateway {

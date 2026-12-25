@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 22
+  version INTEGER NOT NULL DEFAULT 23
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -354,6 +354,21 @@ CREATE INDEX api_right_decisions_journal ON api_right_decisions (space, position
 -- file mode appends (the identifier of the decision, created or renamed, the team space, its name from then on, who decided it
 -- and when), never rewritten.
 CREATE TABLE team_space_decisions (
+  position INTEGER NOT NULL PRIMARY KEY,
+  id TEXT NOT NULL UNIQUE,
+  line TEXT NOT NULL
+);
+
+-- The mocks of the partner companies (FR-604): one row per company, the JSON document the file mode writes (the texts of the
+-- contract and of the examples of each API open to it, without what is masked), replaced whole by each pass that changes it.
+CREATE TABLE partner_mocks (
+  company TEXT NOT NULL PRIMARY KEY,
+  document TEXT NOT NULL
+);
+
+-- The declarations of the sandbox repository by the administrators (FR-604): one per row, in the order they were recorded, the
+-- JSON line the file mode appends (the identifier, the forge, the repository, who declared it and when), never rewritten.
+CREATE TABLE sandbox_repositories (
   position INTEGER NOT NULL PRIMARY KEY,
   id TEXT NOT NULL UNIQUE,
   line TEXT NOT NULL

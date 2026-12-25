@@ -330,6 +330,16 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(given.json).toEqual({ forge: 'azure-devops', repository: 'contoso/Payments/acme-payments-sdk-dotnet' });
   });
 
+  it('reads the mocks of the partners and the sandbox repository with a GET, and declares one with a PUT (FR-604)', async () => {
+    const [mocks, sandbox, declared] = await Promise.all([
+      asked(api => api.partnerMocks('acme payments')), asked(api => api.sandboxRepository()), asked(api => api.declareSandboxRepository('acme-org/sandbox'))
+    ]);
+    expect([mocks.url, mocks.method]).toEqual(['http://foundry/api/portal/apis/acme%20payments/partner-mocks', undefined]);
+    expect([sandbox.url, sandbox.method]).toEqual(['http://foundry/api/admin/sandbox-repository', undefined]);
+    expect(declared).toMatchObject({ url: 'http://foundry/api/admin/sandbox-repository', method: 'PUT' });
+    expect(declared.json).toEqual({ forge: 'github', repository: 'acme-org/sandbox' });
+  });
+
   it('initialises the SDK repository of an API in a language with a POST without body (EP-007)', async () => {
     const sent = await asked(api => api.initialiseSdkRepository('acme payments', 'csharp'));
     expect(sent).toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments/sdk-repositories/csharp/initialisation', method: 'POST', body: undefined });

@@ -1,0 +1,72 @@
+@scope (#administration > section.card.sandbox-repository) {
+  h3 {
+    margin: 0 0 0.3em;
+    font-size: 1em;
+  }
+  p {
+    margin: 0 0 0.5em;
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
+  }
+  .hint,
+  .empty {
+    color: var(--muted);
+    font-size: 0.85em;
+    margin: 0 0 0.75em;
+  }
+  .in-place {
+    color: var(--accepted);
+    font-weight: 600;
+  }
+  ul {
+    margin: 0 0 0.75em;
+    padding-left: 1.2em;
+    font-size: 0.9em;
+  }
+  form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75em;
+    align-items: end;
+    margin-bottom: 0.5em;
+  }
+  label {
+    display: grid;
+    gap: 0.35em;
+    font-size: 0.75em;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  input {
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--ink);
+    min-width: min(26em, 80vw);
+    padding: 0.4em 0.6em;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--soft);
+  }
+  input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  ul a {
+    color: inherit;
+  }
+  output {
+    font-size: 0.9em;
+  }
+  .refusal {
+    color: var(--ink);
+    font-size: 0.85em;
+    border-left: 3px solid var(--rejected);
+    padding-left: 0.6em;
+    margin: 0.75em 0 0;
+  }
+}

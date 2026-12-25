@@ -111,6 +111,16 @@ internal static class Refusals
             return Listing(StatusCodes.Status422UnprocessableEntity, SdkRepositoryNotEmptyException.Reason, [], filled.Extra, Listed, language);
         }
 
+        if (exception is SandboxRightMissingException lacking)
+        {
+            return Listing(StatusCodes.Status422UnprocessableEntity, SandboxRightMissingException.Reason, [], lacking.Missing, Listed, language);
+        }
+
+        if (exception is SandboxRepositoryNotDedicatedException shared)
+        {
+            return Listing(StatusCodes.Status422UnprocessableEntity, SandboxRepositoryNotDedicatedException.Reason, [], shared.Extra, Listed, language);
+        }
+
         if (exception is ClientWrittenOutsideItsFolderException outside)
         {
             return Listing(StatusCodes.Status422UnprocessableEntity, ClientWrittenOutsideItsFolderException.Reason, [outside.Folder.Value],
@@ -248,6 +258,9 @@ internal static class Refusals
         PartnerCompanyUnknownException refusal => (404, PartnerCompanyUnknownException.Reason, [refusal.Company]),
         PartnerMaskTargetUnknownException refusal => (404, PartnerMaskTargetUnknownException.Reason, [refusal.Operation]),
         PartnerMaskRequiredFieldException refusal => (422, PartnerMaskRequiredFieldException.Reason, [refusal.Field, refusal.Operation]),
+        SandboxForgeNotServedException refusal => (422, SandboxForgeNotServedException.Reason, [refusal.Forge.DisplayName]),
+        SandboxForgeUnavailableException refusal => (503, SandboxForgeUnavailableException.Reason, [refusal.Forge.DisplayName]),
+        SandboxRepositoryNotReachableException refusal => (422, SandboxRepositoryNotReachableException.Reason, [refusal.Repository.Value]),
         PartnerIssuerReservedException => (422, PartnerIssuerReservedException.Reason, []),
         PartnerIssuerUnreadableException => (422, PartnerIssuerUnreadableException.Reason, []),
         PartnerAdministratorUnreadableException => (422, PartnerAdministratorUnreadableException.Reason, []),

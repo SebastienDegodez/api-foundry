@@ -421,6 +421,123 @@ paths:
           description: "Error answered by the host"
       tags:
         - "partner"
+  /api/admin/sandbox-repository:
+    get:
+      operationId: "SandboxRepositoryResource_read"
+      description: "FR-604: the sandbox repository an administrator declared last, through which the partner companies get their mocks, by whom and when, how its workflow stands on the forge at this reading (toMerge, toUpdate, inPlace, unread when the forge does not tell), and the pull requests Foundry opened there; null before the first declaration. 403 NotAnAdministrator for anyone else."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["repository"]
+                properties:
+                  repository:
+                    description: "Declared without a type: Microcks refuses a null where a type is declared at this level, nullable or not."
+                    nullable: true
+                    required: ["forge", "name", "by", "at", "workflow", "workflowPullRequest", "mocksPullRequest"]
+                    properties:
+                      forge:
+                        type: "string"
+                      name:
+                        type: "string"
+                      by:
+                        type: "string"
+                      at:
+                        type: "string"
+                      workflow:
+                        enum: ["toMerge", "toUpdate", "inPlace", "unread"]
+                      workflowPullRequest:
+                        type: "string"
+                        nullable: true
+                      mocksPullRequest:
+                        type: "string"
+                        nullable: true
+        "403":
+          description: "The caller does not administer the instance"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      tags:
+        - "catalogue"
+    put:
+      operationId: "SandboxRepositoryResource_declare"
+      description: "FR-604: an administrator declares the git repository, created empty by the platform and dedicated to it, through which the partner companies get their mocks (forge github when none, repository owner/name); answered with it. The next pass proposes its workflow, which a person merges. 422 SandboxForgeNotServed on any forge but GitHub, or without a GitHub App, SandboxRepositoryNotReachable when the application is not installed there, SandboxRightMissing naming each right missing (contents, pull_requests and workflows in writing, checks in reading), SandboxRepositoryNotDedicated naming what the repository holds beyond the mocks, .github and the files of a new repository; 400 RepositoryLocationInvalid; 403 NotAnAdministrator; 503 SandboxForgeUnavailable. A refusal records nothing."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["repository"]
+              properties:
+                forge:
+                  type: "string"
+                  description: "github when none."
+                  example: "github"
+                repository:
+                  type: "string"
+                  minLength: 1
+                  example: "acme-org/sandbox"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["repository"]
+                properties:
+                  repository:
+                    type: "object"
+                    nullable: true
+                    required: ["forge", "name", "by", "at", "workflow", "workflowPullRequest", "mocksPullRequest"]
+                    properties:
+                      forge:
+                        type: "string"
+                      name:
+                        type: "string"
+                      by:
+                        type: "string"
+                      at:
+                        type: "string"
+                      workflow:
+                        enum: ["toMerge", "toUpdate", "inPlace", "unread"]
+                      workflowPullRequest:
+                        type: "string"
+                        nullable: true
+                      mocksPullRequest:
+                        type: "string"
+                        nullable: true
+        "400":
+          description: "Not a repository"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "The caller does not administer the instance"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: "A repository Foundry cannot use as a sandbox"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: "The forge does not answer"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      tags:
+        - "catalogue"
   /api/admin/sdk-repositories:
     get:
       operationId: "SdkRepositoryResource_list"
@@ -4018,6 +4135,61 @@ paths:
                     properties:
                       reason:
                         enum: ["PartnerOpeningNotAwaited"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+  /api/portal/apis/{name}/partner-mocks:
+    get:
+      operationId: "CatalogueResource_partnerMocks"
+      description: "FR-604: how the mock of each partner company stands for an API, for any internal person, derived at each reading: awaitingRepository (no sandbox repository declared), awaitingWorkflow (its workflow is not merged), preparing (since the decision, or the pass that read a new version), imported (Microcks serves the contract last written, by its print, and as many examples, with the instant of its import), withdrawing (closed, or made private, and still served). served is told once imported alone. microcksRead false when Microcks does not answer: no mock is then told imported. No mock for an API the caller does not see, or the catalogue does not hold. 403 without a body for a person of a partner company."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["api", "microcksRead", "mocks"]
+                properties:
+                  api:
+                    type: "string"
+                  microcksRead:
+                    type: "boolean"
+                  mocks:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["company", "companyName", "mock", "standing", "at", "served"]
+                      properties:
+                        company:
+                          type: "string"
+                        companyName:
+                          type: "string"
+                        mock:
+                          type: "string"
+                        standing:
+                          enum: ["awaitingRepository", "awaitingWorkflow", "preparing", "imported", "withdrawing"]
+                        at:
+                          type: "string"
+                          nullable: true
+                        served:
+                          type: "object"
+                          nullable: true
+                          required: ["version", "operations", "examples"]
+                          properties:
+                            version:
+                              type: "string"
+                            operations:
+                              type: "integer"
+                            examples:
+                              type: "integer"
         default:
           description: "Error answered by the host"
       tags:

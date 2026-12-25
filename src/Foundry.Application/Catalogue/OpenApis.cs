@@ -28,8 +28,12 @@ internal static class OpenApis
     /// </summary>
     internal static async Task<KnownNames?> NamesAsync(
         IPartnerContentSources sources, InternalCatalogue whole, PartnerCompanies companies, IEnumerable<OpenApi> apis, CancellationToken cancellationToken) =>
-        apis.Any(api => api.Published.Count > 0)
-        && await sources.TeamNamesAsync(cancellationToken) is { } teams
+        apis.Any(api => api.Published.Count > 0) ? await EveryNameAsync(sources, whole, companies, cancellationToken) : null;
+
+    /// <summary>The names no partner may read, private APIs included; none when a source of names cannot be read.</summary>
+    internal static async Task<KnownNames?> EveryNameAsync(
+        IPartnerContentSources sources, InternalCatalogue whole, PartnerCompanies companies, CancellationToken cancellationToken) =>
+        await sources.TeamNamesAsync(cancellationToken) is { } teams
         && await sources.ConsumersAsync([.. whole.Entries.Select(entry => entry.Api.Identity.Name)], cancellationToken) is { } consumers
             ? KnownNames.Of(whole, [.. teams, .. consumers], companies)
             : null;

@@ -13,7 +13,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// the file mode writes (<see cref="FileApiOperationsStore"/>) as <c>text</c>, replaced by each pass in one statement. A
 /// document it cannot read (written by a later version) counts as none and is reported to <c>skipped</c>.
 /// </summary>
-internal sealed class PostgresApiOperationsStore : IApiOperationsStoreGateway, IKeptConsumersGateway
+internal sealed class PostgresApiOperationsStore : IApiOperationsStoreGateway, IKeptConsumersGateway, IKeptContractTextsGateway
 {
     private const string WriteQuery =
         "INSERT INTO api_operations (api, version, document) VALUES (@name, @version, @document) "
@@ -41,7 +41,7 @@ internal sealed class PostgresApiOperationsStore : IApiOperationsStoreGateway, I
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(operations);
-        var document = WrittenOperations.Of(api, operations, traffic, requests).Text();
+        var document = WrittenOperations.Of(api, operations, traffic, requests).Json();
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         await PostgresStateDatabase.ExecuteAsync(connection, WriteQuery, cancellationToken,
             ("@name", api.Name.Value), ("@version", api.Version.Value), ("@document", document)).ConfigureAwait(false);
@@ -59,6 +59,10 @@ internal sealed class PostgresApiOperationsStore : IApiOperationsStoreGateway, I
     /// <summary>The fields of the responses, read apart from the operations; none when they were kept before the fields were.</summary>
     public async Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         (await KeptAsync(api, StoredOperationsJson.Default.StoredAnswers, cancellationToken).ConfigureAwait(false))?.Answers ?? [];
+
+    /// <summary>The text of the contract kept for this version of the API, read apart from its operations; none when none, or when they were kept before the texts were.</summary>
+    public async Task<string?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        (await KeptAsync(api, StoredOperationsJson.Default.StoredContractText, cancellationToken).ConfigureAwait(false))?.Text;
 
     /// <summary>The services the row of each of these APIs names the caller of an operation; none when one cannot be read. Of each document the names alone are held.</summary>
     public async Task<IReadOnlyList<string>?> ConsumersAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken)

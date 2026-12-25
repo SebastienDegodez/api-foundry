@@ -15,7 +15,8 @@ namespace Foundry.Application.Catalogue;
 /// through <see cref="IOperationTrafficGateway"/> and dated by the pass (EP-001-S11): an API whose operations are kept as
 /// before keeps their counts and their date as before, so that they grow stale. Beside its operations, each API keeps the
 /// request of each of its reviewed examples Microcks imported, read through <see cref="IExampleRequestsGateway"/>, which
-/// pre-fills the trial of the page of its operation (EP-001-S08).
+/// pre-fills the trial of the page of its operation (EP-001-S08); and the text of its contract, from which the mocks of the
+/// partners are written (FR-604).
 /// </summary>
 public sealed class ProjectApiOperationsUseCase(
     ICatalogueStoreGateway catalogue,
@@ -76,7 +77,7 @@ public sealed class ProjectApiOperationsUseCase(
         {
             var reviewed = await ReviewedRequestsAsync(api, entry.Examples, cancellationToken);
             // The write of the operations of an API is its one write: it takes the stop token, refuses a stop of the host before it writes, and ends the pass.
-            await operations.WriteAsync(api, described, OperationsTraffic.Of(pass, described, observed), reviewed, cancellationToken);
+            await operations.WriteAsync(api, described with { Text = text.Content }, OperationsTraffic.Of(pass, described, observed), reviewed, cancellationToken);
         }
     }
 

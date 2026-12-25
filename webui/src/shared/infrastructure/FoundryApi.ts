@@ -19,6 +19,8 @@ import type {
   Cancellation,
   Catalogue,
   ClientGenerator,
+  PartnerMocks,
+  SandboxRepository,
   SdkRepositories,
   CatalogueFilter,
   CatalogueSearch,
@@ -226,6 +228,8 @@ export interface FoundryApi {
   // The « Partenaires » tab of the page of an API (FR-601): who it is open to outside, its owner team opening or closing it to
   // a named partner company, each answering the tab as it now is.
   partnerOpenings(name: string): Promise<PartnerOpenings>;
+  // Where the mock dedicated to each partner of the API stands (FR-604).
+  partnerMocks(name: string): Promise<PartnerMocks>;
   openToPartner(name: string, company: string): Promise<PartnerOpenings>;
   closeToPartner(name: string, company: string): Promise<PartnerOpenings>;
   // Confirms or dismisses the opening the import of the company proposed.
@@ -276,6 +280,9 @@ export interface FoundryApi {
   giveSdkRepository(name: string, language: string, given: { forge: string; repository: string }): Promise<SdkRepositories>;
   // Every partner company, and the declaration of one by its identity issuer (FR-603): an administrator only.
   partnerCompanies(): Promise<PartnerCompanies>;
+  // The repository whose CI imports the partners' mocks into Microcks (FR-604): an administrator only.
+  sandboxRepository(): Promise<SandboxRepository>;
+  declareSandboxRepository(repository: string): Promise<SandboxRepository>;
   declarePartnerCompany(company: PartnerCompanyDeclaration): Promise<PartnerCompanies>;
   // The change and the withdrawal of a declared one, named by its slug, as it was read at that revision.
   changePartnerCompany(company: string, form: PartnerCompanyForm): Promise<PartnerCompanies>;

@@ -108,6 +108,18 @@
       "attributes": {
         "access.token.lifespan": "5"
       }
+    },
+    {
+      "clientId": "sandbox-ci",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "sandbox-ci-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "attributes": {
+        "access.token.lifespan": "60"
+      }
     }
   ],
   "users": [
@@ -142,6 +154,16 @@
       "clientRoles": {
         "microcks-app": [
           "user"
+        ]
+      }
+    },
+    {
+      "username": "service-account-sandbox-ci",
+      "enabled": true,
+      "serviceAccountClientId": "sandbox-ci",
+      "clientRoles": {
+        "microcks-app": [
+          "user", "manager"
         ]
       }
     }

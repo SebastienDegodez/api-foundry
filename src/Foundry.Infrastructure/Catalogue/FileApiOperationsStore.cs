@@ -15,12 +15,12 @@ namespace Foundry.Infrastructure.Catalogue;
 /// (<c>foundry.decisions.directory</c>), under <c>.catalogue/operations/</c>: one document per API, named by the SHA-256 of
 /// its name (any name gives a file name of its own, never a path), holding the name and the version it describes, the
 /// operations of that version (FR-103), the traffic counted of them, names and numbers only (EP-001-S11, NFR-02), the
-/// requests of its reviewed examples (EP-001-S08), and last the names of the fields of its responses (FR-602), which a
-/// reader of the operations passes over. A document is written beside then moved in place, so that a reader sees the former or the next one whole. A document of another version than the one asked, of another name (a collision), or one it
+/// requests of its reviewed examples (EP-001-S08), and last the names of the fields of its responses (FR-602) and the text of
+/// its contract (FR-604), which a reader of the operations passes over. A document is written beside then moved in place, so that a reader sees the former or the next one whole. A document of another version than the one asked, of another name (a collision), or one it
 /// cannot read (written by a later version) counts as none and the last is reported to <c>skipped</c>: the next pass
 /// writes it again.
 /// </summary>
-internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway, IKeptConsumersGateway
+internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway, IKeptConsumersGateway, IKeptContractTextsGateway
 {
     private const string Folder = "operations";
 
@@ -80,6 +80,10 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway, IKept
     /// <summary>The fields of the responses kept for this version of the API, read apart from its operations; none when none, or when they were kept before the fields were.</summary>
     public async Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         (await KeptAsync(api, StoredOperationsJson.Default.StoredAnswers, cancellationToken))?.Answers ?? [];
+
+    /// <summary>The text of the contract kept for this version of the API, read apart from its operations; none when none, or when they were kept before the texts were.</summary>
+    public async Task<string?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        (await KeptAsync(api, StoredOperationsJson.Default.StoredContractText, cancellationToken))?.Text;
 
     /// <summary>The services the document of each of these APIs names the caller of an operation; none when one cannot be read, a link included.</summary>
     public async Task<IReadOnlyList<string>?> ConsumersAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken)
@@ -169,6 +173,9 @@ internal sealed record StoredOperations(
 /// <summary>The fields of the responses in the same document (FR-602), read alone; none in a document written before they were kept.</summary>
 internal sealed record StoredAnswers(string Name, string Version, IReadOnlyList<CatalogueAnswer>? Answers = null) : IStoredOfApi;
 
+/// <summary>The text of the contract in the same document (FR-604), read alone; none in a document written before it was kept.</summary>
+internal sealed record StoredContractText(string Name, string Version, string? Text = null) : IStoredOfApi;
+
 /// <summary>The traffic in the same document, read alone for the services it names (FR-607); none in a document written before it was kept.</summary>
 internal sealed record StoredConsumers(OperationsTraffic? Traffic = null)
 {
@@ -176,22 +183,24 @@ internal sealed record StoredConsumers(OperationsTraffic? Traffic = null)
     internal IReadOnlyList<string> Services() => [.. (Traffic?.Operations ?? []).SelectMany(operation => operation.Consumers).Select(consumer => consumer.Service)];
 }
 
-/// <summary>The document as it is written: what every page reads, then the fields of the responses, which only a mask reads.</summary>
+/// <summary>The document as it is written: what every page reads, then the fields of the responses, which only a mask reads, and the text of the contract, which only the mocks of the partners are written from.</summary>
 internal sealed record WrittenOperations(
     string Name, string Version, CatalogueOperationDescription Operations, OperationsTraffic Traffic, IReadOnlyList<ImportedExampleRequest> Requests,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<CatalogueAnswer>? Answers)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<CatalogueAnswer>? Answers,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Text)
 {
     internal static WrittenOperations Of(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic, IReadOnlyList<ImportedExampleRequest> requests) =>
-        new(api.Name.Value, api.Version.Value, operations, traffic, requests, operations.Answers.Count == 0 ? null : operations.Answers);
+        new(api.Name.Value, api.Version.Value, operations, traffic, requests, operations.Answers.Count == 0 ? null : operations.Answers, operations.Text);
 
     /// <summary>The document, as a row of a database keeps it: typed, as Dapper.AOT does not see the JSON source generator's types.</summary>
-    internal string Text() => JsonSerializer.Serialize(this, StoredOperationsJson.Default.WrittenOperations);
+    internal string Json() => JsonSerializer.Serialize(this, StoredOperationsJson.Default.WrittenOperations);
 }
 
 /// <summary>The JSON of the operations of an API, generated at build time (Native AOT, no reflection): camel-case names, every field required.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]
 [JsonSerializable(typeof(StoredOperations))]
 [JsonSerializable(typeof(StoredAnswers))]
+[JsonSerializable(typeof(StoredContractText))]
 [JsonSerializable(typeof(StoredConsumers))]
 [JsonSerializable(typeof(WrittenOperations))]
 internal sealed partial class StoredOperationsJson : JsonSerializerContext;

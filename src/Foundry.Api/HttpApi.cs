@@ -113,6 +113,7 @@ internal static class HttpApi
             .MapVisibility()
             .MapRecette()
             .MapPartnerOpenings()
+            .MapPartnerMocks()
             .MapPartnerCompanies()
             .MapTeamSpaces()
             .MapSpaceRoles()

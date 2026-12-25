@@ -1,0 +1,27 @@
+@scope (#api-partner-mocks) {
+  h3 {
+    margin: 1em 0 0.3em;
+    font-size: 1em;
+  }
+  .intro,
+  .none {
+    margin: 0 0 0.6em;
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  .unread {
+    margin: 0 0 0.6em;
+    padding-left: 0.6em;
+    border-left: 3px solid var(--rejected);
+    font-size: 0.9em;
+  }
+  ul {
+    margin: 0 0 0.6em;
+    padding-left: 1.2em;
+    color: var(--muted);
+  }
+  /* What waits stays muted; what is served takes the ink of the page. */
+  .imported {
+    color: var(--ink);
+  }
+}
