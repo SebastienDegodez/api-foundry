@@ -27,8 +27,8 @@ export type JoinRequestsCard = {
   refusal: string | null;
 };
 
-// None for who administers no team space.
-export function useJoinRequestsViewModel({ api, label, labels, onAccepted }: JoinRequestsViewModelInput): JoinRequestsCard | null {
+// The card, none for who administers no team space, and how to read the requests again: a role given or withdrawn beside may close one.
+export function useJoinRequestsViewModel({ api, label, labels, onAccepted }: JoinRequestsViewModelInput): { card: JoinRequestsCard | null; reread: () => void } {
   const { nodeOf, focusOn } = useFocus();
   const [read, setRead] = useState<JoinRequests | null>(null);
   const [chosen, setChosen] = useState<Record<string, SpaceRole>>({});
@@ -37,6 +37,8 @@ export function useJoinRequestsViewModel({ api, label, labels, onAccepted }: Joi
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   // The answers asked with one gateway: another one, or the end of the screen, drops them.
   const scope = useRef(0);
+  // What was last asked: a reading asked before it is out of date.
+  const turn = useRef(0);
 
   useEffect(() => {
     const mine = ++scope.current;
@@ -48,16 +50,25 @@ export function useJoinRequestsViewModel({ api, label, labels, onAccepted }: Joi
     };
   }, [api]);
 
+  // Without an answer, the requests stay as they were shown.
+  const reread = () => {
+    const mine = scope.current;
+    const asked = ++turn.current;
+    api.joinRequests().then(requests => mine === scope.current && asked === turn.current && setRead(requests), () => undefined);
+  };
+
   // The row answered leaves the list: the focus goes to its title, never lost.
   const answer = (decision: Promise<JoinRequests>, key: string, { address, space, role }: JoinRequestRow, done?: () => void) => {
     const mine = scope.current;
     const current = () => mine === scope.current;
+    turn.current++;
     setDeciding(true);
     setRefusal(null);
     setSaid(null);
     decision.then(left => {
       done?.();
       if (current()) {
+        turn.current++;
         setRead(left);
         setSaid({ key, person: address, space, role });
         setDeciding(false);
@@ -72,9 +83,9 @@ export function useJoinRequestsViewModel({ api, label, labels, onAccepted }: Joi
   };
 
   if (!read?.answerable && !refusal) {
-    return null;
+    return { card: null, reread };
   }
-  return {
+  const card: JoinRequestsCard = {
     titleNode: nodeOf('title'),
     rows: joinRequestRows(label, read?.requests ?? [], chosen).map(row => ({
       ...row,
@@ -87,6 +98,7 @@ export function useJoinRequestsViewModel({ api, label, labels, onAccepted }: Joi
     said: said ? saidText(label, said) : '',
     refusal: refusal && refusalText(labels, refusal)
   };
+  return { card, reread };
 }
 
 const saidText = (label: Label, { key, person, space, role }: { key: string; person: string; space: string; role: SpaceRole }) =>

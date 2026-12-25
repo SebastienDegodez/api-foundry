@@ -54,6 +54,7 @@ describe('the navigation of Foundry standalone (PRD §19, zones 1 and 2)', () =>
     expect(searchResults(label, '  ', apis)).toEqual([]);
     expect(searchResults(label, 'payments', apis)).toEqual([]);
     expect(searchResults(label, 'audit', [], { audit: true })).toEqual([]);
+    expect(searchResults(label, 'api', apis, { generate: true })).toEqual([]);
     expect(searchResults(label, 'audit')).toEqual([{ kind: 'screen', key: 'screen audit', screen: 'audit',
       text: 'Audit' }]);
   });

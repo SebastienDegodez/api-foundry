@@ -66,9 +66,39 @@ describe('« Rejoindre un espace »', () => {
     expect(await screen.findByText('Pas encore de réponse')).toBeTruthy();
     standing = 'refused';
     fireEvent.click(screen.getByRole('button', { name: 'Voir si j\'ai une réponse' }));
-    expect(await screen.findByText('Vos demandes ont reçu une réponse')).toBeTruthy();
+    expect(await screen.findByText('Vous avez reçu une réponse')).toBeTruthy();
     expect(screen.getByText('Demande refusée')).toBeTruthy();
     expect(onAnswered).toHaveBeenCalledTimes(2);
+  });
+
+  it('says that an answer came while another request still waits', async () => {
+    let first: JoinStanding = 'waiting';
+    const both = (): JoinableSpaces => ({
+      address: 'claire@acme.example',
+      spaces: [{ space: 'checkout', displayName: null, request: { id: 'r2', standing: 'waiting' } }, { space: 'paiements', displayName: 'Équipe Paiements', request: { id: 'r1', standing: first } }]
+    });
+    mount({ joinableSpaces: async () => both() });
+    const check = await screen.findByRole('button', { name: 'Voir si j\'ai une réponse' });
+    first = 'refused';
+    fireEvent.click(check);
+    expect(await screen.findByText('Vous avez reçu une réponse')).toBeTruthy();
+    expect(screen.queryByText('Pas encore de réponse')).toBeNull();
+    expect(lines()).toEqual(['checkoutDemande en attenteRetirer la demande', `${PAYMENTS}Demande refuséeRefaire la demande`]);
+  });
+
+  it('keeps the focus on the space acted on, or gives it to the list once its button is gone', async () => {
+    let standing: JoinStanding = 'waiting';
+    mount({ joinableSpaces: async () => spaces(standing), askToJoin: async () => spaces('waiting') });
+    const check = await screen.findByRole('button', { name: 'Voir si j\'ai une réponse' });
+    check.focus();
+    standing = 'refused';
+    fireEvent.click(check);
+    const again = await screen.findByRole('button', { name: `Refaire la demande pour ${PAYMENTS}` });
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Espaces' })));
+    again.focus();
+    fireEvent.click(again);
+    const withdraw = await screen.findByRole('button', { name: `Retirer la demande pour ${PAYMENTS}` });
+    await waitFor(() => expect(document.activeElement).toBe(withdraw));
   });
 
   it('writes a refusal, reads the spaces again, and sends one thing at a time', async () => {

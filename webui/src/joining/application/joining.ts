@@ -36,4 +36,12 @@ export function joinableRows(label: Label, { spaces }: JoinableSpaces): Joinable
 
 const ACTIONS = { none: 'ask', refused: 'again', waiting: 'withdraw' };
 
-export const someWaiting = ({ spaces }: JoinableSpaces): boolean => spaces.some(({ request }) => request?.standing === 'waiting');
+const waitingIds = ({ spaces }: JoinableSpaces) => spaces.flatMap(({ request }) => request?.standing === 'waiting' ? [request.id] : []);
+
+// Whether one of the requests that waited no longer does: refused, or accepted, which takes its space out of the list.
+export function answeredSince(before: JoinableSpaces, now: JoinableSpaces): boolean {
+  const waiting = new Set(waitingIds(now));
+  return waitingIds(before).some(id => !waiting.has(id));
+}
+
+export const someWaiting = (read: JoinableSpaces): boolean => waitingIds(read).length > 0;

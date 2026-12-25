@@ -12,6 +12,8 @@ export type WorkingSpace = {
   spaces: string[];
   // Foundry answered that they have a role in none.
   none: boolean;
+  // They have a role in none and administer the instance; asked of nobody else.
+  administers: boolean;
   chosen: string | undefined;
   // The name a space of theirs is shown under, beside its identifier; none without one.
   nameOf: (space: string) => string | null | undefined;
@@ -27,7 +29,7 @@ const NONE: readonly string[] = [];
 
 // Asked once the page is known to be a workspace: a person of a partner company has no team space.
 export function useWorkingSpace(api: FoundryApi, wanted: boolean): WorkingSpace {
-  const [read, setRead] = useState<{ api: FoundryApi; spaces: MyTeamSpace[] | null } | null>(null);
+  const [read, setRead] = useState<{ api: FoundryApi; spaces: MyTeamSpace[] | null; administers: boolean } | null>(null);
   const [last, setLast] = useState(keptSpace);
   const [round, setRound] = useState(0);
   const askAgain = useCallback(() => setRound(before => before + 1), []);
@@ -37,9 +39,15 @@ export function useWorkingSpace(api: FoundryApi, wanted: boolean): WorkingSpace 
     }
     let current = true;
     api.myTeamSpaces().then(
-      answer => current && setRead({ api, spaces: Array.isArray(answer.spaces) ? answer.spaces : null }),
+      async answer => {
+        const spaces = Array.isArray(answer.spaces) ? answer.spaces : null;
+        const administers = spaces?.length === 0 && await api.teamSpaces().then(({ manageable }) => manageable, () => false);
+        if (current) {
+          setRead({ api, spaces, administers });
+        }
+      },
       // Asked again without an answer: what was known stays.
-      () => current && setRead(before => before?.api === api ? before : { api, spaces: null })
+      () => current && setRead(before => before?.api === api ? before : { api, spaces: null, administers: false })
     );
     return () => {
       current = false;
@@ -52,6 +60,7 @@ export function useWorkingSpace(api: FoundryApi, wanted: boolean): WorkingSpace 
     reading: !known,
     spaces: spaces.map(space => space.name),
     none: known && read.spaces?.length === 0,
+    administers: known && read.administers,
     chosen: working?.name ?? (known && !read.spaces ? last ?? undefined : undefined),
     nameOf: space => spaces.find(({ name }) => name === space)?.displayName,
     readOnly: working?.changeable === false,

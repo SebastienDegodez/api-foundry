@@ -7,7 +7,10 @@ import { expect, test } from './a11ylint';
 test.use({ deviceScaleFactor: 2, viewport: { width: 1280, height: 900 } });
 
 const PAYMENTS = 'Équipe Paiements · paiements';
-const ofNoSpace = (page: Page) => page.route('**/api/my-team-spaces', route => route.fulfill({ json: { spaces: [] } }));
+const ofNoSpace = async (page: Page, administrator = false) => {
+  await page.route('**/api/my-team-spaces', route => route.fulfill({ json: { spaces: [] } }));
+  await page.route('**/api/admin/team-spaces', route => route.fulfill({ json: { spaces: administrator ? ['paiements'] : [], manageable: administrator, names: [], decisions: [] } }));
+};
 const line = (page: Page, name: string) => page.getByRole('list', { name: 'Spaces' }).getByRole('listitem').filter({ hasText: name });
 
 for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const) {
@@ -47,6 +50,42 @@ for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const)
   });
 }
 
+test('example 9: a role given directly to Claire takes her request out of the list', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Rights' }).click();
+  const requests = page.getByRole('region', { name: 'Requests to join' });
+  await expect(requests.getByRole('row', { name: /claire@acme\.example/ })).toBeVisible();
+  // The mock keeps no role: what Foundry answers once Claire has one is given here.
+  const { requests: waiting, ...rest } = await (await page.request.get('/api/admin/join-requests')).json();
+  await page.route('**/api/admin/join-requests', route => route.fulfill({ json: { ...rest, requests: waiting.filter((one: { address: string }) => one.address !== 'claire@acme.example') } }));
+  const direct = page.getByRole('form', { name: 'Give the role' });
+  await direct.getByRole('textbox').fill('claire@acme.example');
+  await direct.getByRole('button', { name: 'Give the role' }).click();
+  await expect(requests.getByRole('row', { name: /claire@acme\.example/ })).toHaveCount(0);
+  await expect(requests.getByRole('row', { name: /^Karim/ })).toBeVisible();
+});
+
+test('Nadia, administrator of the instance of no space, arrives on the Administration', async ({ page }) => {
+  await ofNoSpace(page, true);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 2, name: 'Administration of the instance' })).toBeVisible();
+  await page.screenshot({ path: 'e2e-captures/join-administrator-light.png', fullPage: true });
+  await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Join a space' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'You belong to no space' })).toBeVisible();
+});
+
+for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const) {
+  test(`inside Microcks, Claire of no space is sent to the page of Foundry (${name})`, async ({ page }) => {
+    await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+    await ofNoSpace(page);
+    await page.goto('/');
+    await page.locator('microcks-foundry').evaluate(element => element.setAttribute('host', 'microcks'));
+    await expect(page.getByText('Open the page of Foundry in your browser to ask to join one.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Join a space' })).toHaveCount(0);
+    await page.screenshot({ path: `e2e-captures/join-microcks-${name}.png`, fullPage: true });
+  });
+}
+
 test('example 6: Marc, whose address is not verified, asks nothing', async ({ page }) => {
   await ofNoSpace(page);
   await page.route('**/api/my-join-requests', route => route.fulfill({ json: { address: null, spaces: [] } }));
@@ -61,6 +100,7 @@ test('Claire works in the space once she is accepted, and a member asks for anot
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'See whether I was answered' })).toBeVisible();
   await page.unroute('**/api/my-team-spaces');
+  await page.unroute('**/api/admin/team-spaces');
   await page.getByRole('button', { name: 'See whether I was answered' }).click();
   await expect(page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Generate' })).toBeEnabled();
   await expect(page.getByRole('heading', { level: 2, name: 'You belong to no space' })).toHaveCount(0);

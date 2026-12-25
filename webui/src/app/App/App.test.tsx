@@ -7,7 +7,7 @@ import { App } from './App';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const labels = {
-  'ui.tab.join': 'Join a space', 'ui.join.none': 'You belong to no space', 'ui.join.title': 'Join a space', 'ui.join.check': 'Was I answered', 'ui.join.waiting': 'Request pending', 'ui.rights.space': 'Space', 'ui.rights.back': 'Back to the spaces', 'ui.admin.spaces.members': 'Members', 'ui.overview.space': 'Space', 'ui.reader.title': 'Reader of {0}', 'ui.reader.missing': 'Missing right: API: Modify',
+  'ui.tab.join': 'Join a space', 'ui.join.none': 'You belong to no space', 'ui.join.title': 'Join a space', 'ui.join.elsewhere': 'Open the page of Foundry', 'ui.join.check': 'Was I answered', 'ui.join.waiting': 'Request pending', 'ui.rights.space': 'Space', 'ui.rights.back': 'Back to the spaces', 'ui.admin.spaces.members': 'Members', 'ui.overview.space': 'Space', 'ui.reader.title': 'Reader of {0}', 'ui.reader.missing': 'Missing right: API: Modify',
   'ui.reader.titleExcept': 'Reader of {0}, except {1}', 'ui.reader.missingElsewhere': 'Missing on the rest: API: Modify',
   'ui.screens': 'Screens', 'ui.tab.overview': 'Overview', 'ui.tab.generate': 'Generate', 'ui.nav.build': 'Build',
   'ui.generate.heading': 'Generate examples', 'ui.generate': 'Generate', 'ui.microcks.choose': 'Choose an API',
@@ -256,6 +256,44 @@ describe('App', () => {
       fireEvent.click(inTheTopBar());
       expect(await screen.findByRole('region', { name: 'Join a space' })).not.toBeNull();
       expect(inTheTopBar().getAttribute('aria-current')).toBe('page');
+    });
+
+    it('#916: an administrator of the instance of no space arrives on the Administration, and may still join one', async () => {
+      mySpaces = [];
+      administered = { ...NO_SPACE, manageable: true };
+      await mount();
+      expect(await screen.findByRole('heading', { name: 'Administration of the AI providers' })).not.toBeNull();
+      expect(screen.queryByRole('heading', { name: 'You belong to no space' })).toBeNull();
+      fireEvent.click(within(screen.getByRole('navigation', { name: 'Screens' })).getByRole('button', { name: 'Join a space' }));
+      expect(await screen.findByRole('heading', { name: 'You belong to no space' })).not.toBeNull();
+    });
+
+    it.each([false, true])('#916: inside Microcks nobody joins a space: a person of none, administrator of the instance or not (%s), is sent to the page of Foundry', async manageable => {
+      const { unmount } = await mount('microcks');
+      expect(screen.queryByRole('button', { name: 'Join a space' })).toBeNull();
+      unmount();
+      mySpaces = [];
+      administered = { ...NO_SPACE, manageable };
+      asked = [];
+      await mount('microcks');
+      expect(screen.getByRole('region', { name: 'You belong to no space' }).textContent).toContain('Open the page of Foundry');
+      expect(screen.queryByRole('button', { name: 'Join a space' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Tutorial' })).toBeNull();
+      expect(asked.some(call => call.url.endsWith('/api/my-join-requests'))).toBe(false);
+    });
+
+    it('#916: a person of no space is offered no tour nor API that leads to the screens of a team', async () => {
+      mySpaces = [];
+      await mount();
+      fireEvent.click(screen.getByRole('button', { name: 'Tutorial' }));
+      expect(screen.getByText('Discover an API')).not.toBeNull();
+      expect(screen.queryByText('Deliver examples')).toBeNull();
+      const search = within(screen.getByRole('search')).getByRole('combobox');
+      fireEvent.focus(search);
+      fireEvent.change(search, { target: { value: 'order' } });
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+      expect(asked.some(call => call.url.endsWith('/api/microcks/apis'))).toBe(true);
+      expect(screen.queryByRole('option', { name: /Order API/ })).toBeNull();
     });
 
     it('#914: is read by its name with its identifier, and named by its identifier in each request', async () => {

@@ -4,7 +4,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { JoinableSpaces } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
-import { joinableRows, someWaiting, type JoinableRow } from '../../application/joining';
+import { answeredSince, joinableRows, someWaiting, type JoinableRow } from '../../application/joining';
+import { useFocus, type FocusNode } from '../../../shared/useFocus/useFocus';
 import type { JoiningGateway } from '../../application/JoiningGateway';
 
 export type JoinViewModelInput = {
@@ -25,11 +26,13 @@ export type JoinViewModel = {
   unverified: boolean;
   // Null until read, and when the address is not verified.
   list: {
-    rows: (JoinableRow & { act: () => void })[];
+    titleNode: FocusNode;
+    rows: (JoinableRow & { act: () => void; actNode: FocusNode })[];
     // Something is on its way: nothing else is sent until it is answered.
     busy: boolean;
     // Asks whether an answer came; null when none is awaited.
     check: (() => void) | null;
+    checkNode: FocusNode;
   } | null;
   // What the last action did, empty before one.
   said: string;
@@ -38,6 +41,7 @@ export type JoinViewModel = {
 
 export function useJoinViewModel({ api, labels, outside, onAnswered }: JoinViewModelInput): JoinViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
+  const { nodeOf, focusOn } = useFocus();
   const [read, setRead] = useState<JoinableSpaces | null>(null);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ key: string; space?: string } | null>(null);
@@ -55,8 +59,9 @@ export function useJoinViewModel({ api, labels, outside, onAnswered }: JoinViewM
     };
   }, [api]);
 
-  // Shows the spaces as Foundry answers them. A refusal may say that they changed meanwhile: they are read again.
-  const send = (request: Promise<JoinableSpaces>, done: (spaces: JoinableSpaces) => { key: string; space?: string }) => {
+  // Shows the spaces as Foundry answers them. A refusal may say that they changed meanwhile: they are read again. The button pressed is disabled
+  // meanwhile: it gets the focus back, or the title of the list once it is gone.
+  const send = (button: string, request: Promise<JoinableSpaces>, done: (spaces: JoinableSpaces) => { key: string; space?: string }) => {
     const mine = scope.current;
     const current = () => mine === scope.current;
     setBusy(true);
@@ -67,22 +72,28 @@ export function useJoinViewModel({ api, labels, outside, onAnswered }: JoinViewM
         setRead(spaces);
         setSaid(done(spaces));
         setBusy(false);
+        focusOn(button, 'title');
       }
     }, (error: unknown) => {
       if (current()) {
         setRefusal(refusalOf(error));
-        api.joinableSpaces().then(spaces => current() && setRead(spaces), () => undefined).finally(() => current() && setBusy(false));
+        api.joinableSpaces().then(spaces => current() && setRead(spaces), () => undefined).finally(() => {
+          if (current()) {
+            setBusy(false);
+            focusOn(button, 'title');
+          }
+        });
       }
     });
   };
 
   const actOn = ({ space, text, waiting }: JoinableRow) => () => waiting
-    ? send(api.withdrawJoinRequest(waiting), () => ({ key: 'ui.join.withdrawn', space: text }))
-    : send(api.askToJoin(space), () => ({ key: 'ui.join.asked', space: text }));
+    ? send(`of ${space}`, api.withdrawJoinRequest(waiting), () => ({ key: 'ui.join.withdrawn', space: text }))
+    : send(`of ${space}`, api.askToJoin(space), () => ({ key: 'ui.join.asked', space: text }));
 
-  const check = () => {
+  const check = (before: JoinableSpaces) => () => {
     onAnswered();
-    send(api.joinableSpaces(), spaces => ({ key: someWaiting(spaces) ? 'ui.join.stillWaiting' : 'ui.join.answered' }));
+    send('check', api.joinableSpaces(), spaces => ({ key: answeredSince(before, spaces) ? 'ui.join.answered' : 'ui.join.stillWaiting' }));
   };
 
   const verified = read !== null && read.address !== null;
@@ -93,9 +104,11 @@ export function useJoinViewModel({ api, labels, outside, onAnswered }: JoinViewM
     address: read?.address ? label('ui.join.address', read.address) : null,
     unverified: read !== null && !verified,
     list: verified ? {
-      rows: joinableRows(label, read).map(row => ({ ...row, act: actOn(row) })),
+      titleNode: nodeOf('title'),
+      rows: joinableRows(label, read).map(row => ({ ...row, act: actOn(row), actNode: nodeOf(`of ${row.space}`) })),
       busy,
-      check: someWaiting(read) ? check : null
+      check: someWaiting(read) ? check(read) : null,
+      checkNode: nodeOf('check')
     } : null,
     said: said ? label(said.key, said.space) : '',
     refusal: refusal && refusalText(labels, refusal)

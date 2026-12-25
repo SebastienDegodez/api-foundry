@@ -390,6 +390,38 @@ describe('the requests to join a space (#916)', () => {
     expect(spaceRoles).toHaveBeenCalledTimes(2);
   });
 
+  it('example 9: a role given directly to who asked takes their request out of the list', async () => {
+    const joinRequests = vi.fn(async () => ({ answerable: true, requests: [claire, karim] }));
+    mountRequests([claire, karim], { joinRequests });
+    const zone = await requests();
+    expect(zone.getAllByRole('row')).toHaveLength(3);
+    await holders();
+    joinRequests.mockResolvedValue({ answerable: true, requests: [karim] });
+    give('claire@acme.example', 'contributor');
+    await waitFor(() => expect(zone.queryByRole('rowheader', { name: /claire@acme\.example/ })).toBeNull());
+    expect(zone.getAllByRole('row')).toHaveLength(2);
+  });
+
+  it('reads the requests again after a role changed or withdrawn, keeps them without an answer, and lets no older reading undo an answer', async () => {
+    const joinRequests = vi.fn(async () => ({ answerable: true, requests: [claire, karim] }));
+    mountRequests([claire, karim], { joinRequests });
+    const zone = await requests();
+    await holders();
+    joinRequests.mockRejectedValueOnce(new Error('down'));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Rôle de payments-team' }), { target: { value: 'reader' } });
+    await waitFor(() => expect(joinRequests).toHaveBeenCalledTimes(2));
+    expect(zone.getAllByRole('row')).toHaveLength(3);
+    let late: (read: { answerable: boolean; requests: JoinRequest[] }) => void = () => undefined;
+    joinRequests.mockImplementationOnce(() => new Promise(done => { late = done; }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Retirer le rôle de payments-team' })).toHaveProperty('disabled', false));
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer le rôle de payments-team' }));
+    await waitFor(() => expect(joinRequests).toHaveBeenCalledTimes(3));
+    fireEvent.click(zone.getByRole('button', { name: /^Refuser karim/ }));
+    await zone.findByText('karim@acme.example refusée pour livraison');
+    await act(async () => late({ answerable: true, requests: [claire, karim] }));
+    expect(zone.getAllByRole('row')).toHaveLength(2);
+  });
+
   it('gives the role chosen for that request alone', async () => {
     const { api } = mountRequests([claire, karim]);
     const zone = await requests();

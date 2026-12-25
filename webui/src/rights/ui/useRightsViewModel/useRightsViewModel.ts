@@ -104,12 +104,14 @@ export function useRightsViewModel({ api, labels, teamSpace = '', onDecided, onB
   }, [api, space]);
 
   // Sends a decision and shows the roles as Foundry answers them, then what the person may still do: they may have changed their own role.
+  // The role may be that of a person who asked to join: their request no longer waits.
   const decide = (decision: Promise<SpaceRoles>, done?: () => void) => {
     const mine = scope.current;
     setDeciding(true);
     setRefusal(null);
     decision.then(roles => {
       onDecided?.();
+      requests.reread();
       return afterDecision(api, space, roles);
     }).then(({ left, roles }) => {
       if (mine === scope.current) {
@@ -152,7 +154,7 @@ export function useRightsViewModel({ api, labels, teamSpace = '', onDecided, onB
     noSpace: choices?.length === 0,
     readOnly: read && !read.manageable ? label('ui.rights.readOnly', choices?.find(({ id }) => id === space)?.text) : null,
     roles: ROLES.map(value => ({ value, text: label(`ui.rights.role.${value}`) })),
-    requests,
+    requests: requests.card,
     holders: read && {
       rows: holderRows(label, read, onApis.given).map(row => ({
         ...row,

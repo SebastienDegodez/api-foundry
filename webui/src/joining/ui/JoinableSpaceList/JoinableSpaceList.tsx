@@ -8,8 +8,8 @@ export type JoinableSpaceListProps = { label: Label; list: NonNullable<JoinViewM
 export const JoinableSpaceList = ({ label, list, address }: JoinableSpaceListProps) => (
   <section className="card spaces" aria-labelledby="join-spaces-title">
     <div className="heading">
-      <h3 id="join-spaces-title">{label('ui.join.spaces')}</h3>
-      {list.check ? <button type="button" className="secondary small" disabled={list.busy} onClick={list.check}>{label('ui.join.check')}</button> : null}
+      <h3 id="join-spaces-title" tabIndex={-1} ref={list.titleNode}>{label('ui.join.spaces')}</h3>
+      {list.check ? <button type="button" className="secondary small" ref={list.checkNode} disabled={list.busy} onClick={list.check}>{label('ui.join.check')}</button> : null}
     </div>
     <p className="hint">{address}</p>
     {list.rows.length === 0 ? <p>{label('ui.join.empty')}</p> : (
@@ -19,7 +19,7 @@ export const JoinableSpaceList = ({ label, list, address }: JoinableSpaceListPro
             <span className="name">{row.text}</span>
             {row.standingText ? <span className={`standing ${row.standing}`}>{row.standingText}</span> : null}
             <button type="button" className={row.waiting ? 'secondary small' : 'primary small'} disabled={list.busy} aria-label={row.actionName}
-              onClick={row.act}>{row.action}</button>
+              ref={row.actNode} onClick={row.act}>{row.action}</button>
           </li>
         ))}
       </ul>

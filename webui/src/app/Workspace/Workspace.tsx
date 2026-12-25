@@ -33,6 +33,7 @@ import { AuditWithCorrection } from '../AuditWithCorrection/AuditWithCorrection'
 import { CatalogueWithChanges } from '../CatalogueWithChanges/CatalogueWithChanges';
 import { DivergencesWithCorrection } from '../DivergencesWithCorrection/DivergencesWithCorrection';
 import { JoinSpaceButton } from '../JoinSpaceButton/JoinSpaceButton';
+import { NoSpaceNotice } from '../NoSpaceNotice/NoSpaceNotice';
 import { PortalNavigation } from '../PortalNavigation/PortalNavigation';
 import { ReaderNotice } from '../ReaderNotice/ReaderNotice';
 import { SpacePicker } from '../SpacePicker/SpacePicker';
@@ -88,9 +89,11 @@ export const Workspace = ({ api, host, language, session, administration, space 
     }
     return linked ? 'review' : openingScreen(window.location.hash, standalone);
   });
-  // A person of no team space reads « Rejoindre un espace » (A2.10) in place of the screens of a team.
+  // A person of no team space reads « Rejoindre un espace » (A2.10) in place of the screens of a team; one who administers the instance
+  // arrives on the Administration (A3.4). Both are pages of standalone Foundry: inside Microcks, a notice leads there.
   const outside = space.none && !administration;
-  const screen = outside && !BEYOND_THE_SPACE.has(asked) && !portalPage(asked) ? 'join' : asked;
+  const landing = space.administers && standalone ? 'admin' : 'join';
+  const screen = outside && !BEYOND_THE_SPACE.has(asked) && !portalPage(asked) ? landing : asked;
   const [focusItem, setFocusItem] = useState<string | null>(() => {
     try {
       return linked ? decodeURIComponent(window.location.hash.slice(1)) || null : null;
@@ -219,10 +222,10 @@ export const Workspace = ({ api, host, language, session, administration, space 
     <div ref={frame} className={`foundry${standalone ? ' standalone' : ''}${sidebar ? '' : ' without-navigation'}${portal ? ' portal' : ''}`} lang={speech.language}>
       <TopBar standalone={standalone} label={label} teamSpace={teamSpace}
         picker={space.spaces.length > 1 ? <SpacePicker label={label} spaces={space.spaces.map(id => ({ id, text: written(id) }))} chosen={space.chosen} onSpace={chooseSpace} /> : null}
-        join={navigation ? <JoinSpaceButton label={label} current={screen === 'join'} onJoin={() => setScreen('join')} /> : null} onHome={() => setScreen(HOME)}
+        join={navigation && standalone ? <JoinSpaceButton label={label} current={screen === 'join'} onJoin={() => setScreen('join')} /> : null} onHome={() => setScreen(HOME)}
         portal={portal ? <PortalNavigation label={label} entries={portalEntries(label, screen)} onEntry={openPortalPage} /> : null}>
-        {navigation ? (
-          <TutorialLauncherScreen labels={speech.labels} screen={shown} standalone={standalone} onStart={id => goToStep(id, 0)} />
+        {navigation && (standalone || !outside) ? (
+          <TutorialLauncherScreen labels={speech.labels} screen={shown} standalone={standalone} closed={outside ? NEEDS_A_SPACE : undefined} onStart={id => goToStep(id, 0)} />
         ) : null}
         {standalone && screen !== 'onboarding' && !administration ? (
           <SearchScreen api={api} labels={speech.labels} page={document} disabled={waiting} slash={portal} onScreen={setScreen}
@@ -269,7 +272,8 @@ export const Workspace = ({ api, host, language, session, administration, space 
             }}
             onSkip={() => setScreen(HOME)} onRefusal={setRefusal} />
         ) : null}
-        {screen === 'join' ? <JoinScreen api={api} labels={speech.labels} outside={outside} onAnswered={space.askAgain} /> : null}
+        {screen === 'join' && !standalone ? <NoSpaceNotice label={label} /> : null}
+        {screen === 'join' && standalone ? <JoinScreen api={api} labels={speech.labels} outside={outside} onAnswered={space.askAgain} /> : null}
         {outside ? null : <div hidden={screen !== 'generate'}>
           <GenerateScreen
             api={api}

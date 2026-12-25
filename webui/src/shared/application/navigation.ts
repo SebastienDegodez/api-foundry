@@ -69,7 +69,8 @@ function folded(text: unknown) {
 
 // Zone 1: the screens, then the APIs of Microcks, whose name holds every word
 // typed, in any order; none for an empty search. A screen that cannot open
-// yet (Review without a proposal) is not offered.
+// yet (Review without a proposal) is not offered, nor an API while Generate,
+// where it opens, cannot.
 export function searchResults<A extends { name: string; version: string }>(label: Label, query: string, apis: A[] = [],
   disabled: Record<string, boolean> = {}): SearchResult<A>[] {
   const words = folded(query).split(/\s+/).filter(Boolean);
@@ -82,7 +83,7 @@ export function searchResults<A extends { name: string; version: string }>(label
   };
   const screens = SCREENS.filter(screen => !disabled[screen]).map(screen => ({ kind: 'screen' as const, key: `screen ${screen}`, screen,
     text: screenLabel(label, screen) })).filter(result => matches(result.text));
-  const found = apis.map(api => ({ kind: 'api' as const, key: `api ${api.name} ${api.version}`, api,
+  const found = (disabled.generate ? [] : apis).map(api => ({ kind: 'api' as const, key: `api ${api.name} ${api.version}`, api,
     text: `${api.name} ${api.version}` })).filter(result => matches(result.text));
   return [...screens, ...found].slice(0, MOST_RESULTS);
 }
