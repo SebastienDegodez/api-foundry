@@ -3,10 +3,11 @@
 A person creates a token for one team space where they have a role, with the most it allows and a last day, then gives it to the
 `foundry` CLI in `FOUNDRY_TOKEN`. They see it once: Foundry keeps only its fingerprint. At each call the token gives what it allows,
 within what the person may do in that space at that moment, and nothing outside that space. They read when it last served, and revoke it;
-the administrators of its space and of the instance do too.
+the administrators of its space and of the instance do too. It lasts 90 days at most, sleeps when its person has not signed in for more
+than 30 days, and makes at most 600 calls a minute.
 
 Context: [Access](../access.md). The entry point draws the token and recognises it; the security (`IUserAuthorization`) applies its
-limits for every context. PRD: A6.1, A6.3, A6.4, A3.3, NFR-A01.
+limits for every context. PRD: A6.1, A6.2, A6.3, A6.4, A3.3, NFR-A01, NFR-A04.
 
 ```mermaid
 timeline
@@ -42,7 +43,7 @@ Trigger: `POST /api/my-tokens`, body `{ "name": "poste de Karim", "space": "chec
 | Refusal | Exception | `WebSignInRequired` (403, new) | the caller is a token, an agent, or an identity that does not come from the web page, or does not name its provider |
 | Refusal | Exception | `NotAnInternalUser` (403) | a person of a partner company |
 | Refusal | Exception | `NotATeamSpaceMember` (403) | the person has no role in the space |
-| Refusal | Exception | `TokenNameUnreadable`, `TokenPermissionUnreadable`, `TokenDurationRefused` (422, new) | the name has no letter or digit, is over 100 characters or holds an invisible one; the permission is none of the three; the days are missing or out of 1 to 365 |
+| Refusal | Exception | `TokenNameUnreadable`, `TokenPermissionUnreadable`, `TokenDurationRefused` (422, new) | the name has no letter or digit, is over 100 characters or holds an invisible one; the permission is none of the three; the days are missing or out of 1 to 90 |
 | Refusal | Exception | `PersonalTokensUnreadable` (503, new) | the storage cannot be read or written, or holds a damaged token that hides those of the person: nothing is written |
 
 Rules:
@@ -56,6 +57,8 @@ Rules:
 - **Three permissions, each including the one before**: Reading, Generation, Proposal.
 - **It always expires**, at the end of its last day in UTC: created on 2027-01-12 for 30 days, it serves until 2027-02-11 at
   23:59:59 UTC.
+- **90 days at most.** The screen offers no more and the command refuses more. A token kept with a longer duration ends 90 days after its
+  creation, wherever its last day counts: its calls, the lists, and the 90 days it then stays listed. The storage is not rewritten.
 - **A token creates no token**, lists none and revokes none.
 - **Nothing is written that the person would not see**: a token is added only once those of the person read, and in files only when the whole journal reads.
 
@@ -71,9 +74,40 @@ Trigger: any call whose `Authorization` header holds a `foundry_pat_` token.
 | Refusal | Exception | `PersonalTokenRefused` (401, new) | Foundry does not know the token, it is badly written, a browser sent it, or its person has no role left in the space: one same answer |
 | Refusal | Exception | `PersonalTokenRevoked` (401) | somebody revoked it, whether its last day is over or not: only who holds the real token reads it |
 | Refusal | Exception | `PersonalTokenExpired` (401, new) | its last day is over: only who holds the real token reads it |
+| Refusal | Exception | `PersonalTokenAsleep` (401) | its person has not signed in for more than 30 days: only who holds the real token reads it |
+| Refusal | Exception | `TooManyTokenCalls` (429, `Retry-After`) | the token made 600 calls in this minute |
 | Refusal | Exception | `PersonalTokensUnreadable` (503) | the storage cannot be read: no token is accepted |
 
-A refused token is never read as another identity, nor as no one.
+A refused token is never read as another identity, nor as no one. When several refusals hold, the first of this order is told: too many
+calls, revoked, expired, asleep.
+
+## A token sleeps without its person
+
+A token relies on what the provider last said of its person. Past 30 days it relies on it no more, and wakes as soon as a more recent
+reading is kept: nothing is written when it falls asleep or wakes.
+
+- **The days are those of UTC**: signed in on 2027-01-12, at any time, the tokens of the person serve until 2027-02-11 at 23:59:59 UTC
+  (day 30) and are refused from 2027-02-12 (day 31).
+- **Signed in means confirmed by the provider**: a sign-in to the web page, or the renewal of its session, which the provider may refuse.
+  With the sign-in of GitHub, it is each time Foundry reads the person again there. Opening a page with a session not renewed changes nothing.
+- **No token keeps itself awake**: a call made with a personal token, or by an agent, is no reading of the person.
+- **Without the server-side session, every token of the provider the person sends to Foundry counts**, at the date it was issued: a
+  script that signs in to the provider in their name keeps their personal tokens awake.
+- **A reading that is missing or damaged wakes nothing**: the token is refused (`PersonalTokenRefused`, or 503 when it is damaged).
+- **The date is in the storage**, so every replica gives the same answer. A sleeping token can still be revoked.
+
+## Limit the calls of a token
+
+600 calls for each token in a minute of the clock, on each replica. The entry point (`TokenCallIntake`) asks and counts through the port
+`ITokenCallsGateway`; the rule is `TokenCalls.RequireRoomAt`.
+
+- **Asked before the storage is read, counted once the token is recognised.** A script that insists past the limit costs no reading.
+  Calls made at once cannot pass it together: the count is taken again, in one step, when the token is accepted.
+- **Only an accepted token is counted**: an invented, revoked, expired or sleeping one takes nothing from the budget of another, and no
+  memory. The counts are forgotten at each new minute.
+- **A call the token may not make counts too** (403): it was recognised and cost its reading.
+- **The answer is 429, with the seconds left in the minute in `Retry-After`.** It is no use: the last use does not change.
+- **Each replica counts alone, in memory**: with three replicas a token makes up to 1,800 calls a minute, and a restart starts from zero.
 
 ## What a token gives
 
@@ -109,7 +143,7 @@ Trigger: `GET /api/my-tokens`, page « My tokens », for everybody.
 | --- | --- | --- | --- |
 | Trigger | Query | `ListPersonalTokens` (new) | — |
 | Reads | Gateway | `ITokenUsesGateway.LastOf` | the last use kept of each token |
-| Outcome | Read Model | `PersonalTokensViewModel` | `Tokens` (`Id`, `Name`, `Space`, `Permission`, `ExpiresOn`, `Expired`, `LastUsedAt`, `LastUseUnknown`, `Revoked`: by whom and when), the most recent first; `GroupsReadAt` |
+| Outcome | Read Model | `PersonalTokensViewModel` | `Tokens` (`Id`, `Name`, `Space`, `Permission`, `ExpiresOn`, `Expired`, `Asleep`, `LastUsedAt`, `LastUseUnknown`, `Revoked`: by whom and when), the most recent first; `GroupsReadAt` |
 | Refusal | Exception | `WebSignInRequired`, `NotAnInternalUser`, `PersonalTokensUnreadable` | as above |
 
 **A token that ended, revoked or expired, stays listed for 90 days**, on this page and in the lists of the administrators: long enough to
@@ -152,7 +186,7 @@ Trigger: the answer of a call made with a token (`RecordTokenUse`), once it is s
 - **A call never waits for it nor fails with it.** The uses noted wait in a bounded line that one worker of the instance writes, 5 seconds at
   most each, up to 30 when another writer holds the SQLite database; past 1,024 the oldest are dropped. A failure is logged once, and the next use tries again. What waits is written before the
   instance stops; a crash loses it.
-- **A refused call (401, 403) is no use**: the date tells when the token last opened something.
+- **A refused call (401, 403, 429) is no use**: the date tells when the token last opened something.
 - **No use recorded** says just that: the token never served, or its use could not be kept.
 - **A last use that cannot be read is unknown**, and the page says so in words. It closes no list and stops no revocation, whether one use
   is damaged or their whole storage is out of reach: the log says it once, on each replica, and the next use takes the place of a damaged one.
@@ -181,7 +215,7 @@ The groups of a person are known only when they sign in, so their tokens rely on
 
 - **A role decided in Foundry counts at the next call**: given to a name or to a group, it is read each time.
 - **A group left at the provider counts at the next sign-in** of the person. Until then the tokens keep the groups of the date « My
-  tokens » shows. Somebody removed from the provider never signs in again: their tokens last until they expire. An
+  tokens » shows. Somebody removed from the provider never signs in again: their tokens sleep after 30 days. An
   administrator stops them sooner by revoking them, or by withdrawing the role of the person, or of the group.
 - **The most recent reading wins**, whatever the order the replicas write them in. It is kept only for a person who has a token: a
   reading made before their first token is kept when that session next opens the page, and then wins over the older one the token was
@@ -227,3 +261,7 @@ which reads one row.
 | A revoked token is refused at the next call | A6.4 | #924 AC-02 |
 | The administrator of a space sees and revokes its tokens alone | A6.4 | #924 AC-03 |
 | The administrator of the instance revokes any, and the person reads by whom | A6.4 | #924 AC-04 |
+| A token lasts 90 days at most, an older one too | A6.2 | #929 AC-01 |
+| A token sleeps after 30 days without sign-in | A6.2 | #929 AC-02 |
+| The next sign-in wakes it | A6.2 | #929 AC-03 |
+| A token makes 600 calls a minute at most | NFR-A04 | #929 AC-04 |
