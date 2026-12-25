@@ -1,6 +1,6 @@
 // The form that changes a partner company (FR-603), under the table. Escape gives it up. Every expression is a field of the
 // ViewModel.
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { PartnerCompanyChangeField, PartnerCompanyChangeViewModel } from '../usePartnerCompanyChange/usePartnerCompanyChange';
 import './PartnerCompanyForm.css';
 
@@ -15,7 +15,8 @@ const describedBy = ({ key, hint, refused }: PartnerCompanyChangeField) =>
 export const PartnerCompanyForm = ({ form: vm }: PartnerCompanyFormProps) => {
   const form = useRef<HTMLFormElement>(null);
   const { cancel } = vm;
-  useEffect(() => form.current?.querySelector('input')?.focus(), []);
+  // In the commit that draws the form: a passive effect runs later, and what is typed meanwhile is lost.
+  useLayoutEffect(() => form.current?.querySelector('input')?.focus(), []);
   useEffect(() => {
     const givenUp = (event: KeyboardEvent) => {
       // The whole path of the key: the document sees the custom element alone, not the field inside it.
