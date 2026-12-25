@@ -65,6 +65,7 @@ import {
   type MockAnswer,
   type MyTeamSpaces,
   type CreatedPersonalToken,
+  type IssuedTokens,
   type PersonalTokens,
   type OpenedPullRequest,
   type OpenProposals,
@@ -347,6 +348,11 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     myTeamSpaces: () => ask<MyTeamSpaces>('/api/my-team-spaces'),
     personalTokens: () => ask<PersonalTokens>('/api/my-tokens'),
     createPersonalToken: token => ask<CreatedPersonalToken>('/api/my-tokens', { json: token }),
+    spaceTokens: space => ask<IssuedTokens>(`/api/admin/team-spaces/${encodeURIComponent(space)}/personal-tokens`),
+    instanceTokens: () => ask<IssuedTokens>('/api/admin/personal-tokens'),
+    revokePersonalToken: async id => {
+      await ask(`/api/personal-tokens/${encodeURIComponent(id)}`, 'delete');
+    },
     teamSpaces: () => ask<TeamSpaces>('/api/admin/team-spaces'),
     createTeamSpace: (space, name) => ask<TeamSpaces>('/api/admin/team-spaces', { json: { space, name } }),
     renameTeamSpace: (space, name) => ask<TeamSpaces>(`/api/admin/team-spaces/${encodeURIComponent(space)}`, { json: { name }, method: 'PUT' }),

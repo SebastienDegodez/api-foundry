@@ -1,14 +1,16 @@
 // The ViewModel of the page « Mes jetons » (A6.1, A6.3): the form that creates a token for one team space, the token itself,
-// shown once, and the tokens created. The token lives in this state alone, never in the storage of the browser nor in an
+// shown once, and the tokens created, each with its last use and its revocation (A6.4). The token lives in this state alone, never in the storage of the browser nor in an
 // address: hidden, followed by another one or left with the page, it is gone. A refusal of the creation is written under the
 // form; one of the list is shown by the shell.
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
+import { ownTokenRows, type TokenRow } from '../../../shared/application/personalTokens';
 import type { PersonalTokens, TokenPermission } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { SpaceChoice } from '../../../shared/kernel/spaces';
 import { useFocus, type FocusNode } from '../../../shared/useFocus/useFocus';
+import { useTokenRevocation, type TokenRevocation } from '../../../shared/useTokenRevocation/useTokenRevocation';
 import type { TokensGateway } from '../../application/TokensGateway';
-import { DURATIONS, groupsReadText, PERMISSIONS, tokenRows, tokenSpace, USUAL_DURATION, type TokenRow } from '../../application/tokens';
+import { DURATIONS, groupsReadText, PERMISSIONS, tokenSpace, USUAL_DURATION } from '../../application/tokens';
 
 export type TokensViewModelInput = {
   api: TokensGateway;
@@ -56,7 +58,7 @@ export type TokensViewModel = {
   form: TokenForm | null;
   created: CreatedToken | null;
   // Null until the tokens are read.
-  list: { rows: TokenRow[]; groupsRead: string | null } | null;
+  list: { rows: TokenRow[]; groupsRead: string | null; revocation: TokenRevocation } | null;
 };
 
 type Shown = { name: string; token: string; copy: 'none' | 'done' | 'failed' };
@@ -91,6 +93,17 @@ export function useTokensViewModel({ api, labels, spaces, teamSpace, onRefusal, 
       scope.current++;
     };
   }, [api]);
+
+  const revocation = useTokenRevocation({
+    label,
+    labels,
+    source: api,
+    revoke: id => api.revokePersonalToken(id),
+    onRevoked: () => {
+      const mine = scope.current;
+      api.personalTokens().then(tokens => mine === scope.current && setRead(tokens), (error: unknown) => mine === scope.current && reportRefusal(error));
+    }
+  });
 
   const space = tokenSpace(spaces, chosen, teamSpace);
   const ready = !creating && name.trim() !== '';
@@ -155,6 +168,11 @@ export function useTokensViewModel({ api, labels, spaces, teamSpace, onRefusal, 
         focusOn('form');
       }
     },
-    list: read && { rows: tokenRows(label, read, spaces), groupsRead: groupsReadText(label, read) }
+    list: read && {
+      // A space the person is no longer in is written by its identifier.
+      rows: ownTokenRows(label, read.tokens, id => spaces.find(choice => choice.id === id)?.text ?? id),
+      groupsRead: groupsReadText(label, read),
+      revocation
+    }
   };
 }

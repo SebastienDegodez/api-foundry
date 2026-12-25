@@ -2,10 +2,11 @@
 // form that gives a role to a group or to a person by their address, what each role allows and the journal of the decisions.
 // Every member of the space reads it; its administrators and those of the instance change it, the others read which right is missing. A decision is saved as soon
 // as it is made and counts from the next request on; Foundry decides, a refusal is written under the form.
-import { useCallback, useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { SpaceRole, SpaceRoles, TeamSpaces } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import { spaceChoices, type SpaceChoice } from '../../../shared/kernel/spaces';
+import { useIssuedTokens, type IssuedTokensViewModel } from '../../../shared/useIssuedTokens/useIssuedTokens';
 import { useApiRightsViewModel, type ApiRightsCard } from '../useApiRightsViewModel/useApiRightsViewModel';
 import type { RightsGateway } from '../../application/RightsGateway';
 import { afterDecision, holderRows, journalLines, permissionRows, ROLES, shownSpace, typedHolder, type HolderRow, type JournalLine, type PermissionRow } from '../../application/rights';
@@ -53,6 +54,8 @@ export type RightsViewModel = {
   } | null;
   // Who has a right on one API of the space, and why.
   onApi: ApiRightsCard | null;
+  // The personal tokens created for the space (A6.4), for who administers it.
+  tokens: IssuedTokensViewModel | null;
   permissions: PermissionRow[];
   journal: { lines: JournalLine[]; empty: string | null } | null;
 };
@@ -129,6 +132,9 @@ export function useRightsViewModel({ api, labels, teamSpace = '', onDecided, onB
 
   const choices = spaces && spaceChoices(spaces);
   const onApis = useApiRightsViewModel({ api, label, labels, space, roles: read, onDecided });
+  const tokensOf = read?.manageable ? read.space : null;
+  const readTokens = useMemo(() => (tokensOf === null ? null : () => api.spaceTokens(tokensOf)), [api, tokensOf]);
+  const tokens = useIssuedTokens({ label, labels, read: readTokens, revoke: id => api.revokePersonalToken(id) });
   const ready = read !== null && !deciding && who.trim() !== '';
   return {
     label,
@@ -166,6 +172,7 @@ export function useRightsViewModel({ api, labels, teamSpace = '', onDecided, onB
       refusal: refusal && refusalText(labels, refusal)
     },
     onApi: onApis.card,
+    tokens,
     permissions: permissionRows(label),
     journal: read && { lines: journalLines(label, read, onApis.decisions), empty: read.decisions.length + onApis.decisions.length === 0 ? label('ui.rights.journal.none') : null }
   };

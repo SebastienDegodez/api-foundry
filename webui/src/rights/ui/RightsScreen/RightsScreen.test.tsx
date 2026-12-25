@@ -18,7 +18,8 @@ const labels = {
   'ui.rights.noApi': 'Aucune API', 'ui.rights.rightOnApi': 'Droit sur cette API', 'ui.rights.why.role': 'Son rôle dans l\'espace', 'ui.rights.why.exception': 'Exception de {0}',
   'ui.rights.withoutRole': 'Compte par un groupe', 'ui.rights.addException': 'Ajouter l\'exception', 'ui.rights.withdrawException': 'Retirer l\'exception de {0} sur {1}',
   'ui.rights.lost.title': 'Exceptions à retirer', 'ui.rights.lost.line': '{0}, {1}', 'ui.rights.journal.onApi': '{0}, {1}',
-  'ui.refusal.MalformedRequest': 'Demande illisible', 'ui.refusal.NotAnAdministrator': 'Réservé',
+  'ui.tokens.of.space.title': 'Jetons de l\'espace', 'ui.tokens.revoke.titleOf': 'Révoquer « {0} » de {1}', 'ui.tokens.of.space.none': 'Aucun jeton',
+  'ui.refusal.PersonalTokensUnreadable': 'Jetons illisibles', 'ui.refusal.MalformedRequest': 'Demande illisible', 'ui.refusal.NotAnAdministrator': 'Réservé',
   'ui.rights.readOnly': 'Lecture seule dans {0} : il manque « Membres : Gérer »'
 };
 
@@ -353,5 +354,32 @@ describe('the rights on one API (#877)', () => {
     expect(await whys('acme-refunds')).toHaveLength(2);
     await act(async () => late.forEach(answer => answer()));
     expect(await whys('acme-refunds')).toHaveLength(2);
+  });
+
+  it('A6.4: lists the tokens of the space chosen to who administers it, and drops those of the space left', async () => {
+    const token = (space: string) => ({ person: 'karim', token: { id: space, name: `poste ${space}`, space, permission: 'reading' as const, expiresOn: '2027-02-11', expired: false, lastUsedAt: null, revoked: null } });
+    const spaceTokens = vi.fn(async (space: string) => ({ tokens: [token(space)] }));
+    mount({ ...foundry('checkout-team', 'payments-team'), spaceTokens });
+    const tokens = within(await screen.findByRole('table', { name: 'Jetons de l\'espace' }));
+    expect(tokens.getByRole('button', { name: 'Révoquer « poste payments-team » de karim' })).toBeTruthy();
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Espace' }), { target: { value: 'checkout-team' } });
+    expect(await screen.findByRole('button', { name: 'Révoquer « poste checkout-team » de karim' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Révoquer « poste payments-team » de karim' })).toBeNull();
+  });
+
+  it('A6.4: asks no token for who only reads the rights, and says in the zone that they cannot be read', async () => {
+    const spaceTokens = vi.fn(async () => { throw new FoundryRefusal('sent', 'PersonalTokensUnreadable', []); });
+    const kept = foundry('payments-team');
+    mount({ ...kept, spaceRoles: async space => ({ ...await kept.spaceRoles(space), manageable: false }), spaceTokens });
+    await holders();
+    expect(spaceTokens).not.toHaveBeenCalled();
+    cleanup();
+
+    mount({ ...kept, spaceTokens });
+    const zone = within(await screen.findByRole('region', { name: 'Jetons de l\'espace' }));
+    expect(zone.getByRole('alert').textContent).toBe('Jetons illisibles');
+    expect(zone.queryByText('Aucun jeton')).toBeNull();
+    expect(await rows()).toHaveLength(1);
   });
 });

@@ -72,6 +72,29 @@ test('Lucas, Contributor, sees who has which right without changing it, and read
   await expect(page.getByRole('form')).toHaveCount(0);
 });
 
+// An administrator of the space answers for it alone (A6.4): Foundry gives them the tokens of this space only.
+const tokens = (page: Page) => page.getByRole('table', { name: 'Tokens of the space' });
+
+test('#924 AC-03: Paul, administrator of the space, reads its tokens and whose each is, and revokes one', async ({ page }) => {
+  await page.goto('/#rights');
+  await expect(tokens(page).getByRole('row', { name: /^poste de Karim/ }).getByRole('cell')).toHaveText(['karim', 'Reading', '2027-02-11', '2027-01-14 at 10:15', 'Revoke']);
+  await expect(tokens(page).getByRole('row', { name: /^intégration de nuit/ }).getByRole('cell')).toHaveText(['lina', 'Generation', '2027-01-05, expired', '2027-01-05 at 02:10', '']);
+  await tokens(page).getByRole('button', { name: 'Revoke « poste de Karim » of karim' }).click();
+  const asked = page.waitForRequest(request => request.method() === 'DELETE');
+  const again = page.waitForRequest(request => request.method() === 'GET' && request.url().endsWith('/api/admin/team-spaces/payments-team/personal-tokens'));
+  await page.getByRole('dialog').getByRole('button', { name: 'Revoke « poste de Karim » of karim' }).click();
+  expect((await asked).url()).toMatch(/\/api\/personal-tokens\/5b0f0f0e-/);
+  await again;
+  await expect(page.getByText('Token « poste de Karim » revoked')).toBeVisible();
+});
+
+test('#924: a member who does not administer the space is shown none of its tokens', async ({ page }) => {
+  await asMember(page);
+  await page.goto('/#rights');
+  await expect(holders(page)).toBeVisible();
+  await expect(tokens(page)).toHaveCount(0);
+});
+
 for (const [theme, picker] of [['light', 'paper'], ['dark', 'deep-ink']] as const) {
   test(`captures the screen (${theme})`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2, timezoneId: 'UTC', locale: 'fr-FR' });

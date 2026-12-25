@@ -39,7 +39,7 @@ describe('pageTour', () => {
   });
 
   it('explains the team spaces and the assignments of the APIs of the Administration', () => {
-    expect(pageTour('admin')?.steps.map(step => step.target)).toEqual([null, 'team-spaces-title', 'api-assignments-title']);
+    expect(pageTour('admin')?.steps.map(step => step.target)).toEqual([null, 'team-spaces-title', 'api-assignments-title', 'instance-tokens-title']);
   });
 
   it('explains the personal tokens', () => {

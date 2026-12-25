@@ -472,6 +472,12 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(created.json).toEqual({ name: 'poste de Karim', space: 'checkout', permission: 'reading', days: 30 });
   });
 
+  it('reads the tokens of a team space and of the instance with a GET, revokes one with a DELETE (A6.4)', async () => {
+    expect(await asked(api => api.spaceTokens('payments-team'))).toMatchObject({ url: 'http://foundry/api/admin/team-spaces/payments-team/personal-tokens', method: undefined });
+    expect(await asked(api => api.instanceTokens())).toMatchObject({ url: 'http://foundry/api/admin/personal-tokens', method: undefined });
+    expect(await asked(api => api.revokePersonalToken('t1'))).toMatchObject({ url: 'http://foundry/api/personal-tokens/t1', method: 'DELETE', body: undefined });
+  });
+
   it('reads the team spaces and the roles of one with a GET, gives a role with a PUT, withdraws it with a DELETE (A2.2)', async () => {
     const roles = 'http://foundry/api/admin/team-spaces/payments-team/roles';
     expect(await asked(api => api.teamSpaces())).toMatchObject({ url: 'http://foundry/api/admin/team-spaces', method: undefined });
