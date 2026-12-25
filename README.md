@@ -238,6 +238,7 @@ mémoire de l'équipe et le journal du premier lancement.
 
 | Pour | Voir |
 | --- | --- |
+| Apprendre, réussir une tâche, chercher un détail | [la documentation](docs/website/docs/index.md) (en anglais) : tutoriels, guides, référence, explications |
 | Déployer sur Kubernetes | [le chart Helm](deploy/helm/foundry/values.yaml) et [le déploiement](docs/architecture/deployment.md) |
 | Ouvrir API Foundry dans Microcks | [Foundry dans Microcks](docs/domain/event-model/microcks-integration/README.md#host-contract) (session, thème et langue de Microcks) |
 | Utiliser la CLI dans un pipeline | `dotnet run --project src/Foundry.Cli -- --help`, ou le binaire Native AOT `foundry --help` ; `0` artefacts valides, `1` génération impossible, `2` un contrôle échoue, une erreur d'audit ou un écart, `64` erreur d'usage |
