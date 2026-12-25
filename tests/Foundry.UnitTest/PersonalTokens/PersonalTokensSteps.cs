@@ -29,6 +29,7 @@ using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.Proposal;
 using Foundry.UnitTest.TeamContext;
+using Foundry.UnitTest.TeamFolderEditing;
 using Foundry.UnitTest.TeamSpace;
 using Reqnroll;
 
@@ -62,7 +63,9 @@ public sealed class PersonalTokensSteps : IDisposable
     private readonly PassTime clock = new();
     private readonly InMemoryProposalRepository proposals = new();
     private readonly CountedForge forge = new();
+    private readonly PublishedEvents events = new();
     private readonly Assigned assigned = new();
+    private readonly CartContract contract = new(RepositoryBranch.Of(Forge.GitHub, Repository.Value, "main"));
     private readonly FileRoleJournal roles;
     private readonly ReadablePersonalTokens tokens;
     private Dictionary<string, TeamSpaceId> owners = [];
@@ -111,6 +114,9 @@ public sealed class PersonalTokensSteps : IDisposable
     [When(@"^Karim tente de créer le jeton « ([^»]+) » pour (\S+), en (\S+), pour (\d+) jours$")]
     public async Task TryToCreate(string name, string space, string permission, int days) =>
         await CreateAsync(OnTheWebPage(), new TypedToken(name, space, Permissions[permission], days));
+
+    [When(@"^Karim tente de créer un jeton sans dire l'espace$")]
+    public async Task TryToCreateNowhere() => await CreateAsync(OnTheWebPage(), new TypedToken("ailleurs", null, "reading", 30));
 
     [When(@"^Karim crée un autre jeton avec ce jeton$")]
     public async Task CreateWithTheToken() =>
@@ -182,6 +188,28 @@ public sealed class PersonalTokensSteps : IDisposable
                 DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks())), forge, TraceDoubles.Untraced())
         .HandleAsync(new OpenPullRequestCommand(Examples, Checkout, RepositoryBranch.Of(Forge.GitHub, Repository.Value, "main"), new Reviewer("Karim")), Token));
 
+    [When(@"^Karim ouvre une PR qui corrige le contrat de cart-api avec ce jeton$")]
+    public Task CorrectContract() => CallAsync(user => new OpenContractCorrectionPullRequestUseCase(contract, ContractSources(user), contract, forge, ContractJournal())
+        .HandleAsync(new OpenContractCorrectionPullRequestCommand(Checkout, new ContractCorrectionId(CartContract.Key, contract.Previewed), new Reviewer("Karim")), Token));
+
+    [When(@"^Karim ouvre une PR qui aligne le contrat de cart-api sur son trafic avec ce jeton$")]
+    public Task UpdateContract() => CallAsync(user => new OpenContractUpdatePullRequestUseCase(contract, ContractSources(user), contract, forge, ContractJournal())
+        .HandleAsync(new OpenContractUpdatePullRequestCommand(Checkout, new ContractUpdateId(CartContract.Api, contract.Previewed), new Reviewer("Karim")), Token));
+
+    [When(@"^Karim ouvre une PR qui change un dictionnaire de checkout avec ce jeton$")]
+    public Task ChangeTeamFolder() => CallAsync(user => new OpenTeamFolderPullRequestUseCase(
+            new OpenTeamFolderSources(AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(assigned)), contract, user),
+            TeamFolderReads.Of(new InMemoryTeamFolderTexts()), contract, forge, events)
+        .HandleAsync(new OpenTeamFolderPullRequestCommand(Checkout,
+            new TeamFolderChangeId(new DictionaryEdit("pastry-names.csv", "name\nOpera\n"), RepositoryBranch.Of(Forge.GitHub, Repository.Value, "main")), new Reviewer("Karim")), Token));
+
+    [When(@"^Karim accepte avec ce jeton un exemple d'une proposition de paiements qui n'existe pas$")]
+    public Task AcceptElsewhere() => CallAsync(user => new AcceptItemUseCase(new ProposalAccess(proposals, user), proposals, new InMemoryDecisionJournal(), new FixedDecisionClock())
+        .HandleAsync(new AcceptItemCommand(new ProposalId("payments-api-1.0"), Paiements, Example, new Reviewer("Karim")), Token));
+
+    [Then(@"^Foundry annonce la PR$")]
+    public void Announced() => Assert.Equal(new PullRequestOpened(forge.Branch!, "https://github.com/acme/checkout/pull/7"), Assert.Single(events.Published));
+
     [Then(@"^aucune PR n'est ouverte$")]
     public void NoPullRequest() => Assert.Equal(0, forge.Opened);
 
@@ -252,8 +280,11 @@ public sealed class PersonalTokensSteps : IDisposable
     [Then(@"^la demande est refusée car Karim doit se connecter à la page web$")]
     public void WebSignIn() => Assert.IsType<WebSignInRequiredException>(refusal);
 
-    [Then(@"^la demande est refusée car Karim n'est pas membre de livraison$")]
-    public void NotAMember() => Assert.IsType<NotATeamSpaceMemberException>(refusal);
+    [Then(@"^la demande est refusée car (\S+) n'est pas ouvert à Karim$")]
+    public void NotAMember(string space) => Assert.Equal(space, Assert.IsType<NotATeamSpaceMemberException>(refusal).TeamSpace);
+
+    [Then(@"^la demande est refusée car aucun espace n'est nommé$")]
+    public void NoSpace() => Assert.Empty(Assert.IsType<NotATeamSpaceMemberException>(refusal).TeamSpace);
 
     [Then(@"^le jeton est refusé$")]
     public void Refused() => Assert.IsType<PersonalTokenRefusedException>(refusal);
@@ -314,6 +345,12 @@ public sealed class PersonalTokensSteps : IDisposable
         token = refusal is null ? drawn.Reveal() : token;
     }
 
+    private ContractChangeSources ContractSources(IUserAuthorization user) =>
+        new(contract, AdminBindings.DeclaredAndBound(new Declared()), contract, new ScriptedDeliveryChecks(), user);
+
+    private ContractChangeJournal ContractJournal() =>
+        new(new InMemoryContractChangeJournal(), new FixedDecisionClock(), TraceDoubles.SilentContractChangeLog(), events);
+
     private async Task CallAsync(Func<IUserAuthorization, Task> request) => refusal = await Record.ExceptionAsync(async () =>
     {
         var user = await RightsOfAsync(await IdentityOfTheTokenAsync());
@@ -334,11 +371,14 @@ public sealed class PersonalTokensSteps : IDisposable
     {
         public int Opened { get; private set; }
 
+        public string? Branch { get; private set; }
+
         public ValueTask<Uri?> AddressOfAsync(RepositoryName repository, BranchName head, CancellationToken cancellationToken) => ValueTask.FromResult<Uri?>(null);
 
         public ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken)
         {
             Opened++;
+            Branch = delivery.Branch().Value;
             return ValueTask.FromResult(new OpenedPullRequest(new Uri("https://github.com/acme/checkout/pull/7"), delivery.Branch(), new PullRequestPin("7", new MergeCommit("abc123"))));
         }
     }

@@ -1,4 +1,3 @@
-using System.Buffers;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -17,7 +16,6 @@ public sealed class PersonalTokenText
     public const int RandomBytes = 32;
 
     private const int Length = 12 + (2 * RandomBytes);
-    private static readonly SearchValues<char> Digits = SearchValues.Create("0123456789abcdef");
 
     private readonly string value;
 
@@ -27,10 +25,12 @@ public sealed class PersonalTokenText
     }
 
     /// <summary>The token of these random bytes, drawn by the caller from a cryptographic generator.</summary>
-    /// <exception cref="ArgumentException">There are not <see cref="RandomBytes"/> of them.</exception>
-    public static PersonalTokenText Of(ReadOnlySpan<byte> random) => random.Length == RandomBytes
-        ? new PersonalTokenText(Prefix + Convert.ToHexStringLower(random))
-        : throw new ArgumentException("a personal token holds 32 random bytes", nameof(random));
+    /// <exception cref="ArgumentOutOfRangeException">There are not <see cref="RandomBytes"/> of them.</exception>
+    public static PersonalTokenText Of(ReadOnlySpan<byte> random)
+    {
+        ArgumentOutOfRangeException.ThrowIfNotEqual(random.Length, RandomBytes);
+        return new PersonalTokenText(Prefix + Convert.ToHexStringLower(random));
+    }
 
     /// <summary>The token this text writes; none when it has not the shape of one.</summary>
     public static PersonalTokenText? Read(string? text) => IsToken(text) ? new PersonalTokenText(text!) : null;
@@ -46,5 +46,5 @@ public sealed class PersonalTokenText
     public override string ToString() => Prefix + "…";
 
     private static bool IsToken(string? text) =>
-        text?.Length == Length && text.StartsWith(Prefix, StringComparison.Ordinal) && text.AsSpan(Prefix.Length).IndexOfAnyExcept(Digits) < 0;
+        text?.Length == Length && text.StartsWith(Prefix, StringComparison.Ordinal) && text.Skip(Prefix.Length).All(char.IsAsciiHexDigitLower);
 }
