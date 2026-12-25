@@ -1,3 +1,4 @@
+using Foundry.UnitTest.ApiAssignments;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposals;
@@ -41,7 +42,7 @@ public sealed class TrafficWorkflowEdgesTests
         orderApi.Operation("POST /orders", "createOrder", 201, ["commande-creee"], "getOrder orderId=$response.body#/id");
         orderApi.Operation("GET /orders/{orderId}", "getOrder", 200, ["commande-relue"], string.Empty);
         composition = new TrafficWorkflowComposition(new TrafficWorkflowsOfDesign(
-            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), reader),
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), reader, Assigned.Nothing),
             new PreparedWorkflowContracts(orderApi.Contract),
             new FlatWorkflowDocuments(),
             TeamInputs.Of(Team, new ClaireLinks(Team), new Foundry.UnitTest.TeamSpace.InMemoryTeamFolder(), traffic)));

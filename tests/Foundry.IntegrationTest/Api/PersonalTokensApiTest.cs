@@ -142,6 +142,7 @@ public sealed class PersonalTokensApiTest : IDisposable
         Assert.Equal(PersonalTokenRoutes.All.Order(StringComparer.Ordinal), opened.Order(StringComparer.Ordinal));
         var closed = served.Where(one => PersonalTokenRoutes.NeededBy(one.Method, one.Route) is null).ToList();
         Assert.True(closed.Count > 60, $"{closed.Count} routes closed");
+        Assert.Equal(["DELETE", "GET", "PUT"], closed.Where(one => one.Route.RoutePattern.RawText!.Trim('/') == "api/admin/api-assignments").Select(one => one.Method).Order(StringComparer.Ordinal));
         foreach (var (method, route) in closed)
         {
             var path = "/" + System.Text.RegularExpressions.Regex.Replace(route.RoutePattern.RawText!.Trim('/'), @"\{[^}]+\}", "one");
@@ -192,6 +193,24 @@ public sealed class PersonalTokensApiTest : IDisposable
         var (operations, _, _) = await host.WithAsync(token, HttpMethod.Get, "/api/portal/apis/payments-api/operations");
 
         Assert.Equal(("cart-api,payments-api", "cart-api", HttpStatusCode.NotFound), (string.Join(',', Names(page)), string.Join(',', Names(catalogue)), operations));
+    }
+
+    // A4.1: an assignment comes before the repository of the API, for a token as for its person.
+    [Fact]
+    public async Task An_API_assigned_to_the_space_of_the_token_is_its_own_and_no_longer_once_assigned_elsewhere()
+    {
+        var host = await StartedAsync("file");
+        var token = await host.CreateAsync("reading");
+        await host.GiveAsync(SpaceRole.Contributor, "paiements");
+        foreach (var (api, space) in new[] { ("payments-api", "checkout"), ("cart-api", "paiements") })
+        {
+            var (assigned, _, _) = await host.AsKarimAsync(HttpMethod.Put, "/api/admin/api-assignments", new { api, space }, "foundry-admins");
+            Assert.Equal(HttpStatusCode.OK, assigned);
+        }
+
+        var (_, mine, _) = await host.WithAsync(token, HttpMethod.Get, Catalogue);
+
+        Assert.Equal(["payments-api"], Names(mine));
     }
 
     [Theory]

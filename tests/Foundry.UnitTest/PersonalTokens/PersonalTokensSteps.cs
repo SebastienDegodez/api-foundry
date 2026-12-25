@@ -19,6 +19,7 @@ using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Security;
+using Foundry.UnitTest.ApiAssignments;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
@@ -61,6 +62,7 @@ public sealed class PersonalTokensSteps : IDisposable
     private readonly PassTime clock = new();
     private readonly InMemoryProposalRepository proposals = new();
     private readonly CountedForge forge = new();
+    private readonly Assigned assigned = new();
     private readonly FileRoleJournal roles;
     private readonly ReadablePersonalTokens tokens;
     private Dictionary<string, TeamSpaceId> owners = [];
@@ -168,10 +170,16 @@ public sealed class PersonalTokensSteps : IDisposable
             .HandleAsync(new AcceptItemCommand(Examples, Checkout, Example, new Reviewer("Karim")), Token);
     }
 
+    [Given(@"^cart-api, affectée à paiements$")]
+    public void AssignedElsewhere() => assigned.Give(CartApi, Paiements.Value);
+
+    [Then(@"^la demande est refusée car cart-api appartient à paiements$")]
+    public void OwnedElsewhere() => Assert.Equal([Paiements], Assert.IsType<ApiOwnedByAnotherTeamException>(refusal).Owner.Teams);
+
     [When(@"^Karim ouvre une PR d'exemples avec ce jeton$")]
     public Task OpenPullRequest() => CallAsync(user => new OpenPullRequestUseCase(new ProposalAccess(proposals, user), proposals,
             new OpenPullRequestSources(AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
-                DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks())), forge, TraceDoubles.Untraced())
+                DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()), assigned), forge, TraceDoubles.Untraced())
         .HandleAsync(new OpenPullRequestCommand(Examples, Checkout, RepositoryBranch.Of(Forge.GitHub, Repository.Value, "main"), new Reviewer("Karim")), Token));
 
     [Then(@"^aucune PR n'est ouverte$")]

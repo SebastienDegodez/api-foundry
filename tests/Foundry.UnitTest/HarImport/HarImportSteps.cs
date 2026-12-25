@@ -1,3 +1,4 @@
+using Foundry.UnitTest.ApiAssignments;
 using Foundry.UnitTest.Authorization;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Traffic.Published;
@@ -60,7 +61,7 @@ public sealed class HarImportSteps
     {
         this.refusedUser = refusedUser;
         var teamContracts = new TeamContractSourcesReader(
-            new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader()), contracts,
+            new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader(), Assigned.Nothing), contracts,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), contracts, contracts, contracts);
         servedHosts = new ServedHostsOfDesign(teamContracts, servers);
         importHarFile = ImportingAs(SignedInUser.MemberOf(PaymentsTeam.Value));

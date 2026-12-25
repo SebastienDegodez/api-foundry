@@ -173,7 +173,7 @@ public static class ProposalModule
         var maximumAge = AutomaticMergeAge.Of(configuration);
         services.TryAddSingleton<IMergeSources>(provider => new MergeSourcesReader(provider.GetRequiredService<ITeamAcceptanceRules>(),
             provider.GetRequiredService<IDeliverySources>(), provider.GetRequiredService<IProposalRepositoryReads>(),
-            provider.GetRequiredService<Application.Proposal.IRepositoryOwners>(), maximumAge));
+            provider.GetRequiredService<Application.Proposal.IRepositoryOwners>(), provider.GetRequiredService<ITeamSpaceAssignments>(), maximumAge));
         services.TryAddSingleton<IDecisionJournals>(provider => new DecisionJournals(provider.GetRequiredService<IDecisionJournalGateway>(),
             provider.GetRequiredService<IDecisionClock>(), provider.GetService<IAutomaticMergeLog>() ?? new NoAutomaticMergeLog()));
         services.TryAddSingleton<IMergesOnForge>(provider => new MergesOnForge(provider.GetRequiredService<IAutomaticMergeRepository>(),
@@ -185,7 +185,8 @@ public static class ProposalModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IDomainEventHandler<ProposalPullRequestOpened>, MergeAutomaticallyUseCase>(
             provider => provider.GetRequiredService<MergeAutomaticallyUseCase>()));
         services.TryAddSingleton<IOpenPullRequestSources>(provider => new OpenPullRequestSources(provider.GetRequiredService<IProposalRepositoryReads>(),
-            provider.GetRequiredService<Foundry.Application.Proposal.IRepositoryOwners>(), provider.GetRequiredService<IDeliverySources>()));
+            provider.GetRequiredService<Foundry.Application.Proposal.IRepositoryOwners>(), provider.GetRequiredService<IDeliverySources>(),
+            provider.GetRequiredService<ITeamSpaceAssignments>()));
         // Scoped: the publisher of the domain events is scoped, so that its handlers resolve in the request's scope.
         services.TryAddScoped<IPullRequestJournals>(provider => new PullRequestJournals(provider.GetRequiredService<IDecisionJournalGateway>(),
             provider.GetRequiredService<IDeliveredExamplesJournalGateway>(), provider.GetRequiredService<IDecisionClock>(), new ApiExamplesStatuses(),

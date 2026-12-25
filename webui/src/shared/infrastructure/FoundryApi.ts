@@ -106,6 +106,7 @@ import type {
   TrafficWorkflowSources,
   TrafficWorkflowsPreview,
   RoleHolder,
+  ApiAssignments,
   SpaceRepositories,
   SpaceRole,
   ApiRight,
@@ -306,6 +307,12 @@ export interface FoundryApi {
   spaceRepositories(space: string): Promise<SpaceRepositories>;
   attachRepository(space: string, repository: { forge: string; repository: string }, confirmed: string[]): Promise<SpaceRepositories>;
   detachRepository(space: string, repository: { forge: string; repository: string }): Promise<SpaceRepositories>;
+  // The assignments of the APIs to the team spaces (A4.1), one made, or moved to another space, and one withdrawn, by an administrator
+  // of the instance: each answers them as they now are. An API open to partner companies is refused with their names until
+  // « confirmed » gives the slug of each.
+  apiAssignments(): Promise<ApiAssignments>;
+  assignApi(api: string, space: string, confirmed: string[]): Promise<ApiAssignments>;
+  withdrawApiAssignment(api: string, confirmed: string[]): Promise<ApiAssignments>;
   // The personal tokens of the person signed in (A6.1), and one created, answered with the token itself this once (A6.3).
   personalTokens(): Promise<PersonalTokens>;
   createPersonalToken(token: PersonalTokenRequest): Promise<CreatedPersonalToken>;

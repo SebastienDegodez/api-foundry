@@ -1,3 +1,4 @@
+using Foundry.UnitTest.ApiAssignments;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
@@ -20,7 +21,7 @@ internal static class TrafficProposalWiring
     public static ITrafficDesignSources Sources<TTraffic>(InMemoryContracts contracts, InMemoryContractReader contractReader, TTraffic traffic)
         where TTraffic : TimeProvider, IExchangeLog, ITrafficSettings
     {
-        var ownership = new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader());
+        var ownership = new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader(), Assigned.Nothing);
         var teamContracts = new TeamContractSourcesReader(
             ownership, contracts, new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), contracts, contracts, contracts);
         return new TrafficDesignSourceReader(

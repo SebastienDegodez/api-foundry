@@ -49,4 +49,7 @@ internal static class PostgresLockKinds
 
     /// <summary>The pass that writes and proposes the mocks of the partners, held for the whole pass by one replica (<c>partner_mocks</c>).</summary>
     internal const int PartnerMocks = 14;
+
+    /// <summary>The journal of the assignments of the APIs of the instance, read before a decision is appended to it (<c>api_assignment_decisions</c>).</summary>
+    internal const int ApiAssignments = 15;
 }

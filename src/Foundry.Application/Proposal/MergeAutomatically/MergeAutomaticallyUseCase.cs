@@ -21,7 +21,7 @@ namespace Foundry.Application.Proposal;
 /// so does a base other than the branch Foundry opened it on. Ready, the rules are read once more, the merge is kept as
 /// asked, then it is merged expecting that commit, never past what the forge protects. Found merged: the rule's merge
 /// when the rule had asked for it (an answer or a journal that went missing), journaled for the items the journal does
-/// not keep yet; a person's otherwise, which stops it. Once asked, only the repository stops it before the forge is
+/// not keep yet; a person's otherwise, which stops it. Once asked, only the repository, or an API assigned to another team, stops it before the forge is
 /// read: a cancellation or a rule changed while the forge completes the merge waits for the forge's word. A forge not
 /// ready yet, out of reach, or completing the merge later leaves it awaiting; a rule no longer met, a pull request
 /// closed, in conflict, moved, or a merge the forge refuses stop it for good. A merge whose proposal is no longer kept is
@@ -39,8 +39,8 @@ public sealed class MergeAutomaticallyUseCase : IDomainEventHandler<ProposalPull
     };
 
     /// <summary>What stops a merge at once, even one the forge may be completing.</summary>
-    private static readonly HashSet<MergeStopCause> RepositoryHolds =
-        [MergeStopCause.NotTeamRepository, MergeStopCause.SharedRepository];
+    private static readonly HashSet<MergeStopCause> OwnershipHolds =
+        [MergeStopCause.NotTeamRepository, MergeStopCause.SharedRepository, MergeStopCause.NotTeamApi];
 
     private static readonly Dictionary<ForgeMergeOutcome, MergeStopCause> MergeStops = new()
     {
@@ -172,7 +172,7 @@ public sealed class MergeAutomaticallyUseCase : IDomainEventHandler<ProposalPull
         }
 
         MergeStopCause? hold = await HoldOfAsync(merge, proposal, cancellationToken);
-        if (hold is { } cause && (!merge.MergeRequested() || RepositoryHolds.Contains(cause)))
+        if (hold is { } cause && (!merge.MergeRequested() || OwnershipHolds.Contains(cause)))
         {
             await StopAsync(merge, proposal, cause, "", cancellationToken);
             return;
@@ -251,6 +251,11 @@ public sealed class MergeAutomaticallyUseCase : IDomainEventHandler<ProposalPull
         if (MergeEligibility.RepositoryHold(owner, reaches, teamSpace) is { } repositoryHold)
         {
             return repositoryHold;
+        }
+
+        if (MergeEligibility.ApiHold(await sources.AssignedAsync(cancellationToken), proposal.Api().Name, teamSpace) is { } apiHold)
+        {
+            return apiHold;
         }
 
         if (proposal.AutomaticMergeHold() is { } proposalHold)

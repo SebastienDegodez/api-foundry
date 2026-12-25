@@ -4,6 +4,7 @@
 // ListDeliveredExamples (with the last reading of Microcks), ListPathPatterns (its journal) and ListContractAudits with
 // RetrieveContractAudit. Their other collaborators (contract sources, traffic, dictionaries, ownership) are the
 // in-memory doubles of the unit tests, empty: these scenarios read only the stored state.
+using Foundry.UnitTest.ApiAssignments;
 using Foundry.UnitTest.Authorization;
 using System.Globalization;
 using System.Text.Json;
@@ -144,7 +145,7 @@ public sealed partial class StateStorageSteps
     {
         var contracts = new InMemoryContracts();
         var traffic = new InMemoryObservedTraffic();
-        var ownership = new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader());
+        var ownership = new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader(), Assigned.Nothing);
         var teamContracts = new TeamContractSourcesReader(ownership, contracts,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), contracts, contracts, contracts);
         var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
@@ -165,7 +166,7 @@ public sealed partial class StateStorageSteps
     private static async Task<string> AuditsReading(IContractAuditsGateway audits, TeamSpaceId teamSpace)
     {
         var sources = new InMemorySources();
-        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
+        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader(), Assigned.Nothing);
         var owned = new OwnedAuditSourceReader(audits, new OwnedApisOfDesign(ownership),
             new TeamDeclaredRepositories(new TeamSpaceContracts(sources)), new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
         var listed = await new ListContractAuditsUseCase(owned).ListAsync(teamSpace, TestContext.Current.CancellationToken);

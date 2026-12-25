@@ -1057,6 +1057,83 @@ operations:
           name: Foundry HTTP API
           version: reference
           content: "openapi: 3.0.3\nservers:\n- url: http://localhost:8585/rest/Foundry+HTTP+API/reference\n"
+  # A4.1: the assignments of the APIs, for an administrator: read, one made, then withdrawn.
+  GET /api/admin/api-assignments:
+    ownerless:
+      request:
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          apis:
+            - api: Foundry HTTP API
+              version: reference
+              teams: []
+              ownerless: true
+              assignedTo: null
+              partners: []
+          decisions: []
+  PUT /api/admin/api-assignments:
+    assigned:
+      request:
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+          Test-Groups: foundry-admins
+        body:
+          api: Foundry HTTP API
+          space: payments-team
+          confirmed: []
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          apis:
+            - api: Foundry HTTP API
+              version: reference
+              teams: [payments-team]
+              ownerless: false
+              assignedTo: payments-team
+              partners: []
+          decisions:
+            - person: nadia
+              at: "2027-01-06T10:06:00+00:00"
+              api: Foundry HTTP API
+              space: payments-team
+              assigned: true
+  DELETE /api/admin/api-assignments:
+    withdrawn:
+      request:
+        parameters:
+          api: Foundry HTTP API
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          apis:
+            - api: Foundry HTTP API
+              version: reference
+              teams: []
+              ownerless: true
+              assignedTo: null
+              partners: []
+          decisions:
+            - person: nadia
+              at: "2027-01-06T10:07:00+00:00"
+              api: Foundry HTTP API
+              space: payments-team
+              assigned: false
+            - person: nadia
+              at: "2027-01-06T10:06:00+00:00"
+              api: Foundry HTTP API
+              space: payments-team
+              assigned: true
   # FR-603: the partner companies of the platform, for an administrator; one declared, and one refused without https.
   GET /api/admin/partner-companies:
     administrator:
@@ -1269,6 +1346,7 @@ operations:
           Accept: application/json
           Test-Groups: payments-team
           Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
       response:
         status: 200
         mediaType: application/json
@@ -1283,6 +1361,7 @@ operations:
           Content-Type: application/json
           Test-Groups: payments-team
           Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
         body:
           name: poste de Karim
           space: payments-team

@@ -63,6 +63,14 @@ Fonctionnalité: Créer un jeton personnel pour la CLI
     Quand Karim ouvre une PR d'exemples avec ce jeton
     Alors la PR est ouverte
 
+  Scénario: Un jeton ne propose rien pour une API affectée à un autre espace, même un espace de sa personne
+    Étant donné que Karim a créé le jeton « livraison » pour checkout, en Proposition, pour 30 jours
+    Et une proposition d'exemples de checkout, relue par Karim
+    Et cart-api, affectée à paiements
+    Quand Karim ouvre une PR d'exemples avec ce jeton
+    Alors la demande est refusée car cart-api appartient à paiements
+    Et aucune PR n'est ouverte
+
   Scénario: Un jeton ne donne pas plus que le rôle de sa personne
     Étant donné que Karim a créé le jeton « livraison » pour checkout, en Proposition, pour 30 jours
     Et que Nadia fait de Karim un Lecteur de checkout

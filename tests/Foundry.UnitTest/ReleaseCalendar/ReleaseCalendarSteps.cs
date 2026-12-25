@@ -1,3 +1,4 @@
+using Foundry.UnitTest.ApiAssignments;
 using Foundry.UnitTest.Authorization;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -52,7 +53,7 @@ public sealed class ReleaseCalendarSteps : IDisposable
     {
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()))),
+            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader(), Assigned.Nothing))),
             new ProposedVersionSourcesReader(
                 sources,
                 new ContractGovernanceVersions(new ContractIdentities(shapes)),

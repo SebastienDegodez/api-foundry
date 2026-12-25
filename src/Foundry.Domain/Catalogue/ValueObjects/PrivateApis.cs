@@ -31,4 +31,7 @@ public sealed class PrivateApis
 
     /// <summary>Whether this API is one of them: no partner is told of it, opened to them or not.</summary>
     public bool Hold(ApiName api) => names.Contains(api);
+
+    /// <summary>The private APIs these entries no longer name.</summary>
+    internal IEnumerable<ApiName> GoneFrom(CatalogueEntries entries) => names.Where(api => entries.Named(api) is null);
 }

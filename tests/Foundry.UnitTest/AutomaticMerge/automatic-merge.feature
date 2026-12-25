@@ -417,3 +417,43 @@ Feature: Fusionner automatiquement la pull request au-dessus du seuil
     And Foundry relance les fusions en attente
     Then la fusion automatique est « merged »
     And le journal de fusion de « payments-team » garde « Order created » « automatically_merged » par « team rule » à 11:02 pour « https://github.com/payments/order-api/pull/42 · 9f8e7d6 »
+
+  @AC-02 @edge-case
+  Scenario: S20_Une API affectée depuis à une autre équipe n'est plus fusionnée automatiquement
+    Given « payments-team » écrit dans son config.yaml :
+      """
+      confidenceThreshold: 0.90
+      autoAccept: true
+      autoMerge: true
+      repositories:
+        github:
+          - payments/order-api
+      """
+    And « payments-team » génère « Order created » avec 4 valeurs « contract »
+    And la forge dira la PR en attente : « required checks are running »
+    When Karim ouvre la PR sur « payments/order-api »
+    And l'administrateur affecte l'API de la proposition à l'équipe « orders-team »
+    And Foundry relance les fusions en attente
+    Then la forge a été interrogée 1 fois
+    And la fusion automatique est « stopped »
+    And le journal de fusion de « payments-team » garde « Order created » « automatic_merge_stopped » par « team rule » à 11:02 pour « not-team-api »
+
+  @AC-03 @edge-case
+  Scenario: S21_Une API affectée à une autre équipe pendant que la forge achève la fusion l'arrête aussitôt
+    Given « payments-team » écrit dans son config.yaml :
+      """
+      confidenceThreshold: 0.90
+      autoAccept: true
+      autoMerge: true
+      repositories:
+        github:
+          - payments/order-api
+      """
+    And « payments-team » génère « Order created » avec 4 valeurs « contract »
+    And la forge dira la PR prête, de tête « a1b2c3d »
+    And la forge dira que l'achèvement de la fusion est en cours
+    When Karim ouvre la PR sur « payments/order-api »
+    Then la fusion automatique est « merging »
+    When l'administrateur affecte l'API de la proposition à l'équipe « orders-team »
+    And Foundry relance les fusions en attente
+    Then la fusion automatique est « stopped »

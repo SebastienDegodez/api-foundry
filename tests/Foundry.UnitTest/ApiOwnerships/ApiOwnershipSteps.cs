@@ -1,3 +1,4 @@
+using Foundry.UnitTest.ApiAssignments;
 using Foundry.UnitTest.Authorization;
 using Foundry.Infrastructure.ImportedApis;
 using Foundry.Application.ContractAudits.Published;
@@ -61,7 +62,7 @@ public sealed partial class ApiOwnershipSteps
     public ApiOwnershipSteps()
     {
         var repositoryOwners = new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources));
-        var ownership = new OwnedApis(sources, repositoryOwners, contractReader);
+        var ownership = new OwnedApis(sources, repositoryOwners, contractReader, Assigned.Nothing);
         var declaredFiles = new TeamSpaceContracts(sources);
         var primary = new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary()));
         var owned = new OwnedAuditSourceReader(sources, new OwnedApisOfDesign(ownership), new TeamDeclaredRepositories(declaredFiles), primary);

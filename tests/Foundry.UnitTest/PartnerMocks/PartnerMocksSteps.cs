@@ -48,6 +48,7 @@ public sealed class PartnerMocksSteps : IDisposable
     private readonly UnreadableJournal journal;
     private readonly FileCatalogueStore catalogue;
     private readonly FileVisibilityJournal visibilities;
+    private readonly AssignmentJournal assignments;
     private readonly VisibleKeptCatalogue kept;
     private readonly FileApiOperationsStore operations;
     private readonly FilePartnerMockStore mocks;
@@ -66,7 +67,8 @@ public sealed class PartnerMocksSteps : IDisposable
         journal = new UnreadableJournal(new FilePartnerDecisionJournal(directory));
         catalogue = new FileCatalogueStore(directory);
         visibilities = new FileVisibilityJournal(directory);
-        kept = new VisibleKeptCatalogue(catalogue, visibilities);
+        assignments = new AssignmentJournal(new FileAssignmentLines(directory), _ => { });
+        kept = new VisibleKeptCatalogue(new CatalogueOwnedNow(catalogue, new TeamSpaceRepositoryOwners(Repositories()), new TeamSpaceAssignments(assignments)), visibilities);
         operations = new FileApiOperationsStore(directory);
         mocks = new FilePartnerMockStore(directory);
         declarations = new FileSandboxRepositoryJournal(directory);
@@ -430,6 +432,22 @@ public sealed class PartnerMocksSteps : IDisposable
             held => move == "rattache" ? held.Attach(repository, ConfirmedSpaces.None, trace) : held.Detach(repository, trace), Token);
     }
 
+    [When(@"^Thomas, administrateur, affecte acme-payments à (\S+)$")]
+    public async Task ThomasAssignsTheApi(string space) => await AssignAsync((held, trace) => held.Assign(new ApiAssignment(Payments, new TeamSpaceId(space)), [], PartnersRead.None, trace));
+
+    [When(@"^Thomas, administrateur, retire l'affectation d'acme-payments$")]
+    public async Task ThomasWithdrawsTheAssignment() => await AssignAsync((held, trace) => held.Withdraw(Payments, [], PartnersRead.None, trace));
+
+    [Then(@"^(\S+) ne peut plus ouvrir acme-payments à Norda Bank$")]
+    public async Task MayNotOpen(string space) => await Assert.ThrowsAsync<PartnerOpeningReservedToOwnerTeamException>(() => OpenToNordaAsync(space));
+
+    [Then(@"^(\S+) peut ouvrir acme-payments à Norda Bank$")]
+    public async Task MayOpen(string space)
+    {
+        await OpenToNordaAsync(space);
+        await WaitAsync(async () => (await LineOfAsync(NordaBank.Name))?.Contains("importé", StringComparison.Ordinal) == true);
+    }
+
     [Then(@"^au plus tard 15 minutes après, le mock « ([^»]+) » ne contient plus « ([^»]+) »$")]
     public async Task TheMockNoLongerHolds(string mock, string value) =>
         await WaitAsync(() => Task.FromResult(!sandbox.Main[$"mocks/{mock}/examples.yaml"].Contains(value, StringComparison.Ordinal)));
@@ -499,6 +517,13 @@ public sealed class PartnerMocksSteps : IDisposable
             new PartnerDecisionId(Guid.NewGuid()), new PartnerMove(new PartnerOpening(Payments, (company == LumenBank.Name ? LumenBank : NordaBank).Id), kind), new PartnerDecider("Inès")), Token);
     }
 
+    private Task OpenToNordaAsync(string space) =>
+        new DecidePartnerOpeningUseCase(kept, companies, journal, clock, SignedInUser.ManagerOf(space)).HandleAsync(new DecidePartnerOpeningCommand(
+            new PartnerDecisionId(Guid.NewGuid()), new PartnerMove(new PartnerOpening(Payments, NordaBank.Id), PartnerDecisionKind.Opening), new PartnerDecider("Claire")), Token);
+
+    private Task<ApiAssignmentDecision?> AssignAsync(Func<Foundry.Domain.TeamContext.ApiAssignments, ApiAssignmentTrace, ApiAssignmentDecision> decide) => assignments.RecordAsync(
+        new ApiAssignmentDecisionId(Guid.NewGuid()), (held, _) => Task.FromResult(decide(held, new ApiAssignmentTrace("Thomas", clock.Now))), Token);
+
     private async Task MaskAsync(MaskedPart part, string day, string time)
     {
         clock.Now = At(day, time);
@@ -526,7 +551,7 @@ public sealed class PartnerMocksSteps : IDisposable
         kept, new PartnerMockProjectionSources(PartnerContentOf.Of(operations, teams: TeamNames()), texts, declarations, new YamlPartnerMockContracts()), journal, companies, mocks);
 
     /// <summary>The names no partner reads, those of the repositories attached in the Administration by the real journal.</summary>
-    private TeamSpaceNames TeamNames() => new(new NamesOfFiles(teams), Repositories());
+    private TeamSpaceNames TeamNames() => new(new NamesOfFiles(teams), Repositories(), assignments);
 
     private RepositoryJournal Repositories() => new(new FileRepositoryLines(directory), ConfiguredTeamBindings.Of(null, null), _ => { });
 

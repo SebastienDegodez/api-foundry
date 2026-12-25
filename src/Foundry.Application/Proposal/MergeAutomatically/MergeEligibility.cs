@@ -8,7 +8,7 @@ namespace Foundry.Application.Proposal;
 /// What keeps the pull request of a proposal from an automatic merge now (E4.3, E1.13, §11 Isolation), deny by default
 /// and read again on every question: the team allows it (<c>autoMerge: true</c> while its rule of automatic acceptance
 /// exists), the base repository is the team's own (its settings allow it and an administrator bound it to that team
-/// alone: a common repository, or one bound to other teams too, never is), the proposal qualifies (approved, every item
+/// alone: a common repository, or one bound to other teams too, never is), its API is not assigned to another team (A4.1), the proposal qualifies (approved, every item
 /// accepted by the rule, no note), and the checks of E1.10 all pass on what it lets out, the secret check included.
 /// The reads come through <see cref="IMergeSources"/>, awaited by <see cref="MergeAutomaticallyUseCase"/>, in the order
 /// of these questions and no further than the first that holds; this static decides from what was read.
@@ -31,6 +31,9 @@ internal static class MergeEligibility
 
         return owner.IsSolely(teamSpace) ? null : MergeStopCause.SharedRepository;
     }
+
+    /// <summary>An administrator assigned the API of the proposal to another team since (A4.1).</summary>
+    public static MergeStopCause? ApiHold(AssignedApis assigned, ApiName api, TeamSpaceId teamSpace) => assigned.LeaveTo(teamSpace, api) ? null : MergeStopCause.NotTeamApi;
 
     /// <summary>A check of E1.10 found something on what the proposal lets out.</summary>
     public static MergeStopCause? ChecksHold(CheckReport report)

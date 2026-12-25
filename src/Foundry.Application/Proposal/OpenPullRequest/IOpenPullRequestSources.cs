@@ -7,7 +7,7 @@ namespace Foundry.Application.Proposal;
 /// <summary>
 /// Port: what opening the pull request of a proposal reads before the forge is reached (E1.5, E1.10, §11 Isolation), each
 /// read answered by its own source: the repositories a team space's settings name and the ones an administrator bound to
-/// it, the owner of a repository, the rejection filter, the pull request writer of the team space and the checks of the
+/// it, the owner of a repository, the APIs assigned, the rejection filter, the pull request writer of the team space and the checks of the
 /// delivery. Read-only: the decisions stay with <see cref="OpenPullRequestUseCase"/> and the domain; the adapter only reads
 /// and forwards.
 /// </summary>
@@ -21,6 +21,9 @@ public interface IOpenPullRequestSources
 
     /// <summary>The owner of that repository: the team spaces bound to it, common when none.</summary>
     ValueTask<ApiOwner> OwnerOfAsync(RepositoryName repository, CancellationToken cancellationToken);
+
+    /// <summary>The APIs an administrator assigned to a team space, which alone delivers them (A4.1).</summary>
+    ValueTask<AssignedApis> AssignedAsync(CancellationToken cancellationToken);
 
     /// <summary>The filter of the items a person rejected.</summary>
     IRejectionFilter Filter { get; }

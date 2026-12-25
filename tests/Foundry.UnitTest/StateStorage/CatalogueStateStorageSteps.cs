@@ -1,3 +1,4 @@
+using Foundry.UnitTest.ApiAssignments;
 using Foundry.Application.ContractAudits;
 // Bindings of catalogue-state-storage.feature: one start of Foundry builds the repositories and gateways of the state from
 // its settings, as the composition root does (AddStateStorageModule), over a decisions directory and a SQLite database of
@@ -216,7 +217,7 @@ public sealed class CatalogueStateStorageSteps : IDisposable
             var shapes = new YamlContractShapes();
             divergences = new ApiDivergenceCountsOfDesign(stores.Counts, stores.Divergences, DivergenceDecisionsBound.Default);
             project = new ProjectCatalogueUseCase(
-                new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()))),
+                new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader(), Assigned.Nothing))),
                 new ProposedVersionSourcesReader(
                     sources,
                     new ContractGovernanceVersions(new ContractIdentities(shapes)),

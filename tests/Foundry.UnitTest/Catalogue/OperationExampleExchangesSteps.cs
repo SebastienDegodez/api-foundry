@@ -7,6 +7,7 @@
 // reads the page of refunds.create (ReadApiOperationUseCase). Microcks' messages and the stores of the catalogue are
 // in-memory doubles (AGENTS.md: Foundry.UnitTest runs no container); the real Microcks is read by the integration tests. The clock
 // is fixed at 2027-01-06 10:00 UTC.
+using Foundry.UnitTest.ApiAssignments;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -61,7 +62,7 @@ public sealed class OperationExampleExchangesSteps : IDisposable
     {
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()))),
+            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader(), Assigned.Nothing))),
             new ProposedVersionSourcesReader(
                 sources,
                 new ContractGovernanceVersions(new ContractIdentities(shapes)),

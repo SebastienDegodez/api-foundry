@@ -210,6 +210,12 @@ internal static class Refusals
         RepositoryBoundByConfigurationException => (409, RepositoryBoundByConfigurationException.Reason, []),
         RepositoryNotAttachedException => (404, RepositoryNotAttachedException.Reason, []),
         TeamRepositoriesUnreadableException => (503, TeamRepositoriesUnreadableException.Reason, []),
+        // The APIs an administrator assigns to a team space (A4.1, A4.3).
+        AssignedApiUnknownException refusal => (404, AssignedApiUnknownException.Reason, [refusal.Api]),
+        ApiAlreadyAssignedException => (409, ApiAlreadyAssignedException.Reason, []),
+        ApiNotAssignedException => (404, ApiNotAssignedException.Reason, []),
+        ApiOpenToPartnersException refusal => (409, ApiOpenToPartnersException.Reason, [string.Join(", ", refusal.Partners.Select(partner => partner.Name))]),
+        ApiAssignmentsUnreadableException => (503, ApiAssignmentsUnreadableException.Reason, []),
         ApiNotOwnedBySpaceException refusal => (404, ApiNotOwnedBySpaceException.Reason, [refusal.Api.Value, refusal.Space.Value]),
         PartnersManagementMissingException refusal => (403, PartnersManagementMissingException.Reason, [refusal.TeamSpace]),
         ApiManagementMissingException refusal => (403, ApiManagementMissingException.Reason, [refusal.TeamSpace]),

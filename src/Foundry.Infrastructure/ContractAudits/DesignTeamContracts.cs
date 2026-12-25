@@ -24,5 +24,6 @@ internal sealed class DesignTeamContracts(IDesignTeamContracts teamContracts) : 
         new(
             [.. published.Contracts.Select(contract => new AuditableContract(contract.Source, contract.Artifact, contract.Content, contract.Owner))],
             published.Unreached,
-            published.Repository);
+            published.Repository,
+            published.Assigned);
 }

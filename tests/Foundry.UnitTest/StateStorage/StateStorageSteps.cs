@@ -70,6 +70,7 @@ public sealed partial class StateStorageSteps : IDisposable
         ["les décisions de rôles des espaces"] = "space_role_decisions",
         ["les décisions de droits sur une API"] = "api_right_decisions",
         ["les dépôts des espaces"] = "team_repository_decisions",
+        ["les affectations des API"] = "api_assignment_decisions",
         ["les décisions sur les espaces"] = "team_space_decisions",
         ["les jetons personnels"] = "personal_tokens",
         ["les dernières lectures des porteurs de jetons"] = "personal_token_people",

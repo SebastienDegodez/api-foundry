@@ -1,3 +1,4 @@
+using Foundry.UnitTest.ApiAssignments;
 using Foundry.UnitTest.Authorization;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
@@ -122,7 +123,7 @@ public sealed class ArazzoExamplesSteps
         var document = new ArazzoDocument(arazzo.File, "arazzo: 1.1.0");
         var generation = new GenerateArazzoExamplesUseCase(
             new ArazzoExampleSourceReader(
-                new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader),
+                new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader, Assigned.Nothing),
                 settings,
                 arazzo,
                 workflowContracts,

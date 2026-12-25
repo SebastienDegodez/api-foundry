@@ -1,3 +1,4 @@
+using Foundry.UnitTest.ApiAssignments;
 using Foundry.UnitTest.Authorization;
 using Foundry.Application.Shared;
 using Foundry.Application.Proposal.Published;
@@ -51,6 +52,29 @@ public sealed class OpenPullRequestTests
         Assert.Equal(new Uri("https://github.com/claims/claims-api/pull/7"), opened.Address);
         Assert.Equal(new PullRequestOpened(opened.Branch.Value, opened.Address.ToString()), events.Published[0]);
         Assert.Equal(new PullRequestPin("7", new MergeCommit("abc123")), Assert.IsType<ProposalPullRequestOpened>(events.Published[1]).PullRequest.Pin());
+    }
+
+    /// <summary>
+    /// The repository stays the team's, but the API of the proposal was assigned to another team since (A4.1): nothing is approved and
+    /// the forge is not asked.
+    /// </summary>
+    [Fact]
+    public async Task AProposalOfAnApiAssignedToAnotherTeamIsRefusedBeforeItIsApproved()
+    {
+        InMemoryProposalRepository proposals = new();
+        await new SubmitProposalUseCase(proposals, Contributor.OfTheTeam).HandleAsync(new SubmitProposalCommand(Claims, ClaimsQa, "Claims API", "0.9", Claims.Value,
+            [new SubmittedFile("examples/claims-api-0.9.examples.yaml", "kind: APIExamples\n")],
+            [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "nominal")]), TestContext.Current.CancellationToken);
+        Assigned assigned = new();
+        assigned.Give("Claims API", "orders-team");
+        var openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
+            new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())), assignments: assigned);
+
+        var refusal = await Assert.ThrowsAsync<ApiOwnedByAnotherTeamException>(() => openPullRequest.HandleAsync(
+            new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"), new Reviewer("Lina")), TestContext.Current.CancellationToken));
+
+        Assert.Equal([new TeamSpaceId("orders-team")], refusal.Owner.Teams);
+        Assert.False((await proposals.FindAsync(Claims, ClaimsQa, TestContext.Current.CancellationToken))!.IsApproved());
     }
 
     /// <summary>

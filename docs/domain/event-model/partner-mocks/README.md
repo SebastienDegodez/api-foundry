@@ -88,6 +88,9 @@ Rules:
   decisions, the companies and the names of the teams is kept with the mocks of each company. While each print is that of what a
   pass reads, by any replica, it opens no contract and writes nothing; mocks another replica dropped, or lost, are written again.
 - **A private API has no mock**, whatever its openings.
+- **An API [assigned](../api-assignments/README.md) to another team space keeps its mocks**: what is open follows the API, and the new
+  space alone opens and masks. The identifier of that space becomes a name no partner reads, and the mocks are written again without
+  it at the next pass; it stays one once the assignment is withdrawn.
 - **Never the former content for want of the new one.** A mock that cannot be written after a decision is dropped, and the
   sandbox repository loses it.
 

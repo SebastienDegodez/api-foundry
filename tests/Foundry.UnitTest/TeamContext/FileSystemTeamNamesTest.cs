@@ -134,7 +134,8 @@ public sealed class FileSystemTeamNamesTest : IDisposable
 
     private ValueTask<KnownTeamNames?> KnownAsync() => names.KnownAsync(Token);
 
-    private TeamSpaceNames Names(string teamSpaces) => new(new FileSystemTeamNames(teamSpaces, told.Add), SettingsAlone.Of("ledger-team=acme/ledger-contracts,ledger-team=ledger/*", null));
+    private TeamSpaceNames Names(string teamSpaces) => new(new FileSystemTeamNames(teamSpaces, told.Add), SettingsAlone.Of("ledger-team=acme/ledger-contracts,ledger-team=ledger/*", null),
+        new AssignmentJournal(new FileAssignmentLines(directory)));
 
     private string FileOf(string team, string file) => Path.Combine(directory, team, ".foundry", file);
 

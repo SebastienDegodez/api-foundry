@@ -5,7 +5,8 @@ namespace Foundry.Domain.Access;
 /// <summary>
 /// The rights given on single APIs of a team space (A2.2): what the decisions of its journal, in the order they were
 /// recorded, give each group and each person beside their role. Whether the space owns the API is not told here: a right on an
-/// API that left the space gives nothing, its owner being asked too.
+/// API that left the space gives nothing on the API, its owner being asked too; it still lets the person decide on the proposals the space
+/// keeps about it, as its contributors may.
 /// </summary>
 public sealed class ApiRights
 {
@@ -40,6 +41,10 @@ public sealed class ApiRights
     /// </summary>
     public ApiRightDecision? Decide(HeldApi on, ApiRight? right, RoleTrace trace) =>
         LatestOn(on)?.Change.Right.To is var given && given == right ? null : new ApiRightDecision(new ApiRightChange(on, new ApiRightReplacement(given, right)), trace);
+
+    /// <summary>The decisions that withdraw every right in force on this API, whoever holds it.</summary>
+    public IReadOnlyList<ApiRightDecision> WithdrawAllOn(ApiName api, RoleTrace trace) =>
+        [.. InForce().Select(given => given.Change.On).Where(on => on.Api == api).Select(on => Decide(on, null, trace)).OfType<ApiRightDecision>()];
 
     /// <summary>
     /// Why each group and each person has a right on this API: those with a role in the team space, as <paramref name="roles"/> gives

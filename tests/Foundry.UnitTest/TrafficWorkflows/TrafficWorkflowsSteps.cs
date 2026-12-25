@@ -1,3 +1,4 @@
+using Foundry.UnitTest.ApiAssignments;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposals;
@@ -48,7 +49,7 @@ public sealed partial class TrafficWorkflowsSteps
     public TrafficWorkflowsSteps()
     {
         var composition = new TrafficWorkflowComposition(new TrafficWorkflowsOfDesign(
-            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader),
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader, Assigned.Nothing),
             new PreparedWorkflowContracts(orderApi.Contract),
             new FlatWorkflowDocuments(),
             TeamInputs.Of(PaymentsTeam, new ClaireLinks(PaymentsTeam), new Foundry.UnitTest.TeamSpace.InMemoryTeamFolder(), traffic)));

@@ -16,7 +16,8 @@ public sealed class TeamContractsOfDesign(ITeamContractSources sources) : IDesig
         return new PublishedTeamContracts(
             [.. found.Contracts.Select(contract => new PublishedTeamContract(contract.Source, contract.Artifact, contract.Content, contract.Owner))],
             found.Unreached,
-            found.Repository);
+            found.Repository,
+            found.Assigned);
     }
 
     public async ValueTask<PublishedRepositoryContract?> ContractAtAsync(TeamSpaceId teamSpaceId, string artifact, CancellationToken cancellationToken) =>

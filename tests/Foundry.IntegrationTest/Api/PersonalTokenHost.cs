@@ -67,8 +67,8 @@ internal sealed class PersonalTokenHost(IReadOnlyDictionary<string, string> stor
         return new() { ["foundry.decisions.directory"] = decisions, ["foundry.storage.mode"] = "sqlite", ["foundry.storage.sqlite.path"] = database };
     }
 
-    /// <summary>Gives the address of Karim this role in checkout, or withdraws it.</summary>
-    public Task GiveAsync(SpaceRole? role) => Services.GetRequiredService<IRoleJournalGateway>().RecordAsync(new TeamSpaceId(Checkout), new RoleDecisionId(Guid.NewGuid()),
+    /// <summary>Gives the address of Karim this role in checkout, or in this space, or withdraws it.</summary>
+    public Task GiveAsync(SpaceRole? role, string space = Checkout) => Services.GetRequiredService<IRoleJournalGateway>().RecordAsync(new TeamSpaceId(space), new RoleDecisionId(Guid.NewGuid()),
         new RoleDecision(new RoleChange(PersonEmail.Named(Karim)!, new RoleReplacement(null, role)), new RoleTrace("Nadia", Decided)), Stop);
 
     /// <summary>The catalogue its last pass wrote: cart-api of checkout, payments-api of paiements.</summary>
