@@ -71,6 +71,13 @@ public sealed class ClientMigrationSteps : IDisposable
     [Given(@"^le dépôt checkout ne tient que le client (Python|Java) d'acme-orders$")]
     public void OnlyTheClientIn(string language) => OnlyTheClientOf("acme-orders", language);
 
+    [Given(@"^le dépôt checkout ne tient que les clients Java et Python d'acme-orders$")]
+    public void OnlyTheClientsInJavaAndPython()
+    {
+        OnlyTheClientIn("Java");
+        OnlyTheClientIn("Python");
+    }
+
     [Given(@"^le dépôt checkout tient seulement le client (Python|Java) d'« Acme Orders », qui a le même paquet$")]
     public void OnlyTheClientOfAnotherApiIn(string language) => OnlyTheClientOf("Acme%20Orders", language);
 

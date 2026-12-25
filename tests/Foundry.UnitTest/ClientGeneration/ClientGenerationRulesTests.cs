@@ -32,6 +32,13 @@ public sealed class ClientGenerationRulesTests
     public void Each_language_delivered_has_its_own_folder_of_clients() =>
         Assert.Equal(ClientLanguage.Delivered.Count, ClientLanguage.Delivered.Select(language => ClientName.Of(new ApiName("acme-payments"), language).Root).Distinct().Count());
 
+    // The words of the Java language (JLS, §3.9 and §3.10), then those Kiota keeps for the code it writes: Kiota writes the package of each in a folder « escaped ».
+    [Theory]
+    [InlineData("abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new package private protected public return short static strictfp super switch synchronized this throw throws transient try void volatile while true false null")]
+    [InlineData("baserequestbuilder bigdecimal collection equals finalize getclass hashmap inputstream map multipartbody notify notifyall object objects tostring wait")]
+    public void Each_name_Java_or_Kiota_reserves_is_prefixed_in_the_package_of_a_Java_client(string reserved) =>
+        Assert.All(reserved.Split(' '), word => Assert.Equal("generated.api" + word, ClientName.Of(new ApiName(word), ClientLanguage.Java).Namespace));
+
     private static string[]? DeliveredInstead(Func<ClientLanguage> asked) =>
         (Record.Exception(() => { asked(); }) as ClientLanguageNotAvailableException)?.Delivered.Select(language => language.Value).ToArray();
 

@@ -8,13 +8,17 @@ namespace Foundry.IntegrationTest.ClientGeneration;
 /// <summary>
 /// The machine of a person who calls the client Kiota generated in their repository (FR-410): one container for the tests of a
 /// class, of the oldest version of its language the libraries of Kiota support, started by the first program it runs. The
-/// packages <c>foundry client generate</c> gives are installed in it once, from their public index: these tests need that index.
+/// packages <c>foundry client generate</c> gives are installed in it once, from their public index: these tests need that index,
+/// which may turn away for a while the address of a machine many share (429), so the installation is tried again after a pause.
 /// The container is on the network of the machine, so that the address of the mock the contract gives, that of the shared
 /// Microcks on this machine, is the same in it: so on Linux, and with Docker Desktop only once its option « Enable host
 /// networking » is on.
 /// </summary>
 public abstract class ClientConsumer(string image) : IAsyncDisposable
 {
+    private const int Tries = 3;
+    private static readonly TimeSpan Pause = TimeSpan.FromSeconds(30);
+
     private IContainer? container;
     private Task<IContainer>? ready;
     private int copies;
@@ -51,9 +55,21 @@ public abstract class ClientConsumer(string image) : IAsyncDisposable
             .WithCreateParameterModifier(parameters => parameters.HostConfig!.NetworkMode = "host");
         container = InstallationFiles().Aggregate(builder, (built, file) => built.WithResourceMapping(file.Content, file.Place)).Build();
         await container.StartAsync(token);
-        var installed = await RunAsync(container, Installation(), token);
-        Assert.True(installed.ExitCode == 0, installed.Output);
+        await InstallAsync(container, token);
         return container;
+    }
+
+    /// <summary>Installs the packages, each try after a longer pause: what one has downloaded stays in the container for the next.</summary>
+    private async Task InstallAsync(IContainer started, CancellationToken token)
+    {
+        var installed = await RunAsync(started, Installation(), token);
+        for (var tried = 1; installed.ExitCode != 0 && tried < Tries; tried++)
+        {
+            await Task.Delay(Pause * tried, token);
+            installed = await RunAsync(started, Installation(), token);
+        }
+
+        Assert.True(installed.ExitCode == 0, $"The packages are not installed after {Tries} tries. A 429 below is their public index limiting this machine, not a fault of the client.\n{installed.Output}");
     }
 
     private static async Task<ProcessRun> RunAsync(IContainer container, string[] command, CancellationToken token)

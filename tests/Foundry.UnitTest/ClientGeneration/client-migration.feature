@@ -193,6 +193,12 @@ Feature: Lister les appels .NET que touche une nouvelle version
     Then l'analyse est refusée : aucun code .NET n'est généré pour « acme-orders », le client trouvé dans « src/main/java/generated/acmeorders » est en Java
 
   @refusal-Q3 @edge-case
+  Scenario: S18d_Quand le dépôt tient un client Python et un client Java, le refus nomme le client Python
+    Given le dépôt checkout ne tient que les clients Java et Python d'acme-orders
+    When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
+    Then l'analyse est refusée : aucun code .NET n'est généré pour « acme-orders », le client trouvé dans « src/generated/acme_orders » est en Python
+
+  @refusal-Q3 @edge-case
   Scenario: S18_Un client d'acme-orders généré dans un autre langage reçoit le même refus, qui le nomme
     Given le client d'acme-orders du dépôt checkout est généré en Python
     When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
