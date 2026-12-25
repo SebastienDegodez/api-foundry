@@ -19,6 +19,12 @@ public sealed record ClientLanguage
     /// <summary>The stack of the SDK of that language, as its branch and its button name it: <c>dotnet</c> (EP-007).</summary>
     public string Stack { get; }
 
+    /// <summary>
+    /// Whether the portal offers the client of that language only once the version pinned is proved in it (FR-410, FR-411): Python
+    /// and Java. .NET was offered before its first proof, which is shown beside it.
+    /// </summary>
+    public bool OfferedOnceProved => this != CSharp;
+
     public static ClientLanguage CSharp { get; } = new("csharp", "dotnet");
 
     public static ClientLanguage Python { get; } = new("python", "python");

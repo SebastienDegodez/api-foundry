@@ -29,4 +29,5 @@ classe. Le fichier `kiota-lock.json` garde la version du contrat : la même comm
 ## Bon à savoir
 
 - `--ops createUnderwritingCase` ne génère que les opérations que vous appelez.
-- Seul .NET est livré pour l'instant.
+- Python et Java ont aussi leur commande, une fois Kiota éprouvé dans ces langages : une image publiée porte cette preuve.
+  L'image que cet exemple construit depuis le code n'en porte pas : leurs cartes disent « non éprouvé ».

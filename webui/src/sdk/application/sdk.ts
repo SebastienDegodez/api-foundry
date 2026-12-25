@@ -1,13 +1,14 @@
 // The « SDK » panel of an API (FR-401, FR-410, FR-411, EP-004-S02) as pure functions: one card per language delivered,
-// .NET only, « prêt » once its client is proven against the mock in Foundry's CI; the command that has Kiota generate the
-// typed client in the person's repository, copied as it is; the packages of Kiota to add to the .NET project, the same for
-// every API; a call of the generated client, aimed at the mock by default; where the client comes from and what is checked
+// « prêt » once its client is proven against the mock in Foundry's CI, « non éprouvé » and without any command before
+// (EP-004-S20, EP-004-S22); for the language chosen, the command that has Kiota generate the typed client in the person's
+// repository, as Foundry answers it, copied as it is; the packages of Kiota to add to the project, the same for every API;
+// in .NET, a call of the generated client, aimed at the mock by default; where the client comes from and what is checked
 // before release. No package of an API is published: the code is generated in the person's repository and reviewed there.
-import type { ApiPage, CatalogueApi, ClientGenerator, ClientPackage, SdkRepository } from '../../shared/kernel/foundry';
+import type { ApiPage, CatalogueApi, ClientGenerator, ClientLanguage, ClientPackage, GeneratorProof, SdkRepository } from '../../shared/kernel/foundry';
 import { auditText, countText, divergencesText } from '../../shared/kernel/apiFacts';
 import { dayAndTime } from '../../shared/kernel/written';
 import type { Label } from '../../shared/kernel/labels';
-import { DOTNET, generateCommand, shellWord } from '../../shared/kernel/shell';
+import { DOTNET, shellWord } from '../../shared/kernel/shell';
 import type { SdkGateway } from './SdkGateway';
 
 // What the panel reads: the generator and the page of the API, each on its own, so that one failing leaves the other.
@@ -26,10 +27,10 @@ export async function readApiPage(gateway: Pick<SdkGateway, 'apiPage'>, name: st
   return gateway.apiPage(name);
 }
 
-// The command that generates only the operations the person calls (EP-004-S04): each named by its operationId, Kiota
-// keeping them alone and locking them in kiota-lock.json.
-export function operationsCommand(api: string, language: string, operation: string): string {
-  return `foundry client generate ${shellWord(api)} --ops ${shellWord(operation)} --lang ${language}`;
+// The command Foundry answers, with the words of the person in it as a shell reads them, so that the command copied is the
+// command typed: the name of the API and, for the operations called alone (EP-004-S04), an operationId.
+export function commandOf(template: string, words: { api: string; operation?: string }): string {
+  return template.replace(/\{(api|operation)\}/g, (kept, word: 'api' | 'operation') => (words[word] === undefined ? kept : shellWord(words[word])));
 }
 
 // The name of the client of an API, as Foundry derives it for Kiota (EP-004-S02 Q5): each run of letters and digits starts
@@ -39,54 +40,87 @@ export function clientName(api: string): string {
   return /^\d/.test(words) ? `Api${words}` : words;
 }
 
-export type SdkCard = { language: string; title: string; state: string; line: string };
+// A card of the panel: chosen among those ready; not proved, it says so and offers nothing.
+export type SdkCard = { language: string; title: string; ready: boolean; state: string; line: string };
 
-export type SdkLines = {
-  cards: SdkCard[];
-  // The language whose card is chosen: the first.
-  chosen: string | null;
-  snippetTitle: string;
+// What a person copies for the language chosen.
+export type SdkCall = {
+  title: string;
   command: string;
   // The command of the operations used, an operation of the API as example, and what to replace in it; none when the API
   // names no operation by an operationId.
   operations: { command: string; hint: string } | null;
-  packages: string[];
-  // The call of the generated client, its comments in the person's language.
-  snippet: string;
+  // The packages of Kiota: what to do with them, and the command that installs them or the list of what to declare.
+  packages: { title: string; install: string | null; list: string[] };
+  // The call of the generated .NET client, its comments in the person's language; none in the other languages.
+  snippet: string | null;
+};
+
+export type SdkLines = {
+  cards: SdkCard[];
+  // The language whose card is chosen; none when none is ready.
+  chosen: string | null;
+  call: SdkCall | null;
 };
 
 function languageTitle(label: Label, language: string): string {
   return label(`ui.sdk.language.${language}`);
 }
 
-function packageLine(found: ClientPackage): string {
-  return `${found.name} ${found.version}`;
+// The language chosen: the one the person took while it is ready, else the first ready one.
+export function chosenLanguage(generator: ClientGenerator, asked: string | null): ClientLanguage | null {
+  const ready = generator.languages.filter(found => found.commands);
+  return ready.find(found => found.language === asked) ?? ready[0] ?? null;
 }
 
-// The panel of the API of that name: its cards, the commands of the language chosen, the packages and the call of its client.
-export function sdkLines(label: Label, api: string, mockUrl: string | null, generator: ClientGenerator, operation: string | null = null): SdkLines {
-  const chosen = generator.languages[0] ?? null;
-  const language = chosen?.language ?? DOTNET;
+// How each package manager writes a package at its version; as Kiota names it when Foundry knows no other way.
+const PACKAGE_LINES: Record<string, (found: ClientPackage) => string> = {
+  python: found => `${found.name}==${found.version}`,
+  java: found => `${found.name}:${found.version}`,
+};
+
+function packagesOf(label: Label, { language, packages }: ClientLanguage): SdkCall['packages'] {
+  const list = packages.map(PACKAGE_LINES[language] ?? (found => `${found.name} ${found.version}`));
+  const title = label(`ui.sdk.packages.${language}`);
+  return language === 'python' ? { title, install: ['pip install', ...list.map(shellWord)].join(' '), list: [] } : { title, install: null, list };
+}
+
+function dotnetCall(label: Label, api: string, mockUrl: string | null): string {
   const name = clientName(api);
-  const folder = `src/Generated/${name}`;
+  return [
+    `// ${label('ui.sdk.snippet.generated', `src/Generated/${name}`)}`,
+    ...(mockUrl ? [`// ${label('ui.sdk.snippet.mock', mockUrl)}`] : []),
+    'var adapter = new DefaultRequestAdapter(new AnonymousAuthenticationProvider());',
+    `var client = new ${name}Client(adapter);`,
+  ].join('\n');
+}
+
+// The API the panel is about: its name, the address of its mock and one of its operations, as example.
+export type SdkApi = { name: string; mockUrl: string | null; operation: string | null };
+
+function callOf(label: Label, { name, mockUrl, operation }: SdkApi, chosen: ClientLanguage): SdkCall | null {
+  return chosen.commands ? {
+    title: label('ui.sdk.snippet.title', name, label(`ui.sdk.code.${chosen.language}`)),
+    command: commandOf(chosen.commands.client, { api: name }),
+    operations: operation ? { command: commandOf(chosen.commands.operations, { api: name, operation }), hint: label('ui.sdk.ops.replace', operation) } : null,
+    packages: packagesOf(label, chosen),
+    snippet: chosen.language === DOTNET ? dotnetCall(label, name, mockUrl) : null,
+  } : null;
+}
+
+// The panel of the API: its cards, then the commands, the packages and the call of the client in the language chosen.
+export function sdkLines(label: Label, api: SdkApi, generator: ClientGenerator, asked: string | null = null): SdkLines {
+  const chosen = chosenLanguage(generator, asked);
   return {
-    cards: generator.languages.map(language => ({
-      language: language.language,
-      title: languageTitle(label, language.language),
-      state: label('ui.sdk.ready'),
-      line: label('ui.sdk.card', generator.generator, generator.version),
+    cards: generator.languages.map(({ language, commands }) => ({
+      language,
+      title: languageTitle(label, language),
+      ready: Boolean(commands),
+      state: label(commands ? 'ui.sdk.ready' : 'ui.sdk.notProved'),
+      line: label(commands ? 'ui.sdk.card' : 'ui.sdk.notProved.card', generator.generator, generator.version),
     })),
     chosen: chosen?.language ?? null,
-    snippetTitle: label('ui.sdk.snippet.title', api),
-    command: generateCommand(api, language),
-    operations: operation ? { command: operationsCommand(api, language, operation), hint: label('ui.sdk.ops.replace', operation) } : null,
-    packages: (chosen?.packages ?? []).map(packageLine),
-    snippet: [
-      `// ${label('ui.sdk.snippet.generated', folder)}`,
-      ...(mockUrl ? [`// ${label('ui.sdk.snippet.mock', mockUrl)}`] : []),
-      'var adapter = new DefaultRequestAdapter(new AnonymousAuthenticationProvider());',
-      `var client = new ${name}Client(adapter);`,
-    ].join('\n'),
+    call: chosen && callOf(label, api, chosen),
   };
 }
 
@@ -94,10 +128,10 @@ export type OriginRow = { name: string; value: string };
 
 // « D'où vient ce code » (EP-004-S02, EP-004-S03, FR-404): the contract and its version in force, the dated summary of its
 // audit and its contract / traffic divergences as the catalogue keeps them, never their detail; the generator and its
-// version pinned, with the date of its last successful proof, the reference contract and its verified examples, « ancienne »
-// beyond the staleness threshold of the portal, or « pas encore éprouvé »; the operations generated, those the person uses
+// version pinned, with the date of its last successful proof in the language chosen, the reference contract and its verified
+// examples, « ancienne » beyond the staleness threshold of the portal, or « pas encore éprouvé »; the operations generated, those the person uses
 // (EP-004-S04); generated on demand in the repository, its version following the contract's.
-export function originRows(label: Label, version: string | null, generator: ClientGenerator | null, entry: CatalogueApi | null = null): OriginRow[] {
+export function originRows(label: Label, version: string | null, generator: ClientGenerator | null, entry: CatalogueApi | null = null, asked: string | null = null): OriginRow[] {
   return [
     ...(version ? [{ name: label('ui.sdk.origin.contract'), value: label('ui.sdk.origin.contractValue', version) }] : []),
     ...(entry ? [
@@ -106,7 +140,7 @@ export function originRows(label: Label, version: string | null, generator: Clie
     ] : []),
     ...(generator ? [
       { name: label('ui.sdk.origin.generator'), value: `${generator.generator} ${generator.version}` },
-      { name: label('ui.sdk.origin.proof'), value: proofText(label, generator) },
+      { name: label('ui.sdk.origin.proof'), value: proofText(label, chosenLanguage(generator, asked)?.proof) },
     ] : []),
     { name: label('ui.sdk.origin.operations'), value: label('ui.sdk.origin.operationsValue') },
     { name: label('ui.sdk.origin.generated'), value: label('ui.sdk.origin.generatedValue') },
@@ -114,8 +148,7 @@ export function originRows(label: Label, version: string | null, generator: Clie
   ];
 }
 
-function proofText(label: Label, generator: ClientGenerator): string {
-  const proof = generator.proof;
+function proofText(label: Label, proof: GeneratorProof | null | undefined): string {
   const day = dayAndTime(proof?.provedAt)?.[0];
   if (!proof || !day) {
     return label('ui.sdk.origin.notProved');
@@ -133,8 +166,14 @@ export function verifiedLine(label: Label, entry: CatalogueApi): VerifiedLine {
   return { text: countText(label, 'ui.sdk.verified', verified), unverified: verified === 0 ? label('ui.sdk.unverified') : null };
 }
 
-export function checkedLines(label: Label): string[] {
-  return [label('ui.sdk.checked.aot'), label('ui.sdk.checked.breaking'), label('ui.sdk.checked.review')];
+// What Foundry checks in each language before it offers it, then what a breaking change and the person's review ask.
+const CHECKED: Record<string, string[]> = {
+  python: ['ui.sdk.checked.python', 'ui.sdk.checked.breaking.python'],
+  java: ['ui.sdk.checked.java', 'ui.sdk.checked.breaking'],
+};
+
+export function checkedLines(label: Label, language: string | null): string[] {
+  return [...(CHECKED[language ?? DOTNET] ?? ['ui.sdk.checked.aot', 'ui.sdk.checked.breaking']), 'ui.sdk.checked.review'].map(key => label(key));
 }
 
 // The SDK repositories of the API (EP-007), read on their own: a failure leaves the rest of the panel.

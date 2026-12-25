@@ -34,8 +34,38 @@
     grid-template-columns: repeat(auto-fill, minmax(14em, 1fr));
     gap: 1em;
   }
-  .language[aria-current='true'] {
-    border: 2px solid var(--primary);
+  /* The whole card chooses its language: the button that names it covers it. */
+  .language.ready {
+    position: relative;
+  }
+  .language .choose {
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+  }
+  .language .choose::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 10px;
+  }
+  .language .choose:hover::after {
+    outline: 1px solid var(--primary);
+  }
+  .language .choose[aria-pressed='true']::after {
+    outline: 2px solid var(--primary);
+  }
+  .language .choose:focus-visible {
+    outline: none;
+  }
+  .language .choose:focus-visible::after {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
   }
   .language p {
     margin: 0;
@@ -46,9 +76,12 @@
     align-items: baseline;
   }
   .language .state {
-    color: var(--accepted);
+    color: var(--warning);
     font-weight: 600;
     font-size: 0.85em;
+  }
+  .language.ready .state {
+    color: var(--accepted);
   }
   .language .line,
   .copied,

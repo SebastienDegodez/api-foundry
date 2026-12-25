@@ -14,7 +14,7 @@ namespace Foundry.IntegrationTest.ClientGeneration;
 /// parameter of each type Kiota writes a typed indexer for call it on its mock with typed values. Run with the proof of Kiota (trait
 /// <c>Category=KiotaProof</c>): it needs the pinned Kiota and the network of NuGet.
 /// </summary>
-[Trait("Category", "KiotaProof")]
+[Trait("Category", "KiotaProof"), Trait("Proves", "csharp")]
 public sealed class SdkRepositoryProofTests : IDisposable
 {
     private const string Hostile = "Hostile\" --> </Description><Evil/> {{Project}} \\\n# injected: true";

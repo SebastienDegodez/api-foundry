@@ -1666,7 +1666,7 @@ operations:
           detail: "reserved to the CI of the SDK repository of acme-payments, on its default branch, and to the team that owns acme-payments"
           reason: SdkContractReserved
           parameters: [acme-payments]
-  # EP-004-S02: Kiota, the version Foundry pins, and the packages of its .NET client.
+  # EP-004-S02: Kiota, the version Foundry pins, and the packages of its client in each language; the build carries no proof.
   GET /api/portal/client-generator:
     kiota:
       request:
@@ -1683,7 +1683,16 @@ operations:
               packages:
                 - name: Microsoft.Kiota.Bundle
                   version: 2.2.0
-          proof: null
+              proof: null
+              commands:
+                client: "foundry client generate {api} --lang csharp"
+                operations: "foundry client generate {api} --ops {operation} --lang csharp"
+            - language: python
+              packages:
+                - name: microsoft-kiota-bundle
+                  version: 1.19.1
+              proof: null
+              commands: null
   # EP-001-S15: the page of the proposed contract of a name the parity host's catalogue holds with a contract: empty.
   GET /api/portal/apis/{name}/proposed-contract:
     withContract:

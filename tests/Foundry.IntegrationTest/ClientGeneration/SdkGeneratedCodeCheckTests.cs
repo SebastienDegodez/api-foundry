@@ -14,7 +14,7 @@ namespace Foundry.IntegrationTest.ClientGeneration;
 /// <c>Custom/</c> passes, as a regeneration by Foundry does. Run with the proof of Kiota (trait <c>Category=KiotaProof</c>): it
 /// needs the pinned Kiota and the network of NuGet.
 /// </summary>
-[Trait("Category", "KiotaProof")]
+[Trait("Category", "KiotaProof"), Trait("Proves", "csharp")]
 public sealed class SdkGeneratedCodeCheckTests : IDisposable
 {
     private const string Generated = "src/AcmePayments.Client/Generated";

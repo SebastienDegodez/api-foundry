@@ -29,4 +29,5 @@ developer. The first run builds the container.
 ## Good to know
 
 - `--ops createUnderwritingCase` generates only the operations you call.
-- Only .NET is delivered for now.
+- Python and Java have their command too, once Kiota is proved in them: a released image carries that proof. The image
+  this sample builds from the code carries none, so their cards say « not proved ».

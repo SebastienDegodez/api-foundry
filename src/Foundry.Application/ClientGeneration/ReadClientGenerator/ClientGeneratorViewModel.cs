@@ -1,16 +1,23 @@
 namespace Foundry.Application.ClientGeneration;
 
-/// <summary>
-/// The client generator pinned, its version, and for each language delivered the packages its client needs, the same for
-/// every API; and the last successful proof of that version, none when the pinned version was never proved (FR-404).
-/// </summary>
-public sealed record ClientGeneratorViewModel(string Generator, string Version, IReadOnlyList<ClientLanguageViewModel> Languages)
+/// <summary>The client generator pinned, its version, and what the « SDK » tab shows of each language delivered, .NET first.</summary>
+public sealed record ClientGeneratorViewModel(string Generator, string Version, IReadOnlyList<ClientLanguageViewModel> Languages);
+
+/// <summary>A language delivered, as Kiota names it, and the packages a project adds to build its client, the same for every API.</summary>
+public sealed record ClientLanguageViewModel(string Language, IReadOnlyList<ClientPackage> Packages)
 {
+    /// <summary>The last successful proof of the version pinned in that language; none when it was never proved in it (FR-404).</summary>
     public GeneratorProofViewModel? Proof { get; init; }
+
+    /// <summary>The commands to copy; none while the language waits for its proof (FR-410, FR-411).</summary>
+    public ClientCommandsViewModel? Commands { get; init; }
 }
 
-/// <summary>A language delivered, as Kiota names it, and the packages a project adds to build its client.</summary>
-public sealed record ClientLanguageViewModel(string Language, IReadOnlyList<ClientPackage> Packages);
+/// <summary>
+/// The commands that generate a client in a language, of the whole API and of the operations called alone: <c>{api}</c> and
+/// <c>{operation}</c> stand for the name of the API and the <c>operationId</c>, each written as a shell reads a word.
+/// </summary>
+public sealed record ClientCommandsViewModel(string Client, string Operations);
 
 /// <summary>
 /// The last successful proof of the version pinned (EP-004-S03): when, on which reference contract and with how many of its

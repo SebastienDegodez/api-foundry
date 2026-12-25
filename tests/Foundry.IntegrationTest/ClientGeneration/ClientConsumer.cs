@@ -46,6 +46,10 @@ public abstract class ClientConsumer(string image) : IAsyncDisposable
     /// <summary>Runs this command once the packages are installed; when they were not, each test tells why.</summary>
     private protected async Task<ProcessRun> RunAsync(string[] command, CancellationToken token) => await RunAsync(await ReadyAsync(token), command, token);
 
+    /// <summary>Runs this command from a copy of the repository, as a person does.</summary>
+    private protected Task<ProcessRun> RunInAsync(string copy, string[] command, CancellationToken token) =>
+        RunAsync(["sh", "-c", "cd \"$0\" && exec \"$@\"", copy, .. command], token);
+
     private Task<IContainer> ReadyAsync(CancellationToken token) => ready ??= StartedAsync(token);
 
     /// <summary>Starts the container, held as soon as it is built, so that it is removed even when its packages cannot be installed.</summary>
