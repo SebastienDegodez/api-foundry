@@ -1,3 +1,4 @@
+using Foundry.UnitTest.ApiAssignments;
 using System.Globalization;
 using System.Security.Claims;
 using Foundry.Application.Access;
@@ -276,7 +277,7 @@ public sealed class SpaceCreationSteps : IDisposable
     private async Task<string> ListedTextAsync() => TextOf(await ListAsync(await NadiaAsync()));
 
     private ExistingSpaces Existing() => new(roles, rights,
-        new DeclaredTeamSpaces(SettingsAlone.Of(bindings, null), locked ? new LockedFolders() : new FileSystemTeamSpaceFolders(folders)),
+        new DeclaredTeamSpaces(SettingsAlone.Of(bindings, null), locked ? new LockedFolders() : new FileSystemTeamSpaceFolders(folders), Assigned.Nothing),
         new FileStateSpaces(directory), AdministratorsGroup, unread.Add);
 
     private Task SubmitAsync(TeamSpaceId space) => new SubmitProposalUseCase(new RepositoryUnitOfWork(new FileProposalStore(directory, clock)), new SignedInUser([space], administrator: false)).HandleAsync(

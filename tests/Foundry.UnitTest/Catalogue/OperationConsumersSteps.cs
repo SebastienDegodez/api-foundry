@@ -9,6 +9,7 @@
 // the stores of the catalogue are the in-memory doubles of CatalogueSources, Microcks holding acme-payments and its 14
 // operations from tests/Resources/reference/operation-traffic, which the real OpenAPI reader gives Test design too; the OTLP
 // readers are proven by their own tests and the host test of the walking skeleton. The clocks are fixed, the dates in UTC.
+using Foundry.UnitTest.ApiAssignments;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
@@ -73,7 +74,7 @@ public sealed partial class OperationConsumersSteps
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(),
                 new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)));
         project = new ProjectCatalogueUseCase(
-            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()))),
+            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader(), Assigned.Nothing))),
             new ProposedVersionSourcesReader(
                 sources,
                 new ContractGovernanceVersions(new ContractIdentities(shapes)),

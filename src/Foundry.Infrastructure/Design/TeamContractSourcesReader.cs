@@ -18,8 +18,8 @@ internal sealed class TeamContractSourcesReader(
     public ValueTask<RepositoryContract?> AtAsync(TeamSpaceId teamSpaceId, string path, CancellationToken cancellationToken) =>
         TeamContracts.AtAsync(teamSpaceId, AsyncReads(), bindings.CoversAsync, path, cancellationToken);
 
-    public ValueTask<TeamContracts> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-        TeamContracts.OfAsync(teamSpaceId, AsyncReads(), bindings.CoversAsync, cancellationToken);
+    public async ValueTask<TeamContracts> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        await TeamContracts.OfAsync(teamSpaceId, AsyncReads(), await ownership.AssignedAsync(cancellationToken), bindings.CoversAsync, cancellationToken);
 
     private TeamContractAsyncReads AsyncReads() =>
         new(ownership.ImportedAsync, microcks.ContractOfAsync, declaredFiles.OfAsync, files.FilesOnAsync, ownership.OfRepositoryAsync, repositories.ContractAtAsync);

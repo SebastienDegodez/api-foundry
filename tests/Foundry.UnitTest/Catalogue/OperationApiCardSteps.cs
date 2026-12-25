@@ -8,6 +8,7 @@
 // (AGENTS.md: Foundry.UnitTest runs no container), Microcks, the bindings, the forge and the stores are the in-memory
 // doubles of ProposedVersionSources and CatalogueSources; the clock of each pass is fixed by its step. The dates are
 // read in UTC.
+using Foundry.UnitTest.ApiAssignments;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Foundry.Application.Catalogue;
@@ -54,7 +55,7 @@ public sealed class OperationApiCardSteps
     {
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()))),
+            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader(), Assigned.Nothing))),
             new ProposedVersionSourcesReader(
                 sources,
                 new ContractGovernanceVersions(new ContractIdentities(shapes)),

@@ -11,7 +11,8 @@ namespace Foundry.Application.Proposal;
 /// refused first, as one the forge does not reach (<see cref="ForgeRepositoryNotFoundException"/>), so the answer never
 /// tells whether another team's repository exists and nothing is approved (§11 Isolation). A repository an administrator
 /// bound to another team is refused next, with <c>RepositoryOwnedByAnotherTeamException</c>, whatever the team's own
-/// settings list (API ownership rule): only its team opens pull requests onto it. Then the proposal is approved through
+/// settings list (API ownership rule): only its team opens pull requests onto it; so is a proposal
+/// about an API an administrator assigned to another team since (<c>ApiOwnedByAnotherTeamException</c>, A4.1). Then the proposal is approved through
 /// the delivery gate when nobody approved it yet (refused while an item awaits a decision or a check fails, before the
 /// forge is asked) and committed; then the forge opens the pull request of the approved snapshot onto the base branch,
 /// from the proposal's own branch. A refusal of the forge leaves the approval as it is. The pull request opened is
@@ -55,7 +56,9 @@ public sealed class OpenPullRequestUseCase
         }
 
         var repository = command.Base.Repository;
-        (await sources.OwnerOfAsync(repository, cancellationToken)).RequireChangeBy(command.TeamSpaceId, repository);
+        var owner = await sources.OwnerOfAsync(repository, cancellationToken);
+        owner.RequireChangeBy(command.TeamSpaceId, repository);
+        (await sources.AssignedAsync(cancellationToken)).OwnerOf(proposal.Api().Name, owner).RequireChangeBy(command.TeamSpaceId, proposal.Api());
         var writer = await sources.WriterAsync(command.TeamSpaceId, cancellationToken);
         if (!proposal.IsApproved())
         {

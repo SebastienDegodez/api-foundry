@@ -511,6 +511,8 @@ public sealed class SdkRegenerationSteps : IDisposable
         public ValueTask<IReadOnlyList<PublishedOwnedApi>> ServedAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public ValueTask<ApiOwner> OfRepositoryAsync(RepositoryName repository, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public ValueTask<AssignedApis> AssignedAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     /// <summary>GitHub: the commits of the contract, the most recent first, and the CI it was asked to start; silent for the contracts, or refusing to start.</summary>

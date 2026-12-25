@@ -43,13 +43,14 @@ public sealed record OwnedApi
 
     /// <summary>
     /// The owned view of an imported API (API ownership rule, §11 Isolation): its owner is the teams its importer's bound
-    /// repositories are bound to, and an unlinked repository adds its teams too; its bound repositories are those with a team.
+    /// repositories are bound to, and an unlinked repository adds its teams too, unless an administrator assigned the API (A4.1); its
+    /// bound repositories are those with a team, whoever owns the API.
     /// </summary>
-    public static OwnedApi Of(ImportedApi imported, Func<RepositoryName, ApiOwner> ownerOf)
+    public static OwnedApi Of(ImportedApi imported, Func<RepositoryName, ApiOwner> ownerOf, AssignedApis assigned)
     {
         var bound = imported.Repositories.Where(repository => ownerOf(repository).Teams.Count > 0).ToList();
         var owner = ApiOwner.OfImporter(TeamsOf(imported.Repositories, ownerOf), TeamsOf(imported.UnlinkedRepositories, ownerOf));
-        return new OwnedApi(imported.Api, owner, imported.Labels)
+        return new OwnedApi(imported.Api, assigned.OwnerOf(imported.Api.Name, owner), imported.Labels)
         {
             ImportedAt = imported.ImportedAt,
             Protocol = imported.Protocol,

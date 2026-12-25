@@ -16,7 +16,7 @@ internal static class TeamRestContracts
         var readable = new List<ReadContract>();
         foreach (var contract in contracts.Contracts.OrderBy(contract => ApiTrafficCandidates.Git != contract.Source))
         {
-            if (await ReadableAsync(contract, read, cancellationToken) is { } readContract)
+            if (await ReadableAsync(contract, contracts.Assigned, read, cancellationToken) is { } readContract)
             {
                 readable.Add(readContract);
             }
@@ -25,12 +25,13 @@ internal static class TeamRestContracts
     }
 
     private static async ValueTask<ReadContract?> ReadableAsync(
-        TeamContract contract, Func<ContractDocument, CancellationToken, ValueTask<RestContract>> read, CancellationToken cancellationToken)
+        TeamContract contract, AssignedApis assigned, Func<ContractDocument, CancellationToken, ValueTask<RestContract>> read, CancellationToken cancellationToken)
     {
         var document = new ContractDocument(contract.Artifact, contract.Content);
         try
         {
-            return new ReadContract(contract.Source, contract.Owner, document, await read(document, cancellationToken));
+            var readable = await read(document, cancellationToken);
+            return new ReadContract(contract.Source, assigned.OwnerOf(readable.Api.Name, contract.Owner), document, readable);
         }
         // Stryker disable once Logical : the pass-through of a host stop or an exhausted memory, which no test provokes
         catch (Exception unreadable) when (unreadable is not OutOfMemoryException and not OperationCanceledException)

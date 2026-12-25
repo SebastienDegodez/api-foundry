@@ -19,6 +19,8 @@ public sealed class OwnedApisOfDesign(IOwnedApis owned) : IDesignOwnedApis
     public ValueTask<ApiOwner> OfRepositoryAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         owned.OfRepositoryAsync(repository, cancellationToken);
 
+    public ValueTask<AssignedApis> AssignedAsync(CancellationToken cancellationToken) => owned.AssignedAsync(cancellationToken);
+
     private static PublishedOwnedApi Published(OwnedApi api) =>
         new(api.Api, api.Owner, api.Labels, ProtocolOf(api.Protocol), api.ImportedAt, api.BoundRepositories)
         {

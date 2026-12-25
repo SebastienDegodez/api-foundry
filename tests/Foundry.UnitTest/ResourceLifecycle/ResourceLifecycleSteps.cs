@@ -1,3 +1,4 @@
+using Foundry.UnitTest.ApiAssignments;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposals;
@@ -155,7 +156,7 @@ public sealed partial class ResourceLifecycleSteps
     [When(@"Claire construit les workflows d'Order API 2.0")]
     public async Task ClaireBuildsTheWorkflows() =>
         composed = await new ScenarioWorkflowComposition(new ScenarioWorkflowsOfDesign(
-            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader),
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader, Assigned.Nothing),
             new PreparedWorkflowContracts(orderApi.Contract),
             new ClaireFeatures(),
             TeamInputs.Of(PaymentsTeam, links, teamFolder, traffic),

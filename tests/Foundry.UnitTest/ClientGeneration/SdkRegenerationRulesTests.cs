@@ -508,6 +508,8 @@ public sealed class SdkRegenerationRulesTests : IDisposable
         public ValueTask<IReadOnlyList<PublishedOwnedApi>> ServedAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public ValueTask<ApiOwner> OfRepositoryAsync(RepositoryName repository, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public ValueTask<AssignedApis> AssignedAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     /// <summary>The commits of the contract, the most recent first, each with the version its text declares.</summary>

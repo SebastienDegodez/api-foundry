@@ -8,6 +8,7 @@
 // requests of its examples and its mocks — and the stores of the catalogue are in-memory doubles; the real Microcks is
 // read and called by the integration tests. The page writes « mock injoignable » with the messages it serves
 // (ui.operations.try.*): the steps read the same message. The clock is fixed at 2027-01-06 10:00 UTC.
+using Foundry.UnitTest.ApiAssignments;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -73,7 +74,7 @@ public sealed partial class OperationTrialSteps : IDisposable
     {
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()))),
+            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader(), Assigned.Nothing))),
             new ProposedVersionSourcesReader(
                 sources,
                 new ContractGovernanceVersions(new ContractIdentities(shapes)),

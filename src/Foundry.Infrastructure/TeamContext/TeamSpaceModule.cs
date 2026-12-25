@@ -115,6 +115,16 @@ public static class TeamSpaceModule
             provider.GetRequiredService<IRepositoryJournalGateway>(), provider.GetService<TimeProvider>() ?? TimeProvider.System, provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton<ListSpaceRepositoriesUseCase>();
 
+        // The APIs an administrator assigns to a team space (A4.1). Scoped: they publish their decision through the scoped publisher.
+        services.TryAddSingleton<IAssignmentSources>(provider => new AssignmentSources(provider.GetRequiredService<IKnownTeamSpaces>(), provider.GetRequiredService<IAssignableApis>()));
+        services.TryAddScoped(provider => new AssignApiUseCase(
+            provider.GetRequiredService<IAssignmentJournalGateway>(), provider.GetRequiredService<IAssignmentSources>(), provider.GetService<TimeProvider>() ?? TimeProvider.System,
+            provider.GetRequiredService<IUserAuthorization>(), provider.GetRequiredService<IDomainEventPublisher>()));
+        services.TryAddScoped(provider => new WithdrawApiAssignmentUseCase(
+            provider.GetRequiredService<IAssignmentJournalGateway>(), provider.GetRequiredService<IAssignmentSources>(), provider.GetService<TimeProvider>() ?? TimeProvider.System,
+            provider.GetRequiredService<IUserAuthorization>(), provider.GetRequiredService<IDomainEventPublisher>()));
+        services.TryAddSingleton<ListApiAssignmentsUseCase>();
+
         // Team space and first launch (E5.6).
         services.TryAddSingleton<RetrieveTeamSettingsUseCase>();
         services.TryAddSingleton<ListDictionariesUseCase>();
@@ -156,8 +166,9 @@ public static class TeamSpaceModule
     }
 
     /// <summary>
-    /// The repositories of the team spaces, those the settings bind and those the journal attaches (A2.8), behind the ports that ask
-    /// for them: every module that asks one registers them, so that no reader sees one origin alone.
+    /// The repositories of the team spaces, those the settings bind and those the journal attaches (A2.8), and the APIs assigned to
+    /// them (A4.1), behind the ports that ask for them: every module that asks one registers them all, so that no reader sees one origin
+    /// alone.
     /// </summary>
     internal static void AddTeamBindings(this IServiceCollection services, IConfiguration configuration)
     {
@@ -167,6 +178,7 @@ public static class TeamSpaceModule
         if (services.TryAddDatabaseOfState(configuration))
         {
             services.TryAddSingleton<IRepositoryLines>(provider => new DatabaseRepositoryLines(provider.GetRequiredService<IStateDatabase>()));
+            services.TryAddSingleton<IAssignmentLines>(provider => new DatabaseAssignmentLines(provider.GetRequiredService<IStateDatabase>()));
         }
 
         services.TryAddSingleton<IRepositoryLines>(_ => new FileRepositoryLines(StoresModule.DecisionsDirectoryOf(configuration)));
@@ -176,6 +188,10 @@ public static class TeamSpaceModule
         services.TryAddSingleton<ITeamBindings>(provider => provider.GetRequiredService<RepositoryJournal>());
         services.TryAddSingleton<IInstanceBindings>(provider => provider.GetRequiredService<RepositoryJournal>());
         services.TryAddSingleton<ITeamSpaceRepositoryOwners, TeamSpaceRepositoryOwners>();
+        services.TryAddSingleton<IAssignmentLines>(_ => new FileAssignmentLines(StoresModule.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton<IAssignmentJournalGateway>(provider => new AssignmentJournal(provider.GetRequiredService<IAssignmentLines>()));
+        services.TryAddSingleton<IKeptAssignmentsGateway>(provider => provider.GetRequiredService<IAssignmentJournalGateway>());
+        services.TryAddSingleton<ITeamSpaceAssignments, TeamSpaceAssignments>();
     }
 
     internal static IServiceCollection AddTeamFolder(this IServiceCollection services, IConfiguration configuration)

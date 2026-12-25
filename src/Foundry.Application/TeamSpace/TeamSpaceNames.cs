@@ -5,10 +5,10 @@ namespace Foundry.Application.TeamSpace;
 /// <summary>
 /// The implementation of <see cref="ITeamSpaceNames"/> (FR-607): the names of the folders of the team spaces with the services
 /// they declare and the repositories their settings allow, then the repositories the instance binds and those an administrator
-/// ever attached, detached since or not, with their spaces, all read again on every call. No entry point: the catalogue calls it
+/// ever attached, detached since or not, with their spaces, and the spaces an API was ever assigned to, all read again on every call. No entry point: the catalogue calls it
 /// through the interface.
 /// </summary>
-public sealed class TeamSpaceNames(ITeamNameFilesGateway files, IKeptRepositoriesGateway repositories) : ITeamSpaceNames
+public sealed class TeamSpaceNames(ITeamNameFilesGateway files, IKeptRepositoriesGateway repositories, IKeptAssignmentsGateway assignments) : ITeamSpaceNames
 {
     public async ValueTask<KnownTeamNames?> KnownAsync(CancellationToken cancellationToken)
     {
@@ -20,9 +20,10 @@ public sealed class TeamSpaceNames(ITeamNameFilesGateway files, IKeptRepositorie
         try
         {
             var held = await repositories.ReadAsync(cancellationToken);
-            return new KnownTeamNames([.. written.Names, .. held.SpacesEverHolding().Select(space => space.Value)], [.. written.Repositories, .. held.RepositoriesEverHeld()]);
+            var assigned = await assignments.ReadAsync(cancellationToken);
+            return new KnownTeamNames([.. written.Names, .. held.SpacesEverHolding().Union(assigned.SpacesEverAssigned()).Select(space => space.Value)], [.. written.Repositories, .. held.RepositoriesEverHeld()]);
         }
-        catch (TeamRepositoriesUnreadableException)
+        catch (Exception unreadable) when (unreadable is TeamRepositoriesUnreadableException or ApiAssignmentsUnreadableException)
         {
             return null;
         }

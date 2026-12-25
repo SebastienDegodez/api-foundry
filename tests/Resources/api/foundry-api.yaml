@@ -48,6 +48,192 @@ paths:
           description: "Error answered by the host"
       tags:
         - "design"
+  /api/admin/api-assignments:
+    get:
+      operationId: "ApiAssignmentResource_list"
+      description: "A4.1: the APIs of the catalogue with their owner, those without one first, and the journal of the assignments, the most recent first. An API assigned stays listed, without version, once the catalogue holds it no more; one private to a team the caller is not in is named nowhere. 403 NotAnAdministrator for anyone who does not administer the instance; 503 ApiAssignmentsUnreadable while the journal cannot be read."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiAssignments"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "503":
+          description: "ApiAssignmentsUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiAssignmentsUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+    put:
+      operationId: "ApiAssignmentResource_assign"
+      description: "A4.1 (principle 7): an administrator of the instance assigns an API, by its name and so in every version, to one team space, or transfers it from another, by a decision traced with the name of the caller and when; answered with the assignments as they now are. From the next request on that space alone owns it, whatever its repositories tell, and the rights given on this one API in another space are withdrawn. 409 ApiOpenToPartners while confirmed does not give the slug of every partner company it is open to, whose access follows it: its parameter names them, separated by a comma and a space; 409 ApiAlreadyAssigned; 404 AssignedApiUnknown or SpaceUnknown; 403 NotAnAdministrator for anyone else, whatever they ask; 503 ApiAssignmentsUnreadable while the journal cannot be read or written."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["api", "space"]
+              properties:
+                api:
+                  type: "string"
+                  example: "api-paiement"
+                space:
+                  type: "string"
+                  example: "paiements"
+                confirmed:
+                  type: "array"
+                  description: "The slugs of the partner companies the person read it is open to."
+                  items:
+                    type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiAssignments"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "404":
+          description: "AssignedApiUnknown, SpaceUnknown"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AssignedApiUnknown", "SpaceUnknown"]
+        "409":
+          description: "ApiAlreadyAssigned, ApiOpenToPartners"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiAlreadyAssigned", "ApiOpenToPartners"]
+        "503":
+          description: "ApiAssignmentsUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiAssignmentsUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+    delete:
+      operationId: "ApiAssignmentResource_withdraw"
+      description: "A4.1 (principle 7): an administrator of the instance withdraws the assignment of an API, by a decision traced as the one that made it; answered with the assignments as they now are. From the next request on the API belongs to the spaces of its repositories, or to none. 409 ApiOpenToPartners as for an assignment, 404 ApiNotAssigned, 403 NotAnAdministrator, 503 ApiAssignmentsUnreadable while the journal cannot be read or written."
+      parameters:
+        - name: "api"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+        - name: "confirmed"
+          in: "query"
+          required: false
+          description: "The slug of each partner company the person read it is open to, repeated."
+          schema:
+            type: "array"
+            items:
+              type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiAssignments"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "404":
+          description: "ApiNotAssigned"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiNotAssigned"]
+        "409":
+          description: "ApiOpenToPartners"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiOpenToPartners"]
+        "503":
+          description: "ApiAssignmentsUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiAssignmentsUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
   /api/admin/partner-companies:
     get:
       operationId: "PartnerCompanyResource_list"
@@ -8103,6 +8289,58 @@ components:
                 nullable: true
               to:
                 type: "string"
+    ApiAssignments:
+      type: "object"
+      description: "A4.1: the APIs an administrator may assign, those without owner first, then by name, and the decisions, the most recent first. teams is empty for an API without owner (ownerless) or whose owner cannot be told; assignedTo is null when its repositories tell its owner."
+      required: ["apis", "decisions"]
+      properties:
+        apis:
+          type: "array"
+          items:
+            type: "object"
+            required: ["api", "version", "teams", "ownerless", "assignedTo", "partners"]
+            properties:
+              api:
+                type: "string"
+              version:
+                type: "string"
+                nullable: true
+              teams:
+                type: "array"
+                items:
+                  type: "string"
+              ownerless:
+                type: "boolean"
+              assignedTo:
+                type: "string"
+                nullable: true
+              partners:
+                type: "array"
+                items:
+                  type: "object"
+                  required: ["company", "name"]
+                  properties:
+                    company:
+                      type: "string"
+                    name:
+                      type: "string"
+        decisions:
+          type: "array"
+          items:
+            type: "object"
+            required: ["person", "at", "api", "space", "assigned"]
+            properties:
+              person:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              api:
+                type: "string"
+              space:
+                type: "string"
+              assigned:
+                type: "boolean"
     SpaceRepositories:
       type: "object"
       description: "A2.8: what a team space holds, first what the settings of the instance bind, in their order, a pattern such as acme/* included, then what an administrator attached, by name; and the decisions on its repositories, the most recent first."

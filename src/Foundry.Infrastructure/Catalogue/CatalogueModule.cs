@@ -152,6 +152,9 @@ public static class CatalogueModule
         // EP-007: the version in force of an API and its published guides, for the SDK repositories, which follow it.
         services.TryAddSingleton<IContractsInForce>(provider => new ContractsInForce(
             provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptMigrationGuideReviewsGateway>(), MocksOf(configuration)));
+        // The APIs an administrator assigns to a team space, and the partners they are open to (Team context, A4.1).
+        services.TryAddSingleton<IAssignableApis>(provider => new CatalogueAssignableApis(provider.GetRequiredService<IKeptCatalogueGateway>(),
+            provider.GetRequiredService<IKeptPartnerDecisionsGateway>(), provider.GetRequiredService<IPartnerCompaniesGateway>()));
         // The APIs of a team space, among which a right on a single API is given (Access, A2.2).
         services.TryAddSingleton<ITeamSpaceApis>(provider => new TeamSpaceApis(provider.GetRequiredService<IKeptCatalogueGateway>()));
         services.TryAddSingleton(provider => new CatalogueFreshness(provider.GetRequiredService<StalenessThreshold>(), provider.GetRequiredService<TimeProvider>()));

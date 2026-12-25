@@ -10,6 +10,7 @@
 // rules of the repository (AGENTS.md: Foundry.UnitTest runs no container), the journal, Microcks, the reading kept and the
 // stores of the catalogue are in memory; the clock is fixed. Foundry gives each date to the instant and the page writes it
 // in the person's time (NFR-03): Claire reads in UTC, as the days and times of the scenarios are written.
+using Foundry.UnitTest.ApiAssignments;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Foundry.Application.Catalogue;
@@ -103,7 +104,7 @@ public sealed class CatalogueVerifiedExamplesSteps
         var shapes = new YamlContractShapes();
         readMicrocks = new ReadMicrocksExamplesUseCase(journal, microcks, readings, clock);
         project = new ProjectCatalogueUseCase(
-            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()))),
+            new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader(), Assigned.Nothing))),
             new ProposedVersionSourcesReader(
                 sources,
                 new ContractGovernanceVersions(new ContractIdentities(shapes)),

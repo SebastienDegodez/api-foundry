@@ -1,3 +1,4 @@
+using Foundry.UnitTest.ApiAssignments;
 using Foundry.Application.Design;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits.Published;
@@ -68,7 +69,7 @@ public sealed class CatalogueSourcesAsyncTwinsTest
     public async Task Owned_apis_answer_what_their_ports_answer()
     {
         var token = TestContext.Current.CancellationToken;
-        var owned = new OwnedApis(new Imported(), new Owners(), new InMemoryContractReader());
+        var owned = new OwnedApis(new Imported(), new Owners(), new InMemoryContractReader(), Assigned.Nothing);
 
         Assert.Equal([Shop], (await owned.ImportedAsync(token)).Select(api => api.Api));
         Assert.Equal([Shop], (await owned.ServedAsync(token)).Select(api => api.Api));

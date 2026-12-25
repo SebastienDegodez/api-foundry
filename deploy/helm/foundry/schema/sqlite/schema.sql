@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 23
+  version INTEGER NOT NULL DEFAULT 24
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -354,6 +354,15 @@ CREATE INDEX api_right_decisions_journal ON api_right_decisions (space, position
 -- the JSON line the file mode appends (the identifier of the decision, attached or detached, the team space, the forge, the
 -- repository, who decided it and when), never rewritten.
 CREATE TABLE team_repository_decisions (
+  position INTEGER NOT NULL PRIMARY KEY,
+  id TEXT NOT NULL UNIQUE,
+  line TEXT NOT NULL
+);
+
+-- The decisions of the administrators on the assignment of the APIs to the team spaces (A4.1): one per row, in the order they were
+-- recorded, the JSON line the file mode appends (the identifier of the decision, assigned or withdrawn, the API, the team space, who
+-- decided it and when), never rewritten.
+CREATE TABLE api_assignment_decisions (
   position INTEGER NOT NULL PRIMARY KEY,
   id TEXT NOT NULL UNIQUE,
   line TEXT NOT NULL

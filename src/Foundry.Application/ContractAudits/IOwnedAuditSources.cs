@@ -4,7 +4,7 @@ namespace Foundry.Application.ContractAudits;
 
 /// <summary>
 /// Port: what the owned audits read (API ownership rule, §11 Isolation): the kept audits of a team space, the imported APIs
-/// with their owners, the repository a team space declares, the owner of a repository and the primary source. Read-only: the
+/// with their owners, the repository a team space declares, the owner of a repository, the APIs assigned and the primary source. Read-only: the
 /// adapter only forwards each read, and <see cref="OwnedAuditLists"/> decides.
 /// </summary>
 public interface IOwnedAuditSources
@@ -20,6 +20,9 @@ public interface IOwnedAuditSources
 
     /// <summary>The owner of a repository.</summary>
     ValueTask<ApiOwner> OwnerOfRepositoryAsync(RepositoryName repository, CancellationToken cancellationToken);
+
+    /// <summary>The APIs an administrator assigned to a team space, which it alone may audit (A4.1).</summary>
+    ValueTask<AssignedApis> AssignedAsync(CancellationToken cancellationToken);
 
     /// <summary>The source the team space holds as primary for its contracts.</summary>
     ValueTask<PrimarySource> PrimarySourceOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);

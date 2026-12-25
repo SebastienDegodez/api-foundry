@@ -1,3 +1,4 @@
+using Foundry.UnitTest.ApiAssignments;
 using Foundry.UnitTest.Authorization;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Application.Proposal.Published;
@@ -49,6 +50,7 @@ public sealed class AutomaticMergeSteps
     private readonly ITeamAcceptanceRules rules;
     private readonly IProposalRepositoryReads reads;
     private readonly IRepositoryOwners owners;
+    private readonly Assigned assigned = new();
     private readonly SharedLocks locks = new();
     private readonly FlakyJournal mergeJournal;
     private readonly MergeAutomaticallyUseCase mergeAutomatically;
@@ -80,7 +82,7 @@ public sealed class AutomaticMergeSteps
         owners = new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new InstanceBindings(() => new RepositoryOwners(bindings))));
         mergeJournal = new FlakyJournal(journal);
         mergeAutomatically = new MergeAutomaticallyUseCase(proposals, new MergesOnForge(merges, forge),
-            new MergeSourcesReader(rules, gate, reads, owners, maximumAge), new DecisionJournals(mergeJournal, clock, retryLog), locks);
+            new MergeSourcesReader(rules, gate, reads, owners, assigned, maximumAge), new DecisionJournals(mergeJournal, clock, retryLog), locks);
         cancel = new CancelAutomaticAcceptanceUseCase(proposals.ToChange(), proposals,
             new DecisionJournals(journal, clock, new NoAutomaticMergeLog()), filter, locks);
         withdrawals = new RetrieveWithdrawalUseCase(proposals);
@@ -197,6 +199,10 @@ public sealed class AutomaticMergeSteps
     [Given(@"^l'administrateur lie aussi « ([^»]+) » à l'équipe « ([^»]+) »$")]
     [When(@"^l'administrateur lie aussi « ([^»]+) » à l'équipe « ([^»]+) »$")]
     public void TheAdministratorAlsoBinds(string repository, string teamSpace) => TheAdministratorBinds(repository, teamSpace);
+
+    [When(@"^l'administrateur affecte l'API de la proposition à l'équipe « ([^»]+) »$")]
+    public async Task TheAdministratorAssignsTheApi(string teamSpace) =>
+        assigned.Give((await proposals.FindAsync(Proposal, team!, TestContext.Current.CancellationToken))!.Api().Name.Value, teamSpace);
 
     [When(@"^Foundry reçoit de nouveau la PR ouverte$")]
     public async Task FoundryReceivesThePullRequestAgain() =>

@@ -10,9 +10,10 @@ namespace Foundry.Application.Design;
 /// The contracts found for a team space, the sources that did not answer, and the repository read (if any). Its static
 /// <see cref="OfAsync"/> decides the sources: the contracts Test design finds are those imported into Microcks, with their owner,
 /// and those of the repository the team declared and its administrator bound to it (§11 Isolation). A source that does not
-/// answer is named, never an error: the others are listed.
+/// answer is named, never an error: the others are listed. A contract of the repository carries the owner of the repository, and
+/// <paramref name="Assigned"/> tells another one once the contract is read and names its API (A4.1).
 /// </summary>
-public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadOnlyList<string> Unreached, RepositoryName? Repository)
+public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadOnlyList<string> Unreached, RepositoryName? Repository, AssignedApis Assigned)
 {
     /// <summary>The branch the contracts are read on.</summary>
     public const string Main = PublishedContractSources.MainBranch;
@@ -48,10 +49,10 @@ public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadO
     /// <summary>
     /// The contracts of the team space, read through <paramref name="reads"/>, the sources that did not answer named. The
     /// bindings are read through <paramref name="covers"/>, only once a declared repository is to be read, and the domain decides
-    /// whether that repository may be read.
+    /// whether that repository may be read. <paramref name="assigned"/> are the APIs an administrator assigned.
     /// </summary>
     public static async ValueTask<TeamContracts> OfAsync(
-        TeamSpaceId teamSpaceId, TeamContractAsyncReads reads, Func<TeamSpaceId, RepositoryName, CancellationToken, ValueTask<bool>> covers, CancellationToken cancellationToken)
+        TeamSpaceId teamSpaceId, TeamContractAsyncReads reads, AssignedApis assigned, Func<TeamSpaceId, RepositoryName, CancellationToken, ValueTask<bool>> covers, CancellationToken cancellationToken)
     {
         var contracts = new List<TeamContract>();
         var unreached = new List<string>();
@@ -74,7 +75,7 @@ public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadO
             unreached.Add(TeamContract.Git);
             declared = null;
         }
-        return new TeamContracts(contracts, unreached, declared?.Repository);
+        return new TeamContracts(contracts, unreached, declared?.Repository, assigned);
     }
 
     private static async ValueTask<List<TeamContract>> InMicrocksAsync(TeamContractAsyncReads reads, CancellationToken cancellationToken)

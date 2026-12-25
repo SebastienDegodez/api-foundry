@@ -101,6 +101,10 @@ PUT /api/admin/partner-companies/{company}
 DELETE /api/admin/partner-companies/{company}
 GET /api/admin/partner-companies/{company}/export
 POST /api/admin/partner-companies/import
+# A4.1: the APIs and the team spaces they are assigned to, for an administrator.
+GET /api/admin/api-assignments
+PUT /api/admin/api-assignments
+DELETE /api/admin/api-assignments
 # A2.2: the roles of a team space, for an administrator: read, given to a group, withdrawn.
 GET /api/my-team-spaces
 GET /api/admin/team-spaces

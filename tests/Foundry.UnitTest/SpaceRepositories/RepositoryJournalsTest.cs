@@ -1,3 +1,4 @@
+using Foundry.UnitTest.ApiAssignments;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -101,7 +102,7 @@ public sealed class RepositoryJournalsTest : IDisposable
         await WriteAsync("{ torn");
         List<string> unread = [];
         var existing = new ExistingSpaces(new FileRoleJournal(folder), new FileApiRightJournal(folder),
-            new Application.TeamSpace.DeclaredTeamSpaces(JournalOf("file"), new FileSystemTeamSpaceFolders(folder)), new FileStateSpaces(folder), "foundry-admins", unread.Add);
+            new Application.TeamSpace.DeclaredTeamSpaces(JournalOf("file"), new FileSystemTeamSpaceFolders(folder), Assigned.Nothing), new FileStateSpaces(folder), "foundry-admins", unread.Add);
 
         Assert.Empty(await existing.ReadableAsync(Token));
         Assert.Equal(["a decision on a repository of a team space cannot be read"], unread);

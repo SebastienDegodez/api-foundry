@@ -65,4 +65,6 @@ internal sealed class AdmittingOwnedApis : IOwnedApis
 
     public ValueTask<ApiOwner> OfRepositoryAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         ValueTask.FromResult(ApiOwner.Common());
+
+    public ValueTask<AssignedApis> AssignedAsync(CancellationToken cancellationToken) => ValueTask.FromResult(AssignedApis.None);
 }

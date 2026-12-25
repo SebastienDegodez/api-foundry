@@ -1,3 +1,4 @@
+using Foundry.UnitTest.ApiAssignments;
 using System.Globalization;
 using Foundry.Application.Access;
 using Foundry.Application.Proposal;
@@ -123,7 +124,7 @@ public sealed class SpaceRolesSteps : IDisposable
 
     private Task<TeamSpacesViewModel> SpacesFor(SignedInUser user) => new ListTeamSpacesUseCase(new FileSpaceJournal(directory), Existing(), user).HandleAsync(Token);
 
-    private ExistingSpaces Existing() => new(journal, new FileApiRightJournal(directory), new DeclaredTeamSpaces(bindings, new FileSystemTeamSpaceFolders(directory)),
+    private ExistingSpaces Existing() => new(journal, new FileApiRightJournal(directory), new DeclaredTeamSpaces(bindings, new FileSystemTeamSpaceFolders(directory), Assigned.Nothing),
         new FileStateSpaces(directory), "foundry-admins", reason => Assert.Fail(reason));
 
     private async Task ShowAsync(string space) =>

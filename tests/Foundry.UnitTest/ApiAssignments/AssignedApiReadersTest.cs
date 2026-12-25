@@ -1,0 +1,114 @@
+using Foundry.Application.ContractAudits;
+using Foundry.Application.Design;
+using Foundry.Application.TeamSpace;
+using Foundry.Domain.Contract;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+using Foundry.Infrastructure.ContractAudits;
+using Foundry.Infrastructure.Design;
+using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.ContractAudits;
+using Foundry.UnitTest.ContractCorrection;
+using Foundry.UnitTest.NominalExamples;
+
+namespace Foundry.UnitTest.ApiAssignments;
+
+/// <summary>
+/// The readers that find an API in the repository of a team, where the repository alone would tell its owner (A4.1): the audit of its
+/// contracts, the audits kept, the pairs of its two sources and the contracts its traffic is read with all follow the assignment.
+/// checkout keeps api-facture and api-panier in its repository; api-facture is assigned to paiements.
+/// </summary>
+public sealed class AssignedApiReadersTest
+{
+    private static readonly TeamSpaceId Checkout = new("checkout");
+    private static readonly RepositoryName Repository = new(Forge.GitHub, "acme/checkout-api");
+
+    private readonly CorrectionSources sources = new();
+    private readonly InMemoryContractReader contracts = new();
+    private readonly Assigned assigned = new();
+    private readonly TeamContractSourcesReader teamContracts;
+    private readonly OwnedAuditSourceReader audits;
+
+    public AssignedApiReadersTest()
+    {
+        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contracts, assigned);
+        var declared = new TeamSpaceContracts(sources);
+        teamContracts = new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declared), sources, sources, sources);
+        audits = new OwnedAuditSourceReader(sources, new OwnedApisOfDesign(ownership), new TeamDeclaredRepositories(declared), Primary());
+        sources.SetUp(Checkout, new TeamSetup(new ContractSource(Repository, new ContractFilePattern("**/*.yaml")), new DeliveryPlan(DeliveryChannel.Zip, null)));
+        sources.Bind(Checkout, new RepositoryScope(Forge.GitHub, Repository.Value));
+        foreach (var api in new[] { "api-facture", "api-panier" })
+        {
+            sources.Commit(ContractLocation.Of(Forge.GitHub, Repository.Value, "main", api + ".yaml"), "git " + api, ContractFixtures.Empty(api, "1.0"));
+            contracts.Prepare(api + ".yaml", ContractMother.RestContract(api + " 1.0", [new OperationKey("GET /items")]));
+        }
+    }
+
+    [Fact]
+    public async Task The_team_of_the_repository_audits_an_API_assigned_elsewhere_no_more()
+    {
+        assigned.Give("api-facture", "paiements");
+
+        var audited = await AuditAsync();
+
+        Assert.Equal(["git:api-panier.yaml"], audited.Contracts.Select(contract => contract.Key));
+        Assert.Empty(audited.Unreadable);
+    }
+
+    [Fact]
+    public async Task An_audit_kept_before_the_assignment_is_neither_listed_nor_found_after_it()
+    {
+        Assert.Equal(["git:api-facture.yaml", "git:api-panier.yaml"], (await AuditAsync()).Contracts.Select(contract => contract.Key).Order(StringComparer.Ordinal));
+
+        assigned.Give("api-facture", "paiements");
+
+        Assert.Equal(["git:api-panier.yaml"], (await new ListContractAuditsUseCase(audits).ListAsync(Checkout, Token)).Contracts.Select(contract => contract.Key));
+        await Assert.ThrowsAsync<ContractAuditNotFoundException>(async () => await new RetrieveContractAuditUseCase(audits).RetrieveAsync(Checkout, "git:api-facture.yaml", Token));
+    }
+
+    [Fact]
+    public async Task While_Microcks_does_not_answer_the_audits_kept_of_an_API_assigned_elsewhere_stay_hidden()
+    {
+        await AuditAsync();
+        sources.StopMicrocks();
+        assigned.Give("api-facture", "paiements");
+
+        Assert.Equal(["git:api-panier.yaml"], (await new ListContractAuditsUseCase(audits).ListAsync(Checkout, Token)).Contracts.Select(contract => contract.Key));
+    }
+
+    [Fact]
+    public async Task The_sources_of_an_API_assigned_elsewhere_are_not_listed()
+    {
+        assigned.Give("api-facture", "paiements");
+
+        var listed = await new ListContractSourcesUseCase(new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, Primary(), sources).ListAsync(Checkout, Token);
+
+        Assert.Equal(["api-panier"], listed.Apis.Select(api => api.ApiName));
+    }
+
+    [Fact]
+    public async Task The_traffic_is_read_with_the_owner_the_assignment_tells()
+    {
+        assigned.Give("api-facture", "paiements");
+
+        var read = await TeamRestContracts.OfAsync(await teamContracts.OfAsync(Checkout, Token), contracts.ReadAsync, Token);
+
+        Assert.Equal(
+            [("api-facture", "paiements"), ("api-panier", "checkout")],
+            read.Contracts.Select(contract => (contract.Contract.Api.Name.Value, Assert.Single(contract.Owner.Teams).Value)));
+    }
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private static TeamPrimarySources Primary() => new(new TeamSpacePrimarySources(new GitIsPrimary()));
+
+    private Task<AuditOverviewViewModel> AuditAsync() => new AuditContractsUseCase(
+        new AuditContractSourceReader(audits, new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))),
+        new StoppedClock(), sources, sources, Contributor.OfTheTeam).AuditAsync(Checkout, Token);
+
+    private sealed class GitIsPrimary : ITeamContractSourcesGateway
+    {
+        public ValueTask<PrimarySource> PrimarySourceAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => new(PrimarySource.Git);
+    }
+}

@@ -1,6 +1,8 @@
+using Foundry.UnitTest.ApiAssignments;
 using Foundry.UnitTest.Authorization;
 using Foundry.Application.Proposal;
 using Foundry.Application.Proposal.Published;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -35,8 +37,8 @@ internal static class TraceDoubles
     /// <summary>A use case opening pull requests on these journals; unless given, untraced.</summary>
     internal static OpenPullRequestUseCase OpenPullRequest(IProposalRepository proposals, IUnitOfWork unitOfWork,
         IDeliverySources deliveries, IPullRequestForgeGateway forge, IProposalRepositoryReads reads,
-        Foundry.Application.Proposal.IRepositoryOwners owners, IPullRequestJournals? journals = null) =>
-        new(proposals.ToChange(), unitOfWork, new OpenPullRequestSources(reads, owners, deliveries), forge, journals ?? Untraced());
+        Foundry.Application.Proposal.IRepositoryOwners owners, IPullRequestJournals? journals = null, ITeamSpaceAssignments? assignments = null) =>
+        new(proposals.ToChange(), unitOfWork, new OpenPullRequestSources(reads, owners, deliveries, assignments ?? Assigned.Nothing), forge, journals ?? Untraced());
 
     /// <summary>The query reading back the pull request a proposal opened, from that decision journal.</summary>
     internal static RetrieveOpenedPullRequestUseCase RetrieveOpenedPullRequest(IProposalRepository proposals, IDecisionJournalGateway journal) =>
