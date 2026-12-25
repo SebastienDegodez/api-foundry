@@ -52,7 +52,7 @@ public sealed class PersonalTokensApiTest : IDisposable
         Assert.Equal(("no-store", "no-store"), (cache, listCache));
         Assert.Matches("^foundry_pat_[0-9a-f]{64}$", token);
         var one = Assert.Single(list.GetProperty("tokens").EnumerateArray());
-        Assert.Equal(["id", "name", "space", "permission", "expiresOn", "expired", "lastUsedAt", "lastUseUnknown", "revoked"], one.EnumerateObject().Select(field => field.Name));
+        Assert.Equal(["id", "name", "space", "permission", "expiresOn", "expired", "asleep", "lastUsedAt", "lastUseUnknown", "revoked"], one.EnumerateObject().Select(field => field.Name));
         Assert.Equal(("poste de Karim", "checkout", "reading", "2027-02-11", false),
             (Text(one, "name"), Text(one, "space"), Text(one, "permission"), Text(one, "expiresOn"), one.GetProperty("expired").GetBoolean()));
         Assert.Equal(clock.GetUtcNow(), list.GetProperty("groupsReadAt").GetDateTimeOffset());
@@ -315,7 +315,7 @@ public sealed class PersonalTokensApiTest : IDisposable
     [Theory]
     [InlineData("""{"name":"poste","space":"checkout","permission":"reading"}""", HttpStatusCode.UnprocessableEntity, "TokenDurationRefused")]
     [InlineData("""{"name":"poste","space":"checkout","permission":"reading","days":0}""", HttpStatusCode.UnprocessableEntity, "TokenDurationRefused")]
-    [InlineData("""{"name":"poste","space":"checkout","permission":"reading","days":366}""", HttpStatusCode.UnprocessableEntity, "TokenDurationRefused")]
+    [InlineData("""{"name":"poste","space":"checkout","permission":"reading","days":91}""", HttpStatusCode.UnprocessableEntity, "TokenDurationRefused")]
     [InlineData("""{"name":" ","space":"checkout","permission":"reading","days":30}""", HttpStatusCode.UnprocessableEntity, "TokenNameUnreadable")]
     [InlineData("""{"name":"poste","space":"checkout","permission":"administration","days":30}""", HttpStatusCode.UnprocessableEntity, "TokenPermissionUnreadable")]
     [InlineData("""{"name":"poste","space":"livraison","permission":"reading","days":30}""", HttpStatusCode.Forbidden, "NotATeamSpaceMember")]

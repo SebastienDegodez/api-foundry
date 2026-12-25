@@ -1844,7 +1844,7 @@ paths:
                       "ui.refusal.SpaceNameUnreadable": "The name holds at least one letter or digit, 100 characters at most and no invisible one",
                       "ui.refusal.SpaceUnknown": "Foundry knows no space {0}",
                       "ui.refusal.TeamRepositoriesUnreadable": "Foundry no longer knows which space each repository belongs to: its journal cannot be read. An operator must repair it",
-                      "ui.refusal.TokenDurationRefused": "A token lasts from {0} to {1} days: it always expires",
+                      "ui.refusal.TokenDurationRefused": "A token lasts {1} days at most and {0} at least: it always expires",
                       "ui.refusal.TokenNameUnreadable": "The name of a token holds at least one letter or digit, 100 characters at most and no invisible one",
                       "ui.refusal.TokenPermissionUnreadable": "Choose the permission of the token: Reading, Generation or Proposal",
                       "ui.refusal.TooManyJoinRequests": "At most {0} requests a day, those taken back included: try again tomorrow",
@@ -2326,6 +2326,9 @@ paths:
                       "ui.technique.state-transitions": "State transitions",
                       "ui.technique.traffic": "Observed traffic",
                       "ui.techniques": "Techniques",
+                      "ui.tokens.asleep": "{0}, asleep",
+                      "ui.tokens.asleep.mine": "Your tokens sleep when you have not signed in to Foundry for more than 30 days: their calls are refused. Sign in again to wake them.",
+                      "ui.tokens.asleep.theirs": "A token sleeps when its person has not signed in to Foundry for more than 30 days: its calls are refused. It serves again once they sign in.",
                       "ui.tokens.close": "Hide the token",
                       "ui.tokens.copied": "Token copied",
                       "ui.tokens.copy": "Copy the token",
@@ -2336,6 +2339,7 @@ paths:
                       "ui.tokens.created.use": "Give it to the CLI in the FOUNDRY_TOKEN variable. Never write it in a repository: whoever holds it acts in your name.",
                       "ui.tokens.duration": "Duration",
                       "ui.tokens.duration.days": "{0} days",
+                      "ui.tokens.duration.hint": "90 days at most. Create another token when it ends.",
                       "ui.tokens.expired": "{0}, expired",
                       "ui.tokens.groupsReadAt": "Your groups were last read on {0} at {1}. Your tokens rely on them: after a change of group, sign in to Foundry again.",
                       "ui.tokens.intro": "A personal token lets the foundry CLI, or a script, work in your name in one team space. It never allows more than you may do there at the time of the call.",
@@ -2772,7 +2776,7 @@ paths:
                       "ui.tutorial.step.sources.reception.title": "Reception",
                       "ui.tutorial.step.sources.repositories.text": "These are the repositories your team lists in .foundry/config.yaml and an administrator linked to it. Foundry reads the contracts there and opens pull requests there; it reaches no other.\n\nAsk an administrator to link a missing repository. For example, you might see acme/payments (GitHub) and acme/contracts (Azure DevOps).",
                       "ui.tutorial.step.sources.repositories.title": "Repositories",
-                      "ui.tutorial.step.tokens.about.text": "A personal token stands for you when you are not in front of this page: in a terminal, or in a script. It holds for one team space only.\n\nYour rights are checked at each call. When your role in the space is withdrawn in Rights, the token stops at the next call. A group you leave counts from your next sign-in.",
+                      "ui.tutorial.step.tokens.about.text": "A personal token stands for you when you are not in front of this page: in a terminal, or in a script. It holds for one team space only.\n\nYour rights are checked at each call. When your role in the space is withdrawn in Rights, the token stops at the next call. A group you leave counts from your next sign-in.\n\nIt lasts 90 days at most. If you do not sign in to Foundry for more than 30 days, it sleeps: open this page again to wake it.",
                       "ui.tutorial.step.tokens.about.title": "My tokens",
                       "ui.tutorial.step.tokens.create.text": "Name the token after the place that will use it, then choose the least it needs. Generation includes Reading, and Proposal includes both.\n\nFor example, to list the APIs of your team, Reading is enough. The token is then shown once: copy it before you leave the page.",
                       "ui.tutorial.step.tokens.create.title": "Create a token",
@@ -6356,7 +6360,7 @@ paths:
                 $ref: '#/components/schemas/PersonalTokens'
               examples:
                 over:
-                  value: {"tokens": [{"id": "0f2c9e0a-6a1f-4f0e-9d8a-3f1c2b4d5e6f", "name": "intégration de nuit", "space": "payments-team", "permission": "generation", "expiresOn": "2027-01-05", "expired": true, "lastUsedAt": "2027-01-05T02:10:00Z", "lastUseUnknown": false, "revoked": null}], "groupsReadAt": "2027-01-12T08:55:00Z"}
+                  value: {"tokens": [{"id": "0f2c9e0a-6a1f-4f0e-9d8a-3f1c2b4d5e6f", "name": "intégration de nuit", "space": "payments-team", "permission": "generation", "expiresOn": "2027-01-05", "expired": true, "asleep": false, "lastUsedAt": "2027-01-05T02:10:00Z", "lastUseUnknown": false, "revoked": null}], "groupsReadAt": "2027-01-12T08:55:00Z"}
     post:
       operationId: createPersonalToken
       summary: 'Creates a personal token, answered this once (A6.3). One example, « poste de Karim », Reading, 30 days; the token is a made-up one.'
@@ -6376,7 +6380,7 @@ paths:
                 $ref: '#/components/schemas/PersonalTokens'
               examples:
                 laptop:
-                  value: {"token": "foundry_pat_0000000000000000000000000000000000000000000000000000000000000000", "tokens": [{"id": "5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11", "name": "poste de Karim", "space": "payments-team", "permission": "reading", "expiresOn": "2027-02-11", "expired": false, "lastUsedAt": null, "lastUseUnknown": false, "revoked": null}, {"id": "0f2c9e0a-6a1f-4f0e-9d8a-3f1c2b4d5e6f", "name": "intégration de nuit", "space": "payments-team", "permission": "generation", "expiresOn": "2027-01-05", "expired": true, "lastUsedAt": "2027-01-05T02:10:00Z", "lastUseUnknown": false, "revoked": null}], "groupsReadAt": "2027-01-12T09:00:00Z"}
+                  value: {"token": "foundry_pat_0000000000000000000000000000000000000000000000000000000000000000", "tokens": [{"id": "5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11", "name": "poste de Karim", "space": "payments-team", "permission": "reading", "expiresOn": "2027-02-11", "expired": false, "asleep": false, "lastUsedAt": null, "lastUseUnknown": false, "revoked": null}, {"id": "0f2c9e0a-6a1f-4f0e-9d8a-3f1c2b4d5e6f", "name": "intégration de nuit", "space": "payments-team", "permission": "generation", "expiresOn": "2027-01-05", "expired": true, "asleep": false, "lastUsedAt": "2027-01-05T02:10:00Z", "lastUseUnknown": false, "revoked": null}], "groupsReadAt": "2027-01-12T09:00:00Z"}
   /api/personal-tokens/{id}:
     delete:
       operationId: revokePersonalToken
@@ -6406,7 +6410,7 @@ paths:
                 $ref: '#/components/schemas/IssuedTokens'
               examples:
                 all:
-                  value: {"tokens": [{"person": "karim", "token": {"id": "7d0e3c52-1b7a-4c1e-8f39-2a6b9c0d1e2f", "name": "poste de Karim", "space": "paiements", "permission": "proposal", "expiresOn": "2027-02-11", "expired": false, "lastUsedAt": "2027-01-14T10:15:00Z", "lastUseUnknown": false, "revoked": null}}, {"person": "lina", "token": {"id": "9a4b1f60-3c2d-4e5f-a1b2-c3d4e5f60718", "name": "recette", "space": "checkout", "permission": "generation", "expiresOn": "2027-03-01", "expired": false, "lastUsedAt": null, "lastUseUnknown": false, "revoked": null}}, {"person": "paul", "token": {"id": "c1d2e3f4-5a6b-4c7d-8e9f-0a1b2c3d4e5f", "name": "portable de Paul", "space": "checkout", "permission": "reading", "expiresOn": "2027-02-20", "expired": false, "lastUsedAt": "2027-01-09T17:40:00Z", "lastUseUnknown": false, "revoked": {"person": "Nadia", "at": "2027-01-12T08:30:00Z"}}}]}
+                  value: {"tokens": [{"person": "karim", "token": {"id": "7d0e3c52-1b7a-4c1e-8f39-2a6b9c0d1e2f", "name": "poste de Karim", "space": "paiements", "permission": "proposal", "expiresOn": "2027-02-11", "expired": false, "asleep": false, "lastUsedAt": "2027-01-14T10:15:00Z", "lastUseUnknown": false, "revoked": null}}, {"person": "lina", "token": {"id": "9a4b1f60-3c2d-4e5f-a1b2-c3d4e5f60718", "name": "recette", "space": "checkout", "permission": "generation", "expiresOn": "2027-03-01", "expired": false, "asleep": false, "lastUsedAt": null, "lastUseUnknown": false, "revoked": null}}, {"person": "paul", "token": {"id": "c1d2e3f4-5a6b-4c7d-8e9f-0a1b2c3d4e5f", "name": "portable de Paul", "space": "checkout", "permission": "reading", "expiresOn": "2027-02-20", "expired": false, "asleep": false, "lastUsedAt": "2027-01-09T17:40:00Z", "lastUseUnknown": false, "revoked": {"person": "Nadia", "at": "2027-01-12T08:30:00Z"}}}]}
   /api/admin/team-spaces/{space}/personal-tokens:
     get:
       operationId: spaceTokens
@@ -6427,7 +6431,7 @@ paths:
                 $ref: '#/components/schemas/IssuedTokens'
               examples:
                 both:
-                  value: {"tokens": [{"person": "karim", "token": {"id": "5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11", "name": "poste de Karim", "space": "payments-team", "permission": "reading", "expiresOn": "2027-02-11", "expired": false, "lastUsedAt": "2027-01-14T10:15:00Z", "lastUseUnknown": false, "revoked": null}}, {"person": "lina", "token": {"id": "0f2c9e0a-6a1f-4f0e-9d8a-3f1c2b4d5e6f", "name": "intégration de nuit", "space": "payments-team", "permission": "generation", "expiresOn": "2027-01-05", "expired": true, "lastUsedAt": "2027-01-05T02:10:00Z", "lastUseUnknown": false, "revoked": null}}]}
+                  value: {"tokens": [{"person": "karim", "token": {"id": "5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11", "name": "poste de Karim", "space": "payments-team", "permission": "reading", "expiresOn": "2027-02-11", "expired": false, "asleep": false, "lastUsedAt": "2027-01-14T10:15:00Z", "lastUseUnknown": false, "revoked": null}}, {"person": "lina", "token": {"id": "0f2c9e0a-6a1f-4f0e-9d8a-3f1c2b4d5e6f", "name": "intégration de nuit", "space": "payments-team", "permission": "generation", "expiresOn": "2027-01-05", "expired": true, "asleep": false, "lastUsedAt": "2027-01-05T02:10:00Z", "lastUseUnknown": false, "revoked": null}}]}
   /api/my-team-spaces:
     get:
       operationId: myTeamSpaces
@@ -10051,7 +10055,7 @@ components:
         groupsReadAt: {type: string, format: date-time, nullable: true}
     PersonalToken:
       type: object
-      required: [id, name, space, permission, expiresOn, expired, lastUsedAt, lastUseUnknown, revoked]
+      required: [id, name, space, permission, expiresOn, expired, asleep, lastUsedAt, lastUseUnknown, revoked]
       properties:
         id: {type: string}
         name: {type: string}
@@ -10059,6 +10063,7 @@ components:
         permission: {type: string, enum: [reading, generation, proposal]}
         expiresOn: {type: string, format: date}
         expired: {type: boolean}
+        asleep: {type: boolean}
         lastUsedAt: {type: string, format: date-time, nullable: true}
         lastUseUnknown: {type: boolean}
         revoked: {description: The person and the instant of the revocation, null while nobody revoked it}

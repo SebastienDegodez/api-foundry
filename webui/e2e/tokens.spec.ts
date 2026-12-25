@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
 
-// The page « Mes jetons » (A6.1, A6.3), against the Microcks mock of e2e/foundry-api.yaml: Karim creates « poste de Karim » to read
+// The page « Mes jetons » (A6.1, A6.2, A6.3), against the Microcks mock of e2e/foundry-api.yaml: Karim creates « poste de Karim » to read
 // payments-team. The token of the mock is a made-up one. The captures go to e2e-captures/, in Paper and Deep Ink.
 const TOKEN = `foundry_pat_${'0'.repeat(64)}`;
 
@@ -10,11 +10,11 @@ const list = (page: Page) => page.getByRole('table', { name: 'Tokens created' })
 
 // What Foundry answers Karim, a member of checkout, about « poste de Karim »: revoked by this person once asked to be, by nobody yet.
 type Revocation = { person: string; at: string } | null;
-async function laptopOfKarim(page: Page, revoked: Revocation = null) {
+async function laptopOfKarim(page: Page, revoked: Revocation = null, asleep = false) {
   let revocation = revoked;
   await page.route('**/api/my-tokens', async route => {
     const answer = await route.fetch();
-    const laptop = { id: '5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11', name: 'poste de Karim', space: 'checkout', permission: 'reading', expiresOn: '2027-02-11', expired: false, lastUsedAt: '2027-01-14T10:15:00Z', lastUseUnknown: false, revoked: revocation };
+    const laptop = { id: '5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11', name: 'poste de Karim', space: 'checkout', permission: 'reading', expiresOn: '2027-02-11', expired: false, asleep, lastUsedAt: '2027-01-14T10:15:00Z', lastUseUnknown: false, revoked: revocation };
     await route.fulfill({ response: answer, json: { ...await answer.json(), tokens: [laptop] } });
   });
   return (by: Revocation) => { revocation = by; };
@@ -90,6 +90,20 @@ test.describe('My tokens', () => {
     await page.goto('/#tokens');
     await expect(list(page).getByRole('row', { name: /^poste de Karim/ }).getByRole('cell').last()).toHaveText('Revoked by Nadia on 2027-01-15');
     await expect(list(page).getByRole('button')).toHaveCount(0);
+  });
+
+  test('#929 AC-02: Karim reads that his token sleeps and how to wake it, and may still revoke it', async ({ page }) => {
+    await laptopOfKarim(page, null, true);
+    await page.goto('/#tokens');
+    await expect(list(page).getByRole('row', { name: /^poste de Karim/ }).getByRole('cell')).toHaveText(['checkout', 'Reading', '2027-02-11, asleep', '2027-01-14 at 10:15', 'Revoke']);
+    await expect(page.getByText('Sign in again to wake them', { exact: false })).toBeVisible();
+  });
+
+  test('#929 AC-01: the form offers no more than 90 days, and says so', async ({ page }) => {
+    await page.goto('/#tokens');
+    const duration = form(page).getByRole('combobox', { name: 'Duration' });
+    await expect(duration).toHaveAccessibleDescription('90 days at most. Create another token when it ends.');
+    await expect(duration.getByRole('option')).toHaveText(['7 days', '30 days', '60 days', '90 days']);
   });
 
   test('the page of the command line leads there', async ({ page }) => {

@@ -16,7 +16,7 @@ afterEach(cleanup);
 
 const labels = messageFile(resolve(process.cwd(), '..', 'src/Foundry.Infrastructure/Resources/i18n/messages_fr.properties'));
 const TOKEN = `foundry_pat_${'0123456789abcdef'.repeat(4)}`;
-const laptop: PersonalToken = { id: 't1', name: 'poste de Karim', space: 'checkout', permission: 'reading', expiresOn: '2027-02-11', expired: false, lastUsedAt: '2027-01-14T12:00:00Z', lastUseUnknown: false, revoked: null };
+const laptop: PersonalToken = { id: 't1', name: 'poste de Karim', space: 'checkout', permission: 'reading', expiresOn: '2027-02-11', expired: false, asleep: false, lastUsedAt: '2027-01-14T12:00:00Z', lastUseUnknown: false, revoked: null };
 const spaces = [{ id: 'paiements', text: 'paiements' }, { id: 'checkout', text: 'Équipe Checkout · checkout' }];
 const created: CreatedPersonalToken = { token: TOKEN, tokens: [laptop], groupsReadAt: '2027-01-12T09:00:00Z' };
 
@@ -77,6 +77,8 @@ describe('« Mes jetons »', () => {
     expect(form().getByRole('button', { name: 'Créer le jeton' }).hasAttribute('disabled')).toBe(true);
     const permission = form().getByRole('combobox', { name: 'Permission' });
     expect(within(permission).getAllByRole('option').map(option => option.textContent)).toEqual(['Lecture', 'Génération', 'Proposition']);
+    const duration = form().getByRole('combobox', { name: 'Durée', description: /^90 jours au plus/ });
+    expect(within(duration).getAllByRole('option').map(option => option.textContent)).toEqual(['7 jours', '30 jours', '60 jours', '90 jours']);
     write('intégration');
     choose('Espace', 'paiements');
     choose('Permission', 'generation');
@@ -88,12 +90,19 @@ describe('« Mes jetons »', () => {
     await screen.findByText(TOKEN);
   });
 
+  it('says that a token sleeps, and what wakes it (A6.2)', async () => {
+    mount({ personalTokens: async () => ({ tokens: [{ ...laptop, asleep: true }], groupsReadAt: '2027-01-12T09:00:00Z' }) });
+
+    expect(await screen.findByRole('cell', { name: '2027-02-11, en sommeil' })).toBeTruthy();
+    expect(screen.getByText(/^Vos jetons dorment quand vous ne vous êtes pas connecté à Foundry depuis plus de 30 jours/)).toBeTruthy();
+  });
+
   it('writes why Foundry refused under the form, in the language of the page, and keeps what was typed', async () => {
-    mount({ createPersonalToken: async () => { throw new FoundryRefusal('sent', 'TokenDurationRefused', ['1', '365']); } });
+    mount({ createPersonalToken: async () => { throw new FoundryRefusal('sent', 'TokenDurationRefused', ['1', '90']); } });
     write('poste de Karim');
     submit();
 
-    expect((await form().findByRole('alert')).textContent).toBe('Un jeton dure de 1 à 365 jours : il expire toujours');
+    expect((await form().findByRole('alert')).textContent).toBe('Un jeton dure 90 jours au plus et 1 au moins : il expire toujours');
     expect((form().getByRole('textbox', { name: 'Nom' }) as HTMLInputElement).value).toBe('poste de Karim');
     expect(form().getByRole('button', { name: 'Créer le jeton' }).hasAttribute('disabled')).toBe(false);
   });

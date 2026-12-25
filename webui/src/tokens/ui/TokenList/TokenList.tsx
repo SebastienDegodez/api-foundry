@@ -14,6 +14,7 @@ export const TokenList = ({ label, list: { rows, groupsRead, revocation } }: Tok
     {rows.length === 0 ? <p>{label('ui.tokens.none')}</p> : (
       <>
         <TokenTable label={label} labelledBy="tokens-list-title" rows={rows} shows={{ person: false, space: true }} revocation={revocation} />
+        <p className="hint">{label('ui.tokens.asleep.mine')}</p>
         <p className="hint">{label('ui.tokens.lastUse.hint')}</p>
       </>
     )}

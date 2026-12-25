@@ -253,8 +253,9 @@ public sealed class TokenLimitsSteps : IDisposable
         /// <summary>A call as the entry point takes it: its bearer recognised, then the call counted.</summary>
         public async Task<TokenBearer> AcceptAsync(TokenFingerprint token, CancellationToken cancellationToken)
         {
-            var bearer = await new IdentifyTokenBearerUseCase(Tokens, Tokens, calls, clock).HandleAsync(new IdentifyTokenBearerQuery(token), cancellationToken);
-            new CountTokenCallUseCase(calls, clock).Handle(new CountTokenCallCommand(Guid.NewGuid(), token));
+            calls.Of(token).RequireRoomAt(clock.GetUtcNow());
+            var bearer = await new IdentifyTokenBearerUseCase(Tokens, Tokens, clock).HandleAsync(new IdentifyTokenBearerQuery(token), cancellationToken);
+            calls.Count(token).RequireRoomAt(clock.GetUtcNow());
             return bearer;
         }
     }

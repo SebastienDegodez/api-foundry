@@ -30,13 +30,14 @@ export const TokenForm = ({ label, form }: TokenFormProps) => (
       </label>
       <label>
         {label('ui.tokens.duration')}
-        <select className="foundry-select" value={form.days} onChange={event => form.chooseDays(Number(event.target.value))}>
+        <select className="foundry-select" value={form.days} aria-describedby="token-duration-hint" onChange={event => form.chooseDays(Number(event.target.value))}>
           {form.durations.map(({ value, text }) => <option key={value} value={value}>{text}</option>)}
         </select>
       </label>
       <button type="submit" className="primary" disabled={!form.ready}>{label('ui.tokens.submit')}</button>
     </div>
     <p id="token-permission-hint" className="hint">{form.permissionHint}</p>
+    <p id="token-duration-hint" className="hint">{label('ui.tokens.duration.hint')}</p>
     {form.refusal ? <p className="refusal" role="alert">{form.refusal}</p> : null}
   </form>
 );

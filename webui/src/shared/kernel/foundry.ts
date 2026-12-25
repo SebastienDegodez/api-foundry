@@ -1420,6 +1420,8 @@ export type PersonalToken = {
   permission: TokenPermission;
   expiresOn: string;
   expired: boolean;
+  // Refused until its person signs in to Foundry again (A6.2).
+  asleep: boolean;
   lastUsedAt: string | null;
   // What was kept of its last use cannot be read.
   lastUseUnknown: boolean;

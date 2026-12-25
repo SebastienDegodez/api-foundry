@@ -3,8 +3,9 @@ using Foundry.Domain.Access;
 namespace Foundry.Application.Access;
 
 /// <summary>
-/// Port: the calls of each personal token this replica accepted in the current minute of the clock (NFR-A04). Each replica counts its own, and only
-/// for tokens Foundry recognised: one nobody created is never counted.
+/// Port: the calls of each personal token this replica accepted in the current minute of the clock (NFR-A04), which the entry point asks and
+/// counts beside <see cref="IdentifyTokenBearerUseCase"/>. Each replica counts its own, and only for tokens Foundry recognised: one nobody
+/// created is never counted.
 /// </summary>
 public interface ITokenCallsGateway
 {

@@ -61,7 +61,6 @@ public static class AccessModule
         services.TryAddSingleton<ListPersonalTokensUseCase>();
         services.TryAddSingleton<ITokenCallsGateway, TokenCallsOfTheMinute>();
         services.TryAddSingleton<IdentifyTokenBearerUseCase>();
-        services.TryAddSingleton<CountTokenCallUseCase>();
         services.TryAddSingleton<RevokePersonalTokenUseCase>();
         services.TryAddSingleton<IIssuedTokenSources, IssuedTokenSources>();
         services.TryAddSingleton<ListSpaceTokensUseCase>();

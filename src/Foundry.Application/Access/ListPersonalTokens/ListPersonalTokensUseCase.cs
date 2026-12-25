@@ -17,6 +17,6 @@ public sealed class ListPersonalTokensUseCase(
         var told = ToldTokens.At(now, await tokens.OfAsync(person, cancellationToken));
         var last = await uses.LastOfAsync(told.Fingerprints, cancellationToken);
         var read = await readings.FindAsync(person, cancellationToken);
-        return new PersonalTokensViewModel([.. told.Tokens.Select(token => PersonalTokenViewModel.Of(token, now, last))], read?.ReadAt);
+        return new PersonalTokensViewModel([.. told.Tokens.Select(token => PersonalTokenViewModel.Of(token, now, last, read))], read?.ReadAt);
     }
 }

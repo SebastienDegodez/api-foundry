@@ -4,7 +4,7 @@ import { isNotTheirs, issuedTokenRows, ownTokenRows } from './personalTokens';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join(' ');
 const token = (changes: Partial<PersonalToken> = {}): PersonalToken =>
-  ({ id: 't1', name: 'poste de Karim', space: 'checkout', permission: 'reading', expiresOn: '2027-02-11', expired: false, lastUsedAt: null, lastUseUnknown: false, revoked: null, ...changes });
+  ({ id: 't1', name: 'poste de Karim', space: 'checkout', permission: 'reading', expiresOn: '2027-02-11', expired: false, asleep: false, lastUsedAt: null, lastUseUnknown: false, revoked: null, ...changes });
 const own = (changes: Partial<PersonalToken>) => ownTokenRows(label, [token(changes)], space => space.toUpperCase())[0];
 
 describe('the personal tokens as the pages write them', () => {
@@ -17,6 +17,11 @@ describe('the personal tokens as the pages write them', () => {
 
   it('writes the day and the time of the last use', () => {
     expect(own({ lastUsedAt: '2027-01-14T10:15:00Z' })?.lastUse).toMatch(/^ui\.tokens\.lastUse\.at 2027-01-1\d \d\d:15$/);
+  });
+
+  it('says beside its last day that a token sleeps, and lets it be revoked', () => {
+    expect(own({ asleep: true })).toMatchObject({ lastDay: 'ui.tokens.asleep 2027-02-11', revoke: 'ui.tokens.revoke.title poste de Karim CHECKOUT' });
+    expect(own({ expired: true })).toMatchObject({ lastDay: 'ui.tokens.expired 2027-02-11', revoke: null });
   });
 
   it('says that a last use Foundry cannot read is unknown, not that there is none', () => {

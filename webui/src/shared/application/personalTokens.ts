@@ -25,11 +25,19 @@ const row = (label: Label, token: PersonalToken, person: string, space: string, 
   person,
   space,
   permission: label(`ui.tokens.permission.${token.permission}`),
-  lastDay: token.expired ? label('ui.tokens.expired', token.expiresOn) : token.expiresOn,
+  lastDay: lastDay(label, token),
   lastUse: label(...lastUse(token)),
   revoked: token.revoked && label('ui.tokens.revokedBy', token.revoked.person, dayAndTime(token.revoked.at)?.[0]),
   revoke: token.revoked || token.expired ? null : revoke
 });
+
+// A token that is over no longer sleeps: Foundry says one or the other.
+function lastDay(label: Label, { expiresOn, expired, asleep }: PersonalToken): string {
+  if (expired) {
+    return label('ui.tokens.expired', expiresOn);
+  }
+  return asleep ? label('ui.tokens.asleep', expiresOn) : expiresOn;
+}
 
 // Up to an hour late: the pages say it beside the list. None kept does not say that the token never served; unknown says that what was
 // kept cannot be read.

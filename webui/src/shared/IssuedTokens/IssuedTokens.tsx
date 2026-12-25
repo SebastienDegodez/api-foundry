@@ -20,6 +20,7 @@ export const IssuedTokens = ({ label, tokens: { rows, refusal, revocation }, of 
     {rows?.length ? (
       <>
         <TokenTable label={label} labelledBy={`${of}-tokens-title`} rows={rows} shows={{ person: true, space: of === 'instance' }} revocation={revocation} />
+        <p className="hint">{label('ui.tokens.asleep.theirs')}</p>
         <p className="hint">{label('ui.tokens.lastUse.hint')}</p>
       </>
     ) : null}
