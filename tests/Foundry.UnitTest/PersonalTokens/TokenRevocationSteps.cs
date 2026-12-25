@@ -270,7 +270,7 @@ public sealed class TokenRevocationSteps : IDisposable
         public IssuedTokenSources Sources => new(Tokens, Uses, Tokens);
 
         public Task<TokenBearer> CallAsync(TokenFingerprint token, TimeProvider clock, CancellationToken cancellationToken) =>
-            new IdentifyTokenBearerUseCase(Tokens, Tokens, clock).HandleAsync(new IdentifyTokenBearerQuery(token), cancellationToken);
+            new IdentifyTokenBearerUseCase(Tokens, Tokens, new TokenCallsOfTheMinute(clock), clock).HandleAsync(new IdentifyTokenBearerQuery(token), cancellationToken);
 
         public Task<PersonalTokensViewModel> ListAsync(IPersonSignedIn person, TimeProvider clock, CancellationToken cancellationToken) =>
             new ListPersonalTokensUseCase(Tokens, Uses, Tokens, person, clock).HandleAsync(cancellationToken);

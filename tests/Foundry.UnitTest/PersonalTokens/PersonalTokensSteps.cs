@@ -324,7 +324,7 @@ public sealed class PersonalTokensSteps : IDisposable
 
     /// <summary>Who the token makes the caller: read again from what Foundry keeps, at each call.</summary>
     private async Task<ClaimsPrincipal> IdentityOfTheTokenAsync() => PersonalTokenIdentity.Of(
-        await new IdentifyTokenBearerUseCase(tokens, tokens, clock).HandleAsync(new IdentifyTokenBearerQuery(PersonalTokenText.Read(token)!.Fingerprint()), Token), "preferred_username");
+        await new IdentifyTokenBearerUseCase(tokens, tokens, new TokenCallsOfTheMinute(clock), clock).HandleAsync(new IdentifyTokenBearerQuery(PersonalTokenText.Read(token)!.Fingerprint()), Token), "preferred_username");
 
     private async Task<IUserAuthorization> RightsOfAsync(ClaimsPrincipal person)
     {
