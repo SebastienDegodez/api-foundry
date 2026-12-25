@@ -12,6 +12,7 @@ internal abstract record ClientNaming
     {
         [ClientLanguage.CSharp] = new DotNetClientNaming(),
         [ClientLanguage.Python] = new PythonClientNaming(),
+        [ClientLanguage.Java] = new JavaClientNaming(),
     };
 
     /// <summary>The naming of this language; a language without one is refused, never named as another.</summary>

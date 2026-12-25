@@ -159,15 +159,20 @@ Feature: Lister les appels .NET que touche une nouvelle version
     And chaque fichier du dépôt est identique à l'octet près, et aucun n'est ajouté
 
   @refusal-Q3 @edge-case
-  Scenario: S18a_Un client Python d'acme-orders, dans son propre dossier, reçoit le même refus, qui le nomme
-    Given le dépôt checkout ne tient que le client Python d'acme-orders
+  Scenario Outline: S18a_Un client d'acme-orders dans un autre langage, dans son propre dossier, reçoit le même refus, qui le nomme
+    Given le dépôt checkout ne tient que le client <langage> d'acme-orders
     When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
-    Then l'analyse est refusée : aucun code .NET n'est généré pour « acme-orders », le client trouvé dans « src/generated/acme_orders » est en Python
+    Then l'analyse est refusée : aucun code .NET n'est généré pour « acme-orders », le client trouvé dans « <dossier> » est en <langage>
     And ni Kiota ni le compilateur ne sont sollicités
     And chaque fichier du dépôt est identique à l'octet près, et aucun n'est ajouté
 
+    Examples:
+      | langage | dossier                            |
+      | Python  | src/generated/acme_orders          |
+      | Java    | src/main/java/generated/acmeorders |
+
   @refusal-Q3 @edge-case
-  Scenario Outline: S18b_Un verrou Python qui n'est pas celui d'acme-orders ne change rien au refus, qui ne le nomme pas
+  Scenario Outline: S18b_Un verrou d'un autre langage qui n'est pas celui d'acme-orders ne change rien au refus, qui ne le nomme pas
     Given le dépôt checkout tient seulement <verrou>
     When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
     Then l'analyse est refusée : aucun code .NET n'est généré pour « acme-orders »
@@ -176,7 +181,22 @@ Feature: Lister les appels .NET que touche une nouvelle version
     Examples:
       | verrou                                                   |
       | le client Python d'« Acme Orders », qui a le même paquet |
+      | le client Java d'« Acme Orders », qui a le même paquet   |
       | un verrou Python qu'une fusion a laissé en conflit       |
+      | un verrou Java qu'une fusion a laissé en conflit         |
+
+  @refusal-Q3 @edge-case
+  Scenario: S18c_Un verrou Python illisible ne cache pas le client Java, que le refus nomme
+    Given le dépôt checkout ne tient que le client Java d'acme-orders
+    And le dépôt checkout tient aussi un verrou Python qu'une fusion a laissé en conflit
+    When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
+    Then l'analyse est refusée : aucun code .NET n'est généré pour « acme-orders », le client trouvé dans « src/main/java/generated/acmeorders » est en Java
+
+  @refusal-Q3 @edge-case
+  Scenario: S18d_Quand le dépôt tient un client Python et un client Java, le refus nomme le client Python
+    Given le dépôt checkout ne tient que les clients Java et Python d'acme-orders
+    When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
+    Then l'analyse est refusée : aucun code .NET n'est généré pour « acme-orders », le client trouvé dans « src/generated/acme_orders » est en Python
 
   @refusal-Q3 @edge-case
   Scenario: S18_Un client d'acme-orders généré dans un autre langage reçoit le même refus, qui le nomme

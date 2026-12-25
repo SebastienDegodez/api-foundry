@@ -39,8 +39,8 @@ Feature: Générer par une commande, avec Kiota, le client .NET typé d'une API
   @Q1 @error-path
   Scenario: S4_Un langage qui n'est pas encore livré est refusé
     Given Kiota est installé à la version épinglée par Foundry
-    When Karim prépare le client « acme-payments » en « java »
-    Then la préparation est refusée : le langage « java » n'est pas encore disponible, seuls « csharp, python » sont livrés
+    When Karim prépare le client « acme-payments » en « go »
+    Then la préparation est refusée : le langage « go » n'est pas encore disponible, seuls « csharp, python, java » sont livrés
     And le contrat d'acme-payments n'est pas demandé au catalogue
 
   @Q3 @error-path
@@ -73,3 +73,20 @@ Feature: Générer par une commande, avec Kiota, le client .NET typé d'une API
       | None           | ApiNoneClient        | api_none       |
       | list           | ApiListClient        | api_list       |
       | class-registry | ClassRegistryClient  | class_registry |
+
+  @Q5 @happy-path
+  Scenario Outline: S8_Le nom du client Java est un paquet que Java sait compiler
+    Then le client Java de l'API « <api> » s'appelle « <classe> » dans le paquet « <paquet> »
+
+    Examples:
+      | api            | classe               | paquet                   |
+      | acme-payments  | AcmePaymentsClient   | generated.acmepayments   |
+      | Order API      | OrderApiClient       | generated.orderapi       |
+      | orders         | OrdersClient         | generated.orders         |
+      | 3d-secure      | Api3dSecureClient    | generated.api3dsecure    |
+      | class          | ApiClassClient       | generated.apiclass       |
+      | Import         | ApiImportClient      | generated.apiimport      |
+      | True           | ApiTrueClient        | generated.apitrue        |
+      | map            | ApiMapClient         | generated.apimap         |
+      | input stream   | ApiInputStreamClient | generated.apiinputstream |
+      | class-registry | ClassRegistryClient  | generated.classregistry  |

@@ -1,4 +1,4 @@
-// Bindings of locked-client-generation.feature and python-client-generation.feature: the plan of the typed client of the operations a person calls, fixed by the
+// Bindings of locked-client-generation.feature, python-client-generation.feature and java-client-generation.feature: the plan of the typed client of the operations a person calls, fixed by the
 // lock Kiota writes (EP-004-S04, FR-401, FR-405), at the use-case level. PlanApiClientUseCase reads the pinned Kiota (the real
 // PinnedKiota), the Kiota installed (a double), the lock of the repository through the real adapter over a temporary
 // checkout-service folder, and the contract the instance serves: the double of the instance answers through
@@ -25,12 +25,14 @@ namespace Foundry.UnitTest.ClientGeneration;
 [Binding]
 [Scope(Tag = "locked-client-generation")]
 [Scope(Tag = "python-client-generation")]
+[Scope(Tag = "java-client-generation")]
 [SuppressMessage("Performance", "CA1822", Justification = "Reqnroll binds instance methods")]
 public sealed class LockedClientGenerationSteps : IDisposable
 {
     private static readonly string Contracts = Path.Combine(AppContext.BaseDirectory, "ClientGeneration", "reference");
 
-    private const string PythonFolder = "src/generated/acme_payments";
+    /// <summary>The folder of the client of acme-payments, by its language as a lock names it.</summary>
+    private static readonly Dictionary<string, string> Folders = new() { ["Python"] = "src/generated/acme_payments", ["Java"] = "src/main/java/generated/acmepayments" };
 
     private static readonly DateTimeOffset PassedAt = new(2026, 12, 21, 9, 0, 0, TimeSpan.Zero);
 
@@ -62,12 +64,12 @@ public sealed class LockedClientGenerationSteps : IDisposable
     [Given(@"^le dépôt checkout n'a pas de verrou pour acme-payments$")]
     public void NoLock() => Assert.False(File.Exists(LockPath()));
 
-    [Given(@"^le dépôt checkout n'a pas de verrou Python pour acme-payments$")]
-    public void NoPythonLock() => Assert.False(File.Exists(Path.Combine(repository.FullName, PythonFolder, "kiota-lock.json")));
+    [Given(@"^le dépôt checkout n'a pas de verrou (Python|Java) pour acme-payments$")]
+    public void NoLockIn(string language) => Assert.False(File.Exists(Path.Combine(repository.FullName, Folders[language], "kiota-lock.json")));
 
-    [Given(@"^le verrou Python du dépôt checkout désigne « ([^»]+) » avec le filtre « ([^»]+) »$")]
-    public void ThePythonLockNames(string location, string filter) =>
-        WriteLock(PythonFolder, "Python", location, filter, null, new PinnedKiota().Generator().Version.Value);
+    [Given(@"^le verrou (Python|Java) du dépôt checkout désigne « ([^»]+) » avec le filtre « ([^»]+) »$")]
+    public void TheLockInThatLanguageNames(string language, string location, string filter) =>
+        WriteLock(Folders[language], language, location, filter, null, new PinnedKiota().Generator().Version.Value);
 
     [Given(@"^le dossier « ([^»]+) » tient un client écrit par Kiota en « ([^»]+) »$")]
     public void TheFolderHoldsAClientIn(string folder, string language) =>
@@ -204,8 +206,8 @@ public sealed class LockedClientGenerationSteps : IDisposable
     public void KiotaWritesTheClass(string language, string className, string package, string folder) =>
         Assert.Equal((language, className, package, folder), (Plan().Language, Plan().ClassName, Path.GetFileName(Plan().Folder), Plan().Folder));
 
-    [Then(@"^l'espace de noms confié à Kiota est le chemin du paquet, « ([^»]+) »$")]
-    public void TheNamespaceIsThePathOfThePackage(string space) => Assert.Equal(space, Plan().Namespace);
+    [Then(@"^l'espace de noms confié à Kiota est (?:le chemin du paquet, )?« ([^»]+) »$")]
+    public void TheNamespaceGivenToKiotaIs(string space) => Assert.Equal(space, Plan().Namespace);
 
     [Then(@"^les paquets à installer sont ceux que Kiota liste pour « ([^»]+) », dont « ([^»]+) »$")]
     public void ThePackagesAreThoseKiotaLists(string language, string bundle)

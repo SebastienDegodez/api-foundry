@@ -54,6 +54,7 @@ public sealed class ReproducibleGenerationTests : IDisposable
     [Theory]
     [InlineData("csharp", "Models/Archive.cs")]
     [InlineData("python", "models/archive.py")]
+    [InlineData("java", "models/Archive.java")]
     public async Task The_same_contract_gives_the_same_code_on_a_Danish_machine_and_in_an_image_without_ICU(string language, string model)
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "the machines of the test are shell scripts");
@@ -88,6 +89,19 @@ public sealed class ReproducibleGenerationTests : IDisposable
         Assert.SkipWhen(OperatingSystem.IsWindows(), "the machines of the test are shell scripts");
 
         Assert.Contains(client, (await GeneratedAsync("machine", string.Empty, ClientName.Of(new ApiName(api), ClientLanguage.Python))).Keys);
+    }
+
+    // Kiota writes the code of a package Java or its own libraries reserve in a folder « escaped », under another name.
+    [Theory]
+    [InlineData("class", "ApiClassClient.java", "package generated.apiclass;")]
+    [InlineData("map", "ApiMapClient.java", "package generated.apimap;")]
+    [InlineData("Collection", "ApiCollectionClient.java", "package generated.apicollection;")]
+    [InlineData("3d-secure", "Api3dSecureClient.java", "package generated.api3dsecure;")]
+    public async Task The_package_of_an_API_whose_name_Java_reserves_holds_its_client_at_its_root(string api, string client, string package)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "the machines of the test are shell scripts");
+
+        Assert.StartsWith(package, (await GeneratedAsync("machine", string.Empty, ClientName.Of(new ApiName(api), ClientLanguage.Java)))[client], StringComparison.Ordinal);
     }
 
     /// <summary>The files the Kiota of the PATH writes, by their path in the folder of the client, on a machine with these variables.</summary>

@@ -134,6 +134,22 @@ describe('a partner company changed or withdrawn (#867)', () => {
     ]);
   });
 
+  it('AC-01: the form has the focus on its first field as soon as it is drawn, so that nothing typed at once is lost', async () => {
+    mount(fakeFoundryApi({ partnerCompanies: async () => ({ companies: [lumen], decisions: [DECLARED] }) }));
+    fireEvent.click(await offered(/^Lumen Bank/, 'Modifier'));
+    const focused = new Promise<Element | null>(resolve => {
+      const drawn = new MutationObserver(() => {
+        if (screen.queryByRole('form', { name: 'Modifier Lumen Bank' })) {
+          drawn.disconnect();
+          resolve(document.activeElement);
+        }
+      });
+      drawn.observe(document.body, { childList: true, subtree: true });
+    });
+    const form = within(await screen.findByRole('form', { name: 'Modifier Lumen Bank' }));
+    expect(await focused).toBe(form.getByRole('textbox', { name: 'Nom de l\'entreprise' }));
+  });
+
   it('AC-08, AC-09: a change of the name or of the address alone does not repeat the company; one with the rest does', async () => {
     const name = { subject: 'name' as const, from: 'Lumen Bank', to: 'Lumen Group' };
     const address = { subject: 'address' as const, from: 'lumen-bank', to: 'lumen-group' };

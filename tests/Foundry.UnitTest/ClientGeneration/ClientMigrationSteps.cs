@@ -68,30 +68,47 @@ public sealed class ClientMigrationSteps : IDisposable
     [Given(@"^le client d'acme-orders du dépôt checkout est généré en (\w+)$")]
     public void AClientInThisLanguage(string language) => WriteLock(Pinned().Value, language);
 
-    [Given(@"^le dépôt checkout ne tient que le client Python d'acme-orders$")]
-    public void OnlyThePythonClient()
+    [Given(@"^le dépôt checkout ne tient que le client (Python|Java) d'acme-orders$")]
+    public void OnlyTheClientIn(string language) => OnlyTheClientOf("acme-orders", language);
+
+    [Given(@"^le dépôt checkout ne tient que les clients Java et Python d'acme-orders$")]
+    public void OnlyTheClientsInJavaAndPython()
     {
-        WriteLock(Pinned().Value, "Python");
-        var folder = Directory.CreateDirectory(Path.Combine(repository.FullName, "src", "generated"));
-        Directory.Move(Path.GetDirectoryName(LockPath())!, Path.Combine(folder.FullName, "acme_orders"));
+        OnlyTheClientIn("Java");
+        OnlyTheClientIn("Python");
     }
 
-    [Given(@"^le dépôt checkout tient seulement le client Python d'« Acme Orders », qui a le même paquet$")]
-    public void OnlyThePythonClientOfAnotherApi()
+    [Given(@"^le dépôt checkout tient seulement le client (Python|Java) d'« Acme Orders », qui a le même paquet$")]
+    public void OnlyTheClientOfAnotherApiIn(string language) => OnlyTheClientOf("Acme%20Orders", language);
+
+    /// <summary>The client in this language in the folder of its own, its lock naming the contract as Foundry does.</summary>
+    private void OnlyTheClientOf(string contract, string language)
     {
-        OnlyThePythonClient();
-        File.WriteAllText(PythonLock(), File.ReadAllText(PythonLock()).Replace("../AcmeOrders-", "../Acme%20Orders-", StringComparison.Ordinal));
-        Assert.Contains("../Acme%20Orders-", File.ReadAllText(PythonLock()), StringComparison.Ordinal);
+        WriteLock(Pinned().Value, language);
+        var folder = Path.GetDirectoryName(LockIn(language))!;
+        Directory.CreateDirectory(Path.GetDirectoryName(folder)!);
+        Directory.Move(Path.GetDirectoryName(LockPath())!, folder);
+        File.WriteAllText(LockIn(language), File.ReadAllText(LockIn(language)).Replace("../AcmeOrders-", "../" + contract + "-", StringComparison.Ordinal));
+        Assert.Contains("../" + contract + "-", File.ReadAllText(LockIn(language)), StringComparison.Ordinal);
     }
 
-    [Given(@"^le dépôt checkout tient seulement un verrou Python qu'une fusion a laissé en conflit$")]
-    public void OnlyAPythonLockInConflict()
+    [Given(@"^le dépôt checkout tient seulement un verrou (Python|Java) qu'une fusion a laissé en conflit$")]
+    public void OnlyALockInConflictIn(string language)
     {
-        OnlyThePythonClient();
-        File.WriteAllText(PythonLock(), "<<<<<<< HEAD\n{}\n=======\n{}\n>>>>>>> main\n");
+        Directory.Delete(Path.GetDirectoryName(LockPath())!, recursive: true);
+        ALockInConflictTooIn(language);
     }
 
-    private string PythonLock() => Path.Combine(repository.FullName, "src", "generated", "acme_orders", "kiota-lock.json");
+    [Given(@"^le dépôt checkout tient aussi un verrou (Python|Java) qu'une fusion a laissé en conflit$")]
+    public void ALockInConflictTooIn(string language)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(LockIn(language))!);
+        File.WriteAllText(LockIn(language), "<<<<<<< HEAD\n{}\n=======\n{}\n>>>>>>> main\n");
+    }
+
+    /// <summary>The lock of the client of acme-orders in this language, in the folder of its own.</summary>
+    private string LockIn(string language) =>
+        Path.Combine(repository.FullName, language == "Java" ? "src/main/java/generated/acmeorders" : "src/generated/acme_orders", "kiota-lock.json");
 
     [Given(@"^le portail a comparé acme-orders 2\.4\.1 à la version 3\.0\.0, fusionnée$")]
     public void ThePortalComparedAMergedVersion() => standing = ComparisonStanding.Merged;
@@ -255,7 +272,7 @@ public sealed class ClientMigrationSteps : IDisposable
     {
         var absent = Assert.IsType<ClientNotGeneratedException>(refusal);
         Assert.Equal((api, folder, found), (absent.Api.Value, absent.Folder, absent.Found?.Value));
-        Assert.Equal(folder.StartsWith("src/generated/", StringComparison.Ordinal), absent.FoundApart);
+        Assert.Equal(folder != "src/Generated/AcmeOrders", absent.FoundApart);
         Assert.Null(analysed);
     }
 

@@ -1,10 +1,9 @@
 namespace Foundry.Domain.ClientGeneration;
 
 /// <summary>
-/// The language a typed client of an API is generated in (FR-410): <c>csharp</c> (.NET) and <c>python</c> are delivered; any
-/// other is refused with <see cref="ClientLanguageNotAvailableException"/> until its story delivers it. Written as Kiota
-/// names it (<c>-l csharp</c>), compared without regard to case. The SDK repositories (EP-007) serve .NET alone
-/// (<see cref="OfSdk"/>).
+/// The language a typed client of an API is generated in (FR-410): <c>csharp</c> (.NET), <c>python</c> and <c>java</c> are
+/// delivered; any other is refused with <see cref="ClientLanguageNotAvailableException"/>. Written as Kiota names it
+/// (<c>-l csharp</c>), compared without regard to case. The SDK repositories (EP-007) serve .NET alone (<see cref="OfSdk"/>).
 /// </summary>
 public sealed record ClientLanguage
 {
@@ -24,8 +23,10 @@ public sealed record ClientLanguage
 
     public static ClientLanguage Python { get; } = new("python", "python");
 
+    public static ClientLanguage Java { get; } = new("java", "java");
+
     /// <summary>The languages a client is generated in, .NET first.</summary>
-    public static IReadOnlyList<ClientLanguage> Delivered { get; } = [CSharp, Python];
+    public static IReadOnlyList<ClientLanguage> Delivered { get; } = [CSharp, Python, Java];
 
     /// <summary>The language of a client this text names; refused when it is not one delivered.</summary>
     public static ClientLanguage Of(string text) => Among(Delivered, text);

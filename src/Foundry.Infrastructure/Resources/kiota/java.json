@@ -1,0 +1,53 @@
+{
+  "maturityLevel": "Stable",
+  "supportExperience": "Microsoft",
+  "dependencies": [
+    {
+      "name": "com.microsoft.kiota:microsoft-kiota-abstractions",
+      "version": "1.11.1",
+      "type": "Abstractions"
+    },
+    {
+      "name": "com.microsoft.kiota:microsoft-kiota-http-okHttp",
+      "version": "1.11.1",
+      "type": "Http"
+    },
+    {
+      "name": "com.microsoft.kiota:microsoft-kiota-serialization-form",
+      "version": "1.11.1",
+      "type": "Serialization"
+    },
+    {
+      "name": "com.microsoft.kiota:microsoft-kiota-serialization-json",
+      "version": "1.11.1",
+      "type": "Serialization"
+    },
+    {
+      "name": "com.microsoft.kiota:microsoft-kiota-authentication-azure",
+      "version": "1.11.1",
+      "type": "Authentication"
+    },
+    {
+      "name": "com.microsoft.kiota:microsoft-kiota-serialization-text",
+      "version": "1.11.1",
+      "type": "Serialization"
+    },
+    {
+      "name": "com.microsoft.kiota:microsoft-kiota-serialization-multipart",
+      "version": "1.11.1",
+      "type": "Serialization"
+    },
+    {
+      "name": "com.microsoft.kiota:microsoft-kiota-bundle",
+      "version": "1.11.1",
+      "type": "Bundle"
+    },
+    {
+      "name": "jakarta.annotation:jakarta.annotation-api",
+      "version": "2.1.1",
+      "type": "Additional"
+    }
+  ],
+  "clientClassName": "",
+  "clientNamespaceName": ""
+}

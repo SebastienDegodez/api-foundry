@@ -92,18 +92,7 @@ public sealed class PythonClientGenerateTests(SharedInfrastructure infrastructur
     {
         var token = TestContext.Current.CancellationToken;
         string[] paths = ["/orders", "/orders/{id}", "/customers/{id}/orders", "/suborders", "/orders-archive"];
-        var contract = JsonSerializer.Serialize(new
-        {
-            openapi = "3.0.3",
-            info = new { title = api, version = "1.0.0" },
-            servers = new[] { new { url = "http://127.0.0.1:9" } },
-            paths = paths.ToDictionary(path => path, path => new
-            {
-                parameters = path.Contains("{id}", StringComparison.Ordinal) ? new[] { new Dictionary<string, object> { ["name"] = "id", ["in"] = "path", ["required"] = true, ["schema"] = new { type = "string" } } } : [],
-                get = new { responses = new Dictionary<string, object> { ["200"] = new { description = "ok", content = new Dictionary<string, object> { ["application/json"] = new { schema = new { type = "object", properties = new { id = new { type = "string" } } } } } } } },
-            }),
-        });
-        using var portal = new LocalAnswers(200, JsonSerializer.Serialize(new { name = api, version = "1.0.0", content = contract }));
+        using var portal = new LocalAnswers(200, JsonSerializer.Serialize(new { name = api, version = "1.0.0", content = ClientGenerateTests.ContractOf(api, paths) }));
 
         var run = await CliRun.In(repository.FullName, ClientGenerateTests.Variables(portal.Address, ClientGenerateTests.MachinePath()), "client", "generate", api, "--lang", "python");
         Assert.True(run.ExitCode == 0, run.Described);
