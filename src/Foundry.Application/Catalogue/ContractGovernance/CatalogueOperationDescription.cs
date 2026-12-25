@@ -19,6 +19,13 @@ public sealed record CatalogueOperationDescription(IReadOnlyList<CatalogueOperat
     /// </summary>
     [JsonIgnore]
     public IReadOnlyList<CatalogueAnswer> Answers { get; init; } = [];
+
+    /// <summary>
+    /// The text of the contract they come from, kept apart too: the mocks of the partners alone are written from it (FR-604,
+    /// <see cref="IKeptContractTextsGateway"/>); none for an Events API.
+    /// </summary>
+    [JsonIgnore]
+    public string? Text { get; init; }
 }
 
 /// <summary>

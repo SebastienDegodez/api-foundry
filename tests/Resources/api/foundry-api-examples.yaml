@@ -606,6 +606,21 @@ operations:
           maskable: []
           withheld: 0
           guidesWithheld: 0
+  # FR-604: the mocks of the partners, none before an opening.
+  GET /api/portal/apis/{name}/partner-mocks:
+    none:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          api: Foundry HTTP API
+          microcksRead: true
+          mocks: []
   # FR-602: a mask refused to Karim, payments-team not owning the HTTP API contract.
   GET /api/portal/apis/{name}/partner-masks:
     notOwner:
@@ -1644,6 +1659,35 @@ operations:
           reason: ApiNotOwnedBySpace
           parameters: [acme-payments, payments-team]
   # EP-007: the SDK repositories, none given on the parity host, which has no GitHub App: a gift is refused, its forge not served.
+  GET /api/admin/sandbox-repository:
+    administrator:
+      request:
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          repository: null
+  PUT /api/admin/sandbox-repository:
+    forgeNotServed:
+      request:
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+          Test-Groups: foundry-admins
+        body:
+          repository: acme-org/sandbox
+      response:
+        status: 422
+        mediaType: application/problem+json
+        body:
+          title: Unprocessable Entity
+          status: 422
+          detail: "Foundry does not serve a sandbox repository on GitHub: it takes a GitHub repository and the GitHub App of the instance"
+          reason: SandboxForgeNotServed
+          parameters: [GitHub]
   GET /api/admin/sdk-repositories:
     administrator:
       request:

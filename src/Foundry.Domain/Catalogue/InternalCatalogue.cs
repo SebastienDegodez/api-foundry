@@ -172,9 +172,9 @@ public sealed class InternalCatalogue
     public IReadOnlyCollection<RepositoryName> ImportingRepositories() =>
         [.. Entries.Select(entry => entry.Import.Origin.Importers).OfType<ImportingRepositories>().SelectMany(importers => importers.All).Distinct()];
 
-    /// <summary>The same catalogue, each API owned by the space it is assigned to now, else by the teams its repositories belong to (A2.8, A4.1, API ownership rule).</summary>
+    /// <summary>The same catalogue, each API owned by the space it is assigned to now, else by the teams its repositories belong to (A2.8, A4.1, API ownership rule); itself when it knows no importer and none is assigned.</summary>
     public InternalCatalogue OwnedAs(Func<RepositoryName, ApiOwner> ownerOf, AssignedApis assigned) =>
-        WithEach(entry => entry.OwnedAs(ownerOf, assigned));
+        assigned.Names().Count > 0 || Entries.Any(entry => entry.Import.Origin.Importers is not null) ? WithEach(entry => entry.OwnedAs(ownerOf, assigned)) : this;
 
     /// <summary>The same catalogue while nobody can tell which team a repository belongs to: no API imported admits a team.</summary>
     public InternalCatalogue OwnedByNobodyKnown() => WithEach(entry => entry.OwnedByNobodyKnown());

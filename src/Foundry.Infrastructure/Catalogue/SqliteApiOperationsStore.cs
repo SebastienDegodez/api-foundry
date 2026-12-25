@@ -12,11 +12,11 @@ namespace Foundry.Infrastructure.Catalogue;
 /// The operations of each API of the catalogue in the SQLite database of the instance (FR-103, PRD of the portal §12): one
 /// row of <c>api_operations</c> per API name, holding the version it describes and the very JSON document the file mode
 /// writes (<see cref="FileApiOperationsStore"/>), its operations and the traffic counted of them (EP-001-S11), so that both
-/// modes read the same; a pass replaces it. A row of another
+/// modes read the same, and the text of its contract in a column of its own; a pass replaces it. A row of another
 /// version than the one asked counts as none; a document it cannot read (written by a later version) counts as none and
 /// is reported to <c>skipped</c>: the next pass writes it again.
 /// </summary>
-internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway, IKeptConsumersGateway
+internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway, IKeptConsumersGateway, IKeptContractTextsGateway
 {
     private readonly SqliteStateDatabase database;
     private readonly Action<string> skipped;
@@ -42,13 +42,14 @@ internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway, IKe
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(operations);
-        var written = WrittenOperations.Of(api, operations, traffic, requests).Text();
+        var written = WrittenOperations.Of(api, operations, traffic, requests).Json();
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         await SqliteStateDatabase.WriteAsync(transaction,
-            "INSERT INTO api_operations (api, version, document) VALUES (@name, @version, @document) "
-            + "ON CONFLICT (api) DO UPDATE SET version = excluded.version, document = excluded.document",
-            cancellationToken, ("@name", api.Name.Value), ("@version", api.Version.Value), ("@document", written)).ConfigureAwait(false);
+            "INSERT INTO api_operations (api, version, document, contract, revision) VALUES (@name, @version, @document, @contract, @revision) "
+            + "ON CONFLICT (api) DO UPDATE SET version = excluded.version, document = excluded.document, contract = excluded.contract, revision = excluded.revision",
+            cancellationToken, ("@name", api.Name.Value), ("@version", api.Version.Value), ("@document", written),
+            ("@contract", (object?)operations.Text ?? DBNull.Value), ("@revision", WrittenOperations.RevisionOf(written, operations.Text))).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -68,6 +69,17 @@ internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway, IKe
     public async Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         (await KeptAsync(api, StoredOperationsJson.Default.StoredAnswers, cancellationToken).ConfigureAwait(false))?.Answers ?? [];
 
+    /// <summary>The text of the contract kept for this version of the API, read apart from its operations; none when none, or when they were kept before the texts were.</summary>
+    public async Task<string?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        await TextAsync("SELECT contract FROM api_operations WHERE api = @name AND version = @version", api, cancellationToken).ConfigureAwait(false);
+
+    /// <summary>The revision of each row: no document is read.</summary>
+    public async Task<string> RevisionAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        return string.Join('\n', await SqliteStateDatabase.RowsAsync(connection, null, "SELECT api, revision FROM api_operations ORDER BY api", row => row.GetString(0) + " " + row.GetString(1), cancellationToken).ConfigureAwait(false));
+    }
+
     /// <summary>The services the row of each of these APIs names the caller of an operation; none when one cannot be read. Of each document the names alone are held.</summary>
     public async Task<IReadOnlyList<string>?> ConsumersAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken)
     {
@@ -83,18 +95,22 @@ internal sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway, IKe
         KeptAsync(api, StoredOperationsJson.Default.StoredOperations, cancellationToken);
 
     /// <summary>What is read of the document kept for this version of the API, through ADO.NET asynchronously; none when none was kept for this version.</summary>
-    private async Task<T?> KeptAsync<T>(ApiIdentity api, JsonTypeInfo<T> read, CancellationToken cancellationToken) where T : class, IStoredOfApi
-    {
-        ArgumentNullException.ThrowIfNull(api);
-        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT document FROM api_operations WHERE api = @name AND version = @version";
-        command.Parameters.AddWithValue("@name", api.Name.Value);
-        command.Parameters.AddWithValue("@version", api.Version.Value);
-        return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is string document
+    private async Task<T?> KeptAsync<T>(ApiIdentity api, JsonTypeInfo<T> read, CancellationToken cancellationToken) where T : class, IStoredOfApi =>
+        await TextAsync("SELECT document FROM api_operations WHERE api = @name AND version = @version", api, cancellationToken).ConfigureAwait(false) is { } document
             && StoredRows.ReadOrSkip(document, text => JsonSerializer.Deserialize(text, read), skipped, "Ignored the unreadable operations of the database: ") is { } stored
             && stored.IsOf(api)
             ? stored
             : null;
+
+    /// <summary>The one text this query reads of the row of this version of the API; none without a row, or when the row has none.</summary>
+    private async Task<string?> TextAsync(string query, ApiIdentity api, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(api);
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = query;
+        command.Parameters.AddWithValue("@name", api.Name.Value);
+        command.Parameters.AddWithValue("@version", api.Version.Value);
+        return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) as string;
     }
 }

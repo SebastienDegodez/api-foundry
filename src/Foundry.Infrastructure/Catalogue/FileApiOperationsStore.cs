@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -15,16 +16,19 @@ namespace Foundry.Infrastructure.Catalogue;
 /// (<c>foundry.decisions.directory</c>), under <c>.catalogue/operations/</c>: one document per API, named by the SHA-256 of
 /// its name (any name gives a file name of its own, never a path), holding the name and the version it describes, the
 /// operations of that version (FR-103), the traffic counted of them, names and numbers only (EP-001-S11, NFR-02), the
-/// requests of its reviewed examples (EP-001-S08), and last the names of the fields of its responses (FR-602), which a
-/// reader of the operations passes over. A document is written beside then moved in place, so that a reader sees the former or the next one whole. A document of another version than the one asked, of another name (a collision), or one it
+/// requests of its reviewed examples (EP-001-S08), and last the names of the fields of its responses (FR-602), which a reader of
+/// the operations passes over. The text of its contract (FR-604), far larger, is a document of its own beside it, that only the
+/// mocks of the partners read. A document is written beside then moved in place, so that a reader sees the former or the next one whole. A document of another version than the one asked, of another name (a collision), or one it
 /// cannot read (written by a later version) counts as none and the last is reported to <c>skipped</c>: the next pass
 /// writes it again.
 /// </summary>
-internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway, IKeptConsumersGateway
+internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway, IKeptConsumersGateway, IKeptContractTextsGateway
 {
     private const string Folder = "operations";
+    private const string TextsFolder = "contracts";
 
     private readonly string folder;
+    private readonly string texts;
     private readonly Action<string> skipped;
     private readonly ConsumerDocuments consumers;
 
@@ -34,6 +38,7 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway, IKept
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         folder = Path.Combine(Path.GetFullPath(directory), FileCatalogueStore.Folder, Folder);
+        texts = Path.Combine(Path.GetFullPath(directory), FileCatalogueStore.Folder, TextsFolder);
         this.skipped = skipped ?? StoreFiles.Warn;
         consumers = new ConsumerDocuments(this.skipped);
     }
@@ -50,13 +55,13 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway, IKept
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(operations);
         var file = FileOf(api.Name);
-        Directory.CreateDirectory(folder);
         var gate = StoreFiles.InProcess(file);
         await gate.WaitAsync(cancellationToken);
         try
         {
-            StoreFiles.RefuseLinks(file);
-            await StoreFiles.ReplaceAsync(file, JsonSerializer.SerializeToUtf8Bytes(
+            // The text first: until the operations of its version are there, neither of the two is told with the other.
+            await KeepTextAsync(api, operations.Text, cancellationToken);
+            await ReplaceAsync(file, JsonSerializer.SerializeToUtf8Bytes(
                 WrittenOperations.Of(api, operations, traffic, requests), StoredOperationsJson.Default.WrittenOperations), cancellationToken);
         }
         finally
@@ -79,7 +84,14 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway, IKept
 
     /// <summary>The fields of the responses kept for this version of the API, read apart from its operations; none when none, or when they were kept before the fields were.</summary>
     public async Task<IReadOnlyList<CatalogueAnswer>> AnswersOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        (await KeptAsync(api, StoredOperationsJson.Default.StoredAnswers, cancellationToken))?.Answers ?? [];
+        (await KeptAsync(FileOf(api.Name), api, StoredOperationsJson.Default.StoredAnswers, cancellationToken))?.Answers ?? [];
+
+    /// <summary>The text of the contract kept for this version of the API, read apart from its operations; none when none, or when they were kept before the texts were.</summary>
+    public async Task<string?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        (await KeptAsync(TextFileOf(api.Name), api, StoredOperationsJson.Default.StoredContractText, cancellationToken))?.Text;
+
+    /// <summary>The size and the date of each document: none is opened.</summary>
+    public Task<string> RevisionAsync(CancellationToken cancellationToken) => Task.FromResult(string.Join('\n', StampsOf(folder).Concat(StampsOf(texts))));
 
     /// <summary>The services the document of each of these APIs names the caller of an operation; none when one cannot be read, a link included.</summary>
     public async Task<IReadOnlyList<string>?> ConsumersAsync(IReadOnlyCollection<ApiName> apis, CancellationToken cancellationToken)
@@ -113,19 +125,52 @@ internal sealed class FileApiOperationsStore : IApiOperationsStoreGateway, IKept
     }
 
     private Task<StoredOperations?> StoredAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        KeptAsync(api, StoredOperationsJson.Default.StoredOperations, cancellationToken);
+        KeptAsync(FileOf(api.Name), api, StoredOperationsJson.Default.StoredOperations, cancellationToken);
 
     /// <summary>What is read of the document kept for this version of the API, without blocking; none when none was kept for this version.</summary>
-    private async Task<T?> KeptAsync<T>(ApiIdentity api, JsonTypeInfo<T> read, CancellationToken cancellationToken) where T : class, IStoredOfApi
+    private async Task<T?> KeptAsync<T>(string file, ApiIdentity api, JsonTypeInfo<T> read, CancellationToken cancellationToken) where T : class, IStoredOfApi
     {
         ArgumentNullException.ThrowIfNull(api);
-        var file = FileOf(api.Name);
         StoreFiles.RefuseLinks(file);
         return File.Exists(file) && await ParsedAsync(file, read, cancellationToken) is { } stored && stored.IsOf(api) ? stored : null;
     }
 
-    private string FileOf(ApiName name) =>
-        Path.Combine(folder, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(name.Value))) + ".json");
+    private async Task KeepTextAsync(ApiIdentity api, string? text, CancellationToken cancellationToken)
+    {
+        var file = TextFileOf(api.Name);
+        if (text is null)
+        {
+            StoreFiles.RefuseLinks(file);
+            // Nothing to do without a former text; Delete refuses a folder that is not there.
+            if (File.Exists(file))
+            {
+                File.Delete(file);
+            }
+
+            return;
+        }
+
+        await ReplaceAsync(file, JsonSerializer.SerializeToUtf8Bytes(
+            new StoredContractText(api.Name.Value, api.Version.Value, text), StoredOperationsJson.Default.StoredContractText), cancellationToken);
+    }
+
+    private static async Task ReplaceAsync(string file, byte[] document, CancellationToken cancellationToken)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        StoreFiles.RefuseLinks(file);
+        await StoreFiles.ReplaceAsync(file, document, cancellationToken);
+    }
+
+    private static IEnumerable<string> StampsOf(string folder) => Directory.Exists(folder)
+        ? new DirectoryInfo(folder).EnumerateFiles("*.json").OrderBy(file => file.Name, StringComparer.Ordinal)
+            .Select(file => string.Create(CultureInfo.InvariantCulture, $"{file.Name} {file.Length} {file.LastWriteTimeUtc.Ticks}"))
+        : [];
+
+    private string FileOf(ApiName name) => Path.Combine(folder, DocumentOf(name));
+
+    private string TextFileOf(ApiName name) => Path.Combine(texts, DocumentOf(name));
+
+    private static string DocumentOf(ApiName name) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(name.Value))) + ".json";
 
     /// <summary>
     /// The document, read without blocking. A cancellation is not an unreadable document: it goes up to the caller.
@@ -169,6 +214,9 @@ internal sealed record StoredOperations(
 /// <summary>The fields of the responses in the same document (FR-602), read alone; none in a document written before they were kept.</summary>
 internal sealed record StoredAnswers(string Name, string Version, IReadOnlyList<CatalogueAnswer>? Answers = null) : IStoredOfApi;
 
+/// <summary>The document of the text of the contract (FR-604), apart from the operations; no document for an Events API.</summary>
+internal sealed record StoredContractText(string Name, string Version, string Text) : IStoredOfApi;
+
 /// <summary>The traffic in the same document, read alone for the services it names (FR-607); none in a document written before it was kept.</summary>
 internal sealed record StoredConsumers(OperationsTraffic? Traffic = null)
 {
@@ -185,13 +233,18 @@ internal sealed record WrittenOperations(
         new(api.Name.Value, api.Version.Value, operations, traffic, requests, operations.Answers.Count == 0 ? null : operations.Answers);
 
     /// <summary>The document, as a row of a database keeps it: typed, as Dapper.AOT does not see the JSON source generator's types.</summary>
-    internal string Text() => JsonSerializer.Serialize(this, StoredOperationsJson.Default.WrittenOperations);
+    internal string Json() => JsonSerializer.Serialize(this, StoredOperationsJson.Default.WrittenOperations);
+
+    /// <summary>What changes with the document or with the text of the contract kept beside it, and with nothing else.</summary>
+    internal static string RevisionOf(string document, string? contract) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(document + "\n" + contract)));
 }
 
 /// <summary>The JSON of the operations of an API, generated at build time (Native AOT, no reflection): camel-case names, every field required.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]
 [JsonSerializable(typeof(StoredOperations))]
 [JsonSerializable(typeof(StoredAnswers))]
+[JsonSerializable(typeof(StoredContractText))]
 [JsonSerializable(typeof(StoredConsumers))]
 [JsonSerializable(typeof(WrittenOperations))]
 internal sealed partial class StoredOperationsJson : JsonSerializerContext;

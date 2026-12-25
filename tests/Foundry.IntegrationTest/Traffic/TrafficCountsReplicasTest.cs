@@ -16,7 +16,7 @@ public sealed class TrafficCountsReplicasTest(SharedInfrastructure infrastructur
 {
     private const string Refunds = "POST /refunds";
     private const string Capture = "POST /payments/{paymentId}/capture";
-    private const string Payment = "pay_31Fz9c";
+    private const string Payment = "pay_7TrafficOnly";
     private const string Iban = "FR76 3000 6000 0112 3456 7890 189";
     private const string Counts = "/api/traffic/counts";
 

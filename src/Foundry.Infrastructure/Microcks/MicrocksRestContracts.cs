@@ -128,7 +128,7 @@ internal sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicroc
     /// when absent or unreadable. Microcks updates <c>lastUpdate</c> at each import of the main artifact, and also when
     /// someone edits the labels or the annotations of the service in Microcks; <c>createdOn</c> keeps the first import.
     /// </summary>
-    private static DateTimeOffset? Instant(JsonTree field)
+    internal static DateTimeOffset? Instant(JsonTree field)
     {
         if (field.IsTextual && DateTimeOffset.TryParse(field.AsText(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var written))
         {
@@ -159,8 +159,9 @@ internal sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicroc
     private async Task<List<JsonTree>> RestServicesAsync(CancellationToken cancellationToken) =>
         [.. (await ServicesAsync(cancellationToken).ConfigureAwait(false)).Where(service => service.Path("type").AsText() == Rest)];
 
-    private Task<List<JsonTree>> ServicesAsync(CancellationToken cancellationToken) =>
-        AllAsync(number => $"/api/services?page={number}&size={PageSize}", cancellationToken);
+    /// <summary>The services but the mocks of the partners, which stand for an API already listed (FR-604).</summary>
+    private async Task<List<JsonTree>> ServicesAsync(CancellationToken cancellationToken) =>
+        [.. (await AllAsync(number => $"/api/services?page={number}&size={PageSize}", cancellationToken).ConfigureAwait(false)).Where(service => !MicrocksPartnerMocks.IsOne(service))];
 
     /// <summary>
     /// The repositories of each API its main-artifact importers name: the active importers' when one names a repository,

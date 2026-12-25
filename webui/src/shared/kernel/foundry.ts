@@ -1234,6 +1234,26 @@ export type PartnerOpenings = {
   // How many breaking changes with a published guide a company the API is open to does not read, or not whole; for the owner team alone.
   guidesWithheld: number;
 };
+// GET /api/portal/apis/{name}/partner-mocks (FR-604): how the mock of each partner company stands, derived by Foundry from what
+// was decided and from what Microcks serves; when it was asked for, or imported; what it serves once imported alone.
+export type PartnerMockStanding = 'awaitingRepository' | 'awaitingWorkflow' | 'preparing' | 'imported' | 'withdrawing';
+export type PartnerMock = {
+  company: string; companyName: string; mock: string; standing: PartnerMockStanding; at: string | null;
+  served: { version: string; operations: number; examples: number } | null;
+};
+export type PartnerMocks = { api: string; microcksRead: boolean; mocks: PartnerMock[] };
+
+// GET and PUT /api/admin/sandbox-repository (FR-604): the repository the mocks come through, how its workflow stands on the forge,
+// and the pull requests Foundry opened there; null before the first declaration.
+export type SandboxWorkflowStanding = 'toMerge' | 'toUpdate' | 'inPlace' | 'unread';
+export type DeclaredSandbox = {
+  forge: string; name: string; by: string; at: string; workflow: SandboxWorkflowStanding; workflowPullRequest: string | null; mocksPullRequests: MocksPullRequest[];
+};
+// A pull request of the mocks open there; pending when it waits for a person.
+export type MocksPullRequest = { number: number; address: string; pending: boolean };
+// Unreadable: the last declaration can no longer be read, and is to be made again.
+export type SandboxRepository = { repository: DeclaredSandbox | null; unreadable: boolean };
+
 // GET /api/partner-decisions (FR-601, FR-602): the openings, the closings and the masks of the APIs of the team space, the most
 // recent first.
 export type TeamPartnerDecision = PartnerDecision & { api: string };

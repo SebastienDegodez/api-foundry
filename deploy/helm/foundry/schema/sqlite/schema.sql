@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 24
+  version INTEGER NOT NULL DEFAULT 25
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -55,11 +55,14 @@ CREATE TABLE catalogue (
 );
 
 -- The operations of each API of the catalogue (FR-103): one row per API name, the version described and the JSON
--- document the file mode writes, replaced by each pass.
+-- document the file mode writes, the text of its contract (FR-604), read by the mocks of the partners alone, and what
+-- changes with either of the two, replaced by each pass.
 CREATE TABLE api_operations (
   api TEXT NOT NULL PRIMARY KEY,
   version TEXT NOT NULL,
-  document TEXT NOT NULL
+  document TEXT NOT NULL,
+  contract TEXT,
+  revision TEXT NOT NULL DEFAULT ''
 );
 
 -- The traffic counts of each replica and start, per team space (FR-102, FR-103): names and numbers only, never a value
@@ -372,6 +375,21 @@ CREATE TABLE api_assignment_decisions (
 -- file mode appends (the identifier of the decision, created or renamed, the team space, its name from then on, who decided it
 -- and when), never rewritten.
 CREATE TABLE team_space_decisions (
+  position INTEGER NOT NULL PRIMARY KEY,
+  id TEXT NOT NULL UNIQUE,
+  line TEXT NOT NULL
+);
+
+-- The mocks of the partner companies (FR-604): one row per company, the JSON document the file mode writes (the texts of the
+-- contract and of the examples of each API open to it, without what is masked), replaced whole by each pass that changes it.
+CREATE TABLE partner_mocks (
+  company TEXT NOT NULL PRIMARY KEY,
+  document TEXT NOT NULL
+);
+
+-- The declarations of the sandbox repository by the administrators (FR-604): one per row, in the order they were recorded, the
+-- JSON line the file mode appends (the identifier, the forge, the repository, who declared it and when), never rewritten.
+CREATE TABLE sandbox_repositories (
   position INTEGER NOT NULL PRIMARY KEY,
   id TEXT NOT NULL UNIQUE,
   line TEXT NOT NULL

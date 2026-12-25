@@ -27,7 +27,10 @@ public sealed class PrivateApis
     /// owner is no longer known is hidden from everyone.
     /// </summary>
     public bool Hides(CatalogueEntry entry, IReadOnlyCollection<TeamSpaceId> teams) =>
-        names.Contains(entry.Name()) && entry.OwnerTeamAmong(teams) is null;
+        Hold(entry.Name()) && entry.OwnerTeamAmong(teams) is null;
+
+    /// <summary>Whether this API is one of them: no partner is told of it, opened to them or not.</summary>
+    public bool Hold(ApiName api) => names.Contains(api);
 
     /// <summary>The private APIs these entries no longer name.</summary>
     internal IEnumerable<ApiName> GoneFrom(CatalogueEntries entries) => names.Where(api => entries.Named(api) is null);

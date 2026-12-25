@@ -32,7 +32,8 @@ Repository permissions:
 | Metadata | Read-only | Mandatory, set by GitHub |
 | Contents | Read and write | Read the contracts, push the branch of a pull request, merge it, start the regeneration of an SDK repository (`repository_dispatch`) |
 | Pull requests | Read and write | Open, update, read and merge Foundry's pull requests |
-| Workflows | Read and write | Only when Foundry initializes an SDK repository: its first pull request holds a CI workflow under `.github/workflows/` |
+| Workflows | Read and write | Only when Foundry initializes an SDK repository, or gives its workflow to the sandbox repository: the pull request holds a CI workflow under `.github/workflows/` |
+| Checks | Read-only | Only for the sandbox repository: Foundry merges the mocks of the partners once their check succeeds |
 
 No organization permission and no account permission. Foundry asks for only the permissions an exchange needs: an App granted more never receives a token with more.
 
@@ -135,3 +136,11 @@ The pipeline runs again on a pull request only with a branch policy (*Project se
 On GitHub, an SDK repository regenerates itself by its own workflow. Its administrator does once, in the settings of the repository: *Actions › General › Workflow permissions*, tick *Allow GitHub Actions to create and approve pull requests* (an organization may forbid it); *Secrets and variables › Actions › Variables*, set `FOUNDRY_URL` and `FOUNDRY_CLI_VERSION` only when they differ from the ones written in `.github/workflows/regenerate.yml`. The repository of the contract must be bound to the team space (`teamSpaces.githubBindings`): Foundry looks for the commit of the contract there.
 
 Foundry remembers the identifier GitHub gives an SDK repository from the first contract it follows for it, and lets no other repository of the same name read the contract. When a repository was deleted by mistake, restore it on GitHub: it keeps its identifier. When it was created again on purpose, an operator of the instance deletes the lines of that API and language from `sdk-contracts.jsonl`, or from the table `sdk_contracts`: the next pass learns the new identifier and starts the regeneration.
+
+## Sandbox repository
+
+The repository the mocks of the partner companies are imported from ([deployment](deployment.md#mocks-of-the-partner-companies)). An administrator creates it empty, adds it to the App's installation, and declares it in the Administration; no team space binds it. The App needs *Contents*, *Pull requests* and *Workflows* in writing and *Checks* in reading: Foundry checks them when the repository is declared, and names each one missing. An App created before that permission asks the organization to accept it.
+
+Foundry merges there the pull requests of the mocks, which hold its own commits alone and change exactly what it wants, never the one of the workflow. Merge commits must be allowed. A branch protection may require the check `foundry-mocks`; one that requires a review stops the mocks, and the App must not bypass it.
+
+On GitHub only: Foundry refuses a sandbox repository on Azure DevOps.

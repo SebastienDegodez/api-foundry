@@ -53,7 +53,8 @@ public sealed class PartnerDecisions : IEnumerable<PartnerDecision>
     public PartnerDecision? Decide(PartnerMove move, PartnerDecisionTrace trace) =>
         IsOpen(move.Opening) == move.Opens ? null : new PartnerDecision(move, trace);
 
-    private PartnerDecision? LastAbout(PartnerOpening opening) => decisions.LastOrDefault(decision => decision.Concerns(opening));
+    /// <summary>The last decision about this API and this company; none before the first one.</summary>
+    public PartnerDecision? LastAbout(PartnerOpening opening) => decisions.LastOrDefault(decision => decision.Concerns(opening));
 
     public IEnumerator<PartnerDecision> GetEnumerator() => decisions.GetEnumerator();
 

@@ -25,7 +25,7 @@ describe('pageTour', () => {
     expect(pageTour('api')?.steps.map(step => step.key)).toEqual(['about', 'header', 'visibility', 'tabs', 'menu', 'fields', 'consumers',
       'examples', 'card', 'mock', 'recette', 'agent', 'examplesTab', 'allExamples', 'sdkTab', 'sdk', 'sdkOrigin', 'sdkChecked', 'changesTab',
       'subscription', 'comparison', 'impact', 'migrate', 'calendar', 'migrations', 'guides', 'qualityTab', 'audit', 'divergences', 'partnersTab',
-      'partners', 'masks', 'journal']);
+      'partners', 'mocks', 'masks', 'journal']);
   });
 
   it('asks the person to open each tab of the page of an API, and opens it for a zone of a tab not shown', () => {

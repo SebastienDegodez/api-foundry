@@ -63,6 +63,8 @@
        versions of Foundry itself (Q3); templates, never compiled here. -->
   <ItemGroup>
     <EmbeddedResource Include="Resources/sdk/dotnet/*" LogicalName="sdk/dotnet/%(Filename)%(Extension)" />
+    <!-- FR-604: the CI Foundry proposes to the sandbox repository of the mocks of the partners. -->
+    <EmbeddedResource Include="Resources/sandbox/*" LogicalName="sandbox/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../global.json" LogicalName="sdk/global.json" />
     <!-- FR-505: what foundry migrate adds to the build of the copy of the consumer's projects, and to what it compiles. -->
     <EmbeddedResource Include="Resources/migration/*" LogicalName="migration/%(Filename)%(Extension)" />

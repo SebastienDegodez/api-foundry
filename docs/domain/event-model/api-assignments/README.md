@@ -57,6 +57,7 @@ Rules:
   catalogue, the reading of Microcks, the contracts of the repositories, the audits, the pull requests and the automatic merge all
   ask it, and so do the screens and the command line, which show what they answer.
 - **The partners, the masks and the visibility follow the API.** None of them is rewritten: the new space manages them.
+- **The [mocks of the partners](../partner-mocks/README.md) stay served**, written again at the next pass if one of them names the new space.
 - **The [recette address](../recette-addresses/README.md) does not.** It counts only while the team that declared it owns the API, so
   that the secrets of the callers never go where a team that lost it said: it is no longer used once the API is transferred, and the
   new space declares its own. It counts again if the API comes back before another is declared.

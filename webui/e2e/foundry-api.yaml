@@ -152,6 +152,24 @@ paths:
                       "ui.admin.rules.journal": "Log every AI call: input, skill, score, model version",
                       "ui.admin.rules.network": "Block providers outside the company network for spaces marked sensitive",
                       "ui.admin.rules.synthetic": "Send only masked or synthetic data to external providers: Foundry sends no value at all, only where each gap is and its schema",
+                      "ui.admin.sandbox.declare": "Declare the repository",
+                      "ui.admin.sandbox.declared": "{0} · declared by {1} on {2}",
+                      "ui.admin.sandbox.done": "{0} is declared",
+                      "ui.admin.sandbox.field.repository": "GitHub repository",
+                      "ui.admin.sandbox.intro": "The git repository through which each partner company gets its own mock: Foundry proposes the open part of the APIs there and merges it once the check succeeds, then the workflow of the repository imports it into Microcks. Create an empty repository, dedicated to it, and install the Foundry application there.",
+                      "ui.admin.sandbox.mocks.link": "Pull request {0} of the mocks, which Foundry merges",
+                      "ui.admin.sandbox.mocks.pending": "Pull request {0} of the mocks, to look at: its check did not succeed, and Foundry proposes it again within half an hour; or the forge does not let Foundry merge it",
+                      "ui.admin.sandbox.none": "No sandbox repository declared: the APIs can be opened, and no partner company has a mock.",
+                      "ui.admin.sandbox.replace": "Declare another repository",
+                      "ui.admin.sandbox.replace.hint": "Archive the former repository first: its workflow would keep removing the mocks of the new one.",
+                      "ui.admin.sandbox.title": "Sandbox repository",
+                      "ui.admin.sandbox.unreadable": "The last declaration can no longer be read: Foundry proposes nothing until you declare the repository again.",
+                      "ui.admin.sandbox.workflow.inPlace": "Workflow in place",
+                      "ui.admin.sandbox.workflow.link": "Pull request of the workflow",
+                      "ui.admin.sandbox.workflow.none": "The pull request of the workflow opens within a minute.",
+                      "ui.admin.sandbox.workflow.toMerge": "Workflow to merge: review the pull request of Foundry, then merge it yourself. No mock is proposed before.",
+                      "ui.admin.sandbox.workflow.toUpdate": "Workflow in place, and a newer one to merge: the mocks are served in the meantime.",
+                      "ui.admin.sandbox.workflow.unread": "The forge does not tell where the workflow stands: Foundry proposes nothing until it can read the repository again.",
                       "ui.admin.sdk.api": "API",
                       "ui.admin.sdk.field.csharp": ".NET SDK repository",
                       "ui.admin.sdk.give": "Give to Foundry",
@@ -1603,6 +1621,19 @@ paths:
                       "ui.partners.masks.none": "Nothing is masked: a partner sees the whole open part of the API.",
                       "ui.partners.masks.withheld": "Texts the partners no longer read, because they name what is masked: {0}",
                       "ui.partners.missing": "The right « Partners: Manage » is missing in {0}. An administrator of the space or of the instance can give it to you.",
+                      "ui.partners.mock.awaitingRepository": "mock {0} waiting · no sandbox repository declared",
+                      "ui.partners.mock.awaitingWorkflow": "mock {0} waiting · workflow of the sandbox repository to merge",
+                      "ui.partners.mock.examples.many": "{0} verified examples",
+                      "ui.partners.mock.examples.one": "1 verified example",
+                      "ui.partners.mock.imported": "mock {0} imported · v{1} · {2} · {3} · {4}",
+                      "ui.partners.mock.operations.many": "{0} operations",
+                      "ui.partners.mock.operations.one": "1 operation",
+                      "ui.partners.mock.preparing": "mock {0} in preparation · requested on {1}",
+                      "ui.partners.mock.withdrawing": "mock {0} being removed · requested on {1}",
+                      "ui.partners.mocks": "Mocks of the partners",
+                      "ui.partners.mocks.intro": "Each partner company the API is open to has a mock of its own, which serves the open part alone. Foundry keeps it up to date with nothing for you to do: a decision reaches it within 15 minutes when nothing waits, a new version up to ten minutes later.",
+                      "ui.partners.mocks.none": "The API is open to no partner company: there is no mock.",
+                      "ui.partners.mocks.unread": "Microcks does not answer: a mock already imported is shown in preparation until it does.",
                       "ui.partners.none": "No partner company is declared.",
                       "ui.partners.open": "Open to {0}",
                       "ui.partners.state": "State",
@@ -2383,6 +2414,8 @@ paths:
                       "ui.tutorial.step.api.migrations.title": "Team migrations",
                       "ui.tutorial.step.api.mock.text": "The address of the mock answers like the API, with its examples, so you can build and test your code before the real API is reachable. Copy it into your configuration.\n\nTry opens a panel under the examples to send one of them to the mock and read its answer.",
                       "ui.tutorial.step.api.mock.title": "Mock address",
+                      "ui.tutorial.step.api.mocks.text": "Each partner company the API is open to has a mock of its own, which serves the open part alone. Foundry keeps it up to date by itself: a decision reaches it within 15 minutes when nothing waits, a new version up to ten minutes later.\n\nRead here where each mock stands. « Waiting » means that an administrator of the instance still has something to do; « in preparation » that lasts means that they should look at the sandbox repository.",
+                      "ui.tutorial.step.api.mocks.title": "Mocks of the partners",
                       "ui.tutorial.step.api.partners.text": "An API is internal by default. Only an administrator of the space that owns it opens it to a named partner company, one decision at a time, and closes it the same way. An opening « to confirm » came with an imported company: confirm it, or dismiss it.\n\nThe partner portal shows the change within minutes.",
                       "ui.tutorial.step.api.partners.title": "Partner openings",
                       "ui.tutorial.step.api.partnersTab.text": "For its owner team, this tab says to which partner companies the API is open, outside the company.\n\nClick the tab to open it.",
@@ -6636,6 +6669,88 @@ paths:
               examples:
                 withdrawn:
                   value: {"companies": [{"company": "norda-bank", "name": "Norda Bank", "issuer": "https://id.nordabank.example", "administrator": null, "declaredBy": null, "declaredAt": null, "address": "norda-bank", "changedBy": null, "changedAt": null, "revision": null, "openApis": 0}], "decisions": [{"by": "Nadia", "at": "2027-02-10T10:00:00Z", "company": "Lumen Bank", "kind": "withdrawal", "changes": []}, {"by": "Nadia", "at": "2027-01-06T10:00:00Z", "company": "Lumen Bank", "kind": "declaration", "changes": []}]}
+  /api/admin/sandbox-repository:
+    get:
+      operationId: sandboxRepository
+      summary: 'The sandbox repository of the mocks of the partners (FR-604, administrators only). One example: none declared yet.'
+      responses:
+        '200':
+          description: The repository
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [repository, unreadable]
+                properties:
+                  unreadable: {type: boolean}
+                  repository:
+                    type: [object, 'null']
+                    required: [forge, name, by, at, workflow, workflowPullRequest, mocksPullRequests]
+                    properties:
+                      forge: {type: string}
+                      name: {type: string}
+                      by: {type: string}
+                      at: {type: string}
+                      workflow: {type: string, enum: [toMerge, toUpdate, inPlace, unread]}
+                      workflowPullRequest: {type: [string, 'null']}
+                      mocksPullRequests:
+                        type: array
+                        items:
+                          type: object
+                          required: [number, address, pending]
+                          properties:
+                            number: {type: integer}
+                            address: {type: string}
+                            pending: {type: boolean}
+              examples:
+                none:
+                  value: {"repository": null, "unreadable": false}
+    put:
+      operationId: declareSandboxRepository
+      summary: 'Declares the sandbox repository (FR-604), answering it. One example: Thomas declares acme-org/sandbox on 2026-12-10 at 10:00, its workflow to merge.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                forge: {type: string, enum: [github, azure-devops]}
+                repository: {type: string}
+            examples:
+              declared:
+                value: {"forge": "github", "repository": "acme-org/sandbox"}
+      responses:
+        '200':
+          description: The repository
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [repository, unreadable]
+                properties:
+                  unreadable: {type: boolean}
+                  repository:
+                    type: [object, 'null']
+                    required: [forge, name, by, at, workflow, workflowPullRequest, mocksPullRequests]
+                    properties:
+                      forge: {type: string}
+                      name: {type: string}
+                      by: {type: string}
+                      at: {type: string}
+                      workflow: {type: string, enum: [toMerge, toUpdate, inPlace, unread]}
+                      workflowPullRequest: {type: [string, 'null']}
+                      mocksPullRequests:
+                        type: array
+                        items:
+                          type: object
+                          required: [number, address, pending]
+                          properties:
+                            number: {type: integer}
+                            address: {type: string}
+                            pending: {type: boolean}
+              examples:
+                declared:
+                  value: {"repository": {"forge": "github", "name": "acme-org/sandbox", "by": "Thomas", "at": "2026-12-10T10:00:00Z", "workflow": "toMerge", "workflowPullRequest": null, "mocksPullRequests": []}, "unreadable": false}
   /api/admin/sdk-repositories:
     get:
       operationId: sdkRepositories
@@ -7353,6 +7468,49 @@ paths:
               examples:
                 lumen:
                   value: {"api": "acme-payments", "changeable": true, "missingRightIn": null, "companies": [{"company": "lumen-bank", "name": "Lumen Bank", "open": false}, {"company": "orion-credit", "name": "Orion Credit", "open": false}], "decisions": [{"by": "Inès", "at": "2026-12-10T10:05:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "closing"}, {"by": "Inès", "at": "2026-12-10T10:00:00Z", "company": "lumen-bank", "companyName": "Lumen Bank", "kind": "opening"}], "masks": [], "maskDecisions": [], "maskable": [{"operation": "GET /payments/{id}", "name": "payments.get"}, {"operation": "POST /refunds", "name": "refunds.create"}, {"operation": "GET /methods", "name": "methods.list"}, {"operation": "DELETE /methods/{id}", "name": "methods.delete"}], "withheld": 0, "guidesWithheld": 0}
+  /api/portal/apis/{name}/partner-mocks:
+    get:
+      operationId: partnerMocks
+      summary: 'How the mock of each partner company of an API stands (FR-604). One example: none for acme-payments, open to no company.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            internal: {value: acme-payments}
+      responses:
+        '200':
+          description: The mocks
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [api, microcksRead, mocks]
+                properties:
+                  api: {type: string}
+                  microcksRead: {type: boolean}
+                  mocks:
+                    type: array
+                    items:
+                      type: object
+                      required: [company, companyName, mock, standing, at, served]
+                      properties:
+                        company: {type: string}
+                        companyName: {type: string}
+                        mock: {type: string}
+                        standing: {type: string, enum: [awaitingRepository, awaitingWorkflow, preparing, imported, withdrawing]}
+                        at: {type: [string, 'null']}
+                        served:
+                          type: [object, 'null']
+                          required: [version, operations, examples]
+                          properties:
+                            version: {type: string}
+                            operations: {type: integer}
+                            examples: {type: integer}
+              examples:
+                internal:
+                  value: {"api": "acme-payments", "microcksRead": true, "mocks": []}
   /api/portal/apis/{name}/partner-masks:
     get:
       operationId: maskableParts

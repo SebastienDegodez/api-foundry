@@ -1,0 +1,246 @@
+# acme-payments 2.4.0: 14 operations in 3 groups, internalRiskScore in the response of payments.get, for the mocks of the partners (FR-604).
+openapi: 3.0.3
+info:
+  title: acme-payments
+  version: "2.4.0"
+  description: Les paiements d'Acme, tenus par payments-team.
+  contact:
+    name: payments-team
+    email: payments-team@acme.example
+servers:
+  - url: https://payments.internal.acme.example
+tags:
+  - name: Paiements
+  - name: Remboursements
+  - name: Moyens de paiement
+paths:
+  /payments:
+    get:
+      operationId: payments.list
+      tags: [Paiements]
+      parameters:
+        - { name: status, in: query, description: Le statut cherché., schema: { type: string, enum: [authorized, captured, canceled] } }
+      responses:
+        "200":
+          description: Les paiements.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Payment" } }
+    post:
+      operationId: payments.create
+      tags: [Paiements]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PaymentRequest" }
+      responses:
+        "201":
+          description: Le paiement créé.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+  /payments/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: payments.get
+      tags: [Paiements]
+      description: Lit un paiement, avec son internalRiskScore.
+      responses:
+        "200":
+          description: Le paiement, avec son internalRiskScore.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaymentDetails" }
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /payments/{id}/capture:
+    post:
+      operationId: payments.capture
+      tags: [Paiements]
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Le paiement capturé.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+  /payments/{id}/cancel:
+    post:
+      operationId: payments.cancel
+      tags: [Paiements]
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Le paiement est annulé.
+  /refunds:
+    get:
+      operationId: refunds.list
+      tags: [Remboursements]
+      responses:
+        "200":
+          description: Les remboursements.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Refund" } }
+    post:
+      operationId: refunds.create
+      tags: [Remboursements]
+      x-microcks-operation:
+        dispatcher: JSON_BODY
+        dispatcherRules: '{"exp": "/payment", "operator": "equals", "cases": {"pay_31Fz9c": "remboursement-partiel-25-eur", "pay_000000": "404 PAYMENT_NOT_FOUND", "pay_1mCap": "422 AMOUNT_EXCEEDS_PAYMENT", "default": "remboursement-partiel-25-eur"}}'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RefundRequest" }
+      responses:
+        "201":
+          description: Le remboursement créé.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Refund" }
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          description: Le montant dépasse le paiement.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /refunds/{id}:
+    get:
+      operationId: refunds.get
+      tags: [Remboursements]
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Le remboursement.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Refund" }
+  /refunds/{id}/cancel:
+    post:
+      operationId: refunds.cancel
+      tags: [Remboursements]
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Le remboursement est annulé.
+  /methods:
+    get:
+      operationId: methods.list
+      tags: [Moyens de paiement]
+      responses:
+        "200":
+          description: Les moyens de paiement.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Method" } }
+    post:
+      operationId: methods.create
+      tags: [Moyens de paiement]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Method" }
+      responses:
+        "201":
+          description: Le moyen de paiement.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Method" }
+  /methods/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: methods.get
+      tags: [Moyens de paiement]
+      responses:
+        "200":
+          description: Le moyen de paiement.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Method" }
+    patch:
+      operationId: methods.update
+      tags: [Moyens de paiement]
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Method" }
+      responses:
+        "200":
+          description: Le moyen de paiement.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Method" }
+    delete:
+      operationId: methods.delete
+      tags: [Moyens de paiement]
+      responses:
+        "204":
+          description: Le moyen de paiement est retiré.
+components:
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, pattern: "^[a-z]+_[A-Za-z0-9]+$" } }
+  responses:
+    NotFound:
+      description: Introuvable.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Problem" }
+  schemas:
+    Payment:
+      type: object
+      required: [id, amount, currency, status]
+      properties:
+        id: { type: string, example: pay_31Fz9c }
+        amount: { type: integer, minimum: 1, description: En centimes. }
+        currency: { type: string, enum: [EUR, USD] }
+        status: { type: string, enum: [authorized, captured, canceled] }
+    PaymentDetails:
+      allOf:
+        - $ref: "#/components/schemas/Payment"
+        - type: object
+          required: [internalRiskScore]
+          properties:
+            internalRiskScore: { type: integer, minimum: 0, maximum: 100 }
+            method: { type: string }
+    PaymentRequest:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: integer, minimum: 1 }
+        currency: { type: string, enum: [EUR, USD] }
+        method: { type: string }
+    RefundRequest:
+      type: object
+      required: [payment, amount]
+      properties:
+        payment: { type: string }
+        amount: { type: integer, minimum: 1 }
+    Refund:
+      type: object
+      required: [id, payment, amount]
+      properties:
+        id: { type: string }
+        payment: { type: string }
+        amount: { type: integer }
+    Method:
+      type: object
+      required: [brand]
+      properties:
+        id: { type: string, readOnly: true }
+        brand: { type: string }
+        last4: { type: string, minLength: 4, maxLength: 4 }
+    Problem:
+      type: object
+      required: [code]
+      properties:
+        code: { type: string }

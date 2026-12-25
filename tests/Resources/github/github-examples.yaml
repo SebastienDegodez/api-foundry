@@ -66,7 +66,20 @@
 # branch only foundry/init-sdk-dotnet on that commit, and the pull request onto main from it with that title: it opens as
 # #1. acme-payments-sdk-empty has no commit (409): its README of one line is taken on main with that title (head a4b5c6d,
 # tree b5c6d7e), then the same writes on that head, its branch foundry/init-sdk-dotnet left already (422, moved by PATCH)
-# and its pull request already open (422). Anything else on these operations is refused. The
+# and its pull request already open (422). The sandbox repositories of the mocks of the partners (FR-604): the App
+# acme-foundry is installed on acme-org/sandbox-ready, -other, -pushed, -red, -behind, -cut, -moved, -none, -race, -empty,
+# -foreign, -held, -draft and -refusing (1100 to 1113), and without the rights it needs on sandbox-rights (1199); a token only with contents, pull_requests and
+# checks in reading, with contents and pull_requests in writing, or with workflows besides. Their main holds the workflow and
+# the mock acme-payments--lumen-bank; sandbox-empty has no commit, and the listing of sandbox-cut is cut, sandbox-foreign
+# holds src/main.py. The pull request
+# open from foundry/mocks is ready on sandbox-ready; opened by mallory on -other, holding the commit of another person on
+# -pushed, its check failed on -red, behind main on -behind, another check of the repository failed on -held, a draft on
+# -draft; beside it, one of the same branch of a fork, one of another branch and one onto another branch; none is open on the
+# others, and another replica opens one
+# meanwhile on -race (422). Its merge names its head, which moved on sandbox-moved (409), and is refused on -refusing, which
+# takes no merge commit (405). A proposal is taken only as contents or blobs in
+# one tree on that of main, one commit on its head and a branch foundry/mocks or foundry/workflow-0123456789ab. Anything else
+# on these operations is refused. The
 # other operations of the official description answer with GitHub's own examples, which no test relies on.
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIExamples
@@ -75,6 +88,304 @@ metadata:
   version: 1.1.4
 operations:
   GET /repos/{owner}/{repo}/installation:
+    sandbox-ready:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-ready
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1100
+          app_id: 123456
+          app_slug: acme-foundry
+          account:
+            login: acme-org
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
+            checks: read
+            metadata: read
+    sandbox-other:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-other
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1101
+          app_id: 123456
+          app_slug: acme-foundry
+          account:
+            login: acme-org
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
+            checks: read
+            metadata: read
+    sandbox-pushed:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-pushed
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1102
+          app_id: 123456
+          app_slug: acme-foundry
+          account:
+            login: acme-org
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
+            checks: read
+            metadata: read
+    sandbox-red:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-red
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1103
+          app_id: 123456
+          app_slug: acme-foundry
+          account:
+            login: acme-org
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
+            checks: read
+            metadata: read
+    sandbox-behind:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-behind
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1104
+          app_id: 123456
+          app_slug: acme-foundry
+          account:
+            login: acme-org
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
+            checks: read
+            metadata: read
+    sandbox-cut:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-cut
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1105
+          app_id: 123456
+          app_slug: acme-foundry
+          account:
+            login: acme-org
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
+            checks: read
+            metadata: read
+    sandbox-moved:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-moved
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1106
+          app_id: 123456
+          app_slug: acme-foundry
+          account:
+            login: acme-org
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
+            checks: read
+            metadata: read
+    sandbox-none:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-none
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1107
+          app_id: 123456
+          app_slug: acme-foundry
+          account:
+            login: acme-org
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
+            checks: read
+            metadata: read
+    sandbox-race:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-race
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1108
+          app_id: 123456
+          app_slug: acme-foundry
+          account:
+            login: acme-org
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
+            checks: read
+            metadata: read
+    sandbox-empty:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-empty
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1109
+          app_id: 123456
+          app_slug: acme-foundry
+          account:
+            login: acme-org
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
+            checks: read
+            metadata: read
+    sandbox-foreign:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-foreign
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1110
+          app_id: 123456
+          app_slug: acme-foundry
+          account:
+            login: acme-org
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
+            checks: read
+            metadata: read
+    sandbox-held:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-held
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1111
+          app_id: 123456
+          app_slug: acme-foundry
+          account:
+            login: acme-org
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
+            checks: read
+            metadata: read
+    sandbox-draft:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-draft
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1112
+          app_id: 123456
+          app_slug: acme-foundry
+          account:
+            login: acme-org
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
+            checks: read
+            metadata: read
+    sandbox-refusing:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-refusing
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1113
+          app_id: 123456
+          app_slug: acme-foundry
+          account:
+            login: acme-org
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
+            checks: read
+            metadata: read
+    sandbox-rights:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-rights
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1199
+          app_id: 123456
+          app_slug: acme-foundry
+          account:
+            login: acme-org
+          permissions:
+            contents: write
+            pull_requests: read
+            metadata: read
     sdk-left:
       request:
         parameters:
@@ -261,6 +572,47 @@ operations:
             workflows: write
             metadata: read
   POST /app/installations/{installation_id}/access_tokens:
+    sandbox-read:
+      request:
+        parameters:
+          installation_id: 1100
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          token: installation-token-sandbox-read
+          expires_at: '2030-01-01T00:00:00Z'
+          permissions:
+            contents: read
+            pull_requests: read
+            checks: read
+    sandbox-write:
+      request:
+        parameters:
+          installation_id: 1100
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          token: installation-token-sandbox-write
+          expires_at: '2030-01-01T00:00:00Z'
+          permissions:
+            contents: write
+            pull_requests: write
+    sandbox-workflow:
+      request:
+        parameters:
+          installation_id: 1100
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          token: installation-token-sandbox-workflow
+          expires_at: '2030-01-01T00:00:00Z'
+          permissions:
+            contents: write
+            pull_requests: write
+            workflows: write
     order-api-read:
       request:
         parameters:
@@ -661,6 +1013,22 @@ operations:
           path: .foundry/manifest.json
           sha: 9c1e3a5b7d9f1b3d5f7a9c1e3b5d7f9a1c3e5b70
   PUT /repos/{owner}/{repo}/contents/{path}:
+    sandbox-seed:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-empty
+          path: README.md
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          content:
+            path: README.md
+          commit:
+            sha: 00aa3b885c47150b3c554560400bd90945181ffe
+            tree:
+              sha: 006a02b170c4eeb742e33b5080679d4d23eb4b83
     reviewed-contract:
       request:
         parameters:
@@ -893,6 +1261,92 @@ operations:
           tree:
             sha: 0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c
   GET /repos/{owner}/{repo}/git/trees/{tree_sha}:
+    sandbox-files:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-ready
+          tree_sha: main
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          sha: 006a02b170c4eeb742e33b5080679d4d23eb4b83
+          truncated: false
+          tree:
+          - path: mocks
+            mode: '040000'
+            type: tree
+            sha: fe40ac3c99b6d27c87eea8386739a449cc35fa9d
+          - path: README.md
+            mode: '100644'
+            type: blob
+            sha: df6bf2d895faa839b69d447e8ca0a6edfc26d0f1
+          - path: .github/workflows/foundry-mocks.yml
+            mode: '100644'
+            type: blob
+            sha: ccc65b41d3931cdda699e01210352a62dbc4f083
+          - path: mocks/acme-payments--lumen-bank/openapi.json
+            mode: '100644'
+            type: blob
+            sha: 5cff45adffd0291c0e0be719a592d39c923a9466
+          - path: mocks/acme-payments--lumen-bank/examples.yaml
+            mode: '100644'
+            type: blob
+            sha: ef809fecd2337882e9a4acaab131e55de3575de7
+    sandbox-files-cut:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-cut
+          tree_sha: main
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          sha: 006a02b170c4eeb742e33b5080679d4d23eb4b83
+          truncated: true
+          tree:
+          - path: mocks
+            mode: '040000'
+            type: tree
+            sha: fe40ac3c99b6d27c87eea8386739a449cc35fa9d
+          - path: README.md
+            mode: '100644'
+            type: blob
+            sha: df6bf2d895faa839b69d447e8ca0a6edfc26d0f1
+    sandbox-files-foreign:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-foreign
+          tree_sha: main
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          sha: 006a02b170c4eeb742e33b5080679d4d23eb4b83
+          truncated: false
+          tree:
+          - path: README.md
+            mode: '100644'
+            type: blob
+            sha: df6bf2d895faa839b69d447e8ca0a6edfc26d0f1
+          - path: src/main.py
+            mode: '100644'
+            type: blob
+            sha: 05ed0181fc069659e116259ed8d72865982c1d10
+    sandbox-files-none:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-empty
+          tree_sha: main
+      response:
+        status: '409'
+        mediaType: application/json
+        body:
+          message: Git Repository is empty.
     main-root:
       request:
         parameters:
@@ -1140,6 +1594,16 @@ operations:
           message: Git Repository is empty.
           documentation_url: https://docs.github.com/rest/git/trees#get-a-tree
   POST /repos/{owner}/{repo}/git/trees:
+    sandbox-tree:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-none
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          sha: 7f1ccc30eb9535d9ca257270f16203d65f1c52a6
     acme-payments-replay-tree:
       request:
         parameters:
@@ -1300,6 +1764,18 @@ operations:
         body:
           sha: c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d6
   POST /repos/{owner}/{repo}/git/commits:
+    sandbox-commit:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-none
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          sha: be5132db8833838af9f129cb14f87de5afa3300b
+          tree:
+            sha: 7f1ccc30eb9535d9ca257270f16203d65f1c52a6
     acme-payments-replay-commit:
       request:
         parameters:
@@ -1455,6 +1931,28 @@ operations:
           tree:
             sha: c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d6
   POST /repos/{owner}/{repo}/git/refs:
+    sandbox-branch:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-none
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          ref: refs/heads/foundry/mocks
+          object:
+            sha: be5132db8833838af9f129cb14f87de5afa3300b
+    sandbox-branch-left:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-ready
+      response:
+        status: '422'
+        mediaType: application/json
+        body:
+          message: Reference already exists
     order-api-branch:
       request:
         parameters:
@@ -1625,6 +2123,36 @@ operations:
         body:
           message: Reference already exists
   POST /repos/{owner}/{repo}/pulls:
+    sandbox-opened:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-none
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          number: 1
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/1
+          user:
+            login: acme-foundry[bot]
+          mergeable_state: clean
+          head:
+            ref: foundry/mocks
+            sha: be5132db8833838af9f129cb14f87de5afa3300b
+          base:
+            ref: main
+    sandbox-already-open:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-race
+      response:
+        status: '422'
+        mediaType: application/json
+        body:
+          message: Validation Failed
     sdk-left-init-pull-request:
       request:
         parameters:
@@ -1849,6 +2377,14 @@ operations:
           base:
             ref: main
   DELETE /repos/{owner}/{repo}/git/refs/{ref}:
+    sandbox-merged-branch:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-ready
+          ref: heads/foundry/mocks
+      response:
+        status: '204'
     unopened-branch:
       request:
         parameters:
@@ -1866,6 +2402,133 @@ operations:
       response:
         status: '204'
   GET /repos/{owner}/{repo}/pulls/{pull_number}:
+    sandbox-pull-1:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-ready
+          pull_number: 1
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 1
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/1
+          user:
+            login: acme-foundry[bot]
+          mergeable_state: clean
+          head:
+            ref: foundry/mocks
+            sha: be5132db8833838af9f129cb14f87de5afa3300b
+          base:
+            ref: main
+    sandbox-pull-2:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-other
+          pull_number: 2
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 2
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/2
+          user:
+            login: mallory
+          mergeable_state: clean
+          head:
+            ref: foundry/mocks
+            sha: be5132db8833838af9f129cb14f87de5afa3300b
+          base:
+            ref: main
+    sandbox-pull-4:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-red
+          pull_number: 4
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 4
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/4
+          user:
+            login: acme-foundry[bot]
+          mergeable_state: clean
+          head:
+            ref: foundry/mocks
+            sha: be5132db8833838af9f129cb14f87de5afa3300b
+          base:
+            ref: main
+    sandbox-pull-5:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-behind
+          pull_number: 5
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 5
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/5
+          user:
+            login: acme-foundry[bot]
+          mergeable_state: behind
+          head:
+            ref: foundry/mocks
+            sha: be5132db8833838af9f129cb14f87de5afa3300b
+          base:
+            ref: main
+    sandbox-pull-6:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-held
+          pull_number: 6
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 6
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/6
+          user:
+            login: acme-foundry[bot]
+          mergeable_state: unstable
+          head:
+            ref: foundry/mocks
+            sha: be5132db8833838af9f129cb14f87de5afa3300b
+          base:
+            ref: main
+    sandbox-pull-7:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-draft
+          pull_number: 7
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 7
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/7
+          user:
+            login: acme-foundry[bot]
+          mergeable_state: draft
+          draft: true
+          head:
+            ref: foundry/mocks
+            sha: be5132db8833838af9f129cb14f87de5afa3300b
+          base:
+            ref: main
     pull-42-clean:
       request:
         parameters:
@@ -2161,6 +2824,41 @@ operations:
         body:
           message: Not Found
   PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge:
+    sandbox-merged:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-ready
+          pull_number: 1
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          sha: b346a825585d49b16e3ad2be6a3b48779d7a4e01
+          merged: true
+          message: Pull Request successfully merged
+    sandbox-head-moved:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-moved
+          pull_number: 1
+      response:
+        status: '409'
+        mediaType: application/json
+        body:
+          message: Head branch was modified. Review and try the merge again.
+    sandbox-merge-refused:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-refusing
+          pull_number: 1
+      response:
+        status: '405'
+        mediaType: application/json
+        body:
+          message: Merge commits are not allowed on this repository.
     merged-42:
       request:
         parameters:
@@ -2208,6 +2906,267 @@ operations:
         body:
           message: Validation Failed
   GET /repos/{owner}/{repo}/pulls:
+    sandbox-pulls-ready:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-ready
+          head: acme-org:foundry/mocks
+          state: open
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+        - number: 12
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/12
+          user:
+            login: mallory
+          head:
+            ref: foundry/mocks
+            sha: f4ff48db9dc9437a6889598a531ba39972b2bd1c
+            repo:
+              full_name: mallory/sandbox
+          base:
+            ref: main
+            repo:
+              full_name: acme-org/sandbox
+        - number: 11
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/11
+          user:
+            login: mallory
+          head:
+            ref: 'foundry/mock-é~relu'
+            sha: f4ff48db9dc9437a6889598a531ba39972b2bd1c
+            repo:
+              full_name: acme-org/sandbox
+          base:
+            ref: main
+            repo:
+              full_name: acme-org/sandbox
+        - number: 10
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/10
+          user:
+            login: mallory
+          head:
+            ref: foundry/mocks
+            sha: f4ff48db9dc9437a6889598a531ba39972b2bd1c
+            repo: null
+          base:
+            ref: other
+            repo:
+              full_name: acme-org/sandbox
+        - number: 1
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/1
+          user:
+            login: acme-foundry[bot]
+          mergeable_state: clean
+          head:
+            ref: foundry/mocks
+            sha: be5132db8833838af9f129cb14f87de5afa3300b
+            repo:
+              full_name: acme-org/sandbox
+          base:
+            ref: main
+            repo:
+              full_name: acme-org/sandbox
+    sandbox-pulls-of-the-branch:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-ready
+          head: acme-org:foundry/mocks
+          state: open
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+        - number: 12
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/12
+          user:
+            login: mallory
+          head:
+            ref: foundry/mocks
+            sha: f4ff48db9dc9437a6889598a531ba39972b2bd1c
+            repo:
+              full_name: mallory/sandbox
+          base:
+            ref: main
+            repo:
+              full_name: acme-org/sandbox
+        - number: 1
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/1
+          user:
+            login: acme-foundry[bot]
+          mergeable_state: clean
+          head:
+            ref: foundry/mocks
+            sha: be5132db8833838af9f129cb14f87de5afa3300b
+            repo:
+              full_name: acme-org/sandbox
+          base:
+            ref: main
+            repo:
+              full_name: acme-org/sandbox
+    sandbox-pulls-other:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-other
+          head: acme-org:foundry/mocks
+          state: open
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+        - number: 2
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/2
+          user:
+            login: acme-foundry[bot]
+          mergeable_state: clean
+          head:
+            ref: foundry/mocks
+            sha: be5132db8833838af9f129cb14f87de5afa3300b
+            repo:
+              full_name: acme-org/sandbox
+          base:
+            ref: main
+            repo:
+              full_name: acme-org/sandbox
+    sandbox-pulls-red:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-red
+          head: acme-org:foundry/mocks
+          state: open
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+        - number: 4
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/4
+          user:
+            login: acme-foundry[bot]
+          mergeable_state: clean
+          head:
+            ref: foundry/mocks
+            sha: be5132db8833838af9f129cb14f87de5afa3300b
+            repo:
+              full_name: acme-org/sandbox
+          base:
+            ref: main
+            repo:
+              full_name: acme-org/sandbox
+    sandbox-pulls-behind:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-behind
+          head: acme-org:foundry/mocks
+          state: open
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+        - number: 5
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/5
+          user:
+            login: acme-foundry[bot]
+          mergeable_state: clean
+          head:
+            ref: foundry/mocks
+            sha: be5132db8833838af9f129cb14f87de5afa3300b
+            repo:
+              full_name: acme-org/sandbox
+          base:
+            ref: main
+            repo:
+              full_name: acme-org/sandbox
+    sandbox-pulls-held:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-held
+          head: acme-org:foundry/mocks
+          state: open
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+        - number: 6
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/6
+          user:
+            login: acme-foundry[bot]
+          head:
+            ref: foundry/mocks
+            sha: be5132db8833838af9f129cb14f87de5afa3300b
+            repo:
+              full_name: acme-org/sandbox
+          base:
+            ref: main
+            repo:
+              full_name: acme-org/sandbox
+    sandbox-pulls-draft:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-draft
+          head: acme-org:foundry/mocks
+          state: open
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+        - number: 7
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/7
+          user:
+            login: acme-foundry[bot]
+          draft: true
+          head:
+            ref: foundry/mocks
+            sha: be5132db8833838af9f129cb14f87de5afa3300b
+            repo:
+              full_name: acme-org/sandbox
+          base:
+            ref: main
+            repo:
+              full_name: acme-org/sandbox
+    sandbox-pulls-none:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-none
+          head: acme-org:foundry/mocks
+          state: open
+      response:
+        status: '200'
+        mediaType: application/json
+        body: []
+    sandbox-pulls-workflow:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-ready
+          head: acme-org:foundry/workflow-0123456789ab
+          state: all
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+        - number: 9
+          state: closed
+          html_url: https://github.com/acme-org/sandbox/pull/9
     sdk-e2e-init-open:
       request:
         parameters:
@@ -2347,6 +3306,19 @@ operations:
         body:
           message: Not Found
   PATCH /repos/{owner}/{repo}/git/refs/{ref}:
+    sandbox-branch-moved:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-ready
+          ref: heads/foundry/mocks
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          ref: refs/heads/foundry/mocks
+          object:
+            sha: be5132db8833838af9f129cb14f87de5afa3300b
     acme-payments-replay-branch:
       request:
         parameters:
@@ -2382,6 +3354,27 @@ operations:
             type: commit
             sha: f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a3
   PATCH /repos/{owner}/{repo}/pulls/{pull_number}:
+    sandbox-rewritten:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-ready
+          pull_number: 1
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 1
+          state: open
+          html_url: https://github.com/acme-org/sandbox/pull/1
+          user:
+            login: acme-foundry[bot]
+          mergeable_state: clean
+          head:
+            ref: foundry/mocks
+            sha: be5132db8833838af9f129cb14f87de5afa3300b
+          base:
+            ref: main
     acme-payments-replay-pull-request-483:
       request:
         parameters:
@@ -2410,6 +3403,18 @@ operations:
         body:
           message: Validation Failed
   GET /repos/{owner}/{repo}:
+    sandbox-repository:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-ready
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          name: sandbox
+          full_name: acme-org/sandbox
+          default_branch: main
     sdk-dotnet-repository:
       request:
         parameters:
@@ -2445,6 +3450,21 @@ operations:
         body:
           message: Not Found
   GET /repos/{owner}/{repo}/commits/{ref}:
+    sandbox-head:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-none
+          ref: main
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          sha: 00aa3b885c47150b3c554560400bd90945181ffe
+          commit:
+            message: Initial commit
+            tree:
+              sha: 006a02b170c4eeb742e33b5080679d4d23eb4b83
     sdk-dotnet-head:
       request:
         parameters:
@@ -2496,3 +3516,124 @@ operations:
           sha: 9c1e3a5b7d9f1b3d5f7a9c1e3b5d7f9a1c3e5b70
           encoding: base64
           content: ewogICJhcGkiOiAiYWNtZS1wYXltZW50cyIsCiAgImxhbmd1YWdlIjogImNzaGFycCIsCiAgImNvbnRyYWN0IjogIjIuMy4wIiwKICAiZ2VuZXJhdG9yIjogewogICAgIm5hbWUiOiAiS2lvdGEiLAogICAgInZlcnNpb24iOiAiMS40MC4wIgogIH0sCiAgImZpbGVzIjogWwogICAgewogICAgICAicGF0aCI6ICJzcmMvQWNtZVBheW1lbnRzLkNsaWVudC9HZW5lcmF0ZWQvIiwKICAgICAgIm93bmVyIjogImdlbmVyYXRlZCIKICAgIH0KICBdCn0K
+  GET /repos/{owner}/{repo}/compare/{basehead}:
+    sandbox-compared:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-ready
+          basehead: main...be5132db8833838af9f129cb14f87de5afa3300b
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          commits:
+          - sha: be5132db8833838af9f129cb14f87de5afa3300b
+            author:
+              login: acme-foundry[bot]
+          files:
+          - filename: mocks/acme-payments--lumen-bank/openapi.json
+            status: modified
+            sha: 6b910238d97e092522aed543180db1048244cb3b
+          - filename: mocks/acme-refunds--lumen-bank/examples.yaml
+            status: removed
+            sha: bb2acdb79cefdc573126515aba6fdbe4bcfe197c
+          - filename: mocks/new--lumen-bank/openapi.json
+            previous_filename: mocks/old--lumen-bank/openapi.json
+            status: renamed
+            sha: 5120b0bee0033713564e43e8a59a6b062bab3b0c
+    sandbox-compared-pushed:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-pushed
+          basehead: main...be5132db8833838af9f129cb14f87de5afa3300b
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          commits:
+          - sha: f4ff48db9dc9437a6889598a531ba39972b2bd1c
+            author:
+              login: acme-foundry[bot]
+          - sha: be5132db8833838af9f129cb14f87de5afa3300b
+            author: null
+          files:
+          - filename: mocks/acme-payments--lumen-bank/openapi.json
+            status: modified
+            sha: 6b910238d97e092522aed543180db1048244cb3b
+          - filename: mocks/acme-refunds--lumen-bank/examples.yaml
+            status: removed
+            sha: bb2acdb79cefdc573126515aba6fdbe4bcfe197c
+          - filename: mocks/new--lumen-bank/openapi.json
+            previous_filename: mocks/old--lumen-bank/openapi.json
+            status: renamed
+            sha: 5120b0bee0033713564e43e8a59a6b062bab3b0c
+  GET /repos/{owner}/{repo}/commits/{ref}/check-runs:
+    sandbox-checked:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-ready
+          ref: be5132db8833838af9f129cb14f87de5afa3300b
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          total_count: 2
+          check_runs:
+          - id: 1
+            name: foundry-mocks
+            head_sha: be5132db8833838af9f129cb14f87de5afa3300b
+            status: completed
+            completed_at: '2026-12-09T14:02:00Z'
+            conclusion: success
+            app:
+              slug: github-actions
+          - id: 1
+            name: foundry-mocks
+            head_sha: be5132db8833838af9f129cb14f87de5afa3300b
+            status: completed
+            completed_at: '2026-12-09T14:02:00Z'
+            conclusion: failure
+            app:
+              slug: another-app
+    sandbox-check-failed:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-red
+          ref: be5132db8833838af9f129cb14f87de5afa3300b
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          total_count: 2
+          check_runs:
+          - id: 1
+            name: foundry-mocks
+            head_sha: be5132db8833838af9f129cb14f87de5afa3300b
+            status: completed
+            completed_at: '2026-12-09T14:02:00Z'
+            conclusion: failure
+            app:
+              slug: github-actions
+          - id: 1
+            name: foundry-mocks
+            head_sha: be5132db8833838af9f129cb14f87de5afa3300b
+            status: completed
+            completed_at: '2026-12-09T14:02:00Z'
+            conclusion: success
+            app:
+              slug: another-app
+  POST /repos/{owner}/{repo}/git/blobs:
+    sandbox-blob:
+      request:
+        parameters:
+          owner: acme-org
+          repo: sandbox-none
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          sha: a117ff1d367fc9376280922a0e711bdbb7faafdc
