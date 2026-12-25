@@ -3,8 +3,8 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.TeamSpace.Published;
 
 /// <summary>
-/// Query published by Team context: the team spaces the settings of the instance bind to a repository and those that
-/// have a folder, which Access lists to an administrator and never lets be created again (A2.2). Implemented by
+/// Query published by Team context: the team spaces the settings of the instance bind to a repository, those that
+/// have a folder and those an API is assigned to, which Access lists to an administrator and never lets be created again (A2.2). Implemented by
 /// DeclaredTeamSpaces of Team context.
 /// </summary>
 public interface IDeclaredTeamSpaces

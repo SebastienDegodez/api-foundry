@@ -12,6 +12,8 @@ internal sealed class DatabaseRepositoryLines(IStateDatabase database) : IReposi
     private const string Insert = "INSERT INTO team_repository_decisions (id, line) VALUES (@id, @line)";
     private const string Select = "SELECT line FROM team_repository_decisions ORDER BY position";
 
+    public IAssignmentLines Assignments { get; } = new DatabaseAssignmentLines(database);
+
     public async Task<IReadOnlyList<string>> ReadAsync(CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);

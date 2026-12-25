@@ -234,3 +234,16 @@ Feature: Chaque entreprise partenaire a un mock qui ne montre que ce qui lui est
     Then au plus tard 15 minutes après, le mock « acme-payments--lumen-bank » ne contient plus « acme-ledger-core »
     When Thomas, administrateur, détache le dépôt « acme-org/acme-ledger-core » de payments-team
     Then 15 minutes après, le mock « acme-payments--lumen-bank » ne contient toujours pas « acme-ledger-core »
+
+  @internal-names @edge-case
+  Scenario: S28_Une API affectée à un autre espace garde ses mocks, sans le nom de cet espace, et lui seul l'ouvre
+    Given un exemple vérifié « ledger » de « GET /payments/{id} » tire du dictionnaire la valeur « ledger-team »
+    And le mock de Lumen Bank est importé
+    And le mock « acme-payments--lumen-bank » contient « ledger-team »
+    When Thomas, administrateur, affecte acme-payments à ledger-team
+    Then au plus tard 15 minutes après, le mock « acme-payments--lumen-bank » ne contient plus « ledger-team »
+    And payments-team ne peut plus ouvrir acme-payments à Norda Bank
+    And ledger-team peut ouvrir acme-payments à Norda Bank
+    When Thomas, administrateur, retire l'affectation d'acme-payments
+    Then 15 minutes après, le mock « acme-payments--lumen-bank » ne contient toujours pas « ledger-team »
+    And ledger-team ne peut plus ouvrir acme-payments à Norda Bank

@@ -7,7 +7,8 @@ namespace Foundry.Domain.Proposal;
 /// E1.10 fails, the pull request is closed, the forge reports conflicts or refuses the merge, the pull request is
 /// not the one Foundry opened at the head it pushed (a commit pushed since, a pull request reopened or opened anew),
 /// the repository is bound to other teams too, the merge awaited the forge longer than allowed, the pull request's
-/// base is no longer the branch Foundry opened it on, or a person merged it before the rule asked the forge to.
+/// base is no longer the branch Foundry opened it on, a person merged it before the rule asked the forge to, or an administrator
+/// assigned its API to another team (A4.1).
 /// </summary>
 public enum MergeStopCause
 {
@@ -25,6 +26,7 @@ public enum MergeStopCause
     Expired,
     BaseChanged,
     MergedByPerson,
+    NotTeamApi,
 }
 
 /// <summary>The written form of a <see cref="MergeStopCause"/>.</summary>

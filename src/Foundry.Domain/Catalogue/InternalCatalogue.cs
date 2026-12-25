@@ -164,6 +164,16 @@ public sealed class InternalCatalogue
         Entries.Where(entry => privates.Hides(entry, teams)).Select(entry => entry.Name()).ToHashSet();
 
     /// <summary>
+    /// The names of the private APIs an administrator of these teams is not told of to assign them (A4.1): those hidden from them but the
+    /// ones no team owns, which nobody else could give a team.
+    /// </summary>
+    public IReadOnlySet<ApiName> UnassignableBy(IReadOnlyCollection<TeamSpaceId> teams, PrivateApis privates) =>
+        Entries.Where(entry => privates.Hides(entry, teams) && !entry.Owner().IsCommon()).Select(entry => entry.Name()).ToHashSet();
+
+    /// <summary>The names of the private APIs this catalogue holds no more, whose team it cannot tell.</summary>
+    public IReadOnlySet<ApiName> GonePrivate(PrivateApis privates) => privates.GoneFrom(Entries).ToHashSet();
+
+    /// <summary>
     /// The catalogue as a person of these teams sees it (A5.2, NFR-A02): without the private APIs none of these teams owns,
     /// nor their comparisons and replays; the same catalogue when none is hidden from them.
     /// </summary>
@@ -201,9 +211,9 @@ public sealed class InternalCatalogue
     public IReadOnlyCollection<RepositoryName> ImportingRepositories() =>
         [.. Entries.Select(entry => entry.Import.Origin.Importers).OfType<ImportingRepositories>().SelectMany(importers => importers.All).Distinct()];
 
-    /// <summary>The same catalogue, each API owned by the teams its repositories belong to now (A2.8, API ownership rule); itself when it knows no importer.</summary>
-    public InternalCatalogue OwnedAs(Func<RepositoryName, ApiOwner> ownerOf) =>
-        Entries.Any(entry => entry.Import.Origin.Importers is not null) ? WithEach(entry => entry.OwnedAs(ownerOf)) : this;
+    /// <summary>The same catalogue, each API owned by the space it is assigned to now, else by the teams its repositories belong to (A2.8, A4.1, API ownership rule); itself when it knows no importer and none is assigned.</summary>
+    public InternalCatalogue OwnedAs(Func<RepositoryName, ApiOwner> ownerOf, AssignedApis assigned) =>
+        assigned.Names().Count > 0 || Entries.Any(entry => entry.Import.Origin.Importers is not null) ? WithEach(entry => entry.OwnedAs(ownerOf, assigned)) : this;
 
     /// <summary>The same catalogue while nobody can tell which team a repository belongs to: no API imported admits a team.</summary>
     public InternalCatalogue OwnedByNobodyKnown() => WithEach(entry => entry.OwnedByNobodyKnown());

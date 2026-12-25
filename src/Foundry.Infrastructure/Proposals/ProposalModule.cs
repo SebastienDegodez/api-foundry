@@ -147,9 +147,12 @@ public static class ProposalModule
         services.TryAddSingleton<ITeamSpaceRepositoryReads, TeamSpaceRepositoryReads>();
         services.TryAddSingleton<IProposalRepositoryReads, ProposalRepositoryReads>();
         services.TryAddSingleton<IDesignRepositoryReads, DesignRepositoryReads>();
-        services.TryAddSingleton<IOwnedApis, OwnedApis>();
-        services.TryAddSingleton<IDesignOwnedApis, OwnedApisOfDesign>();
-        services.TryAddSingleton<Foundry.Application.Design.IRepositoryOwners, TeamRepositoryOwners>();
+        services.TryAddSingleton<IContractOwners, OwnedApis>();
+        services.TryAddSingleton<IOwnedApis>(provider => provider.GetRequiredService<IContractOwners>());
+        services.TryAddSingleton<IDesignContractOwners, OwnedApisOfDesign>();
+        services.TryAddSingleton<IDesignOwnedApis>(provider => provider.GetRequiredService<IDesignContractOwners>());
+        services.TryAddSingleton<ITeamHoldings, TeamRepositoryOwners>();
+        services.TryAddSingleton<Foundry.Application.Design.IRepositoryOwners>(provider => provider.GetRequiredService<ITeamHoldings>());
         services.TryAddSingleton<Foundry.Application.Proposal.IRepositoryOwners, ProposalRepositoryOwners>();
         services.TryAddSingleton<IImportedApiOwnerships, DesignImportedApiOwnerships>();
         services.TryAddSingleton<ListImportedApisUseCase>();

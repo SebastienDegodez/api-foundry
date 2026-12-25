@@ -42,8 +42,12 @@ public sealed record CatalogueEntry(ServedApi Api, ApiFacts Facts)
     /// <summary>The same API with these delivered examples.</summary>
     public CatalogueEntry ExaminedAs(ApiExamples examples) => this with { Facts = Facts.ExaminedAs(examples) };
 
-    /// <summary>The same API, owned by the teams its repositories belong to now (A2.8).</summary>
-    internal CatalogueEntry OwnedAs(Func<RepositoryName, ApiOwner> ownerOf) => this with { Facts = Facts.OwnedAs(ownerOf) };
+    /// <summary>
+    /// The same API, owned by the space it is assigned to now (A4.1), else by the teams its repositories belong to (A2.8); one without
+    /// contract stays with the team that received its proposal.
+    /// </summary>
+    internal CatalogueEntry OwnedAs(Func<RepositoryName, ApiOwner> ownerOf, AssignedApis assigned) =>
+        Proposal is null ? this with { Facts = Facts.OwnedAs(ownerOf, owner => assigned.OwnerOf(Name(), owner)) } : this;
 
     /// <summary>The same API, its owner unknown when a repository tells it.</summary>
     internal CatalogueEntry OwnedByNobodyKnown() => this with { Facts = Facts.OwnedByNobodyKnown() };

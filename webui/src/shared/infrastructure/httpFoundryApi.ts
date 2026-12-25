@@ -79,6 +79,7 @@ import {
   type ScenarioWorkflowsPreview,
   type SettingsChange,
   type SetupChoices,
+  type ApiAssignments,
   type ApiRights,
   type ExplainedApiRights,
   type SpaceRepositories,
@@ -350,6 +351,10 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
       ask<SpaceRepositories>(`/api/admin/team-spaces/${encodeURIComponent(space)}/repositories`, { json: { forge, repository, confirmed }, method: 'PUT' }),
     detachRepository: (space, { forge, repository }) =>
       ask<SpaceRepositories>(`/api/admin/team-spaces/${encodeURIComponent(space)}/repositories?forge=${forge}&repository=${encodeURIComponent(repository)}`, 'delete'),
+    apiAssignments: () => ask<ApiAssignments>('/api/admin/api-assignments'),
+    assignApi: (api, space, confirmed) => ask<ApiAssignments>('/api/admin/api-assignments', { json: { api, space, confirmed }, method: 'PUT' }),
+    withdrawApiAssignment: (api, confirmed) =>
+      ask<ApiAssignments>(`/api/admin/api-assignments?${new URLSearchParams([['api', api], ...confirmed.map(company => ['confirmed', company])])}`, 'delete'),
     spaceRoles: space => ask<SpaceRoles>(`/api/admin/team-spaces/${encodeURIComponent(space)}/roles`),
     giveRole: (space, holder, role) => ask<SpaceRoles>(`/api/admin/team-spaces/${encodeURIComponent(space)}/roles`, { json: { ...holder, role }, method: 'PUT' }),
     withdrawRole: (space, { kind, name }) =>

@@ -10,7 +10,8 @@ public interface IOwnedApis
 {
     /// <summary>
     /// Refuses a change to a contract brought by a team space when Microcks holds the API it describes and another team owns
-    /// it (<c>ApiOwnedByAnotherTeam</c>). A Microcks that does not answer admits the change: the pull request is checked anyway.
+    /// it (<c>ApiOwnedByAnotherTeam</c>). A Microcks that does not answer admits the change, the pull request being
+    /// checked anyway, but for an API an administrator assigned (A4.1), whose owner is told without it.
     /// </summary>
     ValueTask RequireChangeOfAsync(TeamSpaceId teamSpaceId, ContractDocument contract, CancellationToken cancellationToken);
 

@@ -454,6 +454,16 @@ describe('the Review resources of the HTTP adapter', () => {
       .toMatchObject({ url: `${repositories}?forge=azure-devops&repository=contoso%2FPayments%2Forder%20api`, method: 'DELETE', body: undefined });
   });
 
+  it('reads the assignments of the APIs with a GET, makes one with a PUT, withdraws it with a DELETE, each with the partners confirmed (A4.1)', async () => {
+    const assignments = 'http://foundry/api/admin/api-assignments';
+    expect(await asked(api => api.apiAssignments())).toMatchObject({ url: assignments, method: undefined });
+    const assigned = await asked(api => api.assignApi('Payments & Refunds', 'paiements', ['lumen-bank']));
+    expect(assigned).toMatchObject({ url: assignments, method: 'PUT' });
+    expect(assigned.json).toEqual({ api: 'Payments & Refunds', space: 'paiements', confirmed: ['lumen-bank'] });
+    expect(await asked(api => api.withdrawApiAssignment('Payments & Refunds', ['lumen-bank', 'nordia'])))
+      .toMatchObject({ url: `${assignments}?api=Payments+%26+Refunds&confirmed=lumen-bank&confirmed=nordia`, method: 'DELETE', body: undefined });
+  });
+
   it('reads the team spaces and the roles of one with a GET, gives a role with a PUT, withdraws it with a DELETE (A2.2)', async () => {
     const roles = 'http://foundry/api/admin/team-spaces/payments-team/roles';
     expect(await asked(api => api.teamSpaces())).toMatchObject({ url: 'http://foundry/api/admin/team-spaces', method: undefined });

@@ -146,11 +146,13 @@ public sealed class CatalogueSourcesAsyncTwinsTest
             ValueTask.FromResult<IReadOnlyList<ImportedApi>>([new ImportedApi(Shop, [ShopRepository], [])]);
     }
 
-    private sealed class Owners : IRepositoryOwners
+    private sealed class Owners : ITeamHoldings
     {
         public ValueTask<ApiOwner> OwnerOfAsync(RepositoryName repository, CancellationToken cancellationToken) => ValueTask.FromResult(ApiOwner.Common());
 
         public ValueTask<IReadOnlyDictionary<RepositoryName, ApiOwner>> OwnersOfAsync(IReadOnlyCollection<RepositoryName> repositories, CancellationToken cancellationToken) =>
             ValueTask.FromResult<IReadOnlyDictionary<RepositoryName, ApiOwner>>(repositories.ToDictionary(repository => repository, _ => ApiOwner.Common()));
+
+        public ValueTask<AssignedApis> AssignedAsync(CancellationToken cancellationToken) => ValueTask.FromResult(AssignedApis.None);
     }
 }

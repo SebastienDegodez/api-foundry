@@ -8,7 +8,7 @@ namespace Foundry.Application.Design;
 /// <see cref="IOwnedApis"/>, as plain records. No entry point: the adapters of the other contexts call it through the
 /// interface, the composition root registers it.
 /// </summary>
-public sealed class OwnedApisOfDesign(IOwnedApis owned) : IDesignOwnedApis
+public sealed class OwnedApisOfDesign(IContractOwners owned) : IDesignContractOwners
 {
     public async ValueTask<IReadOnlyList<PublishedOwnedApi>> ImportedAsync(CancellationToken cancellationToken) =>
         [.. (await owned.ImportedAsync(cancellationToken)).Select(Published)];
@@ -18,6 +18,8 @@ public sealed class OwnedApisOfDesign(IOwnedApis owned) : IDesignOwnedApis
 
     public ValueTask<ApiOwner> OfRepositoryAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         owned.OfRepositoryAsync(repository, cancellationToken);
+
+    public ValueTask<AssignedApis> AssignedAsync(CancellationToken cancellationToken) => owned.AssignedAsync(cancellationToken);
 
     private static PublishedOwnedApi Published(OwnedApi api) =>
         new(api.Api, api.Owner, api.Labels, ProtocolOf(api.Protocol), api.ImportedAt, api.BoundRepositories)

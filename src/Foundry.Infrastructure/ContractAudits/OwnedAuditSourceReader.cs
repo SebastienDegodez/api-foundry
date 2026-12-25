@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.ContractAudits;
 /// </summary>
 internal sealed class OwnedAuditSourceReader(
     IContractAuditsGateway audits,
-    IDesignOwnedApis ownership,
+    IDesignContractOwners ownership,
     IDeclaredRepositories declared,
     IPrimarySources primary) : IOwnedAuditSources
 {
@@ -34,6 +34,8 @@ internal sealed class OwnedAuditSourceReader(
 
     public ValueTask<ApiOwner> OwnerOfRepositoryAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         ownership.OfRepositoryAsync(repository, cancellationToken);
+
+    public ValueTask<AssignedApis> AssignedAsync(CancellationToken cancellationToken) => ownership.AssignedAsync(cancellationToken);
 
     public ValueTask<PrimarySource> PrimarySourceOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         primary.OfAsync(teamSpaceId, cancellationToken);

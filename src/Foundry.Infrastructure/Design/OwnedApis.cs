@@ -5,14 +5,16 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Infrastructure.Design;
 
 /// <summary>
-/// Test design's <see cref="IOwnedApis"/>: reads Microcks and the repository owners, then applies the ownership rule of
-/// <see cref="OwnedApi"/> (§11 Isolation). Owns no rule itself.
+/// Test design's <see cref="IContractOwners"/>: reads Microcks and what the team spaces hold, their repositories and the APIs assigned
+/// to them (A4.1), then applies the ownership rule of <see cref="OwnedApi"/> (§11 Isolation). Owns no rule itself.
 /// </summary>
-internal sealed class OwnedApis(IMicrocksContractsGateway microcks, IRepositoryOwners owners, IContractReaderGateway reader) : IOwnedApis
+internal sealed class OwnedApis(IMicrocksContractsGateway microcks, ITeamHoldings owners, IContractReaderGateway reader) : IContractOwners
 {
     public async ValueTask RequireChangeOfAsync(TeamSpaceId teamSpaceId, ContractDocument contract, CancellationToken cancellationToken)
     {
         var api = (await reader.ReadAsync(contract, cancellationToken)).Api;
+        var assigned = await owners.AssignedAsync(cancellationToken);
+        assigned.OwnerOf(api.Name, ApiOwner.Common()).RequireChangeBy(teamSpaceId, api);
         await OwnedApi.RequireChangeOfAsync(teamSpaceId, api, known => OfImportedAsync(known, cancellationToken));
     }
 
@@ -29,10 +31,13 @@ internal sealed class OwnedApis(IMicrocksContractsGateway microcks, IRepositoryO
     public ValueTask<ApiOwner> OfRepositoryAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         owners.OwnerOfAsync(repository, cancellationToken);
 
+    public ValueTask<AssignedApis> AssignedAsync(CancellationToken cancellationToken) => owners.AssignedAsync(cancellationToken);
+
     /// <summary>The owners of the repositories the APIs name are asked at once, then the ownership rule is applied over what was asked.</summary>
     private async ValueTask<IReadOnlyList<OwnedApi>> OwnedAsync(IReadOnlyList<ImportedApi> apis, CancellationToken cancellationToken)
     {
         var asked = await owners.OwnersOfAsync([.. apis.SelectMany(api => api.Repositories.Concat(api.UnlinkedRepositories))], cancellationToken);
-        return [.. apis.Select(api => OwnedApi.Of(api, repository => asked[repository]))];
+        var assigned = await owners.AssignedAsync(cancellationToken);
+        return [.. apis.Select(api => OwnedApi.Of(api, repository => asked[repository], assigned))];
     }
 }

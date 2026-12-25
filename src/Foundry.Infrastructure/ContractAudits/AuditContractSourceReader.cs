@@ -33,6 +33,8 @@ internal sealed class AuditContractSourceReader(
     public ValueTask<ApiOwner> OwnerOfRepositoryAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         owned.OwnerOfRepositoryAsync(repository, cancellationToken);
 
+    public ValueTask<AssignedApis> AssignedAsync(CancellationToken cancellationToken) => owned.AssignedAsync(cancellationToken);
+
     public ValueTask<PrimarySource> PrimarySourceOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         owned.PrimarySourceOfAsync(teamSpaceId, cancellationToken);
 }

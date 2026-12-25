@@ -93,7 +93,7 @@ public static class StateStorageModule
         return services;
     }
 
-    /// <summary>The catalogue of this store, its APIs owned by the teams their repositories belong to when it is read (A2.8).</summary>
+    /// <summary>The catalogue of this store, its APIs owned by the space they are assigned to, else by the teams their repositories belong to, when it is read (A2.8, A4.1).</summary>
     private static CatalogueOwnedNow OwnedNow(ICatalogueStoreGateway store, IServiceProvider provider) => new(store, provider.GetRequiredService<ITeamSpaceRepositoryOwners>());
 
     /// <summary>

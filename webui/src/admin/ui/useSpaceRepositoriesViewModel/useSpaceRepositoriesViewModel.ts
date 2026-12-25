@@ -11,6 +11,8 @@ import type { AdminGateway } from '../../application/AdminGateway';
 export type SpaceRepositoriesViewModelInput = {
   api: Pick<AdminGateway, 'spaceRepositories' | 'attachRepository' | 'detachRepository'>;
   labels: Labels;
+  // A repository was attached or detached: its APIs may have another owner.
+  onChanged: () => void;
 };
 
 // The spaces that own the repository typed, and what becomes of its APIs once the person goes on.
@@ -60,7 +62,7 @@ const CONSEQUENCES: Record<string, string> = {
 type Opened = { space: string; text: string; read: SpaceRepositories | null };
 type Refused = { from: 'list' | 'form'; refusal: Refusal };
 
-export function useSpaceRepositoriesViewModel({ api, labels }: SpaceRepositoriesViewModelInput): SpaceRepositoriesViewModel {
+export function useSpaceRepositoriesViewModel({ api, labels, onChanged }: SpaceRepositoriesViewModelInput): SpaceRepositoriesViewModel {
   const label: Label = (key, ...parameters) => labelOf(labels, key, ...parameters);
   const [opened, setOpened] = useState<Opened | null>(null);
   const [typed, setTyped] = useState(BLANK);
@@ -99,6 +101,7 @@ export function useSpaceRepositoriesViewModel({ api, labels }: SpaceRepositories
     setRefused(null);
     setSaid('');
     decision.then(answer => {
+      onChanged();
       if (mine === scope.current) {
         setOpened({ ...opened, read: answer });
         setDeciding(false);

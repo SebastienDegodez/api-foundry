@@ -7,7 +7,7 @@ namespace Foundry.Infrastructure.Proposals;
 
 /// <summary>
 /// Proposal's <see cref="IOpenPullRequestSources"/>: forwards each read to the reach reads of Team context, the owners of
-/// the repositories and the sources of the delivery. It decides nothing.
+/// the repositories, the APIs assigned and the sources of the delivery. It decides nothing.
 /// </summary>
 internal sealed class OpenPullRequestSources(IProposalRepositoryReads reads, IRepositoryOwners owners, IDeliverySources deliveries)
     : IOpenPullRequestSources
@@ -19,6 +19,8 @@ internal sealed class OpenPullRequestSources(IProposalRepositoryReads reads, IRe
 
     public ValueTask<ApiOwner> OwnerOfAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         owners.OwnerOfAsync(repository, cancellationToken);
+
+    public ValueTask<AssignedApis> AssignedAsync(CancellationToken cancellationToken) => owners.AssignedAsync(cancellationToken);
 
     public IRejectionFilter Filter => deliveries.Filter;
 

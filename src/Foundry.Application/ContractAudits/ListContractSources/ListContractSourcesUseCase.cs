@@ -23,7 +23,7 @@ public sealed class ListContractSourcesUseCase(
         var listed = await contracts.OfAsync(teamSpaceId, cancellationToken);
         var designated = (await primary.OfAsync(teamSpaceId, cancellationToken)).Identifier;
         var byApi = new OrderedDictionary<ApiIdentity, List<Copy>>();
-        foreach (var copy in listed.Contracts.Where(contract => contract.Owner.Admits(teamSpaceId)).Select(Outlined).OfType<Copy>())
+        foreach (var copy in listed.AdmittedTo(teamSpaceId).Select(Outlined).OfType<Copy>().Where(copy => listed.Assigned.LeaveTo(teamSpaceId, copy.Api.Name)))
         {
             Add(byApi, copy);
         }

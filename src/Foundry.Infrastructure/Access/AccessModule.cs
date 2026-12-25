@@ -4,6 +4,7 @@ using Foundry.Application.Shared;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Infrastructure.Security;
 using Foundry.Infrastructure.Stores;
+using Foundry.SharedKernel.Events;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -29,6 +30,8 @@ public static class AccessModule
         services.TryAddSingleton(provider => new DecideApiRightUseCase(
             provider.GetRequiredService<IApiRightJournalGateway>(), provider.GetRequiredService<ISpaceApis>(), provider.GetRequiredService<TimeProvider>(),
             provider.GetRequiredService<IUserAuthorization>()));
+        // An API assigned to another space, or withdrawn from it, takes with it the rights given on it alone (A4.1).
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IDomainEventHandler<ApiAssignmentDecided>, WithdrawReassignedApiRightsHandler>());
         services.TryAddSingleton(provider => new ListApiRightsUseCase(
             provider.GetRequiredService<IKeptApiRightsGateway>(), provider.GetRequiredService<ISpaceApis>(), provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton(provider => new ExplainApiRightsUseCase(

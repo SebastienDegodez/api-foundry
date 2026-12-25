@@ -53,7 +53,7 @@ internal static class OwnedAuditLists
         string contract,
         CancellationToken cancellationToken)
     {
-        var kept = await sources.KeptAsync(teamSpaceId, cancellationToken);
+        var kept = await KeptAsync(sources, teamSpaceId, cancellationToken);
         var audited = kept.Audits.FirstOrDefault(audit => audit.Key() == contract) ?? throw new ContractAuditNotFoundException(contract);
         var admitted = AuditVisibility.Admits(
             audited,
@@ -69,9 +69,20 @@ internal static class OwnedAuditLists
         Dictionary<ApiIdentity, ApiOwner>? owners,
         CancellationToken cancellationToken)
     {
-        var snapshot = await sources.KeptAsync(teamSpaceId, cancellationToken);
+        var snapshot = await KeptAsync(sources, teamSpaceId, cancellationToken);
         var repository = await RepositoryAdmitsAsync(sources, visibility, teamSpaceId, snapshot, cancellationToken);
         return visibility.Shown(snapshot.Audits, repository, owners);
+    }
+
+    /// <summary>
+    /// The audits kept for the team space but those of an API an administrator assigned to another one since (A4.1): neither the
+    /// repository of a git audit nor a Microcks that does not answer would tell it.
+    /// </summary>
+    private static async ValueTask<AuditsKept> KeptAsync(OwnedAuditReads sources, TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        var assigned = await sources.AssignedAsync(cancellationToken);
+        var kept = await sources.KeptAsync(teamSpaceId, cancellationToken);
+        return kept with { Audits = [.. kept.Audits.Where(audit => assigned.LeaveTo(teamSpaceId, audit.Audit.Contract.Api.Name))] };
     }
 
     private static async ValueTask<bool> RepositoryAdmitsAsync(
