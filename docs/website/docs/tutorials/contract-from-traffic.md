@@ -25,7 +25,7 @@ The script does three things, and waits for **Enter** between steps:
 
 1. it starts the stack, and restarts the API of Foundry so that no older traffic remains;
 2. it starts the service under the name `greenhouse-lab`;
-3. it plays a user: list the plants, read one, plant one, water one, ask for an unknown one.
+3. it plays a user: list the plants, read them, plant one, water two, ask for an unknown one.
 
 The service sends its OpenTelemetry traces to a Collector, which passes them to API Foundry. The script tells you that
 the flow `greenhouse-lab` is unmatched: no contract bears that name.
@@ -34,7 +34,7 @@ Leave the script open on that pause.
 
 ## 2. Confirm the paths
 
-1. Open http://localhost:8084 and sign in as `nadia`, password `nadia-password`.
+1. Open http://localhost:8084. Sign out if you are still `karim`, then sign in as `nadia`, password `nadia-password`.
 2. Open **Sources**, then **Path patterns**.
 
 API Foundry read calls to individual plants and proposes the pattern behind them: `/plants/{id}`. You also see

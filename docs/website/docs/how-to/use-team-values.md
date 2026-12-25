@@ -1,7 +1,7 @@
 ---
 title: "Use your team's own values"
 description: "Put business values in a dictionary so that the examples look like your domain."
-sidebar_position: 3
+sidebar_position: 4
 ---
 
 # Use your team's own values
@@ -54,7 +54,7 @@ dictionary: see [Where a value comes from](../explanation/where-a-value-comes-fr
 
 ### The review says that a dictionary is not used
 
-No field of the contract bears the name on the first line. Check its spelling and its case.
+No field of the contract bears the name on the first line. Check its spelling.
 
 ## Next steps
 

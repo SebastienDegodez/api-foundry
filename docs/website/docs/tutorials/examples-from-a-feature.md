@@ -65,7 +65,7 @@ Select one. Each value says where it comes from: a cell of the Gherkin table, th
 Click **Preview**. API Foundry checks what is about to leave: the contract is valid, the examples are valid, the bodies
 match the contract, no secret is inside.
 
-Download the ZIP. The sample simulates no Git forge, so there is no pull request to open here.
+Click **Approve**, then **Download ZIP**. The sample simulates no Git forge, so there is no pull request to open here.
 
 You turned a feature the team already had into examples Microcks can serve.
 
@@ -77,4 +77,4 @@ You turned a feature the team already had into examples Microcks can serve.
 - To replay this tutorial with a script that checks each step:
   `bash samples/docker-compose/walkthroughs/1-examples-from-a-feature/play.sh`.
 - To stop the sample and forget its data:
-  `docker compose -p foundry-sample -f samples/docker-compose/compose.yaml down -v`.
+  `docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile demo --profile insurance down -v`.

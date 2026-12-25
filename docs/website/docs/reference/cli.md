@@ -44,7 +44,7 @@ They read files, or an API imported in Microcks, and need no API Foundry server.
 
 | Option | Meaning | Default |
 | --- | --- | --- |
-| `--team-space` | The folder holding `.foundry/` | current directory |
+| `--team-space` | The folder holding `.foundry/`, named with lower-case letters, digits and `-` | current directory |
 | `--technique` | A technique to run: `nominal`, `declared-error`, `boundary-values`, `equivalence-partitions` | the standard ones |
 | `--output-directory` | Where the files are written | current directory |
 | `--out` | `files`, or `zip` for one archive | `files` |
@@ -68,8 +68,8 @@ They read files, or an API imported in Microcks, and need no API Foundry server.
 | --- | --- |
 | `0` | Success |
 | `1` | The call was not sent |
-| `2` | An error the contract declares |
-| `3` | An answer the contract does not declare, or no answer |
+| `2` | A 4xx error the contract declares |
+| `3` | An answer the contract does not declare, any 5xx, or no answer |
 
 No code ever says whether an implementation conforms to its contract: testing it is the work of Microcks.
 

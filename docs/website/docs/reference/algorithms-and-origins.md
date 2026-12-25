@@ -35,6 +35,7 @@ The confidence score of an example is the mean weight of its values, rounded dow
 | The test technique, for the field it varies | 1.00 |
 | A Microcks expression | 1.00 |
 | The contract | 1.00 |
+| An existing Arazzo workflow | 1.00 |
 | A Gherkin scenario | 0.90 |
 | A team dictionary | 0.80 |
 | The team memory | 0.70 |

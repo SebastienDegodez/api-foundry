@@ -37,23 +37,20 @@ You see two kinds of gaps:
 | The field `moisture` is not declared | Signal |
 | The 404 response is not declared | Signal |
 | `status` holds `flowering`, outside the enumeration | To decide |
-| `species` is missing for the fern | To decide |
+| `species` is null for the fern | To decide |
 
 In **Contract coverage**, you also see that `POST /plants/{plantId}/waterings` is called but not in the contract.
 
 ## 3. Decide who is right
 
-Open the gap on `status`. Plants do flower: the contract is late. Under **Who is right?**, choose **The contract is
-outdated**.
-
-Open the gap on `species`. Every plant should have one: the service is wrong. Choose **The implementation looks
-wrong**, then **Propose the Microcks test**. The test of `GET /plants/{id}` opens in Microcks.
-
-Each decision now shows its author.
+Open the gap on `species`. Every plant should have one: the service is wrong. Under **Who is right?**, choose **The
+implementation looks wrong**, then click **Propose the Microcks test**. Your decision appears with your name, and a link
+to run the Microcks test of `GET /plants/{id}`.
 
 ## 4. Get the updated contract
 
-Go back to the gap on `status` and click **Create PR on git**. You see the change, and nothing else:
+Open the gap on `status`. Plants do flower: the contract is late. Choose **The contract is outdated**, then click
+**Create PR on git**. Your decision is kept, and you see the change, and nothing else:
 
 ```yaml
 enum: [seedling, growing, ready, flowering]

@@ -31,6 +31,7 @@ Start with the first one: the others reuse its sample.
 
 - [Generate examples in a pipeline](how-to/generate-in-a-pipeline.md)
 - [Audit a contract in a pipeline](how-to/audit-a-contract.md)
+- [Choose the audit rules of your team](how-to/choose-audit-rules.md)
 - [Use your team's own values](how-to/use-team-values.md)
 - [Send traffic from an OpenTelemetry Collector](how-to/send-traffic.md)
 

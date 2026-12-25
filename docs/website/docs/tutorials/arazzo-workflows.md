@@ -26,10 +26,10 @@ of one session carry the same `x-correlation-id` header.
 
 ## 2. Build the workflows
 
-1. Sign in to http://localhost:8084 as `karim`, password `karim-password`.
+1. Open http://localhost:8084. Sign out if another tutorial left you signed in, then sign in as `karim`, password `karim-password`.
 2. Open **Workflows**, then **Build from traffic**.
 3. As the contract, give `samples/docker-compose/contracts/underwriting-cases-1.0.0.yaml`.
-4. As the correlation header, type `x-correlation-id`. Leave the `trace_id` fallback off.
+4. As the correlation header, type `x-correlation-id`. Untick **Fall back to trace_id when the header is missing**.
 5. Click **Build the workflows from traffic**.
 
 You see one workflow of five steps, followed by eight sessions, and a shorter variant followed by two: create, read,

@@ -19,6 +19,8 @@ do: [Where a value comes from](../explanation/where-a-value-comes-from.md).
 | `dictionaries/transitions.yaml` | The transitions allowed between the states of a resource |
 | `memory/` | Values learned in review, added by pull request |
 | `mappings.yaml` | Which service belongs to which API, and which scenario to which operation |
+| `services.yaml` | The services the team runs |
+| `subscriptions.yaml` | The APIs whose changes the team follows |
 | `rules/audit.yaml` | The audit rules of the team ([Audit rules](audit-rules.md)) |
 | `skills/` | Instructions for the optional AI |
 
@@ -34,6 +36,7 @@ do: [Where a value comes from](../explanation/where-a-value-comes-from.md).
 | `autoAccept` | `true` accepts alone the examples that reach the threshold; needs a written `confidenceThreshold` | off |
 | `autoMerge` | `true` merges their pull request; needs `autoAccept` | off |
 | `ai` | The AI provider, among those the administrator enabled | none |
+| `repositories.github`, `repositories.azure-devops` | Lists of the repositories the team reads contracts from and opens pull requests on; the administrator must allow them too | none |
 | `sources.primary` | `git`, `microcks`: the copy of a contract API Foundry may propose to change | `git` |
 | `traffic.enabled` | `false` switches the reception off | on |
 | `traffic.retentionDays` | From `1` to `30` | `7` |
@@ -56,6 +59,9 @@ traffic:
 | `update` | `documented-only`, `add-new` | `documented-only` |
 | `rules.<rule>` | `ignore`, `signal`, `require-decision` | `require-decision` for an error, `signal` otherwise |
 | `apis` | A list of `api`, `version` and `mode`, for the APIs that differ | none |
+
+The rules: `required-field-absent`, `value-outside-type`, `value-outside-enum` and `value-outside-bounds` are errors;
+`status-not-declared`, `header-not-declared` and `field-not-declared` are not.
 
 ## `mappings.yaml`
 

@@ -47,32 +47,14 @@ steps:
       sarif_file: orders.sarif
 ```
 
-## 3. Choose the rules of your team
-
-The command line always runs the built-in ruleset, `foundry v1`. The **Audit** screen follows the rules of your team
-space, written in `.foundry/rules/audit.yaml`:
-
-```yaml
-version: 1
-sets:
-  - security
-levels:
-  audit.naming: disabled
-```
-
-Raise `version` each time you change the file: every finding cites the ruleset that produced it.
-
 ## Troubleshooting
 
 ### The screen and the pipeline do not find the same things
 
-Your team has its own `.foundry/rules/audit.yaml`. The screen reads it, the command line does not.
-
-### The Audit screen refuses the rules
-
-A rule, a set or a level is misspelt, or you set the level of a `security.*` rule without turning on the set
-`security`. The message names the entry.
+Your team has its own `.foundry/rules/audit.yaml`. The screen reads it; the command line always runs
+the built-in ruleset, `foundry v1`.
 
 ## Next steps
 
+- [Choose the audit rules of your team](choose-audit-rules.md)
 - [Audit rules](../reference/audit-rules.md): the full list

@@ -12,10 +12,12 @@ Keep the Microcks examples of an API up to date from your CI, without the web pa
 
 - The `foundry` binary in the `PATH`. To build it: `dotnet publish src/Foundry.Cli -c Release -r linux-x64`.
 - An OpenAPI 3.x contract in your repository.
+- A folder named with lower-case letters, digits and `-` only, such as `payments-team`: its name is the one of the team
+  space.
 
 ## 1. Give the generation a seed
 
-Create `.foundry/config.yaml` at the root of the repository:
+Create `.foundry/config.yaml` in that folder:
 
 ```yaml
 seed: 4211
@@ -31,8 +33,8 @@ Order API 1.3
 POST /orders : nominal, constraint-negative
 1/1 operations with a nominal, 1/1 with an error
 ...
-Written: examples/order-api-1.3.examples.yaml
-Written: examples/order-api-1.3.metadata.yaml
+Written: /work/payments-team/examples/order-api-1.3.examples.yaml
+Written: /work/payments-team/examples/order-api-1.3.metadata.yaml
 ```
 
 The first file holds the examples. The second tells Microcks which example answers which request. Read the sections
@@ -69,6 +71,11 @@ esac
 
 The command looks for `.foundry/` in the current directory. Run it from the folder that holds it, or name that folder
 with `--team-space`.
+
+### `the team space folder must be named after its team space`
+
+The folder holding `.foundry/` has another kind of name, such as `My_Repo`. Put `.foundry/` in a folder with a valid
+name and give it with `--team-space`.
 
 ### An error response has no example
 

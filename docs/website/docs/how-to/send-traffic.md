@@ -1,7 +1,7 @@
 ---
 title: "Send traffic from an OpenTelemetry Collector"
 description: "Export the traces of a non-production environment to API Foundry and bind each service to its contract."
-sidebar_position: 4
+sidebar_position: 5
 ---
 
 # Send traffic from an OpenTelemetry Collector
