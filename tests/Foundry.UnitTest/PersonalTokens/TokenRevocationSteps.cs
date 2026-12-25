@@ -127,6 +127,18 @@ public sealed class TokenRevocationSteps : IDisposable
     public Task DamagedUse(string name) =>
         File.WriteAllTextAsync(Path.Combine(directory, ".access", "personal-token-uses", created[name].Fingerprint.Value), "hier", Token);
 
+    // The identifier of Karim at the provider is written as their name.
+    [Given(@"^(?:que )?ce que Foundry a lu de Karim (ne se lit plus|n'est plus là)$")]
+    public async Task LostReading(string how)
+    {
+        var reading = Assert.Single(Directory.GetFiles(Path.Combine(directory, ".access", "personal-token-people")));
+        await File.WriteAllTextAsync(reading, "{ torn", Token);
+        if (how == "n'est plus là")
+        {
+            File.Delete(reading);
+        }
+    }
+
     [Then(@"^il lit$")]
     public void Reads(DataTable expected) => Assert.Equal(
         expected.Rows.Select(row => (row["nom"], row["espace"], row["permission"], row["expire le"], row["dernier usage"], row["révoqué par"])),

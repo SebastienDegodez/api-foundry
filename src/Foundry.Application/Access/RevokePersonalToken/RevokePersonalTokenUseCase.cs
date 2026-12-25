@@ -13,7 +13,6 @@ public sealed class RevokePersonalTokenUseCase(IPersonalTokenRepository tokens, 
 {
     public async Task HandleAsync(RevokePersonalTokenCommand command, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(command);
         var revoker = (signedIn.Read() ?? throw new WebSignInRequiredException()).Person;
         var token = await tokens.FindAsync(command.Token, cancellationToken);
         if (token is null || !MayRevoke(revoker.Id, token.Grant))

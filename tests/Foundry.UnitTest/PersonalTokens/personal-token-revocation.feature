@@ -45,6 +45,16 @@ Fonctionnalité: Voir ses jetons personnels, leur dernier usage, et les révoque
     Quand Nadia ouvre les jetons de l'instance
     Alors elle lit « paie » de karim, puis « poste de Karim » de karim
 
+  Plan du scénario: Un jeton se montre par l'identifiant de sa personne quand Foundry ne sait plus la nommer
+    Étant donné que ce que Foundry a lu de Karim <état>
+    Quand Paul ouvre les jetons de checkout
+    Alors il lit seulement « poste de Karim », de karim
+
+    Exemples:
+      | état           |
+      | ne se lit plus |
+      | n'est plus là  |
+
   Plan du scénario: Les jetons d'un espace ne se montrent qu'à ses administrateurs
     Quand <personne> ouvre les jetons de <espace>
     Alors la liste est refusée car <raison>
