@@ -1,4 +1,5 @@
 using Foundry.Application.Shared;
+using Foundry.Domain.Access;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.Authorization;
@@ -108,6 +109,11 @@ internal sealed class SignedInUser(IReadOnlyList<TeamSpaceId> teamSpaces, bool a
 
     /// <summary>An internal person administers no partner company.</summary>
     public bool AdministersPartnerCompany() => false;
+
+    /// <summary>No personal token limits this person.</summary>
+    public void RequireTokenPermission(TokenAbility? needed)
+    {
+    }
 
     /// <summary>An internal person is never refused as a partner.</summary>
     public void RequireInternalUser()

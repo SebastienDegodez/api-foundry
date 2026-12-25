@@ -191,6 +191,61 @@ public sealed class GitHubSignInTest
         Assert.Equal((HttpStatusCode.Redirect, HttpStatusCode.Unauthorized), (signedOut.StatusCode, after.StatusCode));
     }
 
+    // A6.1: the page creates a token with its session, never without X-CSRF; the token then opens the API through the scheme the entry point
+    // picks itself, and what GitHub says next of its person closes it once they come back to the page.
+    [Fact]
+    public async Task She_creates_a_personal_token_with_her_session_and_it_follows_what_github_last_said_of_her()
+    {
+        var github = new GitHubStandIn();
+        var clock = new FakeTimeProvider(Start);
+        using var host = new GitHubHost(github, clock);
+        var space = new TeamSpaceId("checkout");
+        await host.Services.GetRequiredService<IRoleJournalGateway>().RecordAsync(space, new RoleDecisionId(Guid.NewGuid()),
+            new RoleDecision(new RoleChange(GroupName.Named("acme/payments-team")!, new RoleReplacement(null, SpaceRole.Contributor)), new RoleTrace("Thomas", Start)),
+            TestContext.Current.CancellationToken);
+        using var browser = Browser(host);
+        await SignInAsync(browser, github, "/");
+        var signedInAt = clock.GetUtcNow();
+
+        using var forged = await CreateTokenAsync(browser, new HttpRequestMessage(HttpMethod.Post, "/api/my-tokens"));
+        clock.Advance(TimeSpan.FromMinutes(1));
+        using var created = await CreateTokenAsync(browser, WithCsrf(HttpMethod.Post, "/api/my-tokens"));
+        var answer = await created.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+        var token = answer.GetProperty("token").GetString()!;
+        var opened = await CallAsync(host, token);
+        github.Teams = [("acme", "other")];
+        clock.Advance(TimeSpan.FromMinutes(6));
+        var stillOpened = await CallAsync(host, token);
+        await GroupsAsync(browser);
+        var closed = await CallAsync(host, token);
+
+        Assert.Equal((HttpStatusCode.Unauthorized, HttpStatusCode.Created), (forged.StatusCode, created.StatusCode));
+        Assert.Equal(signedInAt, answer.GetProperty("groupsReadAt").GetDateTimeOffset());
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.Unauthorized), (opened.Status, stillOpened.Status, closed.Status));
+        Assert.Equal("Bearer", closed.Challenge);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await CallAsync(host, token, "/bff/user")).Status);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await CallAsync(host, "foundry_pat_unknown")).Status);
+    }
+
+    private static async Task<HttpResponseMessage> CreateTokenAsync(HttpClient browser, HttpRequestMessage request)
+    {
+        using (request)
+        {
+            request.Content = JsonContent.Create(new { name = "poste de Nadia", space = "checkout", permission = "reading", days = 30 });
+            return await browser.SendAsync(request, TestContext.Current.CancellationToken);
+        }
+    }
+
+    /// <summary>A call with this token alone, by the command line.</summary>
+    private static async Task<(HttpStatusCode Status, string? Challenge)> CallAsync(GitHubHost host, string token, string route = "/api/portal/catalogue")
+    {
+        using var cli = Browser(host);
+        using var request = WithCsrf(HttpMethod.Get, route);
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        using var response = await cli.SendAsync(request, TestContext.Current.CancellationToken);
+        return (response.StatusCode, response.Headers.WwwAuthenticate.ToString() is { Length: > 0 } challenge ? challenge : null);
+    }
+
     /// <summary>An answer of this status with this header; no status, a connection cut.</summary>
     private static HttpResponseMessage Outage(HttpStatusCode? status, string? header, string? value, string body = "")
     {

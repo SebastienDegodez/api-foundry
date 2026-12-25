@@ -26,6 +26,12 @@ internal sealed class RefusalHandler(IOptions<JsonOptions> json) : IExceptionHan
         }
 
         httpContext.Response.StatusCode = answer.Status;
+        if (answer.Status == StatusCodes.Status401Unauthorized)
+        {
+            // RFC 9110: the same challenge whatever refused the token, so that it tells no refusal from another.
+            httpContext.Response.Headers.WWWAuthenticate = "Bearer";
+        }
+
         if (answer.RetryAfterSeconds is { } seconds)
         {
             httpContext.Response.Headers.RetryAfter = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);

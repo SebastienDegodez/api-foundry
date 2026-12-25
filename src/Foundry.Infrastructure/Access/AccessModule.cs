@@ -1,7 +1,9 @@
+using System.Security.Claims;
 using Foundry.Application.Access;
 using Foundry.Application.Catalogue.Published;
 using Foundry.Application.Shared;
 using Foundry.Application.TeamSpace.Published;
+using Foundry.Domain.Access;
 using Foundry.Infrastructure.Security;
 using Foundry.Infrastructure.Stores;
 using Microsoft.Extensions.Configuration;
@@ -35,6 +37,38 @@ public static class AccessModule
             provider.GetRequiredService<IKeptRolesGateway>(), provider.GetRequiredService<IKeptApiRightsGateway>(), provider.GetRequiredService<ISpaceApis>(),
             provider.GetRequiredService<IUserAuthorization>()));
         return services;
+    }
+
+    /// <summary>
+    /// The personal tokens (A6.1, A6.3), beside the decisions of the instance or in the database of its state. The entry point gives how to find
+    /// the current user and when their identity was read, none when it does not come from the web page.
+    /// </summary>
+    public static IServiceCollection AddPersonalTokensModule(
+        this IServiceCollection services, IConfiguration configuration, Func<IServiceProvider, ClaimsPrincipal> currentUser, Func<IServiceProvider, DateTimeOffset?> readAt)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<IPersonSignedIn>(provider => new PersonSignedIn(
+            () => currentUser(provider), () => readAt(provider), provider.GetRequiredService<IUserAuthorization>(), provider.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton(TokensOf(services, configuration));
+        services.TryAddSingleton<IPersonalTokenRepository>(provider => provider.GetRequiredService<ReadablePersonalTokens>());
+        services.TryAddSingleton<IPersonReadingsGateway>(provider => provider.GetRequiredService<ReadablePersonalTokens>());
+        services.TryAddSingleton<CreatePersonalTokenUseCase>();
+        services.TryAddSingleton<ListPersonalTokensUseCase>();
+        services.TryAddSingleton<IdentifyTokenBearerUseCase>();
+        services.TryAddSingleton<RefreshPersonReadingUseCase>();
+        return services;
+    }
+
+    private static Func<IServiceProvider, ReadablePersonalTokens> TokensOf(IServiceCollection services, IConfiguration configuration)
+    {
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            return provider => new ReadablePersonalTokens(
+                new DatabasePersonalTokens(provider.GetRequiredService<IStateDatabase>()), new DatabasePersonReadings(provider.GetRequiredService<IStateDatabase>()));
+        }
+
+        var directory = StoresModule.DecisionsDirectoryOf(configuration);
+        return _ => new ReadablePersonalTokens(new FilePersonalTokens(directory), new FilePersonReadings(directory));
     }
 
     /// <summary>The team spaces themselves: created, renamed and listed.</summary>

@@ -1,0 +1,285 @@
+using System.Net;
+using System.Text.Json;
+using Foundry.Api.Security;
+using Foundry.Domain.Access;
+using Foundry.IntegrationTest.Cli;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Foundry.IntegrationTest.Api;
+
+/// <summary>
+/// The personal tokens through the HTTP API and the command line (A6.1, A6.3), on two replicas that share their state, in files and in
+/// SQLite: the token is given once and kept nowhere, in no answer nor in any log; each call is bounded by what its person may do now,
+/// and every route the command line does not call is closed to it.
+/// </summary>
+public sealed class PersonalTokensApiTest : IDisposable
+{
+    private const string Route = PersonalTokenHost.Route;
+    private const string Catalogue = "/api/portal/catalogue?scope=mine";
+
+    private readonly DirectoryInfo folder = Directory.CreateTempSubdirectory("foundry-personal-tokens-api-");
+    private readonly FakeTimeProvider clock = new(new DateTimeOffset(2027, 1, 12, 9, 0, 0, TimeSpan.Zero));
+    private readonly List<PersonalTokenHost> replicas = [];
+
+    public static TheoryData<string> Modes => ["file", "sqlite"];
+
+    public void Dispose()
+    {
+        replicas.ForEach(replica => replica.Dispose());
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        folder.Delete(recursive: true);
+    }
+
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task A_token_is_given_once_opens_every_replica_and_is_kept_nowhere(string mode)
+    {
+        var (first, second) = (await StartedAsync(mode), await StartedAsync(mode));
+
+        var (created, answer, cache) = await first.AsKarimAsync(HttpMethod.Post, Route, new { name = " poste de Karim ", space = "checkout", permission = "reading", days = 30 });
+        var token = answer.GetProperty("token").GetString()!;
+        var (listed, list, listCache) = await second.AsKarimAsync(HttpMethod.Get, Route);
+        var (read, catalogue, _) = await second.WithAsync(token, HttpMethod.Get, Catalogue);
+
+        Assert.Equal((HttpStatusCode.Created, HttpStatusCode.OK, HttpStatusCode.OK), (created, listed, read));
+        Assert.Equal(("no-store", "no-store"), (cache, listCache));
+        Assert.Matches("^foundry_pat_[0-9a-f]{64}$", token);
+        var one = Assert.Single(list.GetProperty("tokens").EnumerateArray());
+        Assert.Equal(["id", "name", "space", "permission", "expiresOn", "expired"], one.EnumerateObject().Select(field => field.Name));
+        Assert.Equal(("poste de Karim", "checkout", "reading", "2027-02-11", false),
+            (Text(one, "name"), Text(one, "space"), Text(one, "permission"), Text(one, "expiresOn"), one.GetProperty("expired").GetBoolean()));
+        Assert.Equal(clock.GetUtcNow(), list.GetProperty("groupsReadAt").GetDateTimeOffset());
+        Assert.Equal(["cart-api"], Names(catalogue));
+        AssertKeptNowhere(token);
+    }
+
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task A_role_withdrawn_a_group_left_or_the_last_day_over_closes_the_token_at_the_next_call_on_every_replica(string mode)
+    {
+        var (first, second) = (await StartedAsync(mode), await StartedAsync(mode));
+        var (byName, byGroup) = (await first.CreateAsync("reading"), await first.CreateAsync("reading", "paie", "paiements"));
+
+        await second.GiveAsync(null);
+        var (withdrawn, withdrawal, _) = await first.WithAsync(byName, HttpMethod.Get, Catalogue);
+        await second.GiveAsync(SpaceRole.Reader);
+        var (again, _, _) = await first.WithAsync(byName, HttpMethod.Get, Catalogue);
+        clock.Advance(TimeSpan.FromHours(1));
+        await second.AsKarimAsync(HttpMethod.Get, "/api/my-team-spaces", groups: "none");
+        var (left, leaving, _) = await first.WithAsync(byGroup, HttpMethod.Get, Catalogue);
+        clock.SetUtcNow(new DateTimeOffset(2027, 2, 11, 23, 59, 59, TimeSpan.Zero));
+        var (lastDay, _, _) = await first.WithAsync(byName, HttpMethod.Get, Catalogue);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        var (over, expiry, _) = await first.WithAsync(byName, HttpMethod.Get, Catalogue);
+
+        Assert.Equal((HttpStatusCode.Unauthorized, "PersonalTokenRefused"), (withdrawn, Proposals.Refusal(withdrawal)));
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (again, lastDay));
+        Assert.Equal((HttpStatusCode.Unauthorized, "PersonalTokenRefused"), (left, Proposals.Refusal(leaving)));
+        Assert.Equal((HttpStatusCode.Unauthorized, "PersonalTokenExpired"), (over, Proposals.Refusal(expiry)));
+        Assert.StartsWith("Jeton expiré", Text(expiry, "detail"), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("foundry_pat_0000000000000000000000000000000000000000000000000000000000000000")]
+    [InlineData("foundry_pat_")]
+    [InlineData("FOUNDRY_PAT_x")]
+    public async Task A_token_nobody_created_has_one_answer_whatever_it_is_and_never_reads_as_someone_else(string token)
+    {
+        var host = await StartedAsync("file");
+        await host.CreateAsync("reading");
+
+        var (status, refusal, _) = await host.WithAsync(token, HttpMethod.Get, Catalogue, null, (TestIdentity.Header, "foundry-admins,checkout"));
+        var (labels, _, _) = await host.WithAsync(token, HttpMethod.Get, "/api/messages");
+
+        Assert.Equal((HttpStatusCode.Unauthorized, "PersonalTokenRefused"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal(HttpStatusCode.OK, labels);
+        Assert.DoesNotContain(host.Logged, line => token.Length > 20 && line.Contains(token[12..], StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [InlineData("Origin", "https://foundry.acme.example")]
+    [InlineData("Sec-Fetch-Site", "same-origin")]
+    public async Task A_token_a_browser_sends_is_refused(string header, string value)
+    {
+        var host = await StartedAsync("file");
+
+        var (status, refusal, _) = await host.WithAsync(await host.CreateAsync("proposal"), HttpMethod.Get, Catalogue, null, (header, value));
+
+        Assert.Equal((HttpStatusCode.Unauthorized, "PersonalTokenRefused"), (status, Proposals.Refusal(refusal)));
+    }
+
+    [Fact]
+    public async Task Every_route_the_table_does_not_open_is_closed_to_the_strongest_token_of_an_administrator()
+    {
+        var host = await StartedAsync("file");
+        await host.GiveAsync(SpaceRole.Administrator);
+        var (_, created, _) = await host.AsKarimAsync(HttpMethod.Post, Route, new { name = "tout", space = "checkout", permission = "proposal", days = 30 }, "foundry-admins");
+        var token = Text(created, "token");
+        var served = host.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Where(route => route.Metadata.GetMetadata<IAllowAnonymous>() is null)
+            .SelectMany(route => (route.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? []).Select(method => (Method: method, Route: route))).ToList();
+
+        var opened = served.Where(one => PersonalTokenRoutes.NeededBy(one.Method, one.Route) is not null).Select(one => $"{one.Method} /{one.Route.RoutePattern.RawText!.Trim('/')}");
+        Assert.Equal(PersonalTokenRoutes.All.Order(StringComparer.Ordinal), opened.Order(StringComparer.Ordinal));
+        var closed = served.Where(one => PersonalTokenRoutes.NeededBy(one.Method, one.Route) is null).ToList();
+        Assert.True(closed.Count > 60, $"{closed.Count} routes closed");
+        foreach (var (method, route) in closed)
+        {
+            var path = "/" + System.Text.RegularExpressions.Regex.Replace(route.RoutePattern.RawText!.Trim('/'), @"\{[^}]+\}", "one");
+            var (status, refusal, _) = await host.WithAsync(token, new HttpMethod(method), path, method == "GET" ? null : new { });
+            Assert.True(status is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized, $"{method} {path}: {status}");
+            Assert.True(status == HttpStatusCode.Unauthorized || Proposals.Refusal(refusal) is "PersonalTokenNotAccepted", $"{method} {path}: {refusal}");
+        }
+    }
+
+    [Theory]
+    [InlineData("POST", "/api/proposals/p-1/pull-request", "reading", "TokenMayNotPropose", "Ce jeton ne permet pas de proposer")]
+    [InlineData("POST", "/api/proposals/p-1/pull-request", "generation", "TokenMayNotPropose", "Ce jeton ne permet pas de proposer")]
+    [InlineData("POST", "/api/proposals/p-1/approval", "generation", "TokenMayNotPropose", "Ce jeton ne permet pas de proposer")]
+    [InlineData("POST", "/api/audits/correction/pull-request?contract=git:a", "generation", "TokenMayNotPropose", "Ce jeton ne permet pas de proposer")]
+    [InlineData("POST", "/api/proposals", "reading", "TokenMayNotGenerate", "Ce jeton ne permet pas de générer des exemples")]
+    [InlineData("POST", "/api/my-tokens", "proposal", "PersonalTokenNotAccepted", "Un jeton personnel n'ouvre pas ceci : faites-le sur la page web de Foundry")]
+    [InlineData("GET", "/api/admin/team-spaces", "proposal", "PersonalTokenNotAccepted", "Un jeton personnel n'ouvre pas ceci : faites-le sur la page web de Foundry")]
+    public async Task What_the_permission_does_not_give_is_refused_before_anything_else(string method, string route, string permission, string reason, string detail)
+    {
+        var host = await StartedAsync("file");
+
+        var (status, refusal, _) = await host.WithAsync(await host.CreateAsync(permission), new HttpMethod(method), route);
+
+        Assert.Equal((HttpStatusCode.Forbidden, reason, detail), (status, Proposals.Refusal(refusal), Text(refusal, "detail")));
+        Assert.Equal(0, host.Forge.Opened);
+    }
+
+    [Fact]
+    public async Task The_other_team_spaces_of_the_person_are_closed_even_when_the_call_names_them()
+    {
+        var host = await StartedAsync("file");
+
+        var (status, refusal, _) = await host.WithAsync(await host.CreateAsync("proposal"), HttpMethod.Get, "/api/traffic/divergences", null, (CallerTeamSpace.Header, "paiements"));
+
+        Assert.Equal((HttpStatusCode.Forbidden, "NotATeamSpaceMember"), (status, Proposals.Refusal(refusal)));
+    }
+
+    [Theory]
+    [InlineData("en", "Token expired", "This token does not allow proposing")]
+    [InlineData("fr", "Jeton expiré", "Ce jeton ne permet pas de proposer")]
+    public async Task The_command_line_reads_with_the_token_and_says_why_it_is_refused(string language, string expired, string noProposal)
+    {
+        var host = await StartedAsync("file", served: true);
+        var variables = new Dictionary<string, string>
+        {
+            ["FOUNDRY_URL"] = host.ClientOptions.BaseAddress.ToString(),
+            ["FOUNDRY_TOKEN"] = await host.CreateAsync("reading"),
+            ["LANG"] = language + ".UTF-8",
+        };
+
+        var apis = await CliRun.In(variables, "apis", "--mine");
+        var pullRequest = await CliRun.In(variables, "pr", "--proposal", "p-1", "--repository", "acme/checkout");
+        clock.SetUtcNow(new DateTimeOffset(2027, 2, 12, 0, 0, 0, TimeSpan.Zero));
+        var late = await CliRun.In(variables, "apis", "--mine");
+
+        Assert.Equal((0, string.Empty), (apis.ExitCode, apis.Errors));
+        Assert.Contains("cart-api", apis.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("payments-api", apis.Output, StringComparison.Ordinal);
+        Assert.NotEqual(0, pullRequest.ExitCode);
+        Assert.Contains(noProposal, pullRequest.Errors, StringComparison.Ordinal);
+        Assert.NotEqual(0, late.ExitCode);
+        Assert.Contains(expired, late.Errors, StringComparison.Ordinal);
+        Assert.Equal(0, host.Forge.Opened);
+        Assert.All([apis, pullRequest, late], run => Assert.DoesNotContain(variables["FOUNDRY_TOKEN"], run.Described, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("personal-tokens.jsonl", false)]
+    [InlineData("personal-token-people", true)]
+    public async Task A_storage_nobody_can_read_opens_nothing_and_says_so_until_a_new_reading_of_the_person_replaces_theirs(string damaged, bool repaired)
+    {
+        var host = await StartedAsync("file");
+        var token = await host.CreateAsync("reading");
+        var path = Path.Combine(folder.FullName, "decisions", ".access", damaged);
+        await File.WriteAllTextAsync(Directory.Exists(path) ? Assert.Single(Directory.GetFiles(path)) : path, "{ torn }\n", TestContext.Current.CancellationToken);
+
+        var (status, refusal, _) = await host.WithAsync(token, HttpMethod.Get, Catalogue);
+        var (labels, _, _) = await host.WithAsync(token, HttpMethod.Get, "/api/messages");
+        var (page, _, _) = await host.AsKarimAsync(HttpMethod.Get, Catalogue);
+        var (list, _, _) = await host.AsKarimAsync(HttpMethod.Get, Route);
+        clock.Advance(TimeSpan.FromHours(1));
+        await host.AsKarimAsync(HttpMethod.Get, Catalogue);
+        var (after, _, _) = await host.WithAsync(token, HttpMethod.Get, Catalogue);
+
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, "PersonalTokensUnreadable"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.ServiceUnavailable), (labels, page, list));
+        Assert.Equal(repaired ? HttpStatusCode.OK : HttpStatusCode.ServiceUnavailable, after);
+    }
+
+    [Theory]
+    [InlineData("""{"name":"poste","space":"checkout","permission":"reading"}""", HttpStatusCode.UnprocessableEntity, "TokenDurationRefused")]
+    [InlineData("""{"name":"poste","space":"checkout","permission":"reading","days":0}""", HttpStatusCode.UnprocessableEntity, "TokenDurationRefused")]
+    [InlineData("""{"name":"poste","space":"checkout","permission":"reading","days":366}""", HttpStatusCode.UnprocessableEntity, "TokenDurationRefused")]
+    [InlineData("""{"name":" ","space":"checkout","permission":"reading","days":30}""", HttpStatusCode.UnprocessableEntity, "TokenNameUnreadable")]
+    [InlineData("""{"name":"poste","space":"checkout","permission":"administration","days":30}""", HttpStatusCode.UnprocessableEntity, "TokenPermissionUnreadable")]
+    [InlineData("""{"name":"poste","space":"livraison","permission":"reading","days":30}""", HttpStatusCode.Forbidden, "NotATeamSpaceMember")]
+    [InlineData("""{"name":"poste","permission":"reading","days":30}""", HttpStatusCode.Forbidden, "NotATeamSpaceMember")]
+    public async Task What_makes_no_token_is_refused_and_keeps_nothing(string body, HttpStatusCode expected, string reason)
+    {
+        var host = await StartedAsync("file");
+
+        var (status, refusal, _) = await host.AsKarimAsync(HttpMethod.Post, Route, JsonDocument.Parse(body).RootElement);
+        var (_, list, _) = await host.AsKarimAsync(HttpMethod.Get, Route);
+
+        Assert.Equal((expected, reason), (status, Proposals.Refusal(refusal)));
+        Assert.Equal((0, JsonValueKind.Null), (list.GetProperty("tokens").GetArrayLength(), list.GetProperty("groupsReadAt").ValueKind));
+    }
+
+    [Fact]
+    public async Task Someone_else_never_sees_the_tokens_of_Karim_whatever_name_they_take()
+    {
+        var host = await StartedAsync("file");
+        await host.CreateAsync("reading");
+
+        var (status, list, _) = await host.AsKarimAsync(HttpMethod.Get, Route, null, "checkout", (TestIdentity.SubjectHeader, "lina"));
+        var (elsewhere, other, _) = await host.AsKarimAsync(HttpMethod.Get, Route, null, "checkout", (TestIdentity.IssuerHeader, "https://other.example"));
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (status, elsewhere));
+        Assert.Equal((0, 0), (list.GetProperty("tokens").GetArrayLength(), other.GetProperty("tokens").GetArrayLength()));
+    }
+
+    private static string Text(JsonElement body, string name) => body.GetProperty(name).GetString()!;
+
+    private static IEnumerable<string> Names(JsonElement catalogue) => catalogue.GetProperty("apis").EnumerateArray().Select(api => Text(api, "name"));
+
+    /// <summary>Neither the files, nor the database, nor one line of the log of a replica holds the token, whole or without its prefix.</summary>
+    private void AssertKeptNowhere(string token)
+    {
+        var random = token["foundry_pat_".Length..];
+        Assert.DoesNotContain(folder.EnumerateFiles("*", SearchOption.AllDirectories), file => ReadShared(file.FullName).Contains(random, StringComparison.OrdinalIgnoreCase));
+        Assert.All(replicas, replica => Assert.Contains(replica.Logged, line => line.Contains("All hosts are allowed", StringComparison.Ordinal)));
+        Assert.DoesNotContain(replicas.SelectMany(replica => replica.Logged), line => line.Contains(random, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static string ReadShared(string file)
+    {
+        using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var text = new StreamReader(stream, System.Text.Encoding.Latin1);
+        return text.ReadToEnd();
+    }
+
+    private async Task<PersonalTokenHost> StartedAsync(string mode, bool served = false)
+    {
+        var host = new PersonalTokenHost(PersonalTokenHost.StorageIn(folder.FullName, mode), clock);
+        if (served)
+        {
+            host.UseKestrel(0);
+            host.StartServer();
+        }
+
+        replicas.Add(host);
+        await host.GiveAsync(SpaceRole.Contributor);
+        await host.HoldCatalogueAsync();
+        return host;
+    }
+}

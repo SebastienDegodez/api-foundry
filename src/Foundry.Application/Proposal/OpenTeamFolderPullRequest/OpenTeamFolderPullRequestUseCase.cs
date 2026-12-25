@@ -1,5 +1,6 @@
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared;
+using Foundry.Domain.Access;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.TeamContext;
 using Foundry.SharedKernel.Events;
@@ -28,6 +29,7 @@ public sealed class OpenTeamFolderPullRequestUseCase(
 
     public async Task HandleAsync(OpenTeamFolderPullRequestCommand command, CancellationToken cancellationToken)
     {
+        reads.User().RequireTokenPermission(TokenAbility.Proposal);
         command.Change.Edit.RequireRightOf(reads.User(), command.TeamSpaceId);
         var @base = command.Change.Base;
         if (!(await reads.SettingsOfAsync(command.TeamSpaceId, cancellationToken)).Reaches(@base.Repository, await reads.BoundToAsync(command.TeamSpaceId, cancellationToken)))

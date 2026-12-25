@@ -16,7 +16,7 @@ const operationPage = (name: string, operation: string): ApiPage => anApiPage({ 
 function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}, copyText = vi.fn(async () => undefined)) {
   const onRefusal = vi.fn();
   const api = fakeFoundryApi({ catalogue: async () => catalogue, apiPage: async name => anApiPage({ name, operations }), operationPage: async (name, operation) => operationPage(name, operation), ...overrides });
-  return { ...renderHook(() => useCliViewModel({ api, labels: {}, onRefusal, onAgents: vi.fn(), copyText })), onRefusal, copyText };
+  return { ...renderHook(() => useCliViewModel({ api, labels: {}, onRefusal, onAgents: vi.fn(), onTokens: vi.fn(), copyText })), onRefusal, copyText };
 }
 
 describe('useCliViewModel', () => {

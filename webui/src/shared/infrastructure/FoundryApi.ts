@@ -51,6 +51,9 @@ import type {
   Messages,
   MockAnswer,
   MyTeamSpaces,
+  CreatedPersonalToken,
+  PersonalTokenRequest,
+  PersonalTokens,
   MicrocksConnection,
   StorageConnection,
   MicrocksTestProposal,
@@ -303,6 +306,9 @@ export interface FoundryApi {
   spaceRepositories(space: string): Promise<SpaceRepositories>;
   attachRepository(space: string, repository: { forge: string; repository: string }, confirmed: string[]): Promise<SpaceRepositories>;
   detachRepository(space: string, repository: { forge: string; repository: string }): Promise<SpaceRepositories>;
+  // The personal tokens of the person signed in (A6.1), and one created, answered with the token itself this once (A6.3).
+  personalTokens(): Promise<PersonalTokens>;
+  createPersonalToken(token: PersonalTokenRequest): Promise<CreatedPersonalToken>;
   spaceRoles(space: string): Promise<SpaceRoles>;
   giveRole(space: string, holder: RoleHolder, role: SpaceRole): Promise<SpaceRoles>;
   withdrawRole(space: string, holder: RoleHolder): Promise<SpaceRoles>;

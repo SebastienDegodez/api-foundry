@@ -10,7 +10,8 @@ namespace Foundry.IntegrationTest.Api;
 /// The caller of a host test while OIDC is off: the groups of the <c>Test-Groups</c> header, comma separated, else the
 /// host's own (<see cref="TestIdentityOptions.Groups"/>); neither, the request is anonymous. The caller is <c>nadia</c>, or
 /// the person the <c>Test-Subject</c> header names; <see cref="NoName"/>, an identity that carries no name. The
-/// <c>Test-Issuer</c> header names the issuer of the identity, none otherwise.
+/// <c>Test-Issuer</c> header names the issuer of the identity, <c>Test-Email</c> their verified address, <c>Test-Issued-At</c> when their
+/// identity was issued, none otherwise.
 /// </summary>
 public sealed class TestIdentity(IOptionsMonitor<TestIdentityOptions> options, ILoggerFactory logger, UrlEncoder encoder)
     : AuthenticationHandler<TestIdentityOptions>(options, logger, encoder)
@@ -23,6 +24,12 @@ public sealed class TestIdentity(IOptionsMonitor<TestIdentityOptions> options, I
 
     /// <summary>The issuer of the identity (<c>iss</c>): the federated issuer of a partner company makes it a partner's (FR-603).</summary>
     public const string IssuerHeader = "Test-Issuer";
+
+    /// <summary>The address of the person, verified by their provider (<c>email</c>, <c>email_verified</c>).</summary>
+    public const string EmailHeader = "Test-Email";
+
+    /// <summary>When the identity was issued (<c>iat</c>), in seconds since 1970.</summary>
+    public const string IssuedAtHeader = "Test-Issued-At";
 
     /// <summary>The <c>Test-Subject</c> of an identity that carries no name, such as a service account's token.</summary>
     public const string NoName = "-";
@@ -39,7 +46,9 @@ public sealed class TestIdentity(IOptionsMonitor<TestIdentityOptions> options, I
         var claims = groups.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
             .Select(group => new Claim("groups", group))
             .Concat(subject == NoName ? [] : [new Claim("sub", subject)])
-            .Concat(Request.Headers.TryGetValue(IssuerHeader, out var issuer) ? [new Claim("iss", issuer.ToString())] : []);
+            .Concat(Request.Headers.TryGetValue(IssuerHeader, out var issuer) ? [new Claim("iss", issuer.ToString())] : [])
+            .Concat(Request.Headers.TryGetValue(EmailHeader, out var email) ? [new Claim("email", email.ToString()), new Claim("email_verified", "true")] : [])
+            .Concat(Request.Headers.TryGetValue(IssuedAtHeader, out var issued) ? [new Claim("iat", issued.ToString())] : []);
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Name, "sub", "groups"));
         return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, Name)));
     }

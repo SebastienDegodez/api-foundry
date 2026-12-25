@@ -74,6 +74,15 @@ public static class UserAuthorizationModule
         }
     }
 
+    /// <summary>The authentication type of the identities <see cref="PersonOf"/> gives, and the scheme that checks the personal tokens.</summary>
+    public const string PersonalTokens = PersonalTokenIdentity.Type;
+
+    /// <summary>
+    /// The identity of a call made with a personal token (A6.1): the person as they were last read, bounded in every answer of
+    /// <see cref="IUserAuthorization"/> by the limits of the token. <paramref name="nameClaim"/> is the claim their name is read from.
+    /// </summary>
+    public static ClaimsPrincipal PersonOf(TokenBearer bearer, string nameClaim) => PersonalTokenIdentity.Of(bearer, nameClaim);
+
     /// <summary>The partner company <see cref="MarkPartner"/> marked this identity of; none for an internal one.</summary>
     public static PartnerCompanyId? MarkedPartner(ClaimsPrincipal? user) => ClaimsUserAuthorization.MarkedPartner(user);
 

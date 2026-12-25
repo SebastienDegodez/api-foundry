@@ -16,8 +16,8 @@ internal static class ContractExampleProposals
 {
     /// <summary>A proposal on an instance with no AI: no team space allows an AI provider.</summary>
     internal static ProposeContractExamplesUseCase Of(IGenerationSettings settings, IContractReaderGateway contractReader, IApiExamplesWriterGateway writer,
-        AlgorithmCatalog catalog, IDrawSource draws) =>
-        new(SourcesOf(settings, contractReader, writer, catalog, draws), new NoGapAnswers(), Contributor.OfTheTeam);
+        AlgorithmCatalog catalog, IDrawSource draws, IUserAuthorization? user = null) =>
+        new(SourcesOf(settings, contractReader, writer, catalog, draws), new NoGapAnswers(), user ?? Contributor.OfTheTeam);
 
     /// <summary>
     /// A generation whose team space may choose an AI provider among the engines enabled for it (E4.5): the entry point's

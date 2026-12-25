@@ -30,7 +30,6 @@ internal static partial class GitHubSignIn
     /// <summary>How long the identity read from GitHub holds before it is read again.</summary>
     internal static readonly TimeSpan Reading = TimeSpan.FromMinutes(5);
 
-    private const string ReadAtItem = ".foundry.identity-read-at";
     private const string PublicGitHub = "https://github.com/";
 
     /// <summary>The settings of the sign-in with GitHub, none when <c>FOUNDRY_BFF_PROVIDER</c> is not <c>github</c>.</summary>
@@ -79,7 +78,7 @@ internal static partial class GitHubSignIn
                     ?? throw new AuthenticationFailureException("access_denied: the person belongs to none of the admitted GitHub organisations");
                 context.Principal = new ClaimsPrincipal(identity);
                 context.Properties.Items[BrowserSession.SessionItem] = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
-                context.Properties.Items[ReadAtItem] = ClockOf(context.HttpContext).GetUtcNow().ToString("o", CultureInfo.InvariantCulture);
+                IdentityReading.Stamp(context.HttpContext, context.Properties);
             };
             // A refusal (the person's, GitHub's or Foundry's) brings the person back to the page, which says so.
             options.Events.OnRemoteFailure = context =>
@@ -99,9 +98,7 @@ internal static partial class GitHubSignIn
     public static async Task ReadAgainWhenDueAsync(CookieValidatePrincipalContext context, GitHubSettings settings)
     {
         var now = ClockOf(context.HttpContext).GetUtcNow();
-        var readAt = context.Properties.Items.TryGetValue(ReadAtItem, out var read) && read is not null
-            ? DateTimeOffset.Parse(read, CultureInfo.InvariantCulture)
-            : DateTimeOffset.MinValue;
+        var readAt = IdentityReading.In(context.Properties) ?? DateTimeOffset.MinValue;
         if (now - readAt < Reading)
         {
             return;
@@ -119,7 +116,7 @@ internal static partial class GitHubSignIn
         }
 
         context.ReplacePrincipal(new ClaimsPrincipal(identity));
-        context.Properties.Items[ReadAtItem] = now.ToString("o", CultureInfo.InvariantCulture);
+        IdentityReading.Stamp(context.HttpContext, context.Properties);
         context.ShouldRenew = true;
     }
 

@@ -115,6 +115,7 @@ internal static class BrowserSession
             // Without a refresh token the provider is never asked again: the session ends at a fixed hour, however used.
             context.Properties!.AllowRefresh = context.Properties.GetTokenValue("refresh_token") is null ? false : null;
             context.Properties.Items[SessionItem] = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+            IdentityReading.Stamp(context.HttpContext, context.Properties);
             return Task.CompletedTask;
         };
     }

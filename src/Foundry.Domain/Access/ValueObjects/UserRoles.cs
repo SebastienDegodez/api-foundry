@@ -24,6 +24,10 @@ public sealed class UserRoles
     /// <summary>The team spaces whose APIs the person manages: those they administer.</summary>
     public IReadOnlyList<TeamSpaceId> ManageableSpaces => [.. held.Where(one => one.Role == SpaceRole.Administrator).Select(one => one.Space)];
 
+    /// <summary>The role left to a personal token: in its team space alone, never stronger than its permission allows (A6.1).</summary>
+    internal UserRoles Within(TokenScope scope) =>
+        new(held.Where(one => one.Space == scope.Space).Select(one => (one.Space, one.Role < scope.StrongestRole ? one.Role : scope.StrongestRole)));
+
     internal static UserRoles Of(IEnumerable<(TeamSpaceId Space, SpaceRole? Role)> roles) =>
         new(roles.SelectMany(one => one.Role is { } role ? [(one.Space, role)] : Array.Empty<(TeamSpaceId, SpaceRole)>()));
 }

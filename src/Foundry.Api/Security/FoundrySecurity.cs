@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
+using Foundry.Infrastructure.Access;
 using Foundry.Infrastructure.Security;
 using Foundry.Infrastructure.Settings;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -24,6 +25,8 @@ namespace Foundry.Api.Security;
 /// server-side sign-in and its session cookie (<see cref="BrowserSession"/>), or <c>FOUNDRY_BFF_PROVIDER=github</c> the
 /// sign-in with GitHub (<see cref="GitHubSignIn"/>); bearer tokens stay accepted beside it, except from a browser,
 /// which uses its session, unless it calls from an origin of <c>FOUNDRY_HOST_ORIGINS</c> (Microcks embedding the element).
+/// A personal token (A6.1) is accepted beside them, by its own scheme (<see cref="PersonalTokenHandler"/>), on the routes of
+/// <see cref="PersonalTokenRoutes"/> alone.
 /// The probes stay open. Cross origin calls are allowed from <c>FOUNDRY_HOST_ORIGINS</c> only (the page that embeds the
 /// element), without credentials, <c>Content-Disposition</c> exposed.
 /// </summary>
@@ -62,9 +65,11 @@ internal static partial class FoundrySecurity
             rules.Apply(options, partner: null);
         });
         // FR-603: a bearer token of a partner's issuer goes to the scheme of that issuer (PartnerProviders), any other request
-        // to the internal scheme, which checks it as before.
+        // to the internal scheme, which checks it as before. A6.1: what claims to be a personal token goes to its own scheme, first.
+        authentication.AddScheme<AuthenticationSchemeOptions, PersonalTokenHandler>(UserAuthorizationModule.PersonalTokens, _ => { });
         authentication.AddPolicyScheme(IssuerScheme, IssuerScheme, options => options.ForwardDefaultSelector = context =>
-            IssuerOf(context.Request) is { } named && context.RequestServices.GetRequiredService<PartnerProviders>().BearerSchemeOf(named) is { } partner
+            PersonalTokenHandler.IsClaimedBy(context.Request) ? UserAuthorizationModule.PersonalTokens
+            : IssuerOf(context.Request) is { } named && context.RequestServices.GetRequiredService<PartnerProviders>().BearerSchemeOf(named) is { } partner
                 ? partner
                 : internalScheme);
         // EP-007 (Q3): the token of the CI of an SDK repository, for the contract it is generated from and nothing else.
@@ -114,6 +119,9 @@ internal static partial class FoundrySecurity
             provider => provider.GetRequiredService<IHttpContextAccessor>().HttpContext?.User ?? new ClaimsPrincipal(),
             provider => provider.GetRequiredService<PartnerProviders>().Known,
             provider => RightsOf(provider.GetRequiredService<IHttpContextAccessor>().HttpContext));
+        services.AddPersonalTokensModule(configuration,
+            provider => provider.GetRequiredService<IHttpContextAccessor>().HttpContext?.User ?? new ClaimsPrincipal(),
+            provider => IdentityReading.Of(provider.GetRequiredService<IHttpContextAccessor>().HttpContext));
         services.AddSingleton<CallerTeamSpace>();
         services.AddCors(cors => cors.AddPolicy(HostOrigins, policy => policy
             .WithOrigins(origins).AllowAnyMethod().AllowAnyHeader().WithExposedHeaders("Content-Disposition")));
@@ -133,7 +141,9 @@ internal static partial class FoundrySecurity
         app.UseAuthentication();
         app.Use(KnowPartnersAsync);
         app.Use(RightsOfTheRequest.ReadAsync);
+        app.Use(IdentityReading.RefreshAsync);
         app.UseAuthorization();
+        app.Use(PersonalTokenRoutes.RequireAsync);
         if (app.Services.GetService<BrowserSessionSettings>() is not null || app.Services.GetService<GitHubSettings>() is not null)
         {
             app.MapBrowserSession();

@@ -12,7 +12,8 @@ export const GROUPS: { key: string; screens: string[] }[] = [
   { key: 'build', screens: ['generate', 'review', 'workflows'] },
   { key: 'check', screens: ['divergences', 'audit'] },
   { key: 'configure', screens: ['sources', 'context', 'settings'] },
-  { key: 'administration', screens: ['admin', 'rights'] }
+  { key: 'administration', screens: ['admin', 'rights'] },
+  { key: 'account', screens: ['tokens'] }
 ];
 
 // The pages of the portal (EP-001-S17): under its own top bar, without the sidebar of the tooling screens. The page of an
@@ -144,7 +145,7 @@ function trafficState(traffic: { apis?: { calls: number }[] } | null | undefined
 }
 
 // The screens the React front shows so far; the others come with their own issues.
-export const AVAILABLE_SCREENS = [HOME, 'catalogue', 'changes', 'agents', 'cli', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin', 'rights'];
+export const AVAILABLE_SCREENS = [HOME, 'catalogue', 'changes', 'agents', 'cli', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin', 'rights', 'tokens'];
 
 // The screen the page opens on: standalone, the one its link names (« #generate ») when it is built; inside Microcks,
 // the Overview. The Review has no link of its own: it needs a proposal (« ?proposal=<id> », or one Generate created).
@@ -159,7 +160,7 @@ export type NavigationEntry = { screen: string; text: string; current: boolean; 
 export type NavigationGroup = { key: string; heading: string | null; entries: NavigationEntry[] };
 
 // The screens of standalone Foundry only: inside a host page they are no entry.
-const STANDALONE_ONLY = ['admin', 'rights', 'catalogue'];
+const STANDALONE_ONLY = ['admin', 'rights', 'tokens', 'catalogue'];
 
 // Zone 2: the Overview first, then the screens by what they are for (grouped, standalone), or all in one row (inside a
 // host page, where the Administration and the catalogue are not entries). Only the screens available are offered.

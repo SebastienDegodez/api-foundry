@@ -680,6 +680,112 @@ paths:
                 $ref: "#/components/schemas/Problem"
       tags:
         - "client-generation"
+  /api/my-tokens:
+    get:
+      operationId: "PersonalTokenResource_list"
+      description: "A6.1: the personal tokens of the person signed in to the web page, theirs alone, the most recent first, never a token nor its fingerprint, and when their groups were last read (null before the first token). Never kept by a cache (Cache-Control: no-store). 403 WebSignInRequired for a personal token, an agent or an identity that does not come from the web page; 403 NotAnInternalUser for a person of a partner company; 503 PersonalTokensUnreadable while their storage cannot be read."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonalTokens"
+        "403":
+          description: "NotAnInternalUser, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnInternalUser", "WebSignInRequired"]
+        "503":
+          description: "PersonalTokensUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PersonalTokensUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+    post:
+      operationId: "PersonalTokenResource_create"
+      description: "A6.1, A6.3: the person signed in to the web page creates a token for one team space where they have a role, with the most it allows (reading, generation, which includes reading, or proposal, which includes both) and its days: it always expires, at the end of its last day in UTC. The token, foundry_pat_ and 64 hexadecimal digits, is answered this once; Foundry keeps only its SHA-256 fingerprint. Never kept by a cache (Cache-Control: no-store). It is then sent as a bearer token: at each call it gives what it allows, within what the person may do in that space at that moment."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["name", "space", "permission", "days"]
+              properties:
+                name:
+                  type: "string"
+                  example: "poste de Karim"
+                space:
+                  type: "string"
+                  example: "checkout"
+                permission:
+                  type: "string"
+                  enum: ["reading", "generation", "proposal"]
+                days:
+                  type: "integer"
+                  minimum: 1
+                  maximum: 365
+                  example: 30
+      responses:
+        "201":
+          description: "Created"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedPersonalToken"
+        "403":
+          description: "NotAnInternalUser, NotATeamSpaceMember, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnInternalUser", "NotATeamSpaceMember", "WebSignInRequired"]
+        "422":
+          description: "TokenNameUnreadable, TokenPermissionUnreadable, TokenDurationRefused"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TokenNameUnreadable", "TokenPermissionUnreadable", "TokenDurationRefused"]
+        "503":
+          description: "PersonalTokensUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PersonalTokensUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
   /api/my-team-spaces:
     get:
       operationId: "SpaceRoleResource_mine"
@@ -8305,6 +8411,67 @@ components:
                 nullable: true
               to:
                 type: "string"
+    PersonalTokens:
+      type: "object"
+      description: "A6.1: the personal tokens of a person, the most recent first, each with the last day it serves, in UTC, and whether it is over; and when their groups, which the tokens rely on, were last read."
+      required: ["tokens", "groupsReadAt"]
+      properties:
+        tokens:
+          type: "array"
+          items:
+            type: "object"
+            required: ["id", "name", "space", "permission", "expiresOn", "expired"]
+            properties:
+              id:
+                type: "string"
+              name:
+                type: "string"
+              space:
+                type: "string"
+              permission:
+                type: "string"
+                enum: ["reading", "generation", "proposal"]
+              expiresOn:
+                type: "string"
+                format: "date"
+              expired:
+                type: "boolean"
+        groupsReadAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+    CreatedPersonalToken:
+      type: "object"
+      description: "A6.3: the personal token just created, shown this once, with the tokens of the person as they now are."
+      required: ["token", "tokens", "groupsReadAt"]
+      properties:
+        token:
+          type: "string"
+          pattern: "^foundry_pat_[0-9a-f]{64}$"
+        tokens:
+          type: "array"
+          items:
+            type: "object"
+            required: ["id", "name", "space", "permission", "expiresOn", "expired"]
+            properties:
+              id:
+                type: "string"
+              name:
+                type: "string"
+              space:
+                type: "string"
+              permission:
+                type: "string"
+                enum: ["reading", "generation", "proposal"]
+              expiresOn:
+                type: "string"
+                format: "date"
+              expired:
+                type: "boolean"
+        groupsReadAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
     SpaceRepositories:
       type: "object"
       description: "A2.8: what a team space holds, first what the settings of the instance bind, in their order, a pattern such as acme/* included, then what an administrator attached, by name; and the decisions on its repositories, the most recent first."
