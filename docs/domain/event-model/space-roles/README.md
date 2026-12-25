@@ -80,12 +80,11 @@ Context: Access. Trigger: `GET /api/admin/team-spaces`.
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ListTeamSpaces` (new) | none |
-| Reads | Port | `IUserAuthorization.TeamSpaces`, `AdministersTheInstance` | the person's own team spaces; an administrator of the instance is also offered those of the two next lines |
-| Reads | Gateway | `IKeptRolesGateway.ReadAll` (new) | the team spaces whose roles were decided |
-| Reads | Port | `IBoundTeamSpaces.Bound` (new, published by Team context) | the team spaces the settings bind repositories to |
-| Outcome | Read Model | `TeamSpacesViewModel` (new) | `Spaces`, by name |
+| Reads | Port | `IUserAuthorization.TeamSpaces`, `AdministersTheInstance` | the person's own team spaces; an administrator of the instance is also offered every one Foundry knows |
+| Reads | Port, Gateway | `IExistingSpaces.Read`, `IKeptSpacesGateway.Read` | the team spaces Foundry knows and their names ([creation and name of a team space](../space-creation/README.md)) |
+| Outcome | Read Model | `TeamSpacesViewModel` (new) | `Spaces`, by identifier, with their names |
 
-The identity provider does not list its groups: a team space no setting names, where no role was decided, is not offered.
+The identity provider does not list its groups: a team space that left no trace in Foundry is not offered.
 
 ## What a role allows
 
