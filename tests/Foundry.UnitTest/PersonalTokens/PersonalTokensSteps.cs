@@ -178,8 +178,8 @@ public sealed class PersonalTokensSteps : IDisposable
 
     [When(@"^Karim ouvre une PR d'exemples avec ce jeton$")]
     public Task OpenPullRequest() => CallAsync(user => new OpenPullRequestUseCase(new ProposalAccess(proposals, user), proposals,
-            new OpenPullRequestSources(AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
-                DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()), assigned), forge, TraceDoubles.Untraced())
+            new OpenPullRequestSources(AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(assigned)),
+                DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks())), forge, TraceDoubles.Untraced())
         .HandleAsync(new OpenPullRequestCommand(Examples, Checkout, RepositoryBranch.Of(Forge.GitHub, Repository.Value, "main"), new Reviewer("Karim")), Token));
 
     [Then(@"^aucune PR n'est ouverte$")]
@@ -348,10 +348,5 @@ public sealed class PersonalTokensSteps : IDisposable
         public ValueTask<AllowedRepositories> RepositoriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(Repositories(teamSpaceId));
 
         public AllowedRepositories Repositories(TeamSpaceId teamSpaceId) => new([Repository]);
-    }
-
-    private sealed class NoBindings : IInstanceBindings
-    {
-        public ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) => ValueTask.FromResult(RepositoryOwners.None());
     }
 }
