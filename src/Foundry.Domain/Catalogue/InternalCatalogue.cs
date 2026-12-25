@@ -63,8 +63,8 @@ public sealed class InternalCatalogue
         Entries.Named(api) is { Proposal: null } entry && IsMoreThanProposed(entry.Api.Identity) ? entry.Version() : null;
 
     /// <summary>
-    /// What Foundry knows of the past of this API (FR-301): each version that was in force, seen by a pass or compared, the one in
-    /// force last; none for an API it does not hold, whose contract is only proposed, or no version of which was in force.
+    /// What Foundry knows of the past of this API (FR-301): each version that was in force, seen by a pass or compared; none for an API it
+    /// does not hold, whose contract is only proposed, or no version of which was in force.
     /// </summary>
     public VersionHistory? HistoryOf(ApiName api)
     {
@@ -74,18 +74,29 @@ public sealed class InternalCatalogue
         }
 
         var comparisons = Comparisons.WithReplacedOf(api);
-        var served = IsServedForAProposal(entry.Api.Identity) ? null : entry.Version();
-        var known = KnownVersions.Of(PastOf(comparisons, api).Where(version => served is not null || version != entry.Version()), served, comparisons.BroughtAt);
-        return known.Any() ? new VersionHistory(known, comparisons) : null;
+        return InForceOf(entry, comparisons) is { } inForce ? new VersionHistory(KnownVersions.Of(PastOf(api, comparisons, inForce), inForce), comparisons) : null;
     }
 
-    /// <summary>The versions of this API a pass saw in force, the one it holds, and those its comparisons started from or were merged into, but never one that was only proposed.</summary>
-    private IEnumerable<ApiVersion> PastOf(VersionComparisons comparisons, ApiName api) =>
-        InForce.Where(version => version.Name == api).Select(version => version.Version)
-            .Append(Entries.Named(api)!.Version())
-            .Concat(comparisons.Select(comparison => comparison.Versions().Current))
-            .Concat(comparisons.Merged().SelectMany(comparison => new[] { comparison.Versions().Current, comparison.Versions().Proposed }))
-            .Where(version => HasBeenInForce(new ApiIdentity(api, version)));
+    /// <summary>
+    /// The version in force of this entry: its own, unless Microcks serves it for a pull request nobody merged; then the last one a pass saw
+    /// in force, or without memory the one its most recent comparison started from.
+    /// </summary>
+    private ApiVersion? InForceOf(CatalogueEntry entry, VersionComparisons comparisons) => IsServedForAProposal(entry.Api.Identity)
+        ? InForce.Of(entry.Name()).LastOrDefault() ?? comparisons.FirstOrDefault()?.Versions().Current
+        : entry.Version();
+
+    /// <summary>
+    /// The versions of this API that were in force, in the order they came: first those its comparisons started from, or that a merged pull
+    /// request brought under a number before the one in force, then those a pass saw. A version merged under another number or
+    /// under a name counts once a pass sees it: until then nothing tells that Microcks imported it.
+    /// </summary>
+    private IEnumerable<ApiVersion> PastOf(ApiName api, VersionComparisons comparisons, ApiVersion inForce)
+    {
+        var merged = comparisons.Merged().Select(comparison => comparison.Versions().Proposed).Where(version => NumberedVersion.Precedes(version, inForce));
+        var started = comparisons.Merged().Concat(comparisons).Select(comparison => comparison.Versions().Current).Where(version => !IsServedForAProposal(new ApiIdentity(api, version)));
+        IReadOnlyList<ApiVersion> seen = [.. InForce.Of(api)];
+        return started.Concat(merged).Except(seen).Concat(seen);
+    }
 
     /// <summary>Whether Microcks holds this version for the replays of a pull request nobody merged, without its being in force.</summary>
     private bool IsServedForAProposal(ApiIdentity version) => InForce.OnlyProposed.Contains(version) || !IsMoreThanProposed(version);

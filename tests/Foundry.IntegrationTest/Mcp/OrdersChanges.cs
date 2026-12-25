@@ -48,9 +48,9 @@ internal static class OrdersChanges
     public static async Task PublishGuidesAsync(IMigrationGuideJournalGateway journal)
     {
         await journal.RecordAsync(new ApiName(Api), Published(CreateOrder, CustomerId, Guide,
-            new MigrationCalls(new GuideExample("commande simple", new GuideValues(false, true)), new CallPair("new() { Total = 1250 }", "new() { Total = 1250, CustomerId = \"c-1\" }"))), CancellationToken.None);
+            new MigrationCalls(new GuideExample("commande simple", new GuideValues(false, ["contract"])), new CallPair("new() { Total = 1250 }", "new() { Total = 1250, CustomerId = \"c-1\" }"))), CancellationToken.None);
         await journal.RecordAsync(new ApiName(Api), Published(CancelOrder, Cancel, "Annulez par le service client.",
-            new MigrationCalls(new GuideExample("annulation", new GuideValues(false, false)), new CallPair($"client.Orders[\"{DictionaryValue}\"].DeleteAsync()", null))), CancellationToken.None);
+            new MigrationCalls(new GuideExample("annulation", new GuideValues(false, ["dictionary"])), new CallPair($"client.Orders[\"{DictionaryValue}\"].DeleteAsync()", null))), CancellationToken.None);
     }
 
     private static MigrationGuideReview Published(OperationName operation, OperationChange change, string explanation, MigrationCalls calls) => new(

@@ -21,7 +21,7 @@ internal static class MigrationGuideLines
         return JsonSerializer.Serialize(new MigrationGuideLine(
             api.Value, review.Guide.Text, reviewer.Team.Value, StoreFiles.InstantText(reviewer.At),
             published is null ? null : new PublishedGuideLine(published.Explanation.Text,
-                calls is null ? null : new GuideCallsLine(calls.Example.Name, calls.Code.Before, calls.Code.After) { FromTraffic = calls.Example.Values.FromTraffic, ReadableByAgents = calls.Example.Values.ReadableByAgents })), MigrationGuideLineJson.Default.MigrationGuideLine);
+                calls is null ? null : new GuideCallsLine(calls.Example.Name, calls.Code.Before, calls.Code.After) { FromTraffic = calls.Example.Values.FromTraffic, Origins = calls.Example.Values.Origins.Count == 0 ? null : [.. calls.Example.Values.Origins] })), MigrationGuideLineJson.Default.MigrationGuideLine);
     }
 
     /// <summary>The reviews of these lines that are of this API, in their order, a line that cannot be read skipped and reported to <paramref name="skipped"/>.</summary>
@@ -51,7 +51,7 @@ internal static class MigrationGuideLines
         new GuideReviewer(new TeamSpaceId(line.Team), StoreFiles.Instant(line.At)),
         line.Published is { } published
             ? new PublishedGuide(new GuideExplanation(published.Explanation ?? string.Empty),
-                published.Calls is { Example: not null, Before: not null } calls ? new MigrationCalls(new GuideExample(calls.Example, new GuideValues(calls.FromTraffic, calls.ReadableByAgents)), new CallPair(calls.Before, calls.After)) : null)
+                published.Calls is { Example: not null, Before: not null } calls ? new MigrationCalls(new GuideExample(calls.Example, new GuideValues(calls.FromTraffic, [.. calls.Origins ?? []])), new CallPair(calls.Before, calls.After)) : null)
             : null));
 }
 
@@ -68,9 +68,12 @@ internal sealed record GuideCallsLine(string? Example, string? Before, string? A
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? FromTraffic { get; init; }
 
-    /// <summary>Whether an agent may read every value of that example (NFR-02); not in a line written before it was kept.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public bool ReadableByAgents { get; init; }
+    /// <summary>
+    /// The kinds of origin of the values of that example, never a value (NFR-02); none when Foundry could not establish them, and in a
+    /// line written before they were kept.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? Origins { get; init; }
 }
 
 /// <summary>The JSON of a line, generated at build time (Native AOT, no reflection): camel-case names.</summary>

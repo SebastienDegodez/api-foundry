@@ -33,6 +33,17 @@ public sealed class MergedExampleListTests
         var merged = Assert.Single(await List());
 
         Assert.Equal(("Hugo", At("2026-12-11T10:00:00Z")), (merged.ReviewedBy, merged.MergedAt));
+        Assert.False(merged.DeliveredOnce);
+    }
+
+    [Fact]
+    public async Task AnExampleOneMergedPullRequestDeliveredIsDeliveredOnceWhateverTheOthersAndThoseThatDidNotMerge()
+    {
+        Deliver(Payments, ("47", "remboursement-total", Person("Inès Garnier")), (PullRequestState.Merged, "2026-12-08T16:30:00Z"));
+        Deliver(Payments, ("48", "remboursement-total", Person("Inès Garnier")), null);
+        Deliver(Claims, ("52", "remboursement-partiel", Person("Hugo")), (PullRequestState.Merged, "2026-12-11T10:00:00Z"));
+
+        Assert.All(await List(), merged => Assert.True(merged.DeliveredOnce));
     }
 
     [Fact]

@@ -14,7 +14,7 @@ namespace Foundry.Application.Catalogue;
 /// may not read each of them (NFR-02). A guide is given whole or not at all, and how many are not is said, so that the whole
 /// stays under the length an agent reads (<see cref="AgentAnswerCap"/>); a change and its classification are never cut. Asked
 /// since a version, it says up to which one, « Aucun changement depuis 3.0.0 » when nothing came into force since, whether changes may
-/// be missing, and the versions not in force yet by name alone, then each comparison written as on the whole page.
+/// be missing or the version in force went back, and the versions not in force yet by name alone, then each comparison written as on the whole page.
 /// It writes what the page holds and nothing else. Each text of a contract or of a team is in a
 /// fenced block (<see cref="ContractTextBlock"/>) or escaped inline (<see cref="MarkdownInline"/>); the hours are in UTC.
 /// </summary>

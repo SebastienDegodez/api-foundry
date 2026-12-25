@@ -23,6 +23,9 @@ public sealed record DeliveredApiExample(ExampleOfOperation Example, ExampleTrac
     /// <summary>Whether the traffic observed gave it (<see cref="ExampleAnswer.Observed"/>).</summary>
     public bool Observed() => Trace.Making.Answer.Observed();
 
+    /// <summary>The kinds of origin of the values Microcks holds under its name; none when they may be those of another delivery (<see cref="ExampleDelivery"/>).</summary>
+    internal ValueList<string> OriginsHeld() => Trace.Endorsement.Delivery.IsReplayedBy(Trace.Replay) ? Trace.Making.Origins : [];
+
     /// <summary>Whether its last test in Microcks passed (EP-001-S13); not when no test replayed it.</summary>
     public bool ReplayedWithSuccess() => Trace.Replay?.Passed() ?? false;
 

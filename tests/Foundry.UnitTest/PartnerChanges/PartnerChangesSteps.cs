@@ -183,7 +183,7 @@ public sealed class PartnerChangesSteps : IDisposable
         {
             "du trafic" => new GuideExample(FromTraffic, true),
             "d'un exemple masqué aux partenaires" => new GuideExample(Reviewed, false),
-            "d'un exemple dont l'origine n'est pas connue" => new GuideExample("disparu", new GuideValues(null, false)),
+            "d'un exemple dont l'origine n'est pas connue" => new GuideExample("disparu", new GuideValues(null, [])),
             _ => throw new ArgumentOutOfRangeException(nameof(origin), origin, null),
         };
         if (example.Name == Reviewed)

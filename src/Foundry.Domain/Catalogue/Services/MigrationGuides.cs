@@ -12,14 +12,13 @@ public static class MigrationGuides
     /// <summary>The guides of these comparisons, the most recent comparison first, in the order of its changes.</summary>
     public static IReadOnlyList<MigrationGuide> ProposedFor(VersionComparisons comparisons, ApiExamples examples, IEnumerable<ExampleCall> requests)
     {
-        var verified = examples.All.Where(example => example.Verified()).ToLookup(example => example.Example);
-        List<VerifiedCall> calls = [.. requests.Where(request => verified.Contains(request.Example)).Select(request => new VerifiedCall(request, ValuesOf([.. verified[request.Example]])))];
+        List<VerifiedCall> calls = [.. requests.Join(examples.All.Where(example => example.Verified()), request => request.Example, example => example.Example,
+            (request, example) => new VerifiedCall(request, ValuesOf(example)))];
         return [.. comparisons.SelectMany(comparison => comparison.BreakingChanges().Select(change => Proposed(comparison, change, calls)))];
     }
 
-    /// <summary>Who may read the values of an example, as every delivery of it says: an agent only when it may read each of them.</summary>
-    private static GuideValues ValuesOf(IReadOnlyList<DeliveredApiExample> delivered) =>
-        new(delivered.Any(example => example.Observed()), delivered.All(example => example.Trace.Making.IsReadableByAgents()));
+    /// <summary>Where the values of the request of an example come from: no origin unless they are those of its one delivery.</summary>
+    private static GuideValues ValuesOf(DeliveredApiExample delivered) => new(delivered.Observed(), delivered.OriginsHeld());
 
     private static MigrationGuide Proposed(VersionComparison comparison, NamedChange change, IReadOnlyList<VerifiedCall> calls) =>
         new(new GuideSubject(MigrationGuideId.Of(comparison, change), new GuidedChange(comparison, change)), Illustrated(change, calls));
@@ -31,7 +30,7 @@ public static class MigrationGuides
             .FirstOrDefault(illustrated => illustrated is not null);
 }
 
-/// <summary>The request of a verified example, and who may read its values.</summary>
+/// <summary>The request of a verified example, and where its values come from.</summary>
 internal sealed record VerifiedCall(ExampleCall Call, GuideValues Values)
 {
     internal GuideExample Named() => new(Call.Example.Name, Values);

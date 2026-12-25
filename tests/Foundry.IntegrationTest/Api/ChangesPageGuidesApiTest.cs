@@ -82,7 +82,7 @@ public sealed class ChangesPageGuidesApiTest
             await new FileMigrationGuideJournal(decisions.FullName).RecordAsync(new ApiName("acme-orders"), new MigrationGuideReview(
                 MigrationGuideId.Of(comparison, new NamedChange(status.Name, status.Changes.Single())),
                 new GuideVerdict(new GuideReviewer(new TeamSpaceId("orders-team"), new DateTimeOffset(2026, 12, 8, 10, 0, 0, TimeSpan.Zero)),
-                    new PublishedGuide(new GuideExplanation("status sans PENDING"), new MigrationCalls(new GuideExample("commande en attente", new GuideValues(false, true)), new CallPair(Before, After))))),
+                    new PublishedGuide(new GuideExplanation("status sans PENDING"), new MigrationCalls(new GuideExample("commande en attente", new GuideValues(false, ["contract"])), new CallPair(Before, After))))),
                 cancellationToken);
         }
 

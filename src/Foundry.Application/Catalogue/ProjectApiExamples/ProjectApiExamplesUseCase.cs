@@ -31,6 +31,6 @@ public sealed class ProjectApiExamplesUseCase(ICatalogueStoreGateway catalogue, 
         new ExampleTrace(
             new ExampleMaking(new ExampleAnswer(merged.Technique, merged.Status), merged.Origins.ToValueList()),
             new ExampleProof(
-                new ExampleEndorsement(merged.ReviewedBy is { } name ? new ExampleReviewer(name, merged.ReviewedAt) : null, merged.MergedAt),
+                new ExampleEndorsement(merged.ReviewedBy is { } name ? new ExampleReviewer(name, merged.ReviewedAt) : null, new ExampleDelivery(merged.MergedAt, merged.DeliveredOnce)),
                 merged.Replay)));
 }

@@ -21,7 +21,7 @@ internal static class ChangesContextWords
 
     /// <summary>
     /// What an answer since a version says before its <paramref name="steps"/> comparisons: « Changements depuis 2.3.0, jusqu'à 3.0.0, la
-    /// version en vigueur » or « Aucun changement depuis 3.0.0 », that some may be missing, then each version not in force yet.
+    /// version en vigueur » or « Aucun changement depuis 3.0.0 », that some may be missing or that the version in force went back, then each version not in force yet.
     /// </summary>
     public static IEnumerable<Phrase> Since(ChangesSinceViewModel since, int steps)
     {
@@ -29,7 +29,7 @@ internal static class ChangesContextWords
         Phrase inForce = MarkdownInline.Of(since.InForce);
         IReadOnlyList<Phrase> none = steps == 0 && since.Whole ? [Label("changes.context.since.none", version)] : [];
         IReadOnlyList<Phrase> some = steps > 0 ? [Label("changes.context.since", version, inForce)] : [];
-        IReadOnlyList<Phrase> missing = since.Whole ? [] : [Label("changes.context.since.partial", version, inForce)];
+        IReadOnlyList<Phrase> missing = since.Whole ? [] : [Label(since.WentBack ? "changes.context.since.back" : "changes.context.since.partial", version, inForce)];
         return [.. none, .. some, .. missing, .. since.Ahead.Select(ahead => Label("changes.context.since.ahead", Versions(ahead), State(ahead)))];
     }
 

@@ -9,9 +9,12 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public sealed record ChangesSinceViewModel(string Version, string InForce, bool Whole, IReadOnlyList<VersionComparisonViewModel> Ahead)
 {
+    /// <summary>Whether the version in force went back before the one they use, which was retired: nothing came into force since.</summary>
+    public bool WentBack { get; init; }
+
     public static ChangesSinceViewModel Of(ChangesSince since)
     {
         ArgumentNullException.ThrowIfNull(since);
-        return new(since.Version.Value, since.InForce.Value, since.IsWhole(), [.. since.Ahead().Select(VersionComparisonViewModel.Of)]);
+        return new(since.Version.Value, since.InForce.Value, since.IsWhole(), [.. since.Ahead().Select(VersionComparisonViewModel.Of)]) { WentBack = since.HasGoneBack() };
     }
 }

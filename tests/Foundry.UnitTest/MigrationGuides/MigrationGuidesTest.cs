@@ -185,22 +185,46 @@ public sealed class MigrationGuidesTest
         Assert.Equal(Call("Amount = 1250,"), guide.Calls?.After);
     }
 
-    // Whether an agent may read the calls is the rule of the examples (ExampleMakingTest), kept with the guide.
+    // The origins are kept, not a verdict: the rule of the examples (ExampleMakingTest) decides when an agent reads the guide.
     [Theory]
     [InlineData("traffic", "contract", true, false)]
     [InlineData("nominal", "dictionary", false, false)]
     [InlineData("nominal", "contract", false, true)]
-    public void MigrationGuides_say_whether_the_traffic_gave_the_example_of_the_calls_and_whether_an_agent_may_read_them(string technique, string origin, bool fromTraffic, bool readable)
+    public void MigrationGuides_keep_the_origins_of_the_values_of_the_calls_and_whether_the_traffic_gave_them(string technique, string origin, bool fromTraffic, bool readable)
     {
-        var key = new OperationKey(CreateRefund);
         var delivered = Delivered(CreateRefund, ReplayOutcome.Passed);
-        var examples = ApiExamples.Of([delivered with { Trace = delivered.Trace with { Making = new ExampleMaking(new ExampleAnswer(technique, "201"), [origin]) } }]);
-        var requests = ExampleCalls.Of([new ImportedExampleRequest(CreateRefund, Example, "POST", Path, string.Empty, new Dictionary<string, string>(), Refund)], null);
+        var guide = Illustrated(delivered with { Trace = delivered.Trace with { Making = new ExampleMaking(new ExampleAnswer(technique, "201"), [origin]) } });
 
-        var guide = Assert.Single(Domain.Catalogue.MigrationGuides.ProposedFor(Comparisons(CreateRefund, Change("request", "body.reason", "required", "added")), examples, requests));
-
-        Assert.Equal((key, new GuideExample(Example, new GuideValues(fromTraffic, readable))), (guide.Subject.Change.Change.Operation.Key, guide.Calls!.Example));
+        Assert.Equal((new OperationKey(CreateRefund), new GuideExample(Example, new GuideValues(fromTraffic, [origin]))), (guide.Subject.Change.Change.Operation.Key, guide.Calls!.Example));
+        Assert.Equal(readable, guide.Calls.Example.Values.AreReadableByAgents());
     }
+
+    // Microcks may still hold the request of an earlier delivery of this name, or one it held before the merge: the origins would be another's.
+    [Theory]
+    [InlineData(true, 1, true)]
+    [InlineData(true, 0, false)]
+    [InlineData(true, -1, false)]
+    [InlineData(false, 1, false)]
+    public void The_origins_are_kept_only_when_the_example_was_delivered_once_and_tested_since(bool once, int hoursAfterTheMerge, bool kept)
+    {
+        var (example, trace) = Delivered(CreateRefund, ReplayOutcome.Passed);
+        var merged = At.AddDays(-2);
+        var guide = Illustrated(new DeliveredApiExample(example, new ExampleTrace(
+            new ExampleMaking(new ExampleAnswer("nominal", "201"), ["contract"]),
+            new ExampleProof(new ExampleEndorsement(trace.Endorsement.Reviewer, new ExampleDelivery(merged, once)), new ExampleReplay(ReplayOutcome.Passed, merged.AddHours(hoursAfterTheMerge))))));
+
+        Assert.Equal(new GuideValues(false, kept ? ["contract"] : []), guide.Calls!.Example.Values);
+        Assert.Equal(kept, guide.Calls.Example.Values.AreReadableByAgents());
+    }
+
+    // A guide accepted before Foundry kept whether the traffic gave its example: it may have.
+    [Fact]
+    public void No_agent_reads_the_calls_of_a_guide_whose_example_the_traffic_may_have_given() =>
+        Assert.False(new GuideValues(null, ["contract"]).AreReadableByAgents());
+
+    private static MigrationGuide Illustrated(DeliveredApiExample delivered) => Assert.Single(Domain.Catalogue.MigrationGuides.ProposedFor(
+        Comparisons(CreateRefund, Change("request", "body.reason", "required", "added")), ApiExamples.Of([delivered]),
+        ExampleCalls.Of([new ImportedExampleRequest(CreateRefund, Example, "POST", Path, string.Empty, new Dictionary<string, string>(), Refund)], null)));
 
     [Fact]
     public async Task A_member_nested_in_the_body_now_required_is_only_in_the_call_after_the_other_members_of_its_object_in_both()
@@ -317,7 +341,7 @@ public sealed class MigrationGuidesTest
 
     private static DeliveredApiExample Delivered(string operation, ReplayOutcome replay) => new(new ExampleOfOperation(new OperationKey(operation), Example), new ExampleTrace(
         new ExampleMaking(new ExampleAnswer("nominal", "200"), ["dictionary"]),
-        new ExampleProof(new ExampleEndorsement(new ExampleReviewer("Inès", At.AddDays(-2)), At.AddDays(-2)), new ExampleReplay(replay, At.AddDays(-1)))));
+        new ExampleProof(new ExampleEndorsement(new ExampleReviewer("Inès", At.AddDays(-2)), new ExampleDelivery(At.AddDays(-2), true)), new ExampleReplay(replay, At.AddDays(-1)))));
 
     private static VersionComparisons Comparisons(string operation, OperationChange change) => VersionComparisons.Of([new VersionComparison(
         new ComparisonSubject(AcmePayments, new ProposingPullRequest(

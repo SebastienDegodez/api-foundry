@@ -29,7 +29,7 @@ public sealed class MigrationGuideJournalsTest : IDisposable
     {
         var journal = JournalOf(mode);
         var accepted = Review("3f9c2a71b04e8d15", new PublishedGuide(new GuideExplanation("« reason » est désormais obligatoire."),
-            new MigrationCalls(new GuideExample("remboursement partiel", new GuideValues(false, true)), new CallPair("before();", "after();"))));
+            new MigrationCalls(new GuideExample("remboursement partiel", new GuideValues(false, ["contract", "reviewer"])), new CallPair("before();", "after();"))));
         var rejected = Review("9d41e07a6c2b53f8", null);
 
         await journal.RecordAsync(AcmePayments, accepted, TestContext.Current.CancellationToken);
@@ -43,19 +43,19 @@ public sealed class MigrationGuideJournalsTest : IDisposable
     }
 
     [Fact]
-    public async Task Who_may_read_the_example_is_kept_and_nobody_is_said_to_in_a_line_written_before_it_was()
+    public async Task The_origins_of_the_example_are_kept_and_none_is_known_in_a_line_written_before_they_were()
     {
         var journal = new FileMigrationGuideJournal(folder, skipped.Add);
         Directory.CreateDirectory(Path.Combine(folder, ".catalogue"));
         await File.WriteAllTextAsync(Path.Combine(folder, ".catalogue", "migration-guides.jsonl"),
             """{"api":"acme-payments","guide":"9d41e07a6c2b53f8","team":"payments-team","at":"2026-12-10T09:00:00Z","published":{"explanation":"a","calls":{"example":"b","before":"c","after":null}}}""" + "\n",
             TestContext.Current.CancellationToken);
-        await journal.RecordAsync(AcmePayments, Review("3f9c2a71b04e8d15", new PublishedGuide(new GuideExplanation("a"), new MigrationCalls(new GuideExample("d", new GuideValues(true, true)), new CallPair("c", null)))),
+        await journal.RecordAsync(AcmePayments, Review("3f9c2a71b04e8d15", new PublishedGuide(new GuideExplanation("a"), new MigrationCalls(new GuideExample("d", new GuideValues(true, ["masked"])), new CallPair("c", null)))),
             TestContext.Current.CancellationToken);
 
         var reviews = await journal.ReadAsync(AcmePayments, TestContext.Current.CancellationToken);
 
-        Assert.Equal([new GuideExample("b", new GuideValues(null, false)), new GuideExample("d", new GuideValues(true, true))], reviews.Select(review => review.Published()!.Calls!.Example));
+        Assert.Equal([new GuideExample("b", new GuideValues(null, [])), new GuideExample("d", new GuideValues(true, ["masked"]))], reviews.Select(review => review.Published()!.Calls!.Example));
         Assert.Empty(skipped);
     }
 

@@ -50,9 +50,103 @@ public sealed class VersionHistoryTests
         });
     }
 
+    // Seen in force, then retired: 2.3.0 is served again. The last of the refusal stays the version in force.
     [Fact]
-    public void A_version_ranked_after_the_one_in_force_is_not_known() =>
-        Assert.Equal(["2.3.0", "3.0.0"], Known(History("3.0.0", ["2.3.0", "3.0.0", "4.0.0"])));
+    public void A_version_that_was_in_force_stays_known_once_an_older_one_is_in_force_again()
+    {
+        var history = History("2.3.0", ["2.2.0", "2.3.0", "3.0.0"], Merged("2.2.0", "2.3.0", 1), Merged("2.3.0", "3.0.0", 5));
+
+        Assert.Equal(["2.2.0", "3.0.0", "2.3.0"], Known(history));
+        Assert.Equal((true, false), (Since(history, "3.0.0").HasGoneBack(), Since(history, "3.0.0").IsWhole()));
+        Assert.Equal((false, true), (Since(history, "2.3.0").HasGoneBack(), Since(history, "2.3.0").IsWhole()));
+        Assert.Empty(Steps(history, "3.0.0"));
+        Assert.Empty(Steps(history, "2.3.0"));
+        Assert.Equal(["2.2.0 → 2.3.0"], Steps(history, "2.2.0"));
+        Assert.Empty(Since(history, "2.3.0").Ahead());
+    }
+
+    // 3.0.0 was retired, then 2.3.0 fixed: the way from 2.3.0 does not go through 3.0.0.
+    [Fact]
+    public void A_version_retired_is_no_step_to_the_fix_that_followed_it()
+    {
+        var history = History("2.3.1", ["3.0.0", "2.3.0", "2.3.1"], Merged("2.3.0", "3.0.0", 1), Merged("2.3.0", "2.3.1", 5));
+
+        Assert.Equal(["2.3.0 → 2.3.1"], Steps(history, "2.3.0"));
+        Assert.True(Since(history, "2.3.0").IsWhole());
+    }
+
+    // Names have no order of their own: the passes tell which was in force last (VersionsInForce).
+    [Fact]
+    public void Versions_written_as_names_follow_the_order_in_which_they_were_last_in_force()
+    {
+        var history = History("ete", ["automne", "ete"], Merged("ete", "automne", 1));
+
+        Assert.Equal(["automne", "ete"], Known(history));
+        Assert.Empty(Steps(history, "ete"));
+        Assert.True(Since(history, "ete").IsWhole());
+        Assert.Empty(Steps(history, "automne"));
+        Assert.False(Since(history, "automne").IsWhole());
+    }
+
+    [Fact]
+    public void A_version_written_as_a_name_and_merged_is_ahead_until_a_pass_sees_it_in_force()
+    {
+        var since = Since(History("ete", ["ete"], Merged("ete", "automne", 1)), "ete");
+
+        Assert.Empty(since.Steps());
+        Assert.Equal(["ete → automne"], since.Ahead().Select(Text));
+    }
+
+    [Fact]
+    public void A_fix_of_an_older_major_is_neither_a_step_nor_ahead()
+    {
+        var merged = History("3.0.0", ["2.3.0", "3.0.0"], Merged("2.3.0", "3.0.0", 1), Merged("3.0.0", "2.3.1", 5));
+        var proposed = History("3.0.0", ["2.3.0", "3.0.0"], Merged("2.3.0", "3.0.0", 1), Proposed("3.0.0", "2.3.1"));
+
+        Assert.Equal(["2.3.0", "2.3.1", "3.0.0"], Known(merged));
+        Assert.All(["3.0.0", "2.3.1"], version => Assert.Empty(Steps(merged, version)));
+        Assert.All([merged, proposed], history =>
+        {
+            Assert.Equal(["2.3.0 → 3.0.0"], Steps(history, "2.3.0"));
+            Assert.Empty(Since(history, "3.0.0").Ahead());
+            Assert.True(Since(history, "3.0.0").IsWhole());
+        });
+    }
+
+    // rc9 and rc10 have the same numbers: the order they came in force tells them apart, never their text.
+    [Fact]
+    public void Pre_releases_of_one_version_follow_the_order_in_which_they_came_in_force()
+    {
+        var history = History("3.0.0", ["3.0.0-rc9", "3.0.0-rc10", "3.0.0"], Merged("3.0.0-rc9", "3.0.0-rc10", 1), Merged("3.0.0-rc10", "3.0.0", 5));
+
+        Assert.Equal(["3.0.0-rc9 → 3.0.0-rc10", "3.0.0-rc10 → 3.0.0"], Steps(history, "3.0.0-rc9"));
+        Assert.Equal(["3.0.0-rc10 → 3.0.0"], Steps(history, "3.0.0-rc10"));
+        Assert.True(Since(history, "3.0.0-rc9").IsWhole());
+    }
+
+    // A pull request proposes 3.0.0 again: the passes set its number apart, and it is still the version in force.
+    [Fact]
+    public void The_version_in_force_stays_known_while_a_pull_request_proposes_its_number_again()
+    {
+        var history = History("3.0.0", ["2.3.0", "3.0.0"], ["3.0.0"], Merged("2.3.0", "3.0.0", 1), Proposed("3.0.0", "3.0.0"));
+
+        Assert.Equal(["2.3.0", "3.0.0"], Known(history));
+        Assert.Equal(["2.3.0 → 3.0.0"], Steps(history, "2.3.0"));
+    }
+
+    // Before the passes remembered the versions in force, the comparison of the version served tells which one it was.
+    [Fact]
+    public void Without_memory_the_version_in_force_is_the_one_the_version_served_for_its_replays_was_compared_with() =>
+        Assert.Equal(["2.3.0", "3.0.0"], Known(History("4.0.0", [], Merged("2.3.0", "3.0.0", 1), Proposed("3.0.0", "4.0.0"))));
+
+    [Fact]
+    public void The_passes_remember_last_the_version_in_force_an_older_one_in_force_again_included()
+    {
+        var seen = VersionsInForce.Of([Identity("ete"), Identity("automne")], []);
+        var again = Catalogue("ete", [], []);
+
+        Assert.Equal(["automne", "ete"], seen.SeenIn(again.Entries, again.Comparisons).Select(version => version.Version.Value));
+    }
 
     [Fact]
     public void An_API_no_version_of_which_was_in_force_or_that_the_catalogue_does_not_hold_has_no_history()
