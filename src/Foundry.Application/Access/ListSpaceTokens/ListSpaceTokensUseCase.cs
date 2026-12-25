@@ -11,7 +11,6 @@ public sealed class ListSpaceTokensUseCase(IIssuedTokenSources sources, IPersonS
 {
     public async Task<IssuedTokensViewModel> HandleAsync(ListSpaceTokensQuery query, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(query);
         SpaceMembers.RequireManagement(authorization, query.Space);
         _ = signedIn.Read() ?? throw new WebSignInRequiredException();
         var ofTheSpace = (await sources.TokensAsync(cancellationToken)).Where(token => token.Grant.Terms.Scope.Space == query.Space);

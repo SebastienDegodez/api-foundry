@@ -16,7 +16,7 @@ public sealed class PersonalTokenTextTest
         var token = PersonalTokenText.Of(Convert.FromHexString(Random));
 
         Assert.Equal("foundry_pat_" + Random, token.Reveal());
-        Assert.Throws<ArgumentException>(() => PersonalTokenText.Of(new byte[31]));
+        Assert.Throws<ArgumentOutOfRangeException>(() => PersonalTokenText.Of(new byte[31]));
     }
 
     [Fact]
@@ -66,6 +66,9 @@ public sealed class PersonalTokenTextTest
 
     [Fact]
     public void A_name_is_kept_without_the_spaces_around_it() => Assert.Equal("poste de Karim (été)", TokenName.Named("  poste de Karim (été) ")?.Value);
+
+    [Fact]
+    public void A_name_has_a_hundred_characters_at_most() => Assert.NotNull(TokenName.Named(new string('a', 100)));
 
     public static TheoryData<string> NoNames => ["", "   ", "« - »", "poste\u200b", "poste\nde Karim", new string('a', 101)];
 

@@ -11,7 +11,6 @@ public sealed class RefreshPersonReadingUseCase(IPersonReadingsGateway readings,
 {
     public async Task HandleAsync(RefreshPersonReadingCommand command, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(command);
         authorization.RequireInternalUser();
         if (signedIn.Read() is { } reading && reading.Person.Id == command.Person)
         {
