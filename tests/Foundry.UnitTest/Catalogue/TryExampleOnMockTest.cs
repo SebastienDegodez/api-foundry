@@ -54,8 +54,9 @@ public sealed class TryExampleOnMockTest
 
         await Assert.ThrowsAsync<ApiNotInCatalogueException>(() =>
             Trial(Microcks).HandleAsync(new TryExampleOnMockQuery(new ApiName("legacy-invoices"), "refunds.create", "remboursement-nominal"), TestContext.Current.CancellationToken));
-        await Assert.ThrowsAsync<OperationNotFoundException>(() =>
+        var refused = await Assert.ThrowsAsync<OperationNotFoundException>(() =>
             Trial(Microcks).HandleAsync(new TryExampleOnMockQuery(AcmePayments.Name, "refunds.cancel", "remboursement-nominal"), TestContext.Current.CancellationToken));
+        Assert.Equal(["refunds.create"], refused.Known);
         Assert.Equal(0, mocks.Sent);
     }
 

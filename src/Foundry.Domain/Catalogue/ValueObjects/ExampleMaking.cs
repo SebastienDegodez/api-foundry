@@ -6,11 +6,14 @@ namespace Foundry.Domain.Catalogue;
 public sealed record ExampleMaking(ExampleAnswer Answer, ValueList<string> Origins)
 {
     /// <summary>
-    /// The kinds of origin whose values an agent may read: neither the traffic (<c>traffic</c>, <c>masked</c>) nor what a team
-    /// keeps for itself (<c>dictionary</c>, <c>memory</c>). A kind not listed here is closed until someone decides otherwise.
+    /// The kinds of origin whose values an agent may read: neither the traffic (<c>traffic</c>, <c>masked</c>), nor what a team
+    /// keeps for itself (<c>dictionary</c>, <c>memory</c>, and <c>ai-skill</c>, whose values may repeat the text of a skill), nor
+    /// the origins that hide where a value first came from: <c>arazzo</c> carries the one an earlier step answered,
+    /// <c>dispatch</c> numbers another one, and either may come from a dictionary. A kind not listed here is closed until
+    /// someone decides otherwise.
     /// </summary>
     private static readonly HashSet<string> OpenToAgents =
-        ["contract", "technique", "dispatch", "gherkin", "arazzo", "reviewer", "generator", "expression", "ai", "ai-skill"];
+        ["contract", "technique", "gherkin", "reviewer", "generator", "expression", "ai"];
 
     /// <summary>
     /// Whether an agent may read the values of the example (NFR-02): every one of them comes from an open origin; not when

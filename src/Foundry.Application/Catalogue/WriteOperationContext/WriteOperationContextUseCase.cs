@@ -1,4 +1,5 @@
 using Foundry.Application.ContractAudits;
+using Foundry.Domain.Catalogue;
 
 namespace Foundry.Application.Catalogue;
 
@@ -8,44 +9,53 @@ namespace Foundry.Application.Catalogue;
 /// the card of the API, the date of its last verification (« ancienne » once stale), the address of its mock, the operation,
 /// the operations observed in the traffic counted, the fields of its request with their type and rules and, once the
 /// operation was observed, the calls of recette traffic each appears in (EP-001-S11), then its examples reviewed and delivered, each with its
-/// request and its response when an agent may read their values, and, apart, those the team's rule accepted. It writes what the page holds and nothing else: no other operation of the API, nothing read
-/// elsewhere. Each text that comes from the contract is in a block announced as such, which no text of the contract can
+/// request and its response when an agent may read their values and while the whole stays under the length an agent reads
+/// (<see cref="AgentAnswerCap"/>), and, apart, those the team's rule accepted. It writes what the page holds and nothing else:
+/// no other operation of the API, nothing read elsewhere. Each text that comes from the contract is in a block announced as such, which no text of the contract can
 /// close (<see cref="ContractTextBlock"/>, Q3); the hours are written in UTC.
 /// </summary>
 public sealed class WriteOperationContextUseCase(IOperationContextWording wording)
 {
     public string Handle(WriteOperationContextQuery query)
     {
-        var page = query.Page;
         string Say(Phrase phrase) => wording.Said(phrase, query.Language);
-        var context = new OperationContextMarkdown(Say(Phrase.Label("operation.context.contract")));
-        context.Heading(1, Say(Phrase.Label("operation.context.title")));
-        context.Paragraph(Say(Phrase.Label("operation.context.preamble")));
-        context.Heading(2, Say(Phrase.Label("operation.context.api")));
-        context.Contract([page.Api.Name.Value, Say(OperationContextWords.Card(page.Owner, page.Api.Version.Value))]);
+        IReadOnlyList<OperationContextMarkdown> exchanges = [.. (query.Page.Operation?.Examples.Reviewed ?? []).Where(IsReadable).Select(example => Exchange(Say, example.Exchange!))];
+        var around = Written(Say, query.Page, new(exchanges, 0));
+        var inFull = AgentAnswerCap.InFull(around.Length(), [.. exchanges.Select(exchange => exchange.Length())]);
+        return Written(Say, query.Page, new(exchanges, inFull)).Text();
+    }
+
+    /// <summary>The whole page, the first <c>InFull</c> of the exchanges an agent may read written in full.</summary>
+    private static OperationContextMarkdown Written(Func<Phrase, string> say, ApiOperationViewModel page, ReadableExchanges exchanges)
+    {
+        var context = new OperationContextMarkdown(say(Phrase.Label("operation.context.contract")));
+        context.Heading(1, say(Phrase.Label("operation.context.title")));
+        context.Paragraph(say(Phrase.Label("operation.context.preamble")));
+        context.Heading(2, say(Phrase.Label("operation.context.api")));
+        context.Contract([page.Api.Name.Value, say(OperationContextWords.Card(page.Owner, page.Api.Version.Value))]);
         if (page.VerifiedAt is { } verifiedAt)
         {
-            context.Paragraph(Say(OperationContextWords.Verified(verifiedAt, page.Stale)));
+            context.Paragraph(say(OperationContextWords.Verified(verifiedAt, page.Stale)));
         }
 
         if (page.Traffic is { } traffic)
         {
-            context.Paragraph(Say(OperationContextWords.ApiTraffic(traffic)));
+            context.Paragraph(say(OperationContextWords.ApiTraffic(traffic)));
         }
 
-        context.Heading(2, Say(Phrase.Label("ui.operations.mock")));
+        context.Heading(2, say(Phrase.Label("ui.operations.mock")));
         IReadOnlyList<IReadOnlyList<string>> mock = page.MockAddress is { } address ? [[address]] : [];
-        context.Contracts(mock, Say(Phrase.Label("ui.operations.noMock")));
+        context.Contracts(mock, say(Phrase.Label("ui.operations.noMock")));
         if (page.Operation is { } operation)
         {
-            WriteOperation(context, Say, operation);
+            WriteOperation(context, say, operation, exchanges);
         }
 
-        return context.Text();
+        return context;
     }
 
     /// <summary>The operation (its name, its key when it differs, its group), its fields, then its examples.</summary>
-    private static void WriteOperation(OperationContextMarkdown context, Func<Phrase, string> say, OperationPageViewModel operation)
+    private static void WriteOperation(OperationContextMarkdown context, Func<Phrase, string> say, OperationPageViewModel operation, ReadableExchanges exchanges)
     {
         context.Heading(2, say(Phrase.Label("operation.context.operation")));
         List<string> named = [operation.Operation];
@@ -74,17 +84,7 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
 
         context.Contracts([.. operation.Fields.Select(field => SaidLines(say, OperationContextWords.Field(field, operation.Traffic)))], say(Phrase.Label("ui.operations.noField")));
         context.Heading(2, say(Phrase.Label("ui.operations.examples")));
-        if (operation.Examples.Reviewed.Count == 0)
-        {
-            context.Paragraph(say(Phrase.Label("ui.operations.examples.none")));
-        }
-
-        foreach (var example in operation.Examples.Reviewed)
-        {
-            context.Contract(SaidLines(say, OperationContextWords.Example(example, reviewed: true)));
-            WriteExchange(context, say, example);
-        }
-
+        WriteReviewed(context, say, operation.Examples.Reviewed, exchanges);
         if (operation.Examples.Automatic.Count > 0)
         {
             context.Heading(3, say(Phrase.Label("ui.operations.examples.automaticTitle")));
@@ -96,27 +96,56 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
     }
 
     /// <summary>
-    /// The request and the response of a reviewed example, as the page shows them, or that they are left out when a value of
-    /// them may come from the traffic, a dictionary or the memory of a team (NFR-02); nothing when the last pass kept none.
+    /// The examples a person reviewed, each by its name and its facts, then its request and its response: that they are left
+    /// out when an agent may not read each of their values (NFR-02), nothing when the last pass kept none or when they no
+    /// longer fit; how many no longer fit is said once, after the last example.
     /// </summary>
-    private static void WriteExchange(OperationContextMarkdown context, Func<Phrase, string> say, OperationExampleViewModel example)
+    private static void WriteReviewed(OperationContextMarkdown context, Func<Phrase, string> say, IReadOnlyList<OperationExampleViewModel> reviewed, ReadableExchanges exchanges)
     {
-        if (example.Exchange is not { } exchange)
+        if (reviewed.Count == 0)
         {
-            return;
+            context.Paragraph(say(Phrase.Label("ui.operations.examples.none")));
         }
 
-        if (!example.ReadableByAgents)
+        var inFull = new Queue<OperationContextMarkdown>(exchanges.Readable.Take(exchanges.InFull));
+        foreach (var example in reviewed)
         {
-            context.Paragraph(say(Phrase.Label("operation.context.example.withheld")));
-            return;
+            context.Contract(SaidLines(say, OperationContextWords.Example(example, reviewed: true)));
+            if (example is { Exchange: not null, ReadableByAgents: false })
+            {
+                context.Paragraph(say(Phrase.Label("operation.context.example.withheld")));
+            }
+
+            if (IsReadable(example) && inFull.TryDequeue(out var exchange))
+            {
+                context.Add(exchange);
+            }
         }
 
+        if (exchanges.Cut() is > 0 and var cut)
+        {
+            context.Paragraph(say(OperationContextWords.Cut(cut)));
+        }
+    }
+
+    private static bool IsReadable(OperationExampleViewModel example) => example is { Exchange: not null, ReadableByAgents: true };
+
+    /// <summary>The request and the response of a reviewed example, as the page shows them.</summary>
+    private static OperationContextMarkdown Exchange(Func<Phrase, string> say, ExampleExchangeViewModel exchange)
+    {
+        var context = new OperationContextMarkdown(say(Phrase.Label("operation.context.contract")));
         context.Paragraph(say(Phrase.Label("ui.operations.examples.request")));
         context.Contract([say(OperationContextWords.Body(exchange.Request))]);
         context.Paragraph(say(OperationContextWords.ResponseTitle(exchange)));
         context.Contract([say(OperationContextWords.Body(exchange.Response))]);
+        return context;
     }
 
     private static IReadOnlyList<string> SaidLines(Func<Phrase, string> say, IReadOnlyList<Phrase> lines) => [.. lines.Select(say)];
+
+    /// <summary>The requests and responses an agent may read, in the order of the page, and how many of the first are written in full.</summary>
+    private sealed record ReadableExchanges(IReadOnlyList<OperationContextMarkdown> Readable, int InFull)
+    {
+        public int Cut() => Readable.Count - InFull;
+    }
 }

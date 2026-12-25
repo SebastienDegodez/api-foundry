@@ -67,11 +67,20 @@ public sealed class AgentOperationSteps
             new ExampleTrace(
                 new ExampleMaking(new ExampleAnswer("nominal", status), origins.Split(", ").ToValueList()),
                 new ExampleEndorsement(new ExampleReviewer("Inès Garnier", Pass.AddDays(-1)), Pass.AddDays(-1))));
-        entries[0] = entries[0].ExaminedAs(ApiExamples.Of([delivered]));
+        entries[0] = entries[0].ExaminedAs(ApiExamples.Of([.. entries[0].Examples.All, delivered]));
         requests.Add(new ImportedExampleRequest(RefundsKey, example, "POST", "/refunds", string.Empty, new Dictionary<string, string>(), request)
         {
             Response = new ImportedExampleResponse(status, response),
         });
+    }
+
+    [Given(@"^(\d+) exemples relus de refunds\.create, dont la réponse compte (\d+) caractères$")]
+    public void LongReviewedExamples(int count, int length)
+    {
+        for (var at = 1; at <= count; at++)
+        {
+            AReviewedExample("exemple-" + at, "technique", "{}", "201", new string((char)('0' + at), length));
+        }
     }
 
     [Given(@"^(\S+), privée à (\S+), dont l'opération (\S+)$")]
@@ -144,6 +153,21 @@ public sealed class AgentOperationSteps
         Assert.Contains(French.Text("operation.context.example.withheld"), Outside());
         Assert.DoesNotContain(French.Text("ui.operations.examples.request"), Outside());
     }
+
+    [Then(@"^il reçoit les (\d+) exemples par leur nom, et la réponse des (\d+) premiers seulement$")]
+    public void TheFirstExamplesInFull(int count, int full)
+    {
+        var examples = Page().Examples.Reviewed;
+        Assert.Equal(count, examples.Count);
+        Assert.All(examples, example => Assert.Single(Blocks(), block => block[0] == example.Example));
+        Assert.Equal(examples.Take(full), examples.Where(example => Blocks().Any(block => block.SequenceEqual([example.Exchange!.Response!]))));
+    }
+
+    [Then(@"^il apprend que la requête et la réponse de (\d+) exemple manquent, et que Karim les lit sur la page$")]
+    public void HowManyAreCut(int cut) => Assert.Single(Outside(), French.Text("operation.context.example.cut.one", cut.ToString(CultureInfo.InvariantCulture)));
+
+    [Then(@"^la réponse entière compte au plus (\d+) caractères$")]
+    public void TheWholeAnswerIsBounded(int most) => Assert.InRange(answer.Length, 1, most);
 
     [Then("^la réponse ne contient ni « (.+) » ni « (.+) »$")]
     public void NeitherIsAnswered(string first, string second) =>

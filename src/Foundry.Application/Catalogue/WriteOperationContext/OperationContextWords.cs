@@ -136,6 +136,10 @@ internal static partial class OperationContextWords
     /// <summary>The body of a request or of a response as written, « (vide) » when it has none.</summary>
     public static Phrase Body(string? body) => string.IsNullOrEmpty(body) ? Label("ui.operations.examples.emptyBody") : body;
 
+    /// <summary>How many examples lost their request and their response to the length of the answer, and where a person reads them.</summary>
+    public static Phrase Cut(int examples) =>
+        Label("operation.context.example.cut." + (examples == 1 ? "one" : "many"), examples.ToString(CultureInfo.InvariantCulture));
+
     private static Phrase Line(string label, Phrase text) => Label("operation.context.line", Label(label), text);
 
     private static Phrase OwnerText(ApiOwner owner)

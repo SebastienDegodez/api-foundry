@@ -9,14 +9,11 @@ public sealed class ExampleMakingTest
     [Theory]
     [InlineData("contract")]
     [InlineData("technique")]
-    [InlineData("dispatch")]
     [InlineData("gherkin")]
-    [InlineData("arazzo")]
     [InlineData("reviewer")]
     [InlineData("generator")]
     [InlineData("expression")]
     [InlineData("ai")]
-    [InlineData("ai-skill")]
     public void An_agent_reads_an_example_whose_every_value_has_an_open_origin(string origin)
     {
         Assert.True(Made(origin).IsReadableByAgents());
@@ -29,6 +26,10 @@ public sealed class ExampleMakingTest
     [InlineData("masked")]
     [InlineData("dictionary")]
     [InlineData("memory")]
+    [InlineData("arazzo")]
+    [InlineData("dispatch")]
+    [InlineData("ai-skill")]
+    [InlineData("unknown")]
     [InlineData("a-kind-to-come")]
     public void An_agent_does_not_read_an_example_that_holds_one_value_of_another_origin(string origin)
     {
@@ -38,6 +39,11 @@ public sealed class ExampleMakingTest
 
     [Fact]
     public void An_agent_does_not_read_an_example_without_known_origin() => Assert.False(Made().IsReadableByAgents());
+
+    // The hidden values of an observed call may all have been replaced: what is left still comes from the calls of a team.
+    [Fact]
+    public void An_agent_does_not_read_an_example_the_traffic_gave_whatever_the_origins_of_its_values() =>
+        Assert.False((Made("generator", "contract") with { Answer = new ExampleAnswer("traffic", "201") }).IsReadableByAgents());
 
     private static ExampleMaking Made(params string[] origins) => new(new ExampleAnswer("nominal", "201"), origins.ToValueList());
 }

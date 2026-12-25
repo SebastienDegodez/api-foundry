@@ -89,6 +89,7 @@ public sealed partial class ApiFoundryMcpTest
 
         Assert.True(isError, text);
         var refusal = JsonNode.Parse(text[text.IndexOf('{', StringComparison.Ordinal)..])!;
+        Assert.StartsWith("Unknown operation in the version in force", (string?)refusal["detail"], StringComparison.Ordinal);
         Assert.Equal("OperationNotFound", (string?)refusal["reason"]);
         Assert.Equal(["GET /health", "payments.capture", "refunds.create"],
             refusal["parameters"]!.AsArray().Skip(2).Select(name => (string)name!).Order(StringComparer.Ordinal));
@@ -118,11 +119,13 @@ public sealed partial class ApiFoundryMcpTest
         Assert.Equal(["Claims API"], refusal["parameters"]!.AsArray().Select(name => (string)name!));
     }
 
-    // The arguments of an agent never choose another address of the Foundry API than the context of an API.
+    // The arguments of an agent never choose another reading of the Foundry API than the context of an API or of its operations:
+    // a name that goes down to an operation is read with the same rights, an API private to another team stays unknown.
     [Theory]
     [InlineData("../../portal/agents/team-context?team=checkout-team#", "refunds.create")]
     [InlineData("../agents/team-context", "refunds.create")]
     [InlineData("acme-payments", "../../../agents/team-context")]
+    [InlineData("acme-ledger/operations/entries.list", "refunds.create")]
     public async Task An_argument_that_climbs_the_address_reads_nothing_else(string api, string operation)
     {
         using var agent = await ConnectedAgentAsync();
@@ -132,6 +135,33 @@ public sealed partial class ApiFoundryMcpTest
 
         Assert.DoesNotContain("dictionaries", text, StringComparison.Ordinal);
         Assert.True(answer["error"] is not null || answer["result"]?["isError"]?.GetValue<bool>() == true, text);
+    }
+
+    [Fact]
+    public async Task An_API_name_that_goes_down_the_address_reads_the_operation_the_person_reads_anyway()
+    {
+        using var agent = await ConnectedAgentAsync();
+
+        var before = await MarkdownAsync(RefundsPage + "/context.md");
+        var (text, _) = await agent.CallAsync(GetOperation, Operation("acme-payments/operations/refunds.create", "x"));
+        var after = await MarkdownAsync(RefundsPage + "/context.md");
+
+        Assert.Contains(text, new[] { before, after });
+    }
+
+    // An agent that asks no operation is told so, with the names it may ask: never the context of the whole API instead.
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public async Task A_blank_operation_is_refused_with_the_names_of_the_operations_of_the_API(string operation)
+    {
+        using var agent = await ConnectedAgentAsync();
+
+        var (text, isError) = await agent.CallAsync(GetOperation, Operation("acme-payments", operation));
+
+        Assert.True(isError, text);
+        Assert.Contains("Unknown operation in the version in force", text, StringComparison.Ordinal);
+        Assert.Contains("refunds.create", text, StringComparison.Ordinal);
     }
 
     // An agent whose own token at the Foundry API is no longer valid signs in again: it never reads « unknown API ».

@@ -332,6 +332,28 @@ public sealed class WriteOperationContextTest
         Assert.EndsWith("ui.operations.examples.reviewedByUndated()\n```\n", Write(WithExample(false, null)), StringComparison.Ordinal);
     }
 
+    // An example withheld, or without exchange, is no example cut: only those an agent may read are counted, whatever their place.
+    [Fact]
+    public void The_examples_cut_are_counted_once_after_the_last_and_those_withheld_keep_their_own_reason()
+    {
+        OperationExampleViewModel Example(string name, bool readable, int length) =>
+            new(name, "nominal", "201", "nominal", [], null, null, DateTimeOffset.UnixEpoch) { Exchange = new("", "201", new string('x', length)), ReadableByAgents = readable };
+        var page = Bare with
+        {
+            Operation = Bare.Operation! with
+            {
+                Examples = new OperationExamplesViewModel([Example("retenu", false, 50_000), Example("court", true, 3), Example("long", true, 50_000), Example("dernier", true, 3)], []),
+            },
+        };
+
+        var context = Write(page);
+
+        Assert.Equal(1, context.Split("operation.context.example.withheld").Length - 1);
+        Assert.Equal(1, context.Split("ui.operations.examples.request").Length - 1);
+        Assert.Contains("```text\nxxx\n```\n\noperation.context.contract\n\n```text\nlong\n", context, StringComparison.Ordinal);
+        Assert.EndsWith("ui.operations.examples.reviewedByUndated()\n```\n\noperation.context.example.cut.many(2)\n", context, StringComparison.Ordinal);
+    }
+
     private static ApiOperationViewModel WithExample(bool readable, ExampleExchangeViewModel? exchange) => Bare with
     {
         Operation = Bare.Operation! with

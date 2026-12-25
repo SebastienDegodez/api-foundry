@@ -94,7 +94,7 @@ relu et livré
 relu par Inès Garnier le 2026-12-08
 ```
 
-Requête et réponse non données à un agent : une de leurs valeurs vient du trafic, d'un dictionnaire ou de la mémoire d'une équipe, ou d'une provenance inconnue. Votre utilisateur les lit sur la page de l'opération.
+Requête et réponse non données : Foundry ne peut pas établir qu'un agent peut lire chacune de leurs valeurs. Votre utilisateur les lit sur la page de l'opération.
 
 Texte du contrat :
 

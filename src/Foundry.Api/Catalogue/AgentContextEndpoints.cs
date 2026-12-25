@@ -17,7 +17,8 @@ namespace Foundry.Api.Catalogue;
 /// read first: it refuses a partner (<c>NotAnInternalUser</c>, 403) before the page could tell an API that exists from one
 /// that does not. With <c>?operation=</c>, the context of an API answers the context of that operation instead, the document
 /// of <c>/operations/{operation}/context.md</c> byte for byte (FR-202): the operation is a value, never a segment of the
-/// address, so an agent names <c>GET /health</c> as the catalogue does. It is read signed in only (401 otherwise): an agent whose
+/// address, so an agent names <c>GET /health</c> as the catalogue does; a blank one is an operation the API does not hold, never the
+/// context of the whole API. It is read signed in only (401 otherwise): an agent whose
 /// token expired signs in again, and never reads that an API it knows does not exist.
 /// </summary>
 internal static class AgentContextEndpoints
@@ -38,7 +39,7 @@ internal static class AgentContextEndpoints
     {
         api.MapGet("/portal/apis/{name}/context.md", async (string name, string? operation, HttpRequest request, IServiceProvider services, CancellationToken cancellationToken) =>
         {
-            if (!string.IsNullOrWhiteSpace(operation))
+            if (operation is not null)
             {
                 return IsSignedIn(request)
                     ? await OperationContextAsync(new ReadApiOperationQuery(new ApiName(name), operation), request, services, cancellationToken)
