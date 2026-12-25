@@ -22,10 +22,10 @@ internal static class AgentConnectionEndpoints
 
     /// <summary>
     /// The tools API Foundry MCP exposes, as the plan of deploy/mcp/configuration declares them: <c>search_apis</c>
-    /// (EP-002-S03), <c>get_operation</c> and <c>get_team_context</c> (EP-002-S05); the others join this list with their stories.
+    /// (EP-002-S03), <c>get_operation</c>, <c>get_changes</c> and <c>get_team_context</c> (EP-002-S05); the others join this list with their stories.
     /// </summary>
     private static readonly AgentToolView[] Tools =
-        [new("search_apis", AgentToolView.Read), new("get_operation", AgentToolView.Read), new("get_team_context", AgentToolView.Read)];
+        [new("search_apis", AgentToolView.Read), new("get_operation", AgentToolView.Read), new("get_changes", AgentToolView.Read), new("get_team_context", AgentToolView.Read)];
 
     /// <summary>What else an agent reads of the portal: the index of the catalogue (EP-002-S02) and the context of each API (EP-002-S01).</summary>
     private static readonly string[] AlsoAvailable = [AgentContextEndpoints.IndexPath.TrimStart('/'), "context.md"];

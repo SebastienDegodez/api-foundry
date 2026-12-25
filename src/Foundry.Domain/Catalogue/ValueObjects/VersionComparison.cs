@@ -17,6 +17,9 @@ public sealed record VersionComparison(ComparisonSubject Subject, ComparisonOutc
 
     public bool IsMerged() => State().IsMerged();
 
+    /// <summary>When its pull request was merged; none while it is not.</summary>
+    internal DateTimeOffset? MergedAt() => State().MergedAt;
+
     /// <summary>Whether this version of an API is one of the two this comparison compares (FR-305).</summary>
     public bool Compares(ApiIdentity version) => version.Name == Api() && Versions().Includes(version.Version);
 

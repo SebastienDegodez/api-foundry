@@ -11,7 +11,7 @@
     "version": "1",
     "contract": "{{FOUNDRY_API_CONTRACT}}"
   },
-  "tools": ["{{CONFIGURATION_DIRECTORY}}/search-apis.json", "{{CONFIGURATION_DIRECTORY}}/get-operation.json", "{{CONFIGURATION_DIRECTORY}}/get-team-context.json"],
+  "tools": ["{{CONFIGURATION_DIRECTORY}}/search-apis.json", "{{CONFIGURATION_DIRECTORY}}/get-operation.json", "{{CONFIGURATION_DIRECTORY}}/get-changes.json", "{{CONFIGURATION_DIRECTORY}}/get-team-context.json"],
   "elicitationSecret": {
     "name": "foundry-api-person",
     "description": "The person's own token toward the Foundry API, obtained by elicitation",
@@ -34,9 +34,10 @@
     "includedOperations": [
       "GET /api/portal/search",
       "GET /api/portal/apis/{name}/context.md",
+      "GET /api/portal/apis/{name}/changes.md",
       "GET /api/portal/agents/team-context"
     ],
-    "includedArtifacts": ["search-apis.json", "get-operation.json", "get-team-context.json"],
+    "includedArtifacts": ["search-apis.json", "get-operation.json", "get-changes.json", "get-team-context.json"],
     "oauth2Configuration": {
       "authorizationServers": ["{{AGENT_TOKEN_ISSUER}}"],
       "jwksUri": "{{AGENT_TOKEN_JWKS_URI}}",

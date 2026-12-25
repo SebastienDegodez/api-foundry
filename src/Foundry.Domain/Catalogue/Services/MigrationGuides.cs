@@ -12,10 +12,13 @@ public static class MigrationGuides
     /// <summary>The guides of these comparisons, the most recent comparison first, in the order of its changes.</summary>
     public static IReadOnlyList<MigrationGuide> ProposedFor(VersionComparisons comparisons, ApiExamples examples, IEnumerable<ExampleCall> requests)
     {
-        var verified = examples.All.Where(example => example.Verified()).ToLookup(example => example.Example, example => example.Observed());
-        List<VerifiedCall> calls = [.. requests.Where(request => verified.Contains(request.Example)).Select(request => new VerifiedCall(request, verified[request.Example].Any(observed => observed)))];
+        List<VerifiedCall> calls = [.. requests.Join(examples.All.Where(example => example.Verified()), request => request.Example, example => example.Example,
+            (request, example) => new VerifiedCall(request, ValuesOf(example)))];
         return [.. comparisons.SelectMany(comparison => comparison.BreakingChanges().Select(change => Proposed(comparison, change, calls)))];
     }
+
+    /// <summary>Where the values of the request of an example come from: no origin unless they are those of its one delivery.</summary>
+    private static GuideValues ValuesOf(DeliveredApiExample delivered) => new(delivered.Observed(), delivered.OriginsHeld());
 
     private static MigrationGuide Proposed(VersionComparison comparison, NamedChange change, IReadOnlyList<VerifiedCall> calls) =>
         new(new GuideSubject(MigrationGuideId.Of(comparison, change), new GuidedChange(comparison, change)), Illustrated(change, calls));
@@ -27,8 +30,8 @@ public static class MigrationGuides
             .FirstOrDefault(illustrated => illustrated is not null);
 }
 
-/// <summary>The request of a verified example, and whether the traffic gave it (<see cref="DeliveredApiExample.Observed"/>).</summary>
-internal sealed record VerifiedCall(ExampleCall Call, bool FromTraffic)
+/// <summary>The request of a verified example, and where its values come from.</summary>
+internal sealed record VerifiedCall(ExampleCall Call, GuideValues Values)
 {
-    internal GuideExample Named() => new(Call.Example.Name, FromTraffic);
+    internal GuideExample Named() => new(Call.Example.Name, Values);
 }

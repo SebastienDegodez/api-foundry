@@ -23,4 +23,7 @@ public sealed record MergedExampleFact(
 {
     /// <summary>Its last test in Microcks; none when no test replayed it (EP-001-S13).</summary>
     public LastTestFact? LastTest { get; init; }
+
+    /// <summary>Whether no other merged pull request delivered it, whatever the team space: Microcks then holds no former one under its name.</summary>
+    public bool DeliveredOnce { get; init; }
 }

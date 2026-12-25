@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Foundry.Domain.Catalogue;
 
 namespace Foundry.Application.Catalogue;
@@ -56,9 +57,16 @@ public sealed record MigrationGuideViewModel(
 /// <summary>The call before and after in C# of a guide, and the verified example they are drawn from; no call after for an operation removed.</summary>
 public sealed record MigrationCallsViewModel(string Example, string Before, string? After)
 {
+    /// <summary>
+    /// Whether an agent may read the values of these calls (<see cref="GuideValues"/>, NFR-02); a person reads them whatever it says,
+    /// so the documents of the pages do not carry it.
+    /// </summary>
+    [JsonIgnore]
+    public bool ReadableByAgents { get; init; }
+
     public static MigrationCallsViewModel Of(MigrationCalls calls)
     {
         var (example, (before, after)) = calls;
-        return new(example.Name, before, after);
+        return new(example.Name, before, after) { ReadableByAgents = example.Values.AreReadableByAgents() };
     }
 }

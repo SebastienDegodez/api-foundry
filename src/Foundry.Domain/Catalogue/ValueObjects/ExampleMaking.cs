@@ -19,5 +19,9 @@ public sealed record ExampleMaking(ExampleAnswer Answer, ValueList<string> Origi
     /// Whether an agent may read the values of the example (NFR-02): every one of them comes from an open origin; not when
     /// no origin is known, nor when the traffic observed gave the example.
     /// </summary>
-    public bool IsReadableByAgents() => !Answer.Observed() && Origins.Count > 0 && Origins.All(OpenToAgents.Contains);
+    public bool IsReadableByAgents() => AreReadableByAgents(Answer.Observed(), Origins);
+
+    /// <summary>The same rule for values kept with their origins alone, those of the calls of a migration guide (<see cref="GuideValues"/>).</summary>
+    internal static bool AreReadableByAgents(bool observed, IReadOnlyCollection<string> origins) =>
+        !observed && origins.Count > 0 && origins.All(OpenToAgents.Contains);
 }

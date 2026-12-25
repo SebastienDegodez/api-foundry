@@ -328,7 +328,7 @@ services:
       retries: 40
       start_period: 10s
 
-  # Applies the configuration of deploy/mcp/configuration (organization, service "API Foundry", the tool search_apis,
+  # Applies the configuration of deploy/mcp/configuration (organization, service "API Foundry", its tools,
   # plan, exposition) through the control plane's API, then exits; it runs again at each "up" and each restart of the
   # control plane. Python of the control plane's image. MCP_<NAME> gives each {{NAME}} of the desired state.
   mcp-configure:

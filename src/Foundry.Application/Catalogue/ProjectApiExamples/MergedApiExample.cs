@@ -22,4 +22,7 @@ public sealed record MergedApiExample(
 {
     /// <summary>Its last test in Microcks; none when no test replayed it (EP-001-S13).</summary>
     public ExampleReplay? Replay { get; init; }
+
+    /// <summary>Whether no other merged pull request delivered it: false when it is not known.</summary>
+    public bool DeliveredOnce { get; init; }
 }

@@ -27,7 +27,8 @@ public sealed class MergedExampleList(IDeliveredExamplesJournalGateway journal, 
             }
         }
 
-        return [.. MergedExample.LastOfEach(lastTestOf.Keys).Select(merged => ViewOf(merged, lastTestOf[merged]))];
+        var deliveries = lastTestOf.Keys.ToLookup(merged => merged.Opened.Example.Subject);
+        return [.. MergedExample.LastOfEach(lastTestOf.Keys).Select(merged => ViewOf(merged, lastTestOf[merged]) with { DeliveredOnce = deliveries[merged.Opened.Example.Subject].Count() == 1 })];
     }
 
     private static MergedExampleFact ViewOf(MergedExample merged, LastTest? lastTest)

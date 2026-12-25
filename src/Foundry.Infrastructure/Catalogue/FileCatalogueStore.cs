@@ -161,7 +161,7 @@ internal sealed record StoredCatalogue(
     List<StoredVersion>? InForce = null,
     List<StoredVersion>? OnlyProposed = null)
 {
-    /// <summary>The merged comparisons a more recent one replaced, which the partners alone still read of (FR-609); absent without any, and in a document written before they were kept.</summary>
+    /// <summary>The merged comparisons a more recent one replaced, which the partners still read of (FR-609), as does an agent that asks what changed since a version (FR-301); absent without any, and in a document written before they were kept.</summary>
     public List<StoredComparison>? Replaced { get; init; }
 
     internal static StoredCatalogue Of(InternalCatalogue catalogue) =>
@@ -273,6 +273,9 @@ internal sealed record StoredExample(
     string? ReviewedAt = null,
     StoredLastTest? LastTest = null)
 {
+    /// <summary>Whether no other merged pull request delivered it; absent when one did, and in a document written before it was kept.</summary>
+    public bool? DeliveredOnce { get; init; }
+
     internal static StoredExample Of(DeliveredApiExample delivered)
     {
         var (making, endorsement) = (delivered.Trace.Making, delivered.Trace.Endorsement);
@@ -280,7 +283,10 @@ internal sealed record StoredExample(
             delivered.Example.Operation.Value, delivered.Example.Name, making.Answer.Technique, [.. making.Origins],
             StoreFiles.InstantText(endorsement.DeliveredAt), making.Answer.Status, endorsement.Reviewer?.Name,
             endorsement.Reviewer?.At is { } reviewedAt ? StoreFiles.InstantText(reviewedAt) : null,
-            delivered.Trace.Replay is { } replay ? StoredLastTest.Of(replay) : null);
+            delivered.Trace.Replay is { } replay ? StoredLastTest.Of(replay) : null)
+        {
+            DeliveredOnce = endorsement.Delivery.Once ? true : null,
+        };
     }
 
     internal DeliveredApiExample Delivered() => new(
@@ -290,7 +296,7 @@ internal sealed record StoredExample(
             new ExampleProof(
                 new ExampleEndorsement(
                     ReviewedBy is { } name ? new ExampleReviewer(name, ReviewedAt is { } reviewedAt ? StoreFiles.Instant(reviewedAt) : null) : null,
-                    StoreFiles.Instant(DeliveredAt)),
+                    new ExampleDelivery(StoreFiles.Instant(DeliveredAt), DeliveredOnce is true)),
                 LastTest?.Replay())));
 }
 

@@ -1,20 +1,21 @@
 namespace Foundry.Domain.Catalogue;
 
 /// <summary>
-/// How long the context of an operation may be for an agent (FR-201): at most <see cref="Most"/> characters, under the length
-/// at which agents stop reading an answer in one piece. The first examples are given in full, in the order of the page;
-/// from the first one that no longer fits, each is given by its name and its facts alone. Nothing else is ever cut: a
-/// description and fields longer than the cap leave no room for an example, and stay whole.
+/// How long the Markdown an agent reads may be, the context of an operation (FR-201) or the changes of an API (FR-304): at most
+/// <see cref="Most"/> characters, under the length at which agents stop reading an answer in one piece. Its parts, the
+/// exchanges of the examples of an operation or the published guides of the changes, are given in full in their order; from
+/// the first one that no longer fits, each is named without its content. A part is never cut within, and nothing else is ever
+/// cut: a description and fields, or a list of changes, longer than the cap leave no room for a part, and stay whole.
 /// </summary>
 public static class AgentAnswerCap
 {
-    /// <summary>The most characters of an answer that gives an example in full.</summary>
+    /// <summary>The most characters of an answer that gives a part in full.</summary>
     public const int Most = 40_000;
 
     /// <summary>
-    /// How many of the first examples are given in full, of which <paramref name="examples"/> are the lengths of the request
-    /// and the response as written, <paramref name="around"/> the length of all the rest of the answer.
+    /// How many of the first parts are given in full, of which <paramref name="parts"/> are the lengths as written,
+    /// <paramref name="around"/> the length of all the rest of the answer.
     /// </summary>
-    public static int InFull(int around, IReadOnlyList<int> examples) =>
-        Enumerable.Range(1, examples.Count).TakeWhile(first => around + examples.Take(first).Sum() <= Most).Count();
+    public static int InFull(int around, IReadOnlyList<int> parts) =>
+        Enumerable.Range(1, parts.Count).TakeWhile(first => around + parts.Take(first).Sum() <= Most).Count();
 }
