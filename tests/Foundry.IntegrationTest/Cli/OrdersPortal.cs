@@ -28,12 +28,22 @@ internal static class OrdersPortal
         _ => (404, """{"reason":"NotFound","detail":"not found"}"""),
     });
 
-    /// <summary>The page once a pull request proposed this contract in place of the version 2.4.1, merged by default.</summary>
-    public static async Task<string> ChangesTo(string proposed, string state = VersionComparisonViewModel.Merged)
+    /// <summary>The guide of a change whose calls Foundry writes so (<c>KiotaCalls</c>), as its owner team published it; no call after for an operation removed.</summary>
+    public static ChangeGuideViewModel Guide(string before, string? after) =>
+        new(true, "Adaptez l'appel.", new MigrationCallsViewModel("commande de la visite", before, after), "orders-team", DateTimeOffset.UnixEpoch, false);
+
+    /// <summary>
+    /// The page once a pull request proposed this contract in place of the version 2.4.1, merged by default; each breaking change
+    /// with the guide <paramref name="guides"/> gives of its place (<c>body/customerId</c>), not published for the others.
+    /// </summary>
+    public static async Task<string> ChangesTo(string proposed, string state = VersionComparisonViewModel.Merged, IReadOnlyDictionary<string, ChangeGuideViewModel>? guides = null)
     {
         var classified = await new ContractCompatibilities(new YamlContractShapes()).ClassifyAsync(Contract("2.4.1"), proposed, TestContext.Current.CancellationToken);
         var operations = classified.Changes.GroupBy(change => change.Operation).Select(operation => new OperationChangesViewModel(NameOf(operation.Key), operation.Key,
-            [.. operation.Select(change => new ApiChangeViewModel(change.Part, change.Location, change.Kind, change.Value, change.Sign, change.Verdict))]));
+            [.. operation.Select(change => new ApiChangeViewModel(change.Part, change.Location, change.Kind, change.Value, change.Sign, change.Verdict)
+            {
+                Guide = change.Verdict == "breaking" ? guides?.GetValueOrDefault(string.Join('/', change.Location)) ?? ChangeGuideViewModel.Unpublished : null,
+            })]));
         return Page(new VersionComparisonViewModel("2.4.1", "3.0.0", state, state == VersionComparisonViewModel.Merged ? DateTimeOffset.UnixEpoch : null,
             new ProposingPullRequestViewModel("acme/orders-contracts", 7, new Uri("https://github.com/acme/orders-contracts/pull/7"), "c0ffee1"),
             DateTimeOffset.UnixEpoch, classified.Compatibility == "unavailable", [.. operations]));

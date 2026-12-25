@@ -107,11 +107,34 @@ public sealed class DotnetSdkTemplateTests
     {
         var settings = SdkRegenerationSettings.Of(null);
         var files = DotnetSdkTemplate.CreatedOnce(SdkProject.Of(new ApiName("acme-ledger")),
-            new SdkContract(ApiIdentity.Of("acme-ledger", "1.0.0"), System.IO.File.ReadAllText(Path.Combine(Contracts, "acme-ledger-1.0.0.yaml"))), new PinnedKiota(), settings);
+            new SdkContract(ApiIdentity.Of("acme-ledger", "1.0.0"), System.IO.File.ReadAllText(Path.Combine(Contracts, "acme-ledger-1.0.0.yaml"))), Forge.GitHub, new PinnedKiota(), settings);
 
         Assert.Contains("FOUNDRY_URL: ${{ vars.FOUNDRY_URL || '' }}", File(files, ".github/workflows/regenerate.yml"), StringComparison.Ordinal);
         Assert.Matches(@"^\d+\.\d+\.\d+", settings.Version);
         Assert.DoesNotContain("+", settings.Version, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_hostile_title_stays_a_comment_of_the_pipeline_of_Azure_DevOps()
+    {
+        var pipeline = File(Created(Title, Version, "sdk-hostile-1.0.yaml", Forge.AzureDevOps), "azure-pipelines.yml");
+        var stream = new YamlStream();
+        stream.Load(new StringReader(pipeline));
+
+        Assert.StartsWith("# The pipeline of the client of " + OneLineTitle, pipeline, StringComparison.Ordinal);
+        Assert.Equal(["trigger", "pool", "jobs"], ((YamlMappingNode)stream.Documents[0].RootNode).Children.Keys.Select(key => key.ToString()));
+    }
+
+    // Azure DevOps reads what a step is from its first key.
+    [Fact]
+    public void Each_step_of_the_pipeline_of_Azure_DevOps_starts_with_what_it_runs()
+    {
+        var stream = new YamlStream();
+        stream.Load(new StringReader(File(Created("acme-ledger", "1.0.0", "acme-ledger-1.0.0.yaml", Forge.AzureDevOps), "azure-pipelines.yml")));
+        var jobs = ((YamlSequenceNode)((YamlMappingNode)stream.Documents[0].RootNode).Children["jobs"]).Children.Cast<YamlMappingNode>();
+
+        Assert.Equal([["checkout", "task", "bash", "bash"], ["checkout", "task", "bash", "bash"]],
+            jobs.Select(job => ((YamlSequenceNode)job.Children["steps"]).Children.Cast<YamlMappingNode>().Select(step => step.Children.First().Key.ToString()).ToArray()));
     }
 
     [Fact]
@@ -153,9 +176,11 @@ public sealed class DotnetSdkTemplateTests
 
     private static SdkFiles Hostile() => Created(Title, Version, "sdk-hostile-1.0.yaml");
 
-    private static SdkFiles Created(string api, string version, string contract) =>
+    private static SdkFiles Created(string api, string version, string contract) => Created(api, version, contract, Forge.GitHub);
+
+    private static SdkFiles Created(string api, string version, string contract, Forge forge) =>
         DotnetSdkTemplate.CreatedOnce(SdkProject.Of(new ApiName(api)),
-            new SdkContract(ApiIdentity.Of(api, version), System.IO.File.ReadAllText(Path.Combine(Contracts, contract))), new PinnedKiota(), Foundry);
+            new SdkContract(ApiIdentity.Of(api, version), System.IO.File.ReadAllText(Path.Combine(Contracts, contract))), forge, new PinnedKiota(), Foundry);
 
     private static string File(SdkFiles files, string path) => Assert.Single(files.All, file => file.Path == path).Content;
 }

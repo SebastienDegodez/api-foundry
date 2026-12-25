@@ -11,6 +11,9 @@ namespace Foundry.Infrastructure.Forges;
 /// </summary>
 internal sealed class SdkRepositoryForgeRoutes(IReadOnlyDictionary<Forge, ISdkRepositoryForgesGateway> readers) : ISdkRepositoryForgesGateway
 {
+    public Task<RepositoryName?> NameOfAsync(RepositoryName repository, CancellationToken cancellationToken) =>
+        ReaderOf(repository).NameOfAsync(repository, cancellationToken);
+
     public Task<ForgeRights?> RightsOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         ReaderOf(repository).RightsOnAsync(repository, cancellationToken);
 

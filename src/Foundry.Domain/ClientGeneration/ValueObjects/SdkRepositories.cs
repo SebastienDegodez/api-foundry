@@ -43,14 +43,9 @@ public sealed class SdkRepositories
     public bool Admits(SdkRepository gift)
     {
         ArgumentNullException.ThrowIfNull(gift);
-        if (given.Contains(gift))
-        {
-            return false;
-        }
-
         if (given.FirstOrDefault(repository => repository.Is(gift.Repository)) is { } holder)
         {
-            throw new SdkRepositoryAlreadyGivenException(gift.Repository, holder.Target);
+            return holder.Serves(gift.Target) ? false : throw new SdkRepositoryAlreadyGivenException(gift.Repository, holder.Target);
         }
 
         return given.FirstOrDefault(repository => repository.Serves(gift.Target)) is { } served

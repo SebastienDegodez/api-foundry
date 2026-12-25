@@ -77,11 +77,22 @@ internal sealed class ForgeSdkInitialisations(IReadOnlyDictionary<Forge, ISdkRep
         var title = bundle.Text(Vowels.Contains(api[0], StringComparison.Ordinal) ? "pr.sdkInit.title.elided" : "pr.sdkInit.title", stack, api, version);
         var body = bundle.Text("pr.sdkInit.body", stack, api, version, build.Generator.Value, initialisation.Project.Generated, initialisation.Project.Custom, ManifestPath);
         var files = initialisation.Manifest.Files.All.Append(new SdkFile(ManifestPath, SdkManifestJson.Of(id, initialisation)));
-        await forge.OpenAsync(initialisation.Repository.Repository, new SdkPullRequest(initialisation.Branch, title, body, [.. files]), cancellationToken).ConfigureAwait(false);
+        await forge.OpenAsync(initialisation.Repository.Repository, new SdkPullRequest(initialisation.Branch, title, body, [.. files],
+            run => OfRun(bundle, initialisation.Repository.Repository, run)), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The name of the stack of a language, as the button and the title name it: <c>.NET</c>.</summary>
     internal static string LanguageName(ClientLanguage language) => language == ClientLanguage.CSharp ? ".NET" : language.Value;
+
+    /// <summary>
+    /// The end of the body on Azure DevOps: the pipeline Foundry ran and its run, which nothing else on the pull request leads to,
+    /// what it does not do yet, and the two rights the build identity of the project needs for it.
+    /// </summary>
+    private static string OfRun(MessageBundle bundle, RepositoryName repository, Uri run)
+    {
+        var segments = repository.Value.Split('/');
+        return "\n\n" + bundle.Text("pr.sdkInit.azureDevOps", segments[1] + " Build Service (" + segments[0] + ")", run);
+    }
 
     private ISdkRepositoryForge ForgeOf(RepositoryName repository) =>
         forges.GetValueOrDefault(repository.Forge) ?? throw new SdkRepositoryForgeNotServedException(repository.Forge);

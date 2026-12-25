@@ -128,6 +128,28 @@ public sealed class ConsumerProjectsTests : IDisposable
         Assert.Equal([called], read.FilesOf(Projects().All.Single(project => project.File == PathOf("half.csproj")), "net10.0"));
     }
 
+    // MSBuild starts again a project it compiled in the same run, as the reference of another, and finds nothing to compile: no report.
+    [Theory]
+    [InlineData("app.csproj", "net10.0", true)]
+    [InlineData("app.csproj", "net8.0", false)]
+    [InlineData("other.csproj", "net10.0", false)]
+    public void A_compilation_without_report_is_one_that_stopped_unless_the_same_was_read(string project, string framework, bool whole)
+    {
+        Observe("app.csproj", [PathOf("a.cs")]);
+        Facts("observed", ["project=" + PathOf(project), "framework=" + framework]);
+
+        Assert.Equal(whole, new CompilerObservations(PathOf("../observed"), copy, PathOf(Client), PathOf("../added")).AreWhole());
+    }
+
+    [Fact]
+    public void A_report_cut_short_is_that_of_a_compiler_that_stopped()
+    {
+        Observe("app.csproj", [PathOf("a.cs")]);
+        File.WriteAllText(Facts("observed", ["project=" + PathOf("app.csproj"), "framework=net10.0"]) + ".sarif", "{");
+
+        Assert.False(new CompilerObservations(PathOf("../observed"), copy, PathOf(Client), PathOf("../added")).AreWhole());
+    }
+
     [Fact]
     public void Without_a_project_that_compiled_the_client_nothing_is_known()
     {

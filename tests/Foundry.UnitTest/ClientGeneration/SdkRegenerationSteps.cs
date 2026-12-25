@@ -259,7 +259,7 @@ public sealed class SdkRegenerationSteps : IDisposable
         var project = SdkProject.Of(api.Name);
         var contract = new SdkContract(api, new YamlMockServedContracts().PointedAt(TextOf("2.3.0"), MockAddress.Of(Mocks, api)));
         var projects = new KiotaSdkProjects(GenerateAsync, new PinnedKiota());
-        var files = (await projects.GeneratedAsync(project, contract, Token)).And(projects.CreatedOnce(project, contract));
+        var files = (await projects.GeneratedAsync(project, contract, Token)).And(projects.CreatedOnce(project, contract, Forge.GitHub));
         var repository = new SdkRepository(Target("acme-payments"), new RepositoryName(Forge.GitHub, Sdk));
         var manifest = SdkManifestJson.Of(new SdkInitialisationId(Guid.NewGuid()), new SdkInitialisation(repository, new SdkManifest(new SdkBuild(api, new PinnedKiota().Generator().Version), files)));
         foreach (var file in files.All.Append(new SdkFile(SdkManifestJson.Path, manifest)))

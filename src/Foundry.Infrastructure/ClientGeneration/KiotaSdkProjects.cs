@@ -1,6 +1,7 @@
 using System.Text;
 using Foundry.Application.ClientGeneration;
 using Foundry.Domain.ClientGeneration;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Infrastructure.ClientGeneration;
 
@@ -52,5 +53,6 @@ internal sealed class KiotaSdkProjects(Func<ApiClientPlanViewModel, string, Canc
         }
     }
 
-    public SdkFiles CreatedOnce(SdkProject project, SdkContract contract) => DotnetSdkTemplate.CreatedOnce(project, contract, pinned, foundry ?? SdkRegenerationSettings.Of(null));
+    public SdkFiles CreatedOnce(SdkProject project, SdkContract contract, Forge forge) =>
+        DotnetSdkTemplate.CreatedOnce(project, contract, forge, pinned, foundry ?? SdkRegenerationSettings.Of(null));
 }

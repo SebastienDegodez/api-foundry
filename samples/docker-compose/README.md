@@ -23,8 +23,8 @@ token. Its keys are made at the first `up`, in the volume `browser-session`.
 Generate with the command line:
 
 ```bash
-docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile cli run --rm foundry-cli \
-  generate --contract /contracts/order-api-1.3.yaml --team-space /team --output-directory /out
+docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile cli run --rm --user "$(id -u):$(id -g)" foundry-cli \
+  generate --contract /contracts/order-api-1.3.yaml --team-space /team --output-directory /out   # in samples/docker-compose/out
 ```
 
 ## Demo: discover what the contract does not say
@@ -33,7 +33,7 @@ Greenhouse, a small plant-care API, sends its HTTP traces to an OpenTelemetry Co
 Its contract `contracts/greenhouse-api-1.0.yaml` is out of date on purpose.
 
 ```bash
-docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile demo up -d --build --wait
+docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile demo up -d --build
 docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile demo run --rm demo-traffic   # plays the session again
 ```
 

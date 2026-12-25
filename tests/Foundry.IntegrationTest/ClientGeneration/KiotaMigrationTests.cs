@@ -78,6 +78,31 @@ public sealed class KiotaMigrationTests : IDisposable
         Assert.Equal(expected.Order(StringComparer.Ordinal), breaking.Select(broken => Written(migration.TraceOf(broken))).Distinct().Order(StringComparer.Ordinal));
     }
 
+    // What a guide can add to a call or remove from it: a field of the body or a parameter of the query, by the full name of its type.
+    [Theory]
+    [InlineData("- { name: page-size, in: query, schema: { type: integer } }", "", "Shop.Carts.CartsRequestBuilderGetQueryParameters.PageSize")]
+    [InlineData("NewOwner: { type: object, ", "NewOwner: { type: object, required: [e-mail], ", "Shop.Models.NewOwner.EMail")]
+    [InlineData("- { name: X-Trace, in: header, schema: { type: string } }", "", null)]
+    [InlineData("\"in-payment\", ", "", null)]
+    public async Task Only_a_member_of_the_request_is_one_a_guide_changes(string old, string changed, string? expected)
+    {
+        var (migration, breaking) = await MigratedAsync(Before, Indented(Before).Replace(old, changed, StringComparison.Ordinal));
+
+        Assert.All(breaking, change => Assert.Equal(expected, migration.MemberOf(change) is { } member ? member.Type + "." + member.Member : null));
+        Assert.NotEmpty(breaking);
+    }
+
+    // Optional or not, in the body or in the query: each may be the new name of a member gone.
+    [Fact]
+    public async Task What_a_version_adds_to_the_client_is_read_from_its_types()
+    {
+        var target = Indented(Before).Replace("name: page-size", "name: limit", StringComparison.Ordinal).Replace("Address: { type: object, properties: { city", "Address: { type: object, properties: { town: { type: string }, city", StringComparison.Ordinal);
+
+        var (migration, _) = await MigratedAsync(Before, target);
+
+        Assert.Equal([("Shop.Carts.CartsRequestBuilderGetQueryParameters", "Limit"), ("Shop.Models.Address", "Town")], migration.Added().OrderBy(added => added.Type, StringComparer.Ordinal));
+    }
+
     // The builders that only led to the operation are gone with it: the property and the indexer above them are where the code breaks.
     [Fact]
     public async Task An_operation_gone_leads_to_its_method_and_to_what_led_to_it()

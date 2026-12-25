@@ -92,7 +92,7 @@ public sealed class GitHubSdkInitialisationsTests(SharedInfrastructure infrastru
         new SdkFile(".foundry/manifest.json", "{\"api\": \"acme-payments\"}\n"),
         new SdkFile(".github/workflows/ci.yml", "name: CI\n"),
         new SdkFile("src/AcmePayments.Client/Generated/kiota-lock.json", "{}\n"),
-    ]);
+    ], _ => throw new NotSupportedException("GitHub runs no pipeline before the pull request"));
 
     private static RepositoryName Named(string repository) => new(Domain.SharedKernel.Forge.GitHub, "payments-team/" + repository);
 

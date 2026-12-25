@@ -13,7 +13,7 @@ import type { ApiChanges, ApiSubscriptions } from '../../../shared/kernel/foundr
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { ApiChangesGateway } from '../../application/ApiChangesGateway';
 import {
-  changesContextUrl, comparisonBlocks, subscriptionBlock, verificationText, withoutComparison, type ComparisonBlock, type SubscriptionBlock, type VerificationBlock
+  changesContextUrl, comparisonBlocks, subscriptionBlock, verificationText, withoutComparison, type ComparisonBlock, type MigrationCopy, type SubscriptionBlock, type VerificationBlock
 } from '../../application/changes';
 
 export type ApiChangesViewModelInput = {
@@ -50,9 +50,10 @@ export type ApiChangesViewModel = {
   withdraw: (operation: string | null) => void;
   // While a declaration or a withdrawal is under way.
   busy: boolean;
-  // Copies the migration command of one comparison (FR-505), as it is; copied: the key of the last one copied.
-  copy: (comparison: ComparisonBlock) => void;
-  copied: string | null;
+  // Copies a migration command of one comparison (FR-505), as it is: the one that lists, or the one that writes the fixes;
+  // copied: the last one copied, by the key of its comparison.
+  copy: (comparison: ComparisonBlock, which: MigrationCopy) => void;
+  copied: { key: string; which: MigrationCopy } | null;
   back: () => void;
 };
 
@@ -65,7 +66,7 @@ export function useApiChangesViewModel({ api, name, labels, onRefusal, onBack, c
   const [subscriptions, setSubscriptions] = useState<ApiSubscriptions | null>(null);
   const [chosen, choose] = useState('');
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState<string | null>(null);
+  const [copied, setCopied] = useState<ApiChangesViewModel['copied']>(null);
   // The reading of one API through one gateway: another API, a new gateway, or the end of the screen, closes it.
   const reading = useRef(0);
 
@@ -102,12 +103,12 @@ export function useApiChangesViewModel({ api, name, labels, onRefusal, onBack, c
     }, error => thisReading === reading.current && reportRefusal(refusalOf(error)))
       .finally(() => setBusy(false));
   };
-  const copy = ({ key, migration }: ComparisonBlock) => {
+  const copy = ({ key, migration }: ComparisonBlock, which: MigrationCopy) => {
     if (migration?.command) {
       const thisReading = reading.current;
       // « Commande copiée » is of this copy alone: gone if it fails, announced again if it succeeds.
       setCopied(null);
-      copyText(migration.command).then(() => thisReading === reading.current && setCopied(key),
+      copyText(which === 'apply' ? migration.apply.command : migration.command).then(() => thisReading === reading.current && setCopied({ key, which }),
         error => thisReading === reading.current && onRefusal(refusalOf(error)));
     }
   };

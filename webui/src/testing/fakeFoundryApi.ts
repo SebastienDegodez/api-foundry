@@ -376,7 +376,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     giveApiRight: async space => ({ space, apis: [], given: [], decisions: [] }),
     withdrawApiRight: async space => ({ space, apis: [], given: [], decisions: [] }),
     sdkRepositories: async () => ({ repositories: [] }),
-    giveSdkRepository: async (api, language, repository) => ({ repositories: [{ api, language, forge: 'github', repository, state: 'toInitialize' }] }),
+    giveSdkRepository: async (api, language, given) => ({ repositories: [{ api, language, ...given, state: 'toInitialize' }] }),
     apiSdkRepositories: async () => ({ repositories: [] }),
     initialiseSdkRepository: async (api, language) => ({ repositories: [{ api, language, forge: 'github', repository: 'payments-team/acme-payments-sdk-dotnet',
       state: 'initializing', pullRequest: 'https://github.com/payments-team/acme-payments-sdk-dotnet/pull/1', contract: null, initializable: false }] }),

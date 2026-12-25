@@ -912,9 +912,18 @@ internal static class Rules
     public static string[] ProjectReferences(XDocument project) =>
     [
         .. project.Descendants("ProjectReference")
-            .Where(reference => (string?)reference.Attribute("OutputItemType") != "Analyzer")
-            .Select(reference => Path.GetFileNameWithoutExtension(((string)reference.Attribute("Include")!).Replace('\\', '/'))),
+            .Where(reference => (string?)reference.Attribute("OutputItemType") != "Analyzer" && !IsEmbedded(reference))
+            .Select(NameOf),
     ];
+
+    /// <summary>
+    /// The source generator <c>foundry migrate</c> gives to the compiler of the person's machine: built first, then embedded as a
+    /// resource (<c>OutputItemType="MigrationFixes"</c>), never referenced by the code (<c>ReferenceOutputAssembly="false"</c>).
+    /// </summary>
+    private static bool IsEmbedded(XElement reference) => NameOf(reference) == "Foundry.MigrationFixes"
+        && (string?)reference.Attribute("OutputItemType") == "MigrationFixes" && (string?)reference.Attribute("ReferenceOutputAssembly") == "false";
+
+    private static string NameOf(XElement reference) => Path.GetFileNameWithoutExtension(((string)reference.Attribute("Include")!).Replace('\\', '/'));
 
     /// <summary>
     /// The projects (name and project file) that reference <paramref name="shared"/> outside <paramref name="allowed"/>: the

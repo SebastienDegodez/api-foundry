@@ -70,6 +70,8 @@ components:
           type: "string"
         amount:
           type: "string"
+        coupon:
+          type: "string"
     OrderCreated:
       type: "object"
       properties:

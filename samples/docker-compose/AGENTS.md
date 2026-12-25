@@ -91,4 +91,5 @@
 - Restart `foundry-api` before a traffic case (`fresh_traffic`): its traffic lives in memory.
 - Keep `GREENHOUSE_SERVICE_NAME` exported in a case that starts Greenhouse, and start it with `--no-deps`, or a compose
   call starts it again under its default name.
-- Run every `play.sh` with `AUTO=1` after changing a script, a contract or a service it uses.
+- Play them in order, 1 to 4, on one stack: the workflow `Samples` does it each night and on a pull request that changes
+  the sample. Run every `play.sh` with `AUTO=1` after changing a script, a contract or a service it uses.

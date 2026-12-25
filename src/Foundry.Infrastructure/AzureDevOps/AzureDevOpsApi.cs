@@ -30,7 +30,11 @@ internal sealed class AzureDevOpsApi
         http = new ForgeHttp(timeout);
         @base = ForgeHttp.Base(api);
         this.token = token;
+        InTheCloud = api.IsLoopback || api.Host == "dev.azure.com";
     }
+
+    /// <summary>Whether this is Azure DevOps Services, or its simulation on the loopback interface; an Azure DevOps Server otherwise.</summary>
+    public bool InTheCloud { get; }
 
     public Task<AzureDevOpsAnswer> GetAsync(string path, CancellationToken cancellation) =>
         SendAsync(HttpMethod.Get, path, null, cancellation);

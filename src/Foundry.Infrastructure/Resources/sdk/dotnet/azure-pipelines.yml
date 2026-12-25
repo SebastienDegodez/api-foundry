@@ -1,0 +1,123 @@
+# The pipeline of the client of {{Api|line}}, created once by API Foundry: the team's from now on. The client is published in
+# Native AOT with every trimming and AOT warning an error, then tested against a Microcks started by Testcontainers with the
+# contract of the commit: never the Microcks of a Foundry instance, no token; and the code Kiota wrote is checked to be what it
+# writes again. It runs on every push on the default branch. Azure Repos starts it on a pull request only when a branch policy
+# asks for it (Project settings > Repositories > Policies > Build validation): Foundry ran it itself on the first one. It
+# publishes no package, the team chooses its own, and does not regenerate the client.
+trigger:
+  branches:
+    include: [main, master]
+
+# An agent Microsoft hosts, open to every pipeline: no pool to authorise.
+pool:
+  vmImage: ubuntu-latest
+
+jobs:
+  - job: build
+    displayName: Native AOT and tests against the mock
+    timeoutInMinutes: 30
+    steps:
+      - checkout: self
+      - task: UseDotNet@2
+        displayName: Set up .NET
+        inputs:
+          packageType: sdk
+          useGlobalJson: true
+      - bash: dotnet publish tests/{{Project}}.AotCheck -c Release -r linux-x64 -o out/aot
+        displayName: Publish the client in Native AOT
+      - bash: dotnet test --project tests/{{Project}}.Tests -c Release
+        displayName: Test the client against its mock
+
+  # {{Generated}}/ belongs to Kiota: a change made there by hand would be lost at the next regeneration. The Kiota pinned in
+  # .config/dotnet-tools.json generates the client again from the contract of the commit, without API Foundry, and what it
+  # writes must be what the commit holds. The options are the ones API Foundry gave Kiota, written here and never read from
+  # kiota-lock.json, so that a lock changed by hand is seen too.
+  - job: generated_code
+    displayName: Code généré intact
+    timeoutInMinutes: 10
+    steps:
+      - checkout: self
+      - task: UseDotNet@2
+        displayName: Set up .NET
+        inputs:
+          packageType: sdk
+          useGlobalJson: true
+      - bash: dotnet tool restore
+        displayName: Restore the Kiota of the repository
+      - bash: |
+          set -euo pipefail
+          if [ ! -f "$CONTRACT" ]; then
+            echo "##vso[task.logissue type=error]$CONTRACT est absent : c'est le contrat depuis lequel Kiota régénère le client. Remettez-le à sa place."
+            exit 1
+          fi
+          work=$(mktemp -d)
+          expected="$work/repository"
+          mkdir -p "$expected/$(dirname "$CONTRACT")"
+          cp -- "$CONTRACT" "$expected/$CONTRACT"
+
+          # Kiota may quote the contract: every # it writes is followed by a space, so that nothing is read as a command of the
+          # pipeline (##vso[…], ##[…]).
+          status=0
+          dotnet kiota generate -l csharp -d "$expected/$CONTRACT" -o "$expected/$GENERATED" \
+            -c {{ClassName}} -n {{Project}} --clean-output --exclude-backward-compatible > "$work/kiota" 2>&1 || status=$?
+          sed 's/#/# /g' "$work/kiota"
+          echo
+          if [ "$status" -ne 0 ]; then
+            echo "##vso[task.logissue type=error]Kiota ne peut pas régénérer le client depuis $CONTRACT : voir le journal de cette étape."
+            exit 1
+          fi
+
+          # The commit, read in an index of its own, against the folder Kiota wrote: neither a .gitignore, a link nor a
+          # submodule hides a file, and the line endings are the ones the repository asks for. git tells nothing of what a
+          # submodule stands for: its entry is taken out, so that the files of Kiota it replaced are missing from the commit.
+          export GIT_DIR="$PWD/.git" GIT_WORK_TREE="$expected" GIT_INDEX_FILE="$work/index"
+          git read-tree HEAD
+          git ls-files --stage -z | sed -zn 's/^160000 [0-9a-f]* 0\t//p' | git update-index -z --force-remove --stdin
+          # The log of Kiota is a file: a folder of that name is code like any other.
+          compared=("$GENERATED")
+          if [ "$(git cat-file -t "HEAD:$GENERATED/.kiota.log" 2>/dev/null || true)" != tree ]; then
+            compared+=(":(exclude)$GENERATED/.kiota.log")
+          fi
+          git -C "$expected" status --porcelain=v1 -z --no-renames --untracked-files=all --ignored=matching \
+            -- "${compared[@]}" > "$work/differences"
+
+          # The name of a file is the pull request's: escaped, it stays data on one line.
+          escaped() {
+            local text=${1//'%'/%AZP25}
+            text=${text//$'\r'/%0D}
+            text=${text//$'\n'/%0A}
+            printf '%s' "$text"
+          }
+          differences=0
+          while IFS= read -r -d '' difference; do
+            differences=$((differences + 1))
+            path=${difference:3}
+            case "${difference:0:2}" in
+              ' D') how="ajouté" ;;
+              '??' | '!!') how="supprimé" ;;
+              *) how="modifié" ;;
+            esac
+            if [ "$path" = "$GENERATED/kiota-lock.json" ]; then
+              advice="le verrou n'est pas celui que Kiota écrit depuis $CONTRACT. Seule une régénération par API Foundry change le verrou, le contrat et la version de Kiota."
+            else
+              advice="ce n'est pas ce que Kiota écrit, et la prochaine régénération l'effacerait. Annulez ce changement et mettez vos ajouts dans $CUSTOM/."
+            fi
+            file=$(escaped "$path")
+            file=${file//;/%3B}
+            file=${file//]/%5D}
+            echo "##vso[task.logissue type=error;sourcepath=$file]$(escaped "$(printf '%q' "$path")") ($how) : $advice"
+          done < "$work/differences"
+          if [ "$differences" -ne 0 ]; then
+            exit 1
+          fi
+          echo "$GENERATED/ est ce que Kiota écrit depuis $CONTRACT."
+        displayName: Generate the client again and compare
+        env:
+          CONTRACT: contract/{{ContractFile}}
+          GENERATED: {{Generated}}
+          CUSTOM: {{Custom}}
+          # Kiota sorts the code it writes in the culture it runs in: the one API Foundry runs it in.
+          DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1"
+          KIOTA_OFFLINE_ENABLED: "true"
+          KIOTA_CLI_TELEMETRY_OPTOUT: "true"
+          LC_ALL: C.UTF-8

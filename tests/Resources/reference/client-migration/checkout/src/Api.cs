@@ -110,8 +110,8 @@ public sealed class Api(AcmeOrdersClient orders)
         return Amounts.Of(basket.Total());
     }
 
-    /// <summary>Creates the order of a visitor who has not signed in.</summary>
-    public async Task<Confirmation> OrderAsGuest(Basket basket, CancellationToken cancellation)
+    /// <summary>Creates the order of a visitor who has not signed in, under the customer number of their visit.</summary>
+    public async Task<Confirmation> OrderAsGuest(string customerId, Basket basket, CancellationToken cancellation)
     {
         Check(basket);
         var amount = Amounts.Of(basket.Total());
@@ -125,19 +125,19 @@ public sealed class Api(AcmeOrdersClient orders)
     // the most an order may cost.
 
     /// <summary>Creates an order of one article, from its page.</summary>
-    public async Task<Confirmation> OrderNow(BasketLine line, CancellationToken cancellation)
+    public async Task<Confirmation> OrderNow(string customerId, BasketLine line, CancellationToken cancellation)
     {
         var amount = Amounts.Of(line.Quantity * line.Cents);
         var created = await orders.Orders.PostAsync(new OrderRequest { Amount = amount }, cancellationToken: cancellation);
         return Confirmed(created, amount);
     }
 
-    /// <summary>Creates the order of a customer who signed in.</summary>
-    public async Task<Confirmation> OrderAs(string customer, Basket basket, CancellationToken cancellation)
+    /// <summary>Creates the order of a customer who signed in, with their coupon if they have one.</summary>
+    public async Task<Confirmation> OrderAs(string customer, string? coupon, Basket basket, CancellationToken cancellation)
     {
         Check(basket);
         var amount = Amounts.Of(basket.Total());
-        var created = await orders.Orders.PostAsync(new OrderRequest { CustomerId = customer, Amount = amount }, cancellationToken: cancellation);
+        var created = await orders.Orders.PostAsync(new OrderRequest { CustomerId = customer, Coupon = coupon, Amount = amount }, cancellationToken: cancellation);
         return Confirmed(created, amount);
     }
 }

@@ -30,7 +30,7 @@ rpc() {
   local session_header=()
   [[ -n "${4:-}" ]] && session_header=(-H "MCP-Session-Id: $4" -H "MCP-Protocol-Version: 2025-06-18")
   curl -s -D "$work/h" -o "$work/b" -w '%{http_code}' -H 'content-type: application/json' \
-    -H 'accept: application/json, text/event-stream' ${bearer:+-H "Authorization: Bearer $bearer"} "${session_header[@]}" \
+    -H 'accept: application/json, text/event-stream' ${bearer:+-H "Authorization: Bearer $bearer"} ${session_header[@]+"${session_header[@]}"} \
     "$mcp" -d "{\"jsonrpc\":\"2.0\",\"id\":$1,\"method\":\"$2\",\"params\":$3}"
   cat "$work/h" "$work/b" >> "$seen"
 }
@@ -69,7 +69,7 @@ tools="$(json "' '.join(sorted(t['name'] for t in d['result']['tools']))" < "$wo
 search_tool=search_apis
 
 # First call: the server asks the person to connect to the Foundry API, by a page outside the client.
-call="{\"name\":\"$search_tool\",\"arguments\":{\"q\":\"refund\"}}"
+call="{\"name\":\"$search_tool\",\"arguments\":{\"q\":\"claim\"}}"
 rpc 3 tools/call "$call" "$session" > /dev/null
 url="$(json "d['error']['data']['elicitations'][0]['url']" < "$work/b" 2>/dev/null || true)"
 mode="$(json "d['error']['data']['elicitations'][0]['mode']" < "$work/b" 2>/dev/null || true)"
@@ -93,7 +93,10 @@ grep -q 'API Foundry' "$work/page" && grep -q '200 OK' "$work/page" && ok "the p
 # Second call: the gateway calls the Foundry API with the person's own token, never the agent's.
 status="$(rpc 4 tools/call "$call" "$session")"
 if [[ "$status" == 200 ]] && json "d['result']['isError']" < "$work/b" 2>/dev/null | grep -q False; then
-  ok "tools/call after consent: $(json "d['result']['content'][0]['text'][:120]" < "$work/b")"
+  found="$(json "d['result']['content'][0]['text']" < "$work/b")"
+  [[ "$(jq -r '[.results[] | select(.kind == "operation") | .operation] | sort | join(" ")' <<< "$found")" == *closeClaim* ]] \
+    && ok "tools/call after consent: $(jq -r '"\(.total) results, " + ([.results[] | select(.kind == "operation") | .operation] | join(", "))' <<< "$found")" \
+    || ko "tools/call after consent: no operation of Claims API in $(head -c 300 <<< "$found")"
 else
   ko "tools/call after consent: $status $(head -c 300 "$work/b")"
 fi

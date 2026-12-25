@@ -1,12 +1,15 @@
+using Foundry.Domain.ClientGeneration;
+using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Messages;
 
 namespace Foundry.Cli;
 
 /// <summary>
 /// The list of <c>foundry migrate</c> as lines (FR-505): the migration and the count of the touched calls, then one line per call,
-/// <c>src/OrderView.cs:42 status PENDING retiré · orders.get, réponse 200</c>; then, each under its title and never counted, the
+/// <c>src/OrderView.cs:42 status PENDING retiré · orders.get, réponse 200</c>, and under it the lines its fix changes or why it has
+/// none; then, each under its title and never counted, the
 /// breaking changes to check by hand, the lines no breaking change explains, those that already failed and what was not read to the
-/// end. The names of the contract, the paths and the words of the compiler are untrusted: <see cref="TerminalText"/>.
+/// end; last, the count of the fixes. The names of the contract, the paths and the words of the compiler are untrusted: <see cref="TerminalText"/>.
 /// </summary>
 internal sealed class MigrationLines(MessageBundle messages)
 {
@@ -19,12 +22,40 @@ internal sealed class MigrationLines(MessageBundle messages)
         :
         [
             TerminalText.Of(report.Api + " " + report.From + " → " + report.To) + Between + messages.Text("migrate.count", report.TouchedCalls!),
-            .. report.Calls!.Select(call => TerminalText.Of(call.File + ":" + Number(call.Line)) + " " + Told(call.Changes)),
+            .. report.Calls!.SelectMany(call => Fix(call).Prepend(TerminalText.Of(call.File + ":" + Number(call.Line)) + " " + Told(call.Changes))),
             .. Titled("migrate.toCheck", report.ToCheck!.GroupBy(Headline).Select(same => Told([.. same]))),
             .. Titled("migrate.unexplained", report.Unexplained!.Select(line => TerminalText.Of(line.File + ":" + Number(line.Line) + " " + line.Message))),
             .. report.AlreadyFailing > 0 ? [messages.Text("migrate.alreadyFailing", report.AlreadyFailing)] : Array.Empty<string>(),
             .. Titled("migrate.unread", report.Unread!.Select(place => TerminalText.Of(place.ToString()))),
+            .. Counted(report),
         ];
+
+    /// <summary>The lines of the call its fix changes, as git shows them; or why it has none.</summary>
+    private IEnumerable<string> Fix(TouchedCallReport call) => call.Fix is { } fix
+        ? [.. fix.Before.Select(line => "  -" + Code(line)), .. fix.After.Select(line => "  +" + Code(line))]
+        : ["  " + messages.Text("migrate.noFix." + call.NoFix)];
+
+    /// <summary>A line of the person's code, its tabulations kept: nothing else in it acts on the terminal.</summary>
+    private static string Code(string line) => string.Join('\t', line.Split('\t').Select(TerminalText.Of));
+
+    /// <summary>How many fixes are proposed, or written and in which files, and what the person does next.</summary>
+    private IEnumerable<string> Counted(MigrationReport report)
+    {
+        if (report.TouchedCalls == 0)
+        {
+            return [];
+        }
+        if (report.Applied != true)
+        {
+            return [messages.Text("migrate.fixes", report.Fixes!)];
+        }
+        var files = report.Calls!.Where(call => call.Fix is not null).Select(call => TerminalText.Of(call.File)).Distinct();
+        return
+        [
+            messages.Text("migrate.applied", report.Fixes!, string.Join(", ", files)),
+            messages.Text("migrate.next", ClientName.Of(new ApiName(report.Api)).Folder, TerminalText.Of(report.From!), ShellWord.Of(report.Api)),
+        ];
+    }
 
     private static string Number(int line) => line.ToString(System.Globalization.CultureInfo.InvariantCulture);
 

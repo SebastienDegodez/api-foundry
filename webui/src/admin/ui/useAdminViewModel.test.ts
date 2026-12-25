@@ -20,6 +20,8 @@ const labels = {
   'ui.refusal.NotAdministrator': 'Administrators only',
   'ui.sdk.language.csharp': '.NET',
   'ui.sdk.state.toInitialize': 'à initialiser',
+  'ui.setup.forge.github': 'GitHub',
+  'ui.setup.forge.azure-devops': 'Azure DevOps',
   'ui.admin.sdk.none': 'Aucun dépôt',
   'ui.refusal.SdkRepositoryRightMissing': 'Droit manquant : {0}'
 };
@@ -195,9 +197,25 @@ describe('useAdminViewModel', () => {
       act(() => hook.result.current.sdk!.give(submit));
       expect(hook.result.current.sdk?.giving).toBe(true);
       await waitFor(() => expect(hook.result.current.sdk?.giving).toBe(false));
-      expect(giveSdkRepository).toHaveBeenCalledWith('acme-payments', 'csharp', 'payments-team/acme-payments-sdk-dotnet');
+      expect(giveSdkRepository).toHaveBeenCalledWith('acme-payments', 'csharp', { forge: 'github', repository: 'payments-team/acme-payments-sdk-dotnet' });
       expect(hook.result.current.sdk).toMatchObject({ repository: '', empty: null, refusal: null });
       expect(hook.result.current.sdk?.rows.map(row => row.repository)).toEqual(['payments-team/acme-payments-sdk-dotnet']);
+      hook.unmount();
+    });
+
+    it('gives a repository of the forge chosen, which names its repositories its own way, and keeps the forge for the next one', async () => {
+      const giveSdkRepository = vi.fn(async () => ({ repositories: [given] }));
+      const hook = setup({ sdkRepositories: async () => ({ repositories: [] }), catalogue, giveSdkRepository });
+      await waitFor(() => expect(hook.result.current.sdk?.apis.length).toBe(2));
+      expect(hook.result.current.sdk).toMatchObject({ forge: 'github', example: 'payments-team/acme-payments-sdk-dotnet',
+        forges: [{ value: 'github', name: 'GitHub' }, { value: 'azure-devops', name: 'Azure DevOps' }] });
+      act(() => hook.result.current.sdk!.chooseForge('azure-devops'));
+      expect(hook.result.current.sdk?.example).toBe('contoso/Payments/acme-payments-sdk-dotnet');
+      act(() => hook.result.current.sdk!.typeRepository('contoso/Payments/acme-payments-sdk-dotnet'));
+      act(() => hook.result.current.sdk!.give(submit));
+      await waitFor(() => expect(hook.result.current.sdk?.giving).toBe(false));
+      expect(giveSdkRepository).toHaveBeenCalledWith('acme-orders', 'csharp', { forge: 'azure-devops', repository: 'contoso/Payments/acme-payments-sdk-dotnet' });
+      expect(hook.result.current.sdk).toMatchObject({ forge: 'azure-devops', repository: '' });
       hook.unmount();
     });
 

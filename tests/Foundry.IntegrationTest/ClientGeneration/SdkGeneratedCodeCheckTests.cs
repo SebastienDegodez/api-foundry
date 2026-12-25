@@ -23,9 +23,7 @@ public sealed class SdkGeneratedCodeCheckTests : IDisposable
     private const string Lock = Generated + "/kiota-lock.json";
     private const string Contract = "contract/acme-payments.yaml";
 
-    private const string Commit = "git add --all --force && git -c user.name=Lucas -c user.email=lucas@acme.example commit --quiet --no-verify --message change";
-
-    private readonly SdkRepositoryFolder repository = new();
+    private readonly SdkRepositoryFolder repository = new(Forge.GitHub);
 
     public void Dispose() => repository.Dispose();
 
@@ -259,33 +257,8 @@ public sealed class SdkGeneratedCodeCheckTests : IDisposable
         return Task.CompletedTask;
     }, staged);
 
-    /// <summary>
-    /// The check on the commit of a pull request that makes this change on the repository of acme-payments 2.3.0, and what
-    /// only the index of git can hold (<paramref name="staged"/>).
-    /// </summary>
-    private async Task<ProcessRun> CheckedAsync(Func<Task> change, string? staged = null)
-    {
-        var token = TestContext.Current.CancellationToken;
-        var files = await repository.InitialisedAsync("acme-payments", "2.3.0", "acme-payments-2.3.0.yaml", token);
-        var steps = SdkRepositoryFolder.Steps(files, "generated-code");
-        await SucceededAsync(new CiStep("git init --quiet && " + Commit, []), token);
-        await change();
-        // Checked out again, as the CI does: with the line endings the repository asks for.
-        var commit = staged is null ? Commit : Commit.Replace(" && ", " && " + staged + " && ", StringComparison.Ordinal);
-        await SucceededAsync(new CiStep(commit + " && git rm -r --quiet --cached . && git reset --quiet --hard", []), token);
-        foreach (var step in steps.Take(steps.Count - 1))
-        {
-            await SucceededAsync(step, token);
-        }
-
-        return await repository.RunAsync(steps[^1], token);
-    }
-
-    private async Task SucceededAsync(CiStep step, CancellationToken token)
-    {
-        var run = await repository.RunAsync(step, token);
-        Assert.True(run.ExitCode == 0, run.Output);
-    }
+    private Task<ProcessRun> CheckedAsync(Func<Task> change, string? staged = null) =>
+        repository.CheckedAsync("generated-code", change, staged, TestContext.Current.CancellationToken);
 
     private void Rewrite(string file, string text, string by)
     {

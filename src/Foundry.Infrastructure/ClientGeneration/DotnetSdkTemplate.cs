@@ -6,6 +6,8 @@ using System.Text.Json.Nodes;
 using System.Xml.Linq;
 using Foundry.Application.ClientGeneration;
 using Foundry.Domain.ClientGeneration;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.AzureDevOps;
 
 namespace Foundry.Infrastructure.ClientGeneration;
 
@@ -16,9 +18,10 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// the packages Kiota lists for its client, xunit.v3 and Microcks.Testcontainers of its <c>Directory.Packages.props</c>, the
 /// Microcks image of its tests. The contract of the pull request, in <c>contract/</c> under a name of letters, digits and
 /// hyphens (<see cref="SdkProject.Contract"/>), is what the tests import into a Microcks started by Testcontainers (Q2), never
-/// the Microcks of the instance. The CI also has the pinned Kiota generate the client again from that contract, with the options
+/// the Microcks of the instance. The CI is the one of the forge of the repository, GitHub or Azure DevOps. It also has
+/// the pinned Kiota generate the client again from that contract, with the options
 /// of <see cref="KiotaOnPath"/> written in the workflow, and refuses a generated file or a lock that differs: both change
-/// together. Another workflow regenerates the client when a new contract is in force, with the command line of the Foundry that
+/// together. On GitHub, another workflow regenerates the client when a new contract is in force, with the command line of the Foundry that
 /// initialised the repository, at its public address (<see cref="SdkRegenerationSettings"/>), both of which a variable of the
 /// repository replaces. What the contract declares (its title, its version, the name of an operation or of an
 /// example) is written escaped for where it lands (<c>{{Api|xml}}</c> in XML, <c>{{Api|xmlComment}}</c> in an XML comment,
@@ -37,7 +40,7 @@ internal static class DotnetSdkTemplate
     internal const string KiotaTool = "microsoft.openapi.kiota";
 
     /// <summary>The files created once of the project of the SDK of this contract.</summary>
-    public static SdkFiles CreatedOnce(SdkProject project, SdkContract contract, IPinnedClientGenerator pinned, SdkRegenerationSettings foundry)
+    public static SdkFiles CreatedOnce(SdkProject project, SdkContract contract, Forge forge, IPinnedClientGenerator pinned, SdkRegenerationSettings foundry)
     {
         ArgumentNullException.ThrowIfNull(foundry);
         var values = ValuesOf(project, contract, pinned, foundry);
@@ -52,15 +55,26 @@ internal static class DotnetSdkTemplate
             new SdkFile(tests + "/MockTests.cs", Render("MockTests.txt", values)),
             new SdkFile(aot + "/" + project.Value + ".AotCheck.csproj", Render("AotCheck.csproj.txt", values)),
             new SdkFile(aot + "/Program.cs", Render("AotCheck-Program.txt", values)),
-            new SdkFile(".github/workflows/ci.yml", Render("ci.yml", values)),
-            new SdkFile(".github/workflows/regenerate.yml", Render("regenerate.yml", values)),
-            new SdkFile(".github/dependabot.yml", Render("dependabot.yml", values)),
+            .. PipelinesOf(forge, values),
             new SdkFile("global.json", Resource("sdk/global.json")),
             new SdkFile(ToolsPath, Tools(pinned.Generator().Version)),
-            new SdkFile("README.md", Render("README.md", values)),
+            new SdkFile("README.md", Render("README.md", values) + Render("README-" + forge.Identifier + ".md", values)),
             new SdkFile("CHANGELOG.md", Render("CHANGELOG.md", values)),
         ]);
     }
+
+    /// <summary>
+    /// The CI on the forge of the repository: the workflows and Dependabot on GitHub; one pipeline on Azure DevOps, which checks
+    /// the same and does not regenerate the client yet.
+    /// </summary>
+    private static IEnumerable<SdkFile> PipelinesOf(Forge forge, TemplateValues values) => forge == Forge.AzureDevOps
+        ? [new SdkFile(AzureDevOpsSdkPipelines.File, Render("azure-pipelines.yml", values))]
+        :
+        [
+            new SdkFile(".github/workflows/ci.yml", Render("ci.yml", values)),
+            new SdkFile(".github/workflows/regenerate.yml", Render("regenerate.yml", values)),
+            new SdkFile(".github/dependabot.yml", Render("dependabot.yml", values)),
+        ];
 
     private static TemplateValues ValuesOf(SdkProject project, SdkContract contract, IPinnedClientGenerator pinned, SdkRegenerationSettings foundry)
     {
@@ -92,7 +106,7 @@ internal static class DotnetSdkTemplate
     }
 
     /// <summary>The test of the nominal call of the contract on its mock; a test of the client on the mock when the contract has none.</summary>
-    private static string Test(NominalCall? call, SdkProject project, Domain.SharedKernel.ApiName api)
+    private static string Test(NominalCall? call, SdkProject project, ApiName api)
     {
         if (call is null)
         {

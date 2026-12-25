@@ -7,6 +7,7 @@ using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design.Published;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.AzureDevOps;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.DomainEvents;
@@ -62,7 +63,7 @@ public static class ClientGenerationModule
         services.TryAddSingleton<ISdkProjectsGateway>(provider => new KiotaSdkProjects(kiota.GenerateAsync, provider.GetRequiredService<IPinnedClientGenerator>(),
             SdkRegenerationSettings.Of(GitHubWorkflows.AddressOf(configuration))));
         services.TryAddSingleton<ISdkInitialisationsGateway>(provider => new ForgeSdkInitialisations(
-            ForgesModule.SdkForgesOf(provider.GetRequiredService<GitHubAccess>()), provider.GetRequiredService<ITeamSpaceSettings>(),
+            ForgesModule.SdkForgesOf(provider.GetRequiredService<GitHubAccess>(), provider.GetRequiredService<AzureDevOpsAccess>()), provider.GetRequiredService<ITeamSpaceSettings>(),
             provider.GetRequiredService<GitHubAccess>().Web));
         services.TryAddSingleton<ISdkRepositoryStatesGateway>(provider => provider.GetRequiredService<ISdkInitialisationsGateway>());
         services.TryAddSingleton<InitialiseSdkRepositoryUseCase>();
@@ -188,9 +189,19 @@ public static class ClientGenerationModule
     /// <summary>
     /// The analysis of a migration for <c>foundry migrate</c> (FR-505): Kiota and dotnet looked for in this PATH, the changes and
     /// the contract asked of this instance, the lock and the code read in the repository at <paramref name="repository"/>, which
-    /// nothing is written in.
+    /// nothing is written in; what the published guides make of the calls is only proposed (<see cref="ApplyAsync"/>).
     /// </summary>
     public static ListTouchedCallsUseCase Migrating(FoundryInstance foundry, string? path, string repository) =>
         new(new PinnedKiota(), new KiotaOnPath(path), new KiotaLockFiles(repository),
             new PortalMigrationSources(foundry, new ContractOperationsDescriptions(new YamlContractDescriptions())), new DotnetConsumerCompilations(path, repository));
+
+    /// <summary>
+    /// Writes the fixes of an analysis in the repository at <paramref name="repository"/> (FR-505, <c>--apply</c>): exactly those
+    /// it proposed, all of them or none. Refused with <see cref="FixesNotWrittenException"/>.
+    /// </summary>
+    public static Task ApplyAsync(TouchedCallsViewModel touched, string repository, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(touched);
+        return new FixedRepositoryFiles(repository).WriteAsync(touched.Files, cancellationToken);
+    }
 }

@@ -179,6 +179,21 @@ public sealed class SdkRegenerationRulesTests : IDisposable
         Assert.Null((await Journal(false).ReadAsync(Token)).LastOf(Payments));
     }
 
+    // Azure DevOps does not regenerate an SDK yet: its repositories make no pass fail.
+    [Fact]
+    public async Task A_repository_whose_CI_does_not_regenerate_it_is_not_followed()
+    {
+        var repositories = new FileSdkRepositories(folder);
+        await repositories.RecordAsync(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(Payments, new RepositoryName(Forge.AzureDevOps, "contoso/payments/payments-sdk")), Token);
+        var (origins, events) = (new Searched(), new Told());
+        var sources = new SdkContractSourcesOfAPass(new InForce(), origins, new RepositoriesKnownBy("gone"), new SdkContractSearches(TimeProvider.System));
+
+        await new FollowSdkContractsUseCase(repositories, sources, Journal(false), events).HandleAsync(new FollowSdkContractsCommand(PassId.New()), Token);
+
+        Assert.Empty(origins.Asked);
+        Assert.Empty(events.Imported);
+    }
+
     [Fact]
     public void The_repository_recognised_is_the_one_of_the_first_import_of_this_SDK_alone()
     {

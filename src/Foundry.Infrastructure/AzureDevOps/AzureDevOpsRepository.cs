@@ -31,6 +31,18 @@ internal sealed record AzureDevOpsRepository(string Organization, string Project
     /// <summary><c>/{organization}/{project}/_apis/policy/evaluations</c>.</summary>
     public string PolicyEvaluations() => "/" + Organization + "/" + Project + "/_apis/policy/evaluations";
 
+    /// <summary><c>/{organization}/{project}/_apis/build/definitions</c>.</summary>
+    public string BuildDefinitions() => "/" + Organization + "/" + Project + "/_apis/build/definitions";
+
+    /// <summary><c>/{organization}/{project}/_apis/pipelines</c>.</summary>
+    public string Pipelines() => "/" + Organization + "/" + Project + "/_apis/pipelines";
+
+    /// <summary>The page of a run of a pipeline, <c>https://dev.azure.com/{organization}/{project}/_build/results?buildId={id}</c>.</summary>
+    public Uri Run(string id) => new("https://dev.azure.com/" + Organization + "/" + Project + "/_build/results?buildId=" + id);
+
+    /// <summary><c>/{organization}/_apis/securitynamespaces/{namespace}</c>.</summary>
+    public string SecurityNamespace(string id) => "/" + Organization + "/_apis/securitynamespaces/" + id;
+
     /// <summary><c>/{organization}/_apis/security/permissionevaluationbatch</c>.</summary>
     public string PermissionEvaluation() => "/" + Organization + "/_apis/security/permissionevaluationbatch";
 }

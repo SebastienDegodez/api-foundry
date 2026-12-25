@@ -350,8 +350,8 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     withdrawApiRight: (space, { kind, name }, api) =>
       ask<ApiRights>(`/api/admin/team-spaces/${encodeURIComponent(space)}/api-rights?kind=${kind}&name=${encodeURIComponent(name)}&api=${encodeURIComponent(api)}`, 'delete'),
     sdkRepositories: () => ask<SdkRepositories>('/api/admin/sdk-repositories'),
-    giveSdkRepository: (name, language, repository) =>
-      ask<SdkRepositories>(`/api/admin/sdk-repositories/${encodeURIComponent(name)}/${encodeURIComponent(language)}`, { json: { repository }, method: 'PUT' }),
+    giveSdkRepository: (name, language, given) =>
+      ask<SdkRepositories>(`/api/admin/sdk-repositories/${encodeURIComponent(name)}/${encodeURIComponent(language)}`, { json: given, method: 'PUT' }),
     teamMemory: () => ask<TeamMemory>('/api/team-memory'),
     discardLearnedValue: (field, value) => ask<TeamMemory>('/api/team-memory/discard', { json: { field, value } }),
     dictionaryProposals: () => ask<DictionaryProposals>('/api/dictionary-proposals'),

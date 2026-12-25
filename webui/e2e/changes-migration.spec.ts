@@ -1,13 +1,14 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './a11ylint';
 
-// The panel « Migrer depuis votre poste » of the « Changements » page (EP-005-S10, #591, FR-505), against the Microcks mock
+// The panel « Migrer depuis votre poste » of the « Changements » page (EP-005-S10, EP-005-S09, #591, #592, FR-505), against the Microcks mock
 // of e2e/foundry-api.yaml: acme-payments v2.4.1 → v3.0.0, two breaking changes, only proposed. The mock is stateless: the
 // page once the version is merged, and one without a breaking change, are Foundry's answer rewritten in the browser. It
 // serves English labels only. Elements are found by role and text.
 //
 //   @AC-03 Scenario: the command shown, copied as it is, from the keyboard too
 //   @AC-04 Scenario: what the command does, and what it needs
+//   @AC-04 Scenario: the variant with --apply, and the shape of the result: the fixes as a diff, their count, nothing applied without it
 //   a version only proposed, which foundry migrate refuses: no command, and why
 //   a change of version without a breaking change: no panel
 
@@ -51,7 +52,7 @@ test.describe('the panel « Migrate from your machine » of the Changes page', (
       await openChangesOfPayments(page);
 
       await expect(panel(page).getByText(COMMAND, { exact: true })).toBeVisible();
-      await expect(panel(page).getByText('This command lists the calls of your .NET code that the breaking changes touch, and changes nothing in your repository.')).toBeVisible();
+      await expect(panel(page).getByText('This command lists the calls of your .NET code that the breaking changes touch, with a fix when a published migration guide gives one, and changes nothing in your repository.')).toBeVisible();
       const needs = panel(page).getByRole('list', { name: 'It needs:' }).getByRole('listitem');
       await expect(needs).toHaveText([
         'at the root of your repository, the code already generated at v2.4.1 by foundry client generate acme-payments --lang csharp' +
@@ -59,13 +60,35 @@ test.describe('the panel « Migrate from your machine » of the Changes page', (
         'the .NET SDK, and Kiota in the version the SDK tab gives'
       ]);
 
-      const copy = panel(page).getByRole('button', { name: 'Copy the command' });
+      const copy = panel(page).getByRole('button', { name: 'Copy the command', exact: true });
       await copy.focus();
       await page.keyboard.press('Enter');
-      await expect(panel(page).getByRole('status')).toHaveText('Command copied');
+      await expect(panel(page).getByRole('status')).toHaveText(['Command copied', '']);
       await expect(copy).toBeFocused();
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(COMMAND);
       await page.screenshot({ path: `e2e-captures/changes-migration-${name}.png`, fullPage: true });
+    });
+  }
+
+  for (const { theme, name } of THEMES) {
+    test(`gives the variant that writes the fixes, and the shape of the result (${name})`, async ({ page, context }) => {
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+      await merged(page);
+      await openChangesOfPayments(page);
+
+      await expect(panel(page).getByText(`${COMMAND} --apply`, { exact: true })).toBeVisible();
+      const result = panel(page).getByRole('figure', { name: 'What the result looks like, on an example repository' });
+      await expect(result).toContainText('+ new OrderRequest { Amount = amount, CustomerId = customerId }');
+      await expect(result).toContainText('no fix: no migration guide published');
+      await expect(result).toContainText('1 fix proposed, nothing is applied without --apply');
+
+      const copy = panel(page).getByRole('button', { name: 'Copy the command with --apply' });
+      await copy.focus();
+      await page.keyboard.press('Enter');
+      await expect(panel(page).getByRole('status')).toHaveText(['', 'Command with --apply copied']);
+      await expect(copy).toBeFocused();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${COMMAND} --apply`);
     });
   }
 

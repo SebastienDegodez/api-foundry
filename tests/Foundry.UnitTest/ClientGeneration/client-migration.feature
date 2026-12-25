@@ -5,7 +5,7 @@ Feature: Lister les appels .NET que touche une nouvelle version
   touchent dans son code (FR-505). La commande lit le verrou kiota-lock.json de son client, fait générer par Kiota les mêmes
   opérations à la version visée, hors du dépôt, et compile son code contre les deux clients : une ligne qui ne compile plus
   est un appel touché, avec les changements que le portail a classés cassants (FR-301) et qui la touchent. Foundry ne classe
-  rien elle-même et n'écrit rien dans le dépôt.
+  rien elle-même et n'écrit rien dans le dépôt sans --apply.
 
   Background:
     Given le dépôt checkout tient un client d'acme-orders 2.4.1 pour orders.get et orders.create, écrit par la version de Kiota épinglée
@@ -185,3 +185,99 @@ Feature: Lister les appels .NET que touche une nouvelle version
     Then l'analyse est refusée : aucun code .NET n'est généré pour « acme-orders », le client trouvé est en Python
     And ni Kiota ni le compilateur ne sont sollicités
     And chaque fichier du dépôt est identique à l'octet près, et aucun n'est ajouté
+
+  # Les correctifs (part de FR-505) : tirés du guide de migration publié, montrés en diff, jamais écrits sans demande.
+
+  @fix-AC-01 @happy-path
+  Scenario: S19_Chaque appel touché reçoit le diff de ses propres lignes, selon le guide publié
+    Given un guide est publié pour chaque changement cassant d'orders.create, dont « body/coupon », retiré
+    And les guides s'appliquent à ces appels
+      | ligne          | changement      | après            | devient                  |
+      | src/Api.cs:118 | body/customerId | Amount = amount  | , CustomerId = customerId |
+      | src/Api.cs:131 | body/customerId | Amount = amount  | , CustomerId = customerId |
+    And le guide de « body/coupon » retire « Coupon = coupon, » de la ligne « src/Api.cs:140 »
+    When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
+    Then le correctif de « src/Api.cs:118 » remplace « new OrderRequest { Amount = amount } » par « new OrderRequest { Amount = amount, CustomerId = customerId } »
+    And le correctif de « src/Api.cs:131 » remplace « new OrderRequest { Amount = amount } » par « new OrderRequest { Amount = amount, CustomerId = customerId } »
+    And le correctif de « src/Api.cs:140 » remplace « Coupon = coupon, Amount » par « Amount »
+    And 3 correctifs sont proposés
+    And chaque fichier du dépôt est identique à l'octet près, et aucun n'est ajouté
+
+  @fix-AC-03 @edge-case
+  Scenario: S20_Un appel dont le changement n'a pas de guide publié est signalé sans correctif
+    Given un guide est publié pour chaque changement cassant d'orders.create
+    And le portail classe aussi cassant pour orders.create, dans la requête, « body/coupon » de genre « property », retiré
+    And le compilateur refuse aussi, contre la version 3.0.0
+      | ligne          | code   | message                                                 |
+      | src/Api.cs:140 | Coupon | 'OrderRequest' does not contain a definition for 'Coupon' |
+    And les guides s'appliquent à ces appels
+      | ligne          | changement      | après            | devient                  |
+      | src/Api.cs:118 | body/customerId | Amount = amount  | , CustomerId = customerId |
+      | src/Api.cs:131 | body/customerId | Amount = amount  | , CustomerId = customerId |
+    When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
+    Then « src/Api.cs:140 » est sans correctif : aucun guide de migration publié
+    And 2 correctifs sont proposés
+
+  @fix-Q2 @edge-case
+  Scenario: S21_Un guide publié dont la transformation ne s'applique pas à l'appel ne propose rien
+    Given un guide est publié pour chaque changement cassant d'orders.create
+    And les guides s'appliquent à ces appels
+      | ligne          | changement      | après            | devient                  |
+      | src/Api.cs:118 | body/customerId | Amount = amount  | , CustomerId = customerId |
+    When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
+    Then « src/Api.cs:131 » est sans correctif : transformation du guide inapplicable
+    And 1 correctif est proposé
+
+  @fix-Q2 @edge-case
+  Scenario: S22_Un guide qui montre deux fois le même appel n'a rien à appliquer
+    Given le guide publié de « body/status » montre le même appel avant et après
+    When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
+    Then « src/OrderView.cs:42 » est sans correctif : transformation du guide inapplicable
+
+  @fix-AC-01 @error-path
+  Scenario: S23_Un correctif qui ne compile pas contre la nouvelle version n'est pas proposé
+    Given un guide est publié pour chaque changement cassant d'orders.create
+    And les guides s'appliquent à ces appels
+      | ligne          | changement      | après            | devient                  |
+      | src/Api.cs:118 | body/customerId | Amount = amount  | , CustomerId = customerId |
+      | src/Api.cs:131 | body/customerId | Amount = amount  | , CustomerId = customerId |
+    And avec ces correctifs, le compilateur refuse « src/Api.cs:131 »
+    When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
+    Then « src/Api.cs:131 » est sans correctif : transformation du guide inapplicable
+    And 1 correctif est proposé
+    And 3 appels touchés sont annoncés
+
+  @fix-AC-01 @edge-case
+  Scenario: S24_Un appel touché par deux changements n'est corrigé que si chacun l'est
+    Given un guide est publié pour chaque changement cassant d'orders.create
+    And le compilateur refuse aussi, contre la version 3.0.0
+      | ligne          | code    | message                                                    |
+      | src/Api.cs:118 | PENDING | 'Order_status' does not contain a definition for 'PENDING' |
+    And les guides s'appliquent à ces appels
+      | ligne          | changement      | après            | devient                  |
+      | src/Api.cs:118 | body/customerId | Amount = amount  | , CustomerId = customerId |
+    When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
+    Then « src/Api.cs:118 » est sans correctif : aucun guide de migration publié
+    And 0 correctif est proposé
+
+  @fix-AC-02 @edge-case
+  Scenario: S25_Un appel d'un fichier que Foundry ne modifie pas est signalé sans correctif
+    Given un guide est publié pour chaque changement cassant d'orders.create
+    And les guides s'appliquent à ces appels
+      | ligne          | changement      | après            | devient                  |
+      | src/Api.cs:118 | body/customerId | Amount = amount  | , CustomerId = customerId |
+    And « src/Api.cs » est un fichier que Foundry ne modifie pas
+    When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
+    Then « src/Api.cs:118 » est sans correctif : fichier que Foundry ne modifie pas
+    And 0 correctif est proposé
+
+  @fix-Q2 @edge-case
+  Scenario: S26_Un appel où rien ne porte le nom du champ à ajouter le dit
+    Given un guide est publié pour chaque changement cassant d'orders.create
+    And les guides s'appliquent à ces appels
+      | ligne          | changement      | après            | devient                  |
+      | src/Api.cs:118 | body/customerId | Amount = amount  | , CustomerId = customerId |
+    And rien, à la ligne « src/Api.cs:131 », ne porte le nom de « body/customerId »
+    When Karim analyse la migration d'« acme-orders » vers « 3.0.0 »
+    Then « src/Api.cs:131 » est sans correctif : transformation du guide inapplicable (rien à cet endroit ne porte le nom du champ à ajouter)
+    And 1 correctif est proposé

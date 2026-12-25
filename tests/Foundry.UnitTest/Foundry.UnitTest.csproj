@@ -45,6 +45,7 @@
     <ProjectReference Include="../../src/Foundry.Infrastructure/Foundry.Infrastructure.csproj" />
     <ProjectReference Include="../../src/Foundry.Domain/Foundry.Domain.csproj" />
     <ProjectReference Include="../../src/Foundry.Analyzers/Foundry.Analyzers.csproj" />
+    <ProjectReference Include="../../src/Foundry.MigrationFixes/Foundry.MigrationFixes.csproj" />
   </ItemGroup>
   <!-- The design adapters (OpenAPI reader, APIExamples writer) read the reference and hostile contracts of tests/Resources. -->
   <ItemGroup>
