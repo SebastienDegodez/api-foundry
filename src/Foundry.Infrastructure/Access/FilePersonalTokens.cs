@@ -48,20 +48,25 @@ internal sealed class FilePersonalTokens(string directory) : IPersonalTokenRepos
     /// <summary>Every token, all of them read: a damaged line closes them all, as nobody can tell whose it is, nor which one it revokes.</summary>
     public async Task<IReadOnlyList<PersonalToken>> AllAsync(CancellationToken cancellationToken) => TokensOf(await file.ReadAsync(cancellationToken));
 
+    /// <summary>The tokens in their order, each as its revocation, further down, leaves it: found by its identifier, whatever the number of tokens.</summary>
     private static List<PersonalToken> TokensOf(IReadOnlyList<string> lines)
     {
         var tokens = new List<PersonalToken>(lines.Count);
+        var places = new Dictionary<PersonalTokenId, int>(lines.Count);
         foreach (var (index, line) in lines.Index())
         {
             var place = $"the token {index + 1} of personal-tokens.jsonl";
             if (!TokenRevocationLines.IsRevocation(line))
             {
-                tokens.Add(PersonalTokenLines.TokenOf(line, place));
+                var token = PersonalTokenLines.TokenOf(line, place);
+                places.TryAdd(token.Key.Id, tokens.Count);
+                tokens.Add(token);
                 continue;
             }
 
-            var revoked = TokenRevocationLines.RevokedBy(line, tokens, place);
-            tokens[tokens.FindIndex(token => token.Key == revoked.Key)] = revoked;
+            var (id, revocation) = TokenRevocationLines.RevocationOf(line, place);
+            var revoked = places.TryGetValue(id, out var position) ? position : throw new InvalidDataException(place);
+            tokens[revoked] = tokens[revoked].Revoked(revocation);
         }
 
         return tokens;

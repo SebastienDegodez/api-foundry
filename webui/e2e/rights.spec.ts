@@ -79,10 +79,10 @@ test('#924 AC-03: Paul, administrator of the space, reads its tokens and whose e
   await page.goto('/#rights');
   await expect(tokens(page).getByRole('row', { name: /^poste de Karim/ }).getByRole('cell')).toHaveText(['karim', 'Reading', '2027-02-11', '2027-01-14 at 10:15', 'Revoke']);
   await expect(tokens(page).getByRole('row', { name: /^intégration de nuit/ }).getByRole('cell')).toHaveText(['lina', 'Generation', '2027-01-05, expired', '2027-01-05 at 02:10', '']);
-  await tokens(page).getByRole('button', { name: 'Revoke « poste de Karim » of karim' }).click();
+  await tokens(page).getByRole('button', { name: 'Revoke « poste de Karim » of karim, space payments-team' }).click();
   const asked = page.waitForRequest(request => request.method() === 'DELETE');
   const again = page.waitForRequest(request => request.method() === 'GET' && request.url().endsWith('/api/admin/team-spaces/payments-team/personal-tokens'));
-  await page.getByRole('dialog').getByRole('button', { name: 'Revoke « poste de Karim » of karim' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Revoke « poste de Karim » of karim, space payments-team' }).click();
   expect((await asked).url()).toMatch(/\/api\/personal-tokens\/5b0f0f0e-/);
   await again;
   await expect(page.getByText('Token « poste de Karim » revoked')).toBeVisible();

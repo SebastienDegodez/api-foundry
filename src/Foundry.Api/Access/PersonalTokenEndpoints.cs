@@ -10,7 +10,7 @@ namespace Foundry.Api.Access;
 /// <c>GET /api/my-tokens</c>: those they created, and when their groups were last read. <c>POST</c> of the same path, body
 /// <c>{ "name": "poste de Karim", "space": "checkout", "permission": "reading", "days": 30 }</c>, draws one and answers it (201), this
 /// once, with the list as it now is. <c>GET /api/admin/team-spaces/{space}/personal-tokens</c> and <c>GET /api/admin/personal-tokens</c>
-/// (A6.4): those of a team space for its administrators, all of them for those of the instance, and whose each is.
+/// (A6.4): those of a team space for its administrators, all of them for those of the instance, signed in to the web page, and whose each is.
 /// <c>DELETE /api/personal-tokens/{id}</c> revokes one (204), for whoever reads it in one of these lists; anyone else is answered as for an
 /// identifier no token has (<c>PersonalTokenNotFound</c>, 404). No cache keeps any answer.
 /// </summary>

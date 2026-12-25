@@ -73,6 +73,8 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
     [Theory]
     [InlineData("/api/traffic")]
     [InlineData(Companies)]
+    [InlineData("/api/admin/personal-tokens")]
+    [InlineData("/api/admin/team-spaces/payments-team/personal-tokens")]
     public async Task The_session_and_the_token_of_a_company_that_left_the_list_answer_401_on_the_same_host(string path)
     {
         using var host = Host();

@@ -138,8 +138,44 @@ public sealed class PersonalTokenRevocationApiTest : IDisposable
         await host.DisposeAsync();
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.OK), (once, again, listed));
-        Assert.Equal(JsonValueKind.Null, Assert.Single(Tokens(list)).GetProperty("lastUsedAt").ValueKind);
+        var one = Assert.Single(Tokens(list));
+        Assert.Equal((JsonValueKind.Null, true), (one.GetProperty("lastUsedAt").ValueKind, one.GetProperty("lastUseUnknown").GetBoolean()));
         Assert.Single(Unkept(host));
+    }
+
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task The_damaged_use_of_someone_else_closes_no_list_and_that_token_is_still_revoked(string mode)
+    {
+        var host = await StartedAsync(mode);
+        var used = await host.CreateAsync("reading", "servi");
+        await host.WithAsync(used, HttpMethod.Get, Catalogue);
+        await UntilAsync(async () => (await UsesAsync(host)).GetValueOrDefault("servi"));
+        await DamageUsesAsync(mode);
+
+        var (mine, list, _) = await host.AsKarimAsync(HttpMethod.Get, Mine);
+        var (space, ofTheSpace, _) = await host.AsAsync("nadia", HttpMethod.Get, OfCheckout, Admins);
+        var (instance, all, _) = await host.AsAsync("nadia", HttpMethod.Get, OfTheInstance, Admins);
+        var (revoked, _, _) = await host.AsAsync("nadia", HttpMethod.Delete, Token(await IdAsync(host)), Admins);
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.NoContent), (mine, space, instance, revoked));
+        JsonElement[] told = [Tokens(list).Single(), Tokens(ofTheSpace).Single().GetProperty("token"), Tokens(all).Single().GetProperty("token")];
+        Assert.All(told, one => Assert.Equal((JsonValueKind.Null, true), (one.GetProperty("lastUsedAt").ValueKind, one.GetProperty("lastUseUnknown").GetBoolean())));
+    }
+
+    // Nadia authorised an agent for checkout: it carries her groups, and reads no more of the tokens than it revokes.
+    [Fact]
+    public async Task An_agent_neither_reads_nor_revokes_the_tokens_even_with_the_groups_of_an_administrator()
+    {
+        var host = await StartedAsync("file");
+        await host.CreateAsync("reading");
+        var id = await IdAsync(host);
+
+        foreach (var (method, route) in new[] { (HttpMethod.Get, OfCheckout), (HttpMethod.Get, OfTheInstance), (HttpMethod.Delete, Token(id)), (HttpMethod.Get, Mine) })
+        {
+            var (status, refusal, _) = await host.AsKarimAsync(method, route, null, Admins, (TestIdentity.SubjectHeader, "nadia"), (TestIdentity.AgentSpaceHeader, "checkout"));
+            Assert.Equal((HttpStatusCode.Forbidden, "WebSignInRequired"), (status, Proposals.Refusal(refusal)));
+        }
     }
 
     [Theory]
@@ -236,10 +272,26 @@ public sealed class PersonalTokenRevocationApiTest : IDisposable
             return;
         }
 
+        await SqlAsync("UPDATE personal_tokens SET line = '{ torn }'");
+    }
+
+    private async Task DamageUsesAsync(string mode)
+    {
+        if (mode == "file")
+        {
+            await File.WriteAllTextAsync(Directory.GetFiles(Path.Combine(folder.FullName, "decisions", ".access", "personal-token-uses")).Single(), "hier", Stop);
+            return;
+        }
+
+        await SqlAsync("UPDATE personal_tokens SET used_at = 'hier'");
+    }
+
+    private async Task SqlAsync(string text)
+    {
         await using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Path.Combine(folder.FullName, "foundry.db")};Pooling=False");
         await connection.OpenAsync(Stop);
         await using var command = connection.CreateCommand();
-        command.CommandText = "UPDATE personal_tokens SET line = '{ torn }'";
+        command.CommandText = text;
         await command.ExecuteNonQueryAsync(Stop);
     }
 

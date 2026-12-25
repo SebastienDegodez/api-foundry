@@ -18,6 +18,12 @@ internal static class TokenRevocationLines
     /// <summary>Whether this line of the journal is a revocation, well written or not, and no token.</summary>
     internal static bool IsRevocation(string line)
     {
+        // The lines of the tokens, most of them, are parsed once: only a line that has the word is read to tell.
+        if (!line.Contains("\"revoked\"", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
         try
         {
             using var read = JsonDocument.Parse(line);
@@ -29,15 +35,15 @@ internal static class TokenRevocationLines
         }
     }
 
-    /// <summary>The token among these that a line revokes, once revoked.</summary>
-    /// <exception cref="InvalidDataException">The line cannot be read, or revokes none of them: its message is the <paramref name="place"/> of the line.</exception>
-    internal static PersonalToken RevokedBy(string line, IReadOnlyCollection<PersonalToken> tokens, string place)
+    /// <summary>The token a line revokes, by whom and when.</summary>
+    /// <exception cref="InvalidDataException">The line cannot be read: its message is the <paramref name="place"/> of the line.</exception>
+    internal static (PersonalTokenId Token, TokenRevocation Revocation) RevocationOf(string line, string place)
     {
         try
         {
             return JsonSerializer.Deserialize(line, TokenRevocationLineJson.Default.TokenRevocationLine) is { Revoked: { } token, By: { Length: > 0 } person, At: { } at }
-                && Guid.TryParse(token, out var id) && tokens.FirstOrDefault(one => one.Key.Id.Value == id) is { } revoked
-                ? revoked.Revoked(new TokenRevocation(person, StoreFiles.Instant(at)))
+                && Guid.TryParse(token, out var id)
+                ? (new PersonalTokenId(id), new TokenRevocation(person, StoreFiles.Instant(at)))
                 : throw new InvalidDataException(place);
         }
         catch (Exception error) when (error is JsonException or FormatException)

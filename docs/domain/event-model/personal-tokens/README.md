@@ -109,7 +109,7 @@ Trigger: `GET /api/my-tokens`, page « My tokens », for everybody.
 | --- | --- | --- | --- |
 | Trigger | Query | `ListPersonalTokens` (new) | — |
 | Reads | Gateway | `ITokenUsesGateway.LastOf` | the last use kept of each token |
-| Outcome | Read Model | `PersonalTokensViewModel` | `Tokens` (`Id`, `Name`, `Space`, `Permission`, `ExpiresOn`, `Expired`, `LastUsedAt`, `Revoked`: by whom and when), the most recent first; `GroupsReadAt` |
+| Outcome | Read Model | `PersonalTokensViewModel` | `Tokens` (`Id`, `Name`, `Space`, `Permission`, `ExpiresOn`, `Expired`, `LastUsedAt`, `LastUseUnknown`, `Revoked`: by whom and when), the most recent first; `GroupsReadAt` |
 | Refusal | Exception | `WebSignInRequired`, `NotAnInternalUser`, `PersonalTokensUnreadable` | as above |
 
 **A token that ended, revoked or expired, stays listed for 90 days**, on this page and in the lists of the administrators: long enough to
@@ -136,6 +136,7 @@ Rules:
 - **It counts at the next call, on every replica**: each call reads the storage, and no replica remembers a token. The check comes first in
   a call, so a call already accepted goes to its end, whatever it opens.
 - **It cannot be undone**, and the first one stays: revoked twice, or by two people at once, the token keeps one name and one date.
+- **The window names the token and its space**, and its last day when the same person gave the same name to two tokens of that space.
 - **A token that serves no more is left as it is**: revoking one that expired answers the same and writes nothing.
 
 ## Keep the last use
@@ -149,10 +150,12 @@ Trigger: the answer of a call made with a token (`RecordTokenUse`), once it is s
 
 - **Once an hour for each token, all replicas together**: the storage decides, so the date told is at most an hour late. The page says so.
 - **A call never waits for it nor fails with it.** The uses noted wait in a bounded line that one worker of the instance writes, 5 seconds at
-  most each; past 1,024 the oldest are dropped. A failure is logged once, and the next use tries again. What waits is written before the
+  most each, up to 30 when another writer holds the SQLite database; past 1,024 the oldest are dropped. A failure is logged once, and the next use tries again. What waits is written before the
   instance stops; a crash loses it.
 - **A refused call (401, 403) is no use**: the date tells when the token last opened something.
-- **No use recorded** says just that: the token never served, or its use could not be kept or read.
+- **No use recorded** says just that: the token never served, or its use could not be kept.
+- **A last use that cannot be read is unknown**, and the page says so in words. It closes no list and stops no revocation, whether one use
+  is damaged or their whole storage is out of reach: the log says it once, on each replica, and the next use takes the place of a damaged one.
 
 ## Read the tokens of a space, or of the instance
 
@@ -162,10 +165,11 @@ tokens »).
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ListSpaceTokens`, `ListInstanceTokens` | the space; — |
-| Reads | Port | `IUserAuthorization` | the caller manages the members of the space; administers the instance |
-| Reads | Repository, Gateways | `IPersonalTokenRepository.All`, `ITokenUsesGateway.LastOf`, `IPersonReadingsGateway.Find` | the tokens, their last use, the name of each person |
+| Reads | Ports | `IUserAuthorization`, `IPersonSignedIn` | the caller manages the members of the space, or administers the instance, and is signed in to the web page |
+| Reads | Port | `IIssuedTokenSources`, over `IPersonalTokenRepository.All`, `ITokenUsesGateway.LastOf`, `IPersonReadingsGateway.Find` | the tokens, their last use, the name of each person |
 | Outcome | Read Model | `IssuedTokensViewModel` | each token as its person reads it, and `Person`: their name when last read, else their identifier at the provider |
 | Refusal | Exception | `MembersManagementMissing`, `NotATeamSpaceMember`, `NotAnAdministrator` (403), `PersonalTokensUnreadable` (503) | the last one as soon as one token cannot be read: a list that hides one would mislead |
+| Refusal | Exception | `WebSignInRequired` (403) | the caller is an agent, which carries the groups of its person, or an identity that does not come from the web page |
 
 The administrator of a space reads the tokens of that space alone, not those the same people have elsewhere.
 
@@ -202,6 +206,12 @@ The groups of a person are known only when they sign in, so their tokens rely on
 In files, a line of the tokens that cannot be read closes them all, since Foundry could not tell whose it is: no token is accepted nor
 created until an operator repairs it. In a database, whose columns say whose a row is, a damaged row closes itself, and the list and
 the creation of its person, and the lists of the administrators; the other tokens go on. The log says once, on each replica, which line, row or person it is.
+
+A revocation that is damaged, or empty, never counts as none: the token is refused.
+
+In files, each call reads the whole journal, once and in proportion to its lines: 40,000 tokens, all revoked, take less than a
+second. Nothing bounds how many tokens a person creates, and no line is ever removed: an instance with many tokens keeps them in a database,
+which reads one row.
 
 ## Traceability
 

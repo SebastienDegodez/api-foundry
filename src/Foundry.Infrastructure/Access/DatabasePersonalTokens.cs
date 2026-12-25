@@ -14,8 +14,9 @@ internal sealed class DatabasePersonalTokens(IStateDatabase database) : IPersona
     private const string Insert = "INSERT INTO personal_tokens (id, fingerprint, person, line) VALUES (@id, @fingerprint, @person, @line)";
     private const string Revoke = "UPDATE personal_tokens SET revocation = @revocation WHERE id = @id AND revocation IS NULL";
 
-    // A row in one text: neither the identifier nor a JSON line holds an end of line.
-    private const string Row = "SELECT id || '\n' || line || '\n' || COALESCE(revocation, '') FROM personal_tokens";
+    // A row in one text: neither the identifier nor a JSON line holds an end of line. The third line is there once the column holds
+    // anything: an empty text is a damaged revocation, not a token nobody revoked.
+    private const string Row = "SELECT id || '\n' || line || COALESCE('\n' || revocation, '') FROM personal_tokens";
     private const string ByFingerprint = Row + " WHERE fingerprint = @fingerprint";
     private const string ById = Row + " WHERE id = @id";
     private const string ByPerson = Row + " WHERE person = @person ORDER BY position";
@@ -75,7 +76,13 @@ internal sealed class DatabasePersonalTokens(IStateDatabase database) : IPersona
         var parts = row.Split('\n', 3);
         var place = $"the row {parts[0]} of personal_tokens";
         var token = PersonalTokenLines.TokenOf(parts[1], place);
-        return parts[2].Length == 0 ? token : TokenRevocationLines.RevokedBy(parts[2], [token], place);
+        if (parts.Length < 3)
+        {
+            return token;
+        }
+
+        var (id, revocation) = TokenRevocationLines.RevocationOf(parts[2], place);
+        return id == token.Key.Id ? token.Revoked(revocation) : throw new InvalidDataException(place);
     }
 }
 

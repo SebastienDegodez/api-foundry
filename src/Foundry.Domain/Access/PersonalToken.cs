@@ -42,8 +42,8 @@ public sealed class PersonalToken
         return Grant.Terms.Validity.IsOverAt(now) ? throw new PersonalTokenExpiredException() : new TokenBearer(person, Grant.Terms.Scope);
     }
 
-    /// <summary>This token once revoked.</summary>
-    public PersonalToken Revoked(TokenRevocation revocation) => new(creation, revocation);
+    /// <summary>This token once revoked: the first revocation stays, whoever revokes it again.</summary>
+    public PersonalToken Revoked(TokenRevocation revocation) => new(creation, Revocation ?? revocation);
 
     /// <summary>Whether it still serves at this instant: neither revoked nor expired.</summary>
     public bool ServesAt(DateTimeOffset now) => Revocation is null && !Grant.Terms.Validity.IsOverAt(now);

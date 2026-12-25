@@ -16,7 +16,7 @@ afterEach(cleanup);
 
 const labels = messageFile(resolve(process.cwd(), '..', 'src/Foundry.Infrastructure/Resources/i18n/messages_fr.properties'));
 const TOKEN = `foundry_pat_${'0123456789abcdef'.repeat(4)}`;
-const laptop: PersonalToken = { id: 't1', name: 'poste de Karim', space: 'checkout', permission: 'reading', expiresOn: '2027-02-11', expired: false, lastUsedAt: '2027-01-14T12:00:00Z', revoked: null };
+const laptop: PersonalToken = { id: 't1', name: 'poste de Karim', space: 'checkout', permission: 'reading', expiresOn: '2027-02-11', expired: false, lastUsedAt: '2027-01-14T12:00:00Z', lastUseUnknown: false, revoked: null };
 const spaces = [{ id: 'paiements', text: 'paiements' }, { id: 'checkout', text: 'Équipe Checkout · checkout' }];
 const created: CreatedPersonalToken = { token: TOKEN, tokens: [laptop], groupsReadAt: '2027-01-12T09:00:00Z' };
 
@@ -38,7 +38,7 @@ describe('« Mes jetons »', () => {
   it('shows the token once, then only its name, its space, its permission and its last day (AC-01)', async () => {
     const createPersonalToken = vi.fn(async () => created);
     const { copyText } = mount({ createPersonalToken });
-    expect(await screen.findByText('Vous n\'avez pas encore de jeton.')).toBeTruthy();
+    expect(await screen.findByText('Vous n\'avez aucun jeton à montrer.')).toBeTruthy();
     write('  poste de Karim ');
     submit();
 
@@ -133,9 +133,9 @@ describe('« Mes jetons »', () => {
     const personalTokens = vi.fn().mockResolvedValueOnce({ tokens: [laptop], groupsReadAt: null }).mockResolvedValue({ tokens: [revoked], groupsReadAt: null });
     const revokePersonalToken = vi.fn(async (_id: string) => undefined);
     mount({ personalTokens, revokePersonalToken });
-    const button = await screen.findByRole('button', { name: 'Révoquer « poste de Karim »' });
+    const button = await screen.findByRole('button', { name: 'Révoquer « poste de Karim », espace Équipe Checkout · checkout' });
     fireEvent.click(button);
-    const dialog = within(screen.getByRole('dialog', { name: 'Révoquer « poste de Karim »' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Révoquer « poste de Karim », espace Équipe Checkout · checkout' }));
     expect(dialog.getByText('Un appel déjà commencé va à son terme. Une révocation ne s\'annule pas : il faudra créer un autre jeton.')).toBeTruthy();
     expect(document.activeElement).toBe(dialog.getByRole('button', { name: 'Garder le jeton' }));
     fireEvent.click(dialog.getByRole('button', { name: 'Garder le jeton' }));
@@ -144,7 +144,7 @@ describe('« Mes jetons »', () => {
     expect(revokePersonalToken).not.toHaveBeenCalled();
 
     fireEvent.click(button);
-    const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Révoquer « poste de Karim »' });
+    const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Révoquer « poste de Karim », espace Équipe Checkout · checkout' });
     fireEvent.click(confirm);
     fireEvent.click(confirm);
     expect(await screen.findByText('Révoqué par karim le 2027-01-15')).toBeTruthy();
@@ -154,15 +154,57 @@ describe('« Mes jetons »', () => {
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Jetons créés' }));
   });
 
+  // Each answer waits until the test gives it: the page asks its list again after a revocation, and while a token is created.
+  const waiting = () => {
+    const answers: ((tokens: PersonalTokens) => void)[] = [];
+    return { personalTokens: () => new Promise<PersonalTokens>(done => { answers.push(done); }), answer: (asked: number, tokens: PersonalToken[]) => act(async () => answers[asked]?.({ tokens, groupsReadAt: null })) };
+  };
+  const ci: PersonalToken = { ...laptop, id: 't2', name: 'ci' };
+  const over = (token: PersonalToken): PersonalToken => ({ ...token, revoked: { person: 'karim', at: '2027-01-15T12:00:00Z' } });
+  const revoke = async (name: RegExp) => {
+    fireEvent.click(await screen.findByRole('button', { name }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  };
+
+  it('keeps the list asked last when the one of a former revocation answers after it', async () => {
+    const { personalTokens, answer } = waiting();
+    mount({ personalTokens, revokePersonalToken: async () => undefined });
+    await answer(0, [laptop, ci]);
+    await revoke(/« poste de Karim »/);
+    await revoke(/« ci »/);
+    await answer(2, [over(laptop), over(ci)]);
+    await answer(1, [over(laptop), ci]);
+
+    expect(screen.queryByRole('button', { name: /^Révoquer/ })).toBeNull();
+  });
+
+  it('loses neither the token created while the list is read again nor the revocation made while it is created', async () => {
+    const { personalTokens, answer } = waiting();
+    let answerToken: (token: CreatedPersonalToken) => void = () => undefined;
+    mount({ personalTokens, revokePersonalToken: async () => undefined, createPersonalToken: () => new Promise(done => { answerToken = done; }) });
+    await answer(0, [laptop]);
+    write('ci');
+    submit();
+    await revoke(/« poste de Karim »/);
+    await act(async () => answerToken({ ...created, tokens: [ci, laptop] }));
+    await answer(1, [over(laptop)]);
+    expect(await rows()).toHaveLength(2);
+    await answer(2, [ci, over(laptop)]);
+
+    expect(screen.getAllByRole('button', { name: /^Révoquer/ })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /^Révoquer « ci »/ })).toBeTruthy();
+  });
+
   it('writes in the window why Foundry did not revoke, and lets the person try again', async () => {
     const revokePersonalToken = vi.fn().mockRejectedValueOnce(new FoundryRefusal('sent', 'PersonalTokensUnreadable', [])).mockResolvedValue(undefined);
     mount({ personalTokens: async () => ({ tokens: [laptop], groupsReadAt: null }), revokePersonalToken });
-    fireEvent.click(await screen.findByRole('button', { name: 'Révoquer « poste de Karim »' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Révoquer « poste de Karim », espace Équipe Checkout · checkout' }));
     const dialog = within(screen.getByRole('dialog'));
-    fireEvent.click(dialog.getByRole('button', { name: 'Révoquer « poste de Karim »' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Révoquer « poste de Karim », espace Équipe Checkout · checkout' }));
 
     expect((await dialog.findByRole('alert')).textContent).toMatch(/^Foundry ne peut pas lire les jetons personnels/);
-    fireEvent.click(dialog.getByRole('button', { name: 'Révoquer « poste de Karim »' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Révoquer « poste de Karim », espace Équipe Checkout · checkout' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(revokePersonalToken).toHaveBeenCalledTimes(2);
   });

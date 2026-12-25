@@ -58,6 +58,7 @@ public sealed class TokenRevocationStoresTest : IDisposable
     [InlineData("""{"revoked":"{0}","by":"Nadia"}""")]
     [InlineData("""{"revoked":"5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11","by":"Nadia","at":"2027-01-14T12:00:00Z"}""")]
     [InlineData("""{"revoked":true}""")]
+    [InlineData("""{"revoked":""}""")]
     [InlineData("""{"revoked":"one","by":"Nadia","at":"2027-01-14T12:00:00Z"}""")]
     [InlineData("""["revoked"]""")]
     public async Task A_revocation_nobody_can_read_refuses_the_token_rather_than_accept_it(string damage)
@@ -75,6 +76,34 @@ public sealed class TokenRevocationStoresTest : IDisposable
 
         Assert.Equal(["the token 2 of personal-tokens.jsonl", $"the row {lost.Key.Id.Text} of personal_tokens"],
             told.Select(line => line["Personal tokens are refused while ".Length..line.IndexOf(" cannot be read", StringComparison.Ordinal)]));
+    }
+
+    // Emptied by hand or by a restoration gone wrong, the column no longer says that nobody revoked the token.
+    [Fact]
+    public async Task An_empty_revocation_refuses_the_token_rather_than_accept_it()
+    {
+        var lost = Token("a1", "poste de Karim");
+        var tokens = TokensOf("sqlite");
+        await tokens.AddAsync(lost, Stop);
+        await SqlAsync("UPDATE personal_tokens SET revocation = ''");
+
+        await Assert.ThrowsAsync<PersonalTokensUnreadableException>(() => tokens.FindAsync(lost.Key.Fingerprint, Stop));
+    }
+
+    // A shared folder without locks, or two journals merged by hand, may hold two of them.
+    [Fact]
+    public async Task Of_two_revocations_in_the_journal_the_first_one_is_told()
+    {
+        var lost = Token("a1", "poste de Karim");
+        var tokens = TokensOf("file");
+        await tokens.AddAsync(lost, Stop);
+        foreach (var person in new[] { "Paul", "Nadia" })
+        {
+            await File.AppendAllTextAsync(Path.Combine(folder, ".access", "personal-tokens.jsonl"),
+                TokenRevocationLines.LineOf(lost.Key.Id, new TokenRevocation(person, Noon)) + "\n", Stop);
+        }
+
+        Assert.Equal("Paul", (await tokens.FindAsync(lost.Key.Fingerprint, Stop))!.Revocation!.Person);
     }
 
     [Theory]
@@ -109,7 +138,7 @@ public sealed class TokenRevocationStoresTest : IDisposable
 
         await Task.WhenAll(replicas.Select(one => Task.Run(() => one.Uses.KeepAsync(new TokenUse(new TokenFingerprint("a1"), Noon.AddMinutes(one.Minute)), Stop), Stop)));
 
-        Assert.InRange((await UsesOf(mode).LastOfAsync([new TokenFingerprint("a1")], Stop)).Single().Value, Noon.AddMinutes(1), Noon.AddMinutes(8));
+        Assert.InRange((await UsesOf(mode).LastOfAsync([new TokenFingerprint("a1")], Stop)).Single().Value!.Value, Noon.AddMinutes(1), Noon.AddMinutes(8));
     }
 
     [Fact]
@@ -126,28 +155,68 @@ public sealed class TokenRevocationStoresTest : IDisposable
         Assert.Equal([Noon, Noon.AddMinutes(30)], store.Asked);
     }
 
-    [Fact]
-    public async Task A_damaged_use_is_not_told_the_operator_reads_which_one_and_the_next_use_takes_its_place()
+    [Theory]
+    [InlineData("file", "2027-01")]
+    [InlineData("file", "")]
+    [InlineData("file", "link")]
+    [InlineData("sqlite", "hier")]
+    [InlineData("sqlite", "9000000000000000000")]
+    public async Task A_use_nobody_can_read_is_told_unknown_hides_no_other_and_the_next_one_takes_its_place(string mode, string damage)
     {
-        var uses = UsesOf("file");
-        TokenFingerprint token = new("a1");
-        await uses.KeepAsync(new TokenUse(token, Noon), Stop);
-        await File.WriteAllTextAsync(Path.Combine(folder, ".access", "personal-token-uses", "a1"), "2027-01", Stop);
+        TokenFingerprint damaged = new("a1"), sound = new("b2"), unused = new("c3");
+        await TokensOf(mode).AddAsync(Token("a1", "poste de Lina"), Stop);
+        await TokensOf(mode).AddAsync(Token("b2", "poste de Karim"), Stop);
+        var uses = UsesOf(mode);
+        await uses.KeepAsync(new TokenUse(damaged, Noon), Stop);
+        await uses.KeepAsync(new TokenUse(sound, Noon), Stop);
+        await DamageUseAsync(mode, damage);
 
-        Assert.Empty(await uses.LastOfAsync([token], Stop));
-        Assert.Equal("The last use of a personal token is not shown while a1 cannot be read: it holds no instant", Assert.Single(told));
+        var last = await uses.LastOfAsync([damaged, sound, unused], Stop);
+        await uses.LastOfAsync([damaged], Stop);
 
-        await UsesOf("file").KeepAsync(new TokenUse(token, Noon.AddMinutes(1)), Stop);
-        Assert.Equal(Noon.AddMinutes(1), (await uses.LastOfAsync([token], Stop)).Single().Value);
+        Assert.Equal([(damaged, null), (sound, Noon)], last.Select(use => (use.Key, use.Value)).OrderBy(use => use.Key.Value));
+        Assert.Equal("The last use of a personal token is shown as unknown while the one of the fingerprint a1 cannot be read: it is damaged, or cannot be opened", Assert.Single(told));
+        Assert.Equal(Noon, (await uses.LastOfAsync([sound], Stop)).Single().Value);
+        if (damage != "link")
+        {
+            await UsesOf(mode).KeepAsync(new TokenUse(damaged, Noon.AddMinutes(1)), Stop);
+            Assert.Equal(Noon.AddMinutes(1), (await uses.LastOfAsync([damaged], Stop)).Single().Value);
+        }
     }
 
-    [Fact]
-    public async Task Uses_nobody_can_reach_close_the_lists_as_the_tokens_do()
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task Uses_nobody_can_reach_are_told_unknown_and_the_operator_reads_it_once(string mode)
     {
-        var uses = UsesOf("sqlite");
-        await SqlAsync("DROP TABLE personal_tokens");
+        var uses = UsesOf(mode);
+        if (mode == "file")
+        {
+            Directory.CreateDirectory(Path.Combine(folder, ".access"));
+            await File.WriteAllTextAsync(Path.Combine(folder, ".access", "personal-token-uses"), "a file where the folder goes", Stop);
+        }
+        else
+        {
+            await SqlAsync("DROP TABLE personal_tokens");
+        }
 
-        await Assert.ThrowsAsync<PersonalTokensUnreadableException>(() => uses.LastOfAsync([new TokenFingerprint("a1")], Stop));
+        var last = await uses.LastOfAsync([new TokenFingerprint("a1"), new TokenFingerprint("b2")], Stop);
+        await uses.LastOfAsync([new TokenFingerprint("a1")], Stop);
+
+        Assert.Equal([(new TokenFingerprint("a1"), null), (new TokenFingerprint("b2"), null)], last.Select(use => (use.Key, use.Value)));
+        Assert.StartsWith("The last use of a personal token is shown as unknown while the storage of the last uses cannot be read: ", Assert.Single(told), StringComparison.Ordinal);
+    }
+
+    // More tokens than one statement takes parameters.
+    [Fact]
+    public async Task The_last_uses_of_many_tokens_are_read_whole()
+    {
+        await TokensOf("sqlite").AddAsync(Token("a1", "poste de Karim"), Stop);
+        var uses = UsesOf("sqlite");
+        await uses.KeepAsync(new TokenUse(new TokenFingerprint("a1"), Noon), Stop);
+
+        var last = await uses.LastOfAsync([.. Enumerable.Range(0, 40_000).Select(number => new TokenFingerprint($"f{number}")), new TokenFingerprint("a1")], Stop);
+
+        Assert.Equal((new TokenFingerprint("a1"), Noon), last.Select(use => (use.Key, use.Value)).Single());
     }
 
     private static CancellationToken Stop => TestContext.Current.CancellationToken;
@@ -163,7 +232,26 @@ public sealed class TokenRevocationStoresTest : IDisposable
         ? new ReadablePersonalTokens(new FilePersonalTokens(folder), new FilePersonReadings(folder), told.Add)
         : new ReadablePersonalTokens(new DatabasePersonalTokens(Sqlite()), new DatabasePersonReadings(Sqlite()), told.Add);
 
-    private RememberedTokenUses UsesOf(string mode) => new(mode == "file" ? new FileTokenUses(folder, told.Add) : new DatabaseTokenUses(Sqlite()));
+    private RememberedTokenUses UsesOf(string mode) => new(mode == "file" ? new FileTokenUses(folder) : new DatabaseTokenUses(Sqlite()), told.Add);
+
+    private async Task DamageUseAsync(string mode, string damage)
+    {
+        if (mode == "sqlite")
+        {
+            await SqlAsync($"UPDATE personal_tokens SET used_at = '{damage}' WHERE fingerprint = 'a1'");
+            return;
+        }
+
+        var file = Path.Combine(folder, ".access", "personal-token-uses", "a1");
+        if (damage != "link")
+        {
+            await File.WriteAllTextAsync(file, damage, Stop);
+            return;
+        }
+
+        File.Move(file, file + ".elsewhere");
+        File.CreateSymbolicLink(file, file + ".elsewhere");
+    }
 
     private async Task SqlAsync(string text)
     {
@@ -187,7 +275,7 @@ public sealed class TokenRevocationStoresTest : IDisposable
             return Task.FromResult<DateTimeOffset?>(last);
         }
 
-        public Task<IReadOnlyDictionary<TokenFingerprint, DateTimeOffset>> LastOfAsync(IReadOnlyCollection<TokenFingerprint> tokens, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyDictionary<TokenFingerprint, DateTimeOffset?>> LastOfAsync(IReadOnlyCollection<TokenFingerprint> tokens, CancellationToken cancellationToken) =>
             throw new NotSupportedException(last.ToString(CultureInfo.InvariantCulture));
     }
 }

@@ -256,9 +256,9 @@ test.describe('standalone Administration', () => {
     const karim = zone.getByRole('row', { name: /^poste de Karim/ });
     await expect(karim.getByRole('cell')).toHaveText(['karim', 'paiements', 'Proposal', '2027-02-11', '2027-01-14 at 10:15', 'Revoke']);
     await expect(zone.getByRole('row', { name: /^portable de Paul/ })).toContainText('Revoked by Nadia on 2027-01-12');
-    await karim.getByRole('button', { name: 'Revoke « poste de Karim » of karim' }).click();
+    await karim.getByRole('button', { name: 'Revoke « poste de Karim » of karim, space paiements' }).click();
     revoked = true;
-    await page.getByRole('dialog').getByRole('button', { name: 'Revoke « poste de Karim » of karim' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Revoke « poste de Karim » of karim, space paiements' }).click();
     await expect(karim).toContainText('Revoked by Nadia on 2027-01-15');
   });
 

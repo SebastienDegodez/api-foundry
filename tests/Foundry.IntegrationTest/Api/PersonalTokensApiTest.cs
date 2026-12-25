@@ -52,7 +52,7 @@ public sealed class PersonalTokensApiTest : IDisposable
         Assert.Equal(("no-store", "no-store"), (cache, listCache));
         Assert.Matches("^foundry_pat_[0-9a-f]{64}$", token);
         var one = Assert.Single(list.GetProperty("tokens").EnumerateArray());
-        Assert.Equal(["id", "name", "space", "permission", "expiresOn", "expired", "lastUsedAt", "revoked"], one.EnumerateObject().Select(field => field.Name));
+        Assert.Equal(["id", "name", "space", "permission", "expiresOn", "expired", "lastUsedAt", "lastUseUnknown", "revoked"], one.EnumerateObject().Select(field => field.Name));
         Assert.Equal(("poste de Karim", "checkout", "reading", "2027-02-11", false),
             (Text(one, "name"), Text(one, "space"), Text(one, "permission"), Text(one, "expiresOn"), one.GetProperty("expired").GetBoolean()));
         Assert.Equal(clock.GetUtcNow(), list.GetProperty("groupsReadAt").GetDateTimeOffset());

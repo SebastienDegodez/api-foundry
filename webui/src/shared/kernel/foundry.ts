@@ -1409,6 +1409,8 @@ export type PersonalToken = {
   expiresOn: string;
   expired: boolean;
   lastUsedAt: string | null;
+  // What was kept of its last use cannot be read.
+  lastUseUnknown: boolean;
   revoked: { person: string; at: string } | null;
 };
 // The tokens of a team space or of the instance and whose each is, the most recent first, for who administers them (A6.4).

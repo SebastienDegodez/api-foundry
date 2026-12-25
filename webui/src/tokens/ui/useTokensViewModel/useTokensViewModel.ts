@@ -81,28 +81,32 @@ export function useTokensViewModel({ api, labels, spaces, teamSpace, onRefusal, 
   const [shown, setShown] = useState<Shown | null>(null);
   // The answers asked with one gateway: another one, or the end of the page, drops them.
   const scope = useRef(0);
+  // The last reading of the list asked: a former one that answers later is dropped.
+  const asked = useRef(0);
+
+  const readAgain = useCallback(() => {
+    const mine = ++asked.current;
+    api.personalTokens().then(tokens => mine === asked.current && setRead(tokens), (error: unknown) => mine === asked.current && reportRefusal(error));
+  }, [api]);
 
   useEffect(() => {
-    const mine = ++scope.current;
+    scope.current++;
     setRead(null);
     setShown(null);
     setCreating(false);
-    // A token created meanwhile has answered a newer list.
-    api.personalTokens().then(tokens => mine === scope.current && setRead(newer => newer ?? tokens), (error: unknown) => mine === scope.current && reportRefusal(error));
+    readAgain();
     return () => {
       scope.current++;
+      asked.current++;
     };
-  }, [api]);
+  }, [readAgain]);
 
   const revocation = useTokenRevocation({
     label,
     labels,
     source: api,
     revoke: id => api.revokePersonalToken(id),
-    onRevoked: () => {
-      const mine = scope.current;
-      api.personalTokens().then(tokens => mine === scope.current && setRead(tokens), (error: unknown) => mine === scope.current && reportRefusal(error));
-    }
+    onRevoked: readAgain
   });
 
   const space = tokenSpace(spaces, chosen, teamSpace);
@@ -114,6 +118,7 @@ export function useTokensViewModel({ api, labels, spaces, teamSpace, onRefusal, 
       return;
     }
     const mine = scope.current;
+    const before = asked.current;
     setCreating(true);
     setRefusal(null);
     setShown(null);
@@ -121,6 +126,13 @@ export function useTokensViewModel({ api, labels, spaces, teamSpace, onRefusal, 
       if (mine === scope.current) {
         setCreating(false);
         setRead({ tokens, groupsReadAt });
+        if (asked.current === before) {
+          // This list is newer than any asked before it.
+          asked.current++;
+        } else {
+          // A token was revoked meanwhile, and neither list may know both.
+          readAgain();
+        }
         setShown({ name: name.trim(), token, copy: 'none' });
         setName('');
         focusOn('created');

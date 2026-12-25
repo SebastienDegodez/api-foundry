@@ -14,7 +14,7 @@ async function laptopOfKarim(page: Page, revoked: Revocation = null) {
   let revocation = revoked;
   await page.route('**/api/my-tokens', async route => {
     const answer = await route.fetch();
-    const laptop = { id: '5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11', name: 'poste de Karim', space: 'checkout', permission: 'reading', expiresOn: '2027-02-11', expired: false, lastUsedAt: '2027-01-14T10:15:00Z', revoked: revocation };
+    const laptop = { id: '5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11', name: 'poste de Karim', space: 'checkout', permission: 'reading', expiresOn: '2027-02-11', expired: false, lastUsedAt: '2027-01-14T10:15:00Z', lastUseUnknown: false, revoked: revocation };
     await route.fulfill({ response: answer, json: { ...await answer.json(), tokens: [laptop] } });
   });
   return (by: Revocation) => { revocation = by; };
@@ -64,8 +64,8 @@ test.describe('My tokens', () => {
   test('#924 AC-02: Karim revokes his token once told what stops, by the keyboard, and it stays listed as revoked', async ({ page }) => {
     const revokedBy = await laptopOfKarim(page);
     await page.goto('/#tokens');
-    const button = list(page).getByRole('button', { name: 'Revoke « poste de Karim »' });
-    const dialog = page.getByRole('dialog', { name: 'Revoke « poste de Karim »' });
+    const button = list(page).getByRole('button', { name: 'Revoke « poste de Karim », space checkout' });
+    const dialog = page.getByRole('dialog', { name: 'Revoke « poste de Karim », space checkout' });
     await button.focus();
     await page.keyboard.press('Enter');
     await expect(dialog).toContainText('refused from its next call on');
@@ -77,7 +77,7 @@ test.describe('My tokens', () => {
     await button.click();
     revokedBy({ person: 'Karim', at: '2027-01-15T08:30:00Z' });
     const sent = page.waitForResponse(response => response.request().method() === 'DELETE');
-    await dialog.getByRole('button', { name: 'Revoke « poste de Karim »' }).click();
+    await dialog.getByRole('button', { name: 'Revoke « poste de Karim », space checkout' }).click();
     expect((await sent).status()).toBe(204);
     expect((await sent).url()).toMatch(/\/api\/personal-tokens\/5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11$/);
     await expect(list(page).getByRole('row', { name: /^poste de Karim/ })).toContainText('Revoked by Karim on 2027-01-15');

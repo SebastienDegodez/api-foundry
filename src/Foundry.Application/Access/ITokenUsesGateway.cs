@@ -11,6 +11,9 @@ public interface ITokenUsesGateway
     /// <summary>Keeps this use, unless the one kept, by any replica, is recent enough (<see cref="TokenUse.Replaces"/>).</summary>
     Task KeepAsync(TokenUse use, CancellationToken cancellationToken);
 
-    /// <summary>The last use kept of these tokens; a token of which none can be told is left out.</summary>
-    Task<IReadOnlyDictionary<TokenFingerprint, DateTimeOffset>> LastOfAsync(IReadOnlyCollection<TokenFingerprint> tokens, CancellationToken cancellationToken);
+    /// <summary>
+    /// The last use kept of these tokens: a token of which none was kept is left out, one whose use cannot be read has no instant. It never
+    /// fails for a use: the list of the tokens, and their revocation, do not depend on it.
+    /// </summary>
+    Task<IReadOnlyDictionary<TokenFingerprint, DateTimeOffset?>> LastOfAsync(IReadOnlyCollection<TokenFingerprint> tokens, CancellationToken cancellationToken);
 }

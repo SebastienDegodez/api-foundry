@@ -55,6 +55,15 @@ Fonctionnalité: Voir ses jetons personnels, leur dernier usage, et les révoque
       | Karim    | checkout  | cette personne ne gère pas les membres          |
       | Paul     | l'instance | cette personne n'administre pas l'instance     |
 
+  Plan du scénario: Un agent ne lit aucun jeton, même autorisé par une administratrice
+    Quand l'agent de Nadia ouvre les jetons de <espace>
+    Alors la liste est refusée car elle se lit sur la page web
+
+    Exemples:
+      | espace     |
+      | checkout   |
+      | l'instance |
+
   Scénario: Le jeton d'un autre espace ne se devine pas, même par son identifiant
     Quand Paul révoque « paie »
     Alors il lit la même réponse que pour un jeton qui n'existe pas
@@ -128,3 +137,17 @@ Fonctionnalité: Voir ses jetons personnels, leur dernier usage, et les révoque
     Quand Karim révoque « poste de Karim »
     Alors la révocation est refusée car Foundry ne peut pas lire les jetons
     Et l'appel suivant avec « poste de Karim » est refusé car Foundry ne peut pas lire les jetons
+
+  Scénario: Un dernier usage illisible ne ferme aucune liste et n'empêche aucune révocation
+    Étant donné que le jeton « poste de Karim » sert le 2027-01-14 à 10:15
+    Et que le jeton « paie » sert le 2027-01-14 à 10:15
+    Et un dernier usage illisible de « poste de Karim »
+    Quand Karim ouvre « Mes jetons »
+    Alors il lit
+      | nom            | espace    | permission | expire le  | dernier usage    | révoqué par |
+      | paie           | paiements | Lecture    | 2027-02-11 | 2027-01-14 10:15 |             |
+      | poste de Karim | checkout  | Lecture    | 2027-02-11 | inconnu          |             |
+    Quand Paul ouvre les jetons de checkout
+    Alors il lit seulement « poste de Karim », de karim
+    Quand Paul révoque « poste de Karim »
+    Alors l'appel suivant avec « poste de Karim » est refusé, sur chaque réplique, car le jeton est révoqué

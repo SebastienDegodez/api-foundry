@@ -60,6 +60,7 @@ public static class AccessModule
         services.TryAddSingleton<ListPersonalTokensUseCase>();
         services.TryAddSingleton<IdentifyTokenBearerUseCase>();
         services.TryAddSingleton<RevokePersonalTokenUseCase>();
+        services.TryAddSingleton<IIssuedTokenSources, IssuedTokenSources>();
         services.TryAddSingleton<ListSpaceTokensUseCase>();
         services.TryAddSingleton<ListInstanceTokensUseCase>();
         services.TryAddSingleton<RecordTokenUseUseCase>();

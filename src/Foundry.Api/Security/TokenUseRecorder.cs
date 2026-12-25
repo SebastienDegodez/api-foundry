@@ -15,7 +15,7 @@ internal sealed partial class TokenUseRecorder(RecordTokenUseUseCase record, Tim
 {
     private const int MostWaiting = 1024;
 
-    /// <summary>The time one writing may take: past it the next use goes on.</summary>
+    /// <summary>The time one writing may take: past it the next use goes on. SQLite, which does not hear it, waits up to 30 seconds for another writer.</summary>
     private static readonly TimeSpan LongestWrite = TimeSpan.FromSeconds(5);
 
     private readonly Channel<TokenUse> noted = Channel.CreateBounded<TokenUse>(new BoundedChannelOptions(MostWaiting) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true });

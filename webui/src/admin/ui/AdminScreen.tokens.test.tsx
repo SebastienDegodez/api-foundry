@@ -16,7 +16,7 @@ afterEach(cleanup);
 
 const labels = messageFile(resolve(process.cwd(), '..', 'src/Foundry.Infrastructure/Resources/i18n/messages_fr.properties'));
 const token = (id: string, person: string, space: string, changes: Partial<PersonalToken> = {}): IssuedTokens['tokens'][number] =>
-  ({ person, token: { id, name: `poste de ${person}`, space, permission: 'reading', expiresOn: '2027-02-11', expired: false, lastUsedAt: null, revoked: null, ...changes } });
+  ({ person, token: { id, name: `poste de ${person}`, space, permission: 'reading', expiresOn: '2027-02-11', expired: false, lastUsedAt: null, lastUseUnknown: false, revoked: null, ...changes } });
 const revoked = { person: 'Nadia', at: '2027-01-15T12:00:00Z' };
 
 const mount = (overrides: Parameters<typeof fakeFoundryApi>[0]) =>
@@ -35,8 +35,8 @@ describe('the zone « Jetons personnels » of the Administration (A6.4)', () => 
       ['poste de lina', 'lina', 'checkout', 'Lecture', '2027-02-11, expiré', 'Aucun usage enregistré', '']
     ]);
 
-    fireEvent.click((await zone()).getByRole('button', { name: 'Révoquer « poste de karim » de karim' }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Révoquer « poste de karim » de karim' }));
+    fireEvent.click((await zone()).getByRole('button', { name: 'Révoquer « poste de karim » de karim, espace paiements' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Révoquer « poste de karim » de karim, espace paiements' }));
 
     expect(await screen.findByText('Révoqué par Nadia le 2027-01-15')).toBeTruthy();
     expect(revokePersonalToken).toHaveBeenCalledExactlyOnceWith('t2');

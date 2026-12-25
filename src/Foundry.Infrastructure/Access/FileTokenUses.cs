@@ -9,10 +9,9 @@ namespace Foundry.Infrastructure.Access;
 /// <c>.access/personal-token-uses/&lt;fingerprint of the token&gt;</c> each, holding the instant, rewritten in place under its exclusive lock, so
 /// that the replicas write once an hour together. A file a crash cut short tells no use, and the next one takes its place.
 /// </summary>
-internal sealed class FileTokenUses(string directory, Action<string>? tell = null) : ITokenUseStore
+internal sealed class FileTokenUses(string directory) : ITokenUseStore
 {
     private readonly string folder = Path.Combine(Path.GetFullPath(directory), ".access", "personal-token-uses");
-    private readonly UnreadSources unread = new(tell ?? StoreFiles.Warn, "The last use of a personal token is not shown");
 
     public async Task<DateTimeOffset?> KeepAsync(TokenUse use, CancellationToken cancellationToken)
     {
@@ -31,23 +30,38 @@ internal sealed class FileTokenUses(string directory, Action<string>? tell = nul
         return use.At;
     }
 
-    public async Task<IReadOnlyDictionary<TokenFingerprint, DateTimeOffset>> LastOfAsync(IReadOnlyCollection<TokenFingerprint> tokens, CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<TokenFingerprint, DateTimeOffset?>> LastOfAsync(IReadOnlyCollection<TokenFingerprint> tokens, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(tokens);
-        var uses = new Dictionary<TokenFingerprint, DateTimeOffset>();
-        foreach (var token in tokens.Where(token => File.Exists(FileOf(token))))
+        var uses = new Dictionary<TokenFingerprint, DateTimeOffset?>();
+        if (!Path.Exists(folder))
         {
-            await using var stream = await StoreFiles.OpenAsync(FileOf(token), FileMode.Open, FileAccess.Read, FileShare.Read, cancellationToken);
-            if (InstantOf(await TextOfAsync(stream, cancellationToken)) is { } last)
-            {
-                uses[token] = last;
-                continue;
-            }
+            return uses;
+        }
 
-            unread.Tell(Path.GetFileName(FileOf(token)), "it holds no instant");
+        // Listed first: a folder that does not open is told as such, not as tokens that never served.
+        var used = Directory.EnumerateFiles(folder).Select(Path.GetFileName).ToHashSet(StringComparer.Ordinal);
+        var giveUp = DateTime.UtcNow + StoreFiles.LockPatience;
+        foreach (var token in tokens.Where(token => used.Contains(token.Value)))
+        {
+            uses[token] = await LastOfAsync(token, giveUp - DateTime.UtcNow, cancellationToken);
         }
 
         return uses;
+    }
+
+    /// <summary>The last use of one token, none when its file does not open or holds no instant. The files wait for their locks no longer all together than one does alone.</summary>
+    private async Task<DateTimeOffset?> LastOfAsync(TokenFingerprint token, TimeSpan patience, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var stream = await StoreFiles.OpenAsync(FileOf(token), FileMode.Open, FileAccess.Read, FileShare.Read, cancellationToken, patience);
+            return InstantOf(await TextOfAsync(stream, cancellationToken));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     private static DateTimeOffset? InstantOf(string text)

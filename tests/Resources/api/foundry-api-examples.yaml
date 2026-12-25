@@ -1380,6 +1380,7 @@ operations:
               expiresOn: "2027-02-11"
               expired: false
               lastUsedAt: null
+              lastUseUnknown: false
               revoked: null
           groupsReadAt: "2027-01-12T09:00:00+00:00"
   # A6.4: the tokens of payments-team and of the instance, for an administrator; revoking one nobody created is refused 404.
@@ -1391,6 +1392,8 @@ operations:
         headers:
           Accept: application/json
           Test-Groups: foundry-admins
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
       response:
         status: 200
         mediaType: application/json
@@ -1405,6 +1408,7 @@ operations:
                 expiresOn: "2027-02-11"
                 expired: false
                 lastUsedAt: "2027-01-14T10:15:00+00:00"
+                lastUseUnknown: false
                 revoked: null
   GET /api/admin/personal-tokens:
     administrator:
@@ -1412,6 +1416,8 @@ operations:
         headers:
           Accept: application/json
           Test-Groups: foundry-admins
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
       response:
         status: 200
         mediaType: application/json
@@ -1426,6 +1432,7 @@ operations:
                 expiresOn: "2027-02-11"
                 expired: false
                 lastUsedAt: "2027-01-14T10:15:00+00:00"
+                lastUseUnknown: false
                 revoked:
                   person: Nadia
                   at: "2027-01-15T08:30:00+00:00"

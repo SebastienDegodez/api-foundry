@@ -85,12 +85,23 @@ public sealed class TokenRevocationSteps : IDisposable
     }
 
     [When(@"^(\S+) ouvre les jetons de (.+)$")]
-    public async Task OpensThoseOf(string person, string space)
+    public Task OpensThoseOf(string person, string space) => OpenAsync(OnTheWebPage(person), space);
+
+    // An agent carries the identity of who authorised it, for one team space.
+    [When(@"^l'agent de (\S+) ouvre les jetons de (.+)$")]
+    public Task AgentOpensThoseOf(string person, string space)
     {
-        var rights = await RightsOfAsync(OnTheWebPage(person));
+        var agent = OnTheWebPage(person);
+        ((ClaimsIdentity)agent.Identity!).AddClaim(new Claim(ClaimsUserAuthorization.ConsentClaim, "checkout"));
+        return OpenAsync(agent, space);
+    }
+
+    private async Task OpenAsync(ClaimsPrincipal person, string space)
+    {
+        var rights = await RightsOfAsync(person);
         refusal = await Record.ExceptionAsync(async () => issued = space == "l'instance"
-            ? await new ListInstanceTokensUseCase(second.Tokens, second.Uses, second.Tokens, clock, rights).HandleAsync(Token)
-            : await new ListSpaceTokensUseCase(second.Tokens, second.Uses, second.Tokens, clock, rights).HandleAsync(new ListSpaceTokensQuery(new TeamSpaceId(space)), Token));
+            ? await new ListInstanceTokensUseCase(second.Sources, SignedInAs(person), clock, rights).HandleAsync(Token)
+            : await new ListSpaceTokensUseCase(second.Sources, SignedInAs(person), clock, rights).HandleAsync(new ListSpaceTokensQuery(new TeamSpaceId(space)), Token));
     }
 
     [Given(@"^(?:que )?(\S+) révoque « ([^»]+) »$")]
@@ -112,11 +123,15 @@ public sealed class TokenRevocationSteps : IDisposable
         await File.WriteAllTextAsync(Journal, kept.Replace("\"by\":\"karim\"", "\"by\":\"\"", StringComparison.Ordinal), Token);
     }
 
+    [Given(@"^un dernier usage illisible de « ([^»]+) »$")]
+    public Task DamagedUse(string name) =>
+        File.WriteAllTextAsync(Path.Combine(directory, ".access", "personal-token-uses", created[name].Fingerprint.Value), "hier", Token);
+
     [Then(@"^il lit$")]
     public void Reads(DataTable expected) => Assert.Equal(
         expected.Rows.Select(row => (row["nom"], row["espace"], row["permission"], row["expire le"], row["dernier usage"], row["révoqué par"])),
         mine!.Tokens.Select(token => (token.Name, token.Space, token.Permission == "reading" ? "Lecture" : token.Permission, token.ExpiresOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            Written(token.LastUsedAt), token.Revoked is { } by ? $"{by.Person} le {Written(by.At)}" : string.Empty)));
+            token.LastUseUnknown ? "inconnu" : Written(token.LastUsedAt), token.Revoked is { } by ? $"{by.Person} le {Written(by.At)}" : string.Empty)));
 
     [Then(@"^(?:il|elle) lit « ([^»]+) » de (\S+), puis « ([^»]+) » de (\S+)$")]
     public void ReadsBoth(string recent, string whose, string older, string whoseToo)
@@ -185,6 +200,7 @@ public sealed class TokenRevocationSteps : IDisposable
         Assert.Equal(how == "montre encore", listed.Tokens.Any(token => token.Name == name));
     }
 
+    [Then(@"^la liste est refusée car elle se lit sur la page web$")]
     [Then(@"^la révocation est refusée car elle se fait sur la page web$")]
     public void OnTheWebPageOnly() => Assert.IsType<WebSignInRequiredException>(refusal);
 
@@ -237,7 +253,9 @@ public sealed class TokenRevocationSteps : IDisposable
     {
         public ReadablePersonalTokens Tokens { get; } = new(new FilePersonalTokens(directory), new FilePersonReadings(directory), _ => { });
 
-        public RememberedTokenUses Uses { get; } = new(new FileTokenUses(directory, _ => { }));
+        public RememberedTokenUses Uses { get; } = new(new FileTokenUses(directory), _ => { });
+
+        public IssuedTokenSources Sources => new(Tokens, Uses, Tokens);
 
         public Task<TokenBearer> CallAsync(TokenFingerprint token, TimeProvider clock, CancellationToken cancellationToken) =>
             new IdentifyTokenBearerUseCase(Tokens, Tokens, clock).HandleAsync(new IdentifyTokenBearerQuery(token), cancellationToken);
