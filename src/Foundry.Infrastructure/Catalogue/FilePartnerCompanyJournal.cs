@@ -22,13 +22,15 @@ internal sealed class FilePartnerCompanyJournal(string directory, Action<string>
 
     public async Task<PartnerCompanies> ReadAsync(CancellationToken cancellationToken)
     {
+        // Before the file is opened: a decision recorded meanwhile creates it, and its absence, already seen, is no lost volume.
+        var expected = held;
         try
         {
             await using var stream = await StoreFiles.OpenAsync(file, FileMode.Open, FileAccess.Read, FileShare.Read, cancellationToken);
             held = true;
             return PartnerCompanyLines.CompaniesOf(await LinesAsync(stream, cancellationToken), skipped);
         }
-        catch (Exception absent) when (!held && absent is (FileNotFoundException or DirectoryNotFoundException))
+        catch (Exception absent) when (!expected && absent is (FileNotFoundException or DirectoryNotFoundException))
         {
             // Neither the file nor, on a new instance, its folder: no company was ever declared.
             return PartnerCompanies.None;
