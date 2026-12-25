@@ -16,4 +16,12 @@ internal static class AccessRequests
         "person" => PersonEmail.Named(name) ?? throw new MalformedRequestException("name"),
         _ => throw new MalformedRequestException("kind"),
     };
+
+    internal static SpaceRole RoleOf(string? role) => role switch
+    {
+        "reader" => SpaceRole.Reader,
+        "contributor" => SpaceRole.Contributor,
+        "administrator" => SpaceRole.Administrator,
+        _ => throw new MalformedRequestException("role"),
+    };
 }

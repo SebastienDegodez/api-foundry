@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 26
+  version INTEGER NOT NULL DEFAULT 27
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -415,4 +415,12 @@ CREATE TABLE personal_token_people (
   person TEXT NOT NULL PRIMARY KEY,
   read_at INTEGER NOT NULL,
   document TEXT NOT NULL
+);
+
+-- The requests of the people to join the team spaces (A2.10): one row per step, asked, withdrawn or refused, in the order they were
+-- recorded, the JSON line the file mode appends (the identifier of the request, the step, the team space, the verified address of the
+-- person, who did it and when), never rewritten. A request accepted is a row of space_role_decisions.
+CREATE TABLE space_join_requests (
+  position INTEGER NOT NULL PRIMARY KEY,
+  line TEXT NOT NULL
 );

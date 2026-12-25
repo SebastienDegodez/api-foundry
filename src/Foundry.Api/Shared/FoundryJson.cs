@@ -71,6 +71,10 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(PersonalTokenBody))]
 [JsonSerializable(typeof(CreatedPersonalTokenView))]
 [JsonSerializable(typeof(SpaceRoleBody))]
+[JsonSerializable(typeof(JoinableSpacesViewModel))]
+[JsonSerializable(typeof(JoinRequestsViewModel))]
+[JsonSerializable(typeof(JoinRequestBody))]
+[JsonSerializable(typeof(JoinAcceptanceBody))]
 [JsonSerializable(typeof(TeamSpaceBody))]
 [JsonSerializable(typeof(TeamSpaceNameBody))]
 [JsonSerializable(typeof(SpaceRepositoriesViewModel))]
@@ -195,6 +199,8 @@ internal static class FoundryJson
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<SandboxWorkflowStanding>(JsonNamingPolicy.CamelCase));
             // The role of a group in a team space, as the body that gives it writes it: reader, contributor, administrator.
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<SpaceRole>(JsonNamingPolicy.CamelCase));
+            // Where a request to join a team space stands: waiting, refused.
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<JoinStanding>(JsonNamingPolicy.CamelCase));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ApiRight>(JsonNamingPolicy.CamelCase));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<RoleHolderKind>(JsonNamingPolicy.CamelCase));
         });

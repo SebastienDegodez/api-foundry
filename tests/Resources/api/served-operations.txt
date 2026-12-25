@@ -112,6 +112,12 @@ DELETE /api/admin/api-assignments
 # A6.1: the personal tokens of the person signed in, and one created.
 GET /api/my-tokens
 POST /api/my-tokens
+GET /api/my-join-requests
+POST /api/my-join-requests
+DELETE /api/my-join-requests/{id}
+GET /api/admin/join-requests
+POST /api/admin/join-requests/{id}/acceptance
+POST /api/admin/join-requests/{id}/refusal
 # A2.2: the roles of a team space, for an administrator: read, given to a group, withdrawn.
 GET /api/my-team-spaces
 GET /api/admin/team-spaces

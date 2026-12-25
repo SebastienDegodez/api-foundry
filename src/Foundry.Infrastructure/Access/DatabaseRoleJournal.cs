@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Foundry.Application.Access;
 using Foundry.Domain.Access;
 using Foundry.Domain.SharedKernel;
@@ -27,7 +28,7 @@ internal sealed class DatabaseRoleJournal(IStateDatabase database) : IRoleJourna
     public async Task<InstanceRoles> ReadAllAsync(CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-        return RoleLines.AllRolesOf(await StateCommands.TextsAsync(connection, null, SelectAll, cancellationToken).ConfigureAwait(false));
+        return RoleLines.AllRolesOf(await LinesAsync(connection, null, cancellationToken).ConfigureAwait(false));
     }
 
     public async Task RecordAsync(TeamSpaceId space, RoleDecisionId id, RoleDecision decision, CancellationToken cancellationToken)
@@ -36,7 +37,14 @@ internal sealed class DatabaseRoleJournal(IStateDatabase database) : IRoleJourna
         ArgumentNullException.ThrowIfNull(id);
         ArgumentNullException.ThrowIfNull(decision);
         await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-        await StateCommands.ExecuteAsync(connection, null, Insert, cancellationToken,
-            ("@id", id.Text), ("@space", space.Value), ("@line", RoleLines.LineOf(space, id, decision))).ConfigureAwait(false);
+        await AppendAsync(connection, null, id, space, decision, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>Every line, read in this transaction when one is given.</summary>
+    internal static async Task<IReadOnlyList<string>> LinesAsync(DbConnection connection, DbTransaction? transaction, CancellationToken cancellationToken) =>
+        await StateCommands.TextsAsync(connection, transaction, SelectAll, cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Appends this decision on a role of this team space, in this transaction when one is given.</summary>
+    internal static Task AppendAsync(DbConnection connection, DbTransaction? transaction, RoleDecisionId id, TeamSpaceId space, RoleDecision decision, CancellationToken cancellationToken) =>
+        StateCommands.ExecuteAsync(connection, transaction, Insert, cancellationToken, ("@id", id.Text), ("@space", space.Value), ("@line", RoleLines.LineOf(space, id, decision)));
 }

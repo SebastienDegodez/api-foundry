@@ -7,7 +7,7 @@
 -- The version of this schema, one per dialect: the default of its only column, so that the schema alone carries it, no
 -- row needed. Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version bigint NOT NULL DEFAULT 26
+  version bigint NOT NULL DEFAULT 27
 );
 
 -- One proposal per row (EP-008-S06): the JSON document the file mode writes, as text (jsonb would rewrite it), and the
@@ -426,4 +426,12 @@ CREATE TABLE personal_token_people (
   person text NOT NULL PRIMARY KEY,
   read_at bigint NOT NULL,
   document text NOT NULL
+);
+
+-- The requests of the people to join the team spaces (A2.10): one row per step, asked, withdrawn or refused, in the order they were
+-- recorded, the JSON line the file mode appends (the identifier of the request, the step, the team space, the verified address of the
+-- person, who did it and when), never rewritten. A request accepted is a row of space_role_decisions.
+CREATE TABLE space_join_requests (
+  position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  line text NOT NULL
 );
