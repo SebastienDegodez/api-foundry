@@ -18,7 +18,7 @@ public sealed class RepositoryReachTests
         var settings = new AllowedRepositories([OrderApi]);
         var bound = new BoundRepositories([new RepositoryScope(Forge.GitHub, "payments/order-api")]);
 
-        Assert.True(settings.Reaches(OrderApi, () => bound));
+        Assert.True(settings.Reaches(OrderApi, bound));
     }
 
     [Fact]
@@ -26,7 +26,7 @@ public sealed class RepositoryReachTests
     {
         var settings = new AllowedRepositories([OrderApi]);
 
-        Assert.False(settings.Reaches(OrderApi, () => new BoundRepositories([])));
+        Assert.False(settings.Reaches(OrderApi, new BoundRepositories([])));
     }
 
     [Fact]
@@ -35,22 +35,14 @@ public sealed class RepositoryReachTests
         var settings = new AllowedRepositories([OrderApi]);
         var bound = new BoundRepositories([new RepositoryScope(Forge.GitHub, "claims/claims-api")]);
 
-        Assert.False(settings.Reaches(ClaimsApi, () => bound));
+        Assert.False(settings.Reaches(ClaimsApi, bound));
     }
 
     [Fact]
-    public void The_bindings_are_not_read_when_the_settings_refuse()
+    public void Settings_that_name_no_repository_reach_none()
     {
-        var settings = AllowedRepositories.None();
-        var reads = 0;
+        var bound = new BoundRepositories([new RepositoryScope(Forge.GitHub, "payments/order-api")]);
 
-        var reached = settings.Reaches(OrderApi, () =>
-        {
-            reads++;
-            return new BoundRepositories([new RepositoryScope(Forge.GitHub, "payments/order-api")]);
-        });
-
-        Assert.False(reached);
-        Assert.Equal(0, reads);
+        Assert.False(AllowedRepositories.None().Reaches(OrderApi, bound));
     }
 }

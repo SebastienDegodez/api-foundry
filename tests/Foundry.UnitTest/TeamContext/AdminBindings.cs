@@ -36,7 +36,7 @@ internal static class AdminBindings
 
     private sealed class FunctionBindings(Func<TeamSpaceId, BoundRepositories> bound) : ITeamBindings
     {
-        public BoundRepositories RepositoriesOf(TeamSpaceId teamSpaceId) => bound(teamSpaceId);
+        public ValueTask<BoundRepositories> RepositoriesOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(bound(teamSpaceId));
     }
 }
 

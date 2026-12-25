@@ -45,6 +45,8 @@ public static class AccessModule
             provider.GetRequiredService<IStateSpaces>(), UserAuthorizationModule.AdministratorsGroupOf(configuration),
             reason => Console.Error.WriteLine("team spaces of a source not listed: " + reason)));
         services.AddGivenSpaceNames(configuration);
+        services.TryAddSingleton<IKnownTeamSpaces>(provider => new KnownTeamSpaces(
+            provider.GetRequiredService<IKeptSpacesGateway>(), provider.GetRequiredService<IExistingSpaces>(), provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton<CreateTeamSpaceUseCase>();
         services.TryAddSingleton<RenameTeamSpaceUseCase>();
         services.TryAddSingleton<ListMyTeamSpacesUseCase>();

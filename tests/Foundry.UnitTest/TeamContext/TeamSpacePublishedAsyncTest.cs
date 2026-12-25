@@ -114,7 +114,7 @@ public sealed class TeamSpacePublishedAsyncTest : IDisposable
     [Fact]
     public async Task A_repository_without_a_name_is_owned_in_common_asynchronously()
     {
-        var owners = new TeamSpaceRepositoryOwners(new ConfiguredTeamBindings([], []));
+        var owners = new TeamSpaceRepositoryOwners(SettingsAlone.Of(null, null));
 
         Assert.Equal(ApiOwner.Common(), await owners.OwnerOfAsync(null, Token));
         var repository = new RepositoryName(Forge.GitHub, "payments/order-api");

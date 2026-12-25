@@ -9,6 +9,8 @@ namespace Foundry.Application.TeamSpace;
 /// A dictionary a generation cannot read is still listed, with no field and no value, and a threshold that is not one is
 /// given as written, so that both can be fixed (E5.3). The repositories listed are those the team space reaches: named in
 /// its settings and bound to it by an administrator (<see cref="ITeamRepositoryReads"/>).
+/// While the repositories of the team spaces cannot be read, the whole answer is refused rather than given with none, which
+/// would read as a team space that reaches no repository (A2.8).
 /// </summary>
 public sealed class RetrieveTeamFolderUseCase(
     ITeamFolderGateway teamFolder,
@@ -24,8 +26,9 @@ public sealed class RetrieveTeamFolderUseCase(
             dictionaries.Add(await EditableAsync(teamSpaceId, name, cancellationToken));
         }
         var settings = await reads.SettingsOfAsync(teamSpaceId, cancellationToken);
+        var bound = await reads.BoundToAsync(teamSpaceId, cancellationToken);
         var allowed = settings.Names()
-            .Where(name => settings.Reaches(name, () => reads.BoundTo(teamSpaceId)))
+            .Where(name => settings.Reaches(name, bound))
             .Select(name => new AllowedRepository(name.Forge.Identifier, name.Value)).ToValueList();
         // Stryker disable once String : a text without a confidenceThreshold line reads Unset, as the empty text does
         var configuration = new ConfigurationText(await files.ConfigurationTextOfAsync(teamSpaceId, cancellationToken) ?? "");

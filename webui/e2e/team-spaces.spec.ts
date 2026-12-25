@@ -55,3 +55,54 @@ test('AC-03: a taken identifier is refused under the form, and the spaces stay a
   await expect(page.getByRole('form', { name: 'Create a space' }).getByRole('textbox', { name: 'Identifier' })).toHaveValue('payments-team');
   await expect(zone(page).getByRole('list', { name: 'Spaces' }).getByRole('listitem')).toHaveCount(3);
 });
+
+// The repositories of a space (A2.8): Nadia opens those of one, attaches acme/payments-api, reads those the settings attach, and
+// confirms before a repository is shared.
+async function repositoriesOf(page: Page, space: string) {
+  await page.goto('/#admin');
+  await zone(page).getByRole('list', { name: 'Spaces' }).getByRole('listitem').filter({ hasText: space }).getByRole('button', { name: 'Repositories' }).click();
+  const repositories = page.getByRole('region', { name: `Repositories of ${space}` });
+  await expect(repositories.getByRole('heading', { name: `Repositories of ${space}` })).toBeFocused();
+  return { repositories, held: repositories.getByRole('list', { name: `Repositories of ${space}` }).getByRole('listitem') };
+}
+
+test('A2.8 AC-01: Nadia attaches a repository to a space, reads it traced, then detaches it', async ({ page }) => {
+  const { repositories, held } = await repositoriesOf(page, 'payments-team');
+  await expect(repositories.getByText('No repository yet')).toBeVisible();
+  const sent = page.waitForRequest(request => request.method() === 'PUT' && request.url().endsWith('/api/admin/team-spaces/payments-team/repositories'));
+  await repositories.getByRole('textbox', { name: 'Repository' }).fill('acme/payments-api');
+  await repositories.getByRole('button', { name: 'Attach' }).click();
+  expect((await sent).postDataJSON()).toEqual({ forge: 'github', repository: 'acme/payments-api', confirmed: [] });
+  await expect(held).toHaveText([/^acme\/payments-api/]);
+  const decisions = repositories.getByRole('list', { name: 'Journal of the repositories' }).getByRole('listitem');
+  await expect(decisions.first()).toHaveText('acme/payments-api attached Nadia, 2026-12-25');
+  await expect(repositories.getByText('An API that no space owns any more becomes common')).toBeVisible();
+  await held.getByRole('button', { name: 'Detach' }).click();
+  await expect(repositories.getByText('No repository yet')).toBeVisible();
+  await expect(repositories.getByRole('status').filter({ hasText: 'is detached' })).toHaveText(
+    'acme/payments-api is detached. Its APIs leave the space, except those a wider setting or another repository still gives it.');
+  await expect(decisions.first()).toHaveText('acme/payments-api detached Nadia, 2026-12-26');
+});
+
+test('A2.8 AC-03: a repository the settings of the instance attach is read as such, with no button to detach it', async ({ page }) => {
+  const { repositories, held } = await repositoriesOf(page, 'checkout-team');
+  await expect(held).toHaveText(['acme/checkout-api · setting of the instance']);
+  await expect(repositories.getByRole('button', { name: 'Detach' })).toHaveCount(0);
+});
+
+test('A2.8 AC-05: a repository of another space is shared once Nadia read its name and confirmed', async ({ page }) => {
+  await page.route('**/api/admin/team-spaces/orders-team/repositories', route => (route.request().postDataJSON()?.confirmed.length === 0
+    ? route.fulfill({ status: 409, contentType: 'application/problem+json', json: { title: 'Refused', status: 409, detail: 'asked', reason: 'RepositoryAttachedElsewhere', parameters: ['checkout-team'] } })
+    : route.fallback()));
+  const { repositories, held } = await repositoriesOf(page, 'orders-team');
+  await repositories.getByRole('textbox', { name: 'Repository' }).fill('acme/shared-api');
+  await repositories.getByRole('button', { name: 'Attach' }).click();
+  const asked = repositories.getByRole('group', { name: 'Already attached to checkout-team' });
+  await expect(asked).toBeFocused();
+  await expect(asked).toContainText('Once confirmed, the APIs of acme/shared-api belong to checkout-team and to orders-team.');
+  await expect(held).toHaveCount(0);
+  const sent = page.waitForRequest(request => request.method() === 'PUT' && request.url().endsWith('/orders-team/repositories'));
+  await asked.getByRole('button', { name: 'Attach anyway' }).click();
+  expect((await sent).postDataJSON()).toEqual({ forge: 'github', repository: 'acme/shared-api', confirmed: ['checkout-team'] });
+  await expect(held).toHaveText([/^acme\/shared-api/]);
+});

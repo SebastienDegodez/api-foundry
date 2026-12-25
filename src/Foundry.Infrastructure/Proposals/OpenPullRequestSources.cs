@@ -15,7 +15,7 @@ internal sealed class OpenPullRequestSources(IProposalRepositoryReads reads, IRe
     public ValueTask<AllowedRepositories> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         reads.SettingsOfAsync(teamSpaceId, cancellationToken);
 
-    public BoundRepositories BoundTo(TeamSpaceId teamSpaceId) => reads.BoundTo(teamSpaceId);
+    public ValueTask<BoundRepositories> BoundToAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => reads.BoundToAsync(teamSpaceId, cancellationToken);
 
     public ValueTask<ApiOwner> OwnerOfAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         owners.OwnerOfAsync(repository, cancellationToken);

@@ -404,12 +404,12 @@ public sealed class AutomaticMergeSteps
 
     private sealed class TeamBindings(Func<TeamSpaceId, BoundRepositories> of) : ITeamBindings
     {
-        public BoundRepositories RepositoriesOf(TeamSpaceId teamSpaceId) => of(teamSpaceId);
+        public ValueTask<BoundRepositories> RepositoriesOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(of(teamSpaceId));
     }
 
     private sealed class InstanceBindings(Func<RepositoryOwners> owners) : IInstanceBindings
     {
-        public RepositoryOwners Owners() => owners();
+        public ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) => ValueTask.FromResult(owners());
     }
 
     private sealed class SharedLocks : ProposalLocks

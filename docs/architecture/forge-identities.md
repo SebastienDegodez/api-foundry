@@ -62,7 +62,7 @@ To rotate the key, generate a new one, replace the Secret, restart Foundry, then
 
 Install it on the organization with *Only select repositories*, and choose the repositories of the teams: contracts, examples, team settings, SDK repositories. A team can follow `installUrl` from its team space's first launch.
 
-Installing is not enough: a team space reaches a repository only when an administrator binds it (`teamSpaces.githubBindings`) and the team names it in its `.foundry/config.yaml`.
+Installing is not enough: a team space reaches a repository only when an administrator binds it (`teamSpaces.githubBindings`, or the zone *Spaces* of the Administration) and the team names it in its `.foundry/config.yaml`.
 
 Never add the App to a ruleset or branch protection bypass list: the forge's protections stay the last guard of an automatic merge.
 
@@ -110,7 +110,7 @@ azureDevOps:
   existingSecret: foundry-azure-devops
 ```
 
-Then bind the repositories to the team spaces (`teamSpaces.azureDevOpsBindings`). Never put the identity on a branch policy bypass list.
+Then bind the repositories to the team spaces, in the settings (`teamSpaces.azureDevOpsBindings`) or from the Administration. Never put the identity on a branch policy bypass list.
 
 ## SDK repositories
 

@@ -144,6 +144,26 @@ paths:
                       "ui.admin.spaces.none": "No space yet",
                       "ui.admin.spaces.rename": "Rename",
                       "ui.admin.spaces.rename.title": "Rename {0}",
+                      "ui.admin.spaces.repositories": "Repositories",
+                      "ui.admin.spaces.repositories.attach": "Attach",
+                      "ui.admin.spaces.repositories.attach.title": "Attach a repository",
+                      "ui.admin.spaces.repositories.attached": "{0} is attached: its APIs belong to the space.",
+                      "ui.admin.spaces.repositories.close": "Close",
+                      "ui.admin.spaces.repositories.configured": "setting of the instance",
+                      "ui.admin.spaces.repositories.confirm": "Attach anyway",
+                      "ui.admin.spaces.repositories.detach": "Detach",
+                      "ui.admin.spaces.repositories.detached": "{0} is detached. Its APIs leave the space, except those a wider setting or another repository still gives it.",
+                      "ui.admin.spaces.repositories.hint": "owner/repository on GitHub, organization/project/repository on Azure DevOps. Unaccented letters, digits, « . », « _ » and « - » only: a name with a space or an accent cannot be attached.",
+                      "ui.admin.spaces.repositories.intro": "The APIs imported from these repositories belong to the space. Its members read their contracts once the settings of the space name the repository too.",
+                      "ui.admin.spaces.repositories.journal": "Journal of the repositories",
+                      "ui.admin.spaces.repositories.journal.attached": "{0} attached",
+                      "ui.admin.spaces.repositories.journal.detached": "{0} detached",
+                      "ui.admin.spaces.repositories.none": "No repository yet",
+                      "ui.admin.spaces.repositories.orphans": "An API that no space owns any more becomes common: every space may change it. If it is private, nobody sees it any more; if it is open to partners, it stays so and nobody may close it. Attaching its repository again gives it back to the space.",
+                      "ui.admin.spaces.repositories.repository": "Repository",
+                      "ui.admin.spaces.repositories.shared": "Once confirmed, the APIs of {0} belong to {1} and to {2}.",
+                      "ui.admin.spaces.repositories.taken": "Once confirmed, the APIs of {0} belong to {2} alone: {1} holds it by a wider setting.",
+                      "ui.admin.spaces.repositories.title": "Repositories of {0}",
                       "ui.admin.spaces.save": "Save",
                       "ui.admin.spaces.title": "Spaces",
                       "ui.admin.title": "Administration of the instance",
@@ -1686,6 +1706,12 @@ paths:
                       "ui.refusal.ReaderMayNotChange": "You are a reader of {0}: the right « API: Modify » is missing, an administrator can give it to you",
                       "ui.refusal.RecetteAddressRefused": "The recette address must be an absolute https address, without credentials, parameters, fragment or space",
                       "ui.refusal.RecetteReservedToOwnerTeam": "Reserved to the owner team: only the team that owns {0} declares, changes or withdraws its recette address",
+                      "ui.refusal.RepositoryAlreadyAttached": "This space already has this repository",
+                      "ui.refusal.RepositoryAttachedElsewhere": "Already attached to {0}",
+                      "ui.refusal.RepositoryBoundByConfiguration": "The settings of the instance attach this repository: take it out of them to detach it",
+                      "ui.refusal.RepositoryCoveredElsewhere": "Already attached to {0}",
+                      "ui.refusal.RepositoryNameUnreadable": "The repository is written owner/repository on GitHub, organization/project/repository on Azure DevOps. Foundry attaches one repository at a time, with no * and no address, and reads only unaccented letters, digits, « . », « _ » and « - »",
+                      "ui.refusal.RepositoryNotAttached": "This space does not have this repository",
                       "ui.refusal.RepositoryOwnedByAnotherTeam": "The repository {0} belongs to the team {1}: only its team proposes examples of its contracts and opens pull requests onto it",
                       "ui.refusal.SdkContractNotInForce": "{0} has no contract in force to initialise its SDK from: its contract is only proposed",
                       "ui.refusal.SdkContractUnreadable": "The contract in force of {0} cannot be read in Microcks now: nothing was written; try again later",
@@ -1712,6 +1738,7 @@ paths:
                       "ui.refusal.SpaceJournalDamaged": "Foundry creates no space any more: a line of the journal of the spaces cannot be read and may hold this identifier. An operator must repair it",
                       "ui.refusal.SpaceNameUnreadable": "The name holds at least one letter or digit, 100 characters at most and no invisible one",
                       "ui.refusal.SpaceUnknown": "Foundry knows no space {0}",
+                      "ui.refusal.TeamRepositoriesUnreadable": "Foundry no longer knows which space each repository belongs to: its journal cannot be read. An operator must repair it",
                       "ui.refusal.TooManyRequests": "Too many requests: try again in a moment",
                       "ui.refusal.TrafficChangeMissing": "You are a reader of {0}: the right « Traffic: Modify » is missing, an administrator can give it to you",
                       "ui.refusal.VisibilityReservedToOwnerTeam": "Reserved to the owner team: only the team that owns {0} chooses who may read it",
@@ -2253,7 +2280,7 @@ paths:
                       "ui.tutorial.start": "Tutorial",
                       "ui.tutorial.step.admin.about.text": "Here the administrator of the instance reads which AI providers are enabled and what they were asked, and looks after the spaces of the teams and the partner companies.\n\nOnly an administrator of the instance changes something here. For example, Nadia creates the space of a team that arrives, then names its members.",
                       "ui.tutorial.step.admin.about.title": "Administration",
-                      "ui.tutorial.step.admin.spaces.text": "Each team works in its own space, whatever its groups are called at the identity provider. The identifier is chosen once, because the APIs and the addresses rely on it; the name can change at any time.\n\nCreate the space, then open Members to name a group or a person. For example, payments, shown as Payments Team, open to GRP-SEC-PAY-0042.",
+                      "ui.tutorial.step.admin.spaces.text": "Each team works in its own space, whatever its groups are called at the identity provider. The identifier is chosen once, because the APIs and the addresses rely on it; the name can change at any time.\n\nCreate the space, then open Members to name a group or a person. For example, payments, shown as Payments Team, open to GRP-SEC-PAY-0042.\n\nOpen Repositories to attach the repositories of the team: the APIs imported from them belong to its space at once. Those the settings of the instance attach are only detached there.",
                       "ui.tutorial.step.admin.spaces.title": "Spaces",
                       "ui.tutorial.step.agents.about.text": "Your AI agent can read the portal too, with your rights and nothing more, through API Foundry MCP. An agent that writes a call from the real contract, its rules and its verified examples makes far fewer mistakes than one that guesses.\n\nThis page tells you how to connect it once, and what it may then do.",
                       "ui.tutorial.step.agents.about.title": "For agents",
@@ -6002,6 +6029,97 @@ paths:
               examples:
                 renamed:
                   value: {"spaces": ["checkout-team", "orders-team", "paiements", "payments-team"], "manageable": true, "names": [{"space": "paiements", "name": "Paiements Europe"}], "decisions": [{"person": "Nadia", "at": "2026-12-25T09:00:00Z", "space": "paiements", "created": false, "from": "Équipe Paiements", "to": "Paiements Europe"}, {"person": "Nadia", "at": "2026-12-24T09:00:00Z", "space": "paiements", "created": true, "from": null, "to": "Équipe Paiements"}]}
+  /api/admin/team-spaces/{space}/repositories:
+    get:
+      operationId: spaceRepositories
+      summary: 'The repositories of a team space (A2.8). The settings of the instance attach acme/checkout-api to checkout-team; payments-team and orders-team have none.'
+      parameters:
+        - name: space
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            configured: {value: checkout-team}
+            none: {value: payments-team}
+            empty: {value: orders-team}
+      responses:
+        '200':
+          description: The repositories as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceRepositories'
+              examples:
+                configured:
+                  value: {"space": "checkout-team", "repositories": [{"forge": "github", "repository": "acme/checkout-api", "configured": true}], "decisions": []}
+                none:
+                  value: {"space": "payments-team", "repositories": [], "decisions": []}
+                empty:
+                  value: {"space": "orders-team", "repositories": [], "decisions": []}
+    put:
+      operationId: attachRepository
+      summary: 'Attaches a repository (A2.8). Two examples: acme/payments-api to payments-team, and acme/shared-api, that checkout-team has too, to orders-team.'
+      parameters:
+        - name: space
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            attached: {value: payments-team}
+            shared: {value: orders-team}
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object}
+            examples:
+              attached:
+                value: {"forge": "github", "repository": "acme/payments-api", "confirmed": []}
+              shared:
+                value: {"forge": "github", "repository": "acme/shared-api", "confirmed": ["checkout-team"]}
+      responses:
+        '200':
+          description: The repositories as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceRepositories'
+              examples:
+                attached:
+                  value: {"space": "payments-team", "repositories": [{"forge": "github", "repository": "acme/payments-api", "configured": false}], "decisions": [{"person": "Nadia", "at": "2026-12-25T09:00:00Z", "forge": "github", "repository": "acme/payments-api", "attached": true}]}
+                shared:
+                  value: {"space": "orders-team", "repositories": [{"forge": "github", "repository": "acme/shared-api", "configured": false}], "decisions": [{"person": "Nadia", "at": "2026-12-25T09:00:00Z", "forge": "github", "repository": "acme/shared-api", "attached": true}]}
+    delete:
+      operationId: detachRepository
+      summary: 'Detaches a repository (A2.8). One example: acme/payments-api from payments-team.'
+      parameters:
+        - name: space
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            detached: {value: payments-team}
+        - name: forge
+          in: query
+          required: true
+          schema: {type: string}
+          examples:
+            detached: {value: github}
+        - name: repository
+          in: query
+          required: true
+          schema: {type: string}
+          examples:
+            detached: {value: acme/payments-api}
+      responses:
+        '200':
+          description: The repositories as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceRepositories'
+              examples:
+                detached:
+                  value: {"space": "payments-team", "repositories": [], "decisions": [{"person": "Nadia", "at": "2026-12-26T09:00:00Z", "forge": "github", "repository": "acme/payments-api", "attached": false}, {"person": "Nadia", "at": "2026-12-25T09:00:00Z", "forge": "github", "repository": "acme/payments-api", "attached": true}]}
   /api/admin/team-spaces/{space}/roles:
     get:
       operationId: spaceRoles
@@ -9256,6 +9374,31 @@ components:
         manageable: {type: boolean}
         names: {type: array, items: {type: object, required: [space, name]}}
         decisions: {type: array, items: {type: object, required: [person, at, space, created, from, to]}}
+    SpaceRepositories:
+      type: object
+      required: [space, repositories, decisions]
+      properties:
+        space: {type: string}
+        repositories:
+          type: array
+          items:
+            type: object
+            required: [forge, repository, configured]
+            properties:
+              forge: {type: string}
+              repository: {type: string}
+              configured: {type: boolean}
+        decisions:
+          type: array
+          items:
+            type: object
+            required: [person, at, forge, repository, attached]
+            properties:
+              person: {type: string}
+              at: {type: string, format: date-time}
+              forge: {type: string}
+              repository: {type: string}
+              attached: {type: boolean}
     SpaceRoles:
       type: object
       required: [space, manageable, roles, decisions]

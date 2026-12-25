@@ -181,6 +181,6 @@ public sealed class PullRequestFromReviewSteps
 
     private sealed class Bindings(List<TeamBinding> bindings) : IInstanceBindings
     {
-        public RepositoryOwners Owners() => new(bindings);
+        public ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) => new(new RepositoryOwners(bindings));
     }
 }

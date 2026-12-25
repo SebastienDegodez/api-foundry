@@ -146,7 +146,7 @@ public sealed class AuditContractUseCaseTests
 
     private sealed class Bindings(params TeamBinding[] bindings) : IInstanceBindings
     {
-        public RepositoryOwners Owners() => new(bindings);
+        public ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) => new(new RepositoryOwners(bindings));
     }
 
     private sealed class Setups(TeamSetup? setup) : ITeamSetupsGateway

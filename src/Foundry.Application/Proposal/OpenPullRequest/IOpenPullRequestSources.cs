@@ -17,7 +17,7 @@ public interface IOpenPullRequestSources
     ValueTask<AllowedRepositories> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
     /// <summary>The repositories an administrator bound to the team space.</summary>
-    BoundRepositories BoundTo(TeamSpaceId teamSpaceId);
+    ValueTask<BoundRepositories> BoundToAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
     /// <summary>The owner of that repository: the team spaces bound to it, common when none.</summary>
     ValueTask<ApiOwner> OwnerOfAsync(RepositoryName repository, CancellationToken cancellationToken);

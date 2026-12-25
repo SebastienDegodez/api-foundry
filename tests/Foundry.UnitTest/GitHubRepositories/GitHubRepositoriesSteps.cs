@@ -343,7 +343,7 @@ public sealed class GitHubRepositoriesSteps
     /// <summary>The administrator's bindings, as the scenario adds them.</summary>
     private sealed class ListedBindings(List<TeamBinding> bindings) : IInstanceBindings
     {
-        public RepositoryOwners Owners() => new(bindings);
+        public ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) => new(new RepositoryOwners(bindings));
     }
 
     /// <summary>Microcks as the scenario imports the APIs: none until a scenario imports one, so the ownership admits the change.</summary>

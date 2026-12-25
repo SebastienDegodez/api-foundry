@@ -135,6 +135,6 @@ public sealed class MicrocksContractsSteps
     /// <summary>No repository is bound to a team space.</summary>
     private sealed class NoBindings : IInstanceBindings
     {
-        public RepositoryOwners Owners() => RepositoryOwners.None();
+        public ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) => ValueTask.FromResult(RepositoryOwners.None());
     }
 }

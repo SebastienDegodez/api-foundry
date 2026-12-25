@@ -248,7 +248,7 @@ public sealed class SpaceSettingsSteps
 
     private sealed class FixedOwners(RepositoryOwners owners) : IInstanceBindings
     {
-        public RepositoryOwners Owners() => owners;
+        public ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) => ValueTask.FromResult(owners);
     }
 
     private sealed class FrenchPullRequests : IPullRequestLanguagesGateway

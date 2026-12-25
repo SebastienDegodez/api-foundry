@@ -21,8 +21,8 @@ internal sealed class InMemoryTeamBindings : ITeamBindings, ISetupJournalGateway
 
     public IReadOnlyList<string> Journaled() => [.. journal];
 
-    public BoundRepositories RepositoriesOf(TeamSpaceId teamSpaceId) =>
-        new(scopes.GetValueOrDefault(teamSpaceId) ?? []);
+    public ValueTask<BoundRepositories> RepositoriesOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        new(new BoundRepositories(scopes.GetValueOrDefault(teamSpaceId) ?? []));
 
     public void Record(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup) =>
         journal.Add($"{teamSpaceId.Value} {author.Name} {setup.Contracts.Repository.Value}");

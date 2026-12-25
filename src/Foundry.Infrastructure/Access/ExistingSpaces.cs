@@ -53,9 +53,9 @@ internal sealed class ExistingSpaces(
         {
             return await source(cancellationToken);
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or DbException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or DbException or TeamRepositoriesUnreadableException)
         {
-            unread(error.Message);
+            unread((error.InnerException ?? error).Message);
             return [];
         }
     }

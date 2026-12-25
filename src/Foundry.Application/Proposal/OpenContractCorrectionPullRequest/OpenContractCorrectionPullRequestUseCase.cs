@@ -55,7 +55,7 @@ public sealed class OpenContractCorrectionPullRequestUseCase
                 wording.Title(language, drafted.Path),
                 wording.Body(language, command.Author.Name, drafted, classified)));
         var reaches = (await sources.SettingsOfAsync(command.TeamSpaceId, cancellationToken))
-            .Reaches(CorrectionPullRequests.BaseOf(prepared).Repository, () => sources.BoundTo(command.TeamSpaceId));
+            .Reaches(CorrectionPullRequests.BaseOf(prepared).Repository, await sources.BoundToAsync(command.TeamSpaceId, cancellationToken));
         CorrectionPullRequests.Admitted(prepared, command.Correction.Previewed, reaches);
         var candidate = prepared.Candidate();
         var report = await sources.CheckAsync(candidate, cancellationToken);

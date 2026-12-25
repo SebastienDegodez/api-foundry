@@ -40,6 +40,12 @@ public sealed record ApiFacts(ApiImport Import, ApiFindings Findings)
     /// <summary>The same facts with these delivered examples.</summary>
     internal ApiFacts ExaminedAs(ApiExamples examples) => this with { Findings = Findings.ExaminedAs(examples) };
 
+    /// <summary>The same facts, owned by the teams the repositories belong to now (A2.8).</summary>
+    internal ApiFacts OwnedAs(Func<RepositoryName, ApiOwner> ownerOf) => this with { Import = Import.OwnedAs(ownerOf) };
+
+    /// <summary>The same facts, their owner unknown; those of an API without contract stay, since no repository tells its owner.</summary>
+    internal ApiFacts OwnedByNobodyKnown() => Proposal is null ? this with { Import = Import with { Owner = ApiOwner.Unknown() } } : this;
+
     internal ImportDate Imported() => Import.Date;
 
     internal ApiOwner Owner() => Import.Owner;

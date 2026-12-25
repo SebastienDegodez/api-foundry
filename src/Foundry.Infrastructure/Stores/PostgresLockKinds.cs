@@ -43,4 +43,7 @@ internal static class PostgresLockKinds
 
     /// <summary>The journal of the team spaces of the instance, read before a decision is appended to it (<c>team_space_decisions</c>).</summary>
     internal const int TeamSpaces = 12;
+
+    /// <summary>The journal of the repositories of the team spaces of the instance, read before a decision is appended to it (<c>team_repository_decisions</c>).</summary>
+    internal const int TeamRepositories = 13;
 }

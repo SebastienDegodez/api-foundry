@@ -13,6 +13,6 @@ public sealed class TeamSpaceRepositoryReads(ITeamRepositoryReads reads) : ITeam
     public async ValueTask<IReadOnlyList<RepositoryName>> NamedRepositoriesOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         (await reads.SettingsOfAsync(teamSpaceId, cancellationToken)).Names();
 
-    public IReadOnlyList<PublishedRepositoryScope> BoundScopesOf(TeamSpaceId teamSpaceId) =>
-        [.. reads.BoundTo(teamSpaceId).Scopes().Select(scope => new PublishedRepositoryScope(scope.Forge, scope.Pattern))];
+    public async ValueTask<IReadOnlyList<PublishedRepositoryScope>> BoundScopesOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        [.. (await reads.BoundToAsync(teamSpaceId, cancellationToken)).Scopes().Select(scope => new PublishedRepositoryScope(scope.Forge, scope.Pattern))];
 }

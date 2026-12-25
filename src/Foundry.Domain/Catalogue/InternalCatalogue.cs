@@ -158,6 +158,17 @@ public sealed class InternalCatalogue
     /// <summary>The same catalogue, of the same pass, each entry as <paramref name="changed"/> makes it (EP-001-S07).</summary>
     public InternalCatalogue WithEach(Func<CatalogueEntry, CatalogueEntry> changed) => new(Entries.Each(changed), pass);
 
+    /// <summary>The repositories the importers of its APIs read or lost, each once.</summary>
+    public IReadOnlyCollection<RepositoryName> ImportingRepositories() =>
+        [.. Entries.Select(entry => entry.Import.Origin.Importers).OfType<ImportingRepositories>().SelectMany(importers => importers.All).Distinct()];
+
+    /// <summary>The same catalogue, each API owned by the teams its repositories belong to now (A2.8, API ownership rule); itself when it knows no importer.</summary>
+    public InternalCatalogue OwnedAs(Func<RepositoryName, ApiOwner> ownerOf) =>
+        Entries.Any(entry => entry.Import.Origin.Importers is not null) ? WithEach(entry => entry.OwnedAs(ownerOf)) : this;
+
+    /// <summary>The same catalogue while nobody can tell which team a repository belongs to: no API imported admits a team.</summary>
+    public InternalCatalogue OwnedByNobodyKnown() => WithEach(entry => entry.OwnedByNobodyKnown());
+
     /// <summary>
     /// The same catalogue, each API whose version in force did not change since <paramref name="previous"/> with the examples
     /// kept of it, until this pass reads them again: a reader between the two never finds an API without its examples (FR-104).

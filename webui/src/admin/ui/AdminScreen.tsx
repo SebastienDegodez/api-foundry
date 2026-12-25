@@ -3,6 +3,7 @@ import { PartnerCompanies } from './PartnerCompanies/PartnerCompanies';
 import { TeamSpaces } from './TeamSpaces/TeamSpaces';
 import { useAdminViewModel, type AdminViewModelInput } from './useAdminViewModel';
 import { usePartnerCompaniesViewModel, type PartnerCompaniesViewModelInput } from './usePartnerCompaniesViewModel/usePartnerCompaniesViewModel';
+import { useSpaceRepositoriesViewModel } from './useSpaceRepositoriesViewModel/useSpaceRepositoriesViewModel';
 import { useTeamSpacesViewModel, type TeamSpacesViewModelInput } from './useTeamSpacesViewModel/useTeamSpacesViewModel';
 
 export type AdminScreenProps = AdminViewModelInput & Pick<PartnerCompaniesViewModelInput, 'saveFile'> & Pick<TeamSpacesViewModelInput, 'onNamed' | 'onMembers'>;
@@ -11,9 +12,10 @@ export type AdminScreenProps = AdminViewModelInput & Pick<PartnerCompaniesViewMo
 export const AdminScreen = ({ saveFile, onNamed, onMembers, ...input }: AdminScreenProps) => {
   const partners = usePartnerCompaniesViewModel({ api: input.api, labels: input.labels, saveFile });
   const spaces = useTeamSpacesViewModel({ api: input.api, labels: input.labels, onNamed, onMembers, onRefusal: input.onRefusal });
+  const repositories = useSpaceRepositoriesViewModel({ api: input.api, labels: input.labels });
   return (
     <AdminView viewModel={useAdminViewModel(input)}>
-      {spaces ? <TeamSpaces spaces={spaces} /> : null}
+      {spaces ? <TeamSpaces spaces={spaces} repositories={repositories} /> : null}
       {partners ? <PartnerCompanies partners={partners} /> : null}
     </AdminView>
   );

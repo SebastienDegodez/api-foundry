@@ -11,4 +11,7 @@ namespace Foundry.Infrastructure.Design;
 internal sealed class TeamRepositoryOwners(ITeamSpaceRepositoryOwners owners) : IRepositoryOwners
 {
     public ValueTask<ApiOwner> OwnerOfAsync(RepositoryName repository, CancellationToken cancellationToken) => owners.OwnerOfAsync(repository, cancellationToken);
+
+    public ValueTask<IReadOnlyDictionary<RepositoryName, ApiOwner>> OwnersOfAsync(IReadOnlyCollection<RepositoryName> repositories, CancellationToken cancellationToken) =>
+        owners.OwnersOfAsync(repositories, cancellationToken);
 }

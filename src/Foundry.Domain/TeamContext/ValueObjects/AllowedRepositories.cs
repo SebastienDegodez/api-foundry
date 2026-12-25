@@ -26,8 +26,7 @@ public sealed class AllowedRepositories
 
     /// <summary>
     /// Whether the team space may reach this repository (E1.1, E1.5, E5.6, §11 Isolation): these settings must name it, and an
-    /// administrator must have bound it to the team space. Deny by default. The bindings are read only when the settings name
-    /// the repository, so a denied repository reads nothing more.
+    /// administrator must have bound it to the team space. Deny by default.
     /// </summary>
-    public bool Reaches(RepositoryName repository, Func<BoundRepositories> bound) => Allows(repository) && bound().Covers(repository);
+    public bool Reaches(RepositoryName repository, BoundRepositories bound) => Allows(repository) && bound.Covers(repository);
 }
