@@ -2,6 +2,7 @@ using Foundry.Application.Catalogue;
 using Foundry.Application.Design.Published;
 using Foundry.Application.Design;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Infrastructure.Catalogue;
 
@@ -25,7 +26,10 @@ internal sealed class DesignServedApiOwnerships(IDesignOwnedApis owned) : IServe
     }
 
     private static ServedApiOwnership Served(PublishedOwnedApi api) =>
-        new(api.Api, api.Owner, ProtocolOf(api.Protocol), api.ImportedAt, api.BoundRepositories);
+        new(api.Api, api.Owner, ProtocolOf(api.Protocol), api.ImportedAt, api.BoundRepositories)
+        {
+            Importers = new ImportingRepositories(new ValueList<RepositoryName>(api.ReadRepositories), new ValueList<RepositoryName>(api.UnlinkedRepositories)),
+        };
 
     private static ApiProtocol ProtocolOf(PublishedApiProtocol protocol) => protocol switch
     {

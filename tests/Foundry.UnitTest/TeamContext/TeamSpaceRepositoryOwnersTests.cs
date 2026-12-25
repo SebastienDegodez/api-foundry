@@ -13,6 +13,6 @@ public sealed class TeamSpaceRepositoryOwnersTests
 
     private sealed class Unread : IInstanceBindings
     {
-        public RepositoryOwners Owners() => throw new InvalidOperationException("no binding is read without a repository");
+        public ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) => throw new InvalidOperationException("no binding is read without a repository");
     }
 }

@@ -29,15 +29,10 @@ internal sealed class OwnedApis(IMicrocksContractsGateway microcks, IRepositoryO
     public ValueTask<ApiOwner> OfRepositoryAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         owners.OwnerOfAsync(repository, cancellationToken);
 
-    /// <summary>The owner of each repository the APIs name is asked once, then the ownership rule is applied over what was asked.</summary>
+    /// <summary>The owners of the repositories the APIs name are asked at once, then the ownership rule is applied over what was asked.</summary>
     private async ValueTask<IReadOnlyList<OwnedApi>> OwnedAsync(IReadOnlyList<ImportedApi> apis, CancellationToken cancellationToken)
     {
-        var asked = new Dictionary<RepositoryName, ApiOwner>();
-        foreach (var repository in apis.SelectMany(api => api.Repositories.Concat(api.UnlinkedRepositories)).Distinct())
-        {
-            asked[repository] = await owners.OwnerOfAsync(repository, cancellationToken);
-        }
-
+        var asked = await owners.OwnersOfAsync([.. apis.SelectMany(api => api.Repositories.Concat(api.UnlinkedRepositories)).Distinct()], cancellationToken);
         return [.. apis.Select(api => OwnedApi.Of(api, repository => asked[repository]))];
     }
 }

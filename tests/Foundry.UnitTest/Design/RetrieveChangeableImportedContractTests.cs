@@ -31,8 +31,8 @@ public sealed class RetrieveChangeableImportedContractTests
 
     private sealed class ShopBindings : IInstanceBindings
     {
-        public RepositoryOwners Owners() =>
-            new([new TeamBinding(new TeamSpaceId("shop-team"), new RepositoryScope(Forge.GitHub, "shop/*"))]);
+        public ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) =>
+            new(new RepositoryOwners([new TeamBinding(new TeamSpaceId("shop-team"), new RepositoryScope(Forge.GitHub, "shop/*"))]));
     }
 
     private sealed class FakeMicrocks : IMicrocksContractsGateway

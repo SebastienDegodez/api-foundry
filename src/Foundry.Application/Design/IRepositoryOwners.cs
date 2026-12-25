@@ -11,4 +11,7 @@ public interface IRepositoryOwners
 {
     /// <summary>The owner of that repository.</summary>
     ValueTask<ApiOwner> OwnerOfAsync(RepositoryName repository, CancellationToken cancellationToken);
+
+    /// <summary>The owner of each of these repositories, told at one same moment by one reading of the bindings.</summary>
+    ValueTask<IReadOnlyDictionary<RepositoryName, ApiOwner>> OwnersOfAsync(IReadOnlyCollection<RepositoryName> repositories, CancellationToken cancellationToken);
 }

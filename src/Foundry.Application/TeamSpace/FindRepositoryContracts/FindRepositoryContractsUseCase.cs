@@ -13,7 +13,7 @@ public sealed class FindRepositoryContractsUseCase(IBranchFiles files, ITeamBind
     public async ValueTask<FoundContractsViewModel> FindAsync(FindRepositoryContractsQuery query, CancellationToken cancellationToken)
     {
         var repository = query.Branch.Repository;
-        if (!bindings.RepositoriesOf(query.TeamSpaceId).Covers(repository))
+        if (!(await bindings.RepositoriesOfAsync(query.TeamSpaceId, cancellationToken)).Covers(repository))
         {
             throw new RepositoryNotReachedException(repository);
         }

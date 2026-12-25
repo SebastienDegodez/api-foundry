@@ -28,4 +28,10 @@ public sealed record ServedApiOwnership
     public DateTimeOffset? ImportedAt { get; }
 
     public IReadOnlyList<RepositoryName> BoundRepositories { get; }
+
+    /// <summary>Every repository of its importers, bound or not (A2.8); none when they are not known.</summary>
+    public ImportingRepositories? Importers { get; init; }
+
+    /// <summary>When and from which repositories it was imported, as the catalogue keeps it.</summary>
+    internal ImportOrigin Origin() => new(new ImportDate(ImportedAt), new ImportRepositories(BoundRepositories.Count > 0 ? BoundRepositories[0] : null, Importers));
 }

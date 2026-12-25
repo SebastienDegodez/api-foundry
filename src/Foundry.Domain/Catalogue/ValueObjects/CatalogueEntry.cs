@@ -42,6 +42,12 @@ public sealed record CatalogueEntry(ServedApi Api, ApiFacts Facts)
     /// <summary>The same API with these delivered examples.</summary>
     public CatalogueEntry ExaminedAs(ApiExamples examples) => this with { Facts = Facts.ExaminedAs(examples) };
 
+    /// <summary>The same API, owned by the teams its repositories belong to now (A2.8).</summary>
+    internal CatalogueEntry OwnedAs(Func<RepositoryName, ApiOwner> ownerOf) => this with { Facts = Facts.OwnedAs(ownerOf) };
+
+    /// <summary>The same API, its owner unknown when a repository tells it.</summary>
+    internal CatalogueEntry OwnedByNobodyKnown() => this with { Facts = Facts.OwnedByNobodyKnown() };
+
     /// <summary>The first team owning this API that is among <paramref name="teams"/>; none for a common API, an unknown owner, or none among them.</summary>
     public TeamSpaceId? OwnerTeamAmong(IReadOnlyCollection<TeamSpaceId> teams) => Owner().FirstTeamAmong(teams);
 

@@ -1,4 +1,4 @@
-import type { AiProviders, AiUsage, BuiltFile, Catalogue, CatalogueFilter, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SdkRepositories, TeamSpaces } from '../../shared/kernel/foundry';
+import type { AiProviders, AiUsage, BuiltFile, Catalogue, CatalogueFilter, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SdkRepositories, SpaceRepositories, TeamSpaces } from '../../shared/kernel/foundry';
 
 // What the Administration screen asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface AdminGateway {
@@ -22,6 +22,11 @@ export interface AdminGateway {
   teamSpaces(): Promise<TeamSpaces>;
   createTeamSpace(space: string, name: string): Promise<TeamSpaces>;
   renameTeamSpace(space: string, name: string): Promise<TeamSpaces>;
+  // The repositories of a team space (A2.8), and one attached to it or detached from it, by an administrator of the instance: each
+  // answers them as they now are. A repository of other spaces is refused with their names until « confirmed » gives them.
+  spaceRepositories(space: string): Promise<SpaceRepositories>;
+  attachRepository(space: string, repository: { forge: string; repository: string }, confirmed: string[]): Promise<SpaceRepositories>;
+  detachRepository(space: string, repository: { forge: string; repository: string }): Promise<SpaceRepositories>;
   // The catalogue, whose APIs are those an SDK repository is given for.
   catalogue(filter: CatalogueFilter): Promise<Catalogue>;
 }

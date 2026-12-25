@@ -101,9 +101,12 @@ public sealed class ExamplesOfOneApiTest
         public ValueTask<AllowedRepositories> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
             ValueTask.FromResult(new AllowedRepositories([Location.Branch.Repository]));
 
-        public BoundRepositories BoundTo(TeamSpaceId teamSpaceId) => new([new RepositoryScope(Forge.GitHub, "acme/*")]);
+        public ValueTask<BoundRepositories> BoundToAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => new(new BoundRepositories([new RepositoryScope(Forge.GitHub, "acme/*")]));
 
         public ValueTask<ApiOwner> OwnerOfAsync(RepositoryName repository, CancellationToken cancellationToken) => ValueTask.FromResult(ApiOwner.Common());
+
+        public ValueTask<IReadOnlyDictionary<RepositoryName, ApiOwner>> OwnersOfAsync(IReadOnlyCollection<RepositoryName> repositories, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyDictionary<RepositoryName, ApiOwner>>(repositories.ToDictionary(repository => repository, _ => ApiOwner.Common()));
 
         public IOwnedApis Owned() => new AdmittingOwnedApis();
 

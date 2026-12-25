@@ -14,6 +14,6 @@ internal sealed class ProposalRepositoryReads(ITeamSpaceRepositoryReads reads) :
     public async ValueTask<AllowedRepositories> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         new(await reads.NamedRepositoriesOfAsync(teamSpaceId, cancellationToken));
 
-    public BoundRepositories BoundTo(TeamSpaceId teamSpaceId) =>
-        new(reads.BoundScopesOf(teamSpaceId).Select(scope => new RepositoryScope(scope.Forge, scope.Pattern)));
+    public async ValueTask<BoundRepositories> BoundToAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        new((await reads.BoundScopesOfAsync(teamSpaceId, cancellationToken)).Select(scope => new RepositoryScope(scope.Forge, scope.Pattern)));
 }

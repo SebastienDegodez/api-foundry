@@ -1,0 +1,91 @@
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Domain.TeamContext;
+
+/// <summary>
+/// The repositories of the team spaces of the instance (A2.8), whatever they come from: those its settings bind and those the
+/// decisions of an administrator attach. Both weigh the same: the narrowest binding tells who owns a repository, and a repository
+/// nothing binds is neither read nor written.
+/// </summary>
+public sealed class SpaceRepositories
+{
+    private readonly RepositoryOwners configured;
+    private readonly RepositoryDecisions decisions;
+
+    private SpaceRepositories(RepositoryOwners configured, RepositoryDecisions decisions)
+    {
+        this.configured = configured;
+        this.decisions = decisions;
+    }
+
+    /// <summary>What the settings bind and what the decisions attach.</summary>
+    public static SpaceRepositories Of(RepositoryOwners configured, RepositoryDecisions decisions) => new(configured, decisions);
+
+    /// <summary>Every binding in force.</summary>
+    public RepositoryOwners Owners() => configured.And(decisions.InForce.Select(attached => attached.Binding()));
+
+    /// <summary>What this team space holds: first what the settings bind, in their order, then what was attached, by name.</summary>
+    public IReadOnlyList<HeldRepository> HeldBy(TeamSpaceId space) =>
+    [
+        .. configured.ScopesOf(space).Select(scope => new HeldRepository(scope, Configured: true)),
+        .. decisions.InForce
+            .Where(attached => attached.Space == space && !configured.Name(attached))
+            .OrderBy(attached => attached.Repository.Compared, StringComparer.Ordinal)
+            .Select(attached => new HeldRepository(attached.Binding().Scope, Configured: false)),
+    ];
+
+    /// <summary>The decisions about this team space, the most recent first.</summary>
+    public IReadOnlyList<RepositoryDecision> JournalOf(TeamSpaceId space) => decisions.Of(space);
+
+    /// <summary>The team spaces that hold a repository, or once held one attached here.</summary>
+    public IReadOnlyList<TeamSpaceId> SpacesEverHolding() => [.. configured.TeamSpaces.Union(decisions.EverAttached.Select(attached => attached.Space))];
+
+    /// <summary>The repositories bound by name, and those once attached here: names of the company, even once detached (FR-607).</summary>
+    public IReadOnlyList<RepositoryName> RepositoriesEverHeld() => [.. configured.Repositories.Union(decisions.EverAttached.Select(attached => attached.Repository))];
+
+    /// <summary>
+    /// The decision that attaches this repository. Refused with <see cref="RepositoryAlreadyAttachedException"/> when the space holds
+    /// it by name, and, unless the person read their names and confirmed, with <see cref="RepositoryAttachedElsewhereException"/>
+    /// when other spaces own it as narrowly, or <see cref="RepositoryCoveredElsewhereException"/> when they would lose its APIs.
+    /// </summary>
+    public RepositoryDecision Attach(SpaceRepository asked, ConfirmedSpaces confirmed, RepositoryTrace trace)
+    {
+        var owners = Owners();
+        if (owners.Name(asked))
+        {
+            throw new RepositoryAlreadyAttachedException(asked);
+        }
+
+        RequireConfirmed(asked, confirmed.Missing(owners.OwnerOf(asked.Repository).Teams, asked.Space), owners);
+        return new RepositoryDecision(new RepositoryChange(RepositoryStep.Attachment, asked), trace);
+    }
+
+    /// <summary>
+    /// The decision that detaches this repository. Refused with <see cref="RepositoryBoundByConfigurationException"/> when the
+    /// settings bind it by name, since they alone take it off, and with <see cref="RepositoryNotAttachedException"/> when nothing
+    /// attaches it.
+    /// </summary>
+    public RepositoryDecision Detach(SpaceRepository asked, RepositoryTrace trace)
+    {
+        if (configured.Name(asked))
+        {
+            throw new RepositoryBoundByConfigurationException(asked);
+        }
+
+        return decisions.InForce.Any(asked.IsThatOf)
+            ? new RepositoryDecision(new RepositoryChange(RepositoryStep.Detachment, asked), trace)
+            : throw new RepositoryNotAttachedException(asked);
+    }
+
+    private static void RequireConfirmed(SpaceRepository asked, IReadOnlyList<TeamSpaceId> unread, RepositoryOwners owners)
+    {
+        if (unread.Count == 0)
+        {
+            return;
+        }
+
+        throw owners.Name(asked.Repository)
+            ? new RepositoryAttachedElsewhereException(asked.Repository, unread)
+            : new RepositoryCoveredElsewhereException(asked.Repository, unread);
+    }
+}

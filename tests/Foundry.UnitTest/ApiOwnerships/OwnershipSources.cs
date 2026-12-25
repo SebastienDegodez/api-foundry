@@ -63,12 +63,13 @@ internal sealed class OwnershipSources :
     public ContractDocument? ContractOf(ApiIdentity api) =>
         imported.TryGetValue(api, out var found) ? new ContractDocument(Artifact(found.Api), Content(found.Api)) : null;
 
-    public BoundRepositories RepositoriesOf(TeamSpaceId teamSpaceId) =>
-        new(bindings.Where(binding => binding.TeamSpace == teamSpaceId).Select(binding => binding.Scope));
+    public ValueTask<BoundRepositories> RepositoriesOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        new(new BoundRepositories(bindings.Where(binding => binding.TeamSpace == teamSpaceId).Select(binding => binding.Scope)));
 
-    public bool Covers(TeamSpaceId teamSpaceId, RepositoryName repository) => RepositoriesOf(teamSpaceId).Covers(repository);
+    public async ValueTask<bool> CoversAsync(TeamSpaceId teamSpaceId, RepositoryName repository, CancellationToken cancellationToken) =>
+        (await RepositoriesOfAsync(teamSpaceId, cancellationToken)).Covers(repository);
 
-    public RepositoryOwners Owners() => new(bindings);
+    public ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) => new(new RepositoryOwners(bindings));
 
     public void Record(TeamSpaceId teamSpaceId, TeamSetup setup) => throw new NotSupportedException("no team space is set up in these scenarios");
 

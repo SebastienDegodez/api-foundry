@@ -230,6 +230,7 @@ internal sealed record StoredCatalogueApi(
         entry.Examples.All.Count == 0 ? null : [.. entry.Examples.All.Select(StoredExample.Of)])
     {
         Repository = entry.Import.Repository is { } repository ? StoredRepository.Of(repository) : null,
+        Importers = entry.Import.Origin.Importers is { } importers ? StoredImporters.Of(importers) : null,
     };
 
     /// <summary>
@@ -238,6 +239,9 @@ internal sealed record StoredCatalogueApi(
     /// </summary>
     public StoredRepository? Repository { get; init; }
 
+    /// <summary>The repositories of its importers (A2.8); absent for an API without contract, and in a document written before they were kept.</summary>
+    public StoredImporters? Importers { get; init; }
+
     internal CatalogueEntry Entry() => new(
         new ServedApi(ApiIdentity.Of(Name, Version), new ApiProtocol(Protocol)),
         new ApiFacts(
@@ -245,7 +249,7 @@ internal sealed record StoredCatalogueApi(
                 Owner.Owner(),
                 new ImportOrigin(
                     new ImportDate(ImportedAt is { } importedAt ? StoreFiles.Instant(importedAt) : null),
-                    Repository?.Named())),
+                    new ImportRepositories(Repository?.Named(), Importers?.Repositories()))),
             new ApiFindings(
                 new ContractStanding(Audit?.Audit() ?? CatalogueAudit.None, Proposal?.Proposal()),
                 new ApiEvidence(Divergences?.Divergences() ?? TrafficDivergences.NotObserved, Domain.Catalogue.ApiExamples.Of((Examples ?? []).Select(example => example.Delivered()))))));
@@ -424,6 +428,16 @@ internal sealed record StoredOwner(string Knowledge, List<string> Teams)
     private static OwnerKnowledge KnowledgeOf(string name) =>
         Enum.GetValues<OwnerKnowledge>().Where(knowledge => StoreFiles.ConstantName(knowledge.ToString()) == name).Select(knowledge => (OwnerKnowledge?)knowledge).FirstOrDefault()
         ?? throw new FormatException("Unknown owner knowledge: " + name);
+}
+
+/// <summary>The repositories the importers of an API read, and those they lost their link to.</summary>
+internal sealed record StoredImporters(List<StoredRepository> Read, List<StoredRepository>? Unlinked = null)
+{
+    internal static StoredImporters Of(ImportingRepositories importers) => new(
+        [.. importers.Read.Select(StoredRepository.Of)], importers.Unlinked.Count == 0 ? null : [.. importers.Unlinked.Select(StoredRepository.Of)]);
+
+    internal ImportingRepositories Repositories() => new(
+        new ValueList<RepositoryName>(Read.Select(repository => repository.Named())), new ValueList<RepositoryName>((Unlinked ?? []).Select(repository => repository.Named())));
 }
 
 /// <summary>A repository as the catalogue keeps it: its forge, by its identifier, and its name (EP-001-S23).</summary>

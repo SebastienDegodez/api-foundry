@@ -22,7 +22,7 @@ public interface IContractChangeSources
 
     ValueTask<AllowedRepositories> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
-    BoundRepositories BoundTo(TeamSpaceId teamSpaceId);
+    ValueTask<BoundRepositories> BoundToAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
     ValueTask<CheckReport> CheckAsync(DeliveryCandidate candidate, CancellationToken cancellationToken);
 }

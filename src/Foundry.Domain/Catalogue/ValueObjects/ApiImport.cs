@@ -11,9 +11,14 @@ public sealed record ApiImport(ApiOwner Owner, ImportOrigin Origin)
 {
     /// <summary>An import whose importer reads no repository bound to a team.</summary>
     public ApiImport(ApiOwner owner, ImportDate date)
-        : this(owner, new ImportOrigin(date, null))
+        : this(owner, new ImportOrigin(date, new ImportRepositories(null, null)))
     {
     }
+
+    /// <summary>The same import, owned by the teams its repositories belong to now; the same owner when its importers are not known.</summary>
+    internal ApiImport OwnedAs(Func<RepositoryName, ApiOwner> ownerOf) => Origin.Importers is { } importers
+        ? new ApiImport(importers.OwnedBy(ownerOf), Origin with { Repositories = new ImportRepositories(importers.BoundBy(ownerOf), importers) })
+        : this;
 
     /// <summary>When Microcks imported it; no date when it gives none.</summary>
     public ImportDate Date => Origin.Date;

@@ -8,5 +8,5 @@ namespace Foundry.Application.Design;
 /// </summary>
 public interface ITeamRepositoryBindings
 {
-    bool Covers(TeamSpaceId teamSpaceId, RepositoryName repository);
+    ValueTask<bool> CoversAsync(TeamSpaceId teamSpaceId, RepositoryName repository, CancellationToken cancellationToken);
 }

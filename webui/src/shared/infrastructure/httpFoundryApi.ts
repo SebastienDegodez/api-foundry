@@ -79,6 +79,7 @@ import {
   type SetupChoices,
   type ApiRights,
   type ExplainedApiRights,
+  type SpaceRepositories,
   type SpaceRoles,
   type SpaceSettings,
   type TeamFolder,
@@ -341,6 +342,11 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     teamSpaces: () => ask<TeamSpaces>('/api/admin/team-spaces'),
     createTeamSpace: (space, name) => ask<TeamSpaces>('/api/admin/team-spaces', { json: { space, name } }),
     renameTeamSpace: (space, name) => ask<TeamSpaces>(`/api/admin/team-spaces/${encodeURIComponent(space)}`, { json: { name }, method: 'PUT' }),
+    spaceRepositories: space => ask<SpaceRepositories>(`/api/admin/team-spaces/${encodeURIComponent(space)}/repositories`),
+    attachRepository: (space, { forge, repository }, confirmed) =>
+      ask<SpaceRepositories>(`/api/admin/team-spaces/${encodeURIComponent(space)}/repositories`, { json: { forge, repository, confirmed }, method: 'PUT' }),
+    detachRepository: (space, { forge, repository }) =>
+      ask<SpaceRepositories>(`/api/admin/team-spaces/${encodeURIComponent(space)}/repositories?forge=${forge}&repository=${encodeURIComponent(repository)}`, 'delete'),
     spaceRoles: space => ask<SpaceRoles>(`/api/admin/team-spaces/${encodeURIComponent(space)}/roles`),
     giveRole: (space, holder, role) => ask<SpaceRoles>(`/api/admin/team-spaces/${encodeURIComponent(space)}/roles`, { json: { ...holder, role }, method: 'PUT' }),
     withdrawRole: (space, { kind, name }) =>

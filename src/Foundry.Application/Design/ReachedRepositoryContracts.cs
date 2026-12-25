@@ -17,7 +17,7 @@ internal static class ReachedRepositoryContracts
         IDesignRepositoryReads reads, IRepositoryContractsGateway repositories, TeamSpaceId teamSpaceId, ContractLocation location,
         CancellationToken cancellationToken)
     {
-        var reaches = (await reads.SettingsOfAsync(teamSpaceId, cancellationToken)).Reaches(location.Branch.Repository, () => reads.BoundTo(teamSpaceId));
+        var reaches = (await reads.SettingsOfAsync(teamSpaceId, cancellationToken)).Reaches(location.Branch.Repository, await reads.BoundToAsync(teamSpaceId, cancellationToken));
         return ContractDocument.OfRepository(location, reaches ? await repositories.ContractAtAsync(location, cancellationToken) : null);
     }
 

@@ -20,15 +20,15 @@ internal sealed class RepositoryReads(ITeamRepositoryReads reads) : ITeamReposit
     public ValueTask<AllowedRepositories> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         reads.SettingsOfAsync(teamSpaceId, cancellationToken);
 
-    public BoundRepositories BoundTo(TeamSpaceId teamSpaceId) => reads.BoundTo(teamSpaceId);
+    public ValueTask<BoundRepositories> BoundToAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => reads.BoundToAsync(teamSpaceId, cancellationToken);
 
     ValueTask<AllowedRepositories> IDesignRepositoryReads.SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         design.SettingsOfAsync(teamSpaceId, cancellationToken);
 
-    BoundRepositories IDesignRepositoryReads.BoundTo(TeamSpaceId teamSpaceId) => design.BoundTo(teamSpaceId);
+    ValueTask<BoundRepositories> IDesignRepositoryReads.BoundToAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => design.BoundToAsync(teamSpaceId, cancellationToken);
 
     ValueTask<AllowedRepositories> IProposalRepositoryReads.SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         proposal.SettingsOfAsync(teamSpaceId, cancellationToken);
 
-    BoundRepositories IProposalRepositoryReads.BoundTo(TeamSpaceId teamSpaceId) => proposal.BoundTo(teamSpaceId);
+    ValueTask<BoundRepositories> IProposalRepositoryReads.BoundToAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => proposal.BoundToAsync(teamSpaceId, cancellationToken);
 }

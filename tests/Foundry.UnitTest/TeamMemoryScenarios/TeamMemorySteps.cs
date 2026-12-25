@@ -266,7 +266,7 @@ public sealed class TeamMemorySteps
 
     private sealed class NoOwners : IInstanceBindings
     {
-        public RepositoryOwners Owners() => RepositoryOwners.None();
+        public ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) => ValueTask.FromResult(RepositoryOwners.None());
     }
 
     private sealed class FrenchPullRequests : IPullRequestLanguagesGateway

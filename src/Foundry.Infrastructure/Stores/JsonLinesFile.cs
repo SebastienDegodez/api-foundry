@@ -25,7 +25,11 @@ internal sealed class JsonLinesFile(string file)
     }
 
     /// <summary>Appends <paramref name="line"/> unless <paramref name="kept"/> says the lines read under the lock already keep it.</summary>
-    internal async Task AppendUnlessAsync(Func<IReadOnlyList<string>, bool> kept, string line, CancellationToken cancellationToken)
+    internal Task AppendUnlessAsync(Func<IReadOnlyList<string>, bool> kept, string line, CancellationToken cancellationToken) =>
+        AppendAsync(lines => kept(lines) ? null : line, cancellationToken);
+
+    /// <summary>Appends the line <paramref name="next"/> gives from those read under the lock; nothing when it gives none.</summary>
+    internal async Task AppendAsync(Func<IReadOnlyList<string>, string?> next, CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         var gate = StoreFiles.InProcess(file);
@@ -35,7 +39,7 @@ internal sealed class JsonLinesFile(string file)
             StoreFiles.RefuseLinks(file);
             await using var stream = await StoreFiles.OpenAsync(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, cancellationToken);
             var whole = await WholeLinesAsync(stream, cancellationToken);
-            if (kept(LinesOf(whole)))
+            if (next(LinesOf(whole)) is not { } line)
             {
                 return;
             }

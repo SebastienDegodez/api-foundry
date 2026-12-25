@@ -33,4 +33,10 @@ public sealed record PublishedOwnedApi
 
     /// <summary>The files Microcks imports it from in its bound repositories, those of the active importers first (EP-007).</summary>
     public IReadOnlyList<PublishedContractFile> ContractFiles { get; init; } = [];
+
+    /// <summary>Every repository its importers read, bound or not: what tells its owner again once one is attached or detached (A2.8).</summary>
+    public IReadOnlyList<RepositoryName> ReadRepositories { get; init; } = [];
+
+    /// <summary>The repositories its importers lost their link to (A2.8).</summary>
+    public IReadOnlyList<RepositoryName> UnlinkedRepositories { get; init; } = [];
 }

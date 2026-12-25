@@ -1,9 +1,11 @@
 // The team spaces in the Administration (A2.2): each one by its name and its identifier, « Renommer » and « Membres », the
-// creation of a new one, then the journal. Every expression is a field of the ViewModel.
+// repositories of the one chosen (A2.8), the creation of a new one, then the journal. Every expression is a field of the ViewModel.
+import { SpaceRepositories } from '../SpaceRepositories/SpaceRepositories';
+import type { SpaceRepositoriesViewModel } from '../useSpaceRepositoriesViewModel/useSpaceRepositoriesViewModel';
 import type { Refused, TeamSpacesViewModel } from '../useTeamSpacesViewModel/useTeamSpacesViewModel';
 import './TeamSpaces.css';
 
-export type TeamSpacesProps = { spaces: TeamSpacesViewModel };
+export type TeamSpacesProps = { spaces: TeamSpacesViewModel; repositories: SpaceRepositoriesViewModel };
 
 // What is read with a field: its hint, then the refusal when it is about it.
 const about = (form: 'creation' | 'renaming', field: 'space' | 'name', refusal: Refused | null) => {
@@ -14,7 +16,7 @@ const about = (form: 'creation' | 'renaming', field: 'space' | 'name', refusal: 
   };
 };
 
-export const TeamSpaces = ({ spaces: vm }: TeamSpacesProps) => {
+export const TeamSpaces = ({ spaces: vm, repositories }: TeamSpacesProps) => {
   const { label, creation, renaming } = vm;
   return (
     <section className="card team-spaces" aria-labelledby="team-spaces-title">
@@ -29,10 +31,13 @@ export const TeamSpaces = ({ spaces: vm }: TeamSpacesProps) => {
               onClick={() => vm.rename(id)}>{label('ui.admin.spaces.rename')}</button>
             <button type="button" className="secondary small" aria-describedby={`team-space-${id}`} ref={vm.nodeOf(`members:${id}`)}
               onClick={() => vm.members(id)}>{label('ui.admin.spaces.members')}</button>
+            <button type="button" className="secondary small" aria-describedby={`team-space-${id}`} ref={repositories.nodeOf(`open:${id}`)}
+              onClick={() => repositories.open(id, text)}>{label('ui.admin.spaces.repositories')}</button>
           </li>
         ))}
       </ul>
       <output className="created">{vm.created}</output>
+      {repositories.panel ? <SpaceRepositories key={repositories.panel.space} label={label} panel={repositories.panel} nodeOf={repositories.nodeOf} /> : null}
       {renaming ? (
         <form aria-labelledby="team-space-renaming-title" noValidate onSubmit={renaming.save}>
           <h4 id="team-space-renaming-title">{renaming.title}</h4>

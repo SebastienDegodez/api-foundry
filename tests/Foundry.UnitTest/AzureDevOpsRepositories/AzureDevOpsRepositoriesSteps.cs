@@ -257,6 +257,6 @@ public sealed class AzureDevOpsRepositoriesSteps
     /// <summary>No administrator's binding: every repository is common.</summary>
     private sealed class NoBindings : IInstanceBindings
     {
-        public RepositoryOwners Owners() => RepositoryOwners.None();
+        public ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) => ValueTask.FromResult(RepositoryOwners.None());
     }
 }

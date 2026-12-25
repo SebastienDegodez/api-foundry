@@ -126,7 +126,7 @@ public sealed class TeamFolderSecretTests
 
     private sealed class NoOwners : IInstanceBindings
     {
-        public RepositoryOwners Owners() => RepositoryOwners.None();
+        public ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) => ValueTask.FromResult(RepositoryOwners.None());
     }
 
     private sealed class French : IPullRequestLanguagesGateway

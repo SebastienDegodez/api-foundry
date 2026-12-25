@@ -10,5 +10,6 @@ internal sealed class TeamRepositoryReads(ITeamRepositoriesGateway settings, ITe
     public ValueTask<AllowedRepositories> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         settings.RepositoriesAsync(teamSpaceId, cancellationToken);
 
-    public BoundRepositories BoundTo(TeamSpaceId teamSpaceId) => bindings.RepositoriesOf(teamSpaceId);
+    public ValueTask<BoundRepositories> BoundToAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        bindings.RepositoriesOfAsync(teamSpaceId, cancellationToken);
 }

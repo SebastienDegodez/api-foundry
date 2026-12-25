@@ -223,7 +223,7 @@ public sealed class OpenPullRequestTests
 
     private sealed class NoBindings : IInstanceBindings
     {
-        public RepositoryOwners Owners() => RepositoryOwners.None();
+        public ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) => ValueTask.FromResult(RepositoryOwners.None());
     }
 
     private sealed class RecordedWarnings : IPullRequestLog

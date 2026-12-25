@@ -32,6 +32,12 @@ public sealed record OwnedApi
     /// </summary>
     public IReadOnlyList<RepositoryName> BoundRepositories { get; init; } = [];
 
+    /// <summary>Every repository its importers read, bound or not (A2.8).</summary>
+    public IReadOnlyList<RepositoryName> ReadRepositories { get; init; } = [];
+
+    /// <summary>The repositories its importers lost their link to (A2.8).</summary>
+    public IReadOnlyList<RepositoryName> UnlinkedRepositories { get; init; } = [];
+
     /// <summary>The files its importers read in its bound repositories, never another one (EP-007).</summary>
     public IReadOnlyList<PublishedContractFile> ContractFiles { get; init; } = [];
 
@@ -48,6 +54,8 @@ public sealed record OwnedApi
             ImportedAt = imported.ImportedAt,
             Protocol = imported.Protocol,
             BoundRepositories = bound,
+            ReadRepositories = [.. imported.Repositories.Distinct()],
+            UnlinkedRepositories = [.. imported.UnlinkedRepositories.Distinct()],
             ContractFiles = [.. imported.ContractFiles.Where(file => bound.Contains(file.Repository))],
         };
     }

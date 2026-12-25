@@ -3,6 +3,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.TeamContext;
+using Foundry.UnitTest.TeamContext;
 
 namespace Foundry.UnitTest.ProposalAdapters;
 
@@ -14,22 +15,24 @@ public sealed class ProposalAdaptersTests
 {
     private static readonly RepositoryName OrderApi = new(Forge.GitHub, "payments/order-api");
 
-    [Fact]
-    public void A_team_space_reaches_the_repositories_bound_to_it_and_owns_them()
-    {
-        var bindings = ConfiguredTeamBindings.Of("payments-team=payments/*, claims-team=claims/claim-api", "payments-team=contoso/Payments/*");
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-        Assert.True(bindings.RepositoriesOf(new TeamSpaceId("payments-team")).Covers(OrderApi));
-        Assert.False(bindings.RepositoriesOf(new TeamSpaceId("claims-team")).Covers(OrderApi));
-        Assert.Equal([new TeamSpaceId("payments-team")], bindings.Owners().OwnerOf(OrderApi).Teams);
+    [Fact]
+    public async Task A_team_space_reaches_the_repositories_bound_to_it_and_owns_them()
+    {
+        var bindings = SettingsAlone.Of("payments-team=payments/*, claims-team=claims/claim-api", "payments-team=contoso/Payments/*");
+
+        Assert.True((await bindings.RepositoriesOfAsync(new TeamSpaceId("payments-team"), Token)).Covers(OrderApi));
+        Assert.False((await bindings.RepositoriesOfAsync(new TeamSpaceId("claims-team"), Token)).Covers(OrderApi));
+        Assert.Equal([new TeamSpaceId("payments-team")], (await bindings.OwnersAsync(Token)).OwnerOf(OrderApi).Teams);
     }
 
     [Fact]
-    public void Without_binding_a_team_space_reaches_no_repository()
+    public async Task Without_binding_a_team_space_reaches_no_repository()
     {
-        var bindings = ConfiguredTeamBindings.Of(null, " ");
+        var bindings = SettingsAlone.Of(null, " ");
 
-        Assert.False(bindings.RepositoriesOf(new TeamSpaceId("payments-team")).Covers(OrderApi));
+        Assert.False((await bindings.RepositoriesOfAsync(new TeamSpaceId("payments-team"), Token)).Covers(OrderApi));
     }
 
     [Fact]

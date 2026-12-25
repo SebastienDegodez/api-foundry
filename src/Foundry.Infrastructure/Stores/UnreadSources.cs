@@ -4,11 +4,13 @@ using Foundry.Application.Shared;
 namespace Foundry.Infrastructure.Stores;
 
 /// <summary>
-/// The sources of names that do not read (FR-607): while one does not, the texts of every guide are withheld from every partner, so
-/// the operator is told which one and why, once for each state: not again at the next pass, but again once it changes.
+/// The sources that do not read and what they stop meanwhile, by default the texts of every guide withheld from every partner
+/// (FR-607): the operator is told which one and why, once for each state: not again at the next pass, but again once it changes.
 /// </summary>
-internal sealed class UnreadSources(Action<string> tell)
+internal sealed class UnreadSources(Action<string> tell, string stopped = UnreadSources.GuidesWithheld)
 {
+    private const string GuidesWithheld = "The texts of the migration guides are withheld from every partner company";
+
     private readonly ConcurrentDictionary<string, string> told = new(StringComparer.Ordinal);
 
     /// <summary>This source does not read, for this reason.</summary>
@@ -20,7 +22,7 @@ internal sealed class UnreadSources(Action<string> tell)
         }
 
         told[source] = reason;
-        tell(Printable.Of($"The texts of the migration guides are withheld from every partner company while {source} cannot be read: {reason}"));
+        tell(Printable.Of($"{stopped} while {source} cannot be read: {reason}"));
     }
 
     /// <summary>This source reads, or is not there.</summary>

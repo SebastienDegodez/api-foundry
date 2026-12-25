@@ -105,11 +105,7 @@ public static class ProposalModule
         services.TryAddSingleton<IArchiveWriterGateway, ZipArchiveWriter>();
         services.TryAddSingleton<IPullRequestWording, MessagesPullRequestWording>();
         services.TryAddSingleton<IPullRequestLanguagesGateway, TeamFolderPullRequestLanguages>();
-        services.TryAddSingleton(_ => ConfiguredTeamBindings.Of(
-            FoundrySettings.Text(configuration, "foundry.github.team-bindings"),
-            FoundrySettings.Text(configuration, "foundry.azure-devops.team-bindings")));
-        services.TryAddSingleton<ITeamBindings>(provider => provider.GetRequiredService<ConfiguredTeamBindings>());
-        services.TryAddSingleton<IInstanceBindings>(provider => provider.GetRequiredService<ConfiguredTeamBindings>());
+        services.AddTeamBindings(configuration);
         services.AddForgesModule(configuration);
         services.TryAddSingleton<IPullRequestMergesGateway>(provider => new ForgeMergeRoutes(new Dictionary<Forge, IPullRequestMergesGateway>
         {

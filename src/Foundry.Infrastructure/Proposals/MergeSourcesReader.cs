@@ -23,7 +23,7 @@ internal sealed class MergeSourcesReader(ITeamAcceptanceRules rules, IDeliverySo
         owners.OwnerOfAsync(repository, cancellationToken);
 
     public async ValueTask<bool> ReachesAsync(TeamSpaceId teamSpace, RepositoryName repository, CancellationToken cancellationToken) =>
-        (await reads.SettingsOfAsync(teamSpace, cancellationToken)).Reaches(repository, () => reads.BoundTo(teamSpace));
+        (await reads.SettingsOfAsync(teamSpace, cancellationToken)).Reaches(repository, await reads.BoundToAsync(teamSpace, cancellationToken));
 
     public ValueTask<IPullRequestWriter> WriterAsync(TeamSpaceId teamSpace, CancellationToken cancellationToken) =>
         deliveries.WriterAsync(teamSpace, cancellationToken);

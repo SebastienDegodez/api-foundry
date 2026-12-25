@@ -13,13 +13,16 @@ internal sealed class UnreadRepositoryOwners : IRepositoryOwners
 {
     public ValueTask<ApiOwner> OwnerOfAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         throw new InvalidOperationException("not read on this path");
+
+    public ValueTask<IReadOnlyDictionary<RepositoryName, ApiOwner>> OwnersOfAsync(IReadOnlyCollection<RepositoryName> repositories, CancellationToken cancellationToken) =>
+        throw new InvalidOperationException("not read on this path");
 }
 
 internal sealed class UnreadTeamRepositoryReads : IDesignRepositoryReads
 {
     public ValueTask<AllowedRepositories> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => throw new InvalidOperationException("not read on this path");
 
-    public BoundRepositories BoundTo(TeamSpaceId teamSpaceId) => throw new InvalidOperationException("not read on this path");
+    public ValueTask<BoundRepositories> BoundToAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => throw new InvalidOperationException("not read on this path");
 }
 
 internal sealed class UnreadRepositoryContracts : IRepositoryContractsGateway

@@ -92,10 +92,11 @@ internal sealed class InMemoryContracts :
         return ValueTask.CompletedTask;
     }
 
-    public BoundRepositories RepositoriesOf(TeamSpaceId teamSpaceId) => new(bindings.GetValueOrDefault(teamSpaceId) ?? []);
+    public ValueTask<BoundRepositories> RepositoriesOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => new(new BoundRepositories(bindings.GetValueOrDefault(teamSpaceId) ?? []));
 
-    public bool Covers(TeamSpaceId teamSpaceId, RepositoryName repository) => RepositoriesOf(teamSpaceId).Covers(repository);
+    public async ValueTask<bool> CoversAsync(TeamSpaceId teamSpaceId, RepositoryName repository, CancellationToken cancellationToken) =>
+        (await RepositoriesOfAsync(teamSpaceId, cancellationToken)).Covers(repository);
 
-    public RepositoryOwners Owners() =>
-        new(bindings.SelectMany(bound => bound.Value.Select(scope => new TeamBinding(bound.Key, scope))));
+    public ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) => ValueTask.FromResult<RepositoryOwners>(
+        new(bindings.SelectMany(bound => bound.Value.Select(scope => new TeamBinding(bound.Key, scope)))));
 }

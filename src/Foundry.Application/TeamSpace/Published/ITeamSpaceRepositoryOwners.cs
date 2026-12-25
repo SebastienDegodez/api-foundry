@@ -4,11 +4,15 @@ namespace Foundry.Application.TeamSpace.Published;
 
 /// <summary>
 /// Published query interface of Team context's repository bindings (§11 Isolation, E4.3): the owner of a repository, the
-/// team spaces an administrator bound it to, common when none. Synchronous while the downstream ports it serves are.
+/// team spaces an administrator bound it to, in the settings or by a decision, common when none. Read again on every call, never
+/// kept; fails with <see cref="TeamRepositoriesUnreadableException"/> when it cannot be told.
 /// Implemented by TeamSpaceRepositoryOwners of Team context.
 /// </summary>
 public interface ITeamSpaceRepositoryOwners
 {
     /// <summary>Read without blocking.</summary>
     ValueTask<ApiOwner> OwnerOfAsync(RepositoryName? repository, CancellationToken cancellationToken);
+
+    /// <summary>The owner of each of these repositories, told at one same moment by one reading of the bindings.</summary>
+    ValueTask<IReadOnlyDictionary<RepositoryName, ApiOwner>> OwnersOfAsync(IReadOnlyCollection<RepositoryName> repositories, CancellationToken cancellationToken);
 }

@@ -24,8 +24,9 @@ public sealed class RetrieveTeamFolderUseCase(
             dictionaries.Add(await EditableAsync(teamSpaceId, name, cancellationToken));
         }
         var settings = await reads.SettingsOfAsync(teamSpaceId, cancellationToken);
+        var bound = await reads.BoundToAsync(teamSpaceId, cancellationToken);
         var allowed = settings.Names()
-            .Where(name => settings.Reaches(name, () => reads.BoundTo(teamSpaceId)))
+            .Where(name => settings.Reaches(name, bound))
             .Select(name => new AllowedRepository(name.Forge.Identifier, name.Value)).ToValueList();
         // Stryker disable once String : a text without a confidenceThreshold line reads Unset, as the empty text does
         var configuration = new ConfigurationText(await files.ConfigurationTextOfAsync(teamSpaceId, cancellationToken) ?? "");
