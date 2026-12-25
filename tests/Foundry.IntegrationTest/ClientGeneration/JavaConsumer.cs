@@ -12,7 +12,7 @@ namespace Foundry.IntegrationTest.ClientGeneration;
 /// compiles it without the network, from what the installation downloaded. The image is not the Alpine one: its Java 8 knows no
 /// elliptic curve, which a server may ask for.
 /// </summary>
-public sealed class JavaConsumer() : ClientConsumer("maven:3.9-eclipse-temurin-" + Oldest)
+public sealed class JavaConsumer() : ClientConsumer("maven:3.9-eclipse-temurin-" + Oldest + "@sha256:0f402712b7a469189cfea5ec69cdcadcb32b22aaf1ea62777ab925c3d8470175")
 {
     private const string Project = "/installation/pom.xml";
     private const string Libraries = "/installation/libraries";
@@ -25,7 +25,7 @@ public sealed class JavaConsumer() : ClientConsumer("maven:3.9-eclipse-temurin-"
     {
         var copy = await CopiedAsync(repository, token);
         var compiled = await RunAsync(["sh", "-c", "cp " + Project + " " + copy + " && mvn --batch-mode --quiet --offline --file " + copy + "/pom.xml compile"], token);
-        return compiled.ExitCode == 0 ? await RunAsync(["java", "-cp", copy + "/target/classes:" + Libraries + "/*", program], token) : compiled;
+        return compiled.ExitCode == 0 ? await RunInAsync(copy, ["java", "-cp", "target/classes:" + Libraries + "/*", program], token) : compiled;
     }
 
     /// <summary>The project, with a program of its own: Maven downloads its compiler only when there is something to compile.</summary>

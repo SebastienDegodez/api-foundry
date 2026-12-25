@@ -802,8 +802,9 @@ export type ApiOperationExamples = { operation: string; key: string; group: stri
 // GET /api/portal/client-generator (FR-411, EP-004-S02): the client generator Foundry pins (Kiota) and its version, and
 // for each language delivered the packages its client needs, as Kiota lists them at that version, the same for every API.
 export type ClientPackage = { name: string; version: string };
-// The last successful proof of the version of Kiota pinned (EP-004-S03, FR-404): when, on which reference contract, with how
-// many verified examples, and whether it is older than the staleness threshold of the portal; null before the first one.
+// The last successful proof of the version of Kiota pinned in a language (EP-004-S03, FR-404): when, on which reference
+// contract, with how many verified examples, and whether it is older than the staleness threshold of the portal; null before
+// the first one.
 export type GeneratorProof = { provedAt: string; contract: string; examples: number; stale: boolean };
 // GET /api/admin/sdk-repositories, GET /api/portal/apis/{name}/sdk-repositories (EP-007): the repositories the
 // administrators created and gave to Foundry to hold the SDK of an API in a language (csharp), each « toInitialize » until
@@ -814,7 +815,12 @@ export type GeneratorProof = { provedAt: string; contract: string; examples: num
 export type SdkRepository = { api: string; language: string; forge: string; repository: string; state: string;
   address?: string | null; pullRequest?: string | null; contract?: string | null; initializable?: boolean };
 export type SdkRepositories = { repositories: SdkRepository[] };
-export type ClientGenerator = { generator: string; version: string; languages: { language: string; packages: ClientPackage[] }[]; proof?: GeneratorProof | null };
+// The commands that generate the client in a language, of the whole API and of the operations called alone: {api} and
+// {operation} stand for words the page writes as a shell reads them (EP-004-S20, EP-004-S22).
+export type ClientCommands = { client: string; operations: string };
+// A language of the client: its own proof, and no command while Foundry does not offer it, its Kiota not proved in it.
+export type ClientLanguage = { language: string; packages: ClientPackage[]; proof?: GeneratorProof | null; commands?: ClientCommands | null };
+export type ClientGenerator = { generator: string; version: string; languages: ClientLanguage[] };
 export type ApiPage = {
   name: string;
   version: string;

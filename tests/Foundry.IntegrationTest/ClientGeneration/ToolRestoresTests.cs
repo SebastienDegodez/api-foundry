@@ -7,7 +7,7 @@ namespace Foundry.IntegrationTest.ClientGeneration;
 /// Several SDK repositories restore the Kiota they pin at once on a machine that does not hold it yet, as the test classes of the
 /// proof of Kiota do on a new CI machine. Run with that proof (trait <c>Category=KiotaProof</c>): it needs the network of NuGet.
 /// </summary>
-[Trait("Category", "KiotaProof")]
+[Trait("Category", "KiotaProof"), Trait("Proves", "csharp")]
 public sealed class ToolRestoresTests : IDisposable
 {
     private readonly DirectoryInfo folder = Directory.CreateTempSubdirectory("foundry-tool-restores-");

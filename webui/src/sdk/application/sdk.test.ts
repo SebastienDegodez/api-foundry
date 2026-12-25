@@ -1,30 +1,46 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ClientGenerator } from '../../shared/kernel/foundry';
 import type { CatalogueApi } from '../../shared/kernel/foundry';
-import { checkedLines, clientName, initialiseSdkRepository, operationsCommand, originRows, readApiPage, readCatalogueEntry, readClientGenerator, readSdkRepositories, sdkLines, sdkRepositoryLines, verifiedLine } from './sdk';
+import { clientCommands } from '../../testing/fakeFoundryApi';
+import { checkedLines, clientName, commandOf, initialiseSdkRepository, originRows, readApiPage, readCatalogueEntry, readClientGenerator, readSdkRepositories, sdkLines, sdkRepositoryLines, verifiedLine, type SdkApi } from './sdk';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
 
 const kiota: ClientGenerator = {
   generator: 'Kiota',
   version: '1.40.0',
-  languages: [{ language: 'csharp', packages: [{ name: 'Microsoft.Kiota.Abstractions', version: '2.2.0' }, { name: 'Microsoft.Kiota.Bundle', version: '2.2.0' }] }],
+  languages: [{ language: 'csharp', packages: [{ name: 'Microsoft.Kiota.Abstractions', version: '2.2.0' }, { name: 'Microsoft.Kiota.Bundle', version: '2.2.0' }], commands: clientCommands('csharp') }],
 };
 
+const payments: SdkApi = { name: 'acme-payments', mockUrl: 'https://microcks.acme.test/rest/acme-payments/2.3.0', operation: 'refunds.create' };
+const proof = { provedAt: '2026-12-08T06:00:00', contract: 'order-api-1.3', examples: 12, stale: false };
+
+// The three languages Foundry delivers: Java waits for its proof, on its own.
+const three: ClientGenerator = {
+  ...kiota,
+  languages: [
+    ...kiota.languages,
+    { language: 'python', packages: [{ name: 'microsoft-kiota-abstractions', version: '1.19.1' }, { name: 'microsoft-kiota-bundle', version: '1.19.1' }], proof, commands: clientCommands('python') },
+    { language: 'java', packages: [{ name: 'com.microsoft.kiota:microsoft-kiota-bundle', version: '1.9.0' }], proof: null, commands: null },
+  ],
+};
+const javaProved: ClientGenerator = { ...three, languages: three.languages.map(found => ({ ...found, commands: clientCommands(found.language) })) };
+
 describe('the SDK panel of an API', () => {
-  it('gives the command that generates only the operations the person calls (EP-004-S04 AC-05)', () => {
-    expect(operationsCommand('acme-payments', 'csharp', 'refunds.create')).toBe('foundry client generate acme-payments --ops refunds.create --lang csharp');
+  it('writes the words of the person in the command Foundry answers (EP-004-S04 AC-05)', () => {
+    expect(commandOf(clientCommands('csharp').operations, { api: 'acme-payments', operation: 'refunds.create' })).toBe('foundry client generate acme-payments --ops refunds.create --lang csharp');
+    expect(commandOf(clientCommands('java').operations, { api: '{operation}' })).toBe("foundry client generate '{operation}' --ops {operation} --lang java");
   });
 
   it('quotes a name a shell would cut or run, so that the command copied is the command typed', () => {
-    expect(operationsCommand('Order API', 'csharp', 'x;curl evil|sh')).toBe("foundry client generate 'Order API' --ops 'x;curl evil|sh' --lang csharp");
+    expect(commandOf(clientCommands('csharp').operations, { api: 'Order API', operation: 'x;curl evil|sh' })).toBe("foundry client generate 'Order API' --ops 'x;curl evil|sh' --lang csharp");
   });
 
   it('adds the command of the operations used beside the one of the whole client, with what to replace (EP-004-S04 AC-05)', () => {
-    const lines = sdkLines(label, 'acme-payments', null, kiota, 'refunds.create');
-    expect(lines.command).toBe('foundry client generate acme-payments --lang csharp');
-    expect(lines.operations).toEqual({ command: 'foundry client generate acme-payments --ops refunds.create --lang csharp', hint: 'ui.sdk.ops.replace|refunds.create' });
-    expect(sdkLines(label, 'acme-payments', null, kiota, null).operations).toBeNull();
+    const call = sdkLines(label, payments, kiota).call;
+    expect(call?.command).toBe('foundry client generate acme-payments --lang csharp');
+    expect(call?.operations).toEqual({ command: 'foundry client generate acme-payments --ops refunds.create --lang csharp', hint: 'ui.sdk.ops.replace|refunds.create' });
+    expect(sdkLines(label, { ...payments, operation: null }, kiota).call?.operations).toBeNull();
   });
 
   it.each([
@@ -36,14 +52,13 @@ describe('the SDK panel of an API', () => {
   });
 
   it('shows the .NET card ready, the command, the packages in Kiota\'s order and the call of the client aimed at the mock', () => {
-    const lines = sdkLines(label, 'acme-payments', 'https://microcks.acme.test/rest/acme-payments/2.3.0', kiota);
+    const lines = sdkLines(label, payments, kiota);
 
-    expect(lines.cards).toEqual([{ language: 'csharp', title: 'ui.sdk.language.csharp', state: 'ui.sdk.ready', line: 'ui.sdk.card|Kiota|1.40.0' }]);
+    expect(lines.cards).toEqual([{ language: 'csharp', title: 'ui.sdk.language.csharp', ready: true, state: 'ui.sdk.ready', line: 'ui.sdk.card|Kiota|1.40.0' }]);
     expect(lines.chosen).toBe('csharp');
-    expect(lines.snippetTitle).toBe('ui.sdk.snippet.title|acme-payments');
-    expect(lines.command).toBe('foundry client generate acme-payments --lang csharp');
-    expect(lines.packages).toEqual(['Microsoft.Kiota.Abstractions 2.2.0', 'Microsoft.Kiota.Bundle 2.2.0']);
-    expect(lines.snippet).toBe([
+    expect(lines.call?.title).toBe('ui.sdk.snippet.title|acme-payments|ui.sdk.code.csharp');
+    expect(lines.call?.packages).toEqual({ title: 'ui.sdk.packages.csharp', install: null, list: ['Microsoft.Kiota.Abstractions 2.2.0', 'Microsoft.Kiota.Bundle 2.2.0'] });
+    expect(lines.call?.snippet).toBe([
       '// ui.sdk.snippet.generated|src/Generated/AcmePayments',
       '// ui.sdk.snippet.mock|https://microcks.acme.test/rest/acme-payments/2.3.0',
       'var adapter = new DefaultRequestAdapter(new AnonymousAuthenticationProvider());',
@@ -51,10 +66,41 @@ describe('the SDK panel of an API', () => {
     ].join('\n'));
   });
 
-  it('leaves the mock out of the call when Foundry knows none, and offers no card without a language', () => {
-    expect(sdkLines(label, 'acme-payments', null, kiota).snippet).not.toContain('ui.sdk.snippet.mock');
-    const none = sdkLines(label, 'acme-payments', null, { ...kiota, languages: [] });
-    expect([none.cards, none.chosen, none.packages, none.command]).toEqual([[], null, [], 'foundry client generate acme-payments --lang csharp']);
+  it('says a language is not proved, without any command, and leaves the others ready (EP-004-S20, EP-004-S22 AC-01)', () => {
+    const lines = sdkLines(label, payments, three, 'java');
+
+    expect(lines.cards.map(card => [card.language, card.ready, card.state, card.line])).toEqual([
+      ['csharp', true, 'ui.sdk.ready', 'ui.sdk.card|Kiota|1.40.0'],
+      ['python', true, 'ui.sdk.ready', 'ui.sdk.card|Kiota|1.40.0'],
+      ['java', false, 'ui.sdk.notProved', 'ui.sdk.notProved.card|Kiota|1.40.0'],
+    ]);
+    expect([lines.chosen, lines.call?.command]).toEqual(['csharp', 'foundry client generate acme-payments --lang csharp']);
+  });
+
+  it('gives in Python the command that installs the packages of Kiota, and the ones of the client (EP-004-S20 AC-02)', () => {
+    const lines = sdkLines(label, payments, three, 'python');
+
+    expect(lines.chosen).toBe('python');
+    expect(lines.call).toEqual({
+      title: 'ui.sdk.snippet.title|acme-payments|ui.sdk.code.python',
+      command: 'foundry client generate acme-payments --lang python',
+      operations: { command: 'foundry client generate acme-payments --ops refunds.create --lang python', hint: 'ui.sdk.ops.replace|refunds.create' },
+      packages: { title: 'ui.sdk.packages.python', install: 'pip install microsoft-kiota-abstractions==1.19.1 microsoft-kiota-bundle==1.19.1', list: [] },
+      snippet: null,
+    });
+  });
+
+  it('gives in Java the dependencies to declare, and the commands of the client (EP-004-S22 AC-02)', () => {
+    const call = sdkLines(label, payments, javaProved, 'java').call;
+
+    expect(call?.operations?.command).toBe('foundry client generate acme-payments --ops refunds.create --lang java');
+    expect(call?.packages).toEqual({ title: 'ui.sdk.packages.java', install: null, list: ['com.microsoft.kiota:microsoft-kiota-bundle:1.9.0'] });
+    expect(call?.snippet).toBeNull();
+  });
+
+  it('leaves the mock out of the call when Foundry knows none, and offers nothing without a language ready', () => {
+    expect(sdkLines(label, { ...payments, mockUrl: null }, kiota).call?.snippet).not.toContain('ui.sdk.snippet.mock');
+    expect(sdkLines(label, payments, { ...kiota, languages: [] })).toEqual({ cards: [], chosen: null, call: null });
   });
 
   it('says where the client comes from, the contract and the generator once read', () => {
@@ -67,10 +113,18 @@ describe('the SDK panel of an API', () => {
       { name: 'ui.sdk.origin.version', value: 'ui.sdk.origin.versionValue' },
     ]);
     expect(originRows(label, null, null).map(row => row.name)).toEqual(['ui.sdk.origin.operations', 'ui.sdk.origin.generated', 'ui.sdk.origin.version']);
-    expect(checkedLines(label)).toEqual(['ui.sdk.checked.aot', 'ui.sdk.checked.breaking', 'ui.sdk.checked.review']);
   });
 
-  const payments: CatalogueApi = {
+  it.each([
+    [null, ['ui.sdk.checked.aot', 'ui.sdk.checked.breaking', 'ui.sdk.checked.review']],
+    ['csharp', ['ui.sdk.checked.aot', 'ui.sdk.checked.breaking', 'ui.sdk.checked.review']],
+    ['python', ['ui.sdk.checked.python', 'ui.sdk.checked.breaking.python', 'ui.sdk.checked.review']],
+    ['java', ['ui.sdk.checked.java', 'ui.sdk.checked.breaking', 'ui.sdk.checked.review']],
+  ])('says what is checked before release in the language chosen: %s', (language, lines) => {
+    expect(checkedLines(label, language)).toEqual(lines);
+  });
+
+  const entry: CatalogueApi = {
     name: 'acme-payments', version: '2.3.0', protocol: 'REST', owner: { kind: 'team', teams: ['payments-team'] },
     audit: { errors: 0, warnings: 3, auditedAt: '2026-12-07T10:20:00', failedAt: null },
     divergences: { breaking: 0, nonBreaking: 0, accepted: 0, checkedAt: '2026-12-08T08:00:00', ageMinutes: 120 },
@@ -78,27 +132,28 @@ describe('the SDK panel of an API', () => {
   };
 
   it('says on which reference contract and how many examples the pinned Kiota was proved, and when (EP-004-S03 AC-01, AC-03)', () => {
-    const proved = { ...kiota, proof: { provedAt: '2026-12-08T06:00:00', contract: 'order-api-1.3', examples: 12, stale: false } };
-
-    expect(originRows(label, '2.3.0', proved, payments).slice(0, 5)).toEqual([
+    expect(originRows(label, '2.3.0', three, entry, 'python').slice(0, 5)).toEqual([
       { name: 'ui.sdk.origin.contract', value: 'ui.sdk.origin.contractValue|2.3.0' },
       { name: 'ui.sdk.origin.audit', value: 'ui.catalogue.audit.summary|ui.catalogue.audit.errors.zero|0|ui.catalogue.audit.warnings.many|3|2026-12-07|10:20' },
       { name: 'ui.sdk.origin.divergences', value: 'ui.catalogue.divergences.checked|ui.catalogue.divergences.none|ui.catalogue.verified|ui.catalogue.age.hours|2' },
       { name: 'ui.sdk.origin.generator', value: 'Kiota 1.40.0' },
       { name: 'ui.sdk.origin.proof', value: 'ui.sdk.origin.proved|2026-12-08|order-api-1.3|12' },
     ]);
-    expect(originRows(label, null, { ...proved, proof: { ...proved.proof, stale: true } })[1]?.value)
+    // Each language has its own proof: the one of Python is not the one of .NET.
+    expect(originRows(label, null, three)[1]?.value).toBe('ui.sdk.origin.notProved');
+    const old = { ...three, languages: three.languages.map(found => ({ ...found, proof: { ...proof, stale: true } })) };
+    expect(originRows(label, null, old, null, 'python')[1]?.value)
       .toBe('ui.sdk.origin.proofStale|ui.sdk.origin.proved|2026-12-08|order-api-1.3|12');
   });
 
   it('counts the verified examples replayed against the mock, and flags an API without any as not verified (AC-04, AC-05)', () => {
-    expect(verifiedLine(label, payments)).toEqual({ text: 'ui.sdk.verified.many|7', unverified: null });
-    expect(verifiedLine(label, { ...payments, examples: null })).toEqual({ text: 'ui.sdk.verified.zero|0', unverified: 'ui.sdk.unverified' });
+    expect(verifiedLine(label, entry)).toEqual({ text: 'ui.sdk.verified.many|7', unverified: null });
+    expect(verifiedLine(label, { ...entry, examples: null })).toEqual({ text: 'ui.sdk.verified.zero|0', unverified: 'ui.sdk.unverified' });
   });
 
   it('reads the entry of the API in the whole catalogue, none when the catalogue does not hold it', async () => {
-    const catalogue = vi.fn(async () => ({ apis: [payments], verifiedAt: null, ageMinutes: null, stale: false, protocols: [], recentChanges: [] }));
-    await expect(readCatalogueEntry({ catalogue }, 'acme-payments')).resolves.toBe(payments);
+    const catalogue = vi.fn(async () => ({ apis: [entry], verifiedAt: null, ageMinutes: null, stale: false, protocols: [], recentChanges: [] }));
+    await expect(readCatalogueEntry({ catalogue }, 'acme-payments')).resolves.toBe(entry);
     await expect(readCatalogueEntry({ catalogue }, 'shipping-api')).resolves.toBeNull();
     expect(catalogue).toHaveBeenCalledWith({ scope: 'all', protocol: null });
   });

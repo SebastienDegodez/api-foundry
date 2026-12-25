@@ -303,7 +303,7 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
     }
 
     /// <summary>The host Karim's command line asks, signed in as checkout-team, reading the shared Microcks.</summary>
-    internal sealed class ClientHost(string microcks) : FoundryHost
+    internal class ClientHost(string microcks) : FoundryHost
     {
         /// <summary>The address of the port the system gave the host: a port chosen beforehand may be taken by the time the host starts.</summary>
         public string Address => ClientOptions.BaseAddress.ToString();

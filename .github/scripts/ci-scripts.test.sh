@@ -37,6 +37,9 @@ expect "every test project of the solution is in a part" \
   "$( (arguments unit; arguments others) | grep '^tests/' | sort)"
 expect "ci.yml runs every part" "unit containers others" \
   "$(sed -n 's/^ *part: \[\(.*\)\]$/\1/p' "$scripts/../workflows/ci.yml" | tr -d ,)"
+expect "ci.yml proves Kiota in each language a proof is written for" \
+  "$(grep -rhoP 'Trait\("Proves", "\K[a-z]+' "$scripts/../../tests/Foundry.IntegrationTest" --include='*.cs' | sort -u)" \
+  "$(sed -n 's/^ *language: \[\(.*\)\]$/\1/p' "$scripts/../workflows/ci.yml" | tr -d , | tr ' ' '\n' | sort)"
 expect "an unknown part fails" "2" "$(arguments nothing > /dev/null 2>&1 && echo 0 || echo $?)"
 
 # --- tested-run.sh: only a green pull request run of ci.yml, of this repository, counts

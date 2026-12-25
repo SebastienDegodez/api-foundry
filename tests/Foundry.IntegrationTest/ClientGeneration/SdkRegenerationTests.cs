@@ -10,7 +10,7 @@ namespace Foundry.IntegrationTest.ClientGeneration;
 /// it; a pull request still open is updated, the commits of the team on it kept. Run with the proof of Kiota (trait
 /// <c>Category=KiotaProof</c>): it needs the pinned Kiota and the network of NuGet.
 /// </summary>
-[Trait("Category", "KiotaProof")]
+[Trait("Category", "KiotaProof"), Trait("Proves", "csharp")]
 public sealed class SdkRegenerationTests : IAsyncLifetime
 {
     private const string Commit240 = "3f9c2a10b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6";

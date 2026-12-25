@@ -8,6 +8,7 @@ import { useSdkViewModel, type SdkViewModelInput } from './useSdkViewModel';
 
 const labels = {
   'ui.sdk.ready': 'prêt',
+  'ui.sdk.notProved': 'non éprouvé',
   'ui.sdk.origin.contractValue': 'v{0}, en vigueur',
   'ui.sdk.snippet.mock': 'Vise par défaut le mock de l\'API : {0}',
   'ui.sdk.language.csharp': '.NET',
@@ -35,9 +36,9 @@ describe('useSdkViewModel', () => {
   it('gives the .NET card ready, the command of the API and where its client comes from (AC-05)', async () => {
     const hook = setup();
     await waitFor(() => expect(hook.result.current.origin[0]?.value).toBe('v2.3.0, en vigueur'));
-    expect(hook.result.current.lines?.cards.map(card => card.state)).toEqual(['prêt']);
-    expect(hook.result.current.lines?.command).toBe('foundry client generate acme-payments --lang csharp');
-    expect(hook.result.current.lines?.snippet).toContain('https://microcks.acme.internal/rest/acme-payments/2.3.0');
+    expect(hook.result.current.lines?.cards.map(card => card.state)).toEqual(['prêt', 'prêt', 'non éprouvé']);
+    expect(hook.result.current.lines?.call?.command).toBe('foundry client generate acme-payments --lang csharp');
+    expect(hook.result.current.lines?.call?.snippet).toContain('https://microcks.acme.internal/rest/acme-payments/2.3.0');
     hook.unmount();
   });
 
@@ -73,9 +74,24 @@ describe('useSdkViewModel', () => {
 
   it('gives the command of the operations used, an operation of the API as example, once its page is read (EP-004-S04 AC-05)', async () => {
     const hook = setup({ apiPage: async name => anApiPage({ name, operations: [{ operation: 'refunds.create', key: 'POST /refunds', group: null }] }) });
-    await waitFor(() => expect(hook.result.current.lines?.operations?.command).toBe('foundry client generate acme-payments --ops refunds.create --lang csharp'));
-    await act(async () => hook.result.current.copy(hook.result.current.lines!.operations!.command));
+    await waitFor(() => expect(hook.result.current.lines?.call?.operations?.command).toBe('foundry client generate acme-payments --ops refunds.create --lang csharp'));
+    await act(async () => hook.result.current.copy(hook.result.current.lines!.call!.operations!.command));
     expect(hook.copyText).toHaveBeenCalledWith('foundry client generate acme-payments --ops refunds.create --lang csharp');
+    hook.unmount();
+  });
+
+  it('shows the commands of the language the person chooses, and starts again from .NET with another API (EP-004-S20 AC-02)', async () => {
+    const hook = setup();
+    await waitFor(() => expect(hook.result.current.lines).not.toBeNull());
+    await act(async () => hook.result.current.copy('foundry client generate acme-payments --lang csharp'));
+
+    act(() => hook.result.current.choose('python'));
+
+    expect([hook.result.current.lines?.chosen, hook.result.current.lines?.call?.command, hook.result.current.copied])
+      .toEqual(['python', 'foundry client generate acme-payments --lang python', false]);
+    expect(hook.result.current.checked).toContain('ui.sdk.checked.python');
+    hook.rerender({ name: 'acme-ledger' });
+    await waitFor(() => expect(hook.result.current.lines?.call?.command).toBe('foundry client generate acme-ledger --lang csharp'));
     hook.unmount();
   });
 
@@ -112,7 +128,7 @@ describe('useSdkViewModel', () => {
     await waitFor(() => expect(answers).toHaveLength(2));
     await act(async () => answers[0]!(anApiPage({ version: '9.9.9' })));
     expect(hook.result.current.origin.map(row => row.value)).not.toContain('v9.9.9, en vigueur');
-    await waitFor(() => expect(hook.result.current.lines?.command).toBe('foundry client generate acme-ledger --lang csharp'));
+    await waitFor(() => expect(hook.result.current.lines?.call?.command).toBe('foundry client generate acme-ledger --lang csharp'));
     hook.unmount();
   });
 
