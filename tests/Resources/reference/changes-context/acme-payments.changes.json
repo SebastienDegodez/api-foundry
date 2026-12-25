@@ -1,0 +1,88 @@
+{
+  "comparisons": [
+    {
+      "currentVersion": "2.3.0",
+      "proposedVersion": "3.0.0",
+      "state": "merged",
+      "mergedAt": "2026-12-10T14:05:00+00:00",
+      "pullRequest": {
+        "repository": "acme/payments-contracts",
+        "number": 12,
+        "url": "https://github.com/acme/payments-contracts/pull/12",
+        "head": "c0ffee2"
+      },
+      "comparedAt": "2026-12-09T08:00:00+00:00",
+      "unavailable": false,
+      "operations": [
+        {
+          "operation": "refunds.create",
+          "key": "POST /refunds",
+          "changes": [
+            {
+              "part": "request",
+              "location": [
+                "body",
+                "customerId"
+              ],
+              "kind": "required",
+              "value": "",
+              "sign": "added",
+              "verdict": "breaking",
+              "guide": {
+                "published": true,
+                "explanation": "Envoyez customerId, l'identifiant du client.",
+                "calls": {
+                  "example": "remboursement",
+                  "before": "new() { Amount = 1250 }",
+                  "after": "new() { Amount = 1250, CustomerId = \"c-1\" }"
+                },
+                "reviewedBy": "payments-team",
+                "reviewedAt": "2026-12-11T10:00:00+00:00",
+                "stale": false
+              }
+            },
+            {
+              "part": "request",
+              "location": [
+                "body",
+                "coupon"
+              ],
+              "kind": "property",
+              "value": "",
+              "sign": "removed",
+              "verdict": "breaking",
+              "guide": {
+                "published": false,
+                "explanation": null,
+                "calls": null,
+                "reviewedBy": null,
+                "reviewedAt": null,
+                "stale": false
+              }
+            },
+            {
+              "part": "request",
+              "location": [
+                "body",
+                "note"
+              ],
+              "kind": "property",
+              "value": "",
+              "sign": "added",
+              "verdict": "compatible",
+              "guide": null
+            }
+          ],
+          "consumers": [],
+          "samples": null,
+          "replayed": null
+        }
+      ],
+      "replay": null
+    }
+  ],
+  "firstVersion": false,
+  "importedAt": "2026-12-11T08:00:00+00:00",
+  "verifiedAt": "2026-12-12T08:00:00+00:00",
+  "stale": false
+}

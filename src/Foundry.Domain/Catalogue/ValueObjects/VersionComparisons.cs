@@ -6,7 +6,7 @@ namespace Foundry.Domain.Catalogue;
 /// <summary>
 /// The comparisons of the versions proposed before their merge that the catalogue keeps, first-class collection (FR-301,
 /// NFR-03, Q2): the most recent first. A merged comparison is kept only until a more recent comparison of the same API
-/// replaces it, the next version; then it is <see cref="Replaced"/>, read by the partners alone (FR-609).
+/// replaces it, the next version; then it is <see cref="Replaced"/>, read by the partners (FR-609) and by an agent that asks what changed since a version (FR-301).
 /// </summary>
 public sealed class VersionComparisons : IEnumerable<VersionComparison>
 {
@@ -76,6 +76,14 @@ public sealed class VersionComparisons : IEnumerable<VersionComparison>
 
     /// <summary>The comparisons of this API, the most recent first.</summary>
     public VersionComparisons Of(ApiName api) => new(comparisons.Where(comparison => comparison.Api() == api));
+
+    /// <summary>The comparisons of this API, with those a more recent one replaced (FR-301).</summary>
+    internal VersionComparisons WithReplacedOf(ApiName api) =>
+        new(comparisons.Where(comparison => comparison.Api() == api), Replaced.Where(comparison => comparison.Api() == api));
+
+    /// <summary>The comparisons whose pull request was merged, replaced or not, the oldest merge first.</summary>
+    internal IEnumerable<VersionComparison> Merged() =>
+        comparisons.Concat(Replaced).Where(comparison => comparison.IsMerged()).OrderBy(comparison => comparison.MergedAt()).ThenBy(comparison => comparison.ComparedAt());
 
     /// <summary>The comparisons this pull request proposes, one per API.</summary>
     public VersionComparisons ProposedBy(PullRequestKey pullRequest) => new(comparisons.Where(comparison => comparison.IsProposedBy(pullRequest)));

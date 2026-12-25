@@ -12,8 +12,30 @@ internal static class ChangesContextWords
 {
     private static Phrase Label(string key, params Phrase[] parameters) => Phrase.Label(key, parameters);
 
-    /// <summary>« v2.4.1 » for a version that starts with a digit, else the version as it is.</summary>
-    public static string Version(string version) => version is [var first, ..] && char.IsAsciiDigit(first) ? "v" + version : version;
+    /// <summary>« v2.4.1 » for a version that starts with a digit, else the version as it is; a text of the contract, written inline.</summary>
+    public static string Version(string version) => (version is [var first, ..] && char.IsAsciiDigit(first) ? "v" : string.Empty) + MarkdownInline.Of(version);
+
+    /// <summary>What the whole page says before its comparisons: nothing, or why it has none.</summary>
+    public static IEnumerable<Phrase> Compared(ApiChangesViewModel page) =>
+        page.Comparisons.Count > 0 ? [] : [page.FirstVersion ? FirstVersion(page.ImportedAt) : Label("ui.changes.none")];
+
+    /// <summary>
+    /// What an answer since a version says before its <paramref name="steps"/> comparisons: « Changements depuis 2.3.0, jusqu'à 3.0.0, la
+    /// version en vigueur » or « Aucun changement depuis 3.0.0 », that some may be missing or that the version in force went back, then each version not in force yet.
+    /// </summary>
+    public static IEnumerable<Phrase> Since(ChangesSinceViewModel since, int steps)
+    {
+        Phrase version = MarkdownInline.Of(since.Version);
+        Phrase inForce = MarkdownInline.Of(since.InForce);
+        IReadOnlyList<Phrase> none = steps == 0 && since.Whole ? [Label("changes.context.since.none", version)] : [];
+        IReadOnlyList<Phrase> some = steps > 0 ? [Label("changes.context.since", version, inForce)] : [];
+        IReadOnlyList<Phrase> missing = since.Whole ? [] : [Label(since.WentBack ? "changes.context.since.back" : "changes.context.since.partial", version, inForce)];
+        return [.. none, .. some, .. missing, .. since.Ahead.Select(ahead => Label("changes.context.since.ahead", Versions(ahead), State(ahead)))];
+    }
+
+    /// <summary>How many published guides the answer does not give, and where they are read.</summary>
+    public static Phrase Cut(int guides, bool since) =>
+        Label($"changes.context.guides.cut{(since ? ".since" : string.Empty)}.{(guides == 1 ? "one" : "many")}", guides.ToString(CultureInfo.InvariantCulture));
 
     /// <summary>« v2.4.1 → v3.0.0 ».</summary>
     public static Phrase Versions(VersionComparisonViewModel comparison) =>

@@ -19,6 +19,7 @@ internal sealed class ProposalMergedExamples(IMergedExamples merged) : IMergedEx
             example.ReviewedBy, example.ReviewedAt, example.MergedAt)
         {
             Replay = example.LastTest is { } test ? ExampleReplay.Of(test.Outcome, test.At) : null,
+            DeliveredOnce = example.DeliveredOnce,
         }),
     ];
 }

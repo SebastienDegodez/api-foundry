@@ -17,6 +17,12 @@ internal sealed class NumberedVersion
         this.preRelease = preRelease;
     }
 
+    /// <summary>The order of the numbers, the lowest first.</summary>
+    internal static IComparer<NumberedVersion> Ascending { get; } = Comparer<NumberedVersion>.Create((one, other) => one.CompareTo(other));
+
+    /// <summary>Whether the numbers of <paramref name="one"/> come before those of <paramref name="other"/>; not when one of them is not written as numbers.</summary>
+    internal static bool Precedes(ApiVersion one, ApiVersion other) => Of(one) is { } lower && Of(other) is { } higher && lower.CompareTo(higher) < 0;
+
     /// <summary>The version as numbers; none when it is not written as dotted numbers.</summary>
     internal static NumberedVersion? Of(ApiVersion version)
     {

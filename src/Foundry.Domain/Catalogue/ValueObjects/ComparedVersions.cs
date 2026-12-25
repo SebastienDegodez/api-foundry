@@ -8,6 +8,9 @@ public sealed record ComparedVersions(ApiVersion Current, ApiVersion Proposed)
     /// <summary>Whether this version is one of these two.</summary>
     public bool Includes(ApiVersion version) => version == Current || version == Proposed;
 
+    /// <summary>Whether the version proposed is numbered before the one in force: the fix of an older major, never told of names.</summary>
+    internal bool GoBack() => NumberedVersion.Precedes(Proposed, Current);
+
     /// <summary>
     /// The version a call of this operation, counted under <paramref name="counted"/>, called (Q4): the one of these two
     /// whose major the version prefix of its path names, else the version it was counted under.

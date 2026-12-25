@@ -41,10 +41,10 @@ bash samples/docker-compose/demo.sh 1       # journey 1, 2 or 3, step by step; a
 
 The MCP server of the portal, built on reShapr's gateway and control plane ([ADR-001](../../docs/adr/adr-001-api-foundry-mcp-on-reshapr.md)),
 with its own PostgreSQL and a job that applies its configuration (`deploy/mcp/configuration`). Agents connect at
-`http://localhost:7777/mcp/api-foundry/catalogue` and find three tools: `search_apis`, the search of the catalogue of the
-portal, and `get_operation`, one operation in one call (fields, reviewed examples, mock, dated traffic), both with the
-rights of the person who connected them, and `get_team_context`, the context of the team space they
-connected the agent for.
+`http://localhost:7777/mcp/api-foundry/catalogue` and find four tools: `search_apis`, the search of the catalogue of the
+portal, `get_operation`, one operation in one call (fields, reviewed examples, mock, dated traffic), and `get_changes`,
+what changed in an API since a version with its published migration guides, all three with the rights of the person who
+connected them, and `get_team_context`, the context of the team space they connected the agent for.
 
 ```bash
 docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile mcp up -d --build --wait

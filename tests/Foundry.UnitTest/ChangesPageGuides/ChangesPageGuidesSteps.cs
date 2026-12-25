@@ -90,7 +90,7 @@ public sealed class ChangesPageGuidesSteps
     {
         // The table is read in its two columns, its first line included: the call before, then the call after.
         var call = new[] { calls.Header.ToArray() }.Concat(calls.Rows.Select(row => row.Values.ToArray())).ToDictionary(row => row[0], row => row[1]);
-        var published = new PublishedGuide(new GuideExplanation(explanation), new MigrationCalls(new GuideExample(example, false), new CallPair(call["avant"], call["après"])));
+        var published = new PublishedGuide(new GuideExplanation(explanation), new MigrationCalls(new GuideExample(example, new GuideValues(false, ["contract"])), new CallPair(call["avant"], call["après"])));
         return reviews.RecordAsync(AcmeOrders,
             new MigrationGuideReview(GuideIdOf(change), new GuideVerdict(new GuideReviewer(new TeamSpaceId(team), At(day, "10:00")), published)),
             CancellationToken.None);

@@ -15,7 +15,8 @@ namespace Foundry.IntegrationTest.Api;
 /// <c>tests/Resources/reference/changes-context/</c>: status loses PENDING, its guide published by orders-team on
 /// 2026-12-08; customerId becomes required, its guide in review; a new operation of tracking, compatible. The web UI renders
 /// the page from the same JSON and compares it with the same Markdown (<c>webui/src/app/CatalogueWithChanges/ChangesContextParity.test.tsx</c>):
-/// a change, a classification or a guide that one writing says and the other does not fails one of the two.
+/// a change, a classification or a guide that one writing says and the other does not fails one of the two. The Markdown since a
+/// version (<c>acme-payments.since-2.3.0.fr.md</c>), which the tool get_changes answers, is held to its page the same way.
 /// </summary>
 public sealed class ChangesContextParityTest
 {
@@ -33,7 +34,7 @@ public sealed class ChangesContextParityTest
                     {
                         Guide = new ChangeGuideViewModel(true, "status sans PENDING",
                             new MigrationCallsViewModel("commande en attente", "if (order.Status == OrderStatus.PENDING) ShowSpinner();",
-                                "if (order.Status is OrderStatus.CREATED or OrderStatus.AWAITING_PAYMENT) ShowSpinner();"),
+                                "if (order.Status is OrderStatus.CREATED or OrderStatus.AWAITING_PAYMENT) ShowSpinner();") { ReadableByAgents = true },
                             "orders-team", new DateTimeOffset(2026, 12, 8, 10, 0, 0, TimeSpan.Zero), false),
                     },
                 ]) { Consumers = ["checkout-service"] },
@@ -65,6 +66,52 @@ public sealed class ChangesContextParityTest
         Assert.Equal(File.ReadAllText(Path.Combine(Reference, "acme-orders.fr.md")).ReplaceLineEndings("\n"), Written(Page));
     }
 
+    /// <summary>
+    /// The page of acme-payments once 3.0.0 is in force: customerId becomes required, its guide published by payments-team;
+    /// coupon is removed, its guide in review; note is added, compatible.
+    /// </summary>
+    private static readonly ApiChangesViewModel Payments = new([
+        new VersionComparisonViewModel("2.3.0", "3.0.0", VersionComparisonViewModel.Merged, new DateTimeOffset(2026, 12, 10, 14, 5, 0, TimeSpan.Zero),
+            new ProposingPullRequestViewModel("acme/payments-contracts", 12, new Uri("https://github.com/acme/payments-contracts/pull/12"), "c0ffee2"),
+            Compared, false,
+            [
+                new OperationChangesViewModel("refunds.create", "POST /refunds", [
+                    new ApiChangeViewModel("request", ["body", "customerId"], "required", string.Empty, "added", "breaking")
+                    {
+                        Guide = new ChangeGuideViewModel(true, "Envoyez customerId, l'identifiant du client.",
+                            new MigrationCallsViewModel("remboursement", "new() { Amount = 1250 }", "new() { Amount = 1250, CustomerId = \"c-1\" }") { ReadableByAgents = true },
+                            "payments-team", new DateTimeOffset(2026, 12, 11, 10, 0, 0, TimeSpan.Zero), false),
+                    },
+                    new ApiChangeViewModel("request", ["body", "coupon"], "property", string.Empty, "removed", "breaking") { Guide = ChangeGuideViewModel.Unpublished },
+                    new ApiChangeViewModel("request", ["body", "note"], "property", string.Empty, "added", "compatible"),
+                ]),
+            ]),
+    ])
+    {
+        ImportedAt = new DateTimeOffset(2026, 12, 11, 8, 0, 0, TimeSpan.Zero),
+        VerifiedAt = new DateTimeOffset(2026, 12, 12, 8, 0, 0, TimeSpan.Zero),
+    };
+
+    // The tool get_changes answers the Markdown since a version: the page is the JSON the web UI renders and compares with it.
+    [Fact]
+    public void The_page_of_acme_payments_and_its_Markdown_since_a_version_are_those_of_reference()
+    {
+        var answered = JsonNode.Parse(JsonSerializer.Serialize(ApiChangesView.Of(Payments), FoundryJsonContext.Default.ApiChangesView));
+        var since = Written(Payments with { Since = new ChangesSinceViewModel("2.3.0", "3.0.0", true, []) }, "acme-payments");
+
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(File.ReadAllText(Path.Combine(Reference, "acme-payments.changes.json"))), answered), answered?.ToJsonString());
+        Assert.Equal(File.ReadAllText(Path.Combine(Reference, "acme-payments.since-2.3.0.fr.md")).ReplaceLineEndings("\n"), since);
+    }
+
+    // The same words for the same version, whether the agent reads the whole page or the changes since a version.
+    [Fact]
+    public void A_version_is_written_alike_on_the_whole_page_and_since_a_version()
+    {
+        var since = Written(Payments with { Since = new ChangesSinceViewModel("2.3.0", "3.0.0", true, []) }, "acme-payments");
+
+        Assert.Equal(FromTheVersion(Written(Payments, "acme-payments")), FromTheVersion(since));
+    }
+
     // AC-04: a guide « ancien » on the page is « ancien » in the Markdown, on the same date.
     [Fact]
     public void A_stale_guide_is_written_stale_on_the_same_date()
@@ -79,6 +126,8 @@ public sealed class ChangesContextParityTest
         Assert.Contains("\nrelu par orders-team le 2026-12-08 · ancien\n", Written(stale), StringComparison.Ordinal);
     }
 
-    private static string Written(ApiChangesViewModel page) =>
-        new WriteChangesContextUseCase(new MessagesOperationContextWording()).Handle(new WriteChangesContextQuery(new ApiName("acme-orders"), page, Language.French));
+    private static string FromTheVersion(string markdown) => markdown[markdown.IndexOf("\n## v2.3.0", StringComparison.Ordinal)..];
+
+    private static string Written(ApiChangesViewModel page, string api = "acme-orders") =>
+        new WriteChangesContextUseCase(new MessagesOperationContextWording()).Handle(new WriteChangesContextQuery(new ApiName(api), page, Language.French));
 }

@@ -27,7 +27,7 @@ public sealed class AgentConnectionApiTest(AgentConnectionApiTest.PublishedMcpHo
         Assert.Equal("checkout-team", page.GetProperty("teamContext").GetString());
         Assert.Equal(["catalogue.read"], page.GetProperty("permissions").EnumerateArray().Select(permission => permission.GetString()));
         Assert.Equal(
-            [("search_apis", "read"), ("get_operation", "read"), ("get_team_context", "read")],
+            [("search_apis", "read"), ("get_operation", "read"), ("get_changes", "read"), ("get_team_context", "read")],
             page.GetProperty("tools").EnumerateArray().Select(tool => (tool.GetProperty("name").GetString(), tool.GetProperty("use").GetString())));
         Assert.Equal(["llms.txt", "context.md"], page.GetProperty("alsoAvailable").EnumerateArray().Select(item => item.GetString()));
         Assert.DoesNotContain("token", text, StringComparison.OrdinalIgnoreCase);

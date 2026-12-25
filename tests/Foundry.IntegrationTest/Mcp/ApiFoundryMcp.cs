@@ -379,7 +379,8 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
     /// <summary>
     /// The catalogue as a pass of the projection kept it: acme-payments 2.3.0 of payments-team, its operations, one of them
     /// without operationId, its divergences, 1 284 calls of refunds.create counted on 2026-12-09 and its reviewed examples,
-    /// one of them made of values of the traffic; acme-ledger, that payments-team made private; and acme-loyalty, only proposed.
+    /// one of them made of values of the traffic; acme-ledger, that payments-team made private; acme-loyalty, only proposed; and
+    /// acme-orders, whose versions changed (<see cref="OrdersChanges"/>).
     /// </summary>
     private static async Task SeedCatalogueAsync(IServiceProvider services)
     {
@@ -395,7 +396,11 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
             owner,
             new ContractProposal(new Foundry.Domain.Catalogue.ProposalReview(ProposalReviewState.InReview, new ReviewDates(DivergencesCheckedAt, null)), new ProposedShape([])));
         await services.GetRequiredService<ICatalogueStoreGateway>().WriteAsync(
-            InternalCatalogue.Of([entry, new CatalogueEntry(new ServedApi(ledger, ApiProtocol.Rest), import), proposed], DivergencesCheckedAt.AddHours(1)), CancellationToken.None);
+            InternalCatalogue.Of(
+                CatalogueEntries.MostRecentOf([entry, new CatalogueEntry(new ServedApi(ledger, ApiProtocol.Rest), import), proposed, OrdersChanges.Entry]),
+                new CataloguePass(new CatalogueTimeline(DivergencesCheckedAt.AddHours(1), OrdersChanges.InForce), ProposedVersions.Of(OrdersChanges.Comparisons))),
+            CancellationToken.None);
+        await OrdersChanges.PublishGuidesAsync(services.GetRequiredService<IMigrationGuideJournalGateway>());
         CatalogueOperationDescription described = new(
         [
             new CatalogueOperation(Refunds, "refunds.create", "remboursements", [Field("paymentId", true), Field("amount", true), Field("currency", true), Field("merchantReference", false)])

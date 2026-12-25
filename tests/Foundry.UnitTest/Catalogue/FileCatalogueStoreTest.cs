@@ -50,7 +50,7 @@ public sealed class FileCatalogueStoreTest : IDisposable
         [
             Delivered("remboursement-total", new ExampleAnswer("nominal", "201"), new ExampleReviewer("Inès Garnier", merged.AddHours(-7).AddMilliseconds(250)), merged),
             Delivered("montant-superieur", new ExampleAnswer("declared-error", null), new ExampleReviewer("Inès Garnier", null), merged),
-            Delivered("remboursement-partiel", new ExampleAnswer("nominal", null), null, merged.AddDays(2)),
+            Delivered("remboursement-partiel", new ExampleAnswer("nominal", null), null, merged.AddDays(2), once: true),
         ]);
         var catalogue = InternalCatalogue.Of(
         [
@@ -63,6 +63,7 @@ public sealed class FileCatalogueStoreTest : IDisposable
         Assert.Equal([examples, ApiExamples.None], (await Store().ReadAsync(TestContext.Current.CancellationToken))?.Entries.Select(entry => entry.Examples));
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(
             File.ReadAllText(Path.Combine(directory, ".catalogue", "internal.json")), "\"examples\""));
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(directory, ".catalogue", "internal.json")), "\"deliveredOnce\": ?true"));
     }
 
     /// <summary>
@@ -105,9 +106,9 @@ public sealed class FileCatalogueStoreTest : IDisposable
             new ExampleMaking(new ExampleAnswer("nominal", "201"), ["dictionary"]),
             new ExampleProof(new ExampleEndorsement(new ExampleReviewer("Inès", deliveredAt.AddDays(-2)), deliveredAt), replay)));
 
-    private static DeliveredApiExample Delivered(string name, ExampleAnswer answer, ExampleReviewer? reviewer, DateTimeOffset deliveredAt) => new(
+    private static DeliveredApiExample Delivered(string name, ExampleAnswer answer, ExampleReviewer? reviewer, DateTimeOffset deliveredAt, bool once = false) => new(
         new ExampleOfOperation(new OperationKey("refunds.create"), name),
-        new ExampleTrace(new ExampleMaking(answer, ["dictionary", "technique"]), new ExampleEndorsement(reviewer, deliveredAt)));
+        new ExampleTrace(new ExampleMaking(answer, ["dictionary", "technique"]), new ExampleEndorsement(reviewer, new ExampleDelivery(deliveredAt, once))));
 
     /// <summary>EP-001-S03: each API keeps the state of its audit, its last successful audit, its last failure, or none.</summary>
     [Fact]

@@ -5748,11 +5748,17 @@ paths:
   /api/portal/apis/{name}/changes.md:
     get:
       operationId: "CatalogueResource_changesContext"
-      description: "EP-003-S09 (FR-201, FR-301, FR-304, NFR-03, NFR-05): the « Changements » page of an API for an agent, written in Markdown in the language of the request from the same document as the page: the name of the API, the date of its last verification (UTC, « ancienne » once stale), each comparison, each operation and each change with its classification, and under each breaking change its migration guide published (its explanation, its calls before and after in C#, « relu par … le … », « ancien » once stale) or « guide de migration non publié ». Each text of a contract or of a team is in a fenced code block."
+      description: "EP-003-S09 (FR-201, FR-301, FR-304, NFR-03, NFR-05): the « Changements » page of an API for an agent, written in Markdown in the language of the request from the same document as the page: the name of the API, the date of its last verification (UTC, « ancienne » once stale), each comparison, each operation and each change with its classification, and under each breaking change its migration guide published (its explanation, its calls before and after in C#, « relu par … le … », « ancien » once stale) or « guide de migration non publié ». Each text of a contract or of a team is in a fenced code block or, for a short name such as a version, escaped in a sentence. The calls of a guide are left out, and it says so, unless an agent may read every value of the example they hold; from the first guide that would make the answer longer than 40,000 characters, each is said published and left out, and their number said: never a guide cut within. With since, what came into force since that version instead, the oldest first: each version merged since, the most recent and those it replaced, « Aucun changement depuis » when there is none, that some may be missing when Foundry did not compare a version between them or no longer keeps its comparison, that the version in force went back when it is now one before that version, and the versions not in force yet by name alone; the fix of an older version, merged once a later one is in force, is no change since that one: the get_changes tool of API Foundry MCP reads it. Then 404 ApiNotInCatalogue, also for an API that has no contract in force yet, or VersionNotKnown, whose parameters name the API, the version asked, then each version that was in force, the current one last."
       parameters:
         - name: "name"
           in: "path"
           required: true
+          schema:
+            type: "string"
+        - name: "since"
+          in: "query"
+          required: false
+          description: "The version the reader uses, as the contract writes it, a leading v and the spaces around it ignored; a blank one is a version the API never had; none, the whole page."
           schema:
             type: "string"
       responses:
@@ -5762,6 +5768,17 @@ paths:
             text/markdown:
               schema:
                 type: "string"
+        "404":
+          description: "ApiNotInCatalogue, VersionNotKnown"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiNotInCatalogue", "VersionNotKnown"]
       tags:
         - "catalogue"
   /api/portal/apis/{name}/context.md:

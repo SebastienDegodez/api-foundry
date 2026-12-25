@@ -1,5 +1,6 @@
 using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Catalogue;
 
@@ -12,7 +13,9 @@ namespace Foundry.Application.Catalogue;
 /// owner team published it, dated and « ancien » beyond the threshold, or « non publié » (FR-304); beside each operation
 /// what the last replay test of its version found, counts only (EP-003-S05); the date of the last verification of the page,
 /// « ancienne » beyond the staleness threshold, or when a replay test shown is older than it (NFR-03). Reading never reads Microcks nor the
-/// forge.
+/// forge. Asked since a version, it answers what came into force since instead, the comparisons a more recent one replaced
+/// included, the oldest first (<see cref="ChangesSince"/>); refused with <see cref="ApiNotInCatalogueException"/> for an API the
+/// person does not see or that has no version in force, and with <see cref="VersionNotKnownException"/> for a version that never was.
 /// </summary>
 public sealed class ReadApiChangesUseCase(IKeptCatalogueGateway store, IKeptApiOperationsGateway operations, IKeptMigrationGuideReviewsGateway reviews, CatalogueFreshness freshness, IUserAuthorization authorization)
 {
@@ -22,7 +25,8 @@ public sealed class ReadApiChangesUseCase(IKeptCatalogueGateway store, IKeptApiO
     {
         var now = freshness.Clock.GetUtcNow();
         var catalogue = await SeenCatalogue.ReadAsync(store, authorization, cancellationToken);
-        var comparisons = (catalogue?.Comparisons ?? VersionComparisons.None).Of(query.Api);
+        var since = query.Since is { } asked ? SinceOf(catalogue, query.Api, asked) : null;
+        IReadOnlyList<VersionComparison> comparisons = since?.Steps() ?? [.. (catalogue?.Comparisons ?? VersionComparisons.None).Of(query.Api)];
         var entries = catalogue?.Entries ?? CatalogueEntries.None;
         var replays = catalogue?.Replays ?? VersionReplays.None;
         var verification = catalogue?.VerificationAt(now) ?? CatalogueVerification.None;
@@ -38,10 +42,19 @@ public sealed class ReadApiChangesUseCase(IKeptCatalogueGateway store, IKeptApiO
 
         return new(comparisons.Select(Shown))
         {
-            FirstVersion = !comparisons.Any() && entries.IsFirstVersion(query.Api),
+            Since = since is null ? null : ChangesSinceViewModel.Of(since),
+            FirstVersion = comparisons.Count == 0 && entries.IsFirstVersion(query.Api),
             ImportedAt = entries.Named(query.Api)?.Import.Date.At,
             VerifiedAt = catalogue?.ProjectedAt,
             Stale = verification.IsStaleUnder(threshold) || comparisons.Any(comparison => replays.Of(comparison)?.Test?.IsStaleAt(now, threshold) is true),
         };
+    }
+
+    private static ChangesSince SinceOf(InternalCatalogue? catalogue, ApiName api, string asked)
+    {
+        var history = catalogue?.HistoryOf(api) ?? throw new ApiNotInCatalogueException(api);
+        return history.Versions.Written(asked) is { } version
+            ? history.Since(version)
+            : throw new VersionNotKnownException(api, asked.Trim(), [.. history.Versions.Select(known => known.Value)]);
     }
 }

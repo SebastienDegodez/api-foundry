@@ -1,6 +1,6 @@
 # Agent context
 
-From the page of an operation, a person copies its context for an agent in one click: the same page, written in Markdown, that the agent also reads at its own address. The Markdown says what the page says and nothing more: the card of the API, the date of its last verification and « ancienne » strictly beyond the staleness threshold of the instance, the address of its mock, the operation, the fields of its request with their type and the rules of the contract, written with the words of the page in the language asked, and its examples reviewed and delivered, with their request and their response when an agent may read their values and while the answer stays short enough for it. Each text that comes from the contract sits in a fenced code block announced « Texte du contrat », whose fence outlasts any run of backticks the text holds: a contract cannot write a heading, a link or an instruction for the agent outside it. Nothing private to a team and no value of the traffic is in it: an example made of such values, that a person reads on the page, is in the Markdown by its name and its facts alone. A connected agent reads that same Markdown in one call, through the tool `get_operation` of API Foundry MCP.
+From the page of an operation, a person copies its context for an agent in one click: the same page, written in Markdown, that the agent also reads at its own address. The Markdown says what the page says and nothing more: the card of the API, the date of its last verification and « ancienne » strictly beyond the staleness threshold of the instance, the address of its mock, the operation, the fields of its request with their type and the rules of the contract, written with the words of the page in the language asked, and its examples reviewed and delivered, with their request and their response when an agent may read their values and while the answer stays short enough for it. Each text that comes from the contract sits in a fenced code block announced « Texte du contrat », whose fence outlasts any run of backticks the text holds: a contract cannot write a heading, a link or an instruction for the agent outside it. Nothing private to a team and no value of the traffic is in it: an example made of such values, that a person reads on the page, is in the Markdown by its name and its facts alone. A connected agent reads that same Markdown in one call, through the tool `get_operation` of API Foundry MCP, and what changed in an API since the version its code uses, with the published migration guides, through `get_changes`.
 
 An agent that knows no API starts from one text file at the root of the portal, linked from the catalogue page: the index of the catalogue, one entry per API of the internal view with the address of its Markdown. The Markdown of an API is its fiche written the same way: its card in the catalogue and its page, every fact dated, and the address of the Markdown of each of its operations.
 
@@ -16,6 +16,7 @@ timeline
     WriteApiContext : the card and the page of an API written in Markdown, in a language
     WriteCatalogueIndex : the catalogue written as the index for an agent, in a language
     get_operation : the Markdown of an operation, called by the gateway with the person's own token
+    get_changes : what came into force in an API since a version, called the same way
   section Read Model
     ApiOperationViewModel : the one document of the page
     CatalogueViewModel : the one document of the cards of the catalogue
@@ -66,6 +67,32 @@ Rules:
 
 Observed: the agent of Karim, of checkout-team, calls `get_operation` with acme-payments and refunds.create: the four fields, the mock, « 1,284 calls observed · counts of 2026-12-09 08:30 UTC »; with acme-ledger, private to payments-team, the refusal of an API that does not exist; with refunds.creat, « Unknown operation in the version in force » and the names of the operations of acme-payments.
 
+## Read the changes since a version through API Foundry MCP
+
+Context: API Foundry MCP, then Catalogue. Trigger: an agent connected by a person calls the tool `get_changes`; the gateway calls `GET /api/portal/apis/{name}/changes.md?since=` with the person's own token. One call answers what an agent needs to migrate a consumer: the changes of each version since, with the published guides.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Tool | `get_changes` (CustomTools artifact of `deploy/mcp/configuration`) | `api: text`, `since: text` (the version the consumer uses today), both required |
+| Reads | Query | `ReadApiChanges` (changed) | `Api: ApiName`, `Since: text?` (new; none reads the page) |
+| Reads | Domain | `InternalCatalogue.HistoryOf`, `VersionHistory`, `KnownVersions`, `ChangesSince` (new) | the versions that were in force, the merged comparisons kept, those a more recent one replaced included |
+| Outcome | Read Model | `ApiChangesViewModel.Since: ChangesSinceViewModel?` (new) | `Version`, `InForce`, `Whole: bool`, `WentBack: bool`, `Ahead` (the versions not in force yet) |
+| Reads | Query | `WriteChangesContext` (changed) | as [the « Changements » page for an agent](../migration-guides/README.md) |
+| Outcome | Tool result | `get_changes` | « Changements depuis 2.3.0, jusqu'à 3.0.0, la version en vigueur. », then each version, its changes, their classification and their guides, in the words of the page; or « Aucun changement depuis 3.0.0, la version en vigueur. » |
+| Refusal | Tool error | `ApiNotInCatalogue`, `VersionNotKnown` (new) | the refusal of the Foundry API; `parameters` of the second: the API, the version asked, then each version that was in force, the current one last |
+
+Rules:
+
+- **The versions that were in force.** A version is known once it was the version in force, a retired one included; one only proposed is not, and answers `VersionNotKnown`. The spaces around the version asked and a `v` before its first digit are ignored; `2.3` is not `2.3.0`, and a blank version is unknown: Foundry names the versions, it never guesses one.
+- **In the order of the migration.** Each merged comparison on the way from that version to the one in force is written once, the oldest merge first; a step only goes forward, so the fix of an older version, compared with the one in force when it was merged, is neither a change since that one nor a version to come; Foundry adds up nothing between two versions. A pull request merged without a new version number is a change too, even since the version in force.
+- **What is missing is said.** When the comparisons kept do not lead from the version asked to the one in force, one sentence says that changes may be missing: a version Foundry never compared, or a comparison it no longer keeps.
+- **An older version in force again.** A version that was in force stays known once retired. Since it, the answer says that the version in force went back, without the changes between the two; since the one in force again, that nothing changed. Versions written as names follow the order in which the passes last saw them in force (`VersionsInForce`), never their text.
+- **Not in force, not a change yet.** A version proposed, or merged and not yet imported, is named with its pull request, without its changes.
+- **The guides under the rules of the page.** A published guide is given whole or not at all, its calls only when an agent may read each of their values; the rules are those of [the « Changements » page for an agent](../migration-guides/README.md#write-the--changements--page-for-an-agent).
+- **The rights are Foundry's, the arguments are values.** As for `get_operation`: an API the person does not see answers as one that does not exist, an expired token answers 401, and the version travels in the query.
+
+Observed: the agent of Karim, of checkout-team, calls `get_changes` with acme-payments and 2.3.0: customerId breaking with the whole text of its guide, coupon breaking with « migration guide not published », note compatible; with 3.0.0, « No change since 3.0.0, the version in force. »; with 1.0.0, « Unknown version » and `2.3.0`, `3.0.0`.
+
 ## Write the context of an API
 
 Context: Catalogue. Trigger: a signed-in person or their agent reads `GET /api/portal/apis/{name}/context.md`, the address the index gives; no team space is asked. The entry point reads the page of the API (`ReadApiOperation`, no operation) and the catalogue (`ReadCatalogue`, every API), then hands both to `WriteApiContext`: no use case calls another, and the Markdown never reads anything the fiche did not.
@@ -114,7 +141,7 @@ Context: Catalogue, entry point only. Trigger: a signed-in person opens « Pour 
 | --- | --- | --- | --- |
 | Reads | Setting | `foundry.mcp.address` | the public address of API Foundry MCP, an absolute http or https address; anything else, or none, publishes none |
 | Reads | Identity | the team space the caller works in | the `Foundry-Team-Space` header, or the caller's only team space, never the administrators' group ([team context for an agent](../agent-team-context/README.md)) |
-| Outcome | Read Model | `AgentConnectionView` | `address` (null while none is published), `teamContext` (the team space the caller works in, the `Foundry-Team-Space` header or their only team space, null otherwise), `permissions` (`catalogue.read`), `tools` (each tool API Foundry MCP exposes with its use, `read` or `review`: `search_apis`, `get_operation` and `get_team_context`, `read`), `alsoAvailable` (`llms.txt`, `context.md`) |
+| Outcome | Read Model | `AgentConnectionView` | `address` (null while none is published), `teamContext` (the team space the caller works in, the `Foundry-Team-Space` header or their only team space, null otherwise), `permissions` (`catalogue.read`), `tools` (each tool API Foundry MCP exposes with its use, `read` or `review`: `search_apis`, `get_operation`, `get_changes` and `get_team_context`, `read`), `alsoAvailable` (`llms.txt`, `context.md`) |
 
 Rules:
 
@@ -122,7 +149,7 @@ Rules:
 - **Only what exists.** The tools are those the plan of API Foundry MCP exposes; « Aussi disponible » lists only what the portal serves (the index of the catalogue, the Markdown of each API); the permission « propositions en revue » and the tools of the next stories join with their stories.
 - **The rights of the person.** The accesses are the team context of the team space the person works in and the reading of the catalogue: an agent never sees more than the person in the portal, and the context of one team alone.
 
-Observed: Karim of checkout-team opens « Pour les agents »: « https://foundry.acme.local/mcp/api-foundry/catalogue » with « Copier », the command `claude mcp add --transport http api-foundry https://foundry.acme.local/mcp/api-foundry/catalogue`, the three steps of the connection, the pills « Contexte d'équipe : checkout-team » and « lecture du catalogue », and the rows `search_apis`, `get_operation` and `get_team_context` « lecture » under « 3 outils · lecture seule sauf mention »; no token anywhere on the page.
+Observed: Karim of checkout-team opens « Pour les agents »: « https://foundry.acme.local/mcp/api-foundry/catalogue » with « Copier », the command `claude mcp add --transport http api-foundry https://foundry.acme.local/mcp/api-foundry/catalogue`, the three steps of the connection, the pills « Contexte d'équipe : checkout-team » and « lecture du catalogue », and the rows `search_apis`, `get_operation`, `get_changes` and `get_team_context` « lecture » under « 4 outils · lecture seule sauf mention »; no token anywhere on the page.
 
 ## Traceability
 
@@ -130,6 +157,7 @@ Observed: Karim of checkout-team opens « Pour les agents »: « https://foundry
 | --- | --- |
 | Write the context of an operation | #546 AC-01 (the button copies the Markdown read at its address), AC-02 (same content as the page), AC-03 (date and « ancienne », seven days strictly), AC-04 (nothing private, no value of the traffic), AC-05 (a change of the contract on the page and in the Markdown alike, test of coherence), AC-06 (a text of the contract never leaves its block), AC-maquette (the dark card « Pour votre agent IA » of the right column, under the card of the API and the mock, holds the button); #541 (the calls of recette traffic, written as the page says them, Q2 of #546) |
 | Read an operation through API Foundry MCP | #926 AC-01 (fields, types, rules, reviewed examples and mock in one call), AC-02 (the count and the date of the page, no content of a call), AC-03 (an API private to another team answers as an unknown one), AC-04 (an unknown operation answers the names of those of the API); the page, the Markdown and the tool compared by tests |
+| Read the changes since a version through API Foundry MCP | #927 AC-01 (each change since the version with its classification, the whole text of a published guide), AC-02 (a change without a published guide), AC-03 (no change since the version in force), AC-04 (an unknown version answers the versions known); the page, the Markdown and the tool compared by tests |
 | Write the context of an API | #547 AC-02 (the dated facts of the fiche and a link per operation, test of coherence), AC-03 (date and « ancienne » as the fiche), AC-04 (nothing private, the summary of the audit only) |
 | Write the index of the catalogue | #547 AC-01 (one entry per API of the internal view, each leading to its Markdown, linked from the catalogue page), AC-04 (nothing private), Q1 (`/llms.txt`, llmstxt.org), Q2 (one index for every internal team) |
 | Show how to connect an agent | #548 AC-01 (the address of API Foundry MCP, the connection by authorization flow, the accesses checkout-team and the reading of the catalogue, no token), AC-maquette-1 (title and sentence, « Serveur MCP » with « Copier », « Accès » as pills, « Aussi disponible » only for what exists), AC-maquette-2 (« Outils exposés à l'agent », only the tools exposed, « N outils · lecture seule sauf mention ») |; #549 AC-03 (« Contexte d'équipe : checkout-team », no other team space)
