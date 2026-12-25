@@ -19,7 +19,8 @@ flowchart LR
 ```
 
 The contract comes first because it is what the teams agreed on. When it enumerates the kinds of a claim, a scenario
-cannot invent another. The feature of the first tutorial leaves the kind out for that reason.
+cannot invent another. The feature of [the claims tutorial](../tutorials/examples-from-a-feature.md) leaves the kind out
+for that reason.
 
 Then comes what people wrote: the scenarios of the team, its dictionaries, the values it corrected in past reviews.
 Generators come after. They know what an IBAN or an email looks like, but not your business.
@@ -45,6 +46,6 @@ It does not say that an example is right. It says where to spend your attention 
 
 ## See also
 
-- [Algorithms and value origins](../reference/algorithms-and-origins.md): the weights
-- [Use your team's own values](../how-to/use-team-values.md)
+- [Algorithms and value origins](../references/algorithms-and-origins.md): the weights
+- [Use your team's own values](../guides/team/use-team-values.md)
 - [Why a person always decides](why-a-person-decides.md)

@@ -27,8 +27,13 @@ The value is yours to choose. Commit it: the same contract and the same seed giv
 
 ## 2. Generate
 
-```console
-$ foundry generate --contract order-api-1.3.yaml
+```sh
+foundry generate --contract order-api-1.3.yaml
+```
+
+You get:
+
+```text
 Order API 1.3
 POST /orders : nominal, constraint-negative
 1/1 operations with a nominal, 1/1 with an error
@@ -44,8 +49,8 @@ The first file holds the examples. The second tells Microcks which example answe
 
 When the API already has an examples file, merge into it:
 
-```console
-$ foundry generate --contract order-api-1.3.yaml \
+```sh
+foundry generate --contract order-api-1.3.yaml \
     --merge-into apis/order/order.examples.yaml
 ```
 
@@ -84,5 +89,5 @@ trigger it (« response 409 not generated »). Declare the first in the contract
 
 ## Next steps
 
-- [Use your team's own values](use-team-values.md)
-- [Command line](../reference/cli.md): every option and exit code
+- [Use your team's own values](../team/use-team-values.md)
+- [Command line](../../references/cli.md): every option and exit code

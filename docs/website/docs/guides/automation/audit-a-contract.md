@@ -15,8 +15,13 @@ Stop a contract with errors before it is merged, and show the findings in the co
 
 ## 1. Run the audit
 
-```console
-$ foundry audit --contract orders.yaml --sarif orders.sarif
+```sh
+foundry audit --contract orders.yaml --sarif orders.sarif
+```
+
+You get:
+
+```text
 Orders API 1.0, ruleset foundry v1
 error audit.references v1 GET /orders:10: Unresolved reference #/components/schemas/Order
 error audit.error-responses v1 GET /orders:5: No 4xx response declared
@@ -56,5 +61,5 @@ the built-in ruleset, `foundry v1`.
 
 ## Next steps
 
-- [Choose the audit rules of your team](choose-audit-rules.md)
-- [Audit rules](../reference/audit-rules.md): the full list
+- [Choose the audit rules of your team](../team/choose-audit-rules.md)
+- [Audit rules](../../references/audit-rules.md): the full list

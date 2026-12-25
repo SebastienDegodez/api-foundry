@@ -1,7 +1,7 @@
 ---
 title: "Complete an existing contract"
 description: "Compare a contract with the traffic of its service, decide who is right for each gap, and get the updated contract."
-sidebar_position: 3
+sidebar_position: 4
 ---
 
 # Complete an existing contract
@@ -17,8 +17,8 @@ decide who is right, and download the updated contract.
 
 From the root of the repository:
 
-```console
-$ bash samples/docker-compose/walkthroughs/3-complete-a-contract/play.sh
+```sh
+bash samples/docker-compose/walkthroughs/3-complete-a-contract/play.sh
 ```
 
 Press **Enter** at each pause until the script has replayed the traffic. This time the service is called
@@ -58,10 +58,10 @@ enum: [seedling, growing, ready, flowering]
 
 Every check passed. The sample simulates no Git forge, so click **Download fixed contract**.
 
-Only the gap you settled in favour of the service changed the contract.
+🎉 The contract is up to date. Only the gap you settled in favour of the service changed the contract.
 
 ## Next steps
 
 - [Discover Arazzo workflows](arazzo-workflows.md), the last tutorial.
-- [When the contract and the traffic disagree](../explanation/contract-and-traffic.md), to understand why API Foundry
+- [When the contract and the traffic disagree](../explanations/contract-and-traffic.md), to understand why API Foundry
   asks you instead of choosing.

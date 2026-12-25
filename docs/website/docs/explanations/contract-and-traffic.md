@@ -9,6 +9,8 @@ sidebar_position: 2
 A contract says what an API promises. The traffic shows what it does. With time the two drift apart, and nobody
 notices: the mocks still answer, the tests still pass, and a consumer breaks.
 
+![The coverage of a contract by its traffic: an operation called but not declared, a parameter not documented, an operation nobody called](../../../readme/traffic.png)
+
 ## A gap does not say who is wrong
 
 Take a plant whose status is `flowering`, a value the contract does not list. Two stories fit:
@@ -49,5 +51,5 @@ production. A contract built from traffic keeps the structure of the calls, not 
 ## See also
 
 - [Complete an existing contract](../tutorials/complete-a-contract.md), to try it
-- [Send traffic from an OpenTelemetry Collector](../how-to/send-traffic.md)
-- [Team folder `.foundry/`](../reference/team-folder.md): the key `divergences`
+- [Send traffic from an OpenTelemetry Collector](../guides/traffic/send-traffic.md)
+- [Team folder `.foundry/`](../references/team-folder.md): the key `divergences`

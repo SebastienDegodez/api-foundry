@@ -7,7 +7,7 @@ sidebar_position: 4
 # Algorithms and value origins
 
 Each proposal cites the algorithm that made it, and each value its origin. Why they are ranked:
-[Where a value comes from](../explanation/where-a-value-comes-from.md).
+[Where a value comes from](../explanations/where-a-value-comes-from.md).
 
 ## Algorithms
 
@@ -56,4 +56,4 @@ The confidence score of an example is the mean weight of its values, rounded dow
 ## See also
 
 - [Team folder `.foundry/`](team-folder.md), to switch an algorithm off or set the threshold
-- [Use your team's own values](../how-to/use-team-values.md)
+- [Use your team's own values](../guides/team/use-team-values.md)

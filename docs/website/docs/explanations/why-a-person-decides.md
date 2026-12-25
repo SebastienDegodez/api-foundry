@@ -38,5 +38,5 @@ API Foundry prepares the data. Microcks serves the mocks and tests the implement
 ## See also
 
 - [Where a value comes from](where-a-value-comes-from.md)
-- [Team folder `.foundry/`](../reference/team-folder.md): `autoAccept`, `autoMerge`, `confidenceThreshold`
-- [Command line](../reference/cli.md)
+- [Team folder `.foundry/`](../references/team-folder.md): `autoAccept`, `autoMerge`, `confidenceThreshold`
+- [Command line](../references/cli.md)

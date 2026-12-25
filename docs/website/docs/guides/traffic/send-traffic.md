@@ -1,7 +1,7 @@
 ---
 title: "Send traffic from an OpenTelemetry Collector"
 description: "Export the traces of a non-production environment to API Foundry and bind each service to its contract."
-sidebar_position: 5
+sidebar_position: 1
 ---
 
 # Send traffic from an OpenTelemetry Collector
@@ -92,8 +92,8 @@ Your team space switched its reception off: `traffic.enabled: false` in `.foundr
 ### Calls arrive but reach no contract
 
 Their service is listed as unmatched. Bind it (step 4). If it has no contract at all,
-[build one from its traffic](../tutorials/contract-from-traffic.md).
+[build one from its traffic](../../tutorials/contract-from-traffic.md).
 
 ## Next steps
 
-- [When the contract and the traffic disagree](../explanation/contract-and-traffic.md)
+- [When the contract and the traffic disagree](../../explanations/contract-and-traffic.md)

@@ -7,7 +7,7 @@ sidebar_position: 2
 # Team folder `.foundry/`
 
 What a team tells API Foundry lives in one folder, versioned with its contracts. Why the team's values rank where they
-do: [Where a value comes from](../explanation/where-a-value-comes-from.md).
+do: [Where a value comes from](../explanations/where-a-value-comes-from.md).
 
 ## Files
 
@@ -100,5 +100,5 @@ transitions:
 
 ## See also
 
-- [Use your team's own values](../how-to/use-team-values.md)
-- [Send traffic from an OpenTelemetry Collector](../how-to/send-traffic.md)
+- [Use your team's own values](../guides/team/use-team-values.md)
+- [Send traffic from an OpenTelemetry Collector](../guides/traffic/send-traffic.md)

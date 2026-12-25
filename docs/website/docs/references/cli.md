@@ -75,6 +75,6 @@ No code ever says whether an implementation conforms to its contract: testing it
 
 ## See also
 
-- [Generate examples in a pipeline](../how-to/generate-in-a-pipeline.md)
-- [Audit a contract in a pipeline](../how-to/audit-a-contract.md)
-- [Why a person always decides](../explanation/why-a-person-decides.md)
+- [Generate examples in a pipeline](../guides/automation/generate-in-a-pipeline.md)
+- [Audit a contract in a pipeline](../guides/automation/audit-a-contract.md)
+- [Why a person always decides](../explanations/why-a-person-decides.md)

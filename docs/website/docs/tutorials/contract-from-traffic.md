@@ -1,7 +1,7 @@
 ---
 title: "A contract from the traffic"
 description: "Let API Foundry observe a service that has no contract, and get the OpenAPI document its traffic implies."
-sidebar_position: 2
+sidebar_position: 3
 ---
 
 # A contract from the traffic
@@ -11,14 +11,14 @@ you leave with its OpenAPI contract.
 
 > **Before you start**
 >
-> - [Examples from a feature](examples-from-a-feature.md), steps 1 to 3: the sample is cloned and you know the sign-in.
+> - The sample runs: [Getting started](getting-started.md).
 
 ## 1. Start the service and its traffic
 
 From the root of the repository:
 
-```console
-$ bash samples/docker-compose/walkthroughs/2-contract-from-traffic/play.sh
+```sh
+bash samples/docker-compose/walkthroughs/2-contract-from-traffic/play.sh
 ```
 
 The script does three things, and waits for **Enter** between steps:
@@ -58,9 +58,9 @@ travelled.
 Open **Overview**, then **Proposed contracts**. The contract of `greenhouse-lab` waits for the team: **Read** it, then
 **Accept** it.
 
-The service nobody documented has a contract its team agreed on.
+🎉 The service nobody documented has a contract its team agreed on.
 
 ## Next steps
 
 - [Complete an existing contract](complete-a-contract.md): the same service, this time with a contract that lags behind.
-- [Send traffic from an OpenTelemetry Collector](../how-to/send-traffic.md), to do this with your own services.
+- [Send traffic from an OpenTelemetry Collector](../guides/traffic/send-traffic.md), to do this with your own services.

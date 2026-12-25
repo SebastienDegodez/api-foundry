@@ -7,7 +7,7 @@ sidebar_position: 3
 # Audit rules
 
 The audit reads a contract and never changes it. The same contract and the same ruleset give the same findings. Why
-the rules only signal: [Why a person always decides](../explanation/why-a-person-decides.md).
+the rules only signal: [Why a person always decides](../explanations/why-a-person-decides.md).
 
 ## Built-in rules
 
@@ -60,5 +60,5 @@ An unknown name is refused, never ignored. The **Audit** screen applies this fil
 
 ## See also
 
-- [Audit a contract in a pipeline](../how-to/audit-a-contract.md)
+- [Audit a contract in a pipeline](../guides/automation/audit-a-contract.md)
 - [Command line](cli.md)

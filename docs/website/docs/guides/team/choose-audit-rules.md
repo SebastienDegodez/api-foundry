@@ -1,7 +1,7 @@
 ---
 title: "Choose the audit rules of your team"
 description: "Change the level of a rule, switch one off, or turn on the security rules for the Audit screen."
-sidebar_position: 3
+sidebar_position: 1
 ---
 
 # Choose the audit rules of your team
@@ -47,4 +47,4 @@ A rule, a set or a level is misspelt, or you set the level of a `security.*` rul
 
 ## Next steps
 
-- [Audit rules](../reference/audit-rules.md): the full list
+- [Audit rules](../../references/audit-rules.md): the full list

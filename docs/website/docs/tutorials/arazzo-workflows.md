@@ -1,7 +1,7 @@
 ---
 title: "Discover Arazzo workflows"
 description: "Turn the sessions of insurance advisors into an Arazzo workflow of five steps."
-sidebar_position: 4
+sidebar_position: 5
 ---
 
 # Discover Arazzo workflows
@@ -11,14 +11,14 @@ decide. Nobody wrote that journey down. You find it in the traffic, as an Arazzo
 
 > **Before you start**
 >
-> - [Examples from a feature](examples-from-a-feature.md), steps 1 to 3: the sample is cloned and you know the sign-in.
+> - The sample runs: [Getting started](getting-started.md).
 
 ## 1. Start the service and its advisors
 
 From the root of the repository:
 
-```console
-$ bash samples/docker-compose/walkthroughs/4-insurance-arazzo/play.sh
+```sh
+bash samples/docker-compose/walkthroughs/4-insurance-arazzo/play.sh
 ```
 
 Press **Enter** at each pause until the script has replayed the advisors: two rounds of five companies. All the calls
@@ -42,10 +42,10 @@ Click **Download .arazzo.yaml** and open the file. Notice that:
 - an advisor who asked « is it ready? » several times gives one step, not several;
 - `caseId`, returned by the first step, feeds every later one.
 
-You now have a description of a journey that existed only in the advisors' habits.
+🎉 You now have a description of a journey that existed only in the advisors' habits.
 
 ## Next steps
 
 - Complete the file by hand: retries while a case is not ready and error paths do not come from the traffic, since only
   successful calls are read.
-- [Command line](../reference/cli.md), to build workflows with `foundry workflows`.
+- [Command line](../references/cli.md), to build workflows with `foundry workflows`.

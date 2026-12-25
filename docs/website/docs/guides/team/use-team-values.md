@@ -1,7 +1,7 @@
 ---
 title: "Use your team's own values"
 description: "Put business values in a dictionary so that the examples look like your domain."
-sidebar_position: 4
+sidebar_position: 2
 ---
 
 # Use your team's own values
@@ -10,7 +10,7 @@ Replace generated values with values your team recognises: policy numbers, produ
 
 ## Prerequisites
 
-- A `.foundry/config.yaml` with a `seed` ([Generate examples in a pipeline](generate-in-a-pipeline.md)).
+- A `.foundry/config.yaml` with a `seed` ([Generate examples in a pipeline](../automation/generate-in-a-pipeline.md)).
 - Fictitious values: a dictionary is committed and its values reach the mocks.
 
 ## 1. Write the dictionary
@@ -34,8 +34,8 @@ policyId:
 
 ## 2. Generate again
 
-```console
-$ foundry generate --contract claims-api-1.0.yaml
+```sh
+foundry generate --contract claims-api-1.0.yaml
 ```
 
 Every `policyId` the contract leaves open now takes a value of the dictionary. On the **Review** screen, those values
@@ -50,7 +50,7 @@ Commit the file and open a pull request, as for any other change. The next gener
 ### A field keeps its old value
 
 The contract gives that field an `example` or an `enum`, or a Gherkin scenario sets it. Both win over a
-dictionary: see [Where a value comes from](../explanation/where-a-value-comes-from.md).
+dictionary: see [Where a value comes from](../../explanations/where-a-value-comes-from.md).
 
 ### The review says that a dictionary is not used
 
@@ -58,4 +58,4 @@ No field of the contract bears the name on the first line. Check its spelling.
 
 ## Next steps
 
-- [Team folder `.foundry/`](../reference/team-folder.md): everything a team can configure
+- [Team folder `.foundry/`](../../references/team-folder.md): everything a team can configure
