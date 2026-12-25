@@ -19,23 +19,24 @@ internal static class PersonReadingDocuments
             PersonReadingJson.Default.PersonReadingDocument);
     }
 
+    /// <summary>The reading of a document, that of the person of this key.</summary>
     /// <exception cref="InvalidDataException">The document cannot be read: it gives no group, rather than some.</exception>
-    internal static PersonReading ReadingOf(string text)
+    internal static PersonReading ReadingOf(string text, string person)
     {
         try
         {
-            return JsonSerializer.Deserialize(text, PersonReadingJson.Default.PersonReadingDocument) is { Subject: { } subject, Login: { } login, Groups: { } groups, ReadAt: { } at } read
-                ? new PersonReading(new IdentifiedPerson(new PersonId(read.Issuer, subject), new PersonStanding(login,
+            return JsonSerializer.Deserialize(text, PersonReadingJson.Default.PersonReadingDocument) is { Issuer: { } issuer, Subject: { } subject, Login: { } login, Groups: { } groups, ReadAt: { } at } read
+                ? new PersonReading(new IdentifiedPerson(new PersonId(issuer, subject), new PersonStanding(login,
                     [.. groups.Select(GroupName.Named).OfType<RoleHolder>(), .. PersonEmail.Named(read.Email) is { } address ? new RoleHolder[] { address } : []])), StoreFiles.Instant(at))
-                : throw Unreadable(null);
+                : throw Unreadable(person, null);
         }
         catch (Exception error) when (error is JsonException or FormatException)
         {
-            throw Unreadable(error);
+            throw Unreadable(person, error);
         }
     }
 
-    private static InvalidDataException Unreadable(Exception? cause) => new("the last reading of a person cannot be read", cause);
+    private static InvalidDataException Unreadable(string person, Exception? cause) => new($"the last reading of the person {person}", cause);
 }
 
 /// <summary>The last reading of a person as a document. Additions only.</summary>

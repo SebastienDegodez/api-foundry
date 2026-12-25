@@ -29,14 +29,15 @@ Trigger: `POST /api/my-tokens`, body `{ "name": "poste de Karim", "space": "chec
 | Trigger | Command | `CreatePersonalToken` (new) | `Id: PersonalTokenId`, `Fingerprint: TokenFingerprint` (both given by the entry point), what was typed: name, space, permission, days. Never the token |
 | Reads | Port | `IPersonSignedIn` (new) | `PersonReading`: the issuer and identifier of the person, their name, their groups, their verified address, and when these were read; none for anything but the web page |
 | Reads | Port | `IUserAuthorization.RequireTeamMember` | the person has a role in the space |
+| Reads | Repository | `IPersonalTokenRepository.Of` | the tokens the person already has: those that cannot be read take no other one |
 | Reads | Clock | `TimeProvider` | the day of the creation |
 | State change | Aggregate | `PersonalToken` (new), `IPersonalTokenRepository.Add` | `TokenKey` (identifier, fingerprint), `TokenGrant` (person, name, space, `TokenAbility`, `TokenValidity`) |
 | State change | Gateway | `IPersonReadingsGateway.Keep` (new) | the reading of the person, unless a more recent one is kept |
-| Refusal | Exception | `WebSignInRequired` (403, new) | the caller is a token, an agent, or an identity that does not come from the web page |
+| Refusal | Exception | `WebSignInRequired` (403, new) | the caller is a token, an agent, or an identity that does not come from the web page, or does not name its provider |
 | Refusal | Exception | `NotAnInternalUser` (403) | a person of a partner company |
 | Refusal | Exception | `NotATeamSpaceMember` (403) | the person has no role in the space |
 | Refusal | Exception | `TokenNameUnreadable`, `TokenPermissionUnreadable`, `TokenDurationRefused` (422, new) | the name has no letter or digit, is over 100 characters or holds an invisible one; the permission is none of the three; the days are missing or out of 1 to 365 |
-| Refusal | Exception | `PersonalTokensUnreadable` (503, new) | the storage of the tokens cannot be read or written |
+| Refusal | Exception | `PersonalTokensUnreadable` (503, new) | the storage cannot be read or written, or holds a damaged token that hides those of the person: nothing is written |
 
 Rules:
 
@@ -50,6 +51,7 @@ Rules:
 - **It always expires**, at the end of its last day in UTC: created on 2027-01-12 for 30 days, it serves until 2027-02-11 at
   23:59:59 UTC.
 - **A token creates no token**, and lists none.
+- **Nothing is written that the person would not see**: a token is added only once those of the person read, and in files only when the whole journal reads.
 
 ## Recognise the bearer of a token
 
@@ -112,11 +114,18 @@ The groups of a person are known only when they sign in, so their tokens rely on
 - **A group left at the provider counts at the next sign-in** of the person. Until then the tokens keep the groups of the date « My
   tokens » shows. Somebody removed from the provider never signs in again: their tokens last until they expire. An
   administrator stops them sooner by withdrawing the role of the person, or of the group.
-- **The most recent reading wins**, whatever the order the replicas write them in. It is kept only for a person who has a token.
+- **The most recent reading wins**, whatever the order the replicas write them in. It is kept only for a person who has a token: a
+  reading made before their first token is kept when that session next opens the page, and then wins over the older one the token was
+  created with.
+- **Without the server-side session, every token of the provider the person sends to Foundry is a reading**, whatever its client. One
+  without the `groups` claim leaves their personal tokens only the roles given to their address, until the page is opened again.
 - **The person is their issuer and identifier**, never their name: a renamed person keeps their tokens. Under another issuer or
-  identifier it is another person, who does not see the former tokens.
+  identifier it is another person, who does not see the former tokens. With the sign-in of GitHub, which names no issuer, the address
+  of that GitHub's API takes its place: the same number at github.com and at a GitHub Enterprise Server is two people. An identity
+  that names neither creates no token, and a token kept without issuer does not read.
 - **A reading that cannot be kept stops no page**: the log says it, and the next request tries again.
-- **A damaged reading gives no group**: the tokens of the person are refused (503) until they sign in again.
+- **A damaged reading gives no group**: the tokens of the person are refused (503) until a reading replaces it, when they open the page
+  again or at the latest when their session is renewed.
 
 ## Storage
 
@@ -125,8 +134,9 @@ The groups of a person are known only when they sign in, so their tokens rely on
 | Files | `.access/personal-tokens.jsonl`, appended | `.access/personal-token-people/<key>.json`, replaced |
 | SQLite, PostgreSQL | table `personal_tokens` | table `personal_token_people` |
 
-A line of the tokens that cannot be read closes them all, since Foundry could not tell whose it is: no token is accepted nor created
-until an operator repairs it, and the log says so once.
+In files, a line of the tokens that cannot be read closes them all, since Foundry could not tell whose it is: no token is accepted nor
+created until an operator repairs it. In a database, whose columns say whose a row is, a damaged row closes itself, and the list and
+the creation of its person; the other tokens go on. The log says once, on each replica, which line, row or person it is.
 
 ## Traceability
 

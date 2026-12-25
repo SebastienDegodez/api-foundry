@@ -17,7 +17,7 @@ namespace Foundry.UnitTest.PersonalTokens;
 public sealed class PersonalTokenStoresTest : IDisposable
 {
     private static readonly PersonId Karim = new("https://id.acme.example", "7f3c");
-    private static readonly PersonId Lina = new(null, "7f3c");
+    private static readonly PersonId Lina = new("https://api.github.com/", "7f3c");
 
     private readonly string folder = Directory.CreateTempSubdirectory("foundry-personal-token-stores-").FullName;
     private readonly List<string> told = [];
@@ -69,6 +69,21 @@ public sealed class PersonalTokenStoresTest : IDisposable
 
     [Theory]
     [MemberData(nameof(Modes))]
+    public async Task A_more_recent_reading_made_before_anything_was_kept_wins_when_it_comes_again_on_any_replica(string mode)
+    {
+        ReadablePersonalTokens first = StoreOf(mode), second = StoreOf(mode);
+        foreach (var (person, again) in new[] { (Karim, first), (Lina, second) })
+        {
+            await again.RefreshAsync(Reading(person, 5, "checkout"), Stop);
+            await first.KeepAsync(Reading(person, 3, "checkout", "paiements"), Stop);
+            await again.RefreshAsync(Reading(person, 5, "checkout"), Stop);
+
+            Assert.Equal(Reading(person, 5).ReadAt, (await second.FindAsync(person, Stop))!.ReadAt);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Modes))]
     public async Task Readings_kept_at_once_leave_the_most_recent_one(string mode)
     {
         var replicas = Enumerable.Range(1, 12).Select(day => (Store: StoreOf(mode), Day: day)).ToList();
@@ -90,26 +105,35 @@ public sealed class PersonalTokenStoresTest : IDisposable
     }
 
     [Theory]
-    [InlineData("personal-tokens.jsonl", "{\"id\":\"not one\"}\n")]
-    [InlineData("personal-tokens.jsonl", "{\"id\":\"5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11\",\"fingerprint\":\"a1\",\"subject\":\"7f3c\",\"name\":\"poste\",\"space\":\"checkout\",\"permission\":\"everything\",\"createdAt\":\"2027-01-12T09:00:00Z\",\"lastDay\":\"2027-02-11\"}\n")]
-    [InlineData("personal-tokens.jsonl", "not json\n")]
-    public async Task A_line_nobody_can_read_accepts_no_token_and_the_operator_is_told_once(string file, string damage)
+    [InlineData("{\"id\":\"not one\"}\n")]
+    [InlineData("{\"id\":\"5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11\",\"fingerprint\":\"a1\",\"issuer\":\"https://id.acme.example\",\"subject\":\"7f3c\",\"name\":\"poste\",\"space\":\"checkout\",\"permission\":\"everything\",\"createdAt\":\"2027-01-12T09:00:00Z\",\"lastDay\":\"2027-02-11\"}\n")]
+    [InlineData("not json\n")]
+    [InlineData("{\"id\":\"5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11\",\"fingerprint\":\"a1\",\"subject\":\"7f3c\",\"name\":\"poste\",\"space\":\"checkout\",\"permission\":\"reading\",\"createdAt\":\"2027-01-12T09:00:00Z\",\"lastDay\":\"2027-02-11\"}\n")]
+    public async Task A_line_nobody_can_read_accepts_no_token_and_the_operator_is_told_once(string damage)
     {
         var store = StoreOf("file");
         await store.AddAsync(Token(Karim, "a1", "poste de Karim"), Stop);
-        await File.AppendAllTextAsync(Path.Combine(folder, ".access", file), damage, Stop);
+        await File.AppendAllTextAsync(Path.Combine(folder, ".access", "personal-tokens.jsonl"), damage, Stop);
+
+        var journal = Path.Combine(folder, ".access", "personal-tokens.jsonl");
+        var kept = await File.ReadAllTextAsync(journal, Stop);
 
         await Assert.ThrowsAsync<PersonalTokensUnreadableException>(() => store.FindAsync(new TokenFingerprint("a1"), Stop));
+        Assert.Null(await store.FindAsync(Karim, Stop));
         await Assert.ThrowsAsync<PersonalTokensUnreadableException>(() => store.OfAsync(Karim, Stop));
+        await Assert.ThrowsAsync<PersonalTokensUnreadableException>(() => store.AddAsync(Token(Karim, "b2", "intégration"), Stop));
 
-        Assert.StartsWith("No personal token is accepted nor created while the storage of the personal tokens cannot be read", Assert.Single(told), StringComparison.Ordinal);
+        Assert.Equal(kept, await File.ReadAllTextAsync(journal, Stop));
+
+        Assert.StartsWith("Personal tokens are refused while the token 2 of personal-tokens.jsonl cannot be read: ", Assert.Single(told), StringComparison.Ordinal);
     }
 
     [Theory]
     [InlineData("")]
     [InlineData("{\"subject\":\"7f3c\"")]
-    [InlineData("{\"subject\":\"7f3c\",\"login\":\"karim\",\"readAt\":\"2027-01-12T09:00:00Z\"}")]
-    [InlineData("{\"subject\":\"7f3c\",\"login\":\"karim\",\"groups\":[],\"readAt\":\"yesterday\"}")]
+    [InlineData("{\"issuer\":\"https://id.acme.example\",\"subject\":\"7f3c\",\"login\":\"karim\",\"readAt\":\"2027-01-12T09:00:00Z\"}")]
+    [InlineData("{\"issuer\":\"https://id.acme.example\",\"subject\":\"7f3c\",\"login\":\"karim\",\"groups\":[],\"readAt\":\"yesterday\"}")]
+    [InlineData("{\"subject\":\"7f3c\",\"login\":\"karim\",\"groups\":[],\"readAt\":\"2027-01-12T09:00:00Z\"}")]
     public async Task A_damaged_reading_gives_no_group_until_the_person_signs_in_again(string damage)
     {
         var store = StoreOf("file");
@@ -187,10 +211,10 @@ public sealed class PersonalTokenStoresTest : IDisposable
 
         public Task KeepAsync(PersonReading reading, CancellationToken cancellationToken) => Task.CompletedTask;
 
-        public Task RefreshAsync(PersonReading reading, CancellationToken cancellationToken)
+        public Task<bool> RefreshAsync(PersonReading reading, CancellationToken cancellationToken)
         {
             Refreshed++;
-            return Task.CompletedTask;
+            return Task.FromResult(true);
         }
     }
 }

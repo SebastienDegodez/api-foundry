@@ -24,8 +24,7 @@ internal static class PersonalTokenIdentity
         var (((issuer, subject), (login, holders)), (space, permission)) = bearer;
         List<Claim> claims =
         [
-            new("sub", subject), new(nameClaim, login), new(SpaceClaim, space.Value), new(PermissionClaim, ((int)permission).ToString(CultureInfo.InvariantCulture)),
-            .. issuer is null ? [] : new[] { new Claim(ClaimsUserAuthorization.IssuerClaim, issuer) },
+            new(ClaimsUserAuthorization.IssuerClaim, issuer), new("sub", subject), new(nameClaim, login), new(SpaceClaim, space.Value), new(PermissionClaim, ((int)permission).ToString(CultureInfo.InvariantCulture)),
             .. holders.OfType<GroupName>().Select(group => new Claim(ClaimsUserAuthorization.GroupsClaim, group.Value)),
             .. holders.OfType<PersonEmail>().SelectMany(address => new[]
             {

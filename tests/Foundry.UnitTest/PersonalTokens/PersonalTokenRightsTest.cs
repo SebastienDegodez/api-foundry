@@ -109,6 +109,19 @@ public sealed class PersonalTokenRightsTest
         Assert.Throws<PersonalTokenRefusedException>(() => Of(person, []).TeamSpaces());
     }
 
+    [Theory]
+    [InlineData(null, "2")]
+    [InlineData("not a space", "2")]
+    [InlineData("checkout", null)]
+    [InlineData("checkout", "0")]
+    [InlineData("checkout", "9")]
+    public void An_identity_of_a_token_without_limits_that_read_opens_nothing(string? space, string? permission)
+    {
+        Claim[] limits = [.. space is null ? [] : new[] { new Claim("foundry_token_space", space) }, .. permission is null ? [] : new[] { new Claim("foundry_token_permission", permission) }];
+
+        Assert.Throws<PersonalTokenRefusedException>(() => Of(new ClaimsPrincipal(new ClaimsIdentity([new("groups", "checkout"), .. limits], PersonalTokenIdentity.Type)), []).TeamSpaces());
+    }
+
     [Fact]
     public void Someone_who_became_a_partner_since_has_no_right_left_with_their_token()
     {
@@ -132,18 +145,20 @@ public sealed class PersonalTokenRightsTest
     [Fact]
     public void An_address_nobody_verified_an_agent_and_an_identity_without_identifier_give_no_token()
     {
-        Assert.Empty(SignedIn(new("sub", "7f3c"), new("email", "karim@acme.example")).Read()!.Person.Standing.Holders);
-        Assert.Null(SignedIn(new Claim("sub", "7f3c"), new Claim("foundry_space", "checkout")).Read());
-        Assert.Null(SignedIn(new Claim("groups", "checkout")).Read());
+        Assert.Empty(SignedIn(Issuer, new("sub", "7f3c"), new("email", "karim@acme.example")).Read()!.Person.Standing.Holders);
+        Assert.Null(SignedIn(Issuer, new Claim("sub", "7f3c"), new Claim("foundry_space", "checkout")).Read());
+        Assert.Null(SignedIn(Issuer, new Claim("groups", "checkout")).Read());
+        Assert.Null(SignedIn(new Claim("sub", "7f3c")).Read());
         Assert.Null(new PersonSignedIn(() => Identity(TokenAbility.Proposal, "checkout"), () => Now, SignedInUser.MemberOf(), new PassTime { Now = Now }).Read());
-        Assert.Null(new PersonSignedIn(() => Person(new Claim("sub", "7f3c")), () => null, SignedInUser.MemberOf(), new PassTime { Now = Now }).Read());
-        Assert.Null(new PersonSignedIn(() => Person(new Claim("sub", "7f3c")), () => Now, new PartnerUser(null), new PassTime { Now = Now }).Read());
+        Assert.Null(new PersonSignedIn(() => Person(Issuer, new Claim("sub", "7f3c")), () => null, SignedInUser.MemberOf(), new PassTime { Now = Now }).Read());
+        Assert.Null(new PersonSignedIn(() => Person(Issuer, new Claim("sub", "7f3c")), () => Now, new PartnerUser(null), new PassTime { Now = Now }).Read());
     }
 
     [Fact]
     public void A_reading_dated_by_a_clock_ahead_is_of_now() =>
-        Assert.Equal(Now, new PersonSignedIn(() => Person(new Claim("sub", "7f3c")), () => Now.AddDays(2), SignedInUser.MemberOf(), new PassTime { Now = Now }).Read()!.ReadAt);
+        Assert.Equal(Now, new PersonSignedIn(() => Person(Issuer, new Claim("sub", "7f3c")), () => Now.AddDays(2), SignedInUser.MemberOf(), new PassTime { Now = Now }).Read()!.ReadAt);
 
+    private static readonly Claim Issuer = new("iss", "https://id.acme.example");
     private static readonly DateTimeOffset Now = new(2027, 1, 12, 9, 0, 0, TimeSpan.Zero);
 
     private static PersonSignedIn SignedIn(params Claim[] claims) => new(() => Person(claims), () => Now, SignedInUser.MemberOf(), new PassTime { Now = Now });

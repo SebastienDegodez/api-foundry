@@ -2,9 +2,12 @@ using System.Net;
 using System.Text.Json;
 using Foundry.Api.Security;
 using Foundry.Domain.Access;
+using Foundry.Infrastructure.Security;
 using Foundry.IntegrationTest.Cli;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -113,6 +116,18 @@ public sealed class PersonalTokensApiTest : IDisposable
     }
 
     [Fact]
+    public async Task A_personal_token_asked_of_a_request_that_shows_none_is_refused_all_the_same()
+    {
+        var host = await StartedAsync("file");
+        await using var scope = host.Services.CreateAsyncScope();
+        DefaultHttpContext request = new() { RequestServices = scope.ServiceProvider };
+
+        await request.ChallengeAsync(UserAuthorizationModule.PersonalTokens);
+
+        Assert.Equal(StatusCodes.Status401Unauthorized, request.Response.StatusCode);
+    }
+
+    [Fact]
     public async Task Every_route_the_table_does_not_open_is_closed_to_the_strongest_token_of_an_administrator()
     {
         var host = await StartedAsync("file");
@@ -164,6 +179,21 @@ public sealed class PersonalTokensApiTest : IDisposable
         Assert.Equal((HttpStatusCode.Forbidden, "NotATeamSpaceMember"), (status, Proposals.Refusal(refusal)));
     }
 
+    // Karim belongs to paiements by his group: signed in to the page he reads its private API, his token for checkout never does.
+    [Fact]
+    public async Task A_private_API_of_another_team_space_is_hidden_from_a_token_even_when_its_person_reads_it()
+    {
+        var host = await StartedAsync("file");
+        await host.HidePaymentsAsync();
+        var token = await host.CreateAsync("proposal");
+
+        var (_, page, _) = await host.AsKarimAsync(HttpMethod.Get, "/api/portal/catalogue?scope=all");
+        var (_, catalogue, _) = await host.WithAsync(token, HttpMethod.Get, "/api/portal/catalogue?scope=all");
+        var (operations, _, _) = await host.WithAsync(token, HttpMethod.Get, "/api/portal/apis/payments-api/operations");
+
+        Assert.Equal(("cart-api,payments-api", "cart-api", HttpStatusCode.NotFound), (string.Join(',', Names(page)), string.Join(',', Names(catalogue)), operations));
+    }
+
     [Theory]
     [InlineData("en", "Token expired", "This token does not allow proposing")]
     [InlineData("fr", "Jeton expiré", "Ce jeton ne permet pas de proposer")]
@@ -212,8 +242,53 @@ public sealed class PersonalTokensApiTest : IDisposable
         var (after, _, _) = await host.WithAsync(token, HttpMethod.Get, Catalogue);
 
         Assert.Equal((HttpStatusCode.ServiceUnavailable, "PersonalTokensUnreadable"), (status, Proposals.Refusal(refusal)));
-        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.ServiceUnavailable), (labels, page, list));
-        Assert.Equal(repaired ? HttpStatusCode.OK : HttpStatusCode.ServiceUnavailable, after);
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (labels, page));
+        var expected = repaired ? HttpStatusCode.OK : HttpStatusCode.ServiceUnavailable;
+        Assert.Equal((expected, expected), (list, after));
+    }
+
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task Tokens_nobody_can_read_take_no_new_one_and_nothing_is_written(string mode)
+    {
+        var host = await StartedAsync(mode);
+        await host.CreateAsync("reading");
+        await DamageTokensAsync(mode);
+        var kept = await KeptAsync(mode);
+        clock.Advance(TimeSpan.FromHours(1));
+
+        var (status, refusal, _) = await host.AsKarimAsync(HttpMethod.Post, Route, new { name = "intégration", space = "checkout", permission = "reading", days = 30 });
+
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, "PersonalTokensUnreadable"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal(kept, await KeptAsync(mode));
+    }
+
+    // What was just read of Karim cannot be kept: his page answers all the same, and the log says it.
+    [Fact]
+    public async Task A_reading_that_cannot_be_kept_stops_no_page()
+    {
+        var host = await StartedAsync("sqlite");
+        await host.CreateAsync("reading");
+        await SqlAsync("DROP TABLE personal_token_people");
+        clock.Advance(TimeSpan.FromHours(1));
+
+        var (page, _, _) = await host.AsKarimAsync(HttpMethod.Get, Catalogue);
+
+        Assert.Equal(HttpStatusCode.OK, page);
+        Assert.Contains(host.Logged, line => line.Contains("could not be kept for their personal tokens", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("9223372036854775807")]
+    [InlineData("yesterday")]
+    public async Task An_identity_that_does_not_say_when_it_was_issued_creates_no_token(string issued)
+    {
+        var host = await StartedAsync("file");
+
+        var (status, refusal, _) = await host.AsKarimAsync(
+            HttpMethod.Post, Route, new { name = "poste", space = "checkout", permission = "reading", days = 30 }, headers: (TestIdentity.IssuedAtHeader, issued));
+
+        Assert.Equal((HttpStatusCode.Forbidden, "WebSignInRequired"), (status, Proposals.Refusal(refusal)));
     }
 
     [Theory]
@@ -259,6 +334,26 @@ public sealed class PersonalTokensApiTest : IDisposable
         Assert.DoesNotContain(folder.EnumerateFiles("*", SearchOption.AllDirectories), file => ReadShared(file.FullName).Contains(random, StringComparison.OrdinalIgnoreCase));
         Assert.All(replicas, replica => Assert.Contains(replica.Logged, line => line.Contains("All hosts are allowed", StringComparison.Ordinal)));
         Assert.DoesNotContain(replicas.SelectMany(replica => replica.Logged), line => line.Contains(random, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private string Tokens => Path.Combine(folder.FullName, "decisions", ".access", "personal-tokens.jsonl");
+
+    /// <summary>One line of the tokens becomes unreadable: in a database, one of Karim.</summary>
+    private Task DamageTokensAsync(string mode) => mode == "file"
+        ? File.AppendAllTextAsync(Tokens, "{ torn }\n", TestContext.Current.CancellationToken)
+        : SqlAsync("UPDATE personal_tokens SET line = '{ torn }'");
+
+    private async Task<string?> KeptAsync(string mode) => mode == "file"
+        ? await File.ReadAllTextAsync(Tokens, TestContext.Current.CancellationToken)
+        : (await SqlAsync("SELECT count(*) FROM personal_tokens"))?.ToString();
+
+    private async Task<object?> SqlAsync(string text)
+    {
+        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Path.Combine(folder.FullName, "foundry.db")};Pooling=False");
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = text;
+        return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken);
     }
 
     private static string ReadShared(string file)

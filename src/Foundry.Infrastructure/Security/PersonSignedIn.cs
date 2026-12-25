@@ -15,11 +15,17 @@ internal sealed class PersonSignedIn(Func<ClaimsPrincipal> currentUser, Func<Dat
     public PersonReading? Read()
     {
         var user = currentUser();
-        return IsThePersonThemselves(user) && user.FindFirst("sub")?.Value is { Length: > 0 } subject && user.Identity?.Name is { } login && !string.IsNullOrWhiteSpace(login) && readAt() is { } read
+        return IsThePersonThemselves(user) && IssuerOf(user) is { Length: > 0 } issuer && user.FindFirst("sub")?.Value is { Length: > 0 } subject && user.Identity?.Name is { } login && !string.IsNullOrWhiteSpace(login) && readAt() is { } read
             ? new PersonReading(
-                new IdentifiedPerson(new PersonId(user.FindFirst(ClaimsUserAuthorization.IssuerClaim)?.Value, subject), new PersonStanding(login, ClaimsUserAuthorization.HoldersOf(user))), NotLater(read))
+                new IdentifiedPerson(new PersonId(issuer, subject), new PersonStanding(login, ClaimsUserAuthorization.HoldersOf(user))), NotLater(read))
             : null;
     }
+
+    /// <summary>
+    /// Who gave the identifier: the issuer of the identity, or the provider without OpenID Connect the entry point signed the person in at.
+    /// An identity that names none is nobody: the same identifier could be someone else's.
+    /// </summary>
+    private static string? IssuerOf(ClaimsPrincipal user) => (user.FindFirst(ClaimsUserAuthorization.IssuerClaim) ?? user.FindFirst(UserAuthorizationModule.ProviderClaim))?.Value;
 
     private bool IsThePersonThemselves(ClaimsPrincipal user) =>
         PersonalTokenIdentity.LimitsOf(user) is null && user.FindFirst(ClaimsUserAuthorization.ConsentClaim) is null && IsInternal();

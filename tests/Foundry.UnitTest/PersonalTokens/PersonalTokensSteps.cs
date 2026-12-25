@@ -62,20 +62,20 @@ public sealed class PersonalTokensSteps : IDisposable
     private readonly InMemoryProposalRepository proposals = new();
     private readonly CountedForge forge = new();
     private readonly FileRoleJournal roles;
-    private readonly FilePersonalTokens tokens;
-    private readonly FilePersonReadings readings;
+    private readonly ReadablePersonalTokens tokens;
     private Dictionary<string, TeamSpaceId> owners = [];
     private List<string> groups = [];
+    private DateTimeOffset? readAt;
     private string? token;
     private CatalogueViewModel? catalogue;
     private object? produced;
+    private string[] kept = [];
     private Exception? refusal;
 
     public PersonalTokensSteps()
     {
         roles = new FileRoleJournal(directory);
-        tokens = new FilePersonalTokens(directory);
-        readings = new FilePersonReadings(directory);
+        tokens = new ReadablePersonalTokens(new FilePersonalTokens(directory), new FilePersonReadings(directory), _ => { });
     }
 
     public void Dispose() => Directory.Delete(directory, recursive: true);
@@ -209,10 +209,28 @@ public sealed class PersonalTokensSteps : IDisposable
     {
         clock.Now = InstantOf(day, "09:00:00");
         groups = [];
-        var person = OnTheWebPage();
-        var signedIn = SignedInAs(person);
-        await new RefreshPersonReadingUseCase(readings, signedIn, await RightsOfAsync(person)).HandleAsync(new RefreshPersonReadingCommand(signedIn.Read()!.Person.Id), Token);
+        await OpenThePageAsync();
     }
+
+    [Given(@"^(?:que )?Karim, sorti du groupe paiements, ouvre la page web sur une session du (\S+)$")]
+    [When(@"^(?:que )?Karim ouvre encore la page web sur sa session du (\S+)$")]
+    public Task OpenThePage(string day) => OnTheSessionOf(day, [], OpenThePageAsync);
+
+    [When(@"^Karim, sur une session du (\S+) où il était de paiements, crée un jeton pour paiements$")]
+    public Task CreateOnTheOlderSession(string day) => OnTheSessionOf(day, [Paiements.Value], () => Create("paie", Paiements.Value, "Lecture", 30));
+
+    [Given(@"^une ligne illisible dans le journal des jetons$")]
+    public async Task DamagedJournal()
+    {
+        await File.AppendAllTextAsync(Path.Combine(directory, ".access", "personal-tokens.jsonl"), "{ torn }\n", Token);
+        kept = Kept();
+    }
+
+    [Then(@"^la demande est refusée car Foundry ne peut pas lire les jetons$")]
+    public void Unreadable() => Assert.IsType<PersonalTokensUnreadableException>(refusal);
+
+    [Then(@"^Foundry n'a rien écrit$")]
+    public void NothingWritten() => Assert.Equal(kept, Kept());
 
     [Then(@"^« Mes jetons » date ses groupes du (\S+)$")]
     public async Task GroupsReadOn(string day) => Assert.Equal(day, (await ListAsync()).GroupsReadAt!.Value.ToString(Day, CultureInfo.InvariantCulture));
@@ -235,6 +253,23 @@ public sealed class PersonalTokensSteps : IDisposable
     [Then(@"^le jeton est refusé car il a expiré$")]
     public void Expired() => Assert.IsType<PersonalTokenExpiredException>(refusal);
 
+    /// <summary>What Karim does on a session whose identity was read that day: the day it is does not change.</summary>
+    private async Task OnTheSessionOf(string day, List<string> read, Func<Task> does)
+    {
+        (groups, readAt) = (read, InstantOf(day, "09:00:00"));
+        await does();
+        readAt = null;
+    }
+
+    private async Task OpenThePageAsync()
+    {
+        var person = OnTheWebPage();
+        var signedIn = SignedInAs(person);
+        await new RefreshPersonReadingUseCase(tokens, signedIn, await RightsOfAsync(person)).HandleAsync(new RefreshPersonReadingCommand(signedIn.Read()!.Person.Id), Token);
+    }
+
+    private string[] Kept() => [.. Directory.GetFiles(directory, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal).Select(File.ReadAllText)];
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private static DateTimeOffset InstantOf(string day, string time) => DateTimeOffset.Parse(day + "T" + time + "Z", CultureInfo.InvariantCulture);
@@ -244,13 +279,13 @@ public sealed class PersonalTokensSteps : IDisposable
 
     private ClaimsPrincipal OnTheWebPage() => new(new ClaimsIdentity(
         [
-            new("sub", "7f3c"), new("preferred_username", "karim"), new(ClaimsUserAuthorization.EmailClaim, Address), new(ClaimsUserAuthorization.EmailVerifiedClaim, "true"),
+            new("iss", "https://id.acme.example"), new("sub", "7f3c"), new("preferred_username", "karim"), new(ClaimsUserAuthorization.EmailClaim, Address), new(ClaimsUserAuthorization.EmailVerifiedClaim, "true"),
             .. groups.Select(group => new Claim(ClaimsUserAuthorization.GroupsClaim, group)),
         ], "test", "preferred_username", ClaimsUserAuthorization.GroupsClaim));
 
     /// <summary>Who the token makes the caller: read again from what Foundry keeps, at each call.</summary>
     private async Task<ClaimsPrincipal> IdentityOfTheTokenAsync() => PersonalTokenIdentity.Of(
-        await new IdentifyTokenBearerUseCase(tokens, readings, clock).HandleAsync(new IdentifyTokenBearerQuery(PersonalTokenText.Read(token)!.Fingerprint()), Token), "preferred_username");
+        await new IdentifyTokenBearerUseCase(tokens, tokens, clock).HandleAsync(new IdentifyTokenBearerQuery(PersonalTokenText.Read(token)!.Fingerprint()), Token), "preferred_username");
 
     private async Task<IUserAuthorization> RightsOfAsync(ClaimsPrincipal person)
     {
@@ -258,15 +293,15 @@ public sealed class PersonalTokensSteps : IDisposable
         return new ClaimsUserAuthorization(() => person, "foundry-admins", () => PartnerCompanies.None, () => rights);
     }
 
-    private PersonSignedIn SignedInAs(ClaimsPrincipal person) => new(() => person, () => clock.Now, SignedInUser.MemberOf(), clock);
+    private PersonSignedIn SignedInAs(ClaimsPrincipal person) => new(() => person, () => readAt ?? clock.Now, SignedInUser.MemberOf(), clock);
 
     private Task<PersonalTokensViewModel> ListAsync() =>
-        new ListPersonalTokensUseCase(tokens, readings, SignedInAs(OnTheWebPage()), clock).HandleAsync(Token);
+        new ListPersonalTokensUseCase(tokens, tokens, SignedInAs(OnTheWebPage()), clock).HandleAsync(Token);
 
     private async Task CreateAsync(ClaimsPrincipal person, TypedToken typed)
     {
         var drawn = PersonalTokenText.Of(RandomNumberGenerator.GetBytes(PersonalTokenText.RandomBytes));
-        var create = new CreatePersonalTokenUseCase(tokens, readings, SignedInAs(person), clock, await RightsOfAsync(person));
+        var create = new CreatePersonalTokenUseCase(tokens, tokens, SignedInAs(person), clock, await RightsOfAsync(person));
         refusal = await Record.ExceptionAsync(() => create.HandleAsync(new CreatePersonalTokenCommand(new PersonalTokenId(Guid.NewGuid()), drawn.Fingerprint(), typed), Token));
         token = refusal is null ? drawn.Reveal() : token;
     }

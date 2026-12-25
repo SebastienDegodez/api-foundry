@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Foundry.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OAuth;
@@ -14,7 +15,7 @@ namespace Foundry.Api.Security;
 /// The sign-in of the web page with GitHub, github.com or GitHub Enterprise Server (PRD-access A1.1, A1.2, A1.6): on when
 /// <c>FOUNDRY_BFF_PROVIDER</c> is <c>github</c>. Foundry is an OAuth client of GitHub (an OAuth app or a GitHub App), code
 /// flow with PKCE, its secret read from <c>FOUNDRY_BFF_CLIENT_SECRET_FILE</c>. The identity is GitHub's numeric id (never
-/// the login, which can change), the name, the primary verified e-mail, and as groups the teams
+/// the login, which can change) at that GitHub, the name, the primary verified e-mail, and as groups the teams
 /// <c>organisation/team</c> of the organisations <c>FOUNDRY_BFF_GITHUB_ORGANIZATIONS</c> admits; a person in none of them
 /// is not signed in. GitHub gives no ID token: Foundry reads the identity again every five minutes with the access token,
 /// and a token GitHub revoked, or a person who left the admitted organisations, ends the session. The sign-out ends the
@@ -142,6 +143,7 @@ internal static partial class GitHubSignIn
         {
             new("sub", person.GetProperty("id").GetInt64().ToString(CultureInfo.InvariantCulture)),
             new(CallerName.Claim, login),
+            new(UserAuthorizationModule.ProviderClaim, settings.Api.AbsoluteUri),
             new("name", Text(person, "name") is { Length: > 0 } name ? name : login),
         };
         if (emails.RootElement.EnumerateArray().FirstOrDefault(email => IsTrue(email, "primary") && IsTrue(email, "verified")) is { ValueKind: JsonValueKind.Object } primary)

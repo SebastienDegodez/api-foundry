@@ -75,12 +75,17 @@ internal sealed class PersonalTokenHost(IReadOnlyDictionary<string, string> stor
     public Task HoldCatalogueAsync() => Services.GetRequiredService<ICatalogueStoreGateway>().WriteAsync(
         InternalCatalogue.Of([Owned("cart-api", Checkout), Owned("payments-api", "paiements")], clock.GetUtcNow()), Stop);
 
+    /// <summary>Makes payments-api private to paiements.</summary>
+    public Task HidePaymentsAsync() => Services.GetRequiredService<IApiVisibilityJournalGateway>().RecordAsync(new ApiName("payments-api"), new VisibilityDecisionId(Guid.NewGuid()),
+        new VisibilityDecision(new VisibilityChange(ApiVisibility.Internal, ApiVisibility.Private), new VisibilityTrace(new VisibilityDecider("Inès", new TeamSpaceId("paiements")), Decided)), Stop);
+
     /// <summary>What Karim asks signed in to the page, his groups as his provider last gave them.</summary>
     public async Task<(HttpStatusCode Status, JsonElement Body, string? Cache)> AsKarimAsync(HttpMethod method, string route, object? body = null, string groups = "paiements", params (string Name, string Value)[] headers)
     {
         using var request = Proposals.Request(method, route, groups, body);
         request.Headers.Add(TestIdentity.SubjectHeader, "karim");
         request.Headers.Add(TestIdentity.EmailHeader, Karim);
+        request.Headers.Add(TestIdentity.IssuerHeader, "https://id.acme.example");
         request.Headers.Add(TestIdentity.IssuedAtHeader, clock.GetUtcNow().ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture));
         foreach (var (name, value) in headers)
         {

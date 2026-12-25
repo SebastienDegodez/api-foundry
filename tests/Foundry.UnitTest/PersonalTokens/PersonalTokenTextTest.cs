@@ -77,9 +77,9 @@ public sealed class PersonalTokenTextTest
     [Fact]
     public void The_same_identifier_at_another_provider_is_another_person()
     {
-        PersonId[] people = [new(null, "7f3c"), new("", "7f3c"), new("https://id.acme.example", "7f3c"), new("https://id.acme.exampl", "e7f3c")];
+        PersonId[] people = [new("https://api.github.com/", "7f3c"), new("https://id.acme.example", "7f3c"), new("https://id.acme.exampl", "e7f3c")];
 
-        Assert.Equal(4, people.Select(person => person.Key).Distinct().Count());
-        Assert.Equal(new PersonId("https://id.acme.example", "7f3c").Key, people[2].Key);
+        Assert.Equal(3, people.Select(person => person.Key).Distinct().Count());
+        Assert.Equal(new PersonId("https://id.acme.example", "7f3c").Key, people[1].Key);
     }
 }

@@ -14,6 +14,6 @@ public interface IPersonReadingsGateway
     /// <summary>Keeps this reading, unless a more recent one is kept.</summary>
     Task KeepAsync(PersonReading reading, CancellationToken cancellationToken);
 
-    /// <summary>Keeps this reading in place of an older one, and nothing for a person of whom none is kept.</summary>
-    Task RefreshAsync(PersonReading reading, CancellationToken cancellationToken);
+    /// <summary>Keeps this reading in place of an older one, and nothing for a person of whom none is kept; tells whether it kept it.</summary>
+    Task<bool> RefreshAsync(PersonReading reading, CancellationToken cancellationToken);
 }

@@ -11,8 +11,8 @@ namespace Foundry.Infrastructure.Access;
 internal sealed class DatabasePersonalTokens(IStateDatabase database) : IPersonalTokenRepository
 {
     private const string Insert = "INSERT INTO personal_tokens (id, fingerprint, person, line) VALUES (@id, @fingerprint, @person, @line)";
-    private const string ByFingerprint = "SELECT line FROM personal_tokens WHERE fingerprint = @fingerprint";
-    private const string ByPerson = "SELECT line FROM personal_tokens WHERE person = @person ORDER BY position";
+    private const string ByFingerprint = "SELECT id || ' ' || line FROM personal_tokens WHERE fingerprint = @fingerprint";
+    private const string ByPerson = "SELECT id || ' ' || line FROM personal_tokens WHERE person = @person ORDER BY position";
 
     public async Task AddAsync(PersonalToken token, CancellationToken cancellationToken)
     {
@@ -37,7 +37,14 @@ internal sealed class DatabasePersonalTokens(IStateDatabase database) : IPersona
     private async Task<List<PersonalToken>> TokensAsync(string select, (string Name, object Value) parameter, CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-        return [.. (await StateCommands.TextsAsync(connection, null, select, cancellationToken, parameter).ConfigureAwait(false)).Select(PersonalTokenLines.TokenOf)];
+        return [.. (await StateCommands.TextsAsync(connection, null, select, cancellationToken, parameter).ConfigureAwait(false)).Select(TokenOf)];
+    }
+
+    /// <summary>The token of a row, read as its identifier, a space and its line: the identifier names the row when its line does not read.</summary>
+    private static PersonalToken TokenOf(string row)
+    {
+        var parts = row.Split(' ', 2);
+        return PersonalTokenLines.TokenOf(parts[1], $"the row {parts[0]} of personal_tokens");
     }
 }
 
@@ -56,18 +63,18 @@ internal sealed class DatabasePersonReadings(IStateDatabase database) : IPersonR
     {
         ArgumentNullException.ThrowIfNull(person);
         await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-        return (await StateCommands.TextsAsync(connection, null, Select, cancellationToken, ("@person", person.Key)).ConfigureAwait(false)).Select(PersonReadingDocuments.ReadingOf).SingleOrDefault();
+        return (await StateCommands.TextsAsync(connection, null, Select, cancellationToken, ("@person", person.Key)).ConfigureAwait(false)).Select(document => PersonReadingDocuments.ReadingOf(document, person.Key)).SingleOrDefault();
     }
 
     public Task KeepAsync(PersonReading reading, CancellationToken cancellationToken) => WriteAsync(Upsert, reading, cancellationToken);
 
-    public Task RefreshAsync(PersonReading reading, CancellationToken cancellationToken) => WriteAsync(Update, reading, cancellationToken);
+    public Task<bool> RefreshAsync(PersonReading reading, CancellationToken cancellationToken) => WriteAsync(Update, reading, cancellationToken);
 
-    private async Task WriteAsync(string statement, PersonReading reading, CancellationToken cancellationToken)
+    private async Task<bool> WriteAsync(string statement, PersonReading reading, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(reading);
         await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-        await StateCommands.ExecuteAsync(connection, null, statement, cancellationToken,
-            ("@person", reading.Person.Id.Key), ("@read_at", reading.ReadAt.ToUnixTimeMilliseconds()), ("@document", PersonReadingDocuments.TextOf(reading))).ConfigureAwait(false);
+        return await StateCommands.ExecuteAsync(connection, null, statement, cancellationToken,
+            ("@person", reading.Person.Id.Key), ("@read_at", reading.ReadAt.ToUnixTimeMilliseconds()), ("@document", PersonReadingDocuments.TextOf(reading))).ConfigureAwait(false) > 0;
     }
 }

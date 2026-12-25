@@ -30,29 +30,29 @@ internal static class PersonalTokenLines
     /// The token of a line. One that cannot be read is never skipped: it could be the token presented, limited in a way this version does
     /// not know.
     /// </summary>
-    /// <exception cref="InvalidDataException">The line cannot be read.</exception>
-    internal static PersonalToken TokenOf(string line)
+    /// <exception cref="InvalidDataException">The line cannot be read; its message is the <paramref name="place"/> of the line.</exception>
+    internal static PersonalToken TokenOf(string line, string place)
     {
         try
         {
-            return JsonSerializer.Deserialize(line, PersonalTokenLineJson.Default.PersonalTokenLine) is { } read ? TokenOf(read) : throw Unreadable(null);
+            return JsonSerializer.Deserialize(line, PersonalTokenLineJson.Default.PersonalTokenLine) is { } read ? TokenOf(read, place) : throw Unreadable(place, null);
         }
         catch (Exception error) when (error is JsonException or FormatException)
         {
-            throw Unreadable(error);
+            throw Unreadable(place, error);
         }
     }
 
-    private static PersonalToken TokenOf(PersonalTokenLine line) =>
-        line is { Fingerprint: { Length: > 0 } fingerprint, Subject: { Length: > 0 } subject, CreatedAt: { } created, LastDay: { } last }
+    private static PersonalToken TokenOf(PersonalTokenLine line, string place) =>
+        line is { Fingerprint: { Length: > 0 } fingerprint, Issuer: { Length: > 0 } issuer, Subject: { Length: > 0 } subject, CreatedAt: { } created, LastDay: { } last }
         && Guid.TryParse(line.Id, out var id) && TokenName.Named(line.Name) is { } name && TeamSpaceId.IsTeamSpace(line.Space) && PersonalTokenPermissions.Read(line.Permission) is { } permission
             ? new PersonalToken(
                 new TokenKey(new PersonalTokenId(id), new TokenFingerprint(fingerprint)),
-                new TokenGrant(new TokenLabel(new PersonId(line.Issuer, subject), name),
+                new TokenGrant(new TokenLabel(new PersonId(issuer, subject), name),
                     new TokenTerms(new TokenScope(new TeamSpaceId(line.Space!), permission), new TokenValidity(StoreFiles.Instant(created), DateOnly.ParseExact(last, Day, CultureInfo.InvariantCulture)))))
-            : throw Unreadable(null);
+            : throw Unreadable(place, null);
 
-    private static InvalidDataException Unreadable(Exception? cause) => new("a personal token cannot be read", cause);
+    private static InvalidDataException Unreadable(string place, Exception? cause) => new(place, cause);
 }
 
 /// <summary>One personal token as a line. Additions only.</summary>

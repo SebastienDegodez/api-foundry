@@ -2267,7 +2267,7 @@ paths:
                       "ui.tokens.permission.proposal": "Proposal",
                       "ui.tokens.permission.proposal.hint": "Also reviews examples and opens pull requests in your name.",
                       "ui.tokens.permission.reading": "Reading",
-                      "ui.tokens.permission.reading.hint": "Reads the APIs of the space, their contracts and what is under review. Changes nothing.",
+                      "ui.tokens.permission.reading.hint": "Reads the APIs open to the whole company and those of the space, their contracts, and what is under review in the space. Changes nothing.",
                       "ui.tokens.space": "Space",
                       "ui.tokens.submit": "Create the token",
                       "ui.tokens.title": "My tokens",

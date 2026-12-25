@@ -22,6 +22,12 @@ public static class UserAuthorizationModule
     /// <summary>The setting naming the OIDC group of the instance's administrators.</summary>
     public const string AdministratorsGroupSetting = "foundry.admin.group";
 
+    /// <summary>
+    /// The claim by which Foundry names the provider of a person signed in without OpenID Connect (GitHub), whose identity has no issuer:
+    /// kept apart from <c>iss</c>, which tells the partner companies.
+    /// </summary>
+    public const string ProviderClaim = "foundry_provider";
+
     private const string DefaultAdministratorsGroup = "foundry-admins";
 
     public static IServiceCollection AddUserAuthorizationModule(

@@ -16,7 +16,12 @@ internal sealed class FilePersonalTokens(string directory) : IPersonalTokenRepos
     public Task AddAsync(PersonalToken token, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(token);
-        return file.AppendAsync(_ => PersonalTokenLines.LineOf(token), cancellationToken);
+        return file.AppendAsync(lines =>
+        {
+            // A journal that does not read whole takes no token: its person would never see it in their list.
+            _ = TokensOf(lines);
+            return PersonalTokenLines.LineOf(token);
+        }, cancellationToken);
     }
 
     public async Task<PersonalToken?> FindAsync(TokenFingerprint fingerprint, CancellationToken cancellationToken) =>
@@ -26,8 +31,10 @@ internal sealed class FilePersonalTokens(string directory) : IPersonalTokenRepos
         [.. (await AllAsync(cancellationToken)).Where(token => token.Grant.Label.Person == person)];
 
     /// <summary>Every token, all of them read: a damaged line closes them all, as nobody can tell whose it is.</summary>
-    private async Task<List<PersonalToken>> AllAsync(CancellationToken cancellationToken) =>
-        [.. (await file.ReadAsync(cancellationToken)).Select(PersonalTokenLines.TokenOf)];
+    private async Task<List<PersonalToken>> AllAsync(CancellationToken cancellationToken) => TokensOf(await file.ReadAsync(cancellationToken));
+
+    private static List<PersonalToken> TokensOf(IReadOnlyList<string> lines) =>
+        [.. lines.Select((line, index) => PersonalTokenLines.TokenOf(line, $"the token {index + 1} of personal-tokens.jsonl"))];
 }
 
 /// <summary>
@@ -49,7 +56,7 @@ internal sealed class FilePersonReadings(string directory) : IPersonReadingsGate
         }
 
         await using var stream = await StoreFiles.OpenAsync(file, FileMode.Open, FileAccess.Read, FileShare.Read, cancellationToken);
-        return PersonReadingDocuments.ReadingOf(await TextOfAsync(stream, cancellationToken));
+        return PersonReadingDocuments.ReadingOf(await TextOfAsync(stream, cancellationToken), person.Key);
     }
 
     public Task KeepAsync(PersonReading reading, CancellationToken cancellationToken)
@@ -59,33 +66,34 @@ internal sealed class FilePersonReadings(string directory) : IPersonReadingsGate
         return WriteAsync(FileOf(reading.Person.Id), reading, cancellationToken);
     }
 
-    public Task RefreshAsync(PersonReading reading, CancellationToken cancellationToken)
+    public Task<bool> RefreshAsync(PersonReading reading, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(reading);
         var file = FileOf(reading.Person.Id);
-        return File.Exists(file) ? WriteAsync(file, reading, cancellationToken) : Task.CompletedTask;
+        return File.Exists(file) ? WriteAsync(file, reading, cancellationToken) : Task.FromResult(false);
     }
 
-    private static async Task WriteAsync(string file, PersonReading reading, CancellationToken cancellationToken)
+    private static async Task<bool> WriteAsync(string file, PersonReading reading, CancellationToken cancellationToken)
     {
         await using var stream = await StoreFiles.OpenAsync(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, cancellationToken);
-        if (ReadAtOf(await TextOfAsync(stream, cancellationToken)) > reading.ReadAt)
+        if (ReadAtOf(await TextOfAsync(stream, cancellationToken), reading.Person.Id) > reading.ReadAt)
         {
-            return;
+            return false;
         }
 
         stream.SetLength(0);
         await stream.WriteAsync(Encoding.UTF8.GetBytes(PersonReadingDocuments.TextOf(reading)), cancellationToken);
         await stream.FlushAsync(cancellationToken);
         stream.Flush(flushToDisk: true);
+        return true;
     }
 
     /// <summary>When the reading kept was made; one a crash cut short, or damaged, is older than any: what the provider just said takes its place.</summary>
-    private static DateTimeOffset ReadAtOf(string kept)
+    private static DateTimeOffset ReadAtOf(string kept, PersonId person)
     {
         try
         {
-            return PersonReadingDocuments.ReadingOf(kept).ReadAt;
+            return PersonReadingDocuments.ReadingOf(kept, person.Key).ReadAt;
         }
         catch (InvalidDataException)
         {

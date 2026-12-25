@@ -76,6 +76,23 @@ Fonctionnalité: Créer un jeton personnel pour la CLI
     Alors le jeton est refusé
     Et « Mes jetons » date ses groupes du 2027-01-20
 
+  Scénario: La lecture la plus récente des groupes gagne, même faite avant le premier jeton
+    Étant donné que nous sommes le 2027-01-20
+    Et que Karim, sorti du groupe paiements, ouvre la page web sur une session du 2027-01-20
+    Quand Karim, sur une session du 2027-01-12 où il était de paiements, crée un jeton pour paiements
+    Et que Karim ouvre encore la page web sur sa session du 2027-01-20
+    Et que Karim liste les API de son équipe avec ce jeton
+    Alors le jeton est refusé
+    Et « Mes jetons » date ses groupes du 2027-01-20
+
+  Scénario: Un journal qui ne se lit pas en entier ne prend aucun jeton
+    Étant donné que Karim a créé le jeton « poste de Karim » pour checkout, en Lecture, pour 30 jours
+    Et une ligne illisible dans le journal des jetons
+    Et nous sommes le 2027-01-20
+    Quand Karim tente de créer le jeton « intégration » pour checkout, en Lecture, pour 30 jours
+    Alors la demande est refusée car Foundry ne peut pas lire les jetons
+    Et Foundry n'a rien écrit
+
   Scénario: Personne ne crée un jeton avec un jeton
     Étant donné que Karim a créé le jeton « livraison » pour checkout, en Proposition, pour 30 jours
     Quand Karim crée un autre jeton avec ce jeton
