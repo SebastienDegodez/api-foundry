@@ -1242,6 +1242,7 @@ operations:
         body:
           spaces:
             - name: payments-team
+              displayName: null
               changeable: true
               changeableApis: []
   # A2.2: the team spaces an administrator chooses among: none is bound nor decided on this instance.
@@ -1256,6 +1257,70 @@ operations:
         mediaType: application/json
         body:
           spaces: []
+          manageable: true
+          names: []
+          decisions: []
+  POST /api/admin/team-spaces:
+    created:
+      request:
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+          Test-Groups: foundry-admins
+        body:
+          space: paiements
+          name: Équipe Paiements
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          spaces:
+            - paiements
+          manageable: true
+          names:
+            - space: paiements
+              name: Équipe Paiements
+          decisions:
+            - person: nadia
+              at: "2027-01-06T10:00:00+00:00"
+              space: paiements
+              created: true
+              from: null
+              to: Équipe Paiements
+  PUT /api/admin/team-spaces/{space}:
+    renamed:
+      request:
+        parameters:
+          space: paiements
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+          Test-Groups: foundry-admins
+        body:
+          name: Paiements Europe
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          spaces:
+            - paiements
+          manageable: true
+          names:
+            - space: paiements
+              name: Paiements Europe
+          decisions:
+            - person: nadia
+              at: "2027-01-06T10:05:00+00:00"
+              space: paiements
+              created: false
+              from: Équipe Paiements
+              to: Paiements Europe
+            - person: nadia
+              at: "2027-01-06T10:00:00+00:00"
+              space: paiements
+              created: true
+              from: null
+              to: Équipe Paiements
   # A2.2: the roles of a team space, for an administrator: read, one given to a group, then withdrawn.
   GET /api/admin/team-spaces/{space}/roles:
     administrator:

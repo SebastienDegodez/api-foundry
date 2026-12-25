@@ -544,7 +544,7 @@ paths:
   /api/my-team-spaces:
     get:
       operationId: "SpaceRoleResource_mine"
-      description: "A2.2: the team spaces where the caller has a role, by name, and whether they may change each or only read it, then the APIs they were given and may change all the same; none without a role. 403 NotAnInternalUser for a person of a partner company."
+      description: "A2.2: the team spaces where the caller has a role, by identifier (name), each with the name an administrator gave it (displayName, null for none), and whether they may change each or only read it, then the APIs they were given and may change all the same; none without a role. 403 NotAnInternalUser for a person of a partner company."
       responses:
         "200":
           description: "OK"
@@ -558,10 +558,13 @@ paths:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["name", "changeable", "changeableApis"]
+                      required: ["name", "displayName", "changeable", "changeableApis"]
                       properties:
                         name:
                           type: "string"
+                        displayName:
+                          type: "string"
+                          nullable: true
                         changeable:
                           type: "boolean"
                         changeableApis:
@@ -585,20 +588,14 @@ paths:
   /api/admin/team-spaces:
     get:
       operationId: "SpaceRoleResource_spaces"
-      description: "A2.2: the team spaces whose roles and rights the caller may read, by name: their own; for an administrator of the instance, those the settings bind repositories to and those whose roles were decided too. 403 NotAnInternalUser for a person of a partner company."
+      description: "A2.2: the team spaces whose roles and rights the caller may read, by identifier, with the names given to them: their own; for an administrator of the instance, every one Foundry knows, whatever it was born from, and the journal of their creations and names. 403 NotAnInternalUser for a person of a partner company."
       responses:
         "200":
           description: "OK"
           content:
             application/json:
               schema:
-                type: "object"
-                required: ["spaces"]
-                properties:
-                  spaces:
-                    type: "array"
-                    items:
-                      type: "string"
+                $ref: "#/components/schemas/TeamSpaces"
         "403":
           description: "NotAnInternalUser"
           content:
@@ -610,6 +607,138 @@ paths:
                     properties:
                       reason:
                         enum: ["NotAnInternalUser"]
+      tags:
+        - "access"
+    post:
+      operationId: "TeamSpaceResource_create"
+      description: "A2.2 (principle 7): an administrator of the instance creates a team space, by its identifier, which never changes, and the name it is shown under, by a decision traced with the name of the caller and when; answered with the team spaces as they now are. It names nobody: a role is then given in it. 403 NotAnAdministrator for anyone else, whatever the identifier; 409 SpaceIdentifierTaken for a space that exists, whatever it was born from; 422 SpaceIdentifierUnreadable, SpaceIdentifierReserved for the group of the administrators, SpaceNameUnreadable."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["space", "name"]
+              properties:
+                space:
+                  type: "string"
+                  maxLength: 63
+                  pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  example: "paiements"
+                name:
+                  type: "string"
+                  minLength: 1
+                  maxLength: 100
+                  example: "Équipe Paiements"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamSpaces"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "409":
+          description: "SpaceIdentifierTaken"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["SpaceIdentifierTaken"]
+        "422":
+          description: "SpaceIdentifierUnreadable, SpaceIdentifierReserved, SpaceNameUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["SpaceIdentifierUnreadable", "SpaceIdentifierReserved", "SpaceNameUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/admin/team-spaces/{space}:
+    put:
+      operationId: "TeamSpaceResource_rename"
+      description: "A2.2 (principle 7): an administrator of the instance changes the name a team space is shown under, by a decision traced with the name of the caller, when, and the name replaced; answered with the team spaces as they now are. Its identifier, its APIs, its members and its addresses do not change; the name it has already records nothing. 403 NotAnAdministrator for anyone else, whatever the space; 404 SpaceUnknown; 422 SpaceIdentifierUnreadable, SpaceNameUnreadable."
+      parameters:
+        - name: "space"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["name"]
+              properties:
+                name:
+                  type: "string"
+                  minLength: 1
+                  maxLength: 100
+                  example: "Équipe Paiements"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamSpaces"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "404":
+          description: "SpaceUnknown"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["SpaceUnknown"]
+        "422":
+          description: "SpaceIdentifierUnreadable, SpaceNameUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["SpaceIdentifierUnreadable", "SpaceNameUnreadable"]
+        default:
+          description: "Error answered by the host"
       tags:
         - "access"
   /api/admin/team-spaces/{space}/roles:
@@ -7505,6 +7634,47 @@ components:
                     to:
                       type: "string"
                       nullable: true
+    TeamSpaces:
+      type: "object"
+      description: "A2.2: the team spaces the caller chooses among, by identifier, then the name of each one that has one. manageable says whether the caller creates and renames them; the decisions, the most recent first, are for them alone; from is null for a first name."
+      required: ["spaces", "manageable", "names", "decisions"]
+      properties:
+        spaces:
+          type: "array"
+          items:
+            type: "string"
+        manageable:
+          type: "boolean"
+        names:
+          type: "array"
+          items:
+            type: "object"
+            required: ["space", "name"]
+            properties:
+              space:
+                type: "string"
+              name:
+                type: "string"
+        decisions:
+          type: "array"
+          items:
+            type: "object"
+            required: ["person", "at", "space", "created", "from", "to"]
+            properties:
+              person:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              space:
+                type: "string"
+              created:
+                type: "boolean"
+              from:
+                type: "string"
+                nullable: true
+              to:
+                type: "string"
     SpaceRoles:
       type: "object"
       description: "A2.2: who has a role in a team space, the team's own group first, then the groups by name, then the persons by address, and the decisions on them, the most recent first; from or to is null for no role. manageable says whether the caller may change them, and the rights on the APIs of the space, with the rights they had when the request began: read the roles again after a decision on oneself."
