@@ -6,13 +6,20 @@ namespace Foundry.Infrastructure.Access;
 
 /// <summary>
 /// The personal tokens in the database of the instance's state, SQLite or PostgreSQL (A6.3): one row of <c>personal_tokens</c> each, found by
-/// its fingerprint, holding the very JSON line the file mode appends (<see cref="FilePersonalTokens"/>).
+/// its fingerprint, holding the very JSON line the file mode appends (<see cref="FilePersonalTokens"/>), and beside it that of its revocation,
+/// read with it at each call.
 /// </summary>
 internal sealed class DatabasePersonalTokens(IStateDatabase database) : IPersonalTokenRepository
 {
     private const string Insert = "INSERT INTO personal_tokens (id, fingerprint, person, line) VALUES (@id, @fingerprint, @person, @line)";
-    private const string ByFingerprint = "SELECT id || ' ' || line FROM personal_tokens WHERE fingerprint = @fingerprint";
-    private const string ByPerson = "SELECT id || ' ' || line FROM personal_tokens WHERE person = @person ORDER BY position";
+    private const string Revoke = "UPDATE personal_tokens SET revocation = @revocation WHERE id = @id AND revocation IS NULL";
+
+    // A row in one text: neither the identifier nor a JSON line holds an end of line.
+    private const string Row = "SELECT id || '\n' || line || '\n' || COALESCE(revocation, '') FROM personal_tokens";
+    private const string ByFingerprint = Row + " WHERE fingerprint = @fingerprint";
+    private const string ById = Row + " WHERE id = @id";
+    private const string ByPerson = Row + " WHERE person = @person ORDER BY position";
+    private const string Every = Row + " ORDER BY position";
 
     public async Task AddAsync(PersonalToken token, CancellationToken cancellationToken)
     {
@@ -22,29 +29,53 @@ internal sealed class DatabasePersonalTokens(IStateDatabase database) : IPersona
             ("@person", token.Grant.Label.Person.Key), ("@line", PersonalTokenLines.LineOf(token))).ConfigureAwait(false);
     }
 
+    /// <summary>The statement itself keeps the first revocation: of two administrators at once, one name is told.</summary>
+    public async Task SaveAsync(PersonalToken revoked, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(revoked);
+        if (revoked.Revocation is not { } revocation)
+        {
+            return;
+        }
+
+        await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        await StateCommands.ExecuteAsync(connection, null, Revoke, cancellationToken,
+            ("@id", revoked.Key.Id.Text), ("@revocation", TokenRevocationLines.LineOf(revoked.Key.Id, revocation))).ConfigureAwait(false);
+    }
+
     public async Task<PersonalToken?> FindAsync(TokenFingerprint fingerprint, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(fingerprint);
-        return (await TokensAsync(ByFingerprint, ("@fingerprint", fingerprint.Value), cancellationToken).ConfigureAwait(false)).SingleOrDefault();
+        return (await TokensAsync(ByFingerprint, cancellationToken, ("@fingerprint", fingerprint.Value)).ConfigureAwait(false)).SingleOrDefault();
+    }
+
+    public async Task<PersonalToken?> FindAsync(PersonalTokenId id, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        return (await TokensAsync(ById, cancellationToken, ("@id", id.Text)).ConfigureAwait(false)).SingleOrDefault();
     }
 
     public async Task<IReadOnlyList<PersonalToken>> OfAsync(PersonId person, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(person);
-        return await TokensAsync(ByPerson, ("@person", person.Key), cancellationToken).ConfigureAwait(false);
+        return await TokensAsync(ByPerson, cancellationToken, ("@person", person.Key)).ConfigureAwait(false);
     }
 
-    private async Task<List<PersonalToken>> TokensAsync(string select, (string Name, object Value) parameter, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<PersonalToken>> AllAsync(CancellationToken cancellationToken) => await TokensAsync(Every, cancellationToken).ConfigureAwait(false);
+
+    private async Task<List<PersonalToken>> TokensAsync(string select, CancellationToken cancellationToken, params (string Name, object Value)[] parameters)
     {
         await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-        return [.. (await StateCommands.TextsAsync(connection, null, select, cancellationToken, parameter).ConfigureAwait(false)).Select(TokenOf)];
+        return [.. (await StateCommands.TextsAsync(connection, null, select, cancellationToken, parameters).ConfigureAwait(false)).Select(TokenOf)];
     }
 
-    /// <summary>The token of a row, read as its identifier, a space and its line: the identifier names the row when its line does not read.</summary>
+    /// <summary>The token of a row, revoked when the row says so: the identifier names the row when one of its lines does not read.</summary>
     private static PersonalToken TokenOf(string row)
     {
-        var parts = row.Split(' ', 2);
-        return PersonalTokenLines.TokenOf(parts[1], $"the row {parts[0]} of personal_tokens");
+        var parts = row.Split('\n', 3);
+        var place = $"the row {parts[0]} of personal_tokens";
+        var token = PersonalTokenLines.TokenOf(parts[1], place);
+        return parts[2].Length == 0 ? token : TokenRevocationLines.RevokedBy(parts[2], [token], place);
     }
 }
 

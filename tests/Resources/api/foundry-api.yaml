@@ -607,6 +607,43 @@ paths:
           description: "Error answered by the host"
       tags:
         - "partner"
+  /api/admin/personal-tokens:
+    get:
+      operationId: "PersonalTokenResource_listAll"
+      description: "A6.4: every personal token of the instance and whose it is, the most recent first, never a token nor its fingerprint, for an administrator of the instance. Never kept by a cache (Cache-Control: no-store). 403 NotAnAdministrator for anyone else; 503 PersonalTokensUnreadable while their storage cannot be read."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssuedTokens"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "503":
+          description: "PersonalTokensUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PersonalTokensUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
   /api/admin/sandbox-repository:
     get:
       operationId: "SandboxRepositoryResource_read"
@@ -957,6 +994,56 @@ paths:
                     properties:
                       reason:
                         enum: ["TokenNameUnreadable", "TokenPermissionUnreadable", "TokenDurationRefused"]
+        "503":
+          description: "PersonalTokensUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PersonalTokensUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/personal-tokens/{id}:
+    delete:
+      operationId: "PersonalTokenResource_revoke"
+      description: "A6.4 (principle 7): revokes a personal token, for its person, whatever became of their roles, an administrator of its team space or one of the instance, signed in to the web page; traced with the name of the caller and when. Every replica refuses it from its next call on (401 PersonalTokenRevoked); a call already accepted goes to its end. A token already revoked or expired is left as it is and answered the same. 404 PersonalTokenNotFound for a token the caller may not revoke as for one nobody created; 403 WebSignInRequired for a personal token, an agent or an identity that does not come from the web page; 503 PersonalTokensUnreadable while their storage cannot be read, and nothing is revoked."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "204":
+          description: "No Content"
+        "403":
+          description: "NotAnInternalUser, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnInternalUser", "WebSignInRequired"]
+        "404":
+          description: "PersonalTokenNotFound"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PersonalTokenNotFound"]
         "503":
           description: "PersonalTokensUnreadable"
           content:
@@ -1572,6 +1659,60 @@ paths:
                     properties:
                       reason:
                         enum: ["MembersManagementMissing", "NotATeamSpaceMember"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/admin/team-spaces/{space}/personal-tokens:
+    get:
+      operationId: "PersonalTokenResource_listOfSpace"
+      description: "A6.4: the personal tokens of the team space and whose each is, the most recent first, never a token nor its fingerprint, for who manages its members, an administrator of it or of the instance; the tokens the same people have in other team spaces are not told. Never kept by a cache (Cache-Control: no-store). 403 MembersManagementMissing or NotATeamSpaceMember; 503 PersonalTokensUnreadable while their storage cannot be read."
+      parameters:
+        - name: "space"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssuedTokens"
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+        "403":
+          description: "MembersManagementMissing, NotATeamSpaceMember"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MembersManagementMissing", "NotATeamSpaceMember"]
+        "503":
+          description: "PersonalTokensUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PersonalTokensUnreadable"]
         default:
           description: "Error answered by the host"
       tags:
@@ -8666,31 +8807,47 @@ components:
                 type: "string"
               assigned:
                 type: "boolean"
+    PersonalToken:
+      type: "object"
+      description: "A6.1, A6.4: a personal token: the last day it serves, in UTC, and whether it is over; its last use, kept at most once an hour, so up to an hour late, null when none was kept; who revoked it and when, null while nobody did."
+      required: ["id", "name", "space", "permission", "expiresOn", "expired", "lastUsedAt", "revoked"]
+      properties:
+        id:
+          type: "string"
+        name:
+          type: "string"
+        space:
+          type: "string"
+        permission:
+          type: "string"
+          enum: ["reading", "generation", "proposal"]
+        expiresOn:
+          type: "string"
+          format: "date"
+        expired:
+          type: "boolean"
+        lastUsedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        revoked:
+          description: "The person (string) and the instant (at, date-time) of the revocation. Declared without a type: Microcks refuses a null where a type is declared at this level, nullable or not."
+          required: ["person", "at"]
+          properties:
+            person:
+              type: "string"
+            at:
+              type: "string"
+              format: "date-time"
     PersonalTokens:
       type: "object"
-      description: "A6.1: the personal tokens of a person, the most recent first, each with the last day it serves, in UTC, and whether it is over; and when their groups, which the tokens rely on, were last read."
+      description: "A6.1: the personal tokens of a person, the most recent first, one that ended (revoked or expired) for 90 more days; and when their groups, which the tokens rely on, were last read."
       required: ["tokens", "groupsReadAt"]
       properties:
         tokens:
           type: "array"
           items:
-            type: "object"
-            required: ["id", "name", "space", "permission", "expiresOn", "expired"]
-            properties:
-              id:
-                type: "string"
-              name:
-                type: "string"
-              space:
-                type: "string"
-              permission:
-                type: "string"
-                enum: ["reading", "generation", "proposal"]
-              expiresOn:
-                type: "string"
-                format: "date"
-              expired:
-                type: "boolean"
+            $ref: "#/components/schemas/PersonalToken"
         groupsReadAt:
           type: "string"
           format: "date-time"
@@ -8706,27 +8863,26 @@ components:
         tokens:
           type: "array"
           items:
-            type: "object"
-            required: ["id", "name", "space", "permission", "expiresOn", "expired"]
-            properties:
-              id:
-                type: "string"
-              name:
-                type: "string"
-              space:
-                type: "string"
-              permission:
-                type: "string"
-                enum: ["reading", "generation", "proposal"]
-              expiresOn:
-                type: "string"
-                format: "date"
-              expired:
-                type: "boolean"
+            $ref: "#/components/schemas/PersonalToken"
         groupsReadAt:
           type: "string"
           format: "date-time"
           nullable: true
+    IssuedTokens:
+      type: "object"
+      description: "A6.4: the personal tokens an administrator looks after, the most recent first, one that ended (revoked or expired) for 90 more days, each with the name of its person when it was last read, or their identifier at their identity provider when it cannot be told."
+      required: ["tokens"]
+      properties:
+        tokens:
+          type: "array"
+          items:
+            type: "object"
+            required: ["person", "token"]
+            properties:
+              person:
+                type: "string"
+              token:
+                $ref: "#/components/schemas/PersonalToken"
     SpaceRepositories:
       type: "object"
       description: "A2.8: what a team space holds, first what the settings of the instance bind, in their order, a pattern such as acme/* included, then what an administrator attached, by name; and the decisions on its repositories, the most recent first."

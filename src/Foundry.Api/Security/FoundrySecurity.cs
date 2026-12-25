@@ -119,6 +119,8 @@ internal static partial class FoundrySecurity
         services.AddPersonalTokensModule(configuration,
             provider => provider.GetRequiredService<IHttpContextAccessor>().HttpContext?.User ?? new ClaimsPrincipal(),
             provider => IdentityReading.Of(provider.GetRequiredService<IHttpContextAccessor>().HttpContext));
+        services.AddSingleton<TokenUseRecorder>();
+        services.AddHostedService(provider => provider.GetRequiredService<TokenUseRecorder>());
         services.AddSingleton<CallerTeamSpace>();
         services.AddCors(cors => cors.AddPolicy(HostOrigins, policy => policy
             .WithOrigins(origins).AllowAnyMethod().AllowAnyHeader().WithExposedHeaders("Content-Disposition")));

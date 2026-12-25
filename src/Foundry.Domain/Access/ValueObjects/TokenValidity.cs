@@ -9,6 +9,9 @@ public sealed record TokenValidity(DateTimeOffset CreatedAt, DateOnly LastDay)
     /// <summary>From this instant, for this duration.</summary>
     public static TokenValidity From(DateTimeOffset now, TokenDuration duration) => new(now, DayOf(now).AddDays(duration.Days));
 
+    /// <summary>The first instant it no longer serves.</summary>
+    public DateTimeOffset End => new(LastDay.AddDays(1), TimeOnly.MinValue, TimeSpan.Zero);
+
     /// <summary>Whether the last day is over at this instant.</summary>
     public bool IsOverAt(DateTimeOffset now) => DayOf(now) > LastDay;
 

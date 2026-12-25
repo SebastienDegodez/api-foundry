@@ -7,7 +7,8 @@ namespace Foundry.Infrastructure.Access;
 
 /// <summary>
 /// The personal tokens in the folder the replicas share (A6.3): <c>&lt;foundry.decisions.directory&gt;/.access/personal-tokens.jsonl</c>, one
-/// line per token (<see cref="PersonalTokenLines"/>), read again at each call, so that what one replica keeps holds on every other.
+/// line per token (<see cref="PersonalTokenLines"/>) and one per revocation (<see cref="TokenRevocationLines"/>), read again at each call, so that
+/// what one replica keeps holds on every other.
 /// </summary>
 internal sealed class FilePersonalTokens(string directory) : IPersonalTokenRepository
 {
@@ -24,17 +25,47 @@ internal sealed class FilePersonalTokens(string directory) : IPersonalTokenRepos
         }, cancellationToken);
     }
 
+    /// <summary>Appends the revocation of a token the journal holds and tells as serving; read under the lock, so that only the first one is kept.</summary>
+    public Task SaveAsync(PersonalToken revoked, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(revoked);
+        return file.AppendAsync(
+            lines => revoked.Revocation is { } revocation && TokensOf(lines).Any(token => token.Key == revoked.Key && token.Revocation is null)
+                ? TokenRevocationLines.LineOf(revoked.Key.Id, revocation)
+                : null,
+            cancellationToken);
+    }
+
     public async Task<PersonalToken?> FindAsync(TokenFingerprint fingerprint, CancellationToken cancellationToken) =>
         (await AllAsync(cancellationToken)).FirstOrDefault(token => token.Key.Fingerprint == fingerprint);
+
+    public async Task<PersonalToken?> FindAsync(PersonalTokenId id, CancellationToken cancellationToken) =>
+        (await AllAsync(cancellationToken)).FirstOrDefault(token => token.Key.Id == id);
 
     public async Task<IReadOnlyList<PersonalToken>> OfAsync(PersonId person, CancellationToken cancellationToken) =>
         [.. (await AllAsync(cancellationToken)).Where(token => token.Grant.Label.Person == person)];
 
-    /// <summary>Every token, all of them read: a damaged line closes them all, as nobody can tell whose it is.</summary>
-    private async Task<List<PersonalToken>> AllAsync(CancellationToken cancellationToken) => TokensOf(await file.ReadAsync(cancellationToken));
+    /// <summary>Every token, all of them read: a damaged line closes them all, as nobody can tell whose it is, nor which one it revokes.</summary>
+    public async Task<IReadOnlyList<PersonalToken>> AllAsync(CancellationToken cancellationToken) => TokensOf(await file.ReadAsync(cancellationToken));
 
-    private static List<PersonalToken> TokensOf(IReadOnlyList<string> lines) =>
-        [.. lines.Select((line, index) => PersonalTokenLines.TokenOf(line, $"the token {index + 1} of personal-tokens.jsonl"))];
+    private static List<PersonalToken> TokensOf(IReadOnlyList<string> lines)
+    {
+        var tokens = new List<PersonalToken>(lines.Count);
+        foreach (var (index, line) in lines.Index())
+        {
+            var place = $"the token {index + 1} of personal-tokens.jsonl";
+            if (!TokenRevocationLines.IsRevocation(line))
+            {
+                tokens.Add(PersonalTokenLines.TokenOf(line, place));
+                continue;
+            }
+
+            var revoked = TokenRevocationLines.RevokedBy(line, tokens, place);
+            tokens[tokens.FindIndex(token => token.Key == revoked.Key)] = revoked;
+        }
+
+        return tokens;
+    }
 }
 
 /// <summary>

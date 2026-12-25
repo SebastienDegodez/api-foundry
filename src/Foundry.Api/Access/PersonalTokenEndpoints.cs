@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Foundry.Api.Security;
 using Foundry.Application.Access;
 using Foundry.Domain.Access;
 
@@ -8,17 +9,16 @@ namespace Foundry.Api.Access;
 /// « Mes jetons » (A6.1): the personal tokens of the person signed in to the web page, who alone reads and creates them.
 /// <c>GET /api/my-tokens</c>: those they created, and when their groups were last read. <c>POST</c> of the same path, body
 /// <c>{ "name": "poste de Karim", "space": "checkout", "permission": "reading", "days": 30 }</c>, draws one and answers it (201), this
-/// once, with the list as it now is. No cache keeps either answer.
+/// once, with the list as it now is. <c>GET /api/admin/team-spaces/{space}/personal-tokens</c> and <c>GET /api/admin/personal-tokens</c>
+/// (A6.4): those of a team space for its administrators, all of them for those of the instance, and whose each is.
+/// <c>DELETE /api/personal-tokens/{id}</c> revokes one (204), for whoever reads it in one of these lists; anyone else is answered as for an
+/// identifier no token has (<c>PersonalTokenNotFound</c>, 404). No cache keeps any answer.
 /// </summary>
 internal static class PersonalTokenEndpoints
 {
     public static RouteGroupBuilder MapPersonalTokens(this RouteGroupBuilder api)
     {
-        var mine = api.MapGroup("/my-tokens").AddEndpointFilter(async (context, next) =>
-        {
-            context.HttpContext.Response.Headers.CacheControl = "no-store";
-            return await next(context);
-        });
+        var mine = Unkept(api.MapGroup("/my-tokens"));
         mine.MapGet("", async (ListPersonalTokensUseCase list, CancellationToken cancellationToken) => await list.HandleAsync(cancellationToken));
         mine.MapPost("", async (PersonalTokenBody? body, HttpContext context, CreatePersonalTokenUseCase create, ListPersonalTokensUseCase list, IHostApplicationLifetime lifetime) =>
         {
@@ -29,8 +29,25 @@ internal static class PersonalTokenEndpoints
             var created = await list.HandleAsync(context.RequestAborted);
             return TypedResults.Created((string?)null, new CreatedPersonalTokenView(token.Reveal(), created.Tokens, created.GroupsReadAt));
         });
+        Unkept(api.MapGroup("/admin/team-spaces/{space}/personal-tokens")).MapGet("", async (string space, ListSpaceTokensUseCase list, CancellationToken cancellationToken) =>
+            await list.HandleAsync(new ListSpaceTokensQuery(AccessRequests.SpaceOf(space)), cancellationToken));
+        Unkept(api.MapAdministration()).MapGet("/personal-tokens", async (ListInstanceTokensUseCase list, CancellationToken cancellationToken) => await list.HandleAsync(cancellationToken));
+        Unkept(api.MapGroup("/personal-tokens")).MapDelete("/{id}", async (string id, RevokePersonalTokenUseCase revoke, IHostApplicationLifetime lifetime) =>
+        {
+            await revoke.HandleAsync(new RevokePersonalTokenCommand(TokenOf(id)), lifetime.ApplicationStopping);
+            return TypedResults.NoContent();
+        });
         return api;
     }
+
+    private static RouteGroupBuilder Unkept(RouteGroupBuilder routes) => routes.AddEndpointFilter(async (context, next) =>
+    {
+        context.HttpContext.Response.Headers.CacheControl = "no-store";
+        return await next(context);
+    });
+
+    /// <summary>What names no token at all is answered as a token nobody created.</summary>
+    private static PersonalTokenId TokenOf(string id) => Guid.TryParse(id, out var token) ? new PersonalTokenId(token) : throw new PersonalTokenNotFoundException();
 }
 
 /// <summary>The body of a personal token to create: its name, its team space, its permission (<c>reading</c>, <c>generation</c>, <c>proposal</c>) and its days.</summary>
