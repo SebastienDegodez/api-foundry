@@ -12,6 +12,11 @@ namespace Foundry.Infrastructure.Catalogue;
 internal sealed class PartnerMockOperationWriter
 {
     private const string Body = "body";
+    private const string ContentKey = "content";
+    private const string ResponsesKey = "responses";
+    private const string ParametersKey = "parameters";
+    private const string RequiredKey = "required";
+    private const string SchemaKey = "schema";
 
     private readonly ContractNode root;
     private readonly PartnerMockSchemas schemas;
@@ -43,7 +48,7 @@ internal sealed class PartnerMockOperationWriter
     internal IReadOnlyList<(string Place, string Name)> Parameters { get; private set; } = [];
 
     /// <summary>The body of its request as written; none.</summary>
-    internal JsonObject? RequestContent => written["requestBody"]?["content"] as JsonObject;
+    internal JsonObject? RequestContent => written["requestBody"]?[ContentKey] as JsonObject;
 
     /// <summary>
     /// The response an answer of this status is described by: its own, else the one of its hundred (<c>4XX</c>), else the default
@@ -51,9 +56,9 @@ internal sealed class PartnerMockOperationWriter
     /// </summary>
     internal (string Place, JsonObject? Content) ResponseTaken(string status)
     {
-        var responses = written["responses"] as JsonObject ?? [];
+        var responses = written[ResponsesKey] as JsonObject ?? [];
         var taken = ((string[])[status, ClassOf(status) + "XX", ClassOf(status) + "xx"]).FirstOrDefault(responses.ContainsKey) ?? "default";
-        return (MaskableField.PlaceOf(taken), responses[taken]?["content"] as JsonObject);
+        return (MaskableField.PlaceOf(taken), responses[taken]?[ContentKey] as JsonObject);
     }
 
     private static string ClassOf(string status) => string.Concat(status.Take(1));
@@ -67,20 +72,20 @@ internal sealed class PartnerMockOperationWriter
 
         if (ParametersOf() is { Count: > 0 } parameters)
         {
-            written["parameters"] = parameters;
+            written[ParametersKey] = parameters;
         }
 
         if (root.Resolved(declared.Child("requestBody"), "requestBodies") is { } body)
         {
-            var request = new JsonObject { ["content"] = ContentOf(body, Body) };
+            var request = new JsonObject { [ContentKey] = ContentOf(body, Body) };
             written["requestBody"] = request;
-            if (body.Text("required") == "true")
+            if (body.Text(RequiredKey) == "true")
             {
-                request["required"] = true;
+                request[RequiredKey] = true;
             }
         }
 
-        written["responses"] = ResponsesOf();
+        written[ResponsesKey] = ResponsesOf();
         return written;
     }
 
@@ -101,7 +106,7 @@ internal sealed class PartnerMockOperationWriter
     private JsonArray ParametersOf()
     {
         var kept = new OrderedDictionary<(string Place, string Name), ContractNode>();
-        foreach (var parameter in (item!.Child("parameters")?.Items() ?? []).Concat(declared!.Child("parameters")?.Items() ?? []).Select(parameter => root.Resolved(parameter, "parameters")).OfType<ContractNode>())
+        foreach (var parameter in (item!.Child(ParametersKey)?.Items() ?? []).Concat(declared!.Child(ParametersKey)?.Items() ?? []).Select(parameter => root.Resolved(parameter, ParametersKey)).OfType<ContractNode>())
         {
             if (parameter.Text("in") is "path" or "query" or "header" or "cookie" && parameter.Text("name") is { Length: > 0 } name && !IsHidden(parameter.Text("in")!, name))
             {
@@ -122,29 +127,29 @@ internal sealed class PartnerMockOperationWriter
 
     private JsonObject ParameterOf(string place, string name, ContractNode parameter)
     {
-        var schema = parameter.Child("schema") ?? parameter.Child("content")?.Entries().Select(media => media.Value.Child("schema")).FirstOrDefault();
+        var schema = parameter.Child(SchemaKey) ?? parameter.Child(ContentKey)?.Entries().Select(media => media.Value.Child(SchemaKey)).FirstOrDefault();
         var kept = new JsonObject { ["name"] = name, ["in"] = place };
-        if (place == "path" || parameter.Text("required") == "true")
+        if (place == "path" || parameter.Text(RequiredKey) == "true")
         {
-            kept["required"] = true;
+            kept[RequiredKey] = true;
         }
 
-        kept["schema"] = schemas.Written(schema, PartnerMasks.None, place);
+        kept[SchemaKey] = schemas.Written(schema, PartnerMasks.None, place);
         return kept;
     }
 
     private JsonObject ResponsesOf()
     {
         var responses = new JsonObject();
-        foreach (var (status, response) in declared!.Child("responses")?.Entries() ?? [])
+        foreach (var (status, response) in declared!.Child(ResponsesKey)?.Entries() ?? [])
         {
             if (!status.StartsWith("x-", StringComparison.Ordinal))
             {
                 var kept = new JsonObject { ["description"] = status };
                 responses[status] = kept;
-                if (ContentOf(root.Resolved(response, "responses"), MaskableField.PlaceOf(status)) is { Count: > 0 } content)
+                if (ContentOf(root.Resolved(response, ResponsesKey), MaskableField.PlaceOf(status)) is { Count: > 0 } content)
                 {
-                    kept["content"] = content;
+                    kept[ContentKey] = content;
                 }
             }
         }
@@ -155,12 +160,12 @@ internal sealed class PartnerMockOperationWriter
     private JsonObject ContentOf(ContractNode? holder, string place)
     {
         var content = new JsonObject();
-        foreach (var (type, media) in holder?.Child("content")?.Entries() ?? [])
+        foreach (var (type, media) in holder?.Child(ContentKey)?.Entries() ?? [])
         {
             // A media type under its own name takes the place of one that was given it.
             if (schemas.NameOf(type) is { } name && (name == type || !content.ContainsKey(name)))
             {
-                content[name] = media.Child("schema") is { } schema ? new JsonObject { ["schema"] = schemas.Written(schema, Operation.Masks, place) } : new JsonObject();
+                content[name] = media.Child(SchemaKey) is { } schema ? new JsonObject { [SchemaKey] = schemas.Written(schema, Operation.Masks, place) } : new JsonObject();
             }
         }
 

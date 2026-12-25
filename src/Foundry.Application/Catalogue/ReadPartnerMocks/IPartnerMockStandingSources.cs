@@ -10,7 +10,7 @@ public interface IPartnerMockStandingSources : IKeptSandboxRepositoryGateway, IK
     Task<bool?> HasWorkflowAsync(RepositoryName repository, CancellationToken cancellationToken);
 
     /// <summary>What Microcks serves under each of these names, every version of it; none when Microcks cannot be read.</summary>
-    Task<IReadOnlyList<ServedPartnerMock>?> ServedAsync(IReadOnlyCollection<PartnerMockName> mocks, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ServedPartnerMock>?> ServedAsync(IReadOnlyCollection<PartnerMockName> names, CancellationToken cancellationToken);
 
     /// <summary>The decisions on the visibility of this API.</summary>
     Task<VisibilityDecisions> VisibilityOfAsync(ApiName api, CancellationToken cancellationToken);

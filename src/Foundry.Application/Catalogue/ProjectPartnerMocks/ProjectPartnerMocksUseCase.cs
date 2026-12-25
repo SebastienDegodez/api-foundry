@@ -41,12 +41,7 @@ public sealed class ProjectPartnerMocksUseCase(
         var opened = views.SelectMany(view => view.Apis.Select(api => new PartnerOpening(api.Name, view.Company))).ToValueList();
         var teams = opened.Count > 0 ? await sources.TeamNamesAsync(cancellationToken) : [];
         var inputs = new MockInputs(kept, await sources.ContractsRevisionAsync(cancellationToken), new MockDecisions(decisions, masks), declared, opened, teams ?? []).Print();
-        var former = new Dictionary<PartnerCompanyId, PartnerMocks?>();
-        foreach (var company in declared.Select(company => company.Declared.Id))
-        {
-            former[company] = await store.MocksOfAsync(company, cancellationToken);
-        }
-
+        var former = await FormerAsync(declared.Select(company => company.Declared.Id), cancellationToken);
         if (teams is not null && former.Values.All(mocks => mocks?.WrittenFrom == inputs))
         {
             return;
@@ -62,8 +57,7 @@ public sealed class ProjectPartnerMocksUseCase(
             foreach (var view in views.Where(view => view.Find(name) is not null))
             {
                 var decidedAt = PartnerMockDecisions.LastAbout(new PartnerOpening(name, view.Company), decisions, masks);
-                var files = names is null ? null : open?.WrittenFor(view, names, sources);
-                if (Next(former[view.Company]?.Of(name), files, name, view.Company, decidedAt, kept.ProjectedAt) is { } mock)
+                if (Next(former[view.Company]?.Of(name), FilesFor(view, open, names), name, view.Company, decidedAt, kept.ProjectedAt) is { } mock)
                 {
                     written[view.Company].Add(mock);
                 }
@@ -75,6 +69,21 @@ public sealed class ProjectPartnerMocksUseCase(
             await store.WriteAsync(company, mocks, cancellationToken);
         }
     }
+
+    /// <summary>The mocks last written of each company; none for one that never had any.</summary>
+    private async Task<Dictionary<PartnerCompanyId, PartnerMocks?>> FormerAsync(IEnumerable<PartnerCompanyId> declared, CancellationToken cancellationToken)
+    {
+        var former = new Dictionary<PartnerCompanyId, PartnerMocks?>();
+        foreach (var company in declared)
+        {
+            former[company] = await store.MocksOfAsync(company, cancellationToken);
+        }
+
+        return former;
+    }
+
+    /// <summary>The files of the mock of an API for this company; none without its contract, or without the names no partner reads.</summary>
+    private PartnerMockFiles? FilesFor(PartnerCatalogue view, OpenMock? open, KnownNames? names) => names is null ? null : open?.WrittenFor(view, names, sources);
 
     /// <summary>The mock after this pass: the same files were asked for when they were first, others by the last decision when it is newer than the last mock, else by the pass that read them.</summary>
     private static PartnerMock? Next(PartnerMock? last, PartnerMockFiles? files, ApiName api, PartnerCompanyId company, DateTimeOffset decidedAt, DateTimeOffset readAt) => (last, files) switch

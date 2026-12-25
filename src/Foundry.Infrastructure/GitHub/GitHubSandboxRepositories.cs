@@ -29,10 +29,11 @@ internal sealed class GitHubSandboxRepositories(GitHubApp app, IForgeLog log) : 
 {
     /// <summary>What Foundry needs of the App on a sandbox repository.</summary>
     internal static readonly IReadOnlyList<KeyValuePair<string, string>> Needed =
-        [new("contents", "write"), new("pull_requests", "write"), new("workflows", "write"), new("checks", "read")];
+        [new("contents", Write), new("pull_requests", Write), new("workflows", Write), new("checks", "read")];
 
     private static readonly IReadOnlyList<KeyValuePair<string, string>> Reading = [new("contents", "read"), new("pull_requests", "read"), new("checks", "read")];
 
+    private const string Write = "write";
     private const string Sha = "sha";
     private const string Message = "message";
     private const string Head = "head";
@@ -128,7 +129,7 @@ internal sealed class GitHubSandboxRepositories(GitHubApp app, IForgeLog log) : 
         return missing.Length == 0 ? installation : throw new SandboxRightMissingException(missing);
     }
 
-    private static bool Grants(string granted, string needed) => granted == "write" || granted == needed;
+    private static bool Grants(string granted, string needed) => granted == Write || granted == needed;
 
     private async Task<Session> SessionAsync(RepositoryName repository, IReadOnlyList<KeyValuePair<string, string>> rights, CancellationToken cancellation)
     {
@@ -170,7 +171,7 @@ internal sealed class GitHubSandboxRepositories(GitHubApp app, IForgeLog log) : 
         internal async Task<IReadOnlyList<SandboxProposal>> MocksAsync(string main, CancellationToken cancellation)
         {
             var proposals = new List<SandboxProposal>();
-            foreach (var listed in (await OpenAsync(cancellation).ConfigureAwait(false)).Where(listed => IsOfMocks(listed, main)))
+            foreach (var listed in (await EveryOpenAsync(cancellation).ConfigureAwait(false)).Where(listed => IsOfMocks(listed, main)))
             {
                 proposals.Add(await ProposalAsync(listed.Path(Number).AsLong(0), main, cancellation).ConfigureAwait(false));
             }
@@ -185,19 +186,21 @@ internal sealed class GitHubSandboxRepositories(GitHubApp app, IForgeLog log) : 
         private static bool IsOfTheRepository(JsonTree listed) =>
             listed.Path(Head).Path("repo").Path(FullName).AsText(string.Empty) == listed.Path(Base).Path("repo").Path(FullName).AsText();
 
-        private async Task<List<JsonTree>> OpenAsync(CancellationToken cancellation)
+        private async Task<List<JsonTree>> EveryOpenAsync(CancellationToken cancellation)
         {
             var open = new List<JsonTree>();
-            for (var page = 1; ; page++)
+            var page = 0;
+            List<JsonTree> listed;
+            do
             {
-                var listed = (await GetAsync(Path + "/pulls?state=open&per_page=" + PageSize.ToString(CultureInfo.InvariantCulture) + "&page=" + page.ToString(CultureInfo.InvariantCulture), cancellation)
+                page++;
+                listed = (await GetAsync(Path + "/pulls?state=open&per_page=" + PageSize.ToString(CultureInfo.InvariantCulture) + "&page=" + page.ToString(CultureInfo.InvariantCulture), cancellation)
                     .ConfigureAwait(false)).Elements().ToList();
                 open.AddRange(listed);
-                if (listed.Count < PageSize)
-                {
-                    return open;
-                }
             }
+            while (listed.Count >= PageSize);
+
+            return open;
         }
 
         private async Task<SandboxProposal> ProposalAsync(long number, string main, CancellationToken cancellation)
@@ -288,7 +291,12 @@ internal sealed class GitHubSandboxRepositories(GitHubApp app, IForgeLog log) : 
                 return check.Succeeded == false ? SandboxProposalState.Refused : SandboxProposalState.Waiting;
             }
 
-            return Mergeable.Contains(mergeable) ? SandboxProposalState.Ready : AskingForMore.Contains(mergeable) ? SandboxProposalState.Held : SandboxProposalState.Waiting;
+            if (Mergeable.Contains(mergeable))
+            {
+                return SandboxProposalState.Ready;
+            }
+
+            return AskingForMore.Contains(mergeable) ? SandboxProposalState.Held : SandboxProposalState.Waiting;
         }
 
         /// <summary>What the check of the workflow concluded on this commit, each time it ran there: a success only when each run is one.</summary>

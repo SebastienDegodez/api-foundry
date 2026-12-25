@@ -40,7 +40,15 @@ internal sealed class PartnerMockSchemas(ContractNode root, Func<string, bool> t
     /// What the mock calls this media type: itself, or plain JSON when it is JSON whose name tells a name kept inside the company
     /// (<c>application/vnd.payments-team+json</c>); none for any other that does.
     /// </summary>
-    internal string? NameOf(string media) => !isInternal(media) ? media : media.Contains("json", StringComparison.OrdinalIgnoreCase) ? PlainJson : null;
+    internal string? NameOf(string media)
+    {
+        if (!isInternal(media))
+        {
+            return media;
+        }
+
+        return media.Contains("json", StringComparison.OrdinalIgnoreCase) ? PlainJson : null;
+    }
 
     /// <summary>Every component the schemas written refer to, and those these refer to in turn.</summary>
     internal JsonObject Components()
@@ -57,9 +65,11 @@ internal sealed class PartnerMockSchemas(ContractNode root, Func<string, bool> t
     internal JsonNode? Followed(JsonNode? schema)
     {
         var followed = schema;
-        for (var links = 0; followed is JsonObject holder && holder[Reference] is { } reference; links++)
+        var links = 0;
+        while (followed is JsonObject holder && holder[Reference] is { } reference)
         {
             followed = links < ReadingLimits.NestedReferences * 3 ? components[reference.GetValue<string>()[("#/components/" + Kind + "/").Length..]] : null;
+            links++;
         }
 
         return followed;

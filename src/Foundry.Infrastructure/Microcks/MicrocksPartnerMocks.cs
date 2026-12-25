@@ -34,7 +34,8 @@ internal sealed class MicrocksPartnerMocks(MicrocksReads? reads)
         try
         {
             List<ServedPartnerMock> served = [];
-            for (var (page, count) = (0, PageSize); count == PageSize; page++)
+            var (page, count) = (0, 0);
+            do
             {
                 var listed = (await reads.GetAsync($"/api/services?page={page}&size={PageSize}", cancellationToken).ConfigureAwait(false)).Elements().ToList();
                 count = listed.Count;
@@ -45,7 +46,10 @@ internal sealed class MicrocksPartnerMocks(MicrocksReads? reads)
                         served.Add(await ServedAsync(reads, name, service, cancellationToken).ConfigureAwait(false));
                     }
                 }
+
+                page++;
             }
+            while (count == PageSize);
 
             return served;
         }

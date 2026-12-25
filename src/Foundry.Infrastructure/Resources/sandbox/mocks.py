@@ -25,9 +25,9 @@ CONTRACT = "openapi.json"
 EXAMPLES = "examples.yaml"
 LABEL = ("foundry", "partner-mock")
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*--[a-z0-9]+(?:-[a-z0-9]+)*")
-# The mocks, the CI, and the files a repository is created with.
-OWN = re.compile(r"mocks/|\.github/|(?:README|LICEN[CS]E|CODEOWNERS|\.gitignore|\.gitattributes)[^/]*\Z", re.IGNORECASE)
-OPENAPI = re.compile(r"3\.[0-9]+\.[0-9]+")
+# The mocks and the CI, in this very case: MOCKS/ is no folder that is checked. And the files a repository is created with, in any.
+OWN = re.compile(r"(?:mocks|\.github)/.*|(?i:README|LICEN[CS]E|CODEOWNERS|\.gitignore|\.gitattributes)[^/]*", re.DOTALL)
+OPENAPI = re.compile(r"3\.\d+\.\d+", re.ASCII)
 METHODS = {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
 # The dispatchers that run nothing: a script would run in Microcks.
 DISPATCHERS = {"URI_PARTS", "URI_PARAMS", "URI_ELEMENTS", "QUERY_ARGS", "JSON_BODY"}
@@ -161,7 +161,7 @@ def sent(method, url, headers, body, what):
             return answer.read().decode("utf-8")
     except urllib.error.HTTPError as refused:
         raise Refused(f"{what} was answered {refused.code}") from None
-    except (urllib.error.URLError, OSError, ValueError) as failed:
+    except (OSError, ValueError) as failed:
         raise Refused(f"{what} was not answered ({type(failed).__name__})") from None
 
 
@@ -169,7 +169,7 @@ def check():
     """The files a pull request changes are Foundry's, and each mock it leaves is right; one it removes has nothing to check."""
     listed = subprocess.run(["git", "diff", "--name-only", "--no-renames", "-z", "HEAD^1", "HEAD"], check=True, capture_output=True).stdout.decode("utf-8")
     changed = [path for path in listed.split("\0") if path]
-    foreign = [path for path in changed if not OWN.match(path)]
+    foreign = [path for path in changed if not OWN.fullmatch(path)]
     require(not foreign, "\n".join(printable(path) + ": not a file of a repository dedicated to the mocks" for path in foreign))
     names = sorted({path.split("/")[1] for path in changed if path.startswith(MOCKS + "/")})
     present = [name for name in names if os.path.lexists(os.path.join(MOCKS, name))]

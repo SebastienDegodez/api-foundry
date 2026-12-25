@@ -9,7 +9,7 @@ export const PartnerMocks = ({ viewModel: { label, shown, lines, unread } }: Par
   <section id="api-partner-mocks" aria-labelledby="api-partner-mocks-title">
     <h3 id="api-partner-mocks-title">{label('ui.partners.mocks')}</h3>
     <p className="intro">{label('ui.partners.mocks.intro')}</p>
-    {unread ? <p className="unread" role="status">{unread}</p> : null}
+    {unread ? <output className="unread">{unread}</output> : null}
     {lines.length === 0 ? <p className="none">{label('ui.partners.mocks.none')}</p> : (
       <ul aria-labelledby="api-partner-mocks-title">
         {lines.map(line => <li key={line.key} className={line.imported ? 'imported' : undefined}>{line.text}</li>)}

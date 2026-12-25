@@ -179,9 +179,11 @@ internal sealed record ContractNode(YamlNode Yaml)
     internal ContractNode? Resolved(ContractNode? declared, string kind)
     {
         var node = declared;
-        for (var links = 0; node?.Text("$ref") is { } reference; links++)
+        var links = 0;
+        while (node?.Text("$ref") is { } reference)
         {
             node = links < ReadingLimits.NestedReferences * 3 && NameOf(reference, kind) is { } name ? Child("components")?.Child(kind)?.Child(name) : null;
+            links++;
         }
 
         return node;

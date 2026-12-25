@@ -34,7 +34,7 @@ public sealed class ReadSandboxRepositoryUseCase(IUserAuthorization authorizatio
             var inPlace = read.Files.Holds(workflow.Files.Select(file => file.File()));
             return standing with
             {
-                Workflow = inPlace ? SandboxWorkflowStanding.InPlace : read.HasWorkflow ? SandboxWorkflowStanding.ToUpdate : SandboxWorkflowStanding.ToMerge,
+                Workflow = StandingOf(inPlace, read.HasWorkflow),
                 WorkflowPullRequest = inPlace ? null : read.WorkflowPullRequest,
                 MocksPullRequests = [.. read.Mocks.Select(proposal => new MocksPullRequestViewModel(proposal.Number, proposal.Address, proposal.AwaitsAPerson(clock.GetUtcNow())))],
             };
@@ -44,4 +44,11 @@ public sealed class ReadSandboxRepositoryUseCase(IUserAuthorization authorizatio
             return standing;
         }
     }
+
+    private static SandboxWorkflowStanding StandingOf(bool inPlace, bool hasWorkflow) => (inPlace, hasWorkflow) switch
+    {
+        (true, _) => SandboxWorkflowStanding.InPlace,
+        (_, true) => SandboxWorkflowStanding.ToUpdate,
+        _ => SandboxWorkflowStanding.ToMerge,
+    };
 }

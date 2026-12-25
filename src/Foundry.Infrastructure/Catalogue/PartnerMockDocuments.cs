@@ -25,7 +25,7 @@ internal static class PartnerMockDocuments
         try
         {
             return JsonSerializer.Deserialize(document, StoredPartnerMocksJson.Default.StoredPartnerMocks) is { } stored && stored.Company == company.Text
-                ? new PartnerMocks(stored.Mocks.Select(mock => Read(mock, company)).ToValueList()) { WrittenFrom = stored.WrittenFrom is { } print ? new PartnerMockPrint(print) : null }
+                ? new PartnerMocks(stored.Mocks.Select(mock => Read(mock, company)).ToValueList()) { WrittenFrom = PrintOf(stored) }
                 : Skipped(skipped);
         }
         catch (Exception unreadable) when (unreadable is JsonException or FormatException or ArgumentException)
@@ -33,6 +33,8 @@ internal static class PartnerMockDocuments
             return Skipped(skipped);
         }
     }
+
+    private static PartnerMockPrint? PrintOf(StoredPartnerMocks stored) => stored.WrittenFrom is { } print ? new PartnerMockPrint(print) : null;
 
     private static StoredPartnerMock Stored(PartnerMock mock)
     {

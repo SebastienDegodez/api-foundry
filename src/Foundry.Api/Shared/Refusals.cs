@@ -106,19 +106,9 @@ internal static class Refusals
                 [.. rights.Missing.Select(right => MessageBundle.For(language).TextOr("sdk.right." + right, right))], Listed, language);
         }
 
-        if (exception is SdkRepositoryNotEmptyException filled)
+        if (OfARepositoryGiven(exception) is var (refused, items))
         {
-            return Listing(StatusCodes.Status422UnprocessableEntity, SdkRepositoryNotEmptyException.Reason, [], filled.Extra, Listed, language);
-        }
-
-        if (exception is SandboxRightMissingException lacking)
-        {
-            return Listing(StatusCodes.Status422UnprocessableEntity, SandboxRightMissingException.Reason, [], lacking.Missing, Listed, language);
-        }
-
-        if (exception is SandboxRepositoryNotDedicatedException shared)
-        {
-            return Listing(StatusCodes.Status422UnprocessableEntity, SandboxRepositoryNotDedicatedException.Reason, [], shared.Extra, Listed, language);
+            return Listing(StatusCodes.Status422UnprocessableEntity, refused, [], items, Listed, language);
         }
 
         if (exception is ClientWrittenOutsideItsFolderException outside)
@@ -136,6 +126,15 @@ internal static class Refusals
 
         return Mapped(exception) is var (status, reason, parameters) ? Answer(status, reason, parameters, language) : null;
     }
+
+    /// <summary>What a repository given to Foundry holds in excess, or the rights it lacks there, each named.</summary>
+    private static (string Reason, IReadOnlyList<string> Items)? OfARepositoryGiven(Exception exception) => exception switch
+    {
+        SdkRepositoryNotEmptyException filled => (SdkRepositoryNotEmptyException.Reason, filled.Extra),
+        SandboxRightMissingException lacking => (SandboxRightMissingException.Reason, lacking.Missing),
+        SandboxRepositoryNotDedicatedException shared => (SandboxRepositoryNotDedicatedException.Reason, shared.Extra),
+        _ => null,
+    };
 
     /// <summary>Each failed check and what it found, one line each: « OpenAPI valid — a.yaml: invalid OpenAPI (…) ».</summary>
     private static IEnumerable<string> Failed(DeliveryBlockedException blocked, MessageBundle messages) => blocked.Failed().Select(result =>

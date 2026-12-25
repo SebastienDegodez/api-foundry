@@ -129,7 +129,7 @@ internal sealed partial class PartnerMockExamples(PartnerMockSchemas schemas)
             return false;
         }
 
-        var (type, media) = declared.Key is null ? content.First() : declared;
+        var (type, media) = declared.Key is null ? content.GetAt(0) : declared;
         if (media?["schema"] is not { } schema)
         {
             return true;

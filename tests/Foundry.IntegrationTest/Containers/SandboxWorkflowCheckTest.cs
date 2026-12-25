@@ -23,8 +23,19 @@ public sealed class SandboxWorkflowCheckTest
         Assert.Contains("0 written, 1 removed", sandbox.Log, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task The_files_a_repository_is_created_with_pass_whatever_their_case()
+    {
+        using var sandbox = await FilledSandbox.OfAsync(new Dictionary<string, string>());
+
+        Assert.True(await sandbox.ChecksAsync([new SandboxText("readme.txt", "x"), new SandboxText("License", "x"), new SandboxText("CODEOWNERS", "x"), new SandboxText(".gitignore", "x")], []), sandbox.Log);
+    }
+
     [Theory]
     [InlineData("src/main.py", "print()", "src?main.py: not a file of a repository dedicated to the mocks")]
+    [InlineData("MOCKS/" + FilledSandbox.Mock + "/openapi.json", "{}", "MOCKS?" + FilledSandbox.Mock + "?openapi.json: not a file of a repository dedicated to the mocks")]
+    [InlineData(".GitHub/workflows/other.yml", "on: push", ".GitHub?workflows?other.yml: not a file of a repository dedicated to the mocks")]
+    [InlineData("README/main.py", "print()", "README?main.py: not a file of a repository dedicated to the mocks")]
     [InlineData("mocks/README.md", "# mocks", "mocks/README.md: not the name of a mock")]
     [InlineData("mocks/acme--Lumen Bank/openapi.json", "{}", "mocks/acme--Lumen?Bank: not the name of a mock")]
     [InlineData("mocks/acme--lumen-bank/openapi.json", "{}", "mocks/acme--lumen-bank: holds something else than openapi.json and examples.yaml")]

@@ -72,26 +72,28 @@ public sealed class GitHubSandboxRepositoriesTests(SharedInfrastructure infrastr
     // none: a new branch and a new pull request; ready: both are there already, and are rewritten; race: another replica opens
     // the pull request meanwhile; draft: the one open is a draft, closed before another is opened; empty: a README of one line comes first. The simulation refuses any other write.
     [Theory]
-    [InlineData("none")]
-    [InlineData("ready")]
-    [InlineData("race")]
-    [InlineData("draft")]
-    [InlineData("empty")]
-    public async Task The_mocks_are_proposed_in_one_commit_from_one_branch(string repository) =>
-        await Forge().ProposeAsync(Named(repository), new SandboxPullRequest(SandboxPullRequest.MocksBranch, new SandboxWords("Mocks", "1 mock"),
-            [new SandboxText("mocks/acme-payments--lumen-bank/openapi.json", "{}")], ["mocks/acme-refunds--lumen-bank/openapi.json"]), TestContext.Current.CancellationToken);
+    [InlineData("none", "POST git/trees", "POST git/commits", "POST git/refs", "POST pulls")]
+    [InlineData("ready", "POST git/trees", "POST git/commits", "POST git/refs", "PATCH git/refs/heads/foundry/mocks", "PATCH pulls/1")]
+    [InlineData("race", "POST git/trees", "POST git/commits", "POST git/refs", "POST pulls")]
+    [InlineData("draft", "POST git/trees", "POST git/commits", "POST git/refs", "PATCH pulls/7", "POST pulls")]
+    [InlineData("empty", "PUT contents/README.md", "POST git/trees", "POST git/commits", "POST git/refs", "POST pulls")]
+    public async Task The_mocks_are_proposed_in_one_commit_from_one_branch(string repository, params string[] writes) =>
+        Assert.Equal(writes, await WritesOf(repository, forge => forge.ProposeAsync(Named(repository), new SandboxPullRequest(SandboxPullRequest.MocksBranch, new SandboxWords("Mocks", "1 mock"),
+            [new SandboxText("mocks/acme-payments--lumen-bank/openapi.json", "{}")], ["mocks/acme-refunds--lumen-bank/openapi.json"]), TestContext.Current.CancellationToken)));
 
     // Past a million characters in one tree, the simulation takes the next file as a blob.
     [Fact]
     public async Task A_file_too_large_for_the_tree_is_sent_apart() =>
-        await Forge().ProposeAsync(Named("none"), new SandboxPullRequest(SandboxPullRequest.MocksBranch, new SandboxWords("Mocks", "1 mock"),
-            [new SandboxText("mocks/acme-payments--lumen-bank/examples.yaml", new string('a', 1_000_000)), new SandboxText("mocks/acme-payments--lumen-bank/openapi.json", "{}")],
-            ["mocks/acme-refunds--lumen-bank/openapi.json"]), TestContext.Current.CancellationToken);
+        Assert.Equal(["POST git/blobs", "POST git/trees", "POST git/commits", "POST git/refs", "POST pulls"], await WritesOf("none", forge => forge.ProposeAsync(Named("none"),
+            new SandboxPullRequest(SandboxPullRequest.MocksBranch, new SandboxWords("Mocks", "1 mock"),
+                [new SandboxText("mocks/acme-payments--lumen-bank/examples.yaml", new string('a', 1_000_000)), new SandboxText("mocks/acme-payments--lumen-bank/openapi.json", "{}")],
+                ["mocks/acme-refunds--lumen-bank/openapi.json"]), TestContext.Current.CancellationToken)));
 
     [Fact]
     public async Task The_workflow_is_proposed_with_the_right_to_write_workflows() =>
-        await Forge().ProposeAsync(Named("none"), new SandboxPullRequest(Workflow, new SandboxWords("Workflow", "To review"),
-            [new SandboxText(".github/workflows/foundry-mocks.yml", "name: foundry-mocks\n")], []), TestContext.Current.CancellationToken);
+        Assert.Equal(["POST git/trees", "POST git/commits", "POST git/refs", "POST pulls"], await WritesOf("none", forge => forge.ProposeAsync(Named("none"),
+            new SandboxPullRequest(Workflow, new SandboxWords("Workflow", "To review"), [new SandboxText(".github/workflows/foundry-mocks.yml", "name: foundry-mocks\n")], []),
+            TestContext.Current.CancellationToken)));
 
     [Fact]
     public async Task A_pull_request_is_merged_at_the_head_that_was_read_and_left_when_its_head_moved()
@@ -122,7 +124,7 @@ public sealed class GitHubSandboxRepositoriesTests(SharedInfrastructure infrastr
 
     [Fact]
     public async Task A_pull_request_with_nothing_left_to_change_is_closed() =>
-        await Forge().CloseAsync(Named("ready"), Proposal(Head), TestContext.Current.CancellationToken);
+        Assert.Equal(["PATCH pulls/1"], await WritesOf("ready", forge => forge.CloseAsync(Named("ready"), Proposal(Head), TestContext.Current.CancellationToken)));
 
     [Fact]
     public async Task Every_right_the_App_misses_is_named()
@@ -155,7 +157,21 @@ public sealed class GitHubSandboxRepositoriesTests(SharedInfrastructure infrastr
 
     private ISandboxRepositoryForgeGateway Forge() => Forge(new Told());
 
-    private ISandboxRepositoryForgeGateway Forge(Told log) => GitHubAccess.Of(GitHubSimulation.Simulation.Url(infrastructure), TimeSpan.FromSeconds(5), Key(), log).Sandbox!;
+    private ISandboxRepositoryForgeGateway Forge(Told log) => Forge(GitHubSimulation.Simulation.Url(infrastructure), log);
+
+    private static ISandboxRepositoryForgeGateway Forge(Uri github, Told log) => GitHubAccess.Of(github, TimeSpan.FromSeconds(5), Key(), log).Sandbox!;
+
+    /// <summary>Each write this exchange sends to the repository, in order, by its method and its path there; the simulation checks what it holds.</summary>
+    private async Task<IReadOnlyList<string>> WritesOf(string repository, Func<ISandboxRepositoryForgeGateway, Task> exchange)
+    {
+        var simulation = GitHubSimulation.Simulation.Url(infrastructure);
+        using var relay = new MicrocksRelay(new Uri(simulation, "/"));
+        await exchange(Forge(new Uri(relay.Address, simulation.AbsolutePath), new Told()));
+
+        var inside = "/repos/acme-org/sandbox-" + repository + "/";
+        return [.. relay.Requests.Where(request => !request.StartsWith("GET ", StringComparison.Ordinal) && request.Contains(inside, StringComparison.Ordinal))
+            .Select(request => request.Split(' ')[0] + " " + request[(request.IndexOf(inside, StringComparison.Ordinal) + inside.Length)..])];
+    }
 
     private sealed class Told : IForgeLog
     {
