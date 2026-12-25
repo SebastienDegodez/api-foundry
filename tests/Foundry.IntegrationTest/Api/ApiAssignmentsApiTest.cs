@@ -1,31 +1,27 @@
 using System.Net;
 using System.Text.Json;
-using Foundry.Domain.Catalogue;
-using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.Catalogue;
+using Microsoft.Data.Sqlite;
 
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
 /// The assignments of the APIs through the HTTP API (A4.1), on two replicas that share their files: what an administrator decides on one
 /// holds at the next request on the other, before the repository of the API; an API open to partner companies is assigned once their
-/// slugs are confirmed; and a journal nobody can read opens nothing.
+/// slugs are confirmed; the rights given on it alone are withdrawn; and a journal nobody can read opens nothing.
 /// </summary>
 public sealed class ApiAssignmentsApiTest : IAsyncLifetime
 {
-    private const string Administrator = "foundry-admins";
-    private const string Route = "/api/admin/api-assignments";
+    private const string Administrator = AssignmentsReplica.Administrator;
+    private const string Route = AssignmentsReplica.Route;
 
     private readonly DirectoryInfo decisions = Directory.CreateTempSubdirectory("foundry-api-assignments-api-");
-    private Replica first = null!;
-    private Replica second = null!;
+    private AssignmentsReplica first = null!;
+    private AssignmentsReplica second = null!;
 
     public async ValueTask InitializeAsync()
     {
-        await new FileCatalogueStore(decisions.FullName).WriteAsync(InternalCatalogue.Of(
-            [Imported("api-facture", "acme/checkout-api"), Imported("api-paiement", "acme/lost-api")], DateTimeOffset.UtcNow), Token);
-        (first, second) = (new Replica(decisions.FullName), new Replica(decisions.FullName));
-        await Send(HttpMethod.Post, "/api/admin/team-spaces", Administrator, new { space = "paiements", name = "Équipe Paiements" });
+        (first, second) = (new AssignmentsReplica(decisions.FullName), new AssignmentsReplica(decisions.FullName));
+        await first.SeedAsync();
     }
 
     [Fact]
@@ -53,26 +49,17 @@ public sealed class ApiAssignmentsApiTest : IAsyncLifetime
         Assert.Equal(("""["checkout"]""", """["paiements"]""", """["checkout"]"""), (before, transferred, await OwnersAsync("api-facture")));
     }
 
-    [Fact]
-    public async Task An_API_open_to_a_partner_is_assigned_then_withdrawn_once_its_slug_is_confirmed_and_not_before()
-    {
-        await AssignAsync("api-paiement");
-        await Send(HttpMethod.Post, "/api/admin/partner-companies", Administrator,
-            new { name = "Lumen Bank", issuer = "https://id.lumenbank.example", administrator = "ana.silva@lumenbank.example" });
-        await GiveInesAsync();
-        var (opened, _) = await Send(HttpMethod.Put, "/api/portal/apis/api-paiement/partners/lumen-bank", "GRP-INES");
+    [Theory]
+    [InlineData("file")]
+    [InlineData("sqlite")]
+    public async Task An_API_open_to_a_partner_is_assigned_then_withdrawn_once_its_slug_is_confirmed_and_not_before(string storage) =>
+        await OnAsync(storage, replica => replica.AskAboutThePartnersAsync());
 
-        var (asked, refusal) = await AssignAsync("api-paiement", space: "checkout");
-        var (wrong, _) = await AssignAsync("api-paiement", ["nordia", null], "checkout");
-        var (confirmed, held) = await AssignAsync("api-paiement", ["lumen-bank"], "checkout");
-        var (unread, _) = await Send(HttpMethod.Delete, Route + "?api=api-paiement", Administrator);
-        var (withdrawn, _) = await Send(HttpMethod.Delete, Route + "?api=api-paiement&confirmed=nordia&confirmed=lumen-bank", Administrator);
-
-        Assert.Equal(HttpStatusCode.OK, opened);
-        Assert.Equal((HttpStatusCode.Conflict, "ApiOpenToPartners", """["Lumen Bank"]"""), (asked, Proposals.Refusal(refusal), refusal.GetProperty("parameters").GetRawText()));
-        Assert.Equal((HttpStatusCode.Conflict, HttpStatusCode.OK, HttpStatusCode.Conflict, HttpStatusCode.OK), (wrong, confirmed, unread, withdrawn));
-        Assert.Contains("""[{"company":"lumen-bank","name":"Lumen Bank"}]""", held.GetProperty("apis").EnumerateArray().Select(api => api.GetProperty("partners").GetRawText()));
-    }
+    [Theory]
+    [InlineData("file")]
+    [InlineData("sqlite")]
+    public async Task A_right_given_on_the_API_alone_is_withdrawn_once_it_is_assigned_to_another_space(string storage) =>
+        await OnAsync(storage, replica => replica.WithdrawTheRightGivenOnTheApiAloneAsync());
 
     [Theory]
     [InlineData("GET", null, null)]
@@ -81,7 +68,7 @@ public sealed class ApiAssignmentsApiTest : IAsyncLifetime
     [InlineData("DELETE", "api-paiement", null)]
     public async Task Who_does_not_administer_the_instance_gets_the_same_refusal_whatever_they_ask(string method, string? api, string? space)
     {
-        await GiveInesAsync();
+        await first.GiveInesAsync();
 
         var (status, refusal) = await Send(new HttpMethod(method), Route + (method == "DELETE" ? $"?api={api}" : ""), "GRP-INES", method == "PUT" ? new { api, space } : null);
 
@@ -134,14 +121,12 @@ public sealed class ApiAssignmentsApiTest : IAsyncLifetime
     {
         first.Dispose();
         second.Dispose();
+        SqliteConnection.ClearAllPools();
         decisions.Delete(recursive: true);
         return ValueTask.CompletedTask;
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
-
-    private static CatalogueEntry Imported(string api, string repository) => new(new ServedApi(ApiIdentity.Of(api, "1.0.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Common(),
-        new ImportOrigin(new ImportDate(null), new ImportRepositories(null, new ImportingRepositories([new RepositoryName(Forge.GitHub, repository)], [])))));
 
     private static IEnumerable<string> Listed(JsonElement held) => held.GetProperty("apis").EnumerateArray().Select(api =>
         $"{api.GetProperty("api")} {(api.GetProperty("ownerless").GetBoolean() ? "ownerless" : api.GetProperty("teams").GetRawText())} {api.GetProperty("assignedTo")}");
@@ -152,33 +137,38 @@ public sealed class ApiAssignmentsApiTest : IAsyncLifetime
     /// <summary>The teams of this API, as the search of the catalogue tells them on the second replica.</summary>
     private async Task<string> OwnersAsync(string api)
     {
-        var (_, found) = await Send(HttpMethod.Get, $"/api/portal/search?q={api}", "paiements", null, second);
+        var (_, found) = await second.SendAsync(HttpMethod.Get, $"/api/portal/search?q={api}", "paiements");
         return Assert.Single(found.GetProperty("results").EnumerateArray()).GetProperty("owner").GetProperty("teams").GetRawText();
     }
 
-    /// <summary>The group of Inès administers paiements, and nothing else.</summary>
-    private Task GiveInesAsync() => Send(HttpMethod.Put, "/api/admin/team-spaces/paiements/roles", Administrator, new { kind = "group", name = "GRP-INES", role = "administrator" });
-
-    private Task<(HttpStatusCode Status, JsonElement Body)> AssignAsync(string api, string?[]? confirmed = null, string space = "paiements") =>
-        Send(HttpMethod.Put, Route, Administrator, new { api, space, confirmed });
-
-    private Task<(HttpStatusCode Status, JsonElement Body)> Send(HttpMethod method, string route, string groups, object? body = null) => Send(method, route, groups, body, first);
-
-    private static async Task<(HttpStatusCode Status, JsonElement Body)> Send(HttpMethod method, string route, string groups, object? body, Replica replica)
+    /// <summary>The journey, on the first replica, or on one that keeps its state in a SQLite database of its own.</summary>
+    private async Task OnAsync(string storage, Func<AssignmentsReplica, Task> journey)
     {
-        using var client = replica.CreateClient();
-        using var request = Proposals.Request(method, route, groups, body);
-        return await Proposals.SendAsync(client, request);
-    }
-
-    /// <summary>One replica of the instance, whose settings bind acme/checkout-api to checkout.</summary>
-    private sealed class Replica(string decisions) : FoundryHost
-    {
-        protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
+        if (storage == "file")
         {
-            ["foundry.decisions.directory"] = decisions,
-            ["foundry.catalogue.projection-interval"] = "0",
-            ["foundry.github.team-bindings"] = "checkout=acme/checkout-api",
-        };
+            await journey(first);
+            return;
+        }
+
+        await using var replica = new AssignmentsReplica(decisions.CreateSubdirectory(storage).FullName,
+            new Dictionary<string, string> { ["foundry.storage.mode"] = storage, ["foundry.storage.sqlite.path"] = SqliteState() });
+        await replica.SeedAsync();
+        await journey(replica);
     }
+
+    /// <summary>A SQLite database holding the schema of the chart's schema project.</summary>
+    private string SqliteState()
+    {
+        var path = Path.Combine(decisions.FullName, "state.db");
+        using var database = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
+        database.Open();
+        using var schema = database.CreateCommand();
+        schema.CommandText = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "StateStorage", "schema", "sqlite", "schema.sql"));
+        schema.ExecuteNonQuery();
+        return path;
+    }
+
+    private Task<(HttpStatusCode Status, JsonElement Body)> AssignAsync(string api) => first.AssignAsync(api);
+
+    private Task<(HttpStatusCode Status, JsonElement Body)> Send(HttpMethod method, string route, string groups, object? body = null) => first.SendAsync(method, route, groups, body);
 }

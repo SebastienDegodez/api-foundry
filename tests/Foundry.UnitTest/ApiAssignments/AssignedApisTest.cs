@@ -34,7 +34,7 @@ public sealed class AssignedApisTest
     [Fact]
     public void Each_space_is_named_once_and_the_APIs_by_name()
     {
-        Assert.Equal([Paiements], Assignments.Spaces);
-        Assert.Equal([Facture, Stock], Assignments.Names);
+        Assert.Equal([Paiements], Assignments.Spaces());
+        Assert.Equal([Facture, Stock], Assignments.Names());
     }
 }

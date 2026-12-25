@@ -70,6 +70,16 @@ public sealed class AssignmentJournalsTest : IDisposable
         Assert.Empty((await journal.ReadAsync(Token)).Journal());
     }
 
+    [Fact]
+    public async Task A_decision_made_but_not_written_answers_that_the_journal_does_not_open()
+    {
+        var journal = new AssignmentJournal(new UnwrittenLines(), told.Add);
+
+        await Assert.ThrowsAsync<ApiAssignmentsUnreadableException>(() => AssignAsync(journal, NewId(), Paiements, 25));
+
+        Assert.Contains("disk full", Assert.Single(told), StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("{ torn")]
     [InlineData("null")]
@@ -139,6 +149,18 @@ public sealed class AssignmentJournalsTest : IDisposable
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Journal)!);
         await File.WriteAllTextAsync(Journal, line + "\n", Token);
+    }
+
+    /// <summary>An empty journal whose disk is full: it is read, the decision is made, its line is not written.</summary>
+    private sealed class UnwrittenLines : IAssignmentLines
+    {
+        public Task<IReadOnlyList<string>> ReadAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<string>>([]);
+
+        public async Task AppendAsync(string id, Func<IReadOnlyList<string>, CancellationToken, Task<string?>> next, CancellationToken cancellationToken)
+        {
+            Assert.NotNull(await next([], cancellationToken));
+            throw new IOException("disk full");
+        }
     }
 
     private AssignmentJournal JournalOf(string mode) => new(

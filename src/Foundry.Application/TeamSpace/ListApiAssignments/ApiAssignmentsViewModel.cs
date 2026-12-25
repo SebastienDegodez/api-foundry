@@ -7,13 +7,13 @@ namespace Foundry.Application.TeamSpace;
 /// <summary>The APIs an administrator may assign, those without owner first, then each by name; and the decisions, the most recent first (A4.1).</summary>
 public sealed record ApiAssignmentsViewModel(IReadOnlyList<AssignableApiViewModel> Apis, IReadOnlyList<ApiAssignmentDecisionViewModel> Decisions)
 {
-    internal static ApiAssignmentsViewModel Of(ApiAssignments journal, AssignableApis known, IReadOnlyList<GoneApi> gone)
+    internal static ApiAssignmentsViewModel Of(ApiAssignments journal, IReadOnlyList<AssignableApi> known, IReadOnlyList<GoneApi> gone, IReadOnlySet<ApiName> hidden)
     {
         var assigned = journal.InForce();
-        var held = known.Apis.Select(one => AssignableApiViewModel.Of(one, assigned)).ToList();
+        var held = known.Select(one => AssignableApiViewModel.Of(one, assigned)).ToList();
         return new(
             [.. held.Concat(gone.Select(one => AssignableApiViewModel.Of(one, assigned.SpaceOf(one.Api)!))).OrderBy(one => one.Ownerless ? 0 : 1).ThenBy(one => one.Api, StringComparer.Ordinal)],
-            [.. journal.Journal().Where(decision => !known.Hidden.Contains(decision.Change.Subject.Api)).Select(ApiAssignmentDecisionViewModel.Of)]);
+            [.. journal.Journal().Where(decision => !hidden.Contains(decision.Change.Subject.Api)).Select(ApiAssignmentDecisionViewModel.Of)]);
     }
 }
 

@@ -12,7 +12,7 @@ public interface IAssignableApis
     /// <summary>
     /// The APIs with a contract the catalogue holds, by name, that an administrator of these teams may be told of: a private API of a
     /// team they are not in is only counted among the hidden ones, while one that no team owns is told, since nobody else could give
-    /// it one. A private API the catalogue holds no more is hidden too, since its team cannot be told. None before the first pass.
+    /// it one. A private API the catalogue holds no more is named apart, since its team cannot be told here. None before the first pass.
     /// </summary>
     Task<AssignableApis> ReadAsync(IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken);
 
@@ -23,8 +23,11 @@ public interface IAssignableApis
     Task<IReadOnlyList<NamedPartner>> PartnersOfAsync(ApiName api, CancellationToken cancellationToken);
 }
 
-/// <summary>The APIs an administrator may assign, and the names of those they must not be told of.</summary>
-public sealed record AssignableApis(IReadOnlyList<AssignableApi> Apis, IReadOnlySet<ApiName> Hidden);
+/// <summary>
+/// The APIs an administrator may assign, the names of those they must not be told of, and those of the private APIs the catalogue holds no
+/// more, <paramref name="Gone"/>: whether they may be told of one depends on the space it is assigned to.
+/// </summary>
+public sealed record AssignableApis(IReadOnlyList<AssignableApi> Apis, IReadOnlySet<ApiName> Hidden, IReadOnlySet<ApiName> Gone);
 
 /// <summary>An API with a contract, who owns it now, and the companies it is open to.</summary>
 public sealed record AssignableApi(ApiIdentity Api, ApiOwner Owner, IReadOnlyList<NamedPartner> Partners);

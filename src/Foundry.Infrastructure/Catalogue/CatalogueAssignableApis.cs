@@ -15,12 +15,13 @@ internal sealed class CatalogueAssignableApis(IKeptCatalogueGateway catalogue, I
     public async Task<AssignableApis> ReadAsync(IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken)
     {
         var kept = await catalogue.ReadAsync(cancellationToken) ?? InternalCatalogue.Of([], DateTimeOffset.MinValue);
-        var hidden = kept.UnassignableBy(teams, await catalogue.PrivateApisAsync(cancellationToken));
+        var privates = await catalogue.PrivateApisAsync(cancellationToken);
+        var hidden = kept.UnassignableBy(teams, privates);
         var opened = await OpeningsAsync(cancellationToken);
         return new AssignableApis(
             [.. kept.Entries.Where(entry => entry.Proposal is null && !hidden.Contains(entry.Api.Identity.Name))
                 .Select(entry => new AssignableApi(entry.Api.Identity, entry.Import.Owner, opened(entry.Api.Identity.Name)))],
-            hidden);
+            hidden, kept.GonePrivate(privates));
     }
 
     public async Task<IReadOnlyList<NamedPartner>> PartnersOfAsync(ApiName api, CancellationToken cancellationToken) => (await OpeningsAsync(cancellationToken))(api);

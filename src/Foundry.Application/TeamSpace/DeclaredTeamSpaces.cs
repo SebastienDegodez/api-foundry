@@ -7,5 +7,5 @@ namespace Foundry.Application.TeamSpace;
 public sealed class DeclaredTeamSpaces(IInstanceBindings bindings, ITeamSpaceFoldersGateway folders, ITeamSpaceAssignments assignments) : IDeclaredTeamSpaces
 {
     public async ValueTask<IReadOnlyList<TeamSpaceId>> DeclaredAsync(CancellationToken cancellationToken) =>
-        [.. (await bindings.OwnersAsync(cancellationToken)).TeamSpaces.Union(await folders.TeamSpacesAsync(cancellationToken)).Union((await assignments.AssignedAsync(cancellationToken)).Spaces)];
+        [.. (await bindings.OwnersAsync(cancellationToken)).TeamSpaces.Union(await folders.TeamSpacesAsync(cancellationToken)).Union((await assignments.AssignedAsync(cancellationToken)).Spaces())];
 }

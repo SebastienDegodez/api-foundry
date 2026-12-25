@@ -3,6 +3,7 @@ using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.TeamContext;
+using Foundry.IntegrationTest.Api;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,7 +12,8 @@ namespace Foundry.IntegrationTest.StateStorage;
 /// <summary>
 /// The journal of the assignments of the APIs (A4.1), in the PostgreSQL database every replica shares, its schema applied from the chart's
 /// schema project: what is decided on one replica tells the owner at once on another, before the repository; one identifier is kept once;
-/// and of two administrators who assign the same API to the same space at once on two replicas one is refused.
+/// and of two administrators who assign the same API to the same space at once on two replicas one is refused. Through the HTTP API, the partners
+/// are asked about and the rights given on the API alone are withdrawn as in the other storage modes.
 /// </summary>
 public sealed class PostgresApiAssignmentsTests(PostgresServer postgres) : IClassFixture<PostgresServer>
 {
@@ -50,6 +52,30 @@ public sealed class PostgresApiAssignmentsTests(PostgresServer postgres) : IClas
         Assert.Single(answers, answer => answer is null);
         Assert.Single(answers, answer => answer is ApiAlreadyAssignedException);
         Assert.Single((await first.GetRequiredService<IKeptAssignmentsGateway>().ReadAsync(Token)).Journal());
+    }
+
+    [Fact]
+    public Task The_partners_of_an_API_are_asked_about_before_it_is_transferred_or_withdrawn() => OnAReplicaAsync(replica => replica.AskAboutThePartnersAsync());
+
+    [Fact]
+    public Task A_right_given_on_the_API_alone_is_withdrawn_once_it_is_assigned_to_another_space() =>
+        OnAReplicaAsync(replica => replica.WithdrawTheRightGivenOnTheApiAloneAsync());
+
+    /// <summary>A journey through the HTTP API of a replica whose state is in a database of its own.</summary>
+    private async Task OnAReplicaAsync(Func<AssignmentsReplica, Task> journey)
+    {
+        var folder = Directory.CreateTempSubdirectory("foundry-postgresql-assignments-");
+        await using (var replica = new AssignmentsReplica(folder.FullName, new Dictionary<string, string>
+        {
+            ["foundry.storage.mode"] = "postgresql",
+            ["foundry.storage.postgresql.connection-path"] = postgres.SecretOf(await postgres.AppliedDatabaseAsync()),
+        }))
+        {
+            await replica.SeedAsync();
+            await journey(replica);
+        }
+
+        folder.Delete(recursive: true);
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;

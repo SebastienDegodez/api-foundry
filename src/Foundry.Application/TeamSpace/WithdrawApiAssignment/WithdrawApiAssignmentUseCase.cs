@@ -9,7 +9,7 @@ namespace Foundry.Application.TeamSpace;
 /// <summary>
 /// Handles <see cref="WithdrawApiAssignmentCommand"/> (A4.1, principle 7): for an administrator of the instance alone, asked before what
 /// they typed is read. An API the catalogue holds no more is withdrawn all the same; one private to a team they are not in is refused as
-/// one that is not assigned, so that its name is never told. The partners it is open to must all have been confirmed, read while the
+/// one that is not assigned, so that its name is never told; once out of the catalogue, that team is the space it is assigned to. The partners it is open to must all have been confirmed, read while the
 /// journal records the decision. From the next request on, its repositories tell its owner again, if they do; then the decision is
 /// published (<see cref="ApiAssignmentDecided"/>).
 /// </summary>
@@ -20,7 +20,9 @@ public sealed class WithdrawApiAssignmentUseCase(
     {
         authorization.RequireAdministrator();
         var api = new ApiName(command.Api ?? string.Empty);
-        if ((await sources.ApisAsync(authorization.TeamSpaces(), cancellationToken)).Hidden.Contains(api))
+        var teams = authorization.TeamSpaces();
+        var known = await sources.ApisAsync(teams, cancellationToken);
+        if (known.Hidden.Contains(api) || (await journal.ReadAsync(cancellationToken)).Withheld(known.Gone, teams).Contains(api))
         {
             throw new ApiNotAssignedException(api);
         }

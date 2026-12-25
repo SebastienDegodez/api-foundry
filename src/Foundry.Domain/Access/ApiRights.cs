@@ -5,7 +5,8 @@ namespace Foundry.Domain.Access;
 /// <summary>
 /// The rights given on single APIs of a team space (A2.2): what the decisions of its journal, in the order they were
 /// recorded, give each group and each person beside their role. Whether the space owns the API is not told here: a right on an
-/// API that left the space gives nothing, its owner being asked too.
+/// API that left the space gives nothing on the API, its owner being asked too; it still lets the person decide on the proposals the space
+/// keeps about it, as its contributors may.
 /// </summary>
 public sealed class ApiRights
 {

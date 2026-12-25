@@ -20,14 +20,15 @@ public sealed class CatalogueAssignableApisTest : IKeptCatalogueGateway, IKeptPa
     private readonly HashSet<string> privates = [];
 
     [Fact]
-    public async Task Before_the_first_pass_there_is_none_and_a_private_API_stays_hidden()
+    public async Task Before_the_first_pass_there_is_none_and_a_private_API_is_named_apart()
     {
         privates.Add("api-facture");
 
         var known = await Apis().ReadAsync([], Token);
 
         Assert.Empty(known.Apis);
-        Assert.Equal(["api-facture"], known.Hidden.Select(api => api.Value));
+        Assert.Empty(known.Hidden);
+        Assert.Equal(["api-facture"], known.Gone.Select(api => api.Value));
     }
 
     [Fact]
@@ -48,11 +49,12 @@ public sealed class CatalogueAssignableApisTest : IKeptCatalogueGateway, IKeptPa
         privates.UnionWith(["api-facture", "api-orpheline", "api-perdue"]);
         entries.AddRange([Entry("api-facture", Checkout), Entry("api-orpheline", ApiOwner.Common()), Entry("api-perdue", ApiOwner.Unknown())]);
 
-        var (told, hidden) = await Apis().ReadAsync([], Token);
+        var (told, hidden, gone) = await Apis().ReadAsync([], Token);
         var toCheckout = await Apis().ReadAsync([new TeamSpaceId("checkout")], Token);
 
         Assert.Equal(["api-orpheline"], told.Select(one => one.Api.Name.Value));
         Assert.Equal(["api-facture", "api-perdue"], hidden.Select(api => api.Value).Order(StringComparer.Ordinal));
+        Assert.Empty(gone);
         Assert.Equal(["api-facture", "api-orpheline"], toCheckout.Apis.Select(one => one.Api.Name.Value));
     }
 

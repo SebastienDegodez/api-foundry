@@ -10,7 +10,8 @@ namespace Foundry.Application.Access;
 /// one, nor comes back with it unless someone gives it again. Assigned to a space, the API takes with it the rights every other space gave
 /// on it; withdrawn from it, those this space gave, unless its repository still gives it the API. Each is withdrawn in the journal of
 /// the rights, in the name of the administrator who decided. A journal that cannot be written fails the handler, which the publisher
-/// logs: the right left there counts for nothing as long as another space owns the API.
+/// logs: the right left there gives nothing on the API as long as another space owns it, but still lets the person decide on the proposals
+/// the former space keeps about it.
 /// </summary>
 public sealed class WithdrawReassignedApiRightsHandler(IKeptApiRightsGateway kept, IApiRightJournalGateway journal, ISpaceApis apis) : IDomainEventHandler<ApiAssignmentDecided>
 {

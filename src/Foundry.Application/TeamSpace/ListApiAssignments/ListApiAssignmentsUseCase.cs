@@ -5,7 +5,7 @@ namespace Foundry.Application.TeamSpace;
 /// <summary>
 /// Handles <see cref="ListApiAssignmentsQuery"/> (A4.1): for an administrator of the instance alone, the APIs of the catalogue with their
 /// owner, those without one first, those assigned which the catalogue holds no more, and the decisions, the most recent first. An API
-/// private to a team they are not in is named nowhere.
+/// private to a team they are not in is named nowhere; one the catalogue holds no more is private to the space it is assigned to.
 /// </summary>
 public sealed class ListApiAssignmentsUseCase(IKeptAssignmentsGateway journal, IAssignmentSources sources, IUserAuthorization authorization)
 {
@@ -13,13 +13,15 @@ public sealed class ListApiAssignmentsUseCase(IKeptAssignmentsGateway journal, I
     {
         authorization.RequireAdministrator();
         var held = await journal.ReadAsync(cancellationToken);
-        var known = await sources.ApisAsync(authorization.TeamSpaces(), cancellationToken);
+        var teams = authorization.TeamSpaces();
+        var known = await sources.ApisAsync(teams, cancellationToken);
+        var hidden = known.Hidden.Union(held.Withheld(known.Gone, teams)).ToHashSet();
         var gone = new List<GoneApi>();
-        foreach (var api in held.InForce().Names.Except(known.Hidden).Except(known.Apis.Select(one => one.Api.Name)))
+        foreach (var api in held.InForce().Names().Except(hidden).Except(known.Apis.Select(one => one.Api.Name)))
         {
             gone.Add(new GoneApi(api, await sources.PartnersOfAsync(api, cancellationToken)));
         }
 
-        return ApiAssignmentsViewModel.Of(held, known, gone);
+        return ApiAssignmentsViewModel.Of(held, known.Apis, gone, hidden);
     }
 }

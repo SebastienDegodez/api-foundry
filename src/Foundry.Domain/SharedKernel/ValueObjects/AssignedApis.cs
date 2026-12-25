@@ -18,10 +18,10 @@ public sealed class AssignedApis
     public static AssignedApis None { get; } = new(new Dictionary<ApiName, TeamSpaceId>());
 
     /// <summary>Every team space an API is assigned to, each once.</summary>
-    public IReadOnlyList<TeamSpaceId> Spaces => [.. spaces.Values.Distinct()];
+    public IReadOnlyList<TeamSpaceId> Spaces() => [.. spaces.Values.Distinct()];
 
     /// <summary>The APIs assigned, by name.</summary>
-    public IReadOnlyList<ApiName> Names => [.. spaces.Keys.OrderBy(api => api.Value, StringComparer.Ordinal)];
+    public IReadOnlyList<ApiName> Names() => [.. spaces.Keys.OrderBy(api => api.Value, StringComparer.Ordinal)];
 
     /// <summary>The team space this API is assigned to; none when its repositories tell its owner.</summary>
     public TeamSpaceId? SpaceOf(ApiName api) => spaces.GetValueOrDefault(api);

@@ -94,6 +94,16 @@ Fonctionnalité: Affecter une API à un espace, la transférer ou retirer son af
     Alors elle lit « Ouverte à Lumen Bank, Nordia : cet accès suit l'API »
     Et api-paiement n'a plus de propriétaire
 
+  Scénario: Exemple 7 Un partenaire arrivé pendant que la décision s'enregistre demande une nouvelle confirmation
+    Étant donné api-paiement, importée sans dépôt rattaché
+    Et que Nadia a affecté api-paiement à paiements le 2026-12-25
+    Et api-paiement s'ouvre à Lumen Bank pendant que la décision s'enregistre
+    Quand Nadia tente d'affecter api-paiement à checkout le 2026-12-26
+    Alors elle lit « Ouverte à Lumen Bank : cet accès suit l'API »
+    Quand Nadia tente de retirer l'affectation d'api-paiement le 2026-12-26
+    Alors elle lit « Ouverte à Lumen Bank : cet accès suit l'API »
+    Et la page d'api-paiement montre paiements comme équipe
+
   Scénario: Exemple 7 Un retrait nomme aussi les partenaires
     Étant donné api-paiement, importée sans dépôt rattaché
     Et que Nadia a affecté api-paiement à paiements le 2026-12-25
@@ -143,6 +153,28 @@ Fonctionnalité: Affecter une API à un espace, la transférer ou retirer son af
     Et les API sans propriétaire sont « api-paiement »
     Quand Nadia affecte api-paiement à paiements le 2026-12-25
     Alors la page d'api-paiement montre paiements comme équipe
+    Et Nadia ne lit pas le nom d'api-paiement dans les affectations
+
+  Scénario: Une API privée affectée au mauvais espace se retrouve en se donnant un rôle dans cet espace
+    Étant donné api-paiement, importée sans dépôt rattaché et privée
+    Et que Nadia a affecté api-paiement à paiements le 2026-12-25
+    Et Nadia ne lit pas le nom d'api-paiement dans les affectations
+    Quand Nadia se donne un rôle dans paiements
+    Alors Nadia lit encore l'affectation d'api-paiement à paiements
+    Quand Nadia affecte api-paiement à checkout le 2026-12-26
+    Alors la page d'api-paiement montre checkout comme équipe
+
+  Scénario: L'affectation d'une API privée absente du catalogue se retire, depuis l'espace qui l'a
+    Étant donné api-paiement, importée sans dépôt rattaché et privée
+    Et que Nadia a affecté api-paiement à paiements le 2026-12-25
+    Quand api-paiement disparaît du catalogue
+    Alors Nadia ne lit pas le nom d'api-paiement dans les affectations
+    Quand Nadia tente de retirer l'affectation d'api-paiement le 2026-12-26
+    Alors elle lit « Cette API n'est affectée à aucun espace »
+    Quand Nadia se donne un rôle dans paiements
+    Alors Nadia lit encore l'affectation d'api-paiement à paiements
+    Quand Nadia retire l'affectation d'api-paiement le 2026-12-26
+    Alors api-paiement n'est plus affectée à aucun espace
     Et Nadia ne lit pas le nom d'api-paiement dans les affectations
 
   Scénario: Une affectation compte même quand Microcks ne répond pas

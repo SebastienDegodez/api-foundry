@@ -33,6 +33,16 @@ public sealed class ApiAssignments
     public IReadOnlyList<TeamSpaceId> SpacesEverAssigned() => [.. decisions.Select(decision => decision.Change.Subject.Space).Distinct()];
 
     /// <summary>
+    /// The names, among these private APIs the catalogue holds no more, that a person of these teams must not be told of: every one but
+    /// those assigned to one of their teams, since nothing but its assignment still tells the team of such an API.
+    /// </summary>
+    public IReadOnlySet<ApiName> Withheld(IReadOnlySet<ApiName> gone, IReadOnlyCollection<TeamSpaceId> teams)
+    {
+        var assigned = InForce();
+        return gone.Where(api => assigned.SpaceOf(api) is not { } space || !teams.Contains(space)).ToHashSet();
+    }
+
+    /// <summary>
     /// The decision that assigns this API to this space alone. Refused with <see cref="ApiAlreadyAssignedException"/> when it is
     /// already, and with <see cref="ApiOpenToPartnersException"/> unless the person read every partner it is open to.
     /// </summary>

@@ -32,7 +32,7 @@ namespace Foundry.UnitTest.ApiAssignments;
 
 [Binding]
 [Scope(Tag = "api-assignments")]
-public sealed class ApiAssignmentsSteps : IDisposable, IMicrocksContractsGateway, IDomainEventPublisher, IPartnerCompaniesGateway
+public sealed class ApiAssignmentsSteps : IDisposable, IMicrocksContractsGateway, IDomainEventPublisher, IPartnerCompaniesGateway, IAssignmentJournalGateway
 {
     private const string Day = "yyyy-MM-dd";
     private const string AdministratorsGroup = "foundry-admins";
@@ -48,7 +48,9 @@ public sealed class ApiAssignmentsSteps : IDisposable, IMicrocksContractsGateway
     private readonly Dictionary<string, PartnerCompany> companies = [];
     private readonly InMemoryContractReader contracts = new();
     private readonly AssignmentJournal journal;
+    private readonly List<string> groupsOfNadia = [AdministratorsGroup];
     private string? settings;
+    private Func<Task> meanwhile = () => Task.CompletedTask;
     private bool microcksAnswers = true;
     private Exception? refusal;
 
@@ -109,6 +111,12 @@ public sealed class ApiAssignmentsSteps : IDisposable, IMicrocksContractsGateway
 
     [Given(@"^(?:que )?Nadia a lu « (.+) », puis (\S+) est ouverte à (.+)$")]
     public Task OpenedMeanwhile(string read, string api, string company) => Open(api, company);
+
+    [Given(@"^(?:que )?(\S+) s'ouvre à (.+) pendant que la décision s'enregistre$")]
+    public void OpenedWhileRecording(string api, string company) => meanwhile = () => Open(api, company);
+
+    [When(@"^Nadia se donne un rôle dans (\S+)$")]
+    public void GivesHerselfARole(string space) => groupsOfNadia.Add(space);
 
     [Given(@"^Karim, Lecteur de (\S+), a reçu le droit « Modifier » sur la seule (\S+)$")]
     public async Task GivenOneApi(string space, string api)
@@ -256,6 +264,17 @@ public sealed class ApiAssignmentsSteps : IDisposable, IMicrocksContractsGateway
         Assert.Equal(["Lumen Bank"], one.Partners.Select(partner => partner.Name));
     }
 
+    [Then(@"^Nadia lit encore l'affectation d'(\S+) à (\S+)$")]
+    public async Task ReadAgain(string api, string space)
+    {
+        var listed = await ListAsync(await NadiaAsync());
+        Assert.Equal(space, Assert.Single(listed.Apis, one => one.Api == api).AssignedTo);
+        Assert.Equal((api, space), (listed.Decisions[0].Api, listed.Decisions[0].Space));
+    }
+
+    [Then(@"^(\S+) n'est plus affectée à aucun espace$")]
+    public async Task AssignedNoMore(string api) => Assert.Null((await journal.ReadAsync(Token)).InForce().SpaceOf(new ApiName(api)));
+
     [Given(@"^Nadia ne lit pas le nom d'(\S+) dans les affectations$")]
     [Then(@"^Nadia ne lit pas le nom d'(\S+) dans les affectations$")]
     public async Task NotNamed(string api)
@@ -293,6 +312,17 @@ public sealed class ApiAssignmentsSteps : IDisposable, IMicrocksContractsGateway
 
     Task<PartnerCompanies> IPartnerCompaniesGateway.ReadAsync(CancellationToken cancellationToken) => new PartnersOf([.. companies.Values]).ReadAsync(cancellationToken);
 
+    Task<Foundry.Domain.TeamContext.ApiAssignments> IKeptAssignmentsGateway.ReadAsync(CancellationToken cancellationToken) => journal.ReadAsync(cancellationToken);
+
+    /// <summary>The real journal, under whose lock something else happens before the decision is made.</summary>
+    Task<ApiAssignmentDecision?> IAssignmentJournalGateway.RecordAsync(ApiAssignmentDecisionId id,
+        Func<Foundry.Domain.TeamContext.ApiAssignments, CancellationToken, Task<ApiAssignmentDecision>> decide, CancellationToken cancellationToken) =>
+        journal.RecordAsync(id, async (held, token) =>
+        {
+            await meanwhile();
+            return await decide(held, token);
+        }, cancellationToken);
+
     /// <summary>The one handler of the decision, as the publisher of the request runs it.</summary>
     Task IDomainEventPublisher.PublishAsync<TEvent>(TEvent domainEvent, CancellationToken cancellationToken)
     {
@@ -303,7 +333,7 @@ public sealed class ApiAssignmentsSteps : IDisposable, IMicrocksContractsGateway
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    private Task<ClaimsUserAuthorization> NadiaAsync() => SignedInAsync(new Claim(ClaimsUserAuthorization.GroupsClaim, AdministratorsGroup));
+    private Task<ClaimsUserAuthorization> NadiaAsync() => SignedInAsync([.. groupsOfNadia.Select(group => new Claim(ClaimsUserAuthorization.GroupsClaim, group))]);
 
     private Task<ClaimsUserAuthorization> MemberAsync(string space) => SignedInAsync(new Claim(ClaimsUserAuthorization.GroupsClaim, space));
 
@@ -338,10 +368,10 @@ public sealed class ApiAssignmentsSteps : IDisposable, IMicrocksContractsGateway
         new CatalogueAssignableApis(Catalogue(), new FilePartnerDecisionJournal(directory), this));
 
     private Task AssignAsync(IUserAuthorization user, string api, string space, PartnersRead read, string by) =>
-        new AssignApiUseCase(journal, Sources(user), clock, user, this).HandleAsync(new AssignApiCommand(NewId(), api, space, read, by), Token);
+        new AssignApiUseCase(this, Sources(user), clock, user, this).HandleAsync(new AssignApiCommand(NewId(), api, space, read, by), Token);
 
     private Task WithdrawAsync(IUserAuthorization user, string api, string by) =>
-        new WithdrawApiAssignmentUseCase(journal, Sources(user), clock, user, this).HandleAsync(new WithdrawApiAssignmentCommand(NewId(), api, PartnersRead.None, by), Token);
+        new WithdrawApiAssignmentUseCase(this, Sources(user), clock, user, this).HandleAsync(new WithdrawApiAssignmentCommand(NewId(), api, PartnersRead.None, by), Token);
 
     private Task<ApiAssignmentsViewModel> ListAsync(IUserAuthorization user) => new ListApiAssignmentsUseCase(journal, Sources(user), user).HandleAsync(new ListApiAssignmentsQuery(), Token);
 
