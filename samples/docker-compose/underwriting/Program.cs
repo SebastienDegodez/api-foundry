@@ -1,4 +1,4 @@
-// Underwriting: the Multirisk Pro orchestrator of arazzo-insurance-demo, simplified for walkthrough 4 of the compose
+// Underwriting: the Multirisk Pro orchestrator of arazzo-insurance-demo, simplified for walkthrough 1.3 of the compose
 // sample. Its HTTP traces, bodies and correlation header included, go straight to API Foundry's OTLP receiver
 // (OTEL_EXPORTER_OTLP_ENDPOINT and OTEL_EXPORTER_OTLP_HEADERS in compose.yaml); its service name, underwriting-cases,
 // binds them to the contract "Underwriting cases" (contracts/underwriting-cases-1.0.0.yaml).

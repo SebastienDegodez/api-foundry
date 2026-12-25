@@ -77,6 +77,15 @@ services:
       browser-session-keys:
         condition: service_completed_successfully
 
+  # Sample data: the examples of Underwriting cases, as claims-team reviewed and delivered them, so that the page of an API
+  # shows examples to read and to try without a forge. Written once, in the volume Foundry (user 1654) then writes in.
+  delivered-examples:
+    image: alpine/openssl@sha256:72ac6c059a033219aa3360ed623af5f77e875f03e8ed652c6a122b40c940e272
+    entrypoint: ["/bin/sh", "/delivered-examples/seed.sh"]
+    volumes:
+      - ./delivered-examples:/delivered-examples:ro
+      - foundry-decisions:/data/decisions
+
   foundry-api:
     build:
       context: ../..
@@ -129,6 +138,8 @@ services:
         condition: service_healthy
       browser-session-client:
         condition: service_completed_successfully
+      delivered-examples:
+        condition: service_completed_successfully
 
   # The production image (chiseled: no shell, no curl) cannot check itself: foundry-ready waits and its health check is
   # Foundry's readiness (up --wait waits for it).
@@ -158,6 +169,22 @@ services:
       - ./contracts:/contracts:ro
       - ./team-spaces/payments-team:/team:ro
       - ./out:/out
+
+  # The .NET client of an API, generated in ./out as a developer does in a repository:
+  #   docker compose ... run --rm --user "$(id -u):$(id -g)" -e FOUNDRY_TOKEN foundry-client client generate "Underwriting cases" --lang csharp
+  foundry-client:
+    profiles: ["client"]
+    build:
+      context: client
+      additional_contexts:
+        api: service:foundry-api
+        cli: service:foundry-cli
+    # The command line sends a token over http to localhost only: it shares the network of foundry-api.
+    network_mode: service:foundry-api
+    environment:
+      FOUNDRY_URL: http://localhost:8080
+    volumes:
+      - ./out:/work
 
   # Demo (profile "demo"): Greenhouse sends its HTTP traces to an OpenTelemetry Collector, which exports them to Foundry.
   # Its contract, contracts/greenhouse-api-1.0.yaml, lags behind it: Foundry shows what the traffic adds.
@@ -201,7 +228,7 @@ services:
       greenhouse:
         condition: service_started
 
-  # Walkthrough 4 (profile "insurance"): the underwriting service of an insurer, its traces sent straight to Foundry for
+  # Walkthrough 1.3 (profile "insurance"): the underwriting service of an insurer, its traces sent straight to Foundry for
   # claims-team (karim), and the navigation of its advisors, which Foundry turns into Arazzo workflows.
   #   docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile insurance up -d --build
   underwriting:
