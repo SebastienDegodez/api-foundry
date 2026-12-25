@@ -9,7 +9,7 @@
 #             Playwright)
 #   deploy  - what the "Install on kind" job deploys: the .NET host, its image and chart, the kind and compose samples
 #   mcp     - the API Foundry MCP image (deploy/mcp) and what it copies: the logo and the license
-#   kiota   - the proofs of Kiota (EP-004-S03, EP-004-S09): the version pinned, the generation of clients, the reference contract
+#   kiota   - the proofs of Kiota in .NET, Python and Java (EP-004-S03, S09, S20, S22): the version pinned, the generation of clients, the reference contract
 #             order-api-1.3 and its verified examples, the hostile contract of the generation, the proofs themselves; the
 #             .NET model of the SDK repositories (EP-007) and the contracts its proof initialises, the .NET and package
 #             versions the model pins (global.json, Directory.Packages.props), the SHA-256 of the Kiota binaries the image

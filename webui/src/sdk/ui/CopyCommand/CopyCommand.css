@@ -1,0 +1,19 @@
+/* A command and its button on one line, on a soft ground; two in a row stand apart. */
+@scope (#sdk) {
+  .command {
+    display: flex;
+    gap: 0.8em;
+    align-items: center;
+    margin: 0;
+    padding: 0.6em 0.8em;
+    background: var(--soft);
+    border-radius: 8px;
+  }
+  .command code {
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  .command + .command {
+    margin-top: 0.6em;
+  }
+}

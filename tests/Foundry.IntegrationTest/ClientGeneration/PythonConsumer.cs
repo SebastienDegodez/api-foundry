@@ -9,7 +9,7 @@ namespace Foundry.IntegrationTest.ClientGeneration;
 /// The Python of a person who calls the client Kiota generated in their repository (<see cref="ClientConsumer"/>): each package
 /// at the version Kiota lists, what they bring at the one of <c>python-constraints.txt</c>.
 /// </summary>
-public sealed class PythonConsumer() : ClientConsumer("python:" + Oldest + "-alpine")
+public sealed class PythonConsumer() : ClientConsumer("python:" + Oldest + "-alpine@sha256:8ca9f9d0f4df2af674092e7e9d79ce7985e783cecfe070f8ea850801b6520bf7")
 {
     private const string Constraints = "/python-constraints.txt";
 
@@ -29,7 +29,7 @@ public sealed class PythonConsumer() : ClientConsumer("python:" + Oldest + "-alp
     internal async Task<ProcessRun> CallAsync(DirectoryInfo repository, string program, string imports, CancellationToken token)
     {
         var copy = await CopiedAsync(repository, token);
-        return await RunAsync(["env", "PYTHONPATH=" + copy + "/" + imports, "python3", "-W", "error::SyntaxWarning", copy + "/" + program], token);
+        return await RunInAsync(copy, ["env", "PYTHONPATH=" + copy + "/" + imports, "python3", "-W", "error::SyntaxWarning", program], token);
     }
 
     protected override IEnumerable<(byte[] Content, string Place)> InstallationFiles() =>

@@ -3072,7 +3072,7 @@ paths:
   /api/portal/client-generator:
     get:
       operationId: "CatalogueResource_clientGenerator"
-      description: "EP-004-S02 (FR-411): the client generator Foundry pins (Kiota and its version) and, for each language delivered, the packages its client needs, as kiota info lists them at that version, the same for every API; and the last successful proof of that version on the reference contract (EP-004-S03, FR-404)."
+      description: "EP-004-S02 (FR-411): the client generator Foundry pins (Kiota and its version) and, for each language delivered, the packages its client needs, as kiota info lists them at that version, the same for every API, the last successful proof of that version on the reference contract (EP-004-S03, FR-404) and the commands to copy (FR-410)."
       responses:
         "200":
           description: "OK"
@@ -3104,19 +3104,27 @@ paths:
                                 type: "string"
                               version:
                                 type: "string"
-                  proof:
-                    description: "EP-004-S03 (FR-404): the last successful proof of the version pinned, null before the first one or when it proved another version (no type: the validator of Microcks refuses null for a nullable object)."
-                    nullable: true
-                    properties:
-                      provedAt:
-                        type: "string"
-                        format: "date-time"
-                      contract:
-                        type: "string"
-                      examples:
-                        type: "integer"
-                      stale:
-                        type: "boolean"
+                        proof:
+                          description: "EP-004-S03 (FR-404): the last successful proof of the version pinned in that language, null before the first one or when it proved another version (no type: the validator of Microcks refuses null for a nullable object)."
+                          nullable: true
+                          properties:
+                            provedAt:
+                              type: "string"
+                              format: "date-time"
+                            contract:
+                              type: "string"
+                            examples:
+                              type: "integer"
+                            stale:
+                              type: "boolean"
+                        commands:
+                          description: "FR-410, FR-411: the commands to copy, where {api} and {operation} stand for the name of the API and the operationId; null while the version pinned is not proved in that language, except in .NET (no type: the validator of Microcks refuses null for a nullable object)."
+                          nullable: true
+                          properties:
+                            client:
+                              type: "string"
+                            operations:
+                              type: "string"
   /api/portal/apis/{name}/proposed-contract:
     get:
       operationId: "CatalogueResource_proposedContract"

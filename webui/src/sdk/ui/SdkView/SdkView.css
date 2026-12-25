@@ -1,6 +1,6 @@
 /* The « SDK » panel of an API as the mock-up draws it: the cards of the languages and the call of the client on the left,
    « D'où vient ce client » and « Vérifié avant publication » on the right. The chosen card is outlined in the primary
-   colour; the call of the client is written in the surface colour on the ink, the dark block of the mock-up in Paper. */
+   colour. */
 @scope (#sdk) {
   :scope {
     margin-top: 2em;
@@ -34,8 +34,38 @@
     grid-template-columns: repeat(auto-fill, minmax(14em, 1fr));
     gap: 1em;
   }
-  .language[aria-current='true'] {
-    border: 2px solid var(--primary);
+  /* The whole card chooses its language: the button that names it covers it. */
+  .language.ready {
+    position: relative;
+  }
+  .language .choose {
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+  }
+  .language .choose::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 10px;
+  }
+  .language .choose:hover::after {
+    outline: 1px solid var(--primary);
+  }
+  .language .choose[aria-pressed='true']::after {
+    outline: 2px solid var(--primary);
+  }
+  .language .choose:focus-visible {
+    outline: none;
+  }
+  .language .choose:focus-visible::after {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
   }
   .language p {
     margin: 0;
@@ -46,60 +76,17 @@
     align-items: baseline;
   }
   .language .state {
-    color: var(--accepted);
+    color: var(--warning);
     font-weight: 600;
     font-size: 0.85em;
   }
-  .language .line,
-  .copied,
-  .hint {
+  .language.ready .state {
+    color: var(--accepted);
+  }
+  .language .line {
     margin-top: 0.3em;
     color: var(--muted);
     font-size: 0.9em;
-  }
-  .snippet h4 {
-    margin: 0 0 0.7em;
-    font-size: 1.1em;
-  }
-  .snippet h5 {
-    margin: 1em 0 0.4em;
-    font-size: 0.9em;
-  }
-  .command {
-    display: flex;
-    gap: 0.8em;
-    align-items: center;
-    margin: 0;
-    padding: 0.6em 0.8em;
-    background: var(--soft);
-    border-radius: 8px;
-  }
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-  .command code {
-    flex: 1;
-    overflow-wrap: anywhere;
-  }
-  .command + .command {
-    margin-top: 0.6em;
-  }
-  .packages {
-    margin: 0;
-    padding-left: 1.2em;
-  }
-  .code {
-    margin: 1em 0 0;
-    padding: 1em;
-    border-radius: 8px;
-    background: var(--ink);
-    color: var(--surface);
-    overflow-x: auto;
   }
   aside .card h4 {
     margin: 0 0 0.7em;

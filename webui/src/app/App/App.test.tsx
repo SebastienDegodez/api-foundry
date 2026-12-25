@@ -90,7 +90,8 @@ function answer(url: string, method: string): { status: number; body: unknown } 
       recentChanges: [{ api: 'acme-payments', currentVersion: '2.4.1', proposedVersion: '3.0.0', breaking: 1, comparedAt: '2026-12-09T09:50:00Z' }] } };
   }
   if (url.endsWith('/api/portal/client-generator')) {
-    return { status: 200, body: { generator: 'Kiota', version: '1.40.0', languages: [{ language: 'csharp', packages: [{ name: 'Microsoft.Kiota.Bundle', version: '2.2.0' }] }] } };
+    return { status: 200, body: { generator: 'Kiota', version: '1.40.0', languages: [{ language: 'csharp', packages: [{ name: 'Microsoft.Kiota.Bundle', version: '2.2.0' }],
+      commands: { client: 'foundry client generate {api} --lang csharp', operations: 'foundry client generate {api} --ops {operation} --lang csharp' } }] } };
   }
   if (url.endsWith('/api/portal/apis/acme-payments/operations/refunds.get')) {
     const operation = { operation: 'refunds.get', key: 'GET /refunds/{refundId}', group: null };

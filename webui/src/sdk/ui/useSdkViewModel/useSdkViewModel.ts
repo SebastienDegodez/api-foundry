@@ -1,6 +1,7 @@
-// The ViewModel of the « SDK » panel of an API (FR-401, FR-410, FR-411, EP-004-S02): the .NET card, the command that has
+// The ViewModel of the « SDK » panel of an API (FR-401, FR-410, FR-411, EP-004-S02): the card of each language, « prêt » or
+// « non éprouvé », the first ready one chosen until the person takes another (EP-004-S20, EP-004-S22); the command that has
 // Kiota generate the typed client in the person's repository and, beside it, the one of the operations used, an operation of
-// the API as example (EP-004-S04), each copied as it is with one click, the packages of Kiota to add to the .NET project, the
+// the API as example (EP-004-S04), each copied as it is with one click, the packages of Kiota to add to the project, the
 // call of the client aimed at the mock, where the client comes from and what is checked before release, with the date of the
 // last proof of Kiota, the dated audit and divergences of the API and how many of its verified examples were replayed against
 // the mock (EP-004-S03). The SDK repositories of the API with their state, and the initialisation of one by its owner team
@@ -40,6 +41,8 @@ export type SdkViewModel = {
   initialising: boolean;
   // Initialises the repository of this language (owner team only): its line then links the pull request; a refusal is shown.
   initialise: (language: string) => void;
+  // Shows the commands of this language, one of those ready.
+  choose: (language: string) => void;
   copied: boolean;
   // Copies one of the commands of the panel, as it is.
   copy: (command: string) => void;
@@ -54,6 +57,7 @@ export function useSdkViewModel({ api, name, labels, onRefusal, copyText = clipb
   const [page, setPage] = useState<ApiPage | null>(null);
   const [entry, setEntry] = useState<CatalogueApi | null>(null);
   const [repositories, setRepositories] = useState<SdkRepository[]>([]);
+  const [asked, setAsked] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [initialising, setInitialising] = useState(false);
   // The reading of one API through one gateway: another API, a new gateway, or the end of the screen, closes it.
@@ -65,6 +69,7 @@ export function useSdkViewModel({ api, name, labels, onRefusal, copyText = clipb
     setPage(null);
     setEntry(null);
     setRepositories([]);
+    setAsked(null);
     setCopied(false);
     setInitialising(false);
     readClientGenerator(api).then(read => {
@@ -92,13 +97,13 @@ export function useSdkViewModel({ api, name, labels, onRefusal, copyText = clipb
     };
   }, [api, name]);
 
-  const lines = generator && sdkLines(label, name, page?.mockUrl ?? null, generator, exampleOperation(page));
+  const lines = generator && sdkLines(label, { name, mockUrl: page?.mockUrl ?? null, operation: exampleOperation(page) }, generator, asked);
   return {
     label,
     lines,
-    origin: originRows(label, page?.version ?? null, generator, entry),
+    origin: originRows(label, page?.version ?? null, generator, entry, asked),
     verified: entry && verifiedLine(label, entry),
-    checked: checkedLines(label),
+    checked: checkedLines(label, lines?.chosen ?? null),
     repositories: sdkRepositoryLines(label, repositories),
     initialising,
     initialise: language => {
@@ -117,6 +122,10 @@ export function useSdkViewModel({ api, name, labels, onRefusal, copyText = clipb
           readSdkRepositories(api, name).then(read => thisReading === reading.current && setRepositories(read), () => undefined);
         }
       });
+    },
+    choose: language => {
+      setAsked(language);
+      setCopied(false);
     },
     copied,
     copy: command => {

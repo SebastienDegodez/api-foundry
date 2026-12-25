@@ -1,6 +1,11 @@
-import type { ApiPage, MockAnswer, OperationTrial, AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide, ApiCalendar, TeamMigrations } from '../shared/kernel/foundry';
+import type { ClientCommands, ApiPage, MockAnswer, OperationTrial, AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide, ApiCalendar, TeamMigrations } from '../shared/kernel/foundry';
 import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
 import { FoundryRefusal } from '../shared/kernel/foundry';
+
+// The commands Foundry answers for a language it offers.
+export function clientCommands(language: string): ClientCommands {
+  return { client: `foundry client generate {api} --lang ${language}`, operations: `foundry client generate {api} --ops {operation} --lang ${language}` };
+}
 
 // The page of an API as Foundry shows it, before any operation is asked, each part replaceable by a test.
 export function anApiPage(overrides: Partial<ApiPage> = {}): ApiPage {
@@ -348,7 +353,11 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     partnerOperation: async () => { throw new FoundryRefusal('Page introuvable', 'PageNotFound'); },
     partnerOperationContext: async () => { throw new FoundryRefusal('Page introuvable', 'PageNotFound'); },
     teamMigrations: async () => ({ oldVersion: null, newVersion: null, migrated: 0, total: 0, verifiedAt: null, silent: 0, remaining: null, silentTeams: null }),
-    clientGenerator: async () => ({ generator: 'Kiota', version: '1.40.0', languages: [{ language: 'csharp', packages: [{ name: 'Microsoft.Kiota.Bundle', version: '2.2.0' }] }] }),
+    clientGenerator: async () => ({ generator: 'Kiota', version: '1.40.0', languages: [
+      { language: 'csharp', packages: [{ name: 'Microsoft.Kiota.Bundle', version: '2.2.0' }], commands: clientCommands('csharp') },
+      { language: 'python', packages: [{ name: 'microsoft-kiota-bundle', version: '1.19.1' }], commands: clientCommands('python') },
+      { language: 'java', packages: [{ name: 'com.microsoft.kiota:microsoft-kiota-bundle', version: '1.9.0' }], commands: null },
+    ] }),
     apiPage: async name => anApiPage({ name }),
     operationPage: async name => anApiPage({ name }),
     operationContext: async (name, operation) => `# ${name} ${operation}\n`,

@@ -8,6 +8,11 @@ Feature: Savoir que la version de Kiota qui produit le client a été éprouvée
   de la version épinglée, jamais celle d'une autre version, et la signale ancienne au-delà du seuil d'ancienneté du
   portail.
 
+  Chaque langage a sa preuve : le code Python et le code Java sont appelés avec les mêmes exemples et passent le même
+  contrat hostile (FR-408), chacun dans son job. Tant que la version épinglée n'est pas éprouvée dans l'un d'eux, l'onglet
+  n'en donne pas la commande (FR-410, FR-411) ; un langage qui échoue ne change rien pour les autres. .NET est proposé
+  depuis avant sa première preuve : sa commande reste donnée, sa preuve est montrée à côté.
+
   Background:
     Given Foundry épingle Kiota et le seuil d'ancienneté du portail est de 7 jours
 
@@ -41,3 +46,70 @@ Feature: Savoir que la version de Kiota qui produit le client a été éprouvée
       | jour                | état     |
       | 2026-12-15 à 06:00  | récente  |
       | 2026-12-15 à 06:01  | ancienne |
+
+  @AC-01 @error-path
+  Scenario Outline: S5_Un langage dont la version épinglée n'a jamais été éprouvée n'est pas prêt et n'a pas de commande
+    Given aucune preuve n'a encore été publiée
+    When Karim lit le générateur de l'onglet « SDK » le 2026-12-09 à 10:00
+    Then « <langage> » est non éprouvé, sans commande
+
+    Examples:
+      | langage |
+      | python  |
+      | java    |
+
+  @AC-02 @happy-path
+  Scenario Outline: S6_Une fois la preuve passée, le langage est prêt, avec ses paquets et la commande à copier
+    Given la preuve de la version épinglée a réussi en « <langage> » le 2026-12-08 à 06:00 sur order-api-1.3 avec 12 exemples vérifiés
+    When Karim lit le générateur de l'onglet « SDK » le 2026-12-09 à 10:00
+    Then « <langage> » est prêt, éprouvé le 2026-12-08 à 06:00 sur order-api-1.3 avec 12 exemples vérifiés
+    And ses paquets sont ceux que liste Kiota, dont « <paquet> »
+    And la commande de « refunds.create » d'« acme-payments » est « foundry client generate acme-payments --ops refunds.create --lang <langage> »
+    And la commande du client entier d'« acme-payments » est « foundry client generate acme-payments --lang <langage> »
+
+    Examples:
+      | langage | paquet                                             |
+      | python  | microsoft-kiota-bundle                             |
+      | java    | com.microsoft.kiota:microsoft-kiota-bundle         |
+
+  @AC-04 @error-path
+  Scenario Outline: S7_La preuve d'une autre version de Kiota ne rend pas le langage prêt
+    Given la preuve de Kiota 1.39.0 a réussi en « <langage> » le 2026-12-08 à 06:00 sur order-api-1.3 avec 12 exemples vérifiés
+    When Karim lit le générateur de l'onglet « SDK » le 2026-12-09 à 10:00
+    Then « <langage> » est non éprouvé, sans commande
+
+    Examples:
+      | langage |
+      | python  |
+      | java    |
+
+  @AC-01 @AC-02 @edge-case
+  Scenario Outline: S8_Un langage non éprouvé ne cache ni ne bloque l'état des autres
+    Given la preuve de la version épinglée a réussi en « csharp » le 2026-12-08 à 06:00 sur order-api-1.3 avec 12 exemples vérifiés
+    And la preuve de la version épinglée a réussi en « <éprouvé> » le 2026-12-08 à 06:00 sur order-api-1.3 avec 12 exemples vérifiés
+    And <état> en « <non éprouvé> »
+    When Karim lit le générateur de l'onglet « SDK » le 2026-12-09 à 10:00
+    Then les langages sont « csharp, python, java »
+    And « csharp » est prêt, éprouvé le 2026-12-08 à 06:00 sur order-api-1.3 avec 12 exemples vérifiés
+    And « <éprouvé> » est prêt, éprouvé le 2026-12-08 à 06:00 sur order-api-1.3 avec 12 exemples vérifiés
+    And « <non éprouvé> » est non éprouvé, sans commande
+
+    Examples:
+      | éprouvé | non éprouvé | état                                      |
+      | java    | python      | aucune preuve n'a été publiée             |
+      | python  | java        | aucune preuve n'a été publiée             |
+      | java    | python      | la preuve publiée est illisible           |
+      | python  | java        | la preuve publiée est celle d'un autre langage |
+
+  @AC-02 @edge-case
+  Scenario: S9_Une preuve ancienne laisse le langage prêt et le dit
+    Given la preuve de la version épinglée a réussi en « python » le 2026-12-08 à 06:00 sur order-api-1.3 avec 12 exemples vérifiés
+    When Karim lit le générateur de l'onglet « SDK » le 2026-12-20 à 10:00
+    Then « python » est prêt, sa preuve ancienne
+
+  @edge-case
+  Scenario: S10_La commande .NET reste donnée quand aucune preuve n'est embarquée
+    Given aucune preuve n'a encore été publiée
+    When Karim lit le générateur de l'onglet « SDK » le 2026-12-09 à 10:00
+    Then aucune preuve n'est montrée
+    And la commande du client entier d'« acme-payments » en « csharp » est « foundry client generate acme-payments --lang csharp »

@@ -10,7 +10,7 @@ namespace Foundry.IntegrationTest.ClientGeneration;
 /// a logging command of Azure Pipelines, which nothing of the pull request writes, neither a file name nor its contract quoted
 /// by Kiota. Run with the proof of Kiota (trait <c>Category=KiotaProof</c>): it needs the pinned Kiota and the network of NuGet.
 /// </summary>
-[Trait("Category", "KiotaProof")]
+[Trait("Category", "KiotaProof"), Trait("Proves", "csharp")]
 public sealed class AzureDevOpsSdkGeneratedCodeCheckTests : IDisposable
 {
     private const string Generated = "src/AcmePayments.Client/Generated";

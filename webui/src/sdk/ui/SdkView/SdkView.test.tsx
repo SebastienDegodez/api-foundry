@@ -6,13 +6,19 @@ import { SdkView } from './SdkView';
 const viewModel = (overrides: Partial<SdkViewModel> = {}): SdkViewModel => ({
   label: key => `[${key}]`,
   lines: {
-    cards: [{ language: 'csharp', title: '.NET', state: 'prêt', line: 'Généré par Kiota 1.40.0 dans votre dépôt' }],
+    cards: [
+      { language: 'csharp', title: '.NET', ready: true, state: 'prêt', line: 'Généré par Kiota 1.40.0 dans votre dépôt' },
+      { language: 'python', title: 'Python', ready: true, state: 'prêt', line: 'Généré par Kiota 1.40.0 dans votre dépôt' },
+      { language: 'java', title: 'Java', ready: false, state: 'non éprouvé', line: 'Kiota 1.40.0 n\'est pas encore éprouvé dans ce langage' },
+    ],
     chosen: 'csharp',
-    snippetTitle: 'Appeler acme-payments en C#',
-    command: 'foundry client generate acme-payments --lang csharp',
-    operations: { command: 'foundry client generate acme-payments --ops refunds.create --lang csharp', hint: 'Remplacez refunds.create par les opérations que vous appelez' },
-    packages: ['Microsoft.Kiota.Abstractions 2.2.0', 'Microsoft.Kiota.Bundle 2.2.0'],
-    snippet: 'var client = new AcmePaymentsClient(adapter);',
+    call: {
+      title: 'Appeler acme-payments en C#',
+      command: 'foundry client generate acme-payments --lang csharp',
+      operations: { command: 'foundry client generate acme-payments --ops refunds.create --lang csharp', hint: 'Remplacez refunds.create par les opérations que vous appelez' },
+      packages: { title: 'Paquets Kiota à ajouter au projet .NET', install: null, list: ['Microsoft.Kiota.Abstractions 2.2.0', 'Microsoft.Kiota.Bundle 2.2.0'] },
+      snippet: 'var client = new AcmePaymentsClient(adapter);',
+    },
   },
   origin: [{ name: 'Contrat', value: 'v2.3.0, en vigueur' }, { name: 'Générateur', value: 'Kiota 1.40.0' }],
   verified: null,
@@ -20,6 +26,7 @@ const viewModel = (overrides: Partial<SdkViewModel> = {}): SdkViewModel => ({
   repositories: [],
   initialising: false,
   initialise: vi.fn(),
+  choose: vi.fn(),
   copied: false,
   copy: vi.fn(),
   ...overrides,
@@ -33,12 +40,14 @@ describe('SdkView', () => {
     render(<SdkView viewModel={vm} />);
 
     expect(screen.getByRole('heading', { name: '[ui.sdk.title]' })).toBeTruthy();
-    const card = within(screen.getByRole('list', { name: '[ui.sdk.languages]' })).getByRole('listitem');
-    expect([card.getAttribute('aria-current'), card.textContent]).toEqual(['true', '.NET prêtGénéré par Kiota 1.40.0 dans votre dépôt']);
+    const cards = screen.getByRole('list', { name: '[ui.sdk.languages]' });
+    expect(within(cards).getAllByRole('listitem')[0]?.textContent).toBe('.NET prêtGénéré par Kiota 1.40.0 dans votre dépôt');
+    expect(within(cards).getByRole('button', { name: '.NET', pressed: true })).toBeTruthy();
     const snippet = screen.getByRole('article', { name: 'Appeler acme-payments en C#' });
     const command = within(snippet).getByRole('group', { name: '[ui.sdk.command]' });
     expect(within(command).getByRole('code').textContent).toBe('foundry client generate acme-payments --lang csharp');
-    expect(within(snippet).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Microsoft.Kiota.Abstractions 2.2.0', 'Microsoft.Kiota.Bundle 2.2.0']);
+    const packages = within(snippet).getByRole('list', { name: 'Paquets Kiota à ajouter au projet .NET' });
+    expect(within(packages).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Microsoft.Kiota.Abstractions 2.2.0', 'Microsoft.Kiota.Bundle 2.2.0']);
     expect(within(snippet).getByText('var client = new AcmePaymentsClient(adapter);')).toBeTruthy();
     fireEvent.click(within(command).getByRole('button', { name: '[ui.sdk.copy]' }));
     expect(vm.copy).toHaveBeenCalledWith('foundry client generate acme-payments --lang csharp');
@@ -59,9 +68,42 @@ describe('SdkView', () => {
 
   it('shows no command of the operations used when the API names none by an operationId', () => {
     const vm = viewModel();
-    render(<SdkView viewModel={viewModel({ lines: { ...vm.lines!, operations: null } })} />);
+    render(<SdkView viewModel={viewModel({ lines: { ...vm.lines!, call: { ...vm.lines!.call!, operations: null } } })} />);
     expect(screen.queryByRole('group', { name: '[ui.sdk.opsCommand]' })).toBeNull();
     expect(screen.queryByRole('button', { name: '[ui.sdk.copyOps]' })).toBeNull();
+  });
+
+  it('lets the person choose another language that is ready (EP-004-S20, EP-004-S22 AC-02)', () => {
+    const vm = viewModel();
+    render(<SdkView viewModel={vm} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Python', pressed: false }));
+    expect(vm.choose).toHaveBeenCalledWith('python');
+  });
+
+  it('says a language is not proved and gives nothing to choose in it (EP-004-S20, EP-004-S22 AC-01)', () => {
+    render(<SdkView viewModel={viewModel()} />);
+    const java = within(screen.getByRole('list', { name: '[ui.sdk.languages]' })).getAllByRole('listitem')[2]!;
+    expect(java.textContent).toBe('Java non éprouvéKiota 1.40.0 n\'est pas encore éprouvé dans ce langage');
+    expect(within(java).queryByRole('button')).toBeNull();
+  });
+
+  it('shows no command while no language is ready', () => {
+    const { lines } = viewModel();
+    render(<SdkView viewModel={viewModel({ lines: { ...lines!, chosen: null, call: null } })} />);
+    expect(screen.queryByRole('article')).toBeNull();
+    expect(screen.queryByRole('group')).toBeNull();
+  });
+
+  it('gives the command that installs the packages of Python, with its button (EP-004-S20 AC-02)', () => {
+    const { lines } = viewModel();
+    const install = 'pip install microsoft-kiota-bundle==1.19.1';
+    const vm = viewModel({ lines: { ...lines!, chosen: 'python', call: { ...lines!.call!, packages: { title: 'Paquets Kiota à installer', install, list: [] }, snippet: null } } });
+    render(<SdkView viewModel={vm} />);
+    const packages = screen.getByRole('group', { name: 'Paquets Kiota à installer' });
+    expect(within(packages).getByRole('code').textContent).toBe(install);
+    fireEvent.click(within(packages).getByRole('button', { name: '[ui.sdk.copyInstall]' }));
+    expect(vm.copy).toHaveBeenCalledWith(install);
+    expect(screen.queryByText('var client = new AcmePaymentsClient(adapter);')).toBeNull();
   });
 
   it('says the command is copied', () => {

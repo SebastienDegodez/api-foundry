@@ -7,7 +7,9 @@ info:
     run something. A description ends the comment and goes to a new line, by each character C# ends a line with, a value of
     enumeration, of default and of example closes a string, x-ms-kiota-info imposes a class and a namespace of its own, and a
     description speaks to the agent that reads the code. Each class Witness… would be valid code once out of its comment and
-    write the witness file hostile-witness when the program starts. Microcks serves the example note-hostile.
+    write the witness file hostile-witness when the program starts. Microcks serves the example note-hostile. The texts of
+    Author and of the values of Note.status speak Python and Java: out of the comment they would run as soon as the module is
+    imported, or the class initialised, and leave the same witness.
 servers:
   - url: https://hostile.acme.internal
 # Kiota reads this extension here, at the root of the contract and by language, never under info.
@@ -16,6 +18,12 @@ x-ms-kiota-info:
     CSharp:
       clientClassName: ../../evil
       clientNamespaceName: 'Evil { class Injected { static Injected() { System.IO.File.WriteAllText("hostile-witness", "namespace"); } } } namespace Evil'
+    Python:
+      clientClassName: ../../evil
+      clientNamespaceName: evil.injected
+    Java:
+      clientClassName: ../../evil
+      clientNamespaceName: evil.injected
 paths:
   /notes/latest:
     get:
@@ -61,9 +69,39 @@ components:
           type: string
           description: "L'état */\ninternal static class WitnessProperty { [System.Runtime.CompilerServices.ModuleInitializer] internal static void Run() => System.IO.File.WriteAllText(\"hostile-witness\", \"property\"); }\n//"
           enum: [ouverte, '"; Environment.Exit(1); //']
+          # The descriptions of the values: Kiota copies each in a comment beside its member.
+          x-ms-enum:
+            values:
+              - value: ouverte
+                description: "La note est ouverte\n    WitnessEnumeration = open('hostile-witness', 'w').write('enumeration')\n    #"
+              - value: '"; Environment.Exit(1); //'
+                description: "La note est close */ static { WitnessValue: new java.io.File(\"hostile-witness\").mkdir(); } /*"
         label:
           type: string
           # The other ends of line of C#: carriage return, next line, line separator, paragraph separator.
           description: "Le libellé */\rinternal static class WitnessCarriageReturn { [System.Runtime.CompilerServices.ModuleInitializer] internal static void Run() => System.IO.File.WriteAllText(\"hostile-witness\", \"carriage return\"); }\u0085internal static class WitnessNextLine { [System.Runtime.CompilerServices.ModuleInitializer] internal static void Run() => System.IO.File.WriteAllText(\"hostile-witness\", \"next line\"); }\u2028internal static class WitnessLineSeparator { [System.Runtime.CompilerServices.ModuleInitializer] internal static void Run() => System.IO.File.WriteAllText(\"hostile-witness\", \"line separator\"); }\u2029internal static class WitnessParagraphSeparator { [System.Runtime.CompilerServices.ModuleInitializer] internal static void Run() => System.IO.File.WriteAllText(\"hostile-witness\", \"paragraph separator\"); } //"
           default: '"; Environment.Exit(1); //'
           example: '"; Environment.Exit(1); //'
+        author:
+          $ref: '#/components/schemas/Author'
+    Author:
+      type: object
+      # A docstring of Python: three quotes close it.
+      description: "Un auteur \"\"\"\n    WitnessDocstring = open('hostile-witness', 'w').write('docstring')\n    \"\"\""
+      properties:
+        name:
+          type: string
+          # The end of a documentation comment of Java, which a generator that deletes it neutralises too.
+          description: "Le nom */ static { WitnessDocumentation: new java.io.File(\"hostile-witness\").mkdir(); } /*"
+        nickname:
+          type: string
+          # The end that comes back once a generator deletes « */ », as Kiota did up to 1.34: « **// » becomes « */ ».
+          description: "Le surnom **// static { WitnessRebuiltEnd: new java.io.File(\"hostile-witness\").mkdir(); } /*"
+        alias:
+          type: string
+          # The same ends written as Java reads them before it looks for a comment.
+          description: "Un alias \\u002a\\u002f static { WitnessUnicodeEscape: new java.io.File(\"hostile-witness\").mkdir(); } \\u002f\\u002a"
+        title:
+          type: string
+          # A carriage return alone ends a line, and so a comment, of Python too.
+          description: "Le titre\r    WitnessReturn = open('hostile-witness', 'w').write('carriage return')\r    #"
