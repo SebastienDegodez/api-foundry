@@ -1382,6 +1382,11 @@ export type AssignableApi = {
   partners: { company: string; name: string }[];
 };
 export type ApiAssignmentDecision = { person: string; at: string; api: string; space: string; assigned: boolean };
+// The organisations of Azure DevOps whose pipelines Foundry trusts (EP-007), by name, each with its identifier and the address of its
+// issuer, and the decisions about them, the most recent first.
+export type TrustedForges = { forges: TrustedForge[]; decisions: ForgeTrustDecision[] };
+export type TrustedForge = { forge: string; name: string; organisation: string; issuer: string; person: string; at: string };
+export type ForgeTrustDecision = { person: string; at: string; name: string; organisation: string; declared: boolean };
 // What a group or a person may do in a team space: see it, work in it, manage it.
 export type SpaceRole = 'reader' | 'contributor' | 'administrator';
 // A group, by its name at the identity provider, or a person, by their e-mail address.

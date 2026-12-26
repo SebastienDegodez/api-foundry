@@ -206,6 +206,24 @@ else
   fail "githubApp.actionsIssuer does not give Foundry the issuer of the tokens of GitHub Actions"
 fi
 refuses "a githubApp.actionsIssuer without TLS" "actionsIssuer" "${oidc[@]}" --set replicaCount=1 --set githubApp.actionsIssuer=http://issuer.example.com
+
+# The issuers of the pipelines of Azure DevOps (EP-007): those of Azure DevOps unless told otherwise, with or without a token there.
+output="$(render "${oidc[@]}" --set replicaCount=1)" || fail "the issuers of the pipelines by default: $output"
+if grep -q 'FOUNDRY_AZURE_DEVOPS_PIPELINES_ISSUER' <<<"$output"; then
+  fail "by default Foundry is given an address for the issuers of the pipelines"
+else
+  pass "by default the issuers of the pipelines are those of Azure DevOps"
+fi
+output="$(render "${oidc[@]}" --set replicaCount=1 --set azureDevOps.pipelinesIssuer=https://issuers.example.com)" \
+  || fail "an address for the issuers of the pipelines: $output"
+if grep -A1 'name: FOUNDRY_AZURE_DEVOPS_PIPELINES_ISSUER' <<<"$output" | grep -q 'value: "https://issuers.example.com"'; then
+  pass "azureDevOps.pipelinesIssuer gives Foundry the address of the issuers of the pipelines"
+else
+  fail "azureDevOps.pipelinesIssuer does not give Foundry the address of the issuers of the pipelines"
+fi
+refuses "an azureDevOps.pipelinesIssuer without TLS" "pipelinesIssuer" "${oidc[@]}" --set replicaCount=1 --set azureDevOps.pipelinesIssuer=http://issuers.example.com
+refuses "an azureDevOps.pipelinesIssuer with a query, which Foundry would refuse at its start" "pipelinesIssuer" "${oidc[@]}" --set replicaCount=1 --set 'azureDevOps.pipelinesIssuer=https://issuers.example.com/?a=b'
+refuses "an azureDevOps.pipelinesIssuer with a password, which Foundry would refuse at its start" "pipelinesIssuer" "${oidc[@]}" --set replicaCount=1 --set azureDevOps.pipelinesIssuer=https://foundry:secret@issuers.example.com
 refuses "a publicUrl without TLS" "publicUrl" "${oidc[@]}" --set replicaCount=1 --set publicUrl=http://foundry.example.com
 
 # The client an ingress names (FR-603, NFR-07): believed only when the platform says that nothing but the ingress reaches the pod.

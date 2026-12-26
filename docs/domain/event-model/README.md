@@ -90,5 +90,6 @@ The per-context files are indexes of the features, by context: [design.md](desig
 | [Assignment of an API to a team space](api-assignments/README.md) | Team context, Access, Catalogue, entry point |
 | [Personal token for the command line](personal-tokens/README.md) | Access, Shared (security), entry points |
 | [Ask to join a team space](join-requests/README.md) | Access, entry point |
+| [Trusted forges](trusted-forges/README.md) | Access, entry point |
 
 A story that extends a feature edits that feature's folder; a story that brings a new feature adds a folder and a row here and in the index of each context it touches. Slices are named by what they do, never numbered.

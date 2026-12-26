@@ -466,6 +466,16 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(withdrawn.json).toEqual({ confirmed: ['lumen-bank', 'nordia'] });
   });
 
+  it('reads the trusted forges with a GET, declares one with a POST, withdraws it with a DELETE (EP-007)', async () => {
+    const forges = 'http://foundry/api/admin/trusted-forges';
+    expect(await asked(api => api.trustedForges())).toMatchObject({ url: forges, method: undefined });
+    const declared = await asked(api => api.declareForge('contoso', '7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913'));
+    expect(declared).toMatchObject({ url: forges, method: 'POST' });
+    expect(declared.json).toEqual({ name: 'contoso', organisation: '7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913' });
+    expect(await asked(api => api.withdrawForge('7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913')))
+      .toMatchObject({ url: `${forges}/7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913`, method: 'DELETE', body: undefined });
+  });
+
   it('reads the personal tokens with a GET, creates one with a POST, nothing of it in the address (A6.1)', async () => {
     const tokens = 'http://foundry/api/my-tokens';
     expect(await asked(api => api.personalTokens())).toMatchObject({ url: tokens, method: undefined });

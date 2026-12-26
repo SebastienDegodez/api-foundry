@@ -36,13 +36,13 @@ internal sealed record GitHubWorkflows(string Issuer, string Foundry)
             return null;
         }
 
-        return new GitHubWorkflows(Written(configuration, IssuerSetting, "it is the issuer of the OIDC tokens of the workflows")
+        return new GitHubWorkflows(IssuerAddress.Written(configuration, IssuerSetting, "it is the issuer of the OIDC tokens of the workflows")
             ?? IssuerOf(new Uri(FoundrySettings.Text(configuration, "foundry.github.url") is { Length: > 0 } address ? address : PublicApi)), foundry);
     }
 
     /// <summary>The public address of Foundry, without its closing slash; none when unset.</summary>
     public static string? AddressOf(IConfiguration configuration) =>
-        Written(configuration, PublicAddress, "the CI of the SDK repositories sends its identity there");
+        IssuerAddress.Written(configuration, PublicAddress, "the CI of the SDK repositories sends its identity there");
 
     /// <summary>The issuer of the workflows of the GitHub of this API; refused when this address is of no GitHub whose issuer is known.</summary>
     internal static string IssuerOf(Uri api)
@@ -60,19 +60,5 @@ internal sealed record GitHubWorkflows(string Issuer, string Foundry)
             _ => throw new ArgumentException($"foundry.github.url names neither https://api.github.com, https://api.SUBDOMAIN.ghe.com nor a GitHub Enterprise Server (https://host/api/v3): "
                 + $"write the issuer of the OIDC tokens of its workflows in {IssuerSetting}, or leave {PublicAddress} empty", nameof(api)),
         };
-    }
-
-    /// <summary>The address of this setting, without its closing slash; none when unset; refused when no token may travel to it.</summary>
-    private static string? Written(IConfiguration configuration, string setting, string use)
-    {
-        var written = FoundrySettings.Text(configuration, setting)?.Trim();
-        if (string.IsNullOrEmpty(written))
-        {
-            return null;
-        }
-
-        return Uri.TryCreate(written, UriKind.Absolute, out var address) && ForgeHttp.Secure(address) && address is { Query: "", Fragment: "", UserInfo: "" }
-            ? written.TrimEnd('/')
-            : throw new ArgumentException($"{setting} must be an https address without a query: {use}", nameof(configuration));
     }
 }

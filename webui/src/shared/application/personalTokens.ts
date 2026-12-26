@@ -65,6 +65,6 @@ export const issuedTokenRows = (label: Label, { tokens }: IssuedTokens): TokenRo
   toldApart(label, tokens.map(({ person, token }) => row(label, token, person, token.space, label('ui.tokens.revoke.titleOf', token.name, person, token.space))));
 
 // The reasons why a zone of tokens is not for the person: the page then leaves it out, and shows any other refusal in it.
-const NOT_THEIRS = ['NotAnAdministrator', 'MembersManagementMissing', 'NotATeamSpaceMember', 'NotAnInternalUser'];
+const NOT_THEIRS = new Set(['NotAnAdministrator', 'MembersManagementMissing', 'NotATeamSpaceMember', 'NotAnInternalUser']);
 
-export const isNotTheirs = (reason: string | undefined): boolean => NOT_THEIRS.includes(reason ?? '');
+export const isNotTheirs = (reason: string | undefined): boolean => NOT_THEIRS.has(reason ?? '');

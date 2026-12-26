@@ -108,6 +108,13 @@ azureDevOps:
   # Azure DevOps base URL; https only, it receives the token. An Azure DevOps
   # Server's is https://tfs.example.com/tfs.
   apiUrl: https://dev.azure.com
+  # What the addresses of the issuers of the pipelines begin with, https only: Foundry
+  # adds the identifier of each organisation an administrator declares in « Trusted
+  # forges », and reads there the keys that sign the tokens of its pipelines. It needs no
+  # token. An address of the public network, without a query nor a password. Empty:
+  # https://vstoken.dev.azure.com. Not for the Microsoft Entra issuer, which has no
+  # identifier of an organisation: see docs/architecture/deployment.md.
+  pipelinesIssuer: ""
   # pat: a personal access token, with Code (Read) to read contracts and Code
   # (Read & Write) to open pull requests. bearer: a service principal's or managed
   # identity's Microsoft Entra token, kept fresh in the Secret by its owner.

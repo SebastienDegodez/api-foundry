@@ -4,6 +4,7 @@ using Foundry.Application.Catalogue.Published;
 using Foundry.Application.Shared;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Access;
+using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Security;
 using Foundry.Infrastructure.Stores;
 using Foundry.SharedKernel.Events;
@@ -29,6 +30,7 @@ public static class AccessModule
             provider.GetRequiredService<IKeptRolesGateway>(), provider.GetRequiredService<IUserAuthorization>()));
         AddTeamSpaces(services, configuration);
         AddJoinRequests(services);
+        AddTrustedForges(services, configuration);
         services.TryAddSingleton<ISpaceApis>(provider => new CatalogueSpaceApis(provider.GetRequiredService<ITeamSpaceApis>()));
         services.TryAddSingleton(provider => new DecideApiRightUseCase(
             provider.GetRequiredService<IApiRightJournalGateway>(), provider.GetRequiredService<ISpaceApis>(), provider.GetRequiredService<TimeProvider>(),
@@ -123,6 +125,16 @@ public static class AccessModule
         services.TryAddSingleton<ListJoinRequestsUseCase>();
     }
 
+    /// <summary>The organisations of Azure DevOps whose pipelines Foundry trusts (EP-007): declared, withdrawn and listed.</summary>
+    private static void AddTrustedForges(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddForgesModule(configuration);
+        services.TryAddSingleton<IForgeTrustJournalGateway>(provider => new ForgeTrustJournal(provider.GetRequiredService<IForgeTrustLines>()));
+        services.TryAddSingleton<DeclareForgeOrganisationUseCase>();
+        services.TryAddSingleton<WithdrawForgeOrganisationUseCase>();
+        services.TryAddSingleton<ListTrustedForgesUseCase>();
+    }
+
     /// <summary>The names given to the team spaces, with the journal they are read from: every module that withholds them registers them.</summary>
     internal static void AddGivenSpaceNames(this IServiceCollection services, IConfiguration configuration)
     {
@@ -152,6 +164,7 @@ public static class AccessModule
             services.TryAddSingleton<IApiRightJournalGateway>(provider => provider.GetRequiredService<DatabaseApiRightJournal>());
             services.TryAddSingleton<IKeptApiRightsGateway>(provider => provider.GetRequiredService<DatabaseApiRightJournal>());
             services.TryAddSingleton<IJoinRequestLines>(provider => new DatabaseJoinRequestLines(provider.GetRequiredService<IStateDatabase>()));
+            services.TryAddSingleton<IForgeTrustLines>(provider => new DatabaseForgeTrustLines(provider.GetRequiredService<IStateDatabase>()));
             services.TryAddSingleton<IStateSpaces>(provider => new DatabaseStateSpaces(provider.GetRequiredService<IStateDatabase>()));
             return;
         }
@@ -163,6 +176,7 @@ public static class AccessModule
         services.TryAddSingleton<IApiRightJournalGateway>(provider => provider.GetRequiredService<FileApiRightJournal>());
         services.TryAddSingleton<IKeptApiRightsGateway>(provider => provider.GetRequiredService<FileApiRightJournal>());
         services.TryAddSingleton<IJoinRequestLines>(provider => new FileJoinRequestLines(StoresModule.DecisionsDirectoryOf(configuration), provider.GetRequiredService<FileRoleJournal>()));
+        services.TryAddSingleton<IForgeTrustLines>(_ => new FileForgeTrustLines(StoresModule.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IStateSpaces>(_ => new FileStateSpaces(StoresModule.DecisionsDirectoryOf(configuration)));
     }
 }

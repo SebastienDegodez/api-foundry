@@ -1,4 +1,4 @@
-import type { AiProviders, AiUsage, ApiAssignments, BuiltFile, Catalogue, CatalogueFilter, IssuedTokens, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SandboxRepository, SdkRepositories, SpaceRepositories, TeamSpaces } from '../../shared/kernel/foundry';
+import type { AiProviders, AiUsage, ApiAssignments, BuiltFile, Catalogue, CatalogueFilter, IssuedTokens, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SandboxRepository, SdkRepositories, SpaceRepositories, TeamSpaces, TrustedForges } from '../../shared/kernel/foundry';
 
 // What the Administration screen asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface AdminGateway {
@@ -37,6 +37,11 @@ export interface AdminGateway {
   apiAssignments(): Promise<ApiAssignments>;
   assignApi(api: string, space: string, confirmed: string[]): Promise<ApiAssignments>;
   withdrawApiAssignment(api: string, confirmed: string[]): Promise<ApiAssignments>;
+  // The organisations of Azure DevOps whose pipelines Foundry trusts (EP-007), one declared by its name and its identifier, once its
+  // issuer answered, and one withdrawn, by an administrator of the instance: each answers them as they now are.
+  trustedForges(): Promise<TrustedForges>;
+  declareForge(name: string, organisation: string): Promise<TrustedForges>;
+  withdrawForge(organisation: string): Promise<TrustedForges>;
   // Every personal token of the instance, and one revoked (A6.4).
   instanceTokens(): Promise<IssuedTokens>;
   revokePersonalToken(id: string): Promise<void>;
