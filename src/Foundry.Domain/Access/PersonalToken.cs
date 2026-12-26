@@ -29,11 +29,12 @@ public sealed class PersonalToken
     /// <summary>Who revoked it and when; none while nobody did.</summary>
     public TokenRevocation? Revocation { get; }
 
-    /// <summary>The caller this token makes of its person, as they were last read, at this instant.</summary>
+    /// <summary>The caller this token makes of its person, as they were last read, within what the instance allows its tokens at this instant.</summary>
     /// <exception cref="PersonalTokenRevokedException">It was revoked, whether its last day is over or not.</exception>
     /// <exception cref="PersonalTokenExpiredException">Its last day is over.</exception>
+    /// <exception cref="PersonalTokensClosedException">The administrators closed the personal tokens.</exception>
     /// <exception cref="PersonalTokenAsleepException">Its person has not signed in for too long.</exception>
-    public TokenBearer CarriedBy(PersonReading reading, DateTimeOffset now)
+    public TokenBearer CarriedBy(PersonReading reading, TokenPolicy policy, DateTimeOffset now)
     {
         if (Revocation is not null)
         {
@@ -45,7 +46,8 @@ public sealed class PersonalToken
             throw new PersonalTokenExpiredException();
         }
 
-        return reading.IsTooOldAt(now) ? throw new PersonalTokenAsleepException() : new TokenBearer(reading.Person, Grant.Terms.Scope);
+        policy.RequireOpen();
+        return reading.IsTooOldAt(now) ? throw new PersonalTokenAsleepException() : new TokenBearer(reading.Person, policy.Limited(Grant.Terms.Scope));
     }
 
     /// <summary>This token once revoked: the first revocation stays, whoever revokes it again.</summary>

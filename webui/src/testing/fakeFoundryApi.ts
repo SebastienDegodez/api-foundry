@@ -1,6 +1,9 @@
-import type { ClientCommands, ApiPage, MockAnswer, OperationTrial, AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide, ApiCalendar, TeamMigrations } from '../shared/kernel/foundry';
+import type { ClientCommands, ApiPage, MockAnswer, OperationTrial, AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison, MigrationGuide, ApiCalendar, TeamMigrations, TokenPolicy } from '../shared/kernel/foundry';
 import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
 import { FoundryRefusal } from '../shared/kernel/foundry';
+
+// What an instance allows its personal tokens until an administrator decides.
+const ANY_TOKEN: TokenPolicy = { open: true, longestDays: 90, permissions: ['reading', 'generation', 'proposal'] };
 
 // The commands Foundry answers for a language it offers.
 export function clientCommands(language: string): ClientCommands {
@@ -380,9 +383,11 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     exportPartnerCompany: async company => ({ name: `partner-${company}.json`, text: '{"unnamedOpenings":0}' }),
     importPartnerCompany: async () => ({ imported: { name: 'Lumen Bank', awaiting: [], decided: [], withoutOwner: [], notFound: [], unnamed: 0 } }),
     myTeamSpaces: async () => ({ spaces: [{ name: 'payments-team', changeable: true, changeableApis: [] }] }),
-    personalTokens: async () => ({ tokens: [], groupsReadAt: null }),
-    createPersonalToken: async ({ name, space, permission }) => ({ token: `foundry_pat_${'0'.repeat(64)}`, tokens: [{ id: 'token-1', name, space, permission, expiresOn: '2027-02-11', expired: false, asleep: false, lastUsedAt: null, lastUseUnknown: false, revoked: null }], groupsReadAt: '2027-01-12T09:00:00Z' }),
+    personalTokens: async () => ({ tokens: [], groupsReadAt: null, policy: ANY_TOKEN }),
+    createPersonalToken: async ({ name, space, permission }) => ({ token: `foundry_pat_${'0'.repeat(64)}`, tokens: [{ id: 'token-1', name, space, permission, expiresOn: '2027-02-11', expired: false, asleep: false, lastUsedAt: null, lastUseUnknown: false, revoked: null }], groupsReadAt: '2027-01-12T09:00:00Z', policy: ANY_TOKEN }),
     spaceTokens: async () => ({ tokens: [] }),
+    tokenPolicy: async () => ({ policy: ANY_TOKEN, decisions: [] }),
+    changeTokenPolicy: async () => ({ policy: ANY_TOKEN, decisions: [] }),
     instanceTokens: async () => ({ tokens: [] }),
     revokePersonalToken: async () => undefined,
     joinableSpaces: async () => ({ address: 'claire@acme.example', spaces: [] }),

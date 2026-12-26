@@ -3,14 +3,14 @@
 // address: hidden, followed by another one or left with the page, it is gone. A refusal of the creation is written under the
 // form; one of the list is shown by the shell.
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
-import { ownTokenRows, type TokenRow } from '../../../shared/application/personalTokens';
-import type { PersonalTokens, TokenPermission } from '../../../shared/kernel/foundry';
+import { ownTokenRows, permissionsText, TOKEN_PERMISSIONS, type TokenRow } from '../../../shared/application/personalTokens';
+import type { PersonalTokens, TokenPermission, TokenPolicy } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { SpaceChoice } from '../../../shared/kernel/spaces';
 import { useFocus, type FocusNode } from '../../../shared/useFocus/useFocus';
 import { useTokenRevocation, type TokenRevocation } from '../../../shared/useTokenRevocation/useTokenRevocation';
 import type { TokensGateway } from '../../application/TokensGateway';
-import { DURATIONS, groupsReadText, PERMISSIONS, tokenSpace, USUAL_DURATION } from '../../application/tokens';
+import { durationsUpTo, groupsReadText, tokenDays, tokenSpace } from '../../application/tokens';
 
 export type TokensViewModelInput = {
   api: TokensGateway;
@@ -36,6 +36,7 @@ export type TokenForm = {
   choosePermission: (permission: TokenPermission) => void;
   durations: { value: number; text: string }[];
   days: number;
+  durationHint: string;
   chooseDays: (days: number) => void;
   ready: boolean;
   create: (event: FormEvent) => void;
@@ -54,7 +55,11 @@ export type CreatedToken = {
 
 export type TokensViewModel = {
   label: Label;
-  // Null for a person with no role in any team space: a token needs one.
+  // Whether an administrator closed the personal tokens of the instance (A6.2): none is created, and none serves.
+  closed: boolean;
+  // The permissions left when an administrator withdrew some; null while all are allowed.
+  limited: string | null;
+  // Null for a person with no role in any team space, a token needs one, and while the tokens are closed.
   form: TokenForm | null;
   created: CreatedToken | null;
   // Null until the tokens are read.
@@ -62,6 +67,11 @@ export type TokensViewModel = {
 };
 
 type Shown = { name: string; token: string; copy: 'none' | 'done' | 'failed' };
+
+// What the instance allows until its answer says so: Foundry decides, whatever the form offers.
+const UNREAD: TokenPolicy = { open: true, longestDays: 90, permissions: TOKEN_PERMISSIONS };
+// The refusals that say that the instance allows less than what is shown.
+const POLICY_REFUSALS = new Set(['PersonalTokensClosed', 'TokenPermissionNotAllowed', 'TokenDurationRefused']);
 
 const SAID = { none: null, done: 'ui.tokens.copied', failed: 'ui.tokens.copyFailed' };
 
@@ -74,8 +84,8 @@ export function useTokensViewModel({ api, labels, spaces, teamSpace, onRefusal, 
   const [read, setRead] = useState<PersonalTokens | null>(null);
   const [name, setName] = useState('');
   const [chosen, setChosen] = useState('');
-  const [permission, setPermission] = useState<TokenPermission>('reading');
-  const [days, setDays] = useState(USUAL_DURATION);
+  const [wanted, setWanted] = useState<TokenPermission>('reading');
+  const [wantedDays, setWantedDays] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const [shown, setShown] = useState<Shown | null>(null);
@@ -109,6 +119,9 @@ export function useTokensViewModel({ api, labels, spaces, teamSpace, onRefusal, 
     onRevoked: readAgain
   });
 
+  const policy = read?.policy ?? UNREAD;
+  const permission = policy.permissions.includes(wanted) ? wanted : 'reading';
+  const days = tokenDays(wantedDays, policy.longestDays);
   const space = tokenSpace(spaces, chosen, teamSpace);
   const ready = !creating && name.trim() !== '';
 
@@ -122,10 +135,10 @@ export function useTokensViewModel({ api, labels, spaces, teamSpace, onRefusal, 
     setCreating(true);
     setRefusal(null);
     setShown(null);
-    api.createPersonalToken({ name: name.trim(), space, permission, days }).then(({ token, tokens, groupsReadAt }) => {
+    api.createPersonalToken({ name: name.trim(), space, permission, days }).then(({ token, ...answer }) => {
       if (mine === scope.current) {
         setCreating(false);
-        setRead({ tokens, groupsReadAt });
+        setRead(answer);
         if (asked.current === before) {
           // This list is newer than any asked before it.
           asked.current++;
@@ -139,8 +152,12 @@ export function useTokensViewModel({ api, labels, spaces, teamSpace, onRefusal, 
       }
     }, (error: unknown) => {
       if (mine === scope.current) {
+        const refused = refusalOf(error);
         setCreating(false);
-        setRefusal(refusalOf(error));
+        setRefusal(refused);
+        if (POLICY_REFUSALS.has(refused.reason ?? '')) {
+          readAgain();
+        }
       }
     });
   };
@@ -149,20 +166,23 @@ export function useTokensViewModel({ api, labels, spaces, teamSpace, onRefusal, 
 
   return {
     label,
-    form: spaces.length === 0 ? null : {
+    closed: !policy.open,
+    limited: policy.permissions.length < TOKEN_PERMISSIONS.length ? label('ui.tokens.policy.permissions', permissionsText(label, policy.permissions)) : null,
+    form: !policy.open || spaces.length === 0 ? null : {
       titleNode: nodeOf('form'),
       name,
       writeName: setName,
       spaces,
       space,
       chooseSpace: setChosen,
-      permissions: PERMISSIONS.map(value => ({ value, text: label(`ui.tokens.permission.${value}`) })),
+      permissions: policy.permissions.map(value => ({ value, text: label(`ui.tokens.permission.${value}`) })),
       permission,
       permissionHint: label(`ui.tokens.permission.${permission}.hint`),
-      choosePermission: setPermission,
-      durations: DURATIONS.map(value => ({ value, text: label('ui.tokens.duration.days', value) })),
+      choosePermission: setWanted,
+      durations: durationsUpTo(policy.longestDays).map(value => ({ value, text: label('ui.tokens.duration.days', value) })),
       days,
-      chooseDays: setDays,
+      chooseDays: setWantedDays,
+      durationHint: label('ui.tokens.duration.hint', policy.longestDays),
       ready,
       create,
       refusal: refusal && refusalText(labels, refusal)

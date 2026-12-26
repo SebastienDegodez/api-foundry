@@ -1,4 +1,4 @@
-import type { AiProviders, AiUsage, ApiAssignments, BuiltFile, Catalogue, CatalogueFilter, IssuedTokens, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SandboxRepository, SdkRepositories, SpaceRepositories, TeamSpaces, TrustedForges } from '../../shared/kernel/foundry';
+import type { AiProviders, AiUsage, ApiAssignments, BuiltFile, Catalogue, CatalogueFilter, IssuedTokens, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SandboxRepository, SdkRepositories, SpaceRepositories, TeamSpaces, TokenPolicyChange, TokenPolicyJournal, TrustedForges } from '../../shared/kernel/foundry';
 
 // What the Administration screen asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface AdminGateway {
@@ -42,6 +42,9 @@ export interface AdminGateway {
   trustedForges(): Promise<TrustedForges>;
   declareForge(name: string, organisation: string): Promise<TrustedForges>;
   withdrawForge(organisation: string): Promise<TrustedForges>;
+  // What the instance allows its personal tokens (A6.2), and a change of what it names alone: each answers the policy and its journal.
+  tokenPolicy(): Promise<TokenPolicyJournal>;
+  changeTokenPolicy(change: TokenPolicyChange): Promise<TokenPolicyJournal>;
   // Every personal token of the instance, and one revoked (A6.4).
   instanceTokens(): Promise<IssuedTokens>;
   revokePersonalToken(id: string): Promise<void>;

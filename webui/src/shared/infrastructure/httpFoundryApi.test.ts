@@ -499,6 +499,14 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(await asked(api => api.refuseJoinRequest('r1'))).toMatchObject({ url: `${waiting}/r1/refusal`, method: 'POST' });
   });
 
+  it('reads what the instance allows its personal tokens with a GET, changes what is named alone with a PATCH (A6.2)', async () => {
+    const policy = 'http://foundry/api/admin/personal-token-policy';
+    expect(await asked(api => api.tokenPolicy())).toMatchObject({ url: policy, method: undefined });
+    const changed = await asked(api => api.changeTokenPolicy({ longestDays: 30 }));
+    expect(changed).toMatchObject({ url: policy, method: 'PATCH' });
+    expect(changed.json).toEqual({ longestDays: 30 });
+  });
+
   it('reads the tokens of a team space and of the instance with a GET, revokes one with a DELETE (A6.4)', async () => {
     expect(await asked(api => api.spaceTokens('payments-team'))).toMatchObject({ url: 'http://foundry/api/admin/team-spaces/payments-team/personal-tokens', method: undefined });
     expect(await asked(api => api.instanceTokens())).toMatchObject({ url: 'http://foundry/api/admin/personal-tokens', method: undefined });

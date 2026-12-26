@@ -4,7 +4,8 @@ A person creates a token for one team space where they have a role, with the mos
 `foundry` CLI in `FOUNDRY_TOKEN`. They see it once: Foundry keeps only its fingerprint. At each call the token gives what it allows,
 within what the person may do in that space at that moment, and nothing outside that space. They read when it last served, and revoke it;
 the administrators of its space and of the instance do too. It lasts 90 days at most, sleeps when its person has not signed in for more
-than 30 days, and makes at most 600 calls a minute.
+than 30 days, and makes at most 600 calls a minute. An administrator of the instance shortens the new ones, withdraws a permission, or
+closes them all.
 
 Context: [Access](../access.md). The entry point draws the token and recognises it; the security (`IUserAuthorization`) applies its
 limits for every context. PRD: A6.1, A6.2, A6.3, A6.4, A3.3, NFR-A01, NFR-A04.
@@ -18,14 +19,17 @@ timeline
     RecordTokenUse : a call made with a token is answered
     CountTokenCall, GiveBackTokenCall : a call comes with a token, or its token is not accepted
     RevokePersonalToken : the person, or an administrator, revokes a token
+    DecideTokenPolicy : an administrator of the instance limits or closes the tokens
   section Query
     ListPersonalTokens : the person reads their tokens
     IdentifyTokenBearer : a call carries a token
     ListSpaceTokens : an administrator of a space reads its tokens
     ListInstanceTokens : an administrator of the instance reads them all
+    ReadTokenPolicy : an administrator of the instance reads the limits and their journal
   section Read Model
-    PersonalTokens : name, space, permission, last day, last use, revocation, never the token
-    IssuedTokens : the same, and whose each is
+    PersonalTokens : name, space, permission, last day, last use, revocation, never the token, and what the instance allows
+    IssuedTokens : each token as above, and whose it is
+    TokenPolicyJournal : open or closed, longest duration, permissions allowed, who decided and when
 ```
 
 ## Create a token
@@ -38,13 +42,15 @@ Trigger: `POST /api/my-tokens`, body `{ "name": "poste de Karim", "space": "chec
 | Reads | Port | `IPersonSignedIn` (new) | `PersonReading`: the issuer and identifier of the person, their name, their groups, their verified address, and when these were read; none for anything but the web page |
 | Reads | Port | `IUserAuthorization.RequireTeamMember` | the person has a role in the space |
 | Reads | Repository | `IPersonalTokenRepository.Of` | the tokens the person already has: those that cannot be read take no other one |
+| Reads | Gateway | `IKeptTokenPolicyGateway` | what the instance allows its tokens |
 | Reads | Clock | `TimeProvider` | the day of the creation |
 | State change | Aggregate | `PersonalToken` (new), `IPersonalTokenRepository.Add` | `TokenKey` (identifier, fingerprint), `TokenGrant` (person, name, space, `TokenAbility`, `TokenValidity`) |
 | State change | Gateway | `IPersonReadingsGateway.Keep` (new) | the reading of the person, unless a more recent one is kept |
 | Refusal | Exception | `WebSignInRequired` (403, new) | the caller is a token, an agent, or an identity that does not come from the web page, or does not name its provider |
 | Refusal | Exception | `NotAnInternalUser` (403) | a person of a partner company |
 | Refusal | Exception | `NotATeamSpaceMember` (403) | the person has no role in the space |
-| Refusal | Exception | `TokenNameUnreadable`, `TokenPermissionUnreadable`, `TokenDurationRefused` (422, new) | the name has no letter or digit, is over 100 characters or holds an invisible one; the permission is none of the three; the days are missing or out of 1 to 90 |
+| Refusal | Exception | `TokenNameUnreadable`, `TokenPermissionUnreadable`, `TokenDurationRefused` (422, new) | the name has no letter or digit, is over 100 characters or holds an invisible one; the permission is none of the three; the days are missing, or out of 1 to the longest the instance allows |
+| Refusal | Exception | `PersonalTokensClosed` (403), `TokenPermissionNotAllowed` (422) | an administrator closed the personal tokens, or withdrew this permission |
 | Refusal | Exception | `PersonalTokensUnreadable` (503, new) | the storage cannot be read or written, or holds a damaged token that hides those of the person: nothing is written |
 
 Rules:
@@ -70,17 +76,18 @@ Trigger: any call whose `Authorization` header holds a `foundry_pat_` token.
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `IdentifyTokenBearer` (new) | `TokenFingerprint` |
-| Reads | Repository, Gateway, Clock | `IPersonalTokenRepository.Find`, `IPersonReadingsGateway.Find`, `TimeProvider` | the token, the last reading of its person, now |
-| Outcome | Read Model | `TokenBearer` (new) | the person as last read, and the `TokenScope` that limits them: one space, one permission |
+| Reads | Repository, Gateways, Clock | `IPersonalTokenRepository.Find`, `IPersonReadingsGateway.Find`, `IKeptTokenPolicyGateway`, `TimeProvider` | the token, the last reading of its person, what the instance allows, now |
+| Outcome | Read Model | `TokenBearer` (new) | the person as last read, and the `TokenScope` that limits them: one space, one permission, never above the strongest the instance allows |
 | Refusal | Exception | `PersonalTokenRefused` (401, new) | Foundry does not know the token, it is badly written, a browser sent it, or its person has no role left in the space: one same answer |
 | Refusal | Exception | `PersonalTokenRevoked` (401) | somebody revoked it, whether its last day is over or not: only who holds the real token reads it |
 | Refusal | Exception | `PersonalTokenExpired` (401, new) | its last day is over: only who holds the real token reads it |
+| Refusal | Exception | `PersonalTokensClosed` (403) | an administrator closed the personal tokens: only who holds a real token reads it |
 | Refusal | Exception | `PersonalTokenAsleep` (401) | its person has not signed in for more than 30 days: only who holds the real token reads it |
 | Refusal | Exception | `TooManyTokenCalls` (429, `Retry-After`) | the token made 600 calls in this minute |
 | Refusal | Exception | `PersonalTokensUnreadable` (503) | the storage cannot be read: no token is accepted |
 
 A refused token is never read as another identity, nor as no one. When several refusals hold, the first of this order is told: too many
-calls, revoked, expired, asleep.
+calls, revoked, expired, closed, asleep.
 
 ## A token sleeps without its person
 
@@ -97,6 +104,35 @@ reading is kept: nothing is written when it falls asleep or wakes.
 - **A reading that is missing or damaged wakes nothing**: the token is refused (`PersonalTokenRefused`, or 503 when it is damaged). The lists do
   not say that it sleeps, since Foundry does not know it.
 - **The date is in the storage**, so every replica gives the same answer. A sleeping token can still be revoked.
+
+## Limit or close the tokens of the instance
+
+Trigger: `PATCH /api/admin/personal-token-policy`, from the Administration, « Personal tokens », body with one or more of
+`{ "open": false, "longestDays": 30, "strongestPermission": "generation" }`. `GET` reads the policy and its journal.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `DecideTokenPolicy` | `PassId`, what was typed: open, longest days, strongest permission, each left out when it does not change |
+| Reads | Ports | `IUserAuthorization.RequireAdministrator`, `IPersonSignedIn` | an administrator of the instance, signed in to the web page |
+| State change | Gateway | `ITokenPolicyJournalGateway.Record`, rule `TokenPolicies.Decide` | `TokenPolicyDecision`: the whole policy it leaves, the name of the administrator and when |
+| Outcome | Read Model | `TokenPolicyJournalViewModel` (`ReadTokenPolicy`) | the policy, and the decisions, the most recent first |
+| Refusal | Exception | `NotAnAdministrator`, `WebSignInRequired` (403) | anyone else; an agent, or an identity that does not come from the web page |
+| Refusal | Exception | `TokenDurationRefused`, `TokenPermissionUnreadable` (422) | the days are out of 1 to 90; the permission is none of the three |
+| Refusal | Exception | `PersonalTokensUnreadable` (503) | the policy cannot be read or written: nothing changes |
+
+| What is decided | Tokens already created | New tokens |
+| --- | --- | --- |
+| The longest duration | keep their last day | refused past it |
+| The strongest permission | limited to it at their next call, and given back when it is allowed again | refused above it |
+| Closed | refused at their next call, until opened again | none is created |
+
+- **Until an administrator decides**: open, 90 days, the three permissions.
+- **Withdrawing a permission withdraws those that include it**: without Generation there is no Proposal.
+- **A decision carries only what changes**, applied to the policy as it stands: an administrator who shortens the tokens never opens
+  again those another just closed. A decision that changes nothing is not recorded.
+- **It counts at the next call, on every replica**: each call reads the policy, as it reads the token.
+- **Closed, the lists and the revocation go on.** « My tokens » says that the administrator closed them.
+- **A policy that cannot be read closes the tokens** (503): Foundry never falls back to the widest one.
 
 ## Limit the calls of a token
 
@@ -155,7 +191,7 @@ Trigger: `GET /api/my-tokens`, page « My tokens », for everybody.
 | --- | --- | --- | --- |
 | Trigger | Query | `ListPersonalTokens` (new) | — |
 | Reads | Gateway | `ITokenUsesGateway.LastOf` | the last use kept of each token |
-| Outcome | Read Model | `PersonalTokensViewModel` | `Tokens` (`Id`, `Name`, `Space`, `Permission`, `ExpiresOn`, `Expired`, `Asleep`, `LastUsedAt`, `LastUseUnknown`, `Revoked`: by whom and when), the most recent first; `GroupsReadAt` |
+| Outcome | Read Model | `PersonalTokensViewModel` | `Tokens` (`Id`, `Name`, `Space`, `Permission`, `ExpiresOn`, `Expired`, `Asleep`, `LastUsedAt`, `LastUseUnknown`, `Revoked`: by whom and when), the most recent first; `GroupsReadAt`; `Policy`: open, longest days, permissions allowed |
 | Refusal | Exception | `WebSignInRequired`, `NotAnInternalUser`, `PersonalTokensUnreadable` | as above |
 
 **A token that ended, revoked or expired, stays listed for 90 days**, on this page and in the lists of the administrators: long enough to
@@ -253,6 +289,9 @@ In files, a line of the tokens that cannot be read closes them all, since Foundr
 created until an operator repairs it. In a database, whose columns say whose a row is, a damaged row closes itself, and the list and
 the creation of its person, and the lists of the administrators; the other tokens go on. The log says once, on each replica, which line, row or person it is.
 
+The decisions on the policy are appended to `.access/personal-token-policy.jsonl`, or to the table `personal_token_policy_decisions`. The
+last one holds; when it cannot be read, no token is accepted nor created.
+
 A revocation that is damaged, or empty, never counts as none: the token is refused.
 
 In files, each call reads the whole journal, once and in proportion to its lines: 40,000 tokens, all revoked, take less than a
@@ -261,8 +300,7 @@ which reads one row.
 
 ## Traceability
 
-A6.2 is covered in part: its default maximum of 90 days. The administrator does not yet set another maximum, choose the permissions allowed,
-nor close the personal tokens. The sleep is no requirement of the PRD: it completes that bound.
+The sleep is no requirement of the PRD: it completes the bounds of A6.2.
 
 | Criterion | PRD | Story |
 | --- | --- | --- |
@@ -280,3 +318,6 @@ nor close the personal tokens. The sleep is no requirement of the PRD: it comple
 | A token sleeps after 30 days without sign-in | A6.2 | #929 AC-02 |
 | The next sign-in wakes it | A6.2 | #929 AC-03 |
 | A token makes 600 calls a minute at most | NFR-A04 | #929 AC-04 |
+| The administrator shortens the new tokens, and those created keep their last day | A6.2 | #925 AC-01 |
+| A permission withdrawn stops the tokens already created | A6.2 | #925 AC-02 |
+| The administrator closes the tokens, then opens them again | A6.2 | #925 AC-03 |

@@ -56,7 +56,7 @@ public sealed class TokenLimitsSteps : IDisposable
     {
         var drawn = (Id: new PersonalTokenId(Guid.NewGuid()), PersonalTokenText.Of(RandomNumberGenerator.GetBytes(PersonalTokenText.RandomBytes)).Fingerprint());
         var person = SignedInAs(OnTheWebPage(Karim));
-        refusal = await Record.ExceptionAsync(() => new CreatePersonalTokenUseCase(first.Tokens, first.Tokens, person, clock, SignedInUser.MemberOf(Checkout.Value))
+        refusal = await Record.ExceptionAsync(() => new CreatePersonalTokenUseCase(first.Tokens, first.Policies, person, clock, SignedInUser.MemberOf(Checkout.Value))
             .HandleAsync(new CreatePersonalTokenCommand(drawn.Id, drawn.Item2, new TypedToken("poste de Karim", Checkout.Value, "reading", days)), Token));
         token = refusal is null ? drawn : token;
     }
@@ -231,7 +231,7 @@ public sealed class TokenLimitsSteps : IDisposable
     }
 
     private Task<PersonalTokensViewModel> MineAsync() =>
-        new ListPersonalTokensUseCase(first.Tokens, first.Uses, first.Tokens, SignedInAs(OnTheWebPage(Karim)), clock).HandleAsync(Token);
+        new ListPersonalTokensUseCase(new IssuedTokenSources(first.Tokens, first.Uses, first.Tokens), first.Policies, SignedInAs(OnTheWebPage(Karim)), clock).HandleAsync(Token);
 
     private async Task<PersonalTokenViewModel> OfTheInstanceAsync() => Assert.Single((await new ListInstanceTokensUseCase(
         new IssuedTokenSources(first.Tokens, first.Uses, first.Tokens), SignedInAs(OnTheWebPage("nadia")), clock, SignedInUser.Administrator()).HandleAsync(Token)).Tokens).Token;
@@ -243,6 +243,8 @@ public sealed class TokenLimitsSteps : IDisposable
 
         public ReadablePersonalTokens Tokens { get; } = new(new FilePersonalTokens(directory), new FilePersonReadings(directory), _ => { });
 
+        public TokenPolicyJournal Policies { get; } = new(new FileTokenPolicyLines(directory), _ => { });
+
         public RememberedTokenUses Uses { get; } = new(new FileTokenUses(directory), _ => { });
 
         /// <summary>A call as the entry point takes it.</summary>
@@ -252,7 +254,7 @@ public sealed class TokenLimitsSteps : IDisposable
             new CountTokenCallUseCase(calls).Handle(new CountTokenCallCommand(pass, call));
             try
             {
-                return await new IdentifyTokenBearerUseCase(Tokens, Tokens, clock).HandleAsync(new IdentifyTokenBearerQuery(token), cancellationToken);
+                return await new IdentifyTokenBearerUseCase(Tokens, Tokens, Policies, clock).HandleAsync(new IdentifyTokenBearerQuery(token), cancellationToken);
             }
             catch
             {

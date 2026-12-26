@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { FoundryRefusal, type CreatedPersonalToken, type PersonalToken, type PersonalTokens } from '../../../shared/kernel/foundry';
+import { FoundryRefusal, type CreatedPersonalToken, type PersonalToken, type PersonalTokens, type TokenPolicy } from '../../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../../testing/fakeFoundryApi';
 import { messageFile } from '../../../testing/messageFile';
 import { TokensScreen } from './TokensScreen';
@@ -18,7 +18,8 @@ const labels = messageFile(resolve(process.cwd(), '..', 'src/Foundry.Infrastruct
 const TOKEN = `foundry_pat_${'0123456789abcdef'.repeat(4)}`;
 const laptop: PersonalToken = { id: 't1', name: 'poste de Karim', space: 'checkout', permission: 'reading', expiresOn: '2027-02-11', expired: false, asleep: false, lastUsedAt: '2027-01-14T12:00:00Z', lastUseUnknown: false, revoked: null };
 const spaces = [{ id: 'paiements', text: 'paiements' }, { id: 'checkout', text: 'Équipe Checkout · checkout' }];
-const created: CreatedPersonalToken = { token: TOKEN, tokens: [laptop], groupsReadAt: '2027-01-12T09:00:00Z' };
+const policy: TokenPolicy = { open: true, longestDays: 90, permissions: ['reading', 'generation', 'proposal'] };
+const created: CreatedPersonalToken = { token: TOKEN, tokens: [laptop], groupsReadAt: '2027-01-12T09:00:00Z', policy };
 
 function mount(overrides: Parameters<typeof fakeFoundryApi>[0] = {}, input: Partial<Parameters<typeof TokensScreen>[0]> = {}) {
   const copyText = vi.fn(async (_text: string) => undefined);
@@ -66,7 +67,7 @@ describe('« Mes jetons »', () => {
     expect(JSON.stringify({ ...window.localStorage, ...window.sessionStorage })).not.toContain('foundry_pat_');
     expect(document.cookie + window.location.href + JSON.stringify(window.history.state)).not.toContain('foundry_pat_');
     unmount();
-    mount({ personalTokens: async () => ({ tokens: [laptop], groupsReadAt: null }) });
+    mount({ personalTokens: async () => ({ tokens: [laptop], groupsReadAt: null, policy }) });
     expect(await rows()).toHaveLength(1);
     expect(document.body.innerHTML).not.toContain('foundry_pat_');
   });
@@ -90,8 +91,66 @@ describe('« Mes jetons »', () => {
     await screen.findByText(TOKEN);
   });
 
+  const options = (field: string) => within(form().getByRole('combobox', { name: field })).getAllByRole('option').map(option => option.textContent);
+  const under = (changes: Partial<TokenPolicy>, tokens: PersonalToken[] = []) => async () => ({ tokens, groupsReadAt: null, policy: { ...policy, ...changes } });
+
+  it('AC-01: offers no more than the days the administrator allows, and says how many', async () => {
+    const createPersonalToken = vi.fn(async () => ({ ...created, policy: { ...policy, longestDays: 45 } }));
+    mount({ personalTokens: under({ longestDays: 45 }), createPersonalToken });
+    expect(await screen.findByText(/^45 jours au plus/)).toBeTruthy();
+    expect(options('Durée')).toEqual(['7 jours', '30 jours', '45 jours']);
+    write('poste de Karim');
+    submit();
+    await shown();
+
+    expect(createPersonalToken).toHaveBeenCalledWith(expect.objectContaining({ days: 30 }));
+    expect(options('Durée')).toEqual(['7 jours', '30 jours', '45 jours']);
+  });
+
+  it('chooses the longest duration allowed when it is shorter than the usual one', async () => {
+    const createPersonalToken = vi.fn(async () => created);
+    mount({ personalTokens: under({ longestDays: 7 }), createPersonalToken });
+    await screen.findByText(/^7 jours au plus/);
+    expect(options('Durée')).toEqual(['7 jours']);
+    write('poste de Karim');
+    submit();
+
+    await waitFor(() => expect(createPersonalToken).toHaveBeenCalledWith(expect.objectContaining({ days: 7 })));
+  });
+
+  it('AC-02: offers only the permissions the administrator allows, and says what became of the others', async () => {
+    const createPersonalToken = vi.fn(async () => created);
+    mount({ personalTokens: under({ permissions: ['reading', 'generation'] }), createPersonalToken });
+    choose('Permission', 'proposal');
+
+    expect(await screen.findByText('L\'administrateur limite les jetons personnels à : Lecture, Génération. Un jeton créé avec plus ne le permet plus.')).toBeTruthy();
+    expect(options('Permission')).toEqual(['Lecture', 'Génération']);
+    write('poste de Karim');
+    submit();
+    await waitFor(() => expect(createPersonalToken).toHaveBeenCalledWith(expect.objectContaining({ permission: 'reading' })));
+  });
+
+  it('AC-03: says that the administrator disabled the tokens, creates none, and still revokes', async () => {
+    mount({ personalTokens: under({ open: false }, [laptop]) });
+
+    expect(await screen.findByRole('heading', { name: 'Désactivés par l\'administrateur' })).toBeTruthy();
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(await rows()).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /^Révoquer « poste de Karim »/ })).toBeTruthy();
+  });
+
+  it('AC-03: says so too when they are disabled while the person fills the form', async () => {
+    const personalTokens = vi.fn(under({ open: false })).mockImplementationOnce(under({}));
+    mount({ personalTokens, createPersonalToken: async () => { throw new FoundryRefusal('sent', 'PersonalTokensClosed', []); } });
+    write('poste de Karim');
+    submit();
+
+    expect(await screen.findByRole('heading', { name: 'Désactivés par l\'administrateur' })).toBeTruthy();
+    expect(screen.queryByRole('form')).toBeNull();
+  });
+
   it('says that a token sleeps, and what wakes it (A6.2)', async () => {
-    mount({ personalTokens: async () => ({ tokens: [{ ...laptop, asleep: true }], groupsReadAt: '2027-01-12T09:00:00Z' }) });
+    mount({ personalTokens: async () => ({ tokens: [{ ...laptop, asleep: true }], groupsReadAt: '2027-01-12T09:00:00Z', policy }) });
 
     expect(await screen.findByRole('cell', { name: '2027-02-11, en sommeil' })).toBeTruthy();
     expect(screen.getByText(/^Vos jetons dorment quand vous ne vous êtes pas connecté à Foundry depuis plus de 30 jours/)).toBeTruthy();
@@ -126,7 +185,7 @@ describe('« Mes jetons »', () => {
     submit();
     submit();
     await act(async () => answerToken(created));
-    await act(async () => answerList({ tokens: [], groupsReadAt: null }));
+    await act(async () => answerList({ tokens: [], groupsReadAt: null, policy }));
     expect(await rows()).toHaveLength(1);
 
     write('autre');
@@ -139,7 +198,7 @@ describe('« Mes jetons »', () => {
 
   it('revokes a token once confirmed, says what that stops, and reads who revoked it (A6.4)', async () => {
     const revoked: PersonalToken = { ...laptop, revoked: { person: 'karim', at: '2027-01-15T12:00:00Z' } };
-    const personalTokens = vi.fn().mockResolvedValueOnce({ tokens: [laptop], groupsReadAt: null }).mockResolvedValue({ tokens: [revoked], groupsReadAt: null });
+    const personalTokens = vi.fn().mockResolvedValueOnce({ tokens: [laptop], groupsReadAt: null, policy }).mockResolvedValue({ tokens: [revoked], groupsReadAt: null, policy });
     const revokePersonalToken = vi.fn(async (_id: string) => undefined);
     mount({ personalTokens, revokePersonalToken });
     const button = await screen.findByRole('button', { name: 'Révoquer « poste de Karim », espace Équipe Checkout · checkout' });
@@ -166,7 +225,7 @@ describe('« Mes jetons »', () => {
   // Each answer waits until the test gives it: the page asks its list again after a revocation, and while a token is created.
   const waiting = () => {
     const answers: ((tokens: PersonalTokens) => void)[] = [];
-    return { personalTokens: () => new Promise<PersonalTokens>(done => { answers.push(done); }), answer: (asked: number, tokens: PersonalToken[]) => act(async () => answers[asked]?.({ tokens, groupsReadAt: null })) };
+    return { personalTokens: () => new Promise<PersonalTokens>(done => { answers.push(done); }), answer: (asked: number, tokens: PersonalToken[]) => act(async () => answers[asked]?.({ tokens, groupsReadAt: null, policy })) };
   };
   const ci: PersonalToken = { ...laptop, id: 't2', name: 'ci' };
   const over = (token: PersonalToken): PersonalToken => ({ ...token, revoked: { person: 'karim', at: '2027-01-15T12:00:00Z' } });
@@ -207,7 +266,7 @@ describe('« Mes jetons »', () => {
 
   it('writes in the window why Foundry did not revoke, and lets the person try again', async () => {
     const revokePersonalToken = vi.fn().mockRejectedValueOnce(new FoundryRefusal('sent', 'PersonalTokensUnreadable', [])).mockResolvedValue(undefined);
-    mount({ personalTokens: async () => ({ tokens: [laptop], groupsReadAt: null }), revokePersonalToken });
+    mount({ personalTokens: async () => ({ tokens: [laptop], groupsReadAt: null, policy }), revokePersonalToken });
     fireEvent.click(await screen.findByRole('button', { name: 'Révoquer « poste de Karim », espace Équipe Checkout · checkout' }));
     const dialog = within(screen.getByRole('dialog'));
     fireEvent.click(dialog.getByRole('button', { name: 'Révoquer « poste de Karim », espace Équipe Checkout · checkout' }));

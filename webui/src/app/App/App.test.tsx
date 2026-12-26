@@ -60,6 +60,7 @@ let partner: () => { status: number; body: unknown } = () => ({ status: 403, bod
 function answer(url: string, method: string): { status: number; body: unknown } {
   if (url.endsWith('/api/partner/catalogue')) return partner();
   if (url.includes('/api/partner/portals/')) return portal(url.split('/').pop()!);
+  if (url.endsWith('/api/admin/personal-token-policy')) return { status: 200, body: { policy: { open: true, longestDays: 90, permissions: ['reading', 'generation', 'proposal'] }, decisions: [] } };
   if (url.endsWith('/personal-tokens')) return { status: 200, body: { tokens: [] } };
   if (url.endsWith('/api/admin/partner-companies')) return { status: 200, body: { companies: [], decisions: [] } };
   if (url.endsWith('/api/admin/trusted-forges')) return { status: 200, body: { forges: [], decisions: [] } };
