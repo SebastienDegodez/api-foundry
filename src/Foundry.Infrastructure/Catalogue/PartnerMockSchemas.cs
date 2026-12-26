@@ -8,17 +8,25 @@ namespace Foundry.Infrastructure.Catalogue;
 /// The schemas of the contract of a mock (FR-604, FR-602), written by a white list of the keywords that say a shape: a keyword
 /// not listed, a description or a default value among them, is not copied, and a list of values or a pattern that names what a
 /// partner may not read is left out, and so is a field whose name tells a name kept inside the company. A schema nothing is hidden of stays a component, under its name
-/// or, when that one may not be told, the name of each place that uses it (<see cref="PartnerMockTypeNames"/>); one
+/// or, when that one is withheld (<see cref="PartnerMockTypeNames"/>), once for each operation or schema that uses it, under the
+/// name of its first place there, so that none renames the type of another, or once for all under that of its first place in the
+/// contract (<paramref name="once"/>), when the former would be too large; one
 /// an operation hides a field of is written in place, for that operation alone, without the field nor anything under it, by the
 /// very paths the masks are put on (<c>customer.email</c>, <c>lines[].sku</c>). There, a schema that holds itself is left open
 /// without a field: no mask can be put on what is deeper. So is a reference to a file or to an address.
 /// </summary>
-internal sealed class PartnerMockSchemas(ContractNode root, Func<string, bool> tells, Func<string, bool> isInternal, PartnerMockTypeNames names)
+internal sealed class PartnerMockSchemas(ContractNode root, Func<string, bool> tells, Func<string, bool> isInternal, PartnerMockTypeNames names, bool once)
 {
     private const string PlainJson = "application/json";
 
     internal const string Kind = "schemas";
     private const string Reference = "$ref";
+
+    /// <summary>The schemas written again for another place, all told, before each is written once.</summary>
+    private const int SchemasWrittenAgain = 10_000;
+
+    /// <summary>The path a place is named by: the rest would be cut from its name.</summary>
+    private const int LongestPath = 200;
 
     private static readonly string[] Numbers =
         ["minimum", "maximum", "multipleOf", "minLength", "maxLength", "minItems", "maxItems", "minProperties", "maxProperties", "exclusiveMinimum", "exclusiveMaximum"];
@@ -32,14 +40,27 @@ internal sealed class PartnerMockSchemas(ContractNode root, Func<string, bool> t
     private readonly Queue<Awaited> awaiting = new();
     private readonly HashSet<string> received = new(StringComparer.Ordinal);
     private readonly HashSet<string> fields = new(StringComparer.Ordinal);
+    private readonly HashSet<string> placed = new(StringComparer.Ordinal);
+    private readonly List<ContractNode> masked = [];
+    private readonly PartnerMockPlaceNames places = new();
     private readonly JsonObject components = [];
     private int written;
+    private int again;
 
     /// <summary>The schemas of the contract written until now, by the name it gives them, as a component or in place.</summary>
     internal IReadOnlyCollection<string> Received => received;
 
     /// <summary>The names of the fields written until now.</summary>
     internal IReadOnlyCollection<string> Fields => fields;
+
+    /// <summary>The parts a mask left out until now.</summary>
+    internal IReadOnlyCollection<ContractNode> Masked => masked;
+
+    /// <summary>The names of the schemas of this contract.</summary>
+    internal PartnerMockTypeNames Names => names;
+
+    /// <summary>Leaves out this part, which a mask hides.</summary>
+    internal void Hide(ContractNode part) => masked.Add(part);
 
     /// <summary>This schema without the fields these masks hide at this place of their operation; <paramref name="holder"/> tells the operation and the place in words.</summary>
     internal JsonNode Written(ContractNode? declared, PartnerMasks masks, string place, string holder) =>
@@ -64,7 +85,13 @@ internal sealed class PartnerMockSchemas(ContractNode root, Func<string, bool> t
     {
         while (awaiting.TryDequeue(out var next))
         {
+            var before = written;
             components[next.Component] = Written(next.Schema, next.Spot, next.Depth);
+            again += next.IsAgain ? written - before : 0;
+            if (again > SchemasWrittenAgain)
+            {
+                throw new PartnerMockTooLargeException();
+            }
         }
 
         return components;
@@ -116,16 +143,17 @@ internal sealed class PartnerMockSchemas(ContractNode root, Func<string, bool> t
         return spot.Following.Contains(name) ? new JsonObject() : Written(target, spot with { Following = [.. spot.Following, name] }, depth + 1);
     }
 
-    /// <summary>The component of this schema: one for all under its own name, or one for each holder under the name of its place there.</summary>
+    /// <summary>The component of this schema: one for all, under its own name or that of its first place, or one for each holder.</summary>
     private string ComponentOf(string name, ContractNode target, Spot spot, int depth)
     {
         var withheld = names.Withholds(name);
-        var key = (withheld ? spot.Holder : null, name);
+        var key = (withheld && !once ? spot.Holder : null, name);
         if (!named.TryGetValue(key, out var component))
         {
-            component = withheld ? names.OfPlace(spot.Holder, spot.Path) : name;
+            component = withheld ? places.Of(spot.Holder, spot.Path) : name;
             named[key] = component;
-            awaiting.Enqueue(withheld ? new Awaited(component, target, spot, depth + 1) : new Awaited(component, target, new Spot(null, string.Empty, string.Empty, [], name), 0));
+            var held = withheld ? spot with { Path = spot.Path[..Math.Min(spot.Path.Length, LongestPath)] } : new Spot(null, string.Empty, string.Empty, [], name);
+            awaiting.Enqueue(new Awaited(component, target, held, withheld && !once ? depth + 1 : 0, withheld && !placed.Add(name)));
         }
 
         return component;
@@ -171,7 +199,11 @@ internal sealed class PartnerMockSchemas(ContractNode root, Func<string, bool> t
         foreach (var (name, property) in declared.Entries())
         {
             var under = spot.Under(name);
-            if (!under.IsHidden && !isInternal(name))
+            if (under.IsHidden)
+            {
+                Hide(property);
+            }
+            else if (!isInternal(name))
             {
                 fields.Add(name);
                 properties[name] = Written(property, under, depth + 1);
@@ -228,6 +260,6 @@ internal sealed class PartnerMockSchemas(ContractNode root, Func<string, bool> t
         internal Spot Under(string name) => this with { Path = Path.Length == 0 ? name : Path + "." + name };
     }
 
-    /// <summary>A component referred to and not written yet, and where its fields are named from.</summary>
-    private sealed record Awaited(string Component, ContractNode Schema, Spot Spot, int Depth);
+    /// <summary>A component referred to and not written yet, where its fields are named from, and whether its schema has another one already.</summary>
+    private sealed record Awaited(string Component, ContractNode Schema, Spot Spot, int Depth, bool IsAgain);
 }

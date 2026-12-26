@@ -194,3 +194,20 @@ Feature: Un développeur d'une entreprise partenaire génère le client des opé
     And Léa prépare le client « acme-payments » avec les opérations « refunds.create »
     Then refunds.create reçoit un « RefundRequest » et répond un « Refund »
     And payments.get répond un « Payment »
+
+  @AC-01 @type-names @edge-case
+  Scenario: S19_Masquer la seule opération qui rend un type ne renomme pas les types qui en citent le nom
+    Given le contrat d'acme-payments nomme « PaymentRefund » la réponse de refunds.create, et la passe est repassée
+    When payments-team masque l'opération payments.get aux partenaires, et la passe est repassée
+    And Léa prépare le client « acme-payments » avec les opérations « refunds.create »
+    Then refunds.create reçoit un « RefundRequest » et répond un « PaymentRefund »
+
+  @AC-01 @type-names @edge-case
+  Scenario: S20_Un type qui cite un schéma qu'une opération masquée est seule à rendre prend le nom de sa place
+    Given le contrat d'acme-payments nomme « ExposureRefund » la réponse de refunds.create, et la passe est repassée
+    And le contrat d'acme-payments nomme « Exposure » la réponse de payments.get, et la passe est repassée
+    When Léa prépare le client « acme-payments » avec les opérations « refunds.create »
+    Then refunds.create reçoit un « RefundRequest » et répond un « ExposureRefund »
+    When payments-team masque l'opération payments.get aux partenaires, et la passe est repassée
+    And Léa prépare le client « acme-payments » avec les opérations « refunds.create »
+    Then refunds.create reçoit un « RefundRequest » et répond un « Schema_RefundsCreateResponse201 »

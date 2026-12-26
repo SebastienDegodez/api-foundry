@@ -31,6 +31,9 @@ internal sealed class HiddenWords
     }
 
     internal bool ToldBy(WrittenWords written) => words.Any(word => word.ToldBy(written));
+
+    /// <summary>The letters of each of them.</summary>
+    internal IEnumerable<string> Letters => words.Select(word => word.Letters);
 }
 
 /// <summary>A hidden name by its letters, and the longer shown names that hold it: <c>refunds</c> tells nothing in <c>refunds.create</c>, shown.</summary>

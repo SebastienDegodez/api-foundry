@@ -185,5 +185,5 @@ public sealed class PartnerMockContractsTest
         new YamlPartnerMockContracts().Written(new PartnerMockSource(PartnerMockName.Of(new ApiName("acme-payments"), new PartnerCompanyId("lumen-bank")), new ApiVersion("2.3.0"), contract,
             [new PartnerMockOperation(Get, masks, text => text.Contains("secret", StringComparison.OrdinalIgnoreCase),
                 [new ImportedExampleRequest(Get.Value, "pay_31Fz9c", "GET", "/payments/pay_31Fz9c", string.Empty, new Dictionary<string, string>(), string.Empty) { Response = new ImportedExampleResponse("200", body) }])],
-            text => text.Contains("secret", StringComparison.OrdinalIgnoreCase)));
+            text => text.Contains("secret", StringComparison.OrdinalIgnoreCase), WithheldTypeNames.Of(MaskedNames.In(MaskableContract.Of([]), Domain.Catalogue.PartnerMasks.None), InternalNames.Of(["secret"], []), [])));
 }

@@ -118,6 +118,21 @@ public sealed class PartnerClientGenerationSteps : IDisposable
         await PassAsync();
     }
 
+    [When(@"^payments-team masque l'opération payments\.get aux partenaires, et la passe est repassée$")]
+    public async Task TheTeamMasksPaymentsGet()
+    {
+        await MaskAsync(new MaskedOperation(PaymentsGet));
+        await PassAsync();
+    }
+
+    [Given(@"^le contrat d'acme-payments nomme « ([^»]+) » la réponse de (payments\.get|refunds\.create), et la passe est repassée$")]
+    public async Task TheAnswerIsNamed(string type, string operation)
+    {
+        var former = operation == "payments.get" ? "Payment" : "Refund";
+        contract = contract.Replace($"schemas/{former}\"", $"schemas/{type}\"", StringComparison.Ordinal);
+        await PublishAsync($"\n    {former}:\n", $"\n    {type}:\n");
+    }
+
     [Given(@"^acme-payments est ouverte à Lumen Bank, et la passe a écrit le document de Lumen Bank$")]
     public async Task TheApiIsOpen()
     {

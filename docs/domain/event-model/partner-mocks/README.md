@@ -83,14 +83,22 @@ Rules:
 - **Internal names.** A property or a media type that names a team, a repository, a service or another company is withheld
   or written as `application/json`. A path, an `operationId`, the name of a parameter and that of a field of a request stay:
   the partner portal shows them already.
-- **Names of the schemas.** A schema keeps its name, unless it cites a team, a repository, a service, another company, a masked
-  field or operation, or a schema the contract holds and the partner does not receive (one a masked operation alone uses), except
-  when a field the partner reads writes that same word. The name withheld is replaced by the one of its place, made of what the
-  partner reads: `Schema_RefundsCreateResponse201` for the answer 201 of `refunds.create`, `Schema_Refund_Owner` for the field `owner` of
-  `Refund`. Used in two places, it is written twice. No number of order nor print of the name: neither another operation masked nor
-  another schema changes it, and nothing can be guessed from it. Schemas at one place, as the members of a `oneOf`, follow
-  in their order (`_or2`). A name that starts with `Schema`, or that no component may bear (a space, an accent), is replaced too: no name kept is
-  ever one of a place. No title, discriminator nor mapping is copied, and a schema with a masked field is written in place, without a name.
+- **Names of the schemas.** A schema keeps its name, unless it cites a team, a repository, a service, another company, a
+  masked field or operation, or a schema only something masked uses. A word the partner reads anyway withholds nothing, in
+  the singular or in the plural: in a path, an `operationId`, a tag, a field, a parameter, the name of the API. So
+  `OrderRequest` stays when the only operation that gives an `Order` is masked, since `/orders` is read. A schema nobody
+  uses, or that a `mapping` alone names, withholds nothing.
+- **Names of the places.** The name withheld is replaced by the one of its place, made of what the partner reads:
+  `Schema_RefundsCreateResponse201` for the answer 201 of `refunds.create`, `Schema_Refund_Owner` for the field `owner` of
+  `Refund`. The schema is written once for each operation or schema that uses it, under its first place there: masking
+  another operation does not change that name, but removing `owner` renames the type a field `approver` of `Refund` shares
+  with it. When that would write more than 10,000 schemas again, those of the fields included, each is written once for the
+  whole contract, under its first place in it: masking the operation that gives the name then changes it.
+- **Names a client could not tell apart.** Two schemas the partner receives whose names differ by their case or a separator
+  alone, `Refund` and `refund`, are both named by their place, since a generator would write one type for the two. So is a
+  name that starts with `Schema`, or that no component may bear (a space, an accent). Schemas at one place, as the members
+  of a `oneOf`, follow in their order (`_or2`). No title, discriminator nor mapping is copied, and a schema with a masked
+  field is written in place, without a name.
 - **What a mask cannot reach is served.** A mask names the fields of the first media type of a body, those of `allOf`
   included. The members of a `oneOf` or an `anyOf`, the fields of `additionalProperties`, those of another media type and of
   an array at the root cannot be masked, and are served: mask the operation when one must stay internal.
