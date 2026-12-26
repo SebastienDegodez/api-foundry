@@ -76,7 +76,7 @@ internal sealed class ArgumentScan
     /// <summary>
     /// The refusals that come once every token is read, unless the help or the version is asked: for each command, the deepest
     /// first, the required options (none when a flag that answers alone is given, <see cref="OptionModel.Alone"/>), the required
-    /// parameters (every one when a field of the contract is given, as it belongs to an operation), then what nothing takes.
+    /// parameters (none when an option names them, <see cref="OptionModel.NamesParameters"/>; every one when a field of the contract is given, as it belongs to an operation), then what nothing takes.
     /// </summary>
     public string? Incomplete()
     {
@@ -93,7 +93,8 @@ internal sealed class ArgumentScan
                 Refusing = level.Node;
                 return "Missing required option" + (missing.Count > 1 ? "s" : string.Empty) + ": " + string.Join(", ", missing.Select(option => "'" + option.Name + "=" + option.Parameter + "'"));
             }
-            var absent = level.Node.Parameters.Skip(level.Arguments.Count).Where(parameter => parameter.Required || level.ContractFields.Count > 0).ToList();
+            var named = level.Values.Keys.Any(option => option.NamesParameters);
+            var absent = level.Node.Parameters.Skip(level.Arguments.Count).Where(parameter => (parameter.Required && !named) || level.ContractFields.Count > 0).ToList();
             if (absent.Count > 0)
             {
                 Refusing = level.Node;

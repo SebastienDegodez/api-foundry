@@ -163,7 +163,30 @@ public static class ClientGenerationModule
     /// repository at <paramref name="repository"/>.
     /// </summary>
     public static PlanApiClientUseCase Planning(FoundryInstance foundry, string? path, string repository) =>
-        new(new PinnedKiota(), new KiotaOnPath(path), new PortalClientContracts(foundry, new ContractOperationsDescriptions(new YamlContractDescriptions())), new KiotaLockFiles(repository));
+        Planning(new PortalClientContracts(foundry, new ContractOperationsDescriptions(new YamlContractDescriptions())), path, repository);
+
+    /// <summary>
+    /// The same plan for <c>foundry client generate --contract</c>, from the text of a contract the person holds, no Foundry
+    /// instance being asked; with the name that contract gives its API.
+    /// </summary>
+    public static (PlanApiClientUseCase Planning, ApiName Name) PlanningHeld(string contract, string? path, string repository)
+    {
+        var held = new HeldClientContract(new ContractIdentities(new YamlContractShapes()), contract);
+        return (Planning(held, path, repository), held.Name);
+    }
+
+    /// <summary>Whether <see cref="DownloadContractAsync"/> reads a contract at this address.</summary>
+    public static bool IsContractAddress(Uri address) => ContractDownload.Accepts(address);
+
+    /// <summary>The text of the contract published at this address, read without signing in (<see cref="ContractDownload"/>), for <see cref="PlanningHeld"/>.</summary>
+    public static async Task<string> DownloadContractAsync(Uri address, CancellationToken cancellationToken)
+    {
+        using var download = new ContractDownload(ContractDownload.Patience);
+        return await download.ReadAsync(address, cancellationToken);
+    }
+
+    private static PlanApiClientUseCase Planning(IClientContractsGateway contracts, string? path, string repository) =>
+        new(new PinnedKiota(), new KiotaOnPath(path), contracts, new KiotaLockFiles(repository));
 
     /// <summary>Has the Kiota of this PATH write the client of the plan in the repository at <paramref name="repository"/>.</summary>
     public static Task GenerateAsync(ApiClientPlanViewModel plan, string? path, string repository, CancellationToken cancellationToken) =>

@@ -8,19 +8,20 @@ namespace Foundry.Infrastructure.TeamContext;
 
 /// <summary>
 /// A decision on the assignment of an API as one JSON line (A4.1), the same in the file and in the database of the state: its
-/// identifier, what was done (<c>assigned</c>, <c>withdrawn</c>), the API, the team space, who decided it and when.
+/// identifier, what was done (<c>assigned</c>, <c>withdrawn</c>), the API, the team space, who decided it and when, and the claim it
+/// validates, if any (A4.5).
 /// </summary>
 internal static class AssignmentLines
 {
     private const string Assigned = "assigned";
     private const string Withdrawn = "withdrawn";
 
-    /// <summary>The line of this decision.</summary>
-    internal static string LineOf(ApiAssignmentDecisionId id, ApiAssignmentDecision decision)
+    /// <summary>The line of this decision, and of the claim it validates, none for an API assigned directly or withdrawn.</summary>
+    internal static string LineOf(ApiAssignmentDecisionId id, ApiAssignmentDecision decision, ApiClaimId? validated = null)
     {
         var ((step, (api, space)), (person, at)) = decision;
         return JsonSerializer.Serialize(
-            new AssignmentLine(id.Text, step == ApiAssignmentStep.Assignment ? Assigned : Withdrawn, api.Value, space.Value, person, StoreFiles.InstantText(at)),
+            new AssignmentLine(id.Text, step == ApiAssignmentStep.Assignment ? Assigned : Withdrawn, api.Value, space.Value, person, StoreFiles.InstantText(at), validated?.Text),
             AssignmentLineJson.Default.AssignmentLine);
     }
 
@@ -30,6 +31,11 @@ internal static class AssignmentLines
     /// </summary>
     /// <exception cref="InvalidDataException">A line cannot be read.</exception>
     internal static ApiAssignments DecisionsOf(IEnumerable<string> lines) => ApiAssignments.Of(lines.Select(Read).Select(DecisionOf));
+
+    /// <summary>The claims those decisions validated, each with its decision (A4.5).</summary>
+    /// <exception cref="InvalidDataException">A line cannot be read.</exception>
+    internal static IEnumerable<ApiClaimAnswer> AnswersOf(IEnumerable<string> lines) => lines.Select(Read).Where(line => line.Claim is not null)
+        .Select(line => new ApiClaimAnswer(Guid.TryParse(line.Claim, out var claim) ? new ApiClaimId(claim) : throw Unreadable(null), DecisionOf(line)));
 
     /// <summary>Whether one of the lines is the decision of this identifier.</summary>
     /// <exception cref="InvalidDataException">A line cannot be read.</exception>
@@ -76,7 +82,8 @@ internal static class AssignmentLines
 }
 
 /// <summary>One decision as a line. Additions only.</summary>
-internal sealed record AssignmentLine(string Id, string Step, string Api, string Space, string Person, string At);
+internal sealed record AssignmentLine(string Id, string Step, string Api, string Space, string Person, string At,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Claim = null);
 
 /// <summary>The JSON of a line, generated at build time (Native AOT, no reflection): camel-case names.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]

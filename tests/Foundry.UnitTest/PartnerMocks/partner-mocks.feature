@@ -254,3 +254,19 @@ Feature: Chaque entreprise partenaire a un mock qui ne montre que ce qui lui est
     And le mock de Lumen Bank est importé
     When Thomas, administrateur, retire l'affectation d'acme-payments
     Then acme-payments n'a plus de propriétaire, et 15 minutes après, Microcks sert encore son mock, où Foundry n'a rien écrit
+
+  @type-names @happy-path
+  Scenario: S30_Le mock garde les vrais noms des types, et un masque posé sur une opération ne change pas ceux des autres
+    Given le mock de Lumen Bank est importé
+    Then le mock « acme-payments--lumen-bank » nomme les types « Method, Payment, PaymentRequest, Problem, Refund, RefundRequest »
+    When Inès, de payments-team, masque l'opération « DELETE /methods/{id} » le 2026-12-11 à 09:00
+    Then au plus tard 15 minutes après, l'onglet montre « mock Lumen Bank importé · v2.3.0 · 2026-12-11 · 13 opérations · 11 exemples vérifiés »
+    And le mock « acme-payments--lumen-bank » nomme les types « Method, Payment, PaymentRequest, Problem, Refund, RefundRequest »
+
+  @type-names @internal-names @edge-case
+  Scenario: S31_Un type dont le nom cite un dépôt prend le nom de sa place, sans toucher aux autres types ni aux exemples
+    Given le mock de Lumen Bank est importé
+    When Thomas, administrateur, rattache le dépôt « acme-org/problem » à payments-team
+    Then au plus tard 15 minutes après, le mock « acme-payments--lumen-bank » ne nomme plus le type « Problem »
+    And le mock « acme-payments--lumen-bank » nomme les types « Method, Payment, PaymentRequest, Refund, RefundRequest, Schema_PaymentsGetResponse404, Schema_RefundsCreateResponse404, Schema_RefundsCreateResponse422 »
+    And les exemples du mock « acme-payments--lumen-bank » n'ont pas changé

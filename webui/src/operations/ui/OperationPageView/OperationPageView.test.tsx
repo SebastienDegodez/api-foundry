@@ -486,6 +486,17 @@ describe('OperationPageView', () => {
     expect(screen.getAllByRole('button').map(button => button.textContent)).toEqual(['[ui.operations.catalogue]']);
   });
 
+  // A4.4: the claim is drawn once the page knows whether a team owns the API, in the card that says it has none.
+  it('shows the claim of an API once its owner is known, in the card of one without owner', () => {
+    const claimPanels = { ownerless: <p>à revendiquer</p>, owned: <p>validée</p> };
+    const { container, rerender } = render(<OperationPageView viewModel={viewModel({ header: null })} claimPanels={claimPanels} />);
+    expect(screen.queryByText(/revendiquer|validée/)).toBeNull();
+    rerender(<OperationPageView viewModel={viewModel()} claimPanels={claimPanels} />);
+    expect(screen.getByText('validée')).toBeTruthy();
+    rerender(<OperationPageView viewModel={viewModel({ unowned: 'importée' })} claimPanels={claimPanels} />);
+    expect(container.querySelector('.unowned-api')?.textContent).toContain('à revendiquer');
+  });
+
   it('shows the visibility of an API once its owner is known', () => {
     const { rerender } = render(<OperationPageView viewModel={viewModel({ header: null })} visibilityPanel={<p>visibilité</p>} />);
     expect(screen.queryByText('visibilité')).toBeNull();

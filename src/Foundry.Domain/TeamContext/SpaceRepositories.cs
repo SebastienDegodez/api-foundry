@@ -41,6 +41,12 @@ public sealed class SpaceRepositories
     /// <summary>The decisions about this team space, the most recent first.</summary>
     public IReadOnlyList<RepositoryDecision> JournalOf(TeamSpaceId space) => decisions.Of(space);
 
+    /// <summary>How many decisions there are.</summary>
+    internal int DecisionCount => decisions.Count;
+
+    /// <summary>Whether one of these repositories was attached or detached after the first <paramref name="since"/> decisions.</summary>
+    internal bool Decided(IReadOnlyCollection<RepositoryName> repositories, int since) => decisions.Decided(repositories, since);
+
     /// <summary>The team spaces that hold a repository, or once held one attached here.</summary>
     public IReadOnlyList<TeamSpaceId> SpacesEverHolding() => [.. configured.TeamSpaces.Union(decisions.EverAttached.Select(attached => attached.Space))];
 

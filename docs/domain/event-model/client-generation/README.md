@@ -10,6 +10,7 @@ timeline
   section Command line
     foundry client generate acme-payments --ops refunds.create --lang csharp : the language, the name, the pinned Kiota, the lock, the contract served, the operations
     kiota generate : src/Generated/AcmePayments/ and kiota-lock.json
+    … --contract acme-payments.yaml : the same client from a contract file or an https address, without a Foundry instance
     … --lang python : src/generated/acme_payments/ and its own kiota-lock.json
     … --lang java : src/main/java/generated/acmepayments/ and its own kiota-lock.json
     foundry client generate acme-payments --lang csharp [--update] : the version and the filters of the lock, or the contract in force
@@ -68,6 +69,7 @@ Rules:
 - **The packages of the client.** The ones `kiota info -l <language>` lists at the pinned version, kept in `Resources/kiota/<language>.json` of Infrastructure; an integration test compares them with the live answer.
 - **Only the folder of the client changes.** Foundry takes the footprint of the files of the repository, hidden ones included, just before Kiota runs and just after, even when Kiota fails, runs out of time or is interrupted: a file created, changed or removed outside `src/Generated/<Api>/` refuses the generation, naming each one, « These files outside src/Generated/AcmePayments/ changed during the generation (Kiota or another program): src/evil.cs. The client is refused; check them before you commit. », exit code 1 (`ClientWrittenOutsideItsFolder`). Foundry passes its own class, namespace and folder whatever the contract's `x-ms-kiota-info` imposes.
 - **What the footprint sees.** A file by its size and the time of its last writing, a link by its target, without following it. Of `.git/`, only what git runs or obeys: `hooks/`, `info/` and `config`; the index and the objects are written again by any `git status`. It does not see: a content changed with the same size and time; the rest of `.git/`, the folders of the submodules in it included; what is outside the folder the command runs in; a file reached through a link that leads out of it. It names the files and restores none, and it cannot tell Kiota from another program that writes at the same moment.
+- **A run that writes no code is refused.** Kiota ends well, leaving its lock alone, when it cannot read a contract: the command says so and gives what Kiota said.
 - **No link on the way to the client.** `src`, `src/Generated` or `src/Generated/<Api>` that is a link is refused before Kiota runs (`ClientFolderLinked`): Kiota would write, and clean, where it leads.
 
 Observed: in a repository, `foundry client generate acme-payments --lang csharp` writes `src/Generated/AcmePayments/` with `kiota-lock.json` and prints « Kiota … wrote the client of acme-payments 2.3.0 in src/Generated/AcmePayments/ (AcmePaymentsClient). ». A project referencing it and the Kiota packages publishes in Native AOT with `TreatWarningsAsErrors` and `IlcTreatWarningsAsErrors` and, without an address, its call of `refunds.create` with the nominal example receives `201 rf_7Hk2Qa ACCEPTED` from the mock.
@@ -100,6 +102,31 @@ Rules:
 - **Another Kiota wrote the lock.** A lock whose `kiotaVersion` is not the pinned version is not refused: the command warns « the lock of Kiota was written by Kiota <version of the lock>; Kiota <pinned version>, the version Foundry pins, writes the client and its lock again », then Kiota writes them.
 
 Observed: `foundry client generate acme-payments --ops refunds.create --lang csharp` writes only `client.Payments["…"].Refunds.PostAsync`, the lock naming `../AcmePayments-2.3.0.openapi.yaml` and `/payments/{paymentId}/refunds#POST`; with 2.4.0 in force, a clone holding the lock alone gets the same files without `refundReference`; `--update` regenerates refunds.create with `refundReference`, the lock naming 2.4.0 and the same filter.
+
+## Generate from a contract the person holds
+
+Context: ClientGeneration, entry point (the command line). Trigger: `foundry client generate [<api>] --contract <file or https address> --lang <language>`, without a Foundry instance.
+
+The same query, the same plan and the same Kiota: only the contract comes from elsewhere, `IClientContractsGateway` answering the file or the address instead of the catalogue.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `PlanApiClient` | the name given, else the title of the contract, the language, the operations of `--ops` |
+| Reads | Port | `IClientContractsGateway` | the contract of the file or of the address, its version, its operations, its first server |
+| Reads | Port | `IPinnedClientGenerator`, `IInstalledClientGeneratorGateway`, `IClientLocksGateway` | as from the catalogue |
+| Outcome | Read Model | `ApiClientPlanViewModel` | as from the catalogue, and the address the code calls, if any |
+
+Rules:
+
+- **No instance, no token.** A file needs no network. The options that ask an instance (`--update`, `--project`, `--foundry-url`, `--team-space-id`) are refused before the file is read. Kiota always runs offline: it looks for no newer version of itself.
+- **An address anyone may read.** `https`, or `http` on the machine itself; no user nor password in it, no sign-in. The answer is bounded to 3 MB and 30 seconds, asked once more after a passing failure (`ContractDownload`); a redirection obeys the same rule, and what is asked of the machine itself never goes through a proxy. A refusal names the host alone: the rest of an address may hold a secret.
+- **The contract given is the one in force.** Its version is the one generated, whatever the lock fixes; the lock keeps the operations. It is written as from the catalogue, so that a repository moves from one to the other.
+- **The title names the client**, unless the person names the API.
+- **The servers of the contract are kept.** There is no mock to aim at: the command says which address the code calls, the first server, or that the person must give one, when it is absent, relative, not HTTP or has a variable (`ApiAddress`).
+- **One form for Foundry and Kiota.** YAML aliases and merge keys are expanded and the contract is written in block style before it is read and handed over: Kiota misreads some YAML and would write a client without its operations.
+- **A contract that stands alone.** A text that is not an OpenAPI 3.x contract with a title and a version (`HeldContractUnreadable`), or that refers to another document (`HeldContractNotSelfContained`, naming the reference), is refused and nothing is written.
+
+Observed: with `acme-payments.yaml` alone, `foundry client generate --contract acme-payments.yaml --lang csharp` writes `src/Generated/AcmePayments/`, gives the packages and says « Its code calls https://payments.acme.internal/v2, the first server of the contract, unless you give another address (BaseUrl). ».
 
 ## Generate the Python client
 
@@ -172,12 +199,16 @@ Context: Catalogue, ClientGeneration, entry points. Trigger: a person of a partn
 
 Rules:
 
-- **One source.** The contract comes from the document the pass of the partner views wrote for the company (the one its mock is published from), never from the internal contract filtered at the reading. It holds no description, tag, contact nor component name of the owner team.
+- **One source.** The contract comes from the document the pass of the partner views wrote for the company (the one its mock is published from), never from the internal contract filtered at the reading. It holds no description, tag nor contact of the owner team.
 - **Not open is not there.** An API not open, closed or made private since the pass, or nonexistent: `ApiNotInCatalogue`. An operation masked or nonexistent: `OperationsNotInContract`. Each time the same words and the same exit code, before Kiota runs, nothing written.
 - **Never what was just masked.** While the contract written is older than the last decision about the API, or while there is none yet, the refusal is `PartnerContractNotReady` (503): the next pass writes it. A contract Foundry cannot write (too large, not OpenAPI 3.x) keeps that answer, which sends the person to their contact if it lasts.
 - **No waiting in vain.** Without a sandbox repository, or with every operation masked, no pass writes a contract to generate from: `PartnerContractUnavailable` (404), the same words for both, which do not tell what is missing.
 - **No internal address.** The address given is http or https, without user, query nor fragment. Written otherwise in `foundry.microcks.partners-url`, it stops the start; in `foundry.microcks.console-url`, it is not given. Without one, `MockAddressUnknown` (404): `foundry.microcks.url`, which only Foundry calls, never leaves with the code.
-- **Names of the types.** The contract hides the names of the schemas behind numbers (`S1`, `S2`…) given in the order they are met: a new version, or a mask put or lifted on another operation, may renumber them.
+- **Names of the types.** The types bear the names of the schemas of the contract, `Refund`, but those a partner may not read,
+  which bear the name of their place, `Schema_RefundsCreateResponse201` ([Write the mocks](../partner-mocks/README.md#write-the-mocks)).
+  A mask put or lifted on another operation renames no type, unless the name of the type cites what is masked, or each type hidden is
+  written once for the whole contract, not to swell it. Kiota names after the place
+  the type of a body with a masked field, whose schema has no name there: a mask put on it, or lifted, changes that type alone and those under it.
 - **Regeneration.** The lock works as for anyone. The company reads one version alone: a lock on any other is refused as a version no longer served, whether it ever existed or not, and `--update` moves to the one it reads. An operation of the lock masked since is refused as one withdrawn.
 - **Sign-in.** `FOUNDRY_TOKEN` holds a token of the federated issuer of the company, for the audience of Foundry. The command line asks the internal portal first and, refused with 403 without a reason, the partner portal: the instance alone tells who the person is. A partner receives no personal token.
 - **Licence.** `info.license` of the contract is shown on « Vos outils », as a text; its address is kept only when it is `https` without a user. A licence that names something masked or internal is not shown.
@@ -386,6 +417,7 @@ Rules:
 | Read the contract of a client | #565 AC-01 (an API not in the catalogue refused as one that does not exist), Q2 (aimed at the mock), Q3 (a contract only proposed refused), Q6; #567 Q1 (the version a lock fixes, never one only proposed) |
 | Plan and generate the client | #565 AC-01, AC-02 (Native AOT without warning), AC-03 (the mock answers without an address), AC-04 (no Kiota at the pinned version, nothing written), Q1, Q4, Q5; #573 AC-03 (the names and the folder Foundry's, nothing outside the folder, no link on the way), Q4 (the footprint in each generation) |
 | Generate only the operations used, fixed by the lock | #567 AC-01 (only the operations asked, the lock of Kiota), AC-02 (the lock gives the same code again), AC-03 (`--update`), AC-04 (an operation not in the contract refused, nothing written), Q1 (a version no longer served, or only proposed, refused), Q2 (`--ops` replaces the operations of the lock), Q3 (`operationId` names), Q4 (Foundry reads the lock, never writes it; its filters never read as options; another Kiota warned of) |
+| Generate from a contract the person holds | #955 AC-01 (written from the file, without an instance, in each language), AC-02 (the lock keeps the operations, the file gives the version), AC-03 (the address the code calls), AC-04 (a file that cannot be used refused, nothing written), AC-05 (the options of an instance refused); #957 AC-01 (the same code from an https address), AC-02 (an address that does not give the contract refused by its host alone), AC-03 (https only) |
 | Generate the Python client | #579 AC-01 (only the operations asked, the lock), AC-02 (the mock answers without an address), AC-03 (`--update`, what is beside the client untouched), AC-04 (the lock gives the same code again), Q1 (the folder and the package), Q2 (the oldest Python supported), Q3 (one lock per language) |
 | Generate the Java client | #583 AC-01 (only the operations asked, the lock), AC-02 (the mock answers without an address), AC-03 (`--update`, what is beside the client untouched), AC-04 (the lock gives the same code again), Q1 (the folder and the package), Q2 (the oldest Java supported, Maven), Q3 (one lock per language) |
 | Generate the client of the operations open to a partner company | #606 AC-01 (the open part alone, no internal name), AC-02 (masked refused as nonexistent), AC-03 (the mock of the company, `foundry.microcks.partners-url`), AC-04 (« Vos outils », the licence), Q1 (the token of the issuer), Q4 (no licence header in the code) |
