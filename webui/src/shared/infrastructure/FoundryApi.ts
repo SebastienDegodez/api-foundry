@@ -108,6 +108,7 @@ import type {
   TrafficListener,
   TrafficWorkflowSources,
   TrafficWorkflowsPreview,
+  TrustedForges,
   RoleHolder,
   ApiAssignments,
   SpaceRepositories,
@@ -316,6 +317,11 @@ export interface FoundryApi {
   apiAssignments(): Promise<ApiAssignments>;
   assignApi(api: string, space: string, confirmed: string[]): Promise<ApiAssignments>;
   withdrawApiAssignment(api: string, confirmed: string[]): Promise<ApiAssignments>;
+  // The organisations of Azure DevOps whose pipelines Foundry trusts (EP-007), one declared by its name and its identifier, once its
+  // issuer answered, and one withdrawn, by an administrator of the instance: each answers them as they now are.
+  trustedForges(): Promise<TrustedForges>;
+  declareForge(name: string, organisation: string): Promise<TrustedForges>;
+  withdrawForge(organisation: string): Promise<TrustedForges>;
   // The personal tokens of the person signed in (A6.1), and one created, answered with the token itself this once (A6.3).
   personalTokens(): Promise<PersonalTokens>;
   createPersonalToken(token: PersonalTokenRequest): Promise<CreatedPersonalToken>;
