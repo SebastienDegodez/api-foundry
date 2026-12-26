@@ -25,7 +25,7 @@
 
 - Mount `team-spaces/<team>/.foundry/` read only at `foundry.team-spaces.directory`.
 - Keep team traffic tokens, an OTLP session and a HAR file in `traffic/`.
-- Keep `uploads/pastry-ai-gap.yaml` as the contract whose price the AI fills.
+- Keep `uploads/pastry-ai-gap.yaml` as the contract whose price the AI fills, under a title Microcks does not hold: Karim and Nadia, of two teams, both bring it.
 - Keep the decision journal on the volume `foundry-decisions`.
 
 ## Smoke test
