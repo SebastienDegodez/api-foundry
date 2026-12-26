@@ -14,12 +14,11 @@ const viewModel = (overrides: Partial<AuditViewModel> = {}): AuditViewModel => (
   unreached: [{ key: 'microcks', text: 'Microcks did not answer' }],
   unreadable: 'Not audited: bad.yaml',
   contracts: [
-    { key: 'a', selected: true, api: 'Payments API 1.0.0', common: { title: 'Common' }, source: { text: 'Microcks · primary', title: undefined },
+    { key: 'a', selected: true, api: 'Payments API 1.0.0', source: { text: 'Microcks · primary', title: undefined },
       errors: { kind: 'error', text: '✕ 1' }, warnings: { kind: 'none', text: '✓ 0' }, when: 'today 14:02', action: { selected: true, text: 'Selected' } },
-    { key: 'b', selected: false, api: 'Refunds API 2.0.0', common: null, source: { text: 'git · primary', title: 'Read from refunds.yaml' },
+    { key: 'b', selected: false, api: 'Refunds API 2.0.0', source: { text: 'git · primary', title: 'Read from refunds.yaml' },
       errors: { kind: 'none', text: '✓ 0' }, warnings: { kind: 'warning', text: '! 2' }, when: 'yesterday',
       action: { selected: false, text: 'Open', href: '#b', ariaLabel: 'Open Refunds', open: noop } }],
-  commonNote: 'Payments API 1.0.0 is a common API',
   findings: {
     title: 'Payments API 1.0.0 · findings', sarif: 'http://foundry/api/audits/sarif?contract=a', alone: false, clean: 'No finding',
     rows: [
@@ -54,17 +53,14 @@ describe('AuditView', () => {
     expect(rows[0]?.className).toBe('selected');
     expect(rows[0]?.querySelector('.api-cell .protocol')?.textContent).toBe('REST');
     expect(rows[0]?.querySelector('.api-cell .api')?.textContent).toBe('Payments API 1.0.0');
-    expect(rows[0]?.querySelector('.api-cell .common[role="note"]')?.getAttribute('title')).toBe('Common');
     expect(rows[0]?.querySelector('.errors .tally.error')?.textContent).toBe('✕ 1');
     expect(rows[0]?.querySelector('.action strong')?.textContent).toBe('Selected');
     expect(rows[1]?.className).toBe('');
-    expect(rows[1]?.querySelector('.api-cell .common')).toBeNull();
     expect(rows[1]?.querySelector('td.source')?.getAttribute('title')).toBe('Read from refunds.yaml');
     expect(rows[1]?.querySelector('.warnings .tally.warning')?.textContent).toBe('! 2');
     expect(rows[1]?.querySelector('.when')?.textContent).toBe('yesterday');
     expect(rows[1]?.querySelector('.action a')?.getAttribute('href')).toBe('#b');
     expect(rows[1]?.querySelector('.action a')?.getAttribute('aria-label')).toBe('Open Refunds');
-    expect(container.querySelector('p.common-note[role="note"]')?.textContent).toBe('[ui.ownership.commonChip] Payments API 1.0.0 is a common API');
     expect(container.querySelector('.columns.alone')).toBeNull();
     expect(container.querySelector('section#findings h3#findings-title')?.textContent).toBe('Payments API 1.0.0 · findings');
     const sarif = container.querySelector('a.sarif');
@@ -107,7 +103,7 @@ describe('AuditView', () => {
 
   it('shows the empty list, no disabled rules, no note and no findings before any audit, busy while it is read', () => {
     const { container } = render(<AuditView viewModel={viewModel({
-      status: 'loading', disabled: null, unreached: [], unreadable: null, contracts: [], commonNote: null, findings: null, fix: null,
+      status: 'loading', disabled: null, unreached: [], unreadable: null, contracts: [], findings: null, fix: null,
       run: { text: 'Run audit', disabled: true, run: noop }
     })} />);
     expect(container.querySelector('section#audit')?.getAttribute('aria-busy')).toBe('true');
@@ -115,7 +111,6 @@ describe('AuditView', () => {
     expect(container.querySelector('.unreached')).toBeNull();
     expect(container.querySelector('#audited-contracts tbody td.empty')?.textContent).toBe('[ui.audit.none]');
     expect(container.querySelector('#audited-contracts tbody td.empty')?.getAttribute('colspan')).toBe('6');
-    expect(container.querySelector('.common-note')).toBeNull();
     expect(container.querySelector('#findings')).toBeNull();
     expect((container.querySelector('.actions button.primary') as HTMLButtonElement).disabled).toBe(true);
   });

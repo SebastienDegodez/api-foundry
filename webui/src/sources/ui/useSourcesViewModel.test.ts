@@ -34,14 +34,14 @@ const labels = {
   'ui.sources.har.importing': 'Importing…',
   'ui.sources.har.report': '{0} exchanges added · {1} requests ignored · {2} incomplete',
   'ui.ownership.mine': 'My APIs',
-  'ui.ownership.common': 'Common APIs',
+  'ui.ownership.common': 'APIs without owner',
   'ui.ownership.all': 'All APIs',
   'ui.ownership.label': 'Label {0}',
   'ui.ownership.none': 'No API for this filter',
   'ui.ownership.belongsTo': 'belongs to {0}',
   'ui.ownership.belongsToOf': '{0} belongs to the team {1}',
-  'ui.ownership.commonChip': 'common API',
-  'ui.ownership.commonWarning': '{0} is a common API',
+  'ui.ownership.commonChip': 'no owner',
+  'ui.ownership.commonWarning': '{0} has no owner',
   'ui.refusal.HarCarriesCredentials': 'Credentials in the file: {0}'
 };
 
@@ -150,7 +150,7 @@ describe('useSourcesViewModel', () => {
       expect(vm.rows.map(row => [row.key, row.count, row.ownership, row.open.disabled, row.open.title, row.open.ariaLabel])).toEqual([
         ['Acme Payments API 1.0.0', '12 candidates on 1 operation', null, false, '', 'Open the candidates of Acme Payments API 1.0.0'],
         ['Acme Refunds API 2.0.0', '3 candidates on 2 operations · 4 calls left out',
-          { tone: 'common', title: 'Acme Refunds API 2.0.0 is a common API', chip: 'common API' }, false, '', 'Open the candidates of Acme Refunds API 2.0.0']
+          { tone: 'common', title: 'Acme Refunds API 2.0.0 has no owner', chip: 'no owner' }, false, '', 'Open the candidates of Acme Refunds API 2.0.0']
       ]);
       expect(vm.empty).toBeNull();
     });

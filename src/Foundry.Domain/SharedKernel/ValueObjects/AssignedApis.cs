@@ -30,5 +30,8 @@ public sealed class AssignedApis
     public ApiOwner OwnerOf(ApiName api, ApiOwner otherwise) => SpaceOf(api) is { } space ? ApiOwner.Of([space]) : otherwise;
 
     /// <summary>Whether no assignment takes this API from the team space: the owner its repositories tell, if any, is then to be asked.</summary>
-    public bool LeaveTo(TeamSpaceId space, ApiName api) => OwnerOf(api, ApiOwner.Common()).Admits(space);
+    public bool LeaveTo(TeamSpaceId space, ApiName api) => (SpaceOf(api) ?? space) == space;
+
+    /// <summary>Refuses, with <see cref="ApiOwnedByAnotherTeamException"/>, an API assigned to another space than this one.</summary>
+    public void RequireLeftTo(TeamSpaceId space, ApiIdentity api) => OwnerOf(api.Name, ApiOwner.Of([space])).RequireChangeBy(space, api);
 }

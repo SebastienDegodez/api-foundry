@@ -27,7 +27,7 @@ internal static class RepositoryLines
 
     /// <summary>
     /// The decisions the lines hold, in their order. A line that cannot be read, or of a step this version does not know, is never
-    /// skipped: skipping a detachment would give a repository back, and skipping an attachment would make an API of a space a common one.
+    /// skipped: skipping a detachment would give a repository back, and skipping an attachment would leave an API of a space without owner.
     /// </summary>
     /// <exception cref="InvalidDataException">A line cannot be read.</exception>
     internal static RepositoryDecisions DecisionsOf(IEnumerable<string> lines) => new(lines.Select(Read).Select(DecisionOf));

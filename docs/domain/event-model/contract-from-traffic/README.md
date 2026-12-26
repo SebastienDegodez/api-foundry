@@ -26,7 +26,7 @@ Context: Test design. Trigger: Proposal and decision, through `ConsolidateTraffi
 | --- | --- | --- | --- |
 | Trigger | Query | `ConsolidateTrafficContract` (`Foundry.Application.Design`) | `TeamSpaceId: TeamSpaceId`, `Flow: text` (the `service.name` of the flow) |
 | Reads | Query | `ListObservedExchanges` (Traffic observation) | the exchanges the team space keeps, in arrival order |
-| Reads | Query | `BindTrafficFlows`' table (`TrafficFlows`) | whether a rule binds the flow to one of the team's own or common contracts |
+| Reads | Query | `BindTrafficFlows`' table (`TrafficFlows`) | whether a rule binds the flow to one of the team's own contracts |
 | Reads | Query | `ListPathPatterns`' naming (`PathPatternCatalog`) | the decided pattern of each path: `path.naming v2` and the team's path decisions |
 | Then | Domain service | `TrafficConsolidation` | the calls of the flow, each with its decided pattern |
 | Then | Gateway | `IGeneratedDocumentWriterGateway` | the document as YAML text |
@@ -62,7 +62,7 @@ Refusals (none changes state):
 | Refusal | When | HTTP |
 | --- | --- | --- |
 | `TrafficFlowNotFound` | the team space observed no exchange of that flow | 404 |
-| `TrafficFlowBound` | a rule binds the flow to one of the team's own or common contracts: it has a contract | 409 |
+| `TrafficFlowBound` | a rule binds the flow to one of the team's own contracts: it has a contract | 409 |
 
 Observed: `ConsolidatedContract.Operations[].Fields` (`Required`, `Present`, `Of`, `Types`, `Conflict`), `.ToConfirm`, `.Document` read back by Microsoft.OpenApi.
 

@@ -7,7 +7,7 @@ const filters = (overrides: Partial<CatalogueFiltersProps['viewModel']> = {}): C
   scopes: [
     { value: 'all', label: 'Toutes', chosen: true },
     { value: 'mine', label: 'Mes API', chosen: false },
-    { value: 'common', label: 'Communes', chosen: false }],
+    { value: 'common', label: 'Sans propriétaire', chosen: false }],
   chooseScope: vi.fn(),
   protocols: [{ value: 'REST', label: 'REST', chosen: false }, { value: 'EVENT', label: 'Événements', chosen: true }, { value: 'GRAPHQL', label: 'GraphQL', chosen: false }],
   chooseProtocol: vi.fn(),
@@ -29,7 +29,7 @@ describe('CatalogueFilters', () => {
     expect(radios[0]?.name).not.toBe('');
     expect(radios.map(radio => [radio.name, radio.value, radio.checked, radio.parentElement?.textContent, radio.parentElement?.className])).toEqual([
       [radios[0]?.name, 'all', true, 'Toutes', 'chip chosen'], [radios[0]?.name, 'mine', false, 'Mes API', 'chip'],
-      [radios[0]?.name, 'common', false, 'Communes', 'chip']]);
+      [radios[0]?.name, 'common', false, 'Sans propriétaire', 'chip']]);
     fireEvent.click(radios[2]!);
     expect(vm.chooseScope).toHaveBeenCalledWith('common');
   });

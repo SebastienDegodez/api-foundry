@@ -1,7 +1,7 @@
 // The catalogue page of the portal (FR-101, FR-102, NFR-01, NFR-03), as the mock-up draws it
 // (docs/portal/maquettes/portal-catalogue.png): its header with the date of the last verification (« ancienne » once
 // stale) and the link to the index of the catalogue for an agent (EP-002-S02), the APIs and teams Foundry counted and the
-// order of the APIs, « Trier : dernière vérification » or by name (EP-001-S19), the filters as chips (« Toutes », « Mes API », « Communes », the protocols, the states), then a card per REST,
+// order of the APIs, « Trier : dernière vérification » or by name (EP-001-S19), the filters as chips (« Toutes », « Mes API », « Sans propriétaire », the protocols, the states), then a card per REST,
 // Events and GraphQL API (ApiCard); beside them, the « Changements récents » panel (FR-301, NFR-03) and under it the
 // « Fiabilité du catalogue » panel (EP-001-S20). Read only; every
 // expression is a row of the ViewModel.

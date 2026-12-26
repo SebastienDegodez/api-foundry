@@ -8,7 +8,7 @@ namespace Foundry.Application.Design;
 
 /// <summary>
 /// The contracts found for a team space, the sources that did not answer, and the repository read (if any). Its static
-/// <see cref="OfAsync"/> decides the sources: the contracts Test design finds are those imported into Microcks, with their owner,
+/// <see cref="OfAsync"/> decides the sources: the contracts Test design finds are those imported into Microcks, with their owner, but those no team owns, whose operations nobody reads (A4.2),
 /// and those of the repository the team declared and its administrator bound to it (§11 Isolation). A source that does not
 /// answer is named, never an error: the others are listed. A contract of the repository carries the owner of the repository, and
 /// <paramref name="Assigned"/> tells another one once the contract is read and names its API (A4.1).
@@ -81,7 +81,7 @@ public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadO
     private static async ValueTask<List<TeamContract>> InMicrocksAsync(TeamContractAsyncReads reads, CancellationToken cancellationToken)
     {
         var contracts = new List<TeamContract>();
-        foreach (var api in await reads.Imported(cancellationToken))
+        foreach (var api in (await reads.Imported(cancellationToken)).Where(api => !api.Owner.IsCommon()))
         {
             contracts.AddRange(await ImportedContractAsync(reads, api, cancellationToken));
         }

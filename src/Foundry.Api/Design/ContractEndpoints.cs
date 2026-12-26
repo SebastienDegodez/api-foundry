@@ -14,7 +14,7 @@ namespace Foundry.Api.Design;
 /// (<c>POST /api/contracts</c>), an API Microcks has imported (<c>GET /api/microcks/apis/{name}/{version}</c>) and a
 /// contract file on a branch of a repository the caller's team space reaches (<c>GET /api/repositories/contract</c>, forge
 /// <c>github</c> unless named), each shown as its API, version and operations; a contract that is not REST is refused. The
-/// list of the APIs Microcks has imported, every one whatever its owner (<c>GET /api/microcks/apis</c>, API ownership rule),
+/// list of the APIs Microcks has imported, every one whatever its owner, the contract of one no team owns refused (A4.2) (<c>GET /api/microcks/apis</c>, API ownership rule),
 /// and the primary and secondary source of each contract of the caller's team space (<c>GET /api/contracts/sources</c>,
 /// E2.4). Translates the request into the use cases' inputs; the rules live in Test design.
 /// </summary>
@@ -43,7 +43,7 @@ internal static class ContractEndpoints
             [AsParameters] RepositoryContractUseCases use) =>
             ContractView.Of(await use.Inspect.HandleAsync(new InspectContractQuery(await use.Retrieve.HandleAsync(new RetrieveRepositoryContractQuery(caller.Of(context),
                 ContractLocation.Of(Forge.Named(forge ?? "github"), repository!, branch!, path!)), context.RequestAborted)), context.RequestAborted)));
-        api.MapGet("/microcks/apis/{name}/{version}", async (string name, string version, RetrieveImportedContractUseCase retrieve, InspectContractUseCase inspect,
+        api.MapGet("/microcks/apis/{name}/{version}", async (string name, string version, RetrieveOwnedImportedContractUseCase retrieve, InspectContractUseCase inspect,
             CancellationToken cancellation) =>
             ContractView.Of(await inspect.HandleAsync(new InspectContractQuery(await retrieve.RetrieveAsync(ApiIdentity.Of(name, version), cancellation)), cancellation)));
         return api;

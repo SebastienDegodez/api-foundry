@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiCard, type ApiCardProps } from './ApiCard';
 import type { CatalogueRow } from '../../application/catalogue';
@@ -10,7 +10,7 @@ const payments: CatalogueRow = {
   examples: '12 exemples relus et livrés au 2026-12-08', divergencesTone: 'warn', auditTone: 'warn', examplesTone: 'ok', breaking: null
 };
 const events: CatalogueRow = {
-  ...payments, key: 'orders-events 1.2.0', name: 'orders-events', protocol: 'Événements', protocolKey: 'event', owner: 'API commune', kind: 'common',
+  ...payments, key: 'orders-events 1.2.0', name: 'orders-events', protocol: 'Événements', protocolKey: 'event', owner: 'orders-team', kind: 'team',
   version: 'v1.2.0', audit: null, divergences: null, operations: false, examples: 'aucun exemple relu et livré',
   divergencesTone: null, auditTone: null, examplesTone: 'none'
 };
@@ -77,8 +77,24 @@ describe('ApiCard', () => {
     const { container } = card(events);
     expect([...container.querySelectorAll('ul.facts li')].map(fact => fact.className)).toEqual(['examples none', 'imported']);
     expect(container.querySelector('.protocol.event')?.textContent).toBe('Événements');
-    expect(container.querySelector('.owner.common')?.textContent).toBe('API commune');
+    expect(container.querySelector('.owner.team')?.textContent).toBe('orders-team');
     expect(container.querySelector('button.operations')).toBeNull();
+  });
+
+  // A4.2 (AC-01, AC-02): an API no team owns has no « Changements » to read: its name opens its page.
+  it('writes only when an API without owner was imported, and opens its page from its name', () => {
+    const onChanges = vi.fn();
+    const onOperations = vi.fn();
+    render(<ApiCard row={{ ...payments, name: 'api-stock', owner: 'Sans propriétaire', kind: 'common', divergences: null, examples: null, audit: null, operations: false }}
+      label={(key, ...parameters) => `[${key}] ${parameters.join()}`} onChanges={onChanges} onOperations={onOperations} onProposed={vi.fn()} />);
+    const shown = screen.getByRole('article', { name: 'api-stock' });
+    expect(within(shown).getAllByRole('listitem').map(fact => fact.textContent)).toEqual(['importée le 2026-12-09 à 10:12']);
+    expect(within(shown).getByText('Sans propriétaire').className).toBe('owner common');
+    const name = within(shown).getByRole('button');
+    expect([name.textContent, name.title]).toEqual(['api-stock', '[ui.catalogue.page.of] api-stock']);
+    fireEvent.click(name);
+    expect(onOperations).toHaveBeenCalledWith('api-stock');
+    expect(onChanges).not.toHaveBeenCalled();
   });
 
   it('opens the « Changements » page of the API from its name', () => {

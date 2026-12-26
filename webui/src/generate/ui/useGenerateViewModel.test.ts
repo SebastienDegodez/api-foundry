@@ -18,11 +18,11 @@ const labels = {
   'ui.generate.scenarios.refused': '{0}: {1}',
   'ui.technique.nominal': 'Nominal',
   'ui.ownership.mine': 'My APIs',
-  'ui.ownership.common': 'Common APIs',
+  'ui.ownership.common': 'APIs without owner',
   'ui.ownership.all': 'All APIs',
   'ui.ownership.label': 'Label {0}',
-  'ui.ownership.commonChip': 'common API',
-  'ui.ownership.commonWarning': '{0} is a common API',
+  'ui.ownership.commonChip': 'no owner',
+  'ui.ownership.commonWarning': '{0} has no owner',
   'ui.ownership.belongsTo': 'belongs to {0}',
   'ui.ownership.belongsToOf': '{0} belongs to the team {1}',
   'ui.microcks.unavailable': 'Microcks does not answer',
@@ -33,7 +33,8 @@ const labels = {
 };
 
 const own: ImportedApi = { name: 'Order API', version: '1.3', owners: ['payments-team'], common: false, mine: true, changeable: true, labels: ['domain=orders'] };
-const common: ImportedApi = { name: 'Payment API', version: '2.1', owners: [], common: true, mine: false, changeable: true, labels: [] };
+const common: ImportedApi = { name: 'Payment API', version: '2.1', owners: [], common: true, mine: false, changeable: false, labels: [] };
+const second: ImportedApi = { ...common, owners: ['payments-team'], common: false, mine: true, changeable: true };
 const other: ImportedApi = { name: 'Shipping API', version: '1.0', owners: ['shipping-team'], common: false, mine: false, changeable: false, labels: [] };
 const proposal = (proposalId: string): Proposal => ({ proposalId, items: [] });
 const feature = (name: string) => new File(['Feature: x'], name);
@@ -60,12 +61,12 @@ async function choose(hook: ReturnType<typeof setup>, index = '0') {
 }
 
 describe('useGenerateViewModel', () => {
-  it('lists the APIs of Microcks once the labels are known, the team’s own and the common ones first', async () => {
+  it('lists the APIs of Microcks once the labels are known, the team’s own first', async () => {
     const hook = setup();
     await apisListed(hook);
     const { contract } = hook.result.current;
-    expect(contract.filters.map(filter => filter.text)).toEqual(['My APIs', 'Common APIs', 'All APIs', 'Label domain=orders']);
-    expect(contract.apis.map(option => option.text)).toEqual(['Order API 1.3', 'Payment API 2.1 · common API']);
+    expect(contract.filters.map(filter => filter.text)).toEqual(['My APIs', 'APIs without owner', 'All APIs', 'Label domain=orders']);
+    expect(contract.apis.map(option => option.text)).toEqual(['Order API 1.3']);
     expect(contract.noneShown).toBe(false);
   });
 
@@ -103,11 +104,18 @@ describe('useGenerateViewModel', () => {
     expect(hook.onRefusal).toHaveBeenCalledWith(null);
   });
 
-  it('warns that a common API is common, and still changes it', async () => {
-    const hook = setup();
-    await choose(hook, '1');
-    expect(hook.result.current.contract.ownership).toEqual({ tone: 'common', title: 'Payment API 2.1 is a common API' });
-    expect(hook.result.current.actions.generateDisabled).toBe(false);
+  // A4.2 (AC-03): its contract is not even asked for.
+  it('neither reads nor changes an API without owner, and says that it has none', async () => {
+    const inspectImportedContract = vi.fn();
+    const hook = setup({ inspectImportedContract });
+    await apisListed(hook);
+    act(() => hook.result.current.contract.chooseFilter('common'));
+    act(() => hook.result.current.contract.chooseApi('0'));
+    const { actions, contract } = hook.result.current;
+    expect(contract.ownership).toEqual({ tone: 'common', title: 'Payment API 2.1 has no owner' });
+    expect(contract.overview).toBe('');
+    expect([actions.generateDisabled, actions.regenerateDisabled, actions.generateTitle]).toEqual([true, true, 'Payment API 2.1 has no owner']);
+    expect(inspectImportedContract).not.toHaveBeenCalled();
   });
 
   it('reads another team’s API but never generates from it, its owner given as the reason', async () => {
@@ -127,7 +135,7 @@ describe('useGenerateViewModel', () => {
     act(() => hook.result.current.contract.chooseFilter('common'));
     const { contract, actions, scenarios } = hook.result.current;
     expect([contract.chosenIndex, contract.overview, contract.apis.map(option => option.text)])
-      .toEqual(['', '', ['Payment API 2.1 · common API']]);
+      .toEqual(['', '', ['Payment API 2.1 · no owner']]);
     expect([actions.generateDisabled, scenarios.ready]).toEqual([true, false]);
   });
 
@@ -288,7 +296,7 @@ describe('useGenerateViewModel', () => {
       type Summary = { path: string; scenarios: number; linkedOperations: number };
       const answers: ((answer: Summary) => void)[] = [];
       const checkScenarioFile = vi.fn(() => new Promise<Summary>(resolve => { answers.push(resolve); }));
-      const hook = setup({ checkScenarioFile });
+      const hook = setup({ checkScenarioFile, microcksApis: async () => [own, second] });
       await choose(hook);
       act(() => hook.result.current.scenarios.attach([feature('a.feature')]));
       await choose(hook, '1');
@@ -302,7 +310,7 @@ describe('useGenerateViewModel', () => {
       type Overview = { apiName: string; apiVersion: string; operations: string[] };
       const answers: Record<string, (answer: Overview) => void> = {};
       const inspectImportedContract = vi.fn((name: string) => new Promise<Overview>(resolve => { answers[name] = resolve; }));
-      const hook = setup({ inspectImportedContract });
+      const hook = setup({ inspectImportedContract, microcksApis: async () => [own, second] });
       await apisListed(hook);
       act(() => hook.result.current.contract.chooseApi('0'));
       act(() => hook.result.current.contract.chooseApi('1'));

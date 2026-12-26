@@ -457,3 +457,23 @@ Feature: Fusionner automatiquement la pull request au-dessus du seuil
     When l'administrateur affecte l'API de la proposition à l'équipe « orders-team »
     And Foundry relance les fusions en attente
     Then la fusion automatique est « stopped »
+
+  @AC-02 @edge-case
+  Scenario: S22_Une API qui n'a plus de propriétaire n'est plus fusionnée automatiquement
+    Given « payments-team » écrit dans son config.yaml :
+      """
+      confidenceThreshold: 0.90
+      autoAccept: true
+      autoMerge: true
+      repositories:
+        github:
+          - payments/order-api
+      """
+    And « payments-team » génère « Order created » avec 4 valeurs « contract »
+    And la forge dira la PR en attente : « required checks are running »
+    When Karim ouvre la PR sur « payments/order-api »
+    And l'API de la proposition n'a plus de propriétaire
+    And Foundry relance les fusions en attente
+    Then la forge a été interrogée 1 fois
+    And la fusion automatique est « stopped »
+    And le journal de fusion de « payments-team » garde « Order created » « automatic_merge_stopped » par « team rule » à 11:02 pour « not-team-api »

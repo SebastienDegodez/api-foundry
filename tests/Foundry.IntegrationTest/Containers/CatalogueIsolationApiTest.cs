@@ -106,7 +106,8 @@ public sealed class CatalogueIsolationApiTest(SharedInfrastructure infrastructur
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             var apis = JsonNode.Parse(body)?["apis"]?.AsArray() ?? [];
-            Assert.All(lists, name => Assert.Equal(Pass, AuditedAt(apis, name)));
+            // geo-referential, which no team owns, is listed without the summary of its audit (A4.2).
+            Assert.All(lists, name => Assert.Equal(name == "geo-referential" ? null : Pass, AuditedAt(apis, name)));
             var texts = Texts(JsonNode.Parse(body));
             Assert.All(Private, text => Assert.DoesNotContain(texts, found => found.Contains(text, StringComparison.Ordinal)));
             AssertNoRejection(texts);

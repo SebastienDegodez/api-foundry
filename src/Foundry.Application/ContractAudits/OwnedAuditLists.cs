@@ -11,7 +11,7 @@ namespace Foundry.Application.ContractAudits;
 /// </summary>
 internal static class OwnedAuditLists
 {
-    /// <summary>The audits the team space sees, the common APIs among them and the sources not reached.</summary>
+    /// <summary>The audits the team space sees, never that of an API no team owns (A4.2), and the sources not reached.</summary>
     public static async ValueTask<AuditOverviewViewModel> OverviewAsync(
         OwnedAuditReads sources,
         TeamSpaceId teamSpaceId,
@@ -25,7 +25,6 @@ internal static class OwnedAuditLists
             await ShownAsync(sources, teamSpaceId, visibility, owners, cancellationToken),
             unreached,
             unreadable,
-            owners is null ? new HashSet<ApiIdentity>() : Common(owners),
             await sources.PrimarySourceOfAsync(teamSpaceId, cancellationToken));
     }
 
@@ -99,14 +98,14 @@ internal static class OwnedAuditLists
         OwnedAuditReads sources, AuditVisibility visibility, ContractAudited audited, CancellationToken cancellationToken) =>
         visibility.OwnerAdmits(await OwnerOfAsync(sources, audited, cancellationToken));
 
+    /// <summary>The owner of the API of this audit; refused with <see cref="ApiWithoutOwnerException"/> when no team owns it any more (A4.2).</summary>
     private static async ValueTask<ApiOwner> OwnerOfAsync(OwnedAuditReads sources, ContractAudited audited, CancellationToken cancellationToken)
     {
-        var imported = await sources.ImportedApisAsync(cancellationToken);
-        return imported.FirstOrDefault(owned => owned.Api == audited.Audit.Contract.Api)?.Owner ?? throw new ContractAuditNotFoundException(audited.Key());
+        var api = audited.Audit.Contract.Api;
+        var owner = (await sources.ImportedApisAsync(cancellationToken)).FirstOrDefault(owned => owned.Api == api)?.Owner ?? throw new ContractAuditNotFoundException(audited.Key());
+        owner.RequireOneOf(api.Name);
+        return owner;
     }
-
-    private static HashSet<ApiIdentity> Common(Dictionary<ApiIdentity, ApiOwner> owners) =>
-        [.. owners.Where(owner => owner.Value.IsCommon()).Select(owner => owner.Key)];
 
     /// <summary>The owner of each imported API; none when Microcks does not answer.</summary>
     private static async ValueTask<Dictionary<ApiIdentity, ApiOwner>?> OwnersAsync(OwnedAuditReads sources, CancellationToken cancellationToken)

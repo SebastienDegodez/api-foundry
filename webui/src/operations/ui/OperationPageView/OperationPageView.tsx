@@ -17,12 +17,14 @@
 // examples of every operation, grouped by operation), « Changements » (the page of the changes, which app/ builds) and
 // « Qualité » (the dated summary of the audit, never its detail, and the contract / traffic divergences by operation).
 // The operations Événements of an API are listed in its menu by their direction, « PUB » or « SUB », without link (Q4).
+// An API no team owns has neither tab nor action: its four facts, and what gives it a team (A4.2).
 // Read only; every expression is a row of the ViewModel.
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import type { ApiTab, OperationPageViewModel } from '../useOperationPageViewModel/useOperationPageViewModel';
 import { ApiExamplesTab } from '../ApiExamplesTab/ApiExamplesTab';
 import { ApiOperationsTab } from '../ApiOperationsTab/ApiOperationsTab';
 import { ApiQualityTab } from '../ApiQualityTab/ApiQualityTab';
+import { UnownedApi } from '../UnownedApi/UnownedApi';
 
 // The panel « Essayer » of the operation chosen, once opened, which the screen builds (EP-001-S08).
 // The content of the tab « Changements », which app/ builds from the changes of the API (EP-001-S24), and of the tab « SDK »
@@ -69,9 +71,11 @@ export const OperationPageView = ({
               <span className="chip version">{vm.header.version}</span>
             </>
           ) : null}
-          {visibilityPanel}
+          {vm.header && !vm.unowned ? visibilityPanel : null}
         </div>
       </header>
+      {vm.unowned ? <UnownedApi label={label} imported={vm.unowned} /> : (
+      <>
       <div id="api-tabs" className="tabs" role="tablist" aria-label={label('ui.api.tabs', vm.name)}>
         {vm.tabs.map(tab => (
           <button key={tab.key} type="button" role="tab" id={`api-tab-${tab.key}`} aria-controls={`api-panel-${tab.key}`}
@@ -89,6 +93,8 @@ export const OperationPageView = ({
         {vm.tab === 'quality' ? <ApiQualityTab vm={vm} /> : null}
         {vm.tab === 'partners' ? partnersPanel : null}
       </div>
+      </>
+      )}
     </section>
   );
 };

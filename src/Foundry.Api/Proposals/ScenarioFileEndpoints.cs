@@ -16,7 +16,7 @@ internal static class ScenarioFileEndpoints
 {
     public static RouteGroupBuilder MapScenarioFileCheck(this RouteGroupBuilder proposals)
     {
-        proposals.MapPost("/scenarios/check", async (HttpContext context, CallerTeamSpace caller, RetrieveImportedContractUseCase imported, CheckScenarioFileUseCase check) =>
+        proposals.MapPost("/scenarios/check", async (HttpContext context, CallerTeamSpace caller, RetrieveOwnedImportedContractUseCase imported, CheckScenarioFileUseCase check) =>
         {
             if (await MultipartUpload.FormOf(context.Request) is not { } form)
             {

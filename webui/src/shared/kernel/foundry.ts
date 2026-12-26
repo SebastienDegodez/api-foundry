@@ -166,7 +166,7 @@ export type SetupChoices = {
   microcks: { url: string; serviceAccount: string } | null;
 };
 
-// GET /api/microcks/apis (E1.1): an API Microcks imported, its owner teams, whether it is common, the caller's team's
+// GET /api/microcks/apis (E1.1): an API Microcks imported, its owner teams, whether it has no owner (<common>), the caller's team's
 // own, whether that team may change it (API ownership rule), and its Microcks labels.
 export type ImportedApi = {
   name: string;
@@ -369,7 +369,6 @@ export type AuditSummary = {
   errors: number;
   warnings: number;
   auditedAt: string;
-  common: boolean;
   role: string;
 };
 export type AuditOverview = {
@@ -482,7 +481,7 @@ export type AiUsage = {
 };
 
 // GET /api/portal/catalogue (FR-101, FR-102): each REST API of Microcks once per name, its most recent version, its owner
-// (its teams, common or unknown, never common when unknown) and when Microcks imported it (null when Microcks gave no date).
+// (its teams, none, or unknown, never none when unknown) and when Microcks imported it (null when Microcks gave no date).
 export type CatalogueOwner = { kind: 'team' | 'common' | 'unknown'; teams: string[] };
 // The dated summary of its last audit (EP-001-S03, FR-102, NFR-03): its errors and warnings and their date, the date of
 // its last failed audit; all null while never audited. Never its detail.
@@ -839,6 +838,8 @@ export type ApiPage = {
   examples?: ApiOperationExamples[];
   // The bound repository that carries its contract (EP-001-S23); none when Foundry knows none.
   repository?: string | null;
+  // When Microcks imported it; with its name, its protocol and its version, all that is read of an API no team owns (A4.2).
+  importedAt?: string | null;
 };
 // GET /api/portal/search?q= (EP-001-S05, FR-106): the APIs, operations and fields of the catalogue whose name each word
 // typed starts, the APIs first, then the operations, then the fields, 50 at most, and how many were found in all. A result
@@ -850,9 +851,12 @@ export type CatalogueSearchResult = {
   owner: CatalogueOwner;
   operation: string | null;
   field: string | null;
+  // How Microcks serves the API and when it imported it: with the owner, all that is read of an API no team owns (A4.2).
+  protocol?: string;
+  importedAt?: string | null;
 };
 export type CatalogueSearch = { results: CatalogueSearchResult[]; total: number };
-// The filters a person chooses (FR-101): « Toutes », « Mes API » (the teams of their identity) or « Communes », and a
+// The filters a person chooses (FR-101): « Toutes », « Mes API » (the teams of their identity) or « Sans propriétaire », and a
 // protocol, none for every protocol; they add up.
 // The state filter (FR-101, EP-001-S15, EP-001-S10): the APIs without contract, those whose proposed contract is in review
 // or accepted, or those with a contract / traffic divergence their team did not accept; none for every state.

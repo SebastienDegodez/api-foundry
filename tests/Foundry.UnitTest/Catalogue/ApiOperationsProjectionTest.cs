@@ -62,8 +62,8 @@ public sealed class ApiOperationsProjectionTest
         var catalogue = new KeptCatalogue();
         await catalogue.WriteAsync(InternalCatalogue.Of(
             [
-                new CatalogueEntry(new ServedApi(ApiIdentity.Of("orders-events", "1.2.0"), new ApiProtocol(protocol)), new ApiImport(ApiOwner.Common(), new ImportDate(null))),
-                new CatalogueEntry(new ServedApi(ApiIdentity.Of("ledger-export", "2.3.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Common(), new ImportDate(null))),
+                new CatalogueEntry(new ServedApi(ApiIdentity.Of("orders-events", "1.2.0"), new ApiProtocol(protocol)), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(null))),
+                new CatalogueEntry(new ServedApi(ApiIdentity.Of("ledger-export", "2.3.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(null))),
             ],
             PassedAt), TestContext.Current.CancellationToken);
 
@@ -80,7 +80,7 @@ public sealed class ApiOperationsProjectionTest
     {
         var orders = ApiIdentity.Of("orders-events", "1.2.0");
         var catalogue = new KeptCatalogue(InternalCatalogue.Of(
-            [new CatalogueEntry(new ServedApi(orders, ApiProtocol.Events), new ApiImport(ApiOwner.Common(), new ImportDate(null)))], PassedAt));
+            [new CatalogueEntry(new ServedApi(orders, ApiProtocol.Events), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(null)))], PassedAt));
         sources.Serve(orders, ["SUBSCRIBE orders/created"]);
         var projection = new ProjectApiOperationsUseCase(catalogue, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources),
             new ContractOperationsDescriptions(new YamlContractDescriptions()), new EventOperationsOfDesign(sources)), kept, kept, NoExampleRequests.Instance);
@@ -229,7 +229,7 @@ public sealed class ApiOperationsProjectionTest
     /// </summary>
     private static KeptCatalogue ReviewedCatalogue() => new(InternalCatalogue.Of(
         [
-            new CatalogueEntry(new ServedApi(AcmePayments, ApiProtocol.Rest), new ApiImport(ApiOwner.Common(), new ImportDate(null))).ExaminedAs(ApiExamples.Of(
+            new CatalogueEntry(new ServedApi(AcmePayments, ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(null))).ExaminedAs(ApiExamples.Of(
             [
                 Delivered("remboursement-nominal", new ExampleReviewer("Inès", PassedAt.AddDays(-1))),
                 Delivered("remboursement-partiel", null),
@@ -245,7 +245,7 @@ public sealed class ApiOperationsProjectionTest
         "POST /refunds", example, "POST", path, string.Empty, new Dictionary<string, string> { ["Content-Type"] = "application/json" }, "{}");
 
     private static KeptCatalogue Catalogue(string[] names) => new(InternalCatalogue.Of(
-        [.. names.Select(name => new CatalogueEntry(new ServedApi(ApiIdentity.Of(name, "2.3.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Common(), new ImportDate(null))))],
+        [.. names.Select(name => new CatalogueEntry(new ServedApi(ApiIdentity.Of(name, "2.3.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(null))))],
         PassedAt));
 
     /// <summary>Microcks as each scenario makes it answer for the contract of an API: a text, none, or a failure.</summary>

@@ -1,6 +1,6 @@
 // The ViewModel of the catalogue page of the portal (FR-101, FR-102, NFR-01, NFR-03), standalone only: each REST, Events
-// and GraphQL API, labelled with its protocol (EP-001-S16), Foundry listed under the filters chosen (« Toutes », « Mes API », « Communes », and a protocol, which add up), with its
-// owner (its team, « API commune » or « propriétaire inconnu »), its version, when Microcks imported it and its dated
+// and GraphQL API, labelled with its protocol (EP-001-S16), Foundry listed under the filters chosen (« Toutes », « Mes API », « Sans propriétaire », and a protocol, which add up), with its
+// owner (its team, « Sans propriétaire » or « propriétaire inconnu »), its version, when Microcks imported it and its dated
 // contract / traffic divergences, never a verdict (EP-001-S10), and when the catalogue was last verified, « ancienne »
 // once Foundry finds it stale. Read only: the page reads what the last pass of the projection kept, never Microcks;
 // Foundry filters and dates it. From an API, the page of its operations (FR-103). Beside them, the « Changements

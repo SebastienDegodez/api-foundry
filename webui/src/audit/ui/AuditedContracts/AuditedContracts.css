@@ -42,15 +42,6 @@
   .api-cell {
     white-space: nowrap;
   }
-  .common {
-    margin-left: 0.5em;
-    font-size: 0.8em;
-    color: var(--ai);
-    border: 1px dashed var(--ai);
-    border-radius: 999px;
-    padding: 0.1em 0.6em;
-    white-space: nowrap;
-  }
   .tally {
     font-weight: 600;
     white-space: nowrap;
@@ -82,13 +73,5 @@
   }
   .empty {
     color: var(--muted);
-  }
-  .common-note {
-    margin: 0.75em 0.75em 0;
-    font-size: 0.85em;
-    color: var(--muted);
-  }
-  .common-note .common {
-    margin: 0 0.4em 0 0;
   }
 }

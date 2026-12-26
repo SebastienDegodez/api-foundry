@@ -22,6 +22,7 @@ namespace Foundry.Application.Catalogue;
 /// « Fiabilité du catalogue » panel counts the whole catalogue, whatever the filters, once a pass kept it (EP-001-S20). A card
 /// says whether a version proposed of its API breaks a consumer, and the « Changements récents » panel says what each version
 /// proposed changes and lists the divergences no team accepted, the most recently seen first, whatever the filters (EP-001-S21).
+/// An API no team owns gives its name, its protocol, its version and its import date alone, whatever the filters (A4.2).
 /// The internal catalogue is read by an internal person alone: an identity of a partner company is refused, whatever groups
 /// it carries (<see cref="IUserAuthorization.RequireInternalUser"/>, by <see cref="SeenCatalogue"/>, FR-603, NFR-07).
 /// </summary>
@@ -52,7 +53,7 @@ public sealed class ReadCatalogueUseCase
         var listed = underOtherFilters.KeptBy(new CatalogueFilter(ScopeOf(query.Scope, mine), null)).OrderedBy(OrderOf(query.Order));
         var kept = listed.ToList();
         var comparisons = catalogue?.Comparisons ?? VersionComparisons.None;
-        var descriptions = await DescriptionsOfAsync(kept, cancellationToken);
+        var descriptions = await DescriptionsOfAsync(kept.Where(entry => !entry.Import.Owner.IsCommon()), cancellationToken);
         return new(kept.Select(entry => new CatalogueApiViewModel(
             entry.Api.Identity, entry.Import.Owner, entry.Api.Protocol.Name, entry.Import.Date.At, CatalogueAuditViewModel.Of(entry.Audit))
         {

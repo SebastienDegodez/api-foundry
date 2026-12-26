@@ -5,7 +5,7 @@ using static Foundry.Application.Design.FieldDivergenceListViewModel;
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// The divergences a team space sees now (<see cref="FieldDivergenceLists"/>: its own and common APIs only, §11 Isolation),
+/// The divergences a team space sees now (<see cref="FieldDivergenceLists"/>: its own APIs only, §11 Isolation),
 /// each with what follows it by its <see cref="DivergenceFollowUps"/> (E2.6, E2.10). Shared by the follow-ups, the decisions,
 /// the test proposal and the departures of a contract. Pure: the use cases read the ports and pass what they read.
 /// </summary>

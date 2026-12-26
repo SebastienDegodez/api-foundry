@@ -65,7 +65,7 @@ teams of their identity are read, no team space is asked.
 | State change | Journal | `IServiceEndJournalGateway.Record` (new) | `ServiceEndAnnouncement` (new): `ServiceEndChange` (the date and the one it replaces) and `AnnouncementTrace` (the owner team, the instant). `<foundry.decisions.directory>/.catalogue/service-ends.jsonl`, one line per announcement, appended; or one row of `service_end_announcements` in the database of the state (SQLite or PostgreSQL), the same line; never rewritten |
 | Refusal | Exception | `MalformedRequest` (400) | `version` blank, `servedUntil` missing or not a day `yyyy-MM-dd` |
 | Refusal | Exception | `ServiceEndVersionUnknown` (404) | `[api, version]`: the API has no comparison kept whose version in force is that version |
-| Refusal | Exception | `ServiceEndReservedToOwnerTeam` (403) | `[api]`: « réservé à l'équipe propriétaire »; the caller belongs to no team that owns the API, or the API has none (common, unknown owner) |
+| Refusal | Exception | `ServiceEndReservedToOwnerTeam` (403) | `[api]`: « réservé à l'équipe propriétaire »; the caller belongs to no team that owns the API, or its owner is unknown; an API without owner is refused with `ApiWithoutOwner` |
 | Refusal | Exception | `ApiManagementMissing` (403) | `[team space]`: the caller belongs to the owner team without the right « API: Manage » |
 | Refusal | Exception | `ServiceEndPassed` (409) | `[version, day]`: the date in force is already passed (Q2) |
 | Refusal | Exception | `ServiceEndInThePast` (422) | `[day, today]`: the date is before the day it is announced (Q2) |

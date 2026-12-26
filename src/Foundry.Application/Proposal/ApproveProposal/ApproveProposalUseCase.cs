@@ -12,7 +12,7 @@ public sealed class ApproveProposalUseCase(IProposalAccess proposals, IUnitOfWor
 {
     public async Task HandleAsync(ApproveProposalCommand command, CancellationToken cancellationToken)
     {
-        var proposal = await proposals.ToChangeAsync(command.ProposalId, command.TeamSpaceId, cancellationToken);
+        var proposal = await proposals.ToTakeFurtherAsync(command.ProposalId, command.TeamSpaceId, cancellationToken);
         var writer = await deliveries.WriterAsync(command.TeamSpaceId, cancellationToken);
         var candidate = proposal.ApprovalCandidate(deliveries.Filter, writer);
         proposal.Approve(candidate, await deliveries.CheckAsync(candidate, cancellationToken));

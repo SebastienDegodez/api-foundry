@@ -75,10 +75,13 @@ public sealed class CatalogueEntries : IEnumerable<CatalogueEntry>
     /// <summary>How many examples of these entries are verified: reviewed and replayed with success in Microcks (EP-001-S20).</summary>
     public int VerifiedExampleCount() => entries.Sum(entry => entry.Examples.VerifiedCount());
 
-    /// <summary>How many of these entries have an owner, a team or common, never an unknown one (EP-001-S20).</summary>
-    public int OwnedCount() => entries.Count(entry => !entry.Owner().IsUnknown());
+    /// <summary>How many of these entries a team owns, never one without owner nor of an unknown owner (EP-001-S20, A4.2).</summary>
+    public int OwnedCount() => entries.Count(entry => entry.Owner().Teams.Count > 0);
 
-    /// <summary>How many teams own these entries: a team once whatever its APIs, none for a common API or an unknown owner (EP-001-S19).</summary>
+    /// <summary>The names of the APIs no team owns, never one of an unknown owner (A4.2).</summary>
+    public IReadOnlySet<ApiName> Unowned() => entries.Where(entry => entry.Owner().IsCommon()).Select(entry => entry.Name()).ToHashSet();
+
+    /// <summary>How many teams own these entries: a team once whatever its APIs, none without owner or for an unknown owner (EP-001-S19).</summary>
     public int TeamCount() => entries.SelectMany(entry => entry.Owner().Teams).Distinct().Count();
 
     /// <summary>
@@ -97,7 +100,7 @@ public sealed class CatalogueEntries : IEnumerable<CatalogueEntry>
     public CatalogueEntries Each(Func<CatalogueEntry, CatalogueEntry> changed) => new(entries.Select(changed), firstVersions);
 
     /// <summary>
-    /// The names of the APIs this team owns, alone or with others (FR-601): never a common API nor one of an unknown owner.
+    /// The names of the APIs this team owns, alone or with others (FR-601): never one without owner nor of an unknown owner.
     /// </summary>
     public IReadOnlySet<ApiName> OwnedBy(TeamSpaceId team) =>
         entries.Where(entry => entry.OwnerTeamAmong([team]) is not null).Select(entry => entry.Name()).ToHashSet();

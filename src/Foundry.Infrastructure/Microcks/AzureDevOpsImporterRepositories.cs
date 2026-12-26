@@ -12,7 +12,7 @@ namespace Foundry.Infrastructure.Microcks;
 /// <c>https://server/tfs</c>: <c>/tfs/collection/project/_git/name</c>, the collection read as the organization). Names
 /// are percent-decoded; a name that is not a git name (a project with a space) names no repository. A repository given by
 /// its id (a UUID, which says nothing of the organization or project holding it), or by the short form
-/// <c>/organization/_git/name</c>, names no repository either: the API is common. The path is normalized and checked as
+/// <c>/organization/_git/name</c>, names no repository either: the API has no owner. The path is normalized and checked as
 /// <see cref="ImporterRepositories"/> says.
 /// </summary>
 internal sealed partial class AzureDevOpsImporterRepositories(ImporterUrl server)

@@ -18,7 +18,7 @@ namespace Foundry.Infrastructure.Microcks;
 /// repository of an API is the one the importer job of its main artifact reads (<c>GET /api/jobs</c>: its
 /// <c>repositoryUrl</c> and <c>serviceRefs</c>; a job of a secondary artifact, such as an APIExamples file, never decides
 /// it); a main-artifact importer whose last import failed (<c>lastImportError</c>) no longer names its APIs, so its
-/// repository is kept as unlinked for the APIs whose source artifact is its file, which never become common nor another
+/// repository is kept as unlinked for the APIs whose source artifact is its file, which never lose their owner nor become another
 /// importer's that way; its labels are the service's <c>metadata.labels</c>, as <c>key=value</c> (API ownership rule);
 /// its import date, the service's <c>metadata.lastUpdate</c>, else its <c>metadata.createdOn</c> (FR-102). The service of
 /// an API gives the test Foundry proposes (E2.10): its identifier and the path of Microcks' test launcher for it,
@@ -166,9 +166,9 @@ internal sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicroc
     /// <summary>
     /// The repositories of each API its main-artifact importers name: the active importers' when one names a repository,
     /// all of them when several do; otherwise the switched-off importers', so that stopping the refresh of an importer
-    /// never makes its API common, unless an active importer whose last import failed may import it: the switched-off
+    /// never leaves its API without owner, unless an active importer whose last import failed may import it: the switched-off
     /// importers' repositories are then added to its <paramref name="unlinked"/> ones instead, so that they never take the
-    /// API over nor let it become common (whether a repository is bound is decided by the application, not here). An
+    /// API over nor leave it without owner (whether a repository is bound is decided by the application, not here). An
     /// importer of a secondary artifact never decides an owner.
     /// </summary>
     private Dictionary<ApiIdentity, List<RepositoryName>> ImporterRepositoriesOf(
@@ -237,7 +237,7 @@ internal sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicroc
             ? "no service carries its file name, so it gives no API an unknown owner"
             : services + " API(s) it may import have no known owner until it imports again";
 
-    /// <summary>The repository this importer job names; when it names none, a warning once per importer (its name and why, never its URL), since its APIs are then common.</summary>
+    /// <summary>The repository this importer job names; when it names none, a warning once per importer (its name and why, never its URL), since its APIs then have no owner.</summary>
     private RepositoryName? Named(JsonTree job)
     {
         var url = job.Path("repositoryUrl").AsText();
@@ -245,7 +245,7 @@ internal sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicroc
         var importer = LoggedText.Printable(job.Path("name").AsText());
         if (named is null && !string.IsNullOrWhiteSpace(url) && warned.TryAdd(job.Path("id").AsText(importer) + "\n" + url, 0))
         {
-            log.Warn($"The Microcks importer {importer} names no repository: {repositories.UnnamedReason(url)}. The APIs it imports are common (API ownership rule).");
+            log.Warn($"The Microcks importer {importer} names no repository: {repositories.UnnamedReason(url)}. The APIs it imports have no owner until an administrator assigns them (API ownership rule).");
         }
         return named;
     }

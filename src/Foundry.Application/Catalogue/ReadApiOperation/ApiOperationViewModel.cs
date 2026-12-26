@@ -27,6 +27,9 @@ public sealed record ApiOperationViewModel(
     /// <summary>How Microcks serves the API: <c>REST</c>, <c>EVENT</c> or <c>GRAPHQL</c> (EP-001-S24, FR-101).</summary>
     public string Protocol { get; init; } = string.Empty;
 
+    /// <summary>When Microcks imported it (FR-102); none when it gives no date.</summary>
+    public DateTimeOffset? ImportedAt { get; init; }
+
     /// <summary>The dated summary of its last audit, never its detail (EP-001-S24, FR-102, rule of EP-001-S03).</summary>
     public CatalogueAuditViewModel? Audit { get; init; }
 

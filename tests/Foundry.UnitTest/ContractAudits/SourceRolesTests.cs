@@ -43,7 +43,7 @@ public sealed class SourceRolesTests
     }
 
     private static List<string> Roles(PrimarySource primary, params ContractAudited[] audits) =>
-        [.. AuditOverviewViewModel.Of(audits, [], [], new HashSet<ApiIdentity>(), primary).Contracts.Select(summary => summary.Role)];
+        [.. AuditOverviewViewModel.Of(audits, [], [], primary).Contracts.Select(summary => summary.Role)];
 
     private static ContractAudited Audited(SourceKind source, string name, string version)
     {

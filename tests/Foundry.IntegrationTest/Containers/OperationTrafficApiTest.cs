@@ -159,6 +159,8 @@ public sealed class OperationTrafficApiTest(SharedInfrastructure infrastructure)
     /// </summary>
     private sealed class OperationTrafficHost(string url, string directory) : FoundryHost
     {
+        protected override IReadOnlyDictionary<string, string> Assigned => new Dictionary<string, string> { ["acme-payments"] = "payments-team" };
+
         private static readonly DateTimeOffset Pass = new(2026, 12, 9, 8, 30, 0, TimeSpan.Zero);
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)

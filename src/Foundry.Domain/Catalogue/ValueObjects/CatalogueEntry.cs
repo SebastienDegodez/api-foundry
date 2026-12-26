@@ -52,8 +52,14 @@ public sealed record CatalogueEntry(ServedApi Api, ApiFacts Facts)
     /// <summary>The same API, its owner unknown when a repository tells it.</summary>
     internal CatalogueEntry OwnedByNobodyKnown() => this with { Facts = Facts.OwnedByNobodyKnown() };
 
-    /// <summary>The first team owning this API that is among <paramref name="teams"/>; none for a common API, an unknown owner, or none among them.</summary>
+    /// <summary>The first team owning this API that is among <paramref name="teams"/>; none without owner, for an unknown owner, or none among them.</summary>
     public TeamSpaceId? OwnerTeamAmong(IReadOnlyCollection<TeamSpaceId> teams) => Owner().FirstTeamAmong(teams);
+
+    /// <summary>
+    /// What the company reads of this API while no team owns it (A4.2): its name, its protocol, its version, its owner and its import date;
+    /// itself when a team owns it, or when its owner is unknown.
+    /// </summary>
+    internal CatalogueEntry AsTheCompanyReads() => Owner().IsCommon() ? new CatalogueEntry(Api, new ApiImport(Owner(), Imported())) : this;
 
     internal ApiName Name() => Api.Name();
 
@@ -76,8 +82,8 @@ public sealed record CatalogueEntry(ServedApi Api, ApiFacts Facts)
     /// <summary>The divergences of this API no team accepted, as lines of the « Changements récents » panel (EP-001-S21).</summary>
     internal IEnumerable<RecentDivergence> RecentDivergences() => Divergences.Seen.Select(seen => new RecentDivergence(Name(), seen));
 
-    /// <summary>Whether it is a REST API with a contract: the only contract the recette traffic confronts (EP-001-S20).</summary>
-    internal bool HasContractToConfront() => IsServedWith(ApiProtocol.Rest) && Proposal is null;
+    /// <summary>Whether it is a REST API with a contract, which a team owns or may own: the only contract the recette traffic confronts (EP-001-S20, A4.2).</summary>
+    internal bool HasContractToConfront() => IsServedWith(ApiProtocol.Rest) && Proposal is null && !Owner().IsCommon();
 
     /// <summary>When its contract / traffic divergences were last checked; none when no traffic was observed (EP-001-S19).</summary>
     internal DateTimeOffset? LastVerifiedAt() => Divergences.CheckedAt();
@@ -88,6 +94,5 @@ public sealed record CatalogueEntry(ServedApi Api, ApiFacts Facts)
     /// </summary>
     internal bool PrecedesVersion(ApiVersion version) => NumberedVersion.Precedes(Version(), version);
 
-    /// <summary>The order of the ordinal texts of the two versions: above zero when this one comes after.</summary>
-    internal int OrdinalOrder(CatalogueEntry other) => Api.OrdinalOrder(other.Api);
+    internal ImportedVersion ImportedVersion() => new(Version(), Imported().At);
 }

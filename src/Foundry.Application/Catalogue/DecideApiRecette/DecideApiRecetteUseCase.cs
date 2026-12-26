@@ -17,7 +17,7 @@ public sealed class DecideApiRecetteUseCase(IKeptCatalogueGateway catalogue, IRe
     public async Task HandleAsync(DecideApiRecetteCommand command, CancellationToken cancellationToken)
     {
         var (id, api, written, person) = command;
-        var kept = await catalogue.ReadAsync(cancellationToken);
+        var kept = await SeenCatalogue.ReadAsync(catalogue, authorization.TeamSpaces(), cancellationToken);
         if (kept?.Entries.Named(api) is not { } entry || OwnerTeamRight.ToManage(api, kept, authorization).DecidingTeam() is not { } team)
         {
             throw new RecetteReservedToOwnerTeamException(api);

@@ -3,7 +3,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.UnitTest.SharedKernel;
 
 /// <summary>
-/// An owner Foundry cannot tell (API ownership rule, fail closed): it is neither common nor any team's, admits no team,
+/// An owner Foundry cannot tell (API ownership rule, fail closed): it is neither without owner nor any team's, admits no team,
 /// refuses every change with its own refusal, while a known owner keeps its rules.
 /// </summary>
 public sealed class ApiOwnerTests
@@ -23,12 +23,25 @@ public sealed class ApiOwnerTests
         Assert.True(owned.Admits(Payments));
         Assert.True(ApiOwner.Common().IsCommon());
         Assert.False(ApiOwner.Common().IsUnknown());
-        Assert.True(ApiOwner.Common().Admits(Payments));
+        Assert.False(ApiOwner.Common().Admits(Payments));
         Assert.False(owned.Admits(Orders));
         Assert.Equal(ApiOwner.Common(), ApiOwner.Of([]));
         Assert.NotEqual(ApiOwner.Common(), ApiOwner.Unknown());
         owned.RequireChangeBy(Payments, OrderApi);
         Assert.Throws<ApiOwnedByAnotherTeamException>(() => owned.RequireChangeBy(Orders, OrderApi));
+    }
+
+    [Fact]
+    public void WithoutOwnerNobodyChangesNorReadsTheApiAndARepositoryOfNoTeamIsNoOtherTeams()
+    {
+        var refusal = Assert.Throws<ApiWithoutOwnerException>(() => ApiOwner.Common().RequireChangeBy(Payments, OrderApi));
+
+        Assert.Equal((OrderApi.Name, OwnerKnowledge.Known), (refusal.Api, refusal.Knowledge));
+        Assert.Throws<ApiWithoutOwnerException>(() => ApiOwner.Common().RequireOneOf(OrderApi.Name));
+        ApiOwner.Of([Orders]).RequireOneOf(OrderApi.Name);
+        ApiOwner.Unknown().RequireOneOf(OrderApi.Name);
+        ApiOwner.Common().RequireChangeBy(Payments, OrderRepository);
+        Assert.Throws<RepositoryOwnedByAnotherTeamException>(() => ApiOwner.Of([Orders]).RequireChangeBy(Payments, OrderRepository));
     }
 
     [Fact]
@@ -41,7 +54,7 @@ public sealed class ApiOwnerTests
     }
 
     [Fact]
-    public void AnImporterWithNoTeamAtAllIsCommon()
+    public void AnImporterWithNoTeamAtAllHasNoOwner()
     {
         var owner = ApiOwner.OfImporter([], []);
 

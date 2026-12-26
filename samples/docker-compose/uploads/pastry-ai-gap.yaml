@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: API Pastry
+  title: Pastry order
   version: "2.0"
   description: >-
     Reference contract of the AI gap filling (E4.4, E4.5): creating a pastry sends a name its contract declares and a price without example,

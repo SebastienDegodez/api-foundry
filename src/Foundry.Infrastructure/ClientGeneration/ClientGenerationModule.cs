@@ -93,8 +93,8 @@ public static class ClientGenerationModule
         services.TryAddSingleton<ISdkContractsInForce>(provider => new CatalogueSdkContractsInForce(provider.GetRequiredService<IContractsInForce>()));
         services.TryAddSingleton<ISdkContractOriginsGateway>(OriginsOf);
         services.TryAddSingleton<ISdkRegenerationsGateway>(provider => new ForgeSdkRegenerations(ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>())));
-        services.TryAddSingleton<ISdkRepositoryIdentitiesGateway>(provider => new ForgeSdkRepositoryIdentities(
-            provider.GetRequiredService<ISdkRepositoriesGateway>(), ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>())));
+        services.TryAddSingleton<ISdkRepositoryIdentitiesGateway>(provider => new SdkRepositoriesOfOwnedApis(new ForgeSdkRepositoryIdentities(
+            provider.GetRequiredService<ISdkRepositoriesGateway>(), ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>())), provider.GetRequiredService<IUnownedApis>()));
         services.AddDomainEventsModule();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IDomainEventHandler<SdkContractImported>, RequestSdkRegenerationHandler>());
         // One scope is one pass: what it reads of Microcks and the commits it looks for are counted there, what it found kept.

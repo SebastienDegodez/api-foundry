@@ -10,7 +10,8 @@ namespace Foundry.Application.Catalogue;
 /// the API to it or its owner team has yet to confirm it, imported with the company, what is masked from every partner, the decisions about the API, the most recent first, and whether the
 /// caller manages the partners for a team that owns it in the catalogue the last pass kept, the one condition to decide, or which of these teams they belong to without that right; for who decides alone,
 /// the operations that may still be masked in the contract in force, how many texts name what is masked, and how many published breaking changes a company does not read whole (FR-609). An API the caller does not see in that catalogue, private to another
-/// team (A5.2) or absent from it, answers as one that does not exist: no opening, no mask, no decision.
+/// team (A5.2) or absent from it, answers as one that does not exist: no opening, no mask, no decision. One no team owns is refused with
+/// <see cref="ApiWithoutOwnerException"/>: its masks name what its contract holds (A4.2).
 /// </summary>
 public sealed class ReadPartnerOpeningsUseCase(
     IKeptCatalogueGateway catalogue, IPartnerContentSources sources, IPartnerCompaniesGateway companies, IKeptPartnerDecisionsGateway journal, IUserAuthorization authorization)
@@ -21,6 +22,7 @@ public sealed class ReadPartnerOpeningsUseCase(
         var api = query.Api;
         var teams = authorization.TeamSpaces();
         var seen = await SeenCatalogue.ReadAsync(catalogue, teams, cancellationToken);
+        var right = OwnerTeamRight.ToManagePartners(api, seen, authorization);
         var declared = await companies.ReadAsync(cancellationToken);
         // An API the caller does not see, private to another team (A5.2) or absent, has neither opening, mask nor decision for them.
         if (seen?.Entries.Named(api) is not { } entry)
@@ -32,7 +34,6 @@ public sealed class ReadPartnerOpeningsUseCase(
         var masks = await journal.ReadMasksAsync(cancellationToken);
         var described = await MaskedDescriptions.DescribedAsync(sources, entry.Api.Identity, cancellationToken);
         var contract = MaskedDescription.Maskable(described ?? new CatalogueOperationDescription([]), entry.Examples);
-        var right = OwnerTeamRight.ToManagePartners(api, seen, authorization);
         var changeable = right.Team is not null;
         var inForce = masks.InForce(api);
         return new(api, changeable, Openings(declared, decisions, api, company => declared.Awaits(company, entry, decisions)))

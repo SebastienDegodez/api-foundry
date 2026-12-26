@@ -33,7 +33,6 @@ public sealed class ContractAuditApiTest
         Assert.Equal("microcks:Order API-1.3.yaml", microcks.GetProperty("key").GetString());
         Assert.Equal("secondary", microcks.GetProperty("role").GetString());
         Assert.Equal("primary", Contract(overview, "git").GetProperty("role").GetString());
-        Assert.False(microcks.GetProperty("common").GetBoolean());
         Assert.EndsWith("Z", microcks.GetProperty("auditedAt").GetString(), StringComparison.Ordinal);
 
         var findings = await (await host.SendAsync(HttpMethod.Get, "/api/audits/findings?contract=" + Uri.EscapeDataString("microcks:Order API-1.3.yaml"), Groups, team: "audit-team")).JsonAsync();

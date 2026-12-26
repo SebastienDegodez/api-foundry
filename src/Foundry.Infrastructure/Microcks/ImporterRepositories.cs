@@ -16,7 +16,7 @@ namespace Foundry.Infrastructure.Microcks;
 /// name). Each URL names a repository of its own forge only, and of the GitHub Foundry reads: while Foundry reads a GitHub
 /// Enterprise Server, a github.com file names no repository, since the same owner and name there is another repository
 /// than the one an administrator bound. Any other URL (GitLab, a plain HTTP server) names no repository Foundry knows: the
-/// API is common.
+/// API has no owner.
 /// </summary>
 internal sealed class ImporterRepositories
 {

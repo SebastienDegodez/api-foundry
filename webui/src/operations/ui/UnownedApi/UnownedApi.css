@@ -1,0 +1,23 @@
+/* What the page of an API without owner says, in place of its tabs: a card under its header. */
+@scope (.unowned-api) {
+  :scope {
+    margin: 1.3em 0;
+    padding: 1.2em 1.4em;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  h3 {
+    margin: 0 0 0.4em;
+    font-size: 1.1em;
+  }
+  p {
+    margin: 0;
+    max-width: 70ch;
+  }
+  .imported {
+    margin-top: 0.8em;
+    font-size: 0.9em;
+    color: var(--muted);
+  }
+}

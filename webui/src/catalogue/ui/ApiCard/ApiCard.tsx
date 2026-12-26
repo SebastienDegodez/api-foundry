@@ -4,7 +4,8 @@
 // dated review of its proposed contract, which opens it (EP-001-S15); its dated facts, each after a dot of its tone: its
 // contract / traffic divergences and the summary of its audit for a REST API (EP-001-S03, EP-001-S10), its examples reviewed
 // and delivered (EP-001-S07), when Microcks imported it; « changement cassant » beside its protocol while a version proposed
-// of it breaks a consumer (EP-001-S21); and for a REST API with a contract, its « Opérations » (FR-103).
+// of it breaks a consumer (EP-001-S21); and for a REST API with a contract, its « Opérations » (FR-103). An API no team owns
+// says only when Microcks imported it, and its name opens its page: it has no « Changements » to read (A4.2).
 import { useId } from 'react';
 import type { CatalogueRow } from '../../application/catalogue';
 
@@ -18,11 +19,13 @@ export type ApiCardProps = {
 
 export const ApiCard = ({ row, label, onChanges, onOperations, onProposed }: ApiCardProps) => {
   const title = useId();
+  const unowned = row.kind === 'common';
   return (
     <article className="api-card" aria-labelledby={title}>
       <header>
         <h3 id={title}>
-          <button type="button" title={label('ui.catalogue.changes.of', row.name)} onClick={() => onChanges(row.name)}>{row.name}</button>
+          <button type="button" title={label(unowned ? 'ui.catalogue.page.of' : 'ui.catalogue.changes.of', row.name)}
+            onClick={() => (unowned ? onOperations : onChanges)(row.name)}>{row.name}</button>
         </h3>
         <span className={`protocol ${row.protocolKey}`}>{row.protocol}</span>
         {row.breaking ? <span className="breaking">{row.breaking}</span> : null}
@@ -42,7 +45,7 @@ export const ApiCard = ({ row, label, onChanges, onOperations, onProposed }: Api
       </p>
       <ul className="facts">
         {row.divergences === null ? null : <li className={`divergences ${row.divergencesTone}`}>{row.divergences}</li>}
-        <li className={`examples ${row.examplesTone}`}>{row.examples}</li>
+        {row.examples === null ? null : <li className={`examples ${row.examplesTone}`}>{row.examples}</li>}
         {row.audit === null ? null : <li className={`audit ${row.auditTone}${row.auditFailed ? ' failed' : ''}`}>{row.audit}</li>}
         {row.proposal ? null : <li className="imported">{row.imported}</li>}
       </ul>

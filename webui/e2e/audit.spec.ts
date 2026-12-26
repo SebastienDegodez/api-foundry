@@ -27,7 +27,7 @@ test.describe('standalone Audit', () => {
     await expect(page.locator('#audit h2')).toHaveText('Audit contracts');
   });
 
-  test('lists the audited contracts with their ruleset, tallies, source, owner and what could not be audited', async ({ page }) => {
+  test('lists the audited contracts with their ruleset, tallies, source and what could not be audited', async ({ page }) => {
     await page.goto('/#audit');
     await expect(rows(page)).toHaveCount(3);
     await expect(page.locator('#ruleset')).toHaveText('Ruleset: acme-payments v2');
@@ -41,9 +41,6 @@ test.describe('standalone Audit', () => {
     await expect(payments.locator('.source')).toHaveText('git · primary');
     await expect(payments.locator('.source')).toHaveAttribute('title', 'Read from contracts/payments.yaml');
     await expect(rows(page).nth(1).locator('.errors .tally')).toHaveText(/0$/);
-    await expect(rows(page).nth(1).locator('.common')).toHaveCount(0);
-    await expect(rows(page).nth(2).locator('.common')).toHaveCount(1);
-    await expect(page.locator('.common-note')).toBeVisible();
     await expect(page.locator('p.unreached')).toHaveCount(2);
     await expect(page.locator('#unreadable')).toContainText('contracts/legacy.yaml');
   });

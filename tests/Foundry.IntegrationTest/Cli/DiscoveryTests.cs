@@ -133,8 +133,98 @@ public sealed class DiscoveryTests
 
         var run = await CliRun.In(Variables(host), "call", "geo-referential");
 
-        Assert.Equal((1, string.Empty, "geo-referential n'a pas de propriétaire connu : elle n'est pas appelable tant qu'aucune équipe ne la possède\n"), (run.ExitCode, run.Output, run.Errors));
+        Assert.Equal((1, string.Empty, "geo-referential n'a pas de propriétaire\n"), (run.ExitCode, run.Output, run.Errors));
     }
+
+    // A4.2: the command line, the JSON the tool search_apis gives an agent, the page and the Markdown say the same four facts and
+    // that no team owns it, nothing else of what the pass kept: neither its divergences nor its operations.
+    [Fact]
+    public async Task An_API_no_team_owns_has_the_same_four_facts_for_the_command_line_the_agents_and_the_pages()
+    {
+        using var host = await StartedAsync();
+        using var client = new HttpClient();
+
+        var line = await CliRun.In(Variables(host), "apis", "--unowned");
+        var found = await Read(client, host, "api/portal/search?q=geo-referential");
+        var page = await Read(client, host, "api/portal/apis/geo-referential/operations");
+        var markdown = await Read(client, host, "api/portal/apis/geo-referential/context.md");
+        var index = await Read(client, host, "llms.txt");
+
+        Assert.StartsWith("geo-referential v1.3.0 · REST · sans propriétaire · importée le 2026-12-08 à 09:40 UTC\n", line.Output, StringComparison.Ordinal);
+        Assert.Equal(
+            """{"results":[{"kind":"api","api":"geo-referential","version":"1.3.0","owner":{"kind":"common","teams":[]},"operation":null,"field":null,"divergences":null,"protocol":"REST","importedAt":"2026-12-08T09:40:00+00:00"}],"total":1}""",
+            found.Body);
+        using var read = JsonDocument.Parse(page.Body);
+        Assert.Equal(
+            ["importedAt 2026-12-08T09:40:00+00:00", "name geo-referential", """owner {"kind":"common","teams":[]}""", "protocol REST", "version 1.3.0"],
+            read.RootElement.EnumerateObject().Where(Says).Select(field => field.Name + " " + field.Value).Order(StringComparer.Ordinal));
+        Assert.Equal(
+            """
+            ## API
+
+            Texte du contrat :
+
+            ```text
+            geo-referential
+            Sans propriétaire · version 1.3.0
+            ```
+
+            Protocole : REST
+
+            importée le 2026-12-08 à 09:40 UTC
+
+            """, markdown.Body[markdown.Body.IndexOf("## API", StringComparison.Ordinal)..]);
+        Assert.Contains("geo-referential", index.Body, StringComparison.Ordinal);
+    }
+
+    // A4.2: no other address gives its detail; each refuses for the same reason, which names the API.
+    [Theory]
+    [InlineData("api/portal/apis/geo-referential/changes")]
+    [InlineData("api/portal/apis/geo-referential/client-contract")]
+    [InlineData("api/portal/apis/geo-referential/operations/refunds.create")]
+    [InlineData("api/portal/apis/geo-referential/operations/refunds.create/context.md")]
+    public async Task No_address_gives_the_detail_of_an_API_no_team_owns(string address)
+    {
+        using var host = await StartedAsync();
+        using var client = new HttpClient();
+
+        var (status, body) = await Read(client, host, address);
+
+        using var refusal = JsonDocument.Parse(body);
+        Assert.Equal((HttpStatusCode.Forbidden, "ApiWithoutOwner"), (status, refusal.RootElement.GetProperty("reason").GetString()));
+        Assert.Equal("geo-referential n'a pas de propriétaire", refusal.RootElement.GetProperty("detail").GetString());
+    }
+
+    // FR-106: its name is found, never an operation nor a field of it.
+    [Fact]
+    public async Task The_operations_and_fields_of_an_API_no_team_owns_are_not_found()
+    {
+        using var host = await StartedAsync();
+        using var client = new HttpClient();
+
+        var (_, body) = await Read(client, host, "api/portal/search?q=refund");
+
+        Assert.Contains("acme-payments", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("geo-referential", body, StringComparison.Ordinal);
+    }
+
+    /// <summary>What an agent of Karim, of checkout-team, reads in French at this address of the host.</summary>
+    private static async Task<(HttpStatusCode Status, string Body)> Read(HttpClient client, DiscoveryHost host, string address)
+    {
+        using var request = ContractApiTest.Request(HttpMethod.Get, host.Address + address, "checkout-team");
+        request.Headers.AcceptLanguage.ParseAdd("fr");
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        return (response.StatusCode, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>Whether a field of the page says something: neither null, nor false, nor empty, whatever it nests.</summary>
+    private static bool Says(JsonProperty field) => field.Value.ValueKind switch
+    {
+        JsonValueKind.Null or JsonValueKind.False => false,
+        JsonValueKind.Array => field.Value.GetArrayLength() > 0,
+        JsonValueKind.Object => field.Value.EnumerateObject().Any(Says),
+        _ => true,
+    };
 
     private static string Message(string document)
     {
@@ -182,6 +272,8 @@ public sealed class DiscoveryTests
             var contract = await File.ReadAllTextAsync(SharedInfrastructure.Simulation("reference/foundry-call/acme-payments-2.3.0.yaml"), cancellationToken);
             var described = await new PublishedContractTexts(null!, new ContractOperationsDescriptions(new YamlContractDescriptions()), null!).OperationsAsync(contract, cancellationToken);
             await new FileApiOperationsStore(decisions.FullName).WriteAsync(payments.Api.Identity, described!, new OperationsTraffic(At(LastPass), []), [], cancellationToken);
+            // The detail of the API no team owns, that Foundry keeps and gives nobody.
+            await new FileApiOperationsStore(decisions.FullName).WriteAsync(ApiIdentity.Of("geo-referential", "1.3.0"), described!, new OperationsTraffic(At(LastPass), []), [], cancellationToken);
         }
 
         public async Task MakePrivateAsync(string api, string team)

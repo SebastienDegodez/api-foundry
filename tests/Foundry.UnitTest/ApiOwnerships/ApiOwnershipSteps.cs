@@ -34,7 +34,7 @@ namespace Foundry.UnitTest.ApiOwnerships;
 [SuppressMessage("Performance", "CA1822", Justification = "Reqnroll binds instance methods")]
 public sealed partial class ApiOwnershipSteps
 {
-    private const string Common = "commune";
+    private const string Common = "aucun";
 
     private static readonly string[] SharingTeams = ["payments-team", "shipping-team"];
 
@@ -154,18 +154,11 @@ public sealed partial class ApiOwnershipSteps
     [Then(@"{word} n'a aucune proposition")]
     public void TheTeamHasNoProposal(string team) => Assert.Empty(proposals.AllIn(new TeamSpaceId(team)));
 
-    [Then(@"payments-team et shipping-team ont chacune une proposition de Payment API 2.1")]
-    public async Task BothTeamsHaveAProposal()
+    [Then(@"la modification est refusée : {word} {word} {word} n'a pas de propriétaire")]
+    public async Task TheChangeIsRefusedWithoutOwner(string name, string apiName, string version)
     {
-        List<ApiIdentity> apis = [];
-        foreach (var team in SharingTeams)
-        {
-            var review = await new RetrieveProposalUseCase(proposals)
-                .HandleAsync(new RetrieveProposalQuery(new ProposalId(team + "-Payment API"), new TeamSpaceId(team)), TestContext.Current.CancellationToken);
-            apis.Add(review.Subject.Api);
-        }
-
-        Assert.Equal([Api("Payment API 2.1"), Api("Payment API 2.1")], apis);
+        var refusal = await Assert.ThrowsAsync<ApiWithoutOwnerException>(refused!);
+        Assert.Equal(ApiIdentity.Of(name + " " + apiName, version).Name, refusal.Api);
     }
 
     [When(@"{word} envoie le contrat d'Order API 1.3 en fichier")]
@@ -215,11 +208,11 @@ public sealed partial class ApiOwnershipSteps
         audited[caller] = await auditContracts.AuditAsync(caller, TestContext.Current.CancellationToken);
     }
 
-    [Then(@"l'audit de {word} liste {word} {word} {word}, et Payment API 2.1 marquée commune")]
-    public void TheAuditListsTheTeamsApiAndTheCommonOne(string team, string name, string apiName, string version) =>
+    [Then(@"l'audit de {word} liste {word} {word} {word} seule")]
+    public void TheAuditListsTheTeamsApiAlone(string team, string name, string apiName, string version) =>
         Assert.Equal(
-            [$"{name} {apiName} {version}|False", "Payment API 2.1|True"],
-            audited[new TeamSpaceId(team)].Contracts.Select(summary => $"{summary.ApiName} {summary.ApiVersion}|{summary.Common}"));
+            [$"{name} {apiName} {version}"],
+            audited[new TeamSpaceId(team)].Contracts.Select(summary => $"{summary.ApiName} {summary.ApiVersion}"));
 
     [Then(@"payments-team ne trouve pas l'audit de Shipping API 1.0")]
     public async Task PaymentsTeamDoesNotFindTheShippingAudit()
@@ -316,7 +309,7 @@ public sealed partial class ApiOwnershipSteps
             await change();
             refused = null;
         }
-        catch (Exception refusal) when (refusal is ApiOwnedByAnotherTeamException or ApiOwnerUnknownException)
+        catch (Exception refusal) when (refusal is ApiOwnedByAnotherTeamException or ApiOwnerUnknownException or ApiWithoutOwnerException)
         {
             refused = () => Task.FromException(refusal);
         }

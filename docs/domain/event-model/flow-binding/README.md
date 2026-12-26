@@ -63,7 +63,7 @@ Rules (E2.4, §14), in this order, the first that names exactly one API binding 
    ```
 
 - A rule that names two APIs or more binds nothing (two versions of API Pastry for `api-pastry`): the next rule decides, and a label or a mapping line names the version. A flow no rule binds is unmatched.
-- §11 Isolation, API ownership: a flow is bound only to a contract its team space owns, or to a common one. Another team's API is never a correspondence: its name, its labels and a mapping line naming it bind nothing, and the flow is listed unmatched.
+- §11 Isolation, API ownership: a flow is bound only to a contract its team space owns. Another team's API, or one without owner, is never a correspondence: its name, its labels and a mapping line naming it bind nothing, and the flow is listed unmatched.
 - The APIs are those `ListTeamContracts` reads (Microcks and the team's repository); an API in both is one API. A source that did not answer is listed in `Unreached`: a flow its labels would bind is unmatched until it answers.
 - Each API lists its correspondences: its name as a service name, then its `foundry-service-name` label, then each mapping line naming it, so the Sources screen shows them even before any traffic; and the flows bound to it, with the rule that bound them and their exchanges, at most 100, the others counted in `Unlisted`. The table is indexed by rule and key: binding a flow is one lookup per rule, whatever the number of APIs.
 - Exchanges are grouped into flows by the key of their service (`Orders_Svc` and `orders-svc` are one flow, named as first observed). Unmatched flows are listed by service, in the order they first appeared, the host of their first exchange beside; at most 100, the others counted in `Unlisted`. An unnamed exchange (no `service.name`) is no flow: it is counted in `Unnamed`, never listed.
@@ -129,7 +129,7 @@ Context: Test design. Trigger: the person opens the Contract vs traffic screen (
 
 Read Model: `TrafficFlowBindings.Unmatched` and `.Unlisted`, as above.
 
-Rules: each row shows the service name and the host of the flow, and the action « Add mapping »: it writes, for the API the person picks among her own and the common ones, the entry to add to the section `traffic` of `.foundry/mappings.yaml` (or the label `foundry-service-name` to set on the API's APIMetadata in Microcks); Foundry never writes the team folder nor Microcks itself (E5.3, principle 5). The next list binds the flow once the entry is merged.
+Rules: each row shows the service name and the host of the flow, and the action « Add mapping »: it writes, for the API the person picks among her own, the entry to add to the section `traffic` of `.foundry/mappings.yaml` (or the label `foundry-service-name` to set on the API's APIMetadata in Microcks); Foundry never writes the team folder nor Microcks itself (E5.3, principle 5). The next list binds the flow once the entry is merged.
 
 ## Traceability
 

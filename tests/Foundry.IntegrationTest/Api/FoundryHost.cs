@@ -1,5 +1,8 @@
 using Foundry.Api.Security;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.Security;
+using Foundry.Infrastructure.TeamContext;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -21,6 +24,9 @@ public class FoundryHost : WebApplicationFactory<Program>
     /// <summary>The settings a host of a test adds or overrides, as <c>key=value</c> settings.</summary>
     protected virtual IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>();
 
+    /// <summary>The APIs an administrator assigned to a team space before the host starts, by their name (A4.1): one no team owns gives no detail (A4.2).</summary>
+    protected virtual IReadOnlyDictionary<string, string> Assigned => new Dictionary<string, string>();
+
     /// <summary>The proposals of this host, on disk as in production, in a folder of its own.</summary>
     private readonly string decisions = Path.Combine(Path.GetTempPath(), "foundry-decisions-" + Guid.NewGuid().ToString("N"));
 
@@ -38,6 +44,7 @@ public class FoundryHost : WebApplicationFactory<Program>
             builder.UseSetting(name.Replace('.', ':'), value);
         }
 
+        Assign(Settings.GetValueOrDefault("foundry.decisions.directory", decisions));
         builder.ConfigureTestServices(services => services
             .AddAuthentication(TestIdentity.Name)
             .AddScheme<TestIdentityOptions, TestIdentity>(TestIdentity.Name, options =>
@@ -51,6 +58,19 @@ public class FoundryHost : WebApplicationFactory<Program>
             options.DefaultScheme = TestIdentity.Name;
             options.DefaultChallengeScheme = TestIdentity.Name;
         }));
+    }
+
+    /// <summary>Writes the journal of the assignments as Foundry does; a replica finds the one of the directory they share.</summary>
+    private void Assign(string directory)
+    {
+        var journal = Path.Combine(directory, ".access", "api-assignments.jsonl");
+        if (Assigned.Count > 0 && !File.Exists(journal))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(journal)!);
+            File.WriteAllLines(journal, Assigned.Select(api => AssignmentLines.LineOf(
+                new ApiAssignmentDecisionId(Guid.NewGuid()),
+                new ApiAssignmentDecision(new ApiAssignmentChange(ApiAssignmentStep.Assignment, new ApiAssignment(new ApiName(api.Key), new TeamSpaceId(api.Value))), new ApiAssignmentTrace("Nadia", DateTimeOffset.UnixEpoch)))));
+        }
     }
 
     protected override void Dispose(bool disposing)

@@ -27,7 +27,7 @@ const labels = {
   'ui.tab.divergences': 'Contract vs traffic', 'ui.divergences.title': 'Contract vs traffic divergences',
   'ui.tab.admin': 'AI providers', 'ui.nav.administration': 'Administration', 'ui.admin.title': 'Administration of the AI providers', 'ui.admin.crumbs': 'Administration',
   'ui.admin.back': 'Back to {0}', 'ui.admin.usage.calls': 'Calls over {0} days', 'ui.context.ai.administration': 'Administration',
-  'ui.connections.repository': '{0} · {1}', 'ui.teamSpace.settings': 'Team space: {0} · seed {1} · {2} examples', 'ui.ownership.mine': 'My APIs', 'ui.ownership.common': 'Common APIs', 'ui.ownership.all': 'All APIs',
+  'ui.connections.repository': '{0} · {1}', 'ui.teamSpace.settings': 'Team space: {0} · seed {1} · {2} examples', 'ui.ownership.mine': 'My APIs', 'ui.ownership.common': 'APIs without owner', 'ui.ownership.all': 'All APIs',
   'ui.tutorial.start': 'Tutorial', 'ui.tutorial.position': 'Step {0} of {1}', 'ui.tutorial.next': 'Next', 'ui.tutorial.previous': 'Previous',
   'ui.tutorial.close': 'Close', 'ui.tutorial.finish': 'Finish', 'ui.tutorial.skip': 'Skip', 'ui.tutorial.step.overview.about.title': 'The Overview',
   'ui.tutorial.step.generate.about.title': 'Generate step', 'ui.tutorial.page.overview': 'Tour of the Overview', 'ui.tutorial.journey.discover.title': 'Discover Foundry',

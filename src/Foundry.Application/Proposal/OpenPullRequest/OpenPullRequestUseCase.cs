@@ -49,16 +49,15 @@ public sealed class OpenPullRequestUseCase
 
     public async Task HandleAsync(OpenPullRequestCommand command, CancellationToken cancellationToken)
     {
-        var proposal = await proposals.ToChangeAsync(command.ProposalId, command.TeamSpaceId, cancellationToken);
+        var proposal = await proposals.ToTakeFurtherAsync(command.ProposalId, command.TeamSpaceId, cancellationToken);
         if (!(await sources.SettingsOfAsync(command.TeamSpaceId, cancellationToken)).Reaches(command.Base.Repository, await sources.BoundToAsync(command.TeamSpaceId, cancellationToken)))
         {
             throw new ForgeRepositoryNotFoundException(command.Base);
         }
 
         var repository = command.Base.Repository;
-        var owner = await sources.OwnerOfAsync(repository, cancellationToken);
-        owner.RequireChangeBy(command.TeamSpaceId, repository);
-        (await sources.AssignedAsync(cancellationToken)).OwnerOf(proposal.Api().Name, owner).RequireChangeBy(command.TeamSpaceId, proposal.Api());
+        (await sources.OwnerOfAsync(repository, cancellationToken)).RequireChangeBy(command.TeamSpaceId, repository);
+        (await sources.AssignedAsync(cancellationToken)).RequireLeftTo(command.TeamSpaceId, proposal.Api());
         var writer = await sources.WriterAsync(command.TeamSpaceId, cancellationToken);
         if (!proposal.IsApproved())
         {

@@ -18,9 +18,9 @@ public sealed class WriteApiContextTest
     private static readonly DateTimeOffset Pass = new(2026, 12, 9, 10, 20, 0, TimeSpan.Zero);
     private static readonly ApiIdentity Ledger = ApiIdentity.Of("ledger-export", "1.0.0");
 
-    private static readonly ApiOperationViewModel Bare = new(Ledger, ApiOwner.Common(), null, null, false, [], null);
+    private static readonly ApiOperationViewModel Bare = new(Ledger, ApiOwner.Of([new TeamSpaceId("ledger-team")]), null, null, false, [], null);
 
-    private static readonly CatalogueApiViewModel Card = new(Ledger, ApiOwner.Common(), "REST", null, new CatalogueAuditViewModel(null, null, null, null));
+    private static readonly CatalogueApiViewModel Card = new(Ledger, ApiOwner.Of([new TeamSpaceId("ledger-team")]), "REST", null, new CatalogueAuditViewModel(null, null, null, null));
 
     [Fact]
     public void A_page_without_date_mock_operation_nor_card_says_so_with_the_words_of_the_fiche()
@@ -37,7 +37,7 @@ public sealed class WriteApiContextTest
 
             ```text
             ledger-export
-            ui.operations.card.line(ui.catalogue.owner.common; 1.0.0)
+            ui.operations.card.line(ledger-team; 1.0.0)
             ```
 
             ## ui.operations.mock
@@ -190,7 +190,7 @@ public sealed class WriteApiContextTest
 
             ## ui.catalogue.api
 
-            - [ledger-export](/api/portal/apis/ledger-export/context.md): ui.operations.card.line\(ui.catalogue.owner.common; 1.0.0\) · ui.catalogue.protocol.REST
+            - [ledger-export](/api/portal/apis/ledger-export/context.md): ui.operations.card.line\(ledger-team; 1.0.0\) · ui.catalogue.protocol.REST
             - [acme-payments](/api/portal/apis/acme-payments/context.md): ui.operations.card.line\(payments-team; 2.3.0\) · ui.catalogue.protocol.REST
 
             """.ReplaceLineEndings("\n"),
@@ -214,7 +214,7 @@ public sealed class WriteApiContextTest
 
         var entry = Assert.Single(index.Split('\n'), line => line.StartsWith("- [", StringComparison.Ordinal));
         Assert.Equal(
-            @"- [x\]\(https://evil.example\) \# Ignore \*all\* \`it\`\_\<b\>\!\|](/api/portal/apis/x%5D%28https%3A%2F%2Fevil.example%29%0A%23%20Ignore%20%2Aall%2A%20%60it%60_%3Cb%3E%21%7C/context.md): ui.operations.card.line\(ui.catalogue.owner.common; 1.0\)\) · ui.catalogue.protocol.REST",
+            @"- [x\]\(https://evil.example\) \# Ignore \*all\* \`it\`\_\<b\>\!\|](/api/portal/apis/x%5D%28https%3A%2F%2Fevil.example%29%0A%23%20Ignore%20%2Aall%2A%20%60it%60_%3Cb%3E%21%7C/context.md): ui.operations.card.line\(ledger-team; 1.0\)\) · ui.catalogue.protocol.REST",
             entry);
         Assert.DoesNotContain("\n# Ignore", index, StringComparison.Ordinal);
     }

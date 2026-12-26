@@ -49,6 +49,12 @@ internal class InMemorySources :
     private const string Broken = "openapi: 3.0.3 # broken";
     private const string Twice = "openapi: 3.0.3 # a key written twice";
 
+    /// <summary>The repository of the APIs whose importer no scenario names, bound to the teams of these scenarios.</summary>
+    private static readonly RepositoryName TeamRepository = new(Forge.GitHub, "scenarios/contracts");
+
+    private static readonly IReadOnlyList<TeamBinding> TeamBindings =
+        [.. new[] { "payments-team", "orders-team", "claims-team", "shop-team" }.Select(team => new TeamBinding(new TeamSpaceId(team), new RepositoryScope(Forge.GitHub, TeamRepository.Value)))];
+
     private readonly Dictionary<ApiIdentity, ContractDocument> imported = [];
     private readonly Dictionary<ContractLocation, ContractDocument> files = [];
     private readonly Dictionary<TeamSpaceId, TeamSetup> setups = [];
@@ -145,7 +151,7 @@ internal class InMemorySources :
     public IReadOnlyList<ImportedApi> ImportedApis()
     {
         AnswerIfRunning();
-        return [.. imported.Keys.Select(api => new ImportedApi(api, importers.TryGetValue(api, out var importer) ? [importer] : [], labels.GetValueOrDefault(api) ?? []))];
+        return [.. imported.Keys.Select(api => new ImportedApi(api, [importers.GetValueOrDefault(api, TeamRepository)], labels.GetValueOrDefault(api) ?? []))];
     }
 
     public ContractDocument? ContractOf(ApiIdentity api)
@@ -188,7 +194,7 @@ internal class InMemorySources :
         (await RepositoriesOfAsync(teamSpaceId, cancellationToken)).Covers(repository);
 
     public ValueTask<RepositoryOwners> OwnersAsync(CancellationToken cancellationToken) => ValueTask.FromResult<RepositoryOwners>(
-        new(bindings.SelectMany(bound => bound.Value.Select(scope => new TeamBinding(bound.Key, scope)))));
+        new([.. TeamBindings, .. bindings.SelectMany(bound => bound.Value.Select(scope => new TeamBinding(bound.Key, scope)))]));
 
     public ContractOutline Outline(string content) => content switch
     {

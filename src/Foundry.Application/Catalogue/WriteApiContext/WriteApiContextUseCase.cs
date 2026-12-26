@@ -9,7 +9,7 @@ namespace Foundry.Application.Catalogue;
 /// observed in the traffic counted; then its dated facts as the card says them (divergences, examples, audit, import or
 /// proposed contract, <see cref="ApiContextWords"/>); the address of its mock; and each operation of the version in force,
 /// with the address of its own Markdown (<see cref="ContextAddress"/>, EP-002-S01). It writes what the card and the page hold
-/// and nothing else: nothing private to a team, no value of the traffic, nothing read elsewhere. Each text that comes from
+/// and nothing else: nothing private to a team, no value of the traffic, nothing read elsewhere. Of an API no team owns it writes the name, the card line, the protocol and the import date, and stops there (A4.2). Each text that comes from
 /// the contract is in a block announced as such (<see cref="ContractTextBlock"/>); the hours are written in UTC.
 /// </summary>
 public sealed class WriteApiContextUseCase(IOperationContextWording wording)
@@ -27,6 +27,12 @@ public sealed class WriteApiContextUseCase(IOperationContextWording wording)
         if (card is not null)
         {
             context.Paragraph(Say(ApiContextWords.Protocol(card)));
+        }
+
+        if (page.Owner.IsCommon())
+        {
+            context.Paragraph(Say(ApiContextWords.Imported(page.ImportedAt)));
+            return context.Text();
         }
 
         if (page.VerifiedAt is { } verifiedAt)

@@ -66,6 +66,8 @@ public sealed class MicrocksContractsApiTest(SharedInfrastructure infrastructure
     /// <summary>The host reading the shared Microcks, anonymously (a Microcks without Keycloak).</summary>
     internal sealed class MicrocksHost(string url) : FoundryHost
     {
+        protected override IReadOnlyDictionary<string, string> Assigned => new Dictionary<string, string> { ["Order API"] = "payments-team" };
+
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
         {
             ["foundry.microcks.url"] = url,

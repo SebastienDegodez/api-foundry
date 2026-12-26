@@ -13,7 +13,7 @@ namespace Foundry.Api.Catalogue;
 /// that the traffic does not show, dated, and the services seen whose team is subscribed, then the subscriptions of the
 /// caller's team; <c>POST</c> with <c>{ "operation": "refunds.create" }</c>, or no operation for the whole API, declares the
 /// subscription of the caller's team; <c>DELETE …?operation=</c> withdraws it. Both answer the subscriptions as
-/// <c>GET</c> does; a name blank, too long or holding a control character is a 400 naming <c>operation</c>.
+/// <c>GET</c> does, and ask it first, so that what the caller may not read keeps nothing (A4.2); a name blank, too long or holding a control character is a 400 naming <c>operation</c>.
 /// </summary>
 internal static class SubscriptionEndpoints
 {
@@ -25,6 +25,7 @@ internal static class SubscriptionEndpoints
             ReadApiSubscriptionsUseCase read, IHostApplicationLifetime lifetime) =>
         {
             var teamSpace = caller.Of(context);
+            await read.HandleAsync(new ReadApiSubscriptionsQuery(new ApiName(name), teamSpace), context.RequestAborted);
             await declare.HandleAsync(new DeclareSubscriptionCommand(teamSpace, Subject(name, input?.Operation)), lifetime.ApplicationStopping);
             return ApiSubscriptionsView.Of(await read.HandleAsync(new ReadApiSubscriptionsQuery(new ApiName(name), teamSpace), context.RequestAborted));
         });
@@ -32,6 +33,7 @@ internal static class SubscriptionEndpoints
             ReadApiSubscriptionsUseCase read, IHostApplicationLifetime lifetime) =>
         {
             var teamSpace = caller.Of(context);
+            await read.HandleAsync(new ReadApiSubscriptionsQuery(new ApiName(name), teamSpace), context.RequestAborted);
             await withdraw.HandleAsync(new WithdrawSubscriptionCommand(teamSpace, Subject(name, operation)), lifetime.ApplicationStopping);
             return ApiSubscriptionsView.Of(await read.HandleAsync(new ReadApiSubscriptionsQuery(new ApiName(name), teamSpace), context.RequestAborted));
         });

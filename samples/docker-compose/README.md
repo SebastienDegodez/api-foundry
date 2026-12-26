@@ -20,6 +20,10 @@ Sign in as `nadia` (team `payments-team`), `karim` (another team) or `ada` (admi
 `<name>-password`. Foundry signs you in itself and keeps only a session cookie in the browser; the page never sees a
 token. Its keys are made at the first `up`, in the volume `browser-session`.
 
+The contracts come from no repository, so the sample assigns each API to a team space, as `ada` does in `#admin`: an API
+without owner shows its name, protocol, version and import date alone, and nobody changes it. `OpenAI-compatible API` is
+left so, to show that card: assign it as `ada` to see the rest.
+
 Generate with the command line:
 
 ```bash

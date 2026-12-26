@@ -28,7 +28,6 @@ const labels = {
   'ui.audit.why': '{0} · {1}',
   'ui.audit.why.audit.references': 'The schema does not exist.',
   'ui.audit.today': 'today {0}',
-  'ui.ownership.commonWarning': '{0} is a common API',
   'ui.correction.propose.detail': 'Fixes {0} of {1}',
   'ui.correction.propose.pending': 'Pending',
   'ui.refusal.NotYours': 'Not yours: {0}'
@@ -70,7 +69,7 @@ describe('useAuditViewModel', () => {
     const hook = setup({
       auditOverview: async () => anAuditOverview({
         disabledRules: ['audit.naming v1'], unreached: ['microcks'], unreadable: ['bad.yaml', 'worse.yaml'],
-        contracts: [{ ...anAuditOverview().contracts[0]!, common: true, auditedAt: new Date().toISOString() }, anAuditOverview().contracts[1]!]
+        contracts: [{ ...anAuditOverview().contracts[0]!, auditedAt: new Date().toISOString() }, anAuditOverview().contracts[1]!]
       })
     });
     expect(hook.result.current.status).toBe('loading');
@@ -82,13 +81,10 @@ describe('useAuditViewModel', () => {
     expect(vm.disabled).toEqual({ text: '1 rule disabled', title: 'Disabled: audit.naming v1' });
     expect(vm.unreached).toEqual([{ key: 'microcks', text: 'Microcks did not answer' }]);
     expect(vm.unreadable).toBe('Not audited: bad.yaml, worse.yaml');
-    expect(vm.commonNote).toBe('Payments API 1.0.0 is a common API');
     expect(vm.run).toMatchObject({ text: 'Run audit', disabled: false });
     expect(vm.contracts.map(contract => [contract.key, contract.selected, contract.api, contract.errors, contract.warnings, contract.source])).toEqual([
       [payments, true, 'Payments API 1.0.0', { kind: 'error', text: '✕ 1' }, { kind: 'warning', text: '! 2' }, { text: 'Microcks · primary', title: undefined }],
       [refunds, false, 'Refunds API 2.0.0', { kind: 'none', text: '✓ 0' }, { kind: 'none', text: '✓ 0' }, { text: 'git · primary', title: 'Read from contracts/refunds.yaml' }]]);
-    expect(row(hook, payments).common).toEqual({ title: 'Payments API 1.0.0 is a common API' });
-    expect(row(hook, refunds).common).toBeNull();
     expect(row(hook, payments).when).toMatch(/^today \d\d:\d\d$/);
     expect(row(hook, payments).action).toEqual({ selected: true, text: 'Selected' });
     expect(link(hook, refunds)).toMatchObject({ text: 'Open', href: `#${encodeURIComponent(refunds)}`, ariaLabel: 'Open Refunds API 2.0.0 (git · primary)' });

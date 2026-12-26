@@ -34,7 +34,8 @@ public sealed class CatalogueIndex
 
     /// <summary>
     /// The names found, as <see cref="Find(SearchWords)"/>, of the APIs among <paramref name="seen"/> only, the catalogue as the
-    /// person sees it (A5.2): an API hidden from them is neither shown nor counted.
+    /// person sees it (A5.2): an API hidden from them is neither shown nor counted. One no team owns is found by its name alone,
+    /// never by an operation nor a field (A4.2).
     /// </summary>
     public SearchAnswer Find(SearchWords typed, CatalogueEntries? seen) => typed.IsBlank() ? SearchAnswer.None : Answer(typed, seen);
 
@@ -44,10 +45,13 @@ public sealed class CatalogueIndex
             .Select(postings.Starting)
             .Aggregate((kept, next) => kept.Intersect(next))
             .Select(position => names[position])
-            .Where(name => seen is null || seen.Holds(name.Hit.Api.Name))
+            .Where(name => seen is null || Shows(seen, name.Hit))
             .OrderBy(name => name.Hit.Rank())
             .ThenBy(name => !name.Words.IsExactly(typed))
             .ToList();
         return new SearchAnswer([.. found.Take(SearchAnswer.MostShown).Select(name => name.Hit)], found.Count);
     }
+
+    private static bool Shows(CatalogueEntries seen, SearchHit hit) =>
+        seen.Named(hit.Api.Name) is { } entry && (hit.OperationName() is null || !entry.Owner().IsCommon());
 }

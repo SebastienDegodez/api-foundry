@@ -16,10 +16,15 @@ public sealed record CatalogueSearchViewModel(IReadOnlyList<CatalogueSearchResul
 /// One result: what it is, the API it belongs to with its owner, and for an operation or a field the operation (as its page
 /// names it), for a field its name; the result leads to the page of its API, or of its operation. It carries the contract /
 /// traffic divergences of its API as the last pass kept them, a dated fact (FR-102, EP-002-S03); none when no traffic of
-/// the API was observed.
+/// the API was observed. Its protocol and its import date complete the four facts read of an API no team owns (A4.2).
 /// </summary>
 public sealed record CatalogueSearchResultViewModel(CatalogueSearchResultKind Kind, ApiIdentity Api, ApiOwner Owner, string? Operation, string? Field)
 {
+    public required string Protocol { get; init; }
+
+    /// <summary>When Microcks imported the API; none when it gives no date.</summary>
+    public DateTimeOffset? ImportedAt { get; init; }
+
     public CatalogueSearchDivergencesViewModel? Divergences { get; init; }
 }
 

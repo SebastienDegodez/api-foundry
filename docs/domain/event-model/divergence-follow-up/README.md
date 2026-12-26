@@ -1,6 +1,6 @@
 # Divergence follow-up
 
-A divergence between a contract and its traffic calls for a follow-up, and only a person of the team that owns the API, or of any team for a common one, gives it (principle 1, §11 Isolation). She decides who is right: the contract is outdated, and Foundry proposes the minimal patch that brings it in line with what the traffic shows, as a pull request she reviews and opens; or the implementation looks wrong, and Foundry proposes to run the Microcks test of the operation, the contract left as it is (E2.10). She may also ignore a rule for an API. Every decision is journaled with its author. Each team chooses how divergences are followed up, for every API or for one: alert and pull request, pull request only, or alert then pull request by hand, the default (E2.10, §14); and how each rule is treated, ignored, signalled or requiring a decision (E2.6). The update of a contract touches its documented operations only, or also adds the operations observed and not documented (E2.13). Foundry never fails the application's pipeline: a follow-up is an alert or nothing (E2.6), and nothing runs against the implementation (principle 7).
+A divergence between a contract and its traffic calls for a follow-up, and only a person of the team that owns the API gives it (principle 1, §11 Isolation). She decides who is right: the contract is outdated, and Foundry proposes the minimal patch that brings it in line with what the traffic shows, as a pull request she reviews and opens; or the implementation looks wrong, and Foundry proposes to run the Microcks test of the operation, the contract left as it is (E2.10). She may also ignore a rule for an API. Every decision is journaled with its author. Each team chooses how divergences are followed up, for every API or for one: alert and pull request, pull request only, or alert then pull request by hand, the default (E2.10, §14); and how each rule is treated, ignored, signalled or requiring a decision (E2.6). The update of a contract touches its documented operations only, or also adds the operations observed and not documented (E2.13). Foundry never fails the application's pipeline: a follow-up is an alert or nothing (E2.6), and nothing runs against the implementation (principle 7).
 
 Contexts: [Test design](../design.md) (the decisions, the follow-ups, the test proposal, what an outdated contract departs from), [Contract governance](../contract.md) (the update of the contract), [Proposal and decision](../proposal.md) (the preview and the pull request), [Team context](../teamcontext.md) (the settings, read from the team folder). Tactical design: [design.md](../../../architecture/design.md) § Divergence follow-up, [contract.md](../../../architecture/contract.md) § Corrections, [proposal.md](../../../architecture/proposal.md) § Contract corrections. PRD: E2.6, E2.10, E2.13, §10, §14 (Écarts), principles 1, 5 and 7, §11 Isolation, §11 Audit, §11 Données, §19 (Divergence detail, zone 5; Settings, zone 2). Input: [Field divergences](../field-divergences/README.md); in the « add the new operations » mode, the undocumented operations of [Contract traffic coverage](../contract-traffic-coverage/README.md).
 
@@ -66,7 +66,7 @@ Context: Test design. Trigger: a person picks « The contract is outdated » or 
 
 Rules (E2.10, principle 1, §11 Isolation, §11 Audit):
 
-- Only a divergence `FieldDivergenceLists` lists for the team space now can be decided: it lists only the APIs the owner admits (the team's own and common ones), so another team's API answers `DivergenceNotFound`, the same answer as for a divergence that no longer shows.
+- Only a divergence `FieldDivergenceLists` lists for the team space now can be decided: it lists only the APIs the owner admits (the team's own), so another team's API, or one without owner, answers `DivergenceNotFound`, the same answer as for a divergence that no longer shows.
 - `contract-outdated` and `implementation-suspect` judge this divergence; a later choice on it replaces the former. `rule-ignored` ignores the divergence's rule for its API, every operation of it, while that subject's last choice stays `rule-ignored`.
 - A decision that repeats the last choice on the same divergence changes nothing and is not journaled.
 - The journal of a team space holds at most 10 000 decisions by default (`foundry.divergences.most-decisions` on the .NET host): the next one is refused with `DivergenceDecisionsFull`, nothing written, and the journal is read up to that bound.
@@ -90,7 +90,7 @@ Context: Test design. Trigger: the person opens the Contract vs traffic screen (
 
 Rules (E2.6, E2.10):
 
-- One follow-up per divergence `FieldDivergenceLists` lists from `ITrafficDesignSources`, in its order: only the team's own and common APIs (§11 Isolation).
+- One follow-up per divergence `FieldDivergenceLists` lists from `ITrafficDesignSources`, in its order: only the team's own APIs (§11 Isolation).
 - Treatment: `ignore` when the rule is set so, or ignored for that API by a decision; the rule's treatment otherwise.
 - An ignored divergence raises no alert and no pull request. Otherwise its API's mode decides: `alert-pr-on-demand` — an alert, the pull request on demand, once a person judged the contract outdated; `alert-and-pr` — an alert, the pull request proposed with it; `pr-only` — no alert, the pull request proposed.
 - `AwaitsDecision`: the treatment requires a decision and no person judged the divergence yet.
@@ -156,7 +156,7 @@ Rules (E2.10, E2.13, E1.15):
 - Every other rule is `rule-not-corrected`: a type, a bound, an undeclared header or property cannot be told from traffic alone without guessing.
 - The place is found from the operation down the schemas the contract declares, following its local `$ref` (`#/components/…`), at most 16 of them and 16 levels; a place written in flow style on several lines, through an alias, in a JSON contract, or not found is `layout-not-supported`. A one-line flow list (`enum: [PENDING, PAID]`, `required: [id, email]`) is edited inside its brackets. Every other line stays byte for byte, as for an audit correction.
 - Only the operations the contract documents change in the `documented-only` mode: no path, method or response of an undocumented operation is written.
-- The API must be the team's own or common: the divergences of another team's API are never shown, so its update is refused before the contract is read (`DivergenceNotFound`). Nothing is written, nothing is recorded.
+- The API must be the team's own: the divergences of another team's API are never shown, so its update is refused before the contract is read (`DivergenceNotFound`). Nothing is written, nothing is recorded.
 
 Refusals: those of `RetrieveContractDepartures` and of reading the contract through its ports (`ContractNoLongerFound`, `MicrocksUnavailable`, `ContractNotReadable`).
 

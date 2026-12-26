@@ -4,8 +4,8 @@ namespace Foundry.Domain.Catalogue;
 
 /// <summary>
 /// The scope of the catalogue a person chooses (FR-101): every API (« Toutes »), the APIs of their teams (« Mes API »:
-/// an owner that names at least one of them, never a common nor an unknown owner), or the common APIs (« Communes »:
-/// a known owner of no team, never an unknown one).
+/// an owner that names at least one of them, never one without owner nor an unknown one), or the APIs without owner
+/// (« Sans propriétaire »: no team owns them, never an unknown owner, A4.2).
 /// </summary>
 public sealed class CatalogueScope
 {
@@ -19,7 +19,7 @@ public sealed class CatalogueScope
     /// <summary>« Toutes »: every API of the catalogue, whoever owns it.</summary>
     public static CatalogueScope All { get; } = new(_ => true);
 
-    /// <summary>« Communes »: the APIs no team owns.</summary>
+    /// <summary>« Sans propriétaire »: the APIs no team owns.</summary>
     public static CatalogueScope Common { get; } = new(owner => owner.IsCommon());
 
     /// <summary>« Mes API »: the APIs of these teams of the person; none when the person has no team.</summary>

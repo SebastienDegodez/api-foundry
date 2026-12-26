@@ -16,8 +16,8 @@ export function secondarySources(sources: Pick<ContractSources, 'apis'> | null |
   return (sources?.apis ?? []).filter(api => api.secondary);
 }
 
-// Zone 5: the APIs a person may bind an unmatched flow to, her own and the
-// common ones, as the bindings list them.
+// Zone 5: the APIs a person may bind an unmatched flow to, those of their team,
+// as the bindings list them.
 export function mappableApis(bindings: Bindings | null | undefined) {
   return (bindings?.apis ?? []).map(api => ({ name: api.apiName, version: api.apiVersion }));
 }

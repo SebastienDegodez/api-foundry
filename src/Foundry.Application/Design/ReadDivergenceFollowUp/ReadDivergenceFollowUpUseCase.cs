@@ -6,8 +6,8 @@ namespace Foundry.Application.Design;
 /// <summary>
 /// Handles <see cref="ReadDivergenceFollowUpQuery"/> (E2.6, E2.10): the follow-up of one divergence, read as
 /// <see cref="ListDivergenceFollowUpsUseCase"/> reads each one (the same listing, settings and decisions, the same
-/// <see cref="FollowedDivergenceViews"/>). <see cref="DivergenceNotFoundException"/> when the team space does not see it, its
-/// own or a common API's. Changes nothing.
+/// <see cref="FollowedDivergenceViews"/>). <see cref="DivergenceNotFoundException"/> when the team space does not see it, one of
+/// its own APIs. Changes nothing.
 /// </summary>
 public sealed class ReadDivergenceFollowUpUseCase(
     ITrafficDesignSources sources,
