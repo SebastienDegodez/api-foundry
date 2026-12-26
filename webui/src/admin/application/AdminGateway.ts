@@ -1,4 +1,4 @@
-import type { AiProviders, AiUsage, ApiAssignments, ApiClaims, BuiltFile, Catalogue, CatalogueFilter, IssuedTokens, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SandboxRepository, SdkRepositories, SpaceRepositories, TeamSpaces, TrustedForges } from '../../shared/kernel/foundry';
+import type { AiProviders, AiUsage, ApiAssignments, ApiClaims, ApiDeletions, BuiltFile, Catalogue, CatalogueFilter, IssuedTokens, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SandboxRepository, SdkRepositories, SpaceRepositories, TeamSpaces, TrustedForges } from '../../shared/kernel/foundry';
 
 // What the Administration screen asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface AdminGateway {
@@ -42,6 +42,11 @@ export interface AdminGateway {
   apiClaims(): Promise<ApiClaims>;
   validateApiClaim(id: string, confirmed: string[]): Promise<ApiClaims>;
   refuseApiClaim(id: string): Promise<ApiClaims>;
+  // The APIs deleted from the catalogue (A2.9), one deleted and one restored, by an administrator of the instance: each answers them as they
+  // now are. An API partner companies read, or will read again, is refused with their names until « confirmed » gives the slug of each.
+  apiDeletions(): Promise<ApiDeletions>;
+  deleteApi(api: string, confirmed: string[]): Promise<ApiDeletions>;
+  restoreApi(api: string, confirmed: string[]): Promise<ApiDeletions>;
   // The organisations of Azure DevOps whose pipelines Foundry trusts (EP-007), one declared by its name and its identifier, once its
   // issuer answered, and one withdrawn, by an administrator of the instance: each answers them as they now are.
   trustedForges(): Promise<TrustedForges>;

@@ -514,6 +514,17 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(await asked(api => api.refuseApiClaim('c/1'))).toMatchObject({ url: `${waiting}/c%2F1/refusal`, method: 'POST' });
   });
 
+  it('reads the deleted APIs with a GET, deletes one with a POST, restores it with a DELETE (A2.9)', async () => {
+    const deleted = 'http://foundry/api/admin/deleted-apis';
+    expect(await asked(api => api.apiDeletions())).toMatchObject({ url: deleted, method: undefined });
+    const gone = await asked(api => api.deleteApi('Payments & Refunds', ['lumen-bank']));
+    expect(gone).toMatchObject({ url: deleted, method: 'POST' });
+    expect(gone.json).toEqual({ api: 'Payments & Refunds', confirmed: ['lumen-bank'] });
+    const back = await asked(api => api.restoreApi('Payments & Refunds', ['lumen-bank']));
+    expect(back).toMatchObject({ url: `${deleted}?api=Payments%20%26%20Refunds`, method: 'DELETE' });
+    expect(back.json).toEqual({ confirmed: ['lumen-bank'] });
+  });
+
   it('reads the tokens of a team space and of the instance with a GET, revokes one with a DELETE (A6.4)', async () => {
     expect(await asked(api => api.spaceTokens('payments-team'))).toMatchObject({ url: 'http://foundry/api/admin/team-spaces/payments-team/personal-tokens', method: undefined });
     expect(await asked(api => api.instanceTokens())).toMatchObject({ url: 'http://foundry/api/admin/personal-tokens', method: undefined });
