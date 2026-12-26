@@ -3,8 +3,8 @@
 Whoever manages an API authorises the pipeline of a GitHub repository to read its contract, and revokes it. The workflow presents the token
 GitHub signs for its run: nobody creates, copies or renews a secret.
 
-Context: [Access](../access.md). PRD: EP-007, principle 7. The pipelines of Azure DevOps are not accepted yet
-([trusted forges](../trusted-forges/README.md)).
+Context: [Access](../access.md). PRD: EP-007, principle 7. On Azure DevOps, only the pipeline of an SDK repository is
+accepted, for the contract of its SDK ([trusted forges](../trusted-forges/README.md)): it is in the list and is revoked here, but nobody authorises one.
 
 ```mermaid
 timeline
@@ -99,8 +99,8 @@ one does, and the other reads that it is done.
 
 ## Revoke
 
-Trigger: `DELETE /api/portal/apis/{name}/trusted-pipelines/{owner}/{repository}` (`RevokePipeline`), after a confirmation on the page, by those who may
-authorise. A team that received the API revokes what the former one authorised. A repository that is not in the list answers `PipelineNotAuthorised`
+Trigger: `DELETE /api/portal/apis/{name}/trusted-pipelines/{owner}/{repository}` (`RevokePipeline`), or `…/{organization}/{project}/{repository}` on Azure
+DevOps, after a confirmation on the page, by those who may authorise. A team that received the API revokes what the former one authorised. A repository that is not in the list answers `PipelineNotAuthorised`
 (404). The revocation counts from the next call on, on every replica; it is never dated before the authorisation it withdraws, whatever the clocks of
 the replicas say.
 
@@ -116,10 +116,10 @@ decision, the most recent first.
 
 ## The SDK repositories
 
-A GitHub repository an administrator gave to hold the SDK of an API ([client generation](../client-generation/README.md#regenerate-an-sdk-repository)) is
+A repository of GitHub or Azure DevOps an administrator gave to hold the SDK of an API ([client generation](../client-generation/README.md#regenerate-an-sdk-repository)) is
 in the list from its gift on, and revoked by the same people. Its CI keeps its own two routes and its own rules. Revoked, it is answered
-`SdkContractReserved`, and Foundry neither follows a contract for it nor starts it; the regeneration resumes once the repository is added again, or given
-again after the revocation. An administrator gives it again as the first time; it need not be attached to a team space, nor be empty, and its line then
+`SdkContractReserved`, and Foundry neither follows a contract for it nor starts it; the regeneration resumes once the repository is given again after
+the revocation or, on GitHub alone, added again. An administrator gives it again as the first time; it need not be attached to a team space, nor be empty, and its line then
 says who gave it again and when. In a database, that replaces who gave it first; the files keep both. To read the route of this page as well, the repository is added like any other one, though it is already in the list.
 
 ## Storage
@@ -142,7 +142,7 @@ revocation would trust its repository again. The log says it once.
 - The line of an SDK repository is never « suspended », even if it was also added then detached: its own two routes do not depend on it.
 - Without `publicUrl`, a repository can be added, but its pipeline is answered 401: no token can be made for a Foundry that has no address.
 - The tab « SDK » does not say, beside the repository of the SDK, that its pipeline is revoked: the zone below does, by its journal.
-- The SDK repositories of Azure DevOps are not in the list: Foundry does not regenerate them.
+- On Azure DevOps, whoever manages the API may revoke, but not trust again: that takes an administrator of the instance, who gives the repository again.
 
 ## Traceability
 
@@ -153,3 +153,4 @@ revocation would trust its repository again. The log says it once.
 | Who does not manage the API neither authorises nor revokes; a reader sees the list | EP-007, principle 7 | #873 AC-03 |
 | A repository that is not the team's is refused, nothing is kept | EP-007 | #873 AC-04 |
 | A revocation counts at the next call, and the journal keeps it | EP-007 | #873 AC-05 |
+| The pipeline of an SDK repository of Azure DevOps is in the list and is revoked as the others | EP-007 | #904 |

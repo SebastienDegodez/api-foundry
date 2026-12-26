@@ -121,8 +121,8 @@ On Azure DevOps, Foundry creates the pipeline of the repository, runs it on the 
 
 | Where | Permission | Used for |
 |---|---|---|
-| *Project settings › Pipelines*, security of all pipelines | Create build pipeline | Create the pipeline of `azure-pipelines.yml` |
-| Same | Queue builds | Run it on the branch of the initialization |
+| *Project settings › Pipelines*, security of all pipelines | Create build pipeline | Create the pipelines of `azure-pipelines.yml` and `azure-pipelines-regenerate.yml` |
+| Same | Queue builds | Run the first on the branch of the initialization, the second on the default branch when a new contract is in force |
 
 Foundry checks these permissions, and those of the repository, when the administrator gives it the repository, and names each one missing. With a personal access token, two scopes are added to *Code › Read & write*: *Build › Read & execute*, and the one that lets it ask for its own permissions. Microsoft does not document a scope of its own for that question: when Foundry answers that it may not ask for its rights, add *Security › Manage*, or use a service principal, which has no scope. The organization needs a Microsoft-hosted parallel job: without one the pull request opens, but its run fails at once with « No hosted parallelism has been purchased or granted ». The free one comes once an Azure subscription is linked to the organization (*Organization settings › Billing*). The description of the pull request links the run: Azure DevOps does not list it among the checks.
 
@@ -131,11 +131,21 @@ Two limits:
 - Azure DevOps Services (`https://dev.azure.com`) alone holds SDK repositories: an Azure DevOps Server has no agent hosted by Microsoft. Foundry refuses to be given one there, naming *Azure DevOps Server*.
 - The names of the organization, of the project and of the repository hold unaccented letters, digits, `.`, `_` and `-` only: a project named with a space or an accent is refused. Rename it, or put the SDK repository in another project.
 
-The pipeline runs again on a pull request only with a branch policy (*Project settings › Repositories › Policies › Build validation*), which the team adds if it wants one. It does not regenerate the client.
+The pipeline runs again on a pull request only with a branch policy (*Project settings › Repositories › Policies › Build validation*), which the team adds if it wants one.
 
 On GitHub, an SDK repository regenerates itself by its own workflow. Its administrator does once, in the settings of the repository: *Actions › General › Workflow permissions*, tick *Allow GitHub Actions to create and approve pull requests* (an organization may forbid it); *Secrets and variables › Actions › Variables*, set `FOUNDRY_URL` and `FOUNDRY_CLI_VERSION` only when they differ from the ones written in `.github/workflows/regenerate.yml`. The repository of the contract must be bound to the team space (`teamSpaces.githubBindings`): Foundry looks for the commit of the contract there.
 
-Foundry remembers the identifier GitHub gives an SDK repository from the first contract it follows for it, and lets no other repository of the same name read the contract. When a repository was deleted by mistake, restore it on GitHub: it keeps its identifier. When it was created again on purpose, an operator of the instance deletes the lines of that API and language from `sdk-contracts.jsonl`, or from the table `sdk_contracts`: the next pass learns the new identifier and starts the regeneration.
+On Azure DevOps, it regenerates itself by its own pipeline, `azure-pipelines-regenerate.yml`, which Foundry creates and starts. Three things are done once:
+
+1. An administrator of Foundry declares the organization in the Administration ([trusted forges](../domain/event-model/trusted-forges/README.md)). Without it, the pipeline is refused.
+2. The administrator of the project gives, on the SDK repository (*Project settings › Repositories › Security*), *Contribute*, *Create branch* and *Contribute to pull requests* to the build identity: `<project> Build Service (<organization>)`, or `Project Collection Build Service (<organization>)` when the project does not limit the scope of its jobs. The pipeline names a right that is missing.
+3. The repository of the contract, on GitHub or Azure Repos, is bound to the team space.
+
+The pipeline pushes a branch with the identity of the build: no person approves it, so keep a policy on the default branch. Whoever may queue a build on that branch may start it.
+
+**Confirm it on a real pipeline first.** Foundry reads the repository and the branch in two claims Microsoft does not document, `rpo_id` and `rpo_ref`. If Azure DevOps wrote them otherwise, the pipeline would be refused and its log would say so; nothing would open by mistake.
+
+Foundry remembers the identifier the forge gives an SDK repository from the first contract it follows for it, and lets no other repository of the same name read the contract. When a repository was deleted by mistake, restore it on the forge: it keeps its identifier. When it was created again on purpose, an operator of the instance deletes the lines of that API and language from `sdk-contracts.jsonl`, or from the table `sdk_contracts`: the next pass learns the new identifier and starts the regeneration.
 
 ## Sandbox repository
 
