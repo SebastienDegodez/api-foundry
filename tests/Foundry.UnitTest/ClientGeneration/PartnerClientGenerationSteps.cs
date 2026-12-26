@@ -41,7 +41,8 @@ public sealed class PartnerClientGenerationSteps : IDisposable
     private readonly DirectoryInfo decisions = Directory.CreateTempSubdirectory("foundry-partner-client-");
     private readonly DirectoryInfo repository = Directory.CreateTempSubdirectory("lumen-checkout-");
     private readonly PassTime clock = new() { Now = new DateTimeOffset(2026, 12, 9, 14, 0, 0, TimeSpan.Zero) };
-    private readonly TeamsKnown teams = new(Team) { Repositories = [new RepositoryName(Forge.GitHub, "acme/" + Platform)] };
+    private readonly List<RepositoryName> repositories = [new RepositoryName(Forge.GitHub, "acme/" + Platform)];
+    private readonly TeamsKnown teams;
     private readonly PartnersOf companies = new(LumenBank);
     private readonly PartnerClientContractSources sources;
     private readonly FileApiOperationsStore operations;
@@ -57,6 +58,7 @@ public sealed class PartnerClientGenerationSteps : IDisposable
 
     public PartnerClientGenerationSteps()
     {
+        teams = new(Team) { Repositories = repositories };
         operations = new FileApiOperationsStore(decisions.FullName);
         catalogue = new FileCatalogueStore(decisions.FullName);
         journal = new FilePartnerDecisionJournal(decisions.FullName);
@@ -124,6 +126,9 @@ public sealed class PartnerClientGenerationSteps : IDisposable
         await MaskAsync(new MaskedOperation(PaymentsGet));
         await PassAsync();
     }
+
+    [Given(@"^le dépôt « ([^»]+) » est rattaché à payments-team$")]
+    public void TheRepositoryIsAttached(string repository) => repositories.Add(new RepositoryName(Forge.GitHub, repository));
 
     [Given(@"^le contrat d'acme-payments nomme « ([^»]+) » la réponse de (payments\.get|refunds\.create), et la passe est repassée$")]
     public async Task TheAnswerIsNamed(string type, string operation)

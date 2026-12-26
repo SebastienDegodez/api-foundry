@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using Foundry.Domain.SharedKernel;
 
@@ -14,13 +16,20 @@ public static partial class ClientTypeName
 
     /// <summary>The longest name: a client writes a file by type, and some systems refuse a long path.</summary>
     private const int Longest = 100;
+    private const int PrintLength = 8;
 
-    /// <summary>The name of the place these words tell, by these fields; cut when it is too long.</summary>
+    /// <summary>The name of the place these words tell, by these fields. Of one too long, the end stays, which tells the most, after a print of the whole, which tells it from another place.</summary>
     public static string OfPlace(string holder, string fields)
     {
         var under = Words(fields.Replace("[]", " item", StringComparison.Ordinal).Replace("*", "value", StringComparison.Ordinal));
         var name = Start + "_" + Words(holder) + (under.Length > 0 ? "_" + under : string.Empty);
-        return name.Length > Longest ? name[..Longest] : name;
+        return name.Length > Longest ? Cut(name) : name;
+    }
+
+    private static string Cut(string name)
+    {
+        var start = Start + "_" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(name)))[..PrintLength] + "_";
+        return start + name[^(Longest - start.Length)..];
     }
 
     /// <summary>The letters by which a generator tells two types apart: Kiota writes <c>refund-item</c> and <c>RefundItem</c> in one file.</summary>

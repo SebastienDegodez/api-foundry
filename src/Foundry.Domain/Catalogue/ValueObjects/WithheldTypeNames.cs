@@ -52,10 +52,13 @@ public sealed class WithheldTypeNames
 /// <summary>A name by its letters, in the singular and in the plural: <c>categories</c> for <c>category</c>, <c>ledger</c> for <c>ledgers</c>.</summary>
 internal sealed record CitedName(IReadOnlyList<string> Forms)
 {
-    /// <summary>The least letters of a singular: under it, the « s » is that of the name, « gas ».</summary>
-    private const int LettersOfASingular = 3;
+    /// <summary>The longest name whose « s » is read as its own: « gas », « news ».</summary>
+    private const int LongestSingularInS = 4;
 
-    internal static CitedName Of(string letters) => new([letters, .. SingularsOf(letters).Where(singular => singular.Length > LettersOfASingular), .. PluralsOf(letters)]);
+    /// <summary>The ends of a plural that added « es »: « batches », « taxes », « addresses », « statuses ». That of « caches » is read both ways.</summary>
+    private static readonly string[] PluralsInEs = ["ches", "shes", "xes", "sses", "uses", "zes"];
+
+    internal static CitedName Of(string letters) => new([letters, .. SingularsOf(letters), .. PluralsOf(letters)]);
 
     /// <summary>Whether these words write it whole; the words take the « s » of the plural themselves.</summary>
     internal bool IsWrittenIn(WrittenWords words) => Forms.Any(form => words.PlacesOf(form).Any());
@@ -65,12 +68,17 @@ internal sealed record CitedName(IReadOnlyList<string> Forms)
 
     private static IEnumerable<string> SingularsOf(string letters)
     {
+        if (letters.Length <= LongestSingularInS || !letters.EndsWith('s') || letters.EndsWith("ss", StringComparison.Ordinal))
+        {
+            return [];
+        }
+
         if (letters.EndsWith("ies", StringComparison.Ordinal))
         {
             return [letters[..^3] + "y", letters[..^1]];
         }
 
-        return letters.EndsWith('s') && !letters.EndsWith("ss", StringComparison.Ordinal) ? [letters[..^1]] : [];
+        return PluralsInEs.Any(end => letters.EndsWith(end, StringComparison.Ordinal)) ? [letters[..^2], letters[..^1]] : [letters[..^1]];
     }
 
     private static IEnumerable<string> PluralsOf(string letters) => letters.EndsWith('y') ? [letters[..^1] + "ies"] : [letters + "es"];

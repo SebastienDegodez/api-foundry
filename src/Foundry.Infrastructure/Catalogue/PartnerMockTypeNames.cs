@@ -6,8 +6,8 @@ namespace Foundry.Infrastructure.Catalogue;
 /// <summary>
 /// Which schemas of the contract of a mock keep their name (FR-604, FR-602, NFR-07), after which the client of a partner names
 /// its types: all of them, unless the name cites what this partner may not read (<see cref="WithheldTypeNames"/>), the name of
-/// a schema only a masked operation or field uses included; is not one a component may bear, which Kiota or Microcks may refuse;
-/// or reads as that of another one the partner receives, which Kiota would write in the same file. The others are
+/// a schema only an operation, a parameter or a field not shown uses included; is not one a component may bear, which Kiota or Microcks may refuse;
+/// or reads, but for its case and its separators, as that of another one the partner receives, for Kiota may write the two in one file. The others are
 /// named by their place (<see cref="ClientTypeName"/>).
 /// </summary>
 internal sealed class PartnerMockTypeNames
@@ -28,11 +28,11 @@ internal sealed class PartnerMockTypeNames
     internal static PartnerMockTypeNames Declared() => new(_ => false, [], []);
 
     /// <summary>The names once it is known, by what was written of these operations.</summary>
-    internal static PartnerMockTypeNames Of(ContractNode root, PartnerMockSource source, PartnerMockSchemas received, IEnumerable<string> parameters)
+    internal static PartnerMockTypeNames Of(ContractNode root, PartnerMockSource source, PartnerMockSchemas received)
     {
         var masked = PartnerMockReach.OfMaskedOperations(root, source.Operations).Concat(PartnerMockReach.Of(root, received.Masked)).Except(received.Received);
         return new(
-            source.Types.And(masked, received.Fields.Concat(parameters)).ToldBy,
+            source.Types.And(masked, received.Fields).ToldBy,
             SharedBy(received.Received).SelectMany(names => names),
             [.. SharedBy(PartnerMockReach.OperationsOf(root).Select(operation => operation.Declared.Text("operationId")).OfType<string>()).Select(names => names.Key)]);
     }
@@ -73,16 +73,17 @@ internal static class PartnerMockReach
     private static readonly string[] Methods = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
     private static readonly string[] Kinds = [PartnerMockSchemas.Kind, "responses", "parameters", "requestBodies", "headers", "callbacks"];
 
-    /// <summary>Every operation of the contract, by its verb and path.</summary>
-    internal static IEnumerable<(string Key, ContractNode Declared)> OperationsOf(ContractNode root) =>
+    /// <summary>Every operation of the contract, by its verb and path, with the path item that holds it.</summary>
+    internal static IEnumerable<(string Key, ContractNode Declared, ContractNode Path)> OperationsOf(ContractNode root) =>
         (root.Child("paths")?.Entries() ?? []).SelectMany(path => path.Value.Entries().Where(entry => Methods.Contains(entry.Key))
-            .Select(entry => (entry.Key.ToUpperInvariant() + " " + path.Key, entry.Value)));
+            .Select(entry => (entry.Key.ToUpperInvariant() + " " + path.Key, entry.Value, path.Value)));
 
-    /// <summary>The schemas the operations not shown use.</summary>
+    /// <summary>The schemas the operations not shown use, their parameters declared for the whole path included.</summary>
     internal static IReadOnlyCollection<string> OfMaskedOperations(ContractNode root, IEnumerable<PartnerMockOperation> shown)
     {
         var keys = shown.Select(operation => operation.Key.Value).ToHashSet(StringComparer.Ordinal);
-        return Of(root, OperationsOf(root).Where(operation => !keys.Contains(operation.Key)).Select(operation => operation.Declared));
+        var masked = OperationsOf(root).Where(operation => !keys.Contains(operation.Key)).ToList();
+        return Of(root, [.. masked.Select(operation => operation.Declared), .. masked.Select(operation => operation.Path.Child("parameters")).OfType<ContractNode>()]);
     }
 
     /// <summary>The schemas these parts use.</summary>

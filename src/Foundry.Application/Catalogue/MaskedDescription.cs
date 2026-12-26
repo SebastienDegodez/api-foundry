@@ -68,10 +68,10 @@ internal sealed class MaskedDescription
 
     /// <summary>
     /// The names no type of the client of a company may cite: the fields and the operations masked, and these names; but a word it
-    /// reads in the operations, their fields or their groups, or in these texts.
+    /// reads in the paths, the names, the fields or the groups of the operations, or in these texts. The verb of an operation is no such word: « post » may be a team.
     /// </summary>
-    internal WithheldTypeNames TypeNames(PartnerApiContent content, InternalNames internals, IEnumerable<string> read) =>
-        WithheldTypeNames.Of(names, internals, [.. read, .. content.Names(), .. content.Contract.Operations.Select(operation => operation.Group).OfType<string>()]);
+    internal WithheldTypeNames TypeNames(InternalNames internals, IEnumerable<string> read) =>
+        WithheldTypeNames.Of(names, internals, [.. read, .. Shown().Operations.SelectMany(WordsOf)]);
 
     /// <summary>
     /// How many texts no partner reads because they name what is masked: the description and the licence of the API, the descriptions of its operations,
@@ -115,6 +115,9 @@ internal sealed class MaskedDescription
             Description = Untold(told, operation.Description),
         };
     }
+
+    private static IEnumerable<string> WordsOf(CatalogueOperation operation) =>
+        ((string?[])[operation.Key[(operation.Key.IndexOf(' ', StringComparison.Ordinal) + 1)..], operation.Id, operation.Group, .. operation.Fields.Select(field => field.Name)]).OfType<string>();
 
     private static string? Untold(MaskedNames told, string? text) => text is not null && told.ToldBy(text) ? null : text;
 

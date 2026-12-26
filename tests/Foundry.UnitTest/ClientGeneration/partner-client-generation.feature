@@ -211,3 +211,10 @@ Feature: Un développeur d'une entreprise partenaire génère le client des opé
     When payments-team masque l'opération payments.get aux partenaires, et la passe est repassée
     And Léa prépare le client « acme-payments » avec les opérations « refunds.create »
     Then refunds.create reçoit un « RefundRequest » et répond un « Schema_RefundsCreateResponse201 »
+
+  @AC-01 @type-names @internal-names @edge-case
+  Scenario: S21_Le verbe d'une opération n'excuse pas un nom interne
+    Given le dépôt « acme/post » est rattaché à payments-team
+    And le contrat d'acme-payments nomme « PostRefund » la réponse de refunds.create, et la passe est repassée
+    When Léa prépare le client « acme-payments » avec les opérations « refunds.create »
+    Then refunds.create reçoit un « RefundRequest » et répond un « Schema_RefundsCreateResponse201 »

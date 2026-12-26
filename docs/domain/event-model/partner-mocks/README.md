@@ -84,16 +84,20 @@ Rules:
   or written as `application/json`. A path, an `operationId`, the name of a parameter and that of a field of a request stay:
   the partner portal shows them already.
 - **Names of the schemas.** A schema keeps its name, unless it cites a team, a repository, a service, another company, a
-  masked field or operation, or a schema only something masked uses. A word the partner reads anyway withholds nothing, in
-  the singular or in the plural: in a path, an `operationId`, a tag, a field, a parameter, the name of the API. So
+  masked field or operation, or a schema that only something masked, or a field withheld for its name, uses. A word the partner reads anyway withholds nothing, in
+  the singular or in the plural: in a path, an `operationId`, a tag, a field, a parameter, the name of the API; not in the verb of an operation. So
   `OrderRequest` stays when the only operation that gives an `Order` is masked, since `/orders` is read. A schema nobody
   uses, or that a `mapping` alone names, withholds nothing.
 - **Names of the places.** The name withheld is replaced by the one of its place, made of what the partner reads:
   `Schema_RefundsCreateResponse201` for the answer 201 of `refunds.create`, `Schema_Refund_Owner` for the field `owner` of
-  `Refund`. The schema is written once for each operation or schema that uses it, under its first place there: masking
-  another operation does not change that name, but removing `owner` renames the type a field `approver` of `Refund` shares
-  with it. When that would write more than 10,000 schemas again, those of the fields included, each is written once for the
-  whole contract, under its first place in it: masking the operation that gives the name then changes it.
+  `Refund`. The schema is written once for each parameter, body, response or schema that uses it, under its first place
+  there: an error shared by the answers 404 and 422 gives two types. Masking another operation does not change that name,
+  but removing `owner` renames the type a field `approver` of `Refund` shares with it. A name longer than 100 characters
+  keeps its end, after a print of the whole.
+- **A mock does not swell.** When the schemas so written would take more than three times the length of the contract of the
+  API, or make the mock larger than one may be, each is written once for the whole contract, under its first place in it:
+  masking the operation that gives the name then changes it. A small contract reaches it when many operations share many
+  schemas that lead to one another, each with a name withheld.
 - **Names a client could not tell apart.** Two schemas the partner receives whose names differ by their case or a separator
   alone, `Refund` and `refund`, are both named by their place, since a generator would write one type for the two. So is a
   name that starts with `Schema`, or that no component may bear (a space, an accent). Schemas at one place, as the members

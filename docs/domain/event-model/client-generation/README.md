@@ -178,7 +178,8 @@ Rules:
 - **No internal address.** The address given is http or https, without user, query nor fragment. Written otherwise in `foundry.microcks.partners-url`, it stops the start; in `foundry.microcks.console-url`, it is not given. Without one, `MockAddressUnknown` (404): `foundry.microcks.url`, which only Foundry calls, never leaves with the code.
 - **Names of the types.** The types bear the names of the schemas of the contract, `Refund`, but those a partner may not read,
   which bear the name of their place, `Schema_RefundsCreateResponse201` ([Write the mocks](../partner-mocks/README.md#write-the-mocks)).
-  A mask put or lifted on another operation renames no type, unless the name of the type cites what is masked. Kiota names after the place
+  A mask put or lifted on another operation renames no type, unless the name of the type cites what is masked, or each type hidden is
+  written once for the whole contract, not to swell it. Kiota names after the place
   the type of a body with a masked field, whose schema has no name there: a mask put on it, or lifted, changes that type alone and those under it.
 - **Regeneration.** The lock works as for anyone. The company reads one version alone: a lock on any other is refused as a version no longer served, whether it ever existed or not, and `--update` moves to the one it reads. An operation of the lock masked since is refused as one withdrawn.
 - **Sign-in.** `FOUNDRY_TOKEN` holds a token of the federated issuer of the company, for the audience of Foundry. The command line asks the internal portal first and, refused with 403 without a reason, the partner portal: the instance alone tells who the person is. A partner receives no personal token.

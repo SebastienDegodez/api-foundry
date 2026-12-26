@@ -31,6 +31,13 @@ internal sealed partial class YamlPartnerMockContracts : IPartnerMockContracts
     /// <summary>The dispatchers whose rules name nothing but parameters, or what a rule that is copied may be searched for.</summary>
     private static readonly string[] Dispatchers = ["URI_PARTS", "URI_PARAMS", "URI_ELEMENTS", "QUERY_ARGS", "JSON_BODY"];
 
+    /// <summary>
+    /// How many times the length of the contract the schemas of its mock may take when those whose name is withheld are written
+    /// for each place that uses them: enough for the errors and the few schemas the operations of a contract share, not for as
+    /// many operations as schemas that all lead to one another. Of the contract, not of the mock: a mask does not change it.
+    /// </summary>
+    private const int Growth = 3;
+
     private static readonly JsonWriterOptions Relaxed = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <summary>The last contract read: a pass writes the mocks of an API one company after the other.</summary>
@@ -47,8 +54,8 @@ internal sealed partial class YamlPartnerMockContracts : IPartnerMockContracts
         try
         {
             // Which schemas this partner receives is known once they were all written, and so are the names their own may not cite.
-            var received = SchemasOf(source, root, PartnerMockTypeNames.Declared(), once: true);
-            if (PathsOf(source, root, received) is not { } shown)
+            var received = SchemasOf(source, root, PartnerMockTypeNames.Declared());
+            if (PathsOf(source, root, received) is null)
             {
                 // The operations kept are not those of this text, which is not the one they were read from; or the check of the
                 // workflow would refuse a path that does not start with a slash.
@@ -56,8 +63,8 @@ internal sealed partial class YamlPartnerMockContracts : IPartnerMockContracts
             }
 
             received.Components();
-            var names = PartnerMockTypeNames.Of(root, source, received, shown.Operations.SelectMany(operation => operation.Parameters).Select(parameter => parameter.Name));
-            return ByHolder(source, root, version, names) ?? Written(source, root, version, SchemasOf(source, root, names, once: true));
+            var names = PartnerMockTypeNames.Of(root, source, received);
+            return ByPlace(source, root, version, names) ?? Written(source, root, version, SchemasOf(source, root, names));
         }
         catch (PartnerMockTooLargeException)
         {
@@ -65,12 +72,12 @@ internal sealed partial class YamlPartnerMockContracts : IPartnerMockContracts
         }
     }
 
-    /// <summary>The mock whose withheld schemas are written for each operation or schema that uses them; none when that is too large.</summary>
-    private static PartnerMockFiles? ByHolder(PartnerMockSource source, ContractNode root, string version, PartnerMockTypeNames names)
+    /// <summary>The mock whose withheld schemas are written for each place that uses them; none when that is too large.</summary>
+    private static PartnerMockFiles? ByPlace(PartnerMockSource source, ContractNode root, string version, PartnerMockTypeNames names)
     {
         try
         {
-            return Written(source, root, version, SchemasOf(source, root, names, once: false));
+            return Written(source, root, version, SchemasOf(source, root, names, source.Contract.Length * Growth));
         }
         catch (PartnerMockTooLargeException)
         {
@@ -78,8 +85,8 @@ internal sealed partial class YamlPartnerMockContracts : IPartnerMockContracts
         }
     }
 
-    private static PartnerMockSchemas SchemasOf(PartnerMockSource source, ContractNode root, PartnerMockTypeNames names, bool once) =>
-        new(root, text => source.Operations.Any(operation => operation.Tells(text)), source.IsInternal, names, once);
+    private static PartnerMockSchemas SchemasOf(PartnerMockSource source, ContractNode root, PartnerMockTypeNames names, int? room = null) =>
+        new(root, text => source.Operations.Any(operation => operation.Tells(text)), source.IsInternal, names, room);
 
     private static PartnerMockFiles? Written(PartnerMockSource source, ContractNode root, string version, PartnerMockSchemas schemas)
     {
@@ -163,7 +170,7 @@ internal sealed partial class YamlPartnerMockContracts : IPartnerMockContracts
         }
     }
 
-    private static string Json(JsonNode node)
+    internal static string Json(JsonNode node)
     {
         using var written = new MemoryStream();
         using (var writer = new Utf8JsonWriter(written, Relaxed))

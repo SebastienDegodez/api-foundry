@@ -18,6 +18,13 @@ public sealed class WithheldTypeNamesTest
     [InlineData("categories", "CategoryPage")]
     [InlineData("movies", "MoviePage")]
     [InlineData("tax", "TaxesPage")]
+    [InlineData("batches", "BatchRefund")]
+    [InlineData("addresses", "AddressPage")]
+    [InlineData("statuses", "StatusPage")]
+    [InlineData("taxes", "TaxPage")]
+    [InlineData("dishes", "DishPage")]
+    [InlineData("quizzes", "QuizzPage")]
+    [InlineData("databases", "DatabasePage")]
     [InlineData("payments-team", "PaymentsTeamRefund")]
     [InlineData("riskScore", "RiskScoreEntry")]
     public void A_type_that_cites_one_tells_it(string held, string type) => Assert.True(Names([held], [], []).ToldBy(type));
@@ -26,6 +33,7 @@ public sealed class WithheldTypeNamesTest
     [InlineData("port", "report")]
     [InlineData("order", "Reorder")]
     [InlineData("gas", "GaPage")]
+    [InlineData("apis", "ApiPage")]
     [InlineData("address", "AddresPage")]
     public void A_type_that_only_holds_its_letters_tells_nothing(string held, string type) => Assert.False(Names([held], [], []).ToldBy(type));
 

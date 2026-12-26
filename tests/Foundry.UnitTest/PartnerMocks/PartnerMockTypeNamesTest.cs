@@ -171,6 +171,33 @@ public sealed class PartnerMockTypeNamesTest
         Assert.Equal(["LedgerEntry", "Refund", "RefundRequest", "Schema_LedgerEntry_LinesItem", "Schema_LedgerEntry_OthersValue"], TypesIn(Files(contract, masked, Internal(), masks, Refunds, Payments)!));
     }
 
+    // Declared under the operation or under its path, a parameter of a masked operation is masked with it.
+    [Theory]
+    [InlineData("  /audits:\n    get:\n", "  /audits:\n    parameters: [{name: x, in: query, schema: {$ref: '#/components/schemas/Exposure'}}]\n    get:\n")]
+    [InlineData("  /audits:\n    get:\n", "  /audits:\n    get:\n      parameters: [{name: x, in: query, schema: {$ref: '#/components/schemas/Exposure'}}]\n")]
+    public void A_schema_only_a_parameter_of_a_masked_operation_uses_withholds_the_names_that_cite_it(string former, string with)
+    {
+        var contract = WithExposure.Replace(former, with, StringComparison.Ordinal);
+
+        Assert.Contains("Schema_Refund_Entry", TypesOf(contract, Internal(), Refunds));
+        Assert.Contains("ExposureEntry", TypesOf(contract, Internal(), Refunds, new OperationKey("GET /audits")));
+    }
+
+    [Fact]
+    public void A_schema_only_a_masked_parameter_uses_withholds_the_names_that_cite_it()
+    {
+        var contract = WithExposure.Replace("operationId: payments.list", "parameters: [{name: x, in: query, schema: {$ref: '#/components/schemas/Exposure'}}]\n      operationId: payments.list", StringComparison.Ordinal);
+        var masks = Domain.Catalogue.PartnerMasks.Of([new PartnerMask(new MaskedField(Payments, new FieldSpot("query", "x")), null)]);
+
+        Assert.Contains("ExposureEntry", TypesOf(contract, Internal(), Refunds, Payments));
+        Assert.Contains("Schema_Refund_Entry", TypesIn(Files(contract, Nothing, Internal(), masks, Refunds, Payments)!));
+    }
+
+    // « ledgerRisk » names a repository: the field is not served, and the schema it alone uses is not known to the partner.
+    [Fact]
+    public void A_schema_only_a_field_named_after_an_internal_name_uses_withholds_the_names_that_cite_it() =>
+        Assert.Contains("Schema_Refund_Entry", TypesOf(WithExposure.Replace("reference: {type: string}", "ledgerRisk: {$ref: '#/components/schemas/Exposure'}", StringComparison.Ordinal), Internal("acme/ledger"), Refunds));
+
     // The type of the masked place is written in place, and it is read all the same: « Payment » is no name to withhold.
     [Fact]
     public void A_schema_written_in_place_for_a_mask_withholds_no_other_name()
@@ -215,22 +242,71 @@ public sealed class PartnerMockTypeNamesTest
         Assert.Equal(["integer", "string"], ((string[])["Schema_Refund_Entry", "Schema_Refund_Entry_or2"]).Select(type => Schemas(files)[type]!["properties"]!["amount"]!["type"]!.GetValue<string>()));
     }
 
-    // Written for each operation, the hundred schemas would be ten thousand: each is written once, under its first place.
-    [Fact]
-    public void A_contract_whose_withheld_schemas_would_be_too_many_writes_each_once()
+    // Written for each place, the twenty schemas would be four hundred, and the contract nineteen times as long: each is written once, under its first place.
+    [Theory]
+    [InlineData(20)]
+    [InlineData(100)]
+    public void A_contract_that_its_withheld_schemas_would_swell_writes_each_once(int count)
     {
-        const int Count = 100;
-        var contract = "openapi: 3.0.3\npaths:\n"
-            + string.Concat(Enumerable.Range(0, Count).Select(rank => $"  /o{rank}: {{get: {{operationId: o{rank}, responses: {{'200': {{description: d, content: {{application/json: {{schema: {{$ref: '#/components/schemas/Ledger{rank}'}}}}}}}}}}}}}}\n"))
-            + "components:\n  schemas:\n"
-            + string.Concat(Enumerable.Range(0, Count).Select(rank => $"    Ledger{rank}: {{type: object, properties: {{next: {{$ref: '#/components/schemas/Ledger{(rank + 1) % Count}'}}, far: {{$ref: '#/components/schemas/Ledger{(rank * 7) % Count}'}}, {string.Join(", ", Enumerable.Range(0, 8).Select(field => $"f{field}: {{type: string}}"))}}}}}\n"));
-        var files = Written(contract, Internal("acme/ledger"), [.. Enumerable.Range(0, Count).Select(rank => new OperationKey($"GET /o{rank}"))]);
+        var contract = Linked(count);
+        var files = Written(contract, Internal("acme/ledger"), [.. Enumerable.Range(0, count).Select(rank => new OperationKey($"GET /o{rank}"))]);
 
-        Assert.Equal(Count, Schemas(files).Count);
+        Assert.Equal(count, Schemas(files).Count);
         Assert.InRange(files.Contract.Length, 1, contract.Length * 3);
         Assert.Contains("Schema_O0Response200", TypesIn(files));
         Assert.All(ReferencesIn(files.Contract), type => Assert.Contains(type, Schemas(files)));
         Assert.DoesNotContain("ledger", files.Contract, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // The error of every answer, and three schemas that hold one another: what the operations of an ordinary contract share.
+    [Fact]
+    public void A_contract_whose_operations_share_a_few_withheld_schemas_names_them_by_operation()
+    {
+        var operations = Enumerable.Range(0, 20).Select(rank => new OperationKey($"GET /o{rank}")).ToArray();
+        var answers = string.Concat(((string[])["400", "404", "409", "500"]).Select(status => $", '{status}': {{description: d, content: {{application/json: {{schema: {{$ref: '#/components/schemas/LedgerProblem'}}}}}}}}"));
+        var contract = "openapi: 3.0.3\npaths:\n"
+            + string.Concat(operations.Select((_, rank) => $"  /o{rank}: {{get: {{operationId: o{rank}, responses: {{'200': {{description: d, content: {{application/json: {{schema: {{$ref: '#/components/schemas/LedgerEntry'}}}}}}}}{answers}}}}}}}\n"))
+            + "components:\n  schemas:\n"
+            + $"    LedgerProblem: {{type: object, properties: {{{Fields(6)}}}}}\n    LedgerEntry: {{type: object, properties: {{line: {{$ref: '#/components/schemas/LedgerLine'}}, {Fields(8)}}}}}\n"
+            + $"    LedgerLine: {{type: object, properties: {{amount: {{$ref: '#/components/schemas/LedgerAmount'}}, {Fields(8)}}}}}\n    LedgerAmount: {{type: object, properties: {{{Fields(2)}}}}}\n";
+
+        var all = TypesOf(contract, Internal("acme/ledger"), operations);
+        Assert.Equal(20 * 7, all.Count);
+        Assert.Equal(all.Where(type => !type.StartsWith("Schema_O0Response", StringComparison.Ordinal)), TypesOf(contract, Internal("acme/ledger"), operations[1..]));
+    }
+
+    // Deeper than what is written in place may be, and shared by two operations: masking the first renames nothing of the second.
+    [Fact]
+    public void A_long_chain_of_withheld_schemas_is_named_by_operation_too()
+    {
+        const int Links = 80;
+        var contract = "openapi: 3.0.3\npaths:\n"
+            + string.Concat(((string[])["a", "b"]).Select(name => $"  /{name}: {{get: {{operationId: {name}.get, responses: {{'200': {{description: d, content: {{application/json: {{schema: {{$ref: '#/components/schemas/Ledger0'}}}}}}}}}}}}}}\n"))
+            + "components:\n  schemas:\n"
+            + string.Concat(Enumerable.Range(0, Links).Select(link => $"    Ledger{link}: {{type: object, properties: {{next: {{$ref: '#/components/schemas/Ledger{(link + 1) % Links}'}}, {Fields(20)}}}}}\n"));
+        var (a, b) = (new OperationKey("GET /a"), new OperationKey("GET /b"));
+
+        var (both, second) = (TypesOf(contract, Internal("acme/ledger"), a, b), TypesOf(contract, Internal("acme/ledger"), b));
+        Assert.Equal((2 * Links, Links), (both.Count, second.Count));
+        Assert.Empty(second.Except(both));
+    }
+
+    // Both names are longer than a name may be, and start alike: masking the first operation does not give its name to the second.
+    [Fact]
+    public void Two_places_whose_names_are_cut_stay_apart_whichever_is_masked()
+    {
+        const string Long = "/organizations/{organizationId}/accounts/{accountId}/beneficiaries/{beneficiaryId}/authorizations/{authorizationId}";
+        var contract = Contract.Replace("operationId: refunds.create", "deprecated: false", StringComparison.Ordinal).Replace("operationId: payments.list", "deprecated: false", StringComparison.Ordinal)
+            .Replace("  /refunds:\n    post:", $"  {Long}/limits:\n    get:", StringComparison.Ordinal).Replace("/payments:", Long + "/holders:", StringComparison.Ordinal)
+            .Replace("schemas/Refund\"", "schemas/LedgerLine\"", StringComparison.Ordinal).Replace("schemas/Payment\"}}}}\n  /audits", "schemas/LedgerLine2\"}}}}\n  /audits", StringComparison.Ordinal);
+        var (limits, holders) = (new OperationKey($"GET {Long}/limits"), new OperationKey($"GET {Long}/holders"));
+
+        var alone = Assert.Single(TypesOf(contract, Internal("acme/ledger"), holders));
+        var both = TypesOf(contract, Internal("acme/ledger"), limits, holders).Where(type => type.StartsWith("Schema_", StringComparison.Ordinal)).ToList();
+        Assert.Equal(2, both.Count);
+        Assert.Contains(alone, both);
+        Assert.EndsWith("HoldersResponse200", alone, StringComparison.Ordinal);
+        Assert.InRange(alone.Length, 1, 100);
     }
 
     // Each name holds the fields down to its place: a long one is cut.
@@ -245,6 +321,17 @@ public sealed class PartnerMockTypeNamesTest
         Assert.All(types, type => Assert.InRange(type.Length, 1, 106));
         Assert.Equal(81, TypesOf(chain, Internal(), Refunds).Count);
     }
+
+    /// <summary>The contract with an « Exposure » no operation uses, and an entry whose name cites it.</summary>
+    private static string WithExposure => Contract.Replace("LedgerEntry", "ExposureEntry", StringComparison.Ordinal).Replace("schemas:\n", "schemas:\n    Exposure: {type: integer}\n", StringComparison.Ordinal);
+
+    /// <summary>As many operations as schemas, each of which leads to all the others.</summary>
+    private static string Linked(int count) => "openapi: 3.0.3\npaths:\n"
+        + string.Concat(Enumerable.Range(0, count).Select(rank => $"  /o{rank}: {{get: {{operationId: o{rank}, responses: {{'200': {{description: d, content: {{application/json: {{schema: {{$ref: '#/components/schemas/Ledger{rank}'}}}}}}}}}}}}}}\n"))
+        + "components:\n  schemas:\n"
+        + string.Concat(Enumerable.Range(0, count).Select(rank => $"    Ledger{rank}: {{type: object, properties: {{next: {{$ref: '#/components/schemas/Ledger{(rank + 1) % count}'}}, far: {{$ref: '#/components/schemas/Ledger{(rank * 7) % count}'}}, {Fields(8)}}}}}\n"));
+
+    private static string Fields(int count) => string.Join(", ", Enumerable.Range(0, count).Select(field => $"f{field}: {{type: string}}"));
 
     private static MaskedNames Nothing => MaskedNames.In(MaskableContract.Of([]), Domain.Catalogue.PartnerMasks.None);
 
@@ -268,5 +355,5 @@ public sealed class PartnerMockTypeNamesTest
         new YamlPartnerMockContracts().Written(new PartnerMockSource(PartnerMockName.Of(new ApiName("acme-payments"), new PartnerCompanyId("lumen-bank")), new ApiVersion("2.3.0"), contract,
             [.. shown.Select(key => new PartnerMockOperation(key, masks, text => masked.ToldBy(text) || internals.ToldBy(text), key != Refunds ? [] :
                 [new ImportedExampleRequest(key.Value, "nominal", "POST", "/refunds", string.Empty, new Dictionary<string, string>(), """{"amount":1}""") { Response = new ImportedExampleResponse("201", Answer) }]))],
-            _ => false, WithheldTypeNames.Of(masked, internals, shown.SelectMany(key => key.Value.Split(' ', '/')))));
+            internals.ToldBy, WithheldTypeNames.Of(masked, internals, shown.SelectMany(key => key.Value.Split(' ', '/')))));
 }
