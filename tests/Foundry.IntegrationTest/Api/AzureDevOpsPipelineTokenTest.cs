@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
+using Foundry.IntegrationTest.Containers;
 using Foundry.IntegrationTest.Forges;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
@@ -18,14 +19,16 @@ namespace Foundry.IntegrationTest.Api;
 /// <summary>
 /// The contract an SDK repository of Azure DevOps is generated from (EP-007), read by its pipeline with the token its organisation signs, through the HTTP API:
 /// taken when its organisation is declared at the moment of the call, its signature good, its audience the fixed one, its signature recent, its repository the
-/// one given and its branch the default one; every other one refused with the same answer, whatever was wrong with it.
+/// one given and its branch the default one; every other one refused with the same answer, whatever was wrong with it. The issuers are simulated by a real
+/// Microcks in a container (<see cref="PipelinesIssuerSimulation"/>, PRD §11 Tests).
 /// </summary>
-public sealed partial class AzureDevOpsPipelineTokenTest : IAsyncLifetime
+[Collection(SharedInfrastructure.MicrocksCollection)]
+public sealed partial class AzureDevOpsPipelineTokenTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>, IAsyncLifetime
 {
     private const string Commit = "3f9c2a10b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6";
     private const string Trusted = "/api/admin/trusted-forges";
     private const string Pipelines = "/api/portal/apis/acme-payments/trusted-pipelines";
-    private const string Undeclared = "9a1b2c3d-0b8e-4d7a-9c55-2e61d0a4b999";
+    private const string Undeclared = PipelinesIssuerSimulation.Fabrikam;
 
     /// <summary>A byte order mark, line endings of Windows, a byte that is no UTF-8.</summary>
     private static readonly byte[] Bytes = [0xEF, 0xBB, 0xBF, .. Encoding.UTF8.GetBytes("openapi: 3.0.3\r\ninfo: # été\r\n"), 0xE9, 0x0A];
@@ -37,9 +40,8 @@ public sealed partial class AzureDevOpsPipelineTokenTest : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        forge = await AzureDevOpsServer.StartAsync(TestContext.Current.CancellationToken);
+        forge = await AzureDevOpsServer.StartAsync(PipelinesIssuerSimulation.AddressOf(infrastructure), TestContext.Current.CancellationToken);
         forge.HoldTheRegeneration();
-        forge.Issuers.Organisations.Add(Undeclared);
         host = await Host("file").SeededAsync();
         await host.ImportedAsync("2.4.0", Commit, Bytes);
     }
@@ -142,7 +144,7 @@ public sealed partial class AzureDevOpsPipelineTokenTest : IAsyncLifetime
     [Fact]
     public async Task Another_organisation_declared_opens_nothing_of_this_repository()
     {
-        var copy = forge.Issuers.TokenOf(Undeclared, AzureDevOpsServer.SdkId, clock.GetUtcNow());
+        var copy = PipelinesIssuerSimulation.TokenOf(forge.Issuers + "/" + Undeclared, AzureDevOpsServer.SdkId, clock.GetUtcNow());
         var (declared, _) = await host.AsAsync("thomas", HttpMethod.Post, Trusted, new { name = "contoso-dryrun", organisation = Undeclared });
 
         Assert.Equal(HttpStatusCode.OK, declared);
@@ -150,7 +152,7 @@ public sealed partial class AzureDevOpsPipelineTokenTest : IAsyncLifetime
         await RefusedAsync(host, copy, FileRoute);
         Assert.Equal(HttpStatusCode.OK, (await host.WithAsync(TokenOf())).Status);
         // AC-05: contoso withdrawn, its copy does not stand for it.
-        await host.AsAsync("thomas", HttpMethod.Delete, Trusted + "/" + AzureDevOpsServer.Organisation);
+        await host.AsAsync("thomas", HttpMethod.Delete, Trusted + "/" + PipelinesIssuerSimulation.Contoso);
         await RefusedAsync(host, copy);
     }
 
@@ -184,7 +186,7 @@ public sealed partial class AzureDevOpsPipelineTokenTest : IAsyncLifetime
     [Fact]
     public async Task The_log_tells_what_the_scheme_refuses_too()
     {
-        await RefusedAsync(host, TokenOf(new Dictionary<string, object?> { ["iss"] = forge.Issuers.Address + "/" + Undeclared }));
+        await RefusedAsync(host, TokenOf(new Dictionary<string, object?> { ["iss"] = forge.Issuers + "/" + Undeclared }));
         await RefusedAsync(host, TokenOf(new Dictionary<string, object?> { ["rpo_id"] = null }));
 
         Assert.Contains(host.Logged, line => line.Contains("not declared in Foundry", StringComparison.Ordinal) && line.Contains(Undeclared, StringComparison.Ordinal));
@@ -210,8 +212,8 @@ public sealed partial class AzureDevOpsPipelineTokenTest : IAsyncLifetime
         using var other = RSA.Create(2048);
         var signed = TokenOf();
 
-        await RefusedAsync(host, TokenOf(credentials: forge.Issuers.Signed(other)));
-        await RefusedAsync(host, TokenOf(credentials: forge.Issuers.PublicKeyAsSecret()));
+        await RefusedAsync(host, TokenOf(credentials: PipelinesIssuerSimulation.Forged(other)));
+        await RefusedAsync(host, TokenOf(credentials: PipelinesIssuerSimulation.PublicKeyAsSecret()));
         await RefusedAsync(host, Base64UrlEncoder.Encode("""{"alg":"none","typ":"JWT"}""") + "." + signed.Split('.')[1] + ".");
         await RefusedAsync(host, signed[..^8] + "AAAAAAAA");
     }
@@ -219,20 +221,22 @@ public sealed partial class AzureDevOpsPipelineTokenTest : IAsyncLifetime
     // The issuer an organisation declared nowhere has signs well: it is told nothing else, and Foundry does not ask it anything.
     [Theory]
     [InlineData(Undeclared)]
-    [InlineData(AzureDevOpsServer.Organisation + "/")]
-    [InlineData(AzureDevOpsServer.Organisation + "/../" + Undeclared)]
+    [InlineData(PipelinesIssuerSimulation.Contoso + "/")]
+    [InlineData(PipelinesIssuerSimulation.Contoso + "/../" + Undeclared)]
     [InlineData("")]
     public async Task A_token_of_an_organisation_nobody_declared_is_refused_and_its_issuer_is_never_asked(string organisation)
     {
-        await RefusedAsync(host, TokenOf(new Dictionary<string, object?> { ["iss"] = forge.Issuers.Address + "/" + organisation }));
+        var before = await AskedAsync();
 
-        Assert.Equal(0, forge.Issuers.Asked);
+        await RefusedAsync(host, TokenOf(new Dictionary<string, object?> { ["iss"] = forge.Issuers + "/" + organisation }));
+
+        Assert.Equal(before, await AskedAsync());
     }
 
     // Whatever does not begin with the address Foundry is set to is of no forge.
     [Fact]
     public async Task An_issuer_of_another_address_is_no_token_at_all() =>
-        Assert.Equal(HttpStatusCode.Unauthorized, (await host.WithAsync(TokenOf(new Dictionary<string, object?> { ["iss"] = "https://vstoken.example/" + AzureDevOpsServer.Organisation }))).Status);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await host.WithAsync(TokenOf(new Dictionary<string, object?> { ["iss"] = "https://vstoken.example/" + PipelinesIssuerSimulation.Contoso }))).Status);
 
     // AC-05: at the next call, on every replica, though the token is still good and the keys known.
     [Theory]
@@ -247,26 +251,26 @@ public sealed partial class AzureDevOpsPipelineTokenTest : IAsyncLifetime
         var bearer = TokenOf();
         var before = ((await first.WithAsync(bearer)).Status, (await second.WithAsync(bearer)).Status);
 
-        var (withdrawn, _) = await first.AsAsync("thomas", HttpMethod.Delete, Trusted + "/" + AzureDevOpsServer.Organisation);
+        var (withdrawn, _) = await first.AsAsync("thomas", HttpMethod.Delete, Trusted + "/" + PipelinesIssuerSimulation.Contoso);
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), before);
         Assert.Equal(HttpStatusCode.OK, withdrawn);
         await RefusedAsync(first, bearer);
         await RefusedAsync(second, bearer);
-        await first.AsAsync("thomas", HttpMethod.Post, Trusted, new { name = "contoso", organisation = AzureDevOpsServer.Organisation });
+        await first.AsAsync("thomas", HttpMethod.Post, Trusted, new { name = "contoso", organisation = PipelinesIssuerSimulation.Contoso });
         Assert.Equal(HttpStatusCode.OK, (await second.WithAsync(bearer)).Status);
     }
 
     [Fact]
     public async Task While_the_issuer_does_not_answer_the_pipeline_is_asked_to_come_back_and_never_accepted()
     {
-        forge.Issuers.Down = true;
-        var (status, refusal) = await host.WithAsync(TokenOf());
-        forge.Issuers.Down = false;
+        await using var asked = await HostOfAsync(PipelinesIssuerSimulation.ComingBack());
+
+        var (status, refusal) = await asked.WithAsync(TokenOf());
         clock.Advance(TimeSpan.FromSeconds(11));
 
         Assert.Equal((HttpStatusCode.ServiceUnavailable, "IdentityProviderUnavailable"), (status, Reason(refusal)));
-        Assert.Equal(HttpStatusCode.OK, (await host.WithAsync(TokenOf())).Status);
+        Assert.Equal(HttpStatusCode.OK, (await asked.WithAsync(TokenOf())).Status);
     }
 
     [Fact]
@@ -282,14 +286,14 @@ public sealed partial class AzureDevOpsPipelineTokenTest : IAsyncLifetime
     [Fact]
     public async Task A_key_the_organisation_changed_is_read_again_and_the_former_one_no_longer_accepted()
     {
+        await using var asked = await HostOfAsync(PipelinesIssuerSimulation.ChangingItsKey());
         var former = TokenOf();
-        Assert.Equal(HttpStatusCode.OK, (await host.WithAsync(former)).Status);
+        Assert.Equal(HttpStatusCode.OK, (await asked.WithAsync(former)).Status);
 
-        forge.Issuers.RotateKey();
         clock.Advance(TimeSpan.FromSeconds(61));
 
-        Assert.Equal(HttpStatusCode.OK, (await host.WithAsync(TokenOf())).Status);
-        await RefusedAsync(host, former);
+        Assert.Equal(HttpStatusCode.OK, (await asked.WithAsync(TokenOf(credentials: PipelinesIssuerSimulation.SignedBy(2)))).Status);
+        await RefusedAsync(asked, former);
     }
 
     // The identifier decides, and the one Foundry learnt at the first contract is the only one: neither the new repository nor the former one.
@@ -367,7 +371,19 @@ public sealed partial class AzureDevOpsPipelineTokenTest : IAsyncLifetime
     private static string FileRoute => $"{AzureDevOpsSdkHost.Contract}/{Commit}?repository={Uri.EscapeDataString(AzureDevOpsServer.ContractRepository)}";
 
     private string TokenOf(IReadOnlyDictionary<string, object?>? claims = null, SigningCredentials? credentials = null) =>
-        forge.Issuers.TokenOf(AzureDevOpsServer.Organisation, AzureDevOpsServer.SdkId, clock.GetUtcNow(), claims, credentials);
+        PipelinesIssuerSimulation.TokenOf(forge.Issuer, AzureDevOpsServer.SdkId, clock.GetUtcNow(), claims, credentials);
+
+    /// <summary>How many times an issuer was asked anything, by any test of the run: only a difference means something.</summary>
+    private Task<long> AskedAsync() => PipelinesIssuerSimulation.Simulation.SettledCallsAsync(infrastructure);
+
+    /// <summary>Another instance, for which contoso has this identifier.</summary>
+    private async Task<AzureDevOpsSdkHost> HostOfAsync(string organisation)
+    {
+        forge.Organisation = organisation;
+        var other = await new AzureDevOpsSdkHost(forge, PersonalTokenHost.StorageIn(folder.CreateSubdirectory(organisation).FullName, "file"), clock).SeededAsync();
+        await other.ImportedAsync("2.4.0", Commit, Bytes);
+        return other;
+    }
 
     private AzureDevOpsSdkHost Host(string mode) => new(forge, PersonalTokenHost.StorageIn(folder.FullName, mode), clock);
 

@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Text.Json.Nodes;
-using Foundry.IntegrationTest.Api;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -9,14 +8,13 @@ using Microsoft.Extensions.Logging;
 namespace Foundry.IntegrationTest.Forges;
 
 /// <summary>
-/// An Azure DevOps a test holds whole, on a port of its own: what no simulation of its description can be asked is asked of it (the bytes of a file at a
-/// commit, the pipelines created then run, the pull requests of a run, the token its organisation signs for that run). It serves the REST API of the
-/// organisation contoso under <c>/contoso</c>, as <c>https://dev.azure.com</c> does; the issuers are those of <see cref="PipelineIssuers"/>. What it answers
-/// follows the documentation of Microsoft; the claims of a token are not documented.
+/// An Azure DevOps a test holds whole, on a port of its own, for what Microcks cannot play (<see cref="AzureDevOpsSimulation"/> is Microcks): the bytes of a
+/// file that is no UTF-8, the pull requests a run opens then finds beside the branches it pushes to a real git, the token signed while the run lasts. It serves
+/// the REST API of the organisation contoso under <c>/contoso</c>, as <c>https://dev.azure.com</c> does; the issuers of its tokens are Microcks'
+/// (<see cref="PipelinesIssuerSimulation"/>). What it answers follows the documentation of Microsoft; the claims of a token are not documented.
 /// </summary>
 internal sealed class AzureDevOpsServer : IAsyncDisposable
 {
-    public const string Organisation = "7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913";
     public const string SdkRepository = "contoso/payments/acme-payments-sdk-dotnet";
     public const string SdkId = "b1a7c1de-52c0-4a5f-8a53-6d1c2f0e7a11";
     public const string ContractRepository = "contoso/payments/acme-payments-contract";
@@ -32,7 +30,7 @@ internal sealed class AzureDevOpsServer : IAsyncDisposable
 
     private readonly WebApplication server;
 
-    private AzureDevOpsServer(PipelineIssuers issuers)
+    private AzureDevOpsServer(string issuers)
     {
         Issuers = issuers;
         var builder = WebApplication.CreateSlimBuilder();
@@ -106,12 +104,18 @@ internal sealed class AzureDevOpsServer : IAsyncDisposable
         });
         // What a job asks at SYSTEM_OIDCREQUESTURI.
         server.MapPost("/contoso/oidctoken", (HttpRequest request) => request.Headers.Authorization == "Bearer " + BuildToken && Asked(request, "api-version").Length > 0
-            ? Json(new JsonObject { ["oidcToken"] = Issuers.TokenOf(Organisation, SdkId, DateTimeOffset.UtcNow, Claims) })
+            ? Json(new JsonObject { ["oidcToken"] = PipelinesIssuerSimulation.TokenOf(Issuer, SdkId, DateTimeOffset.UtcNow, Claims) })
             : Results.StatusCode(401));
     }
 
-    /// <summary>The issuers of the tokens of its pipelines.</summary>
-    public PipelineIssuers Issuers { get; }
+    /// <summary>The address the issuers of the tokens of its pipelines begin with.</summary>
+    public string Issuers { get; }
+
+    /// <summary>The identifier of its organisation contoso.</summary>
+    public string Organisation { get; set; } = PipelinesIssuerSimulation.Contoso;
+
+    /// <summary>The issuer of the tokens of its organisation.</summary>
+    public string Issuer => Issuers + "/" + Organisation;
 
     public string Address => server.Urls.First();
 
@@ -156,20 +160,17 @@ internal sealed class AzureDevOpsServer : IAsyncDisposable
     /// <summary>The calls received, in order: method and path.</summary>
     public ConcurrentQueue<string> Calls { get; } = new();
 
-    public static async Task<AzureDevOpsServer> StartAsync(CancellationToken cancellationToken)
+    /// <summary>One whose tokens are signed by an issuer of this address.</summary>
+    public static async Task<AzureDevOpsServer> StartAsync(string issuers, CancellationToken cancellationToken)
     {
-        var server = new AzureDevOpsServer(await PipelineIssuers.StartAsync(Organisation));
+        var server = new AzureDevOpsServer(issuers);
         await server.server.StartAsync(cancellationToken);
         return server;
     }
 
-    public async ValueTask DisposeAsync()
-    {
-        await server.DisposeAsync();
-        await Issuers.DisposeAsync();
-    }
+    public ValueTask DisposeAsync() => server.DisposeAsync();
 
-    /// <summary>The pipeline of the regeneration exists already, the first of the project: the one the tokens of <see cref="PipelineIssuers"/> name.</summary>
+    /// <summary>The pipeline of the regeneration exists already, the first of the project: the one the tokens of <see cref="PipelinesIssuerSimulation"/> name.</summary>
     public void HoldTheRegeneration() => Pipelines.Enqueue(new JsonObject
     {
         ["id"] = 1,

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Foundry.IntegrationTest.Cli;
+using Foundry.IntegrationTest.Containers;
 using Foundry.IntegrationTest.Forges;
 
 namespace Foundry.IntegrationTest.ClientGeneration;
@@ -10,8 +11,8 @@ namespace Foundry.IntegrationTest.ClientGeneration;
 /// at a time, the commits of the team kept, a lost start caught by the night, and the rights its build identity lacks named. Run with the proof of
 /// Kiota (trait <c>Category=KiotaProof</c>): it needs the pinned Kiota and the network of NuGet.
 /// </summary>
-[Trait("Category", "KiotaProof"), Trait("Proves", "csharp")]
-public sealed class AzureDevOpsSdkRegenerationTests : IAsyncLifetime
+[Trait("Category", "KiotaProof"), Trait("Proves", "csharp"), Collection(SharedInfrastructure.MicrocksCollection)]
+public sealed class AzureDevOpsSdkRegenerationTests(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>, IAsyncLifetime
 {
     private const string Commit240 = "3f9c2a10b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6";
     private const string Commit250 = "4a0d3b21c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7";
@@ -24,7 +25,7 @@ public sealed class AzureDevOpsSdkRegenerationTests : IAsyncLifetime
     private readonly DirectoryInfo state = Directory.CreateTempSubdirectory("foundry-azure-regeneration-");
     private AzureDevOpsSdkRegenerationRun repository = null!;
 
-    public async ValueTask InitializeAsync() => repository = await AzureDevOpsSdkRegenerationRun.InitialisedAsync(state.FullName);
+    public async ValueTask InitializeAsync() => repository = await AzureDevOpsSdkRegenerationRun.InitialisedAsync(state.FullName, PipelinesIssuerSimulation.AddressOf(infrastructure));
 
     public async ValueTask DisposeAsync()
     {

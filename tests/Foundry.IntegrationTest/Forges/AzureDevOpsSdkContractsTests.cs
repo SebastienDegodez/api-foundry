@@ -8,6 +8,7 @@ using Foundry.Infrastructure.ClientGeneration;
 using Foundry.Infrastructure.Forges;
 using Foundry.IntegrationTest.Api;
 using Foundry.IntegrationTest.Cli;
+using Foundry.IntegrationTest.Containers;
 
 namespace Foundry.IntegrationTest.Forges;
 
@@ -16,7 +17,8 @@ namespace Foundry.IntegrationTest.Forges;
 /// (<see cref="AzureDevOpsServer"/>): the commits of the file, its bytes at one of them, the pipeline of the regeneration found or created, then run on the
 /// default branch; then the whole pass of the catalogue, from what Microcks imported to one run per version.
 /// </summary>
-public sealed class AzureDevOpsSdkContractsTests : IAsyncLifetime
+[Collection(SharedInfrastructure.MicrocksCollection)]
+public sealed class AzureDevOpsSdkContractsTests(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>, IAsyncLifetime
 {
     private const string Later = "4a0d3b21c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7";
     private const string Hash = "3f9c2a10b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6";
@@ -35,7 +37,7 @@ public sealed class AzureDevOpsSdkContractsTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        server = await AzureDevOpsServer.StartAsync(Token);
+        server = await AzureDevOpsServer.StartAsync(PipelinesIssuerSimulation.AddressOf(infrastructure), Token);
         Initialised("2.3.0");
     }
 
@@ -76,7 +78,7 @@ public sealed class AzureDevOpsSdkContractsTests : IAsyncLifetime
         Assert.Empty(await Contracting().CommitsOfAsync(elsewhere, null, Token));
         Assert.Null(await Contracting().IdentityOfAsync(elsewhere.Repository, Token));
         // The organisation is read, its pipeline is not there yet: no run is admitted before it is.
-        const string Known = AzureDevOpsServer.Organisation + "/" + AzureDevOpsServer.SdkId;
+        const string Known = PipelinesIssuerSimulation.Contoso + "/" + AzureDevOpsServer.SdkId;
         Assert.Equal(new SdkRepositoryIdentity(Known, "main"), await Contracting().IdentityOfAsync(Sdk.Repository, Token));
         server.HoldTheRegeneration();
         Assert.Equal(new SdkRepositoryIdentity(Known, new RegenerationBranch("main", "1")), await Contracting().IdentityOfAsync(Sdk.Repository, Token));
@@ -192,7 +194,7 @@ public sealed class AzureDevOpsSdkContractsTests : IAsyncLifetime
 
         Assert.Empty(server.Runs);
         Assert.Equal(("2.4.0", Hash), await host.FollowedAsync());
-        var bearer = server.Issuers.TokenOf(AzureDevOpsServer.Organisation, AzureDevOpsServer.SdkId, DateTimeOffset.UtcNow);
+        var bearer = PipelinesIssuerSimulation.TokenOf(server.Issuer, AzureDevOpsServer.SdkId, DateTimeOffset.UtcNow);
         Assert.Equal(System.Net.HttpStatusCode.OK, (await host.WithAsync(bearer)).Status);
     }
 

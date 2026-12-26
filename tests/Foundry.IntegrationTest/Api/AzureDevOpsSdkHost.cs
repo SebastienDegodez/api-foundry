@@ -39,7 +39,7 @@ internal sealed class AzureDevOpsSdkHost(AzureDevOpsServer forge, IReadOnlyDicti
     {
         ["foundry.azure-devops.token-path"] = AzureDevOpsSimulation.TokenFile(AzureDevOpsSimulation.WriteToken),
         ["foundry.azure-devops.url"] = forge.Address,
-        ["foundry.azure-devops.pipelines-issuer"] = forge.Issuers.Address,
+        ["foundry.azure-devops.pipelines-issuer"] = forge.Issuers,
         ["foundry.public-url"] = publicAddress,
         ["foundry.microcks.url"] = microcks,
         ["foundry.azure-devops.team-bindings"] = "payments-team=contoso/payments/*",
@@ -52,7 +52,7 @@ internal sealed class AzureDevOpsSdkHost(AzureDevOpsServer forge, IReadOnlyDicti
         await Services.GetRequiredService<ISdkRepositoryWriterGateway>().RecordAsync(new SdkRepositoryId(Guid.NewGuid()),
             new SdkRepository(Payments, Azure(AzureDevOpsServer.SdkRepository)).GivenBy(new SdkGift("Thomas", Decided)), Stop);
         await Services.GetRequiredService<IForgeTrustJournalGateway>().RecordAsync(new RoleDecisionId(Guid.NewGuid()), trusted => trusted.Declare(
-            new ForgeOrganisation(ForgeOrganisationId.Read(AzureDevOpsServer.Organisation)!, ForgeOrganisationName.Named("contoso")!), new RoleTrace("Thomas", Decided)), Stop);
+            new ForgeOrganisation(ForgeOrganisationId.Read(forge.Organisation)!, ForgeOrganisationName.Named("contoso")!), new RoleTrace("Thomas", Decided)), Stop);
         return this;
     }
 
@@ -69,7 +69,7 @@ internal sealed class AzureDevOpsSdkHost(AzureDevOpsServer forge, IReadOnlyDicti
         forge.Files[(AzureDevOpsServer.ContractRepository, commit, AzureDevOpsServer.ContractPath)] = contract;
         var origin = new ContractOrigin(new ContractSource(Azure(AzureDevOpsServer.ContractRepository), new RepositoryPath(AzureDevOpsServer.ContractPath)), new ContractCommit(commit));
         await Services.GetRequiredService<ISdkContractImportJournalGateway>().RecordAsync(new SdkContractImportId(PassId.New(), Payments),
-            new SdkContractImported(new KnownSdk(Payments, SdkRepositoryIdentity.In(AzureDevOpsServer.Organisation, AzureDevOpsServer.SdkId)), new ContractRevision(new ApiVersion(version), origin)), Stop);
+            new SdkContractImported(new KnownSdk(Payments, SdkRepositoryIdentity.In(forge.Organisation, AzureDevOpsServer.SdkId)), new ContractRevision(new ApiVersion(version), origin)), Stop);
     }
 
     /// <summary>What Foundry follows for the SDK of acme-payments: the version and the commit.</summary>

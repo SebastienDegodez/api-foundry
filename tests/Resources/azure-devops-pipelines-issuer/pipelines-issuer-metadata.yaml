@@ -1,0 +1,34 @@
+# APIMetadata of the simulated issuers: the identifier of the organisation, in the path, chooses the answer; any organisation that has
+# none of its own gets « unknown », 404. See pipelines-issuer-examples.yaml for the organisations. The two that change their answer keep
+# in the store of Microcks that they were asked once, under the identifier the test made for itself.
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIMetadata
+metadata:
+  name: azure-devops-pipelines-issuer
+  version: '1.0'
+operations:
+  GET /{organisation}/.well-known/openid-configuration:
+    dispatcher: JS
+    dispatcherRules: |-
+      const organisation = String(mockRequest.getURIParameter("organisation"));
+      if (organisation.indexOf("7f3c1a52-0b8e-4d7a-9c56-") === 0) { return "described"; }
+      if (organisation.indexOf("7f3c1a52-0b8e-4d7a-9c57-") === 0) {
+        if (store.get(organisation) === "asked") { return "described"; }
+        store.put(organisation, "asked", 600);
+        return "down";
+      }
+      return {"7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913": "described", "7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b917": "described", "7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b915": "moved", "7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b916": "down"}[organisation] || "unknown";
+  GET /{organisation}/moved/openid-configuration:
+    dispatcher: URI_PARTS
+    dispatcherRules: organisation
+  GET /{organisation}/.well-known/jwks:
+    dispatcher: JS
+    dispatcherRules: |-
+      const organisation = String(mockRequest.getURIParameter("organisation"));
+      if (organisation.indexOf("7f3c1a52-0b8e-4d7a-9c56-") === 0) {
+        if (store.get(organisation) === "asked") { return "changed"; }
+        store.put(organisation, "asked", 600);
+        return "key";
+      }
+      if (organisation.indexOf("7f3c1a52-0b8e-4d7a-9c57-") === 0) { return "key"; }
+      return ["7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913", "7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b915", "7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b917"].indexOf(organisation) >= 0 ? "key" : "unknown";

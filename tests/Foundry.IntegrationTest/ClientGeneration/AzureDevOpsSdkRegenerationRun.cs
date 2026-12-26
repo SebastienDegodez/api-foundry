@@ -23,12 +23,12 @@ internal sealed partial class AzureDevOpsSdkRegenerationRun : SdkRepositoryRuns,
 
     public AzureDevOpsServer Forge { get; }
 
-    /// <summary>The SDK repository initialised on acme-payments 2.3.0, which has no refunds.list yet.</summary>
-    public static async Task<AzureDevOpsSdkRegenerationRun> InitialisedAsync(string state)
+    /// <summary>The SDK repository initialised on acme-payments 2.3.0, which has no refunds.list yet; the tokens of its runs signed by an issuer of this address.</summary>
+    public static async Task<AzureDevOpsSdkRegenerationRun> InitialisedAsync(string state, string issuers)
     {
         var port = FreePort();
         var address = "http://127.0.0.1:" + port.ToString(CultureInfo.InvariantCulture);
-        var forge = await AzureDevOpsServer.StartAsync(Token);
+        var forge = await AzureDevOpsServer.StartAsync(issuers, Token);
         forge.HoldTheRegeneration();
         var foundry = new AzureDevOpsSdkHost(forge, PersonalTokenHost.StorageIn(state, "file"), TimeProvider.System, publicAddress: address);
         foundry.Listening(port);
