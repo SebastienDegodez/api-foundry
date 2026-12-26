@@ -11,7 +11,7 @@
 #   mcp     - the API Foundry MCP image (deploy/mcp) and what it copies: the logo and the license
 #   kiota   - the proofs of Kiota in .NET, Python and Java (EP-004-S03, S09, S20, S22): the version pinned, the generation of clients, the reference contract
 #             order-api-1.3 and its verified examples, the hostile contract of the generation, the proofs themselves; the
-#             .NET model of the SDK repositories (EP-007), the contracts its proof initialises and the simulated issuers its runs are signed by, the .NET and package
+#             .NET model of the SDK repositories (EP-007) and the contracts its proof initialises, the .NET and package
 #             versions the model pins (global.json, Directory.Packages.props), the SHA-256 of the Kiota binaries the image
 #             carries
 #   actions - the workflows and their scripts
@@ -25,7 +25,7 @@ declare -A patterns=(
   [webui]='^(webui/|scripts/[^/]*\.mjs$|src/.*/(Resources/[^/]*\.resx|i18n/[^/]+\.(properties|json))$|tests/Resources/reference/operation-context/)'
   [deploy]='^(src/|deploy/(Dockerfile|helm/)|schemas/|\.config/(dotnet-tools\.json|kiota-binaries\.sha256)$|Directory\.(Build|Packages)\.props$|\.editorconfig$|global\.json$|samples/kind/|samples/docker-compose/(smoke\.sh$|keycloak/|contracts/|microcks/|team-spaces/|traffic/))'
   [mcp]='^(deploy/mcp/|docs/brand/lockup-light\.svg$|LICENSE$)'
-  [kiota]='^(\.config/(dotnet-tools\.json|kiota-binaries\.sha256)$|Directory\.Packages\.props$|global\.json$|src/Foundry\.(Domain|Application|Infrastructure)/ClientGeneration/|src/Foundry\.Infrastructure/Resources/(kiota|sdk)/|src/Foundry\.Cli/ClientGenerateCommand\.cs$|tests/Resources/reference/(order-api-1\.3|kiota-proof|kiota-client)/|tests/Resources/openapi/hostile/codegen/|tests/Resources/azure-devops-pipelines-issuer/|tests/Foundry\.IntegrationTest/ClientGeneration/)'
+  [kiota]='^(\.config/(dotnet-tools\.json|kiota-binaries\.sha256)$|Directory\.Packages\.props$|global\.json$|src/Foundry\.(Domain|Application|Infrastructure)/ClientGeneration/|src/Foundry\.Infrastructure/Resources/(kiota|sdk)/|src/Foundry\.Cli/ClientGenerateCommand\.cs$|tests/Resources/reference/(order-api-1\.3|kiota-proof|kiota-client)/|tests/Resources/openapi/hostile/codegen/|tests/Foundry\.IntegrationTest/ClientGeneration/)'
   [actions]='^\.github/'
 )
 zones=(dotnet webui deploy mcp kiota actions)
