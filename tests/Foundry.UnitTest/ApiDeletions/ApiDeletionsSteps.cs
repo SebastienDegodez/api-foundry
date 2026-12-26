@@ -1,11 +1,13 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using Foundry.Application.Access;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Catalogue.Published;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared;
+using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -241,6 +243,71 @@ public sealed class ApiDeletionsSteps : IDisposable
     [Then(@"^le catalogue répond qu'il ne peut pas savoir ce qui est supprimé$")]
     public Task Unreadable() => Assert.ThrowsAsync<DeletedApisUnreadableException>(() => Shows("api-paiement", string.Empty));
 
+    [Given(@"^le pipeline de (\S+) autorisé pour (\S+) et (\S+)$")]
+    public async Task Trusted(string repository, string first, string second)
+    {
+        foreach (var api in new[] { first, second })
+        {
+            await PipelineJournal.RecordAsync(new RoleDecisionId(Guid.NewGuid()), held => held.Authorise(Access(api, repository),
+                new PipelineGrant(new ForgeRepositoryId("101", "7"), new TeamSpaceId(Payments)), new RoleTrace("Claire", host.Clock.Now)), Token);
+        }
+    }
+
+    [Given(@"^le pipeline de (\S+) révoqué pour (\S+)$")]
+    public Task NoLongerTrusted(string repository, string api) =>
+        PipelineJournal.RecordAsync(new RoleDecisionId(Guid.NewGuid()), held => held.Revoke(Access(api, repository), new RoleTrace("Claire", host.Clock.Now)), Token);
+
+    [Given(@"^(?:que )?acme/paiements-sdk est le dépôt SDK de (\S+)$")]
+    public void HoldsTheSdk(string api) => host.Sdks.Add(api);
+
+    [Then(@"^le pipeline de (\S+) lit le contrat de (\S+)$")]
+    public async Task PipelineReads(string repository, string api) => Assert.Contains($"title: {api}", (await PipelineReadsAsync(repository, api)).Content, StringComparison.Ordinal);
+
+    [Then(@"^le pipeline de (\S+) est refusé pour (\S+) comme pour (\S+)$")]
+    public async Task PipelineRefused(string repository, string api, string unknown)
+    {
+        host.AskedOfGitHub.Clear();
+        await SameRefusalAsync<PipelineNotTrustedException>(api, unknown, name => PipelineReadsAsync(repository, name));
+        Assert.Empty(host.AskedOfGitHub);
+    }
+
+    [Then(@"^la liste des pipelines de l'instance montre « (.+) »$")]
+    public async Task ListsPipelines(string expected)
+    {
+        var listed = await new ListTrustedPipelinesUseCase(Port<ITrustedPipelinesGateway>(), Port<IPipelineSources>(), SignedIn, nadia).HandleAsync(Token);
+        Assert.Equal(expected.Split(", "), listed.Pipelines.Select(pipeline => $"{pipeline.Api} · {pipeline.Repository}"));
+        Assert.Equal(listed.Pipelines.Where(pipeline => !pipeline.Sdk).Select(pipeline => pipeline.Api), listed.Decisions.Select(decision => decision.Api).Order(StringComparer.Ordinal));
+    }
+
+    [Then(@"^les pipelines de (\S+) se lisent comme ceux de (\S+)$")]
+    public async Task ReadsPipelinesAsUnknown(string api, string unknown)
+    {
+        foreach (var person in new[] { nadia, Claire })
+        {
+            var (known, none) = (await PipelinesOfAsync(person, api), await PipelinesOfAsync(person, unknown));
+            Assert.Equal((none.Readable, none.Manageable, 0, 0), (known.Readable, known.Manageable, known.Pipelines.Count, known.Decisions.Count));
+        }
+    }
+
+    [Then(@"^autoriser ou révoquer un pipeline de (\S+) est refusé comme pour (\S+)$")]
+    public async Task DecidesAsUnknown(string api, string unknown)
+    {
+        var manager = SignedInUser.ManagerOf(Payments);
+        await SameRefusalAsync<PipelineRepositoryNotBoundException>(api, unknown, name => AuthorisesAsync(nadia, name));
+        await SameRefusalAsync<PipelinesReservedException>(api, unknown, name => AuthorisesAsync(manager, name));
+        await SameRefusalAsync<PipelineNotAuthorisedException>(api, unknown, name => RevokesAsync(nadia, name));
+        await SameRefusalAsync<PipelinesReservedException>(api, unknown, name => RevokesAsync(manager, name));
+    }
+
+    [Then(@"^aucun pipeline ne lit de contrat, faute de savoir ce qui est supprimé$")]
+    public async Task NoPipelineReads()
+    {
+        foreach (var api in new[] { "api-legacy", "api-paiement", "api-inconnue" })
+        {
+            await Assert.ThrowsAsync<DeletedApisUnreadableException>(() => PipelineReadsAsync("acme/paiements-api", api));
+        }
+    }
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private static SignedInUser Claire { get; } = SignedInUser.MemberOf(Payments);
@@ -250,6 +317,29 @@ public sealed class ApiDeletionsSteps : IDisposable
     private SignedInUser Of(string person) => person == "Nadia" ? nadia : Claire;
 
     private T Port<T>() where T : notnull => host.Port<T>();
+
+    private IPipelineTrustJournalGateway PipelineJournal => Port<IPipelineTrustJournalGateway>();
+
+    private Someone SignedIn => new(host.Clock.Now);
+
+    private static PipelineAccess Access(string api, string repository) => new(new ApiName(api), new RepositoryName(Forge.GitHub, repository));
+
+    private Task<PipelineContract> PipelineReadsAsync(string repository, string api) =>
+        new ReadPipelineContractUseCase(Port<ITrustedPipelinesGateway>(), Port<IPipelineSources>(), Port<IPipelineContracts>())
+            .HandleAsync(new ReadPipelineContractQuery(new ApiName(api), new WorkflowRun(new WorkflowRepository("101", repository), new WorkflowStart("refs/heads/main", "push"))), Token);
+
+    private Task<TrustedPipelinesViewModel> PipelinesOfAsync(SignedInUser person, string api) =>
+        new ReadApiPipelinesUseCase(Port<ITrustedPipelinesGateway>(), Port<IPipelineSources>(), SignedIn, person).HandleAsync(new ReadApiPipelinesQuery(new ApiName(api)), Token);
+
+    private Task AuthorisesAsync(SignedInUser person, string api) => new AuthorisePipelineUseCase(PipelineJournal, Port<IPipelineSources>(), SignedIn, host.Clock, person)
+        .HandleAsync(new AuthorisePipelineCommand(new RoleDecisionId(Guid.NewGuid()), Access(api, "acme/paiements-api")), Token);
+
+    private Task RevokesAsync(SignedInUser person, string api) => new RevokePipelineUseCase(PipelineJournal, Port<IPipelineSources>(), SignedIn, host.Clock, person)
+        .HandleAsync(new RevokePipelineCommand(new RoleDecisionId(Guid.NewGuid()), Access(api, "acme/paiements-api")), Token);
+
+    /// <summary>The same refusal for both, but for the name asked for.</summary>
+    private static async Task SameRefusalAsync<T>(string api, string unknown, Func<string, Task> asked) where T : Exception =>
+        Assert.Equal((await Assert.ThrowsAsync<T>(() => asked(unknown))).Message.Replace(unknown, api, StringComparison.Ordinal), (await Assert.ThrowsAsync<T>(() => asked(api))).Message);
 
     private string[] SlugsOf(string read) =>
         read.StartsWith("ayant lu ", StringComparison.Ordinal) ? [.. read["ayant lu ".Length..].Split(", ").Select(company => host.Companies[company].Id.Value)] : [];
@@ -267,4 +357,10 @@ public sealed class ApiDeletionsSteps : IDisposable
     private Task<CatalogueSearchViewModel> FoundAsync(string text) => search.HandleAsync(new SearchCatalogueQuery(text), Token);
 
     private async Task<PartnerView> PartnerViewAsync(IKeptPartnerCataloguesGateway views) => (await views.ReadAsync(host.Companies["Lumen Bank"].Id, Token))!;
+
+    /// <summary>Whoever asks, signed in to the web page now; their rights are given apart.</summary>
+    private sealed class Someone(DateTimeOffset now) : IPersonSignedIn
+    {
+        public PersonReading? Read() => new(new IdentifiedPerson(new PersonId("https://id.acme.example", "someone"), new PersonStanding("Someone", [])), now);
+    }
 }

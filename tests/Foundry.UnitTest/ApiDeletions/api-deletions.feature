@@ -99,6 +99,44 @@ Fonctionnalité: Supprimer une API du catalogue de Foundry, puis la restaurer (A
       Et que Nadia supprime api-legacy le 2027-02-06, ayant lu Lumen Bank
       Alors le catalogue montre seulement api-paiement
 
+  Règle: Les pipelines de confiance d'une API supprimée ne lisent rien (EP-007)
+    Contexte:
+      Étant donné le pipeline de acme/paiements-api autorisé pour api-legacy et api-paiement
+      Et que acme/paiements-sdk est le dépôt SDK de api-legacy
+
+    Scénario: Le pipeline reçoit la réponse d'une API inconnue, sans que GitHub soit interrogé
+      Alors le pipeline de acme/paiements-api lit le contrat de api-legacy
+      Étant donné api-legacy supprimée par Nadia
+      Alors le pipeline de acme/paiements-api est refusé pour api-legacy comme pour api-inconnue
+      Et le pipeline de acme/paiements-api lit le contrat de api-paiement
+
+    Scénario: Ni l'Administration ni l'équipe ne voient ses pipelines, dépôt SDK et journal compris
+      Alors la liste des pipelines de l'instance montre « api-legacy · acme/paiements-api, api-legacy · acme/paiements-sdk, api-paiement · acme/paiements-api »
+      Étant donné api-legacy supprimée par Nadia
+      Alors la liste des pipelines de l'instance montre « api-paiement · acme/paiements-api »
+      Et les pipelines de api-legacy se lisent comme ceux de api-inconnue
+
+    Scénario: Personne n'autorise ni ne révoque un pipeline d'une API supprimée
+      Étant donné api-legacy supprimée par Nadia
+      Alors autoriser ou révoquer un pipeline de api-legacy est refusé comme pour api-inconnue
+
+    Scénario: Restaurée, l'API retrouve ses pipelines
+      Étant donné api-legacy supprimée par Nadia
+      Quand Nadia restaure api-legacy le 2027-02-05, ayant lu Lumen Bank
+      Alors le pipeline de acme/paiements-api lit le contrat de api-legacy
+      Et la liste des pipelines de l'instance montre « api-legacy · acme/paiements-api, api-legacy · acme/paiements-sdk, api-paiement · acme/paiements-api »
+
+    Scénario: Un pipeline révoqué le reste après une restauration
+      Étant donné le pipeline de acme/paiements-api révoqué pour api-legacy
+      Et api-legacy supprimée par Nadia
+      Quand Nadia restaure api-legacy le 2027-02-05, ayant lu Lumen Bank
+      Alors le pipeline de acme/paiements-api est refusé pour api-legacy comme pour api-inconnue
+
+    Scénario: Tant que le journal des suppressions est illisible, aucun pipeline ne lit
+      Étant donné api-legacy supprimée par Nadia
+      Quand le journal des suppressions devient illisible
+      Alors aucun pipeline ne lit de contrat, faute de savoir ce qui est supprimé
+
   Règle: Seul un administrateur de l'instance supprime ou restaure
     Scénario: Claire est refusée (AC-04)
       Quand Claire supprime api-legacy

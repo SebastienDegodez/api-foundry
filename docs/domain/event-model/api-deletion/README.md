@@ -4,7 +4,7 @@ An administrator of the instance takes an API out of everything Foundry shows, t
 Microcks: the API stays there, its mock is still served, and importing a new version does not bring it back.
 
 Context: [Catalogue](../catalogue.md), which keeps the deletions and answers the others. [Team context](../teamcontext.md) hides the claims
-and the assignments of a deleted API, [Access](../access.md) the rights given on it. PRD: A2.9.
+and the assignments of a deleted API, [Access](../access.md) the rights given on it and its trusted pipelines. PRD: A2.9.
 
 ```mermaid
 timeline
@@ -30,6 +30,7 @@ about it is a deletion, whatever its version. The rule is applied where the APIs
 | What Microcks holds (`IMicrocksContractsGateway`): generation, traffic | nothing; its traffic is of no known API |
 | The claims, the assignments and the rights on a single API | hidden, and kept |
 | The audits, the notices, the SDK repositories, the replays | hidden, and kept; nothing is proposed to a repository |
+| The [trusted pipelines](../trusted-pipelines/README.md), their list and their journal | hidden, and kept; the pipeline is refused as for an API that does not exist, and GitHub is not asked |
 
 An address of a deleted API answers as one of an API that does not exist: same status, same headers, same body.
 
@@ -59,8 +60,8 @@ Rules:
 
 - **The person reads the partners first.** « Lumen Bank n'y aura plus accès. Microcks continue de servir son mock. », then what becomes of
   the rest. The companies are read again under the lock, so one that came meanwhile is told before it loses the API.
-- **Nothing else is deleted.** The team, the openings, the masks, the visibility, the rights and the claims stay in their own journals: a
-  restoration has nothing to give back.
+- **Nothing else is deleted.** The team, the openings, the masks, the visibility, the rights, the claims and the trusted pipelines stay in their own
+  journals: a restoration has nothing to give back. A pipeline revoked before stays revoked.
 - **The SDK repositories stay** on their forge with the packages already published. Foundry proposes them no new version, and their
   pipelines no longer read the contract, until a restoration.
 - **A sandbox repository keeps the mocks of the partners.** Foundry proposes nothing there for a deletion.
@@ -101,3 +102,4 @@ A line that cannot be read is never skipped, since a deleted API would be shown 
 | Who does not administer the instance deletes nothing | A2.9 | #922 AC-04 |
 | The administrator reads the partners who lose it before confirming | A2.9 | #922 AC-05 |
 | A new version is imported and shown in the list of the deleted APIs only | A2.9 | #922 example 6 |
+| The trusted pipelines of a deleted API read nothing, as for an unknown one, and read again once it is restored | A2.9, EP-007 | #922 AC-01, AC-03 |

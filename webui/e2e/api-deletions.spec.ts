@@ -21,6 +21,7 @@ for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const)
     const asked = deletions(page).getByRole('group', { name: 'Lumen Bank will no longer have access to it. Microcks goes on serving its mock.', exact: true });
     await expect(asked).toBeFocused();
     await expect(asked).toContainText('Its SDK repositories stay on their forge');
+    await expect(asked).toContainText('no trusted pipeline reads its contract');
     await deletions(page).screenshot({ path: `e2e-captures/api-deletions-${name}.png` });
     const sent = page.waitForRequest(request => request.method() === 'POST');
     await asked.getByRole('button', { name: 'Delete api-legacy' }).click();
@@ -46,4 +47,24 @@ test('AC-03, example 6: Nadia restores api-legacy, whose version 2.1.0 was impor
   await expect(deletions(page).getByRole('status')).toHaveText('api-legacy is back in the catalogue.');
   await expect(deletions(page).getByText('No API is deleted.')).toBeVisible();
   await expect(deletions(page).getByRole('option', { name: 'api-legacy · 2.0.0' })).toBeAttached();
+});
+
+test('EP-007: the pipelines of a deleted API leave the Administration at once, and come back once it is restored', async ({ page }) => {
+  const pipelines = page.getByRole('region', { name: 'Trusted pipelines', exact: true });
+  const trusted = pipelines.getByRole('list', { name: 'Trusted pipelines', exact: true }).getByRole('listitem');
+  const docs = { api: 'api-legacy', forge: 'GitHub', repository: 'payments-team/legacy-docs', person: 'Inès', at: '2027-01-02T09:00:00Z', sdk: false, suspended: false };
+  let gone = false;
+  page.on('response', response => {
+    gone = response.url().includes('/api/admin/deleted-apis') && response.request().method() !== 'GET' ? response.request().method() === 'POST' : gone;
+  });
+  await page.route('**/api/admin/trusted-pipelines', route => route.fulfill({ json: { readable: true, manageable: true, pipelines: gone ? [] : [docs], decisions: [] } }));
+  await page.goto('/#admin');
+  await expect(trusted).toHaveText([/^GitHub · payments-team\/legacy-docs · may read api-legacy/]);
+  await deletions(page).getByRole('combobox', { name: 'API to delete' }).selectOption('api-legacy');
+  await deletions(page).getByRole('button', { name: 'Delete', exact: true }).click();
+  await deletions(page).getByRole('button', { name: 'Delete api-legacy' }).click();
+  await expect(trusted).toHaveCount(0);
+  await expect(pipelines.getByText('Those of an API deleted from the catalogue read nothing and are not shown')).toBeVisible();
+  await deletions(page).getByRole('button', { name: 'Restore api-legacy' }).click();
+  await expect(trusted).toHaveCount(1);
 });

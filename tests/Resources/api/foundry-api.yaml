@@ -1076,7 +1076,7 @@ paths:
   /api/admin/trusted-pipelines:
     get:
       operationId: "TrustedPipelineResource_all"
-      description: "EP-007 (principle 7): the pipelines trusted to read the contract of every API, by API then by repository, the SDK repositories given to Foundry included, and the journal, the most recent decision first. Those of a private API the administrator is not told of are left out. 403 NotAnAdministrator for anyone who does not administer the instance, 403 WebSignInRequired for a personal token, an agent or an identity that does not come from the web page; 503 TrustedPipelinesUnreadable while the journal cannot be read: Foundry then trusts none."
+      description: "EP-007 (principle 7): the pipelines trusted to read the contract of every API, by API then by repository, the SDK repositories given to Foundry included, and the journal, the most recent decision first. Those of a private API the administrator is not told of, and of an API deleted from the catalogue (A2.9), are left out. 403 NotAnAdministrator for anyone who does not administer the instance, 403 WebSignInRequired for a personal token, an agent or an identity that does not come from the web page; 503 TrustedPipelinesUnreadable while the journal cannot be read: Foundry then trusts none."
       responses:
         "200":
           description: "OK"

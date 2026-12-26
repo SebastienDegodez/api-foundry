@@ -45,7 +45,7 @@ export const AdminScreen = ({ saveFile, onNamed, onMembers, ...input }: AdminScr
   const label = (key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters);
   const readTokens = useCallback(() => api.instanceTokens(), [api]);
   const tokens = useIssuedTokens({ label, labels, read: readTokens, revoke: id => api.revokePersonalToken(id) });
-  const admin = useAdminViewModel(input);
+  const admin = useAdminViewModel({ ...input, changes });
   const apis = admin.sdk?.apis ?? [];
   const readPipelines = useCallback(() => api.trustedPipelines(), [api]);
   const pipelines = useTrustedPipelines({

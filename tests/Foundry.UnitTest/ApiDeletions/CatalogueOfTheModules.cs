@@ -1,19 +1,24 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using Foundry.Application.Access;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Catalogue.Published;
+using Foundry.Application.ClientGeneration.Published;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared;
+using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Access;
 using Foundry.Infrastructure.Ai;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.DomainEvents;
+using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.Proposals;
@@ -29,10 +34,10 @@ namespace Foundry.UnitTest.ApiDeletions;
 
 /// <summary>
 /// The catalogue as the modules of the host compose it, over the real files in a temporary directory, so that a test also fails when a
-/// reading is wired without the rule of the deletions (A2.9). Microcks alone is a double, which holds the versions the test imports; a pass
-/// of the catalogue is the real one.
+/// reading is wired without the rule of the deletions (A2.9). Microcks and GitHub alone are doubles, which hold the versions the test imports and
+/// one repository of paiements, given as the SDK of the APIs it names; a pass of the catalogue is the real one.
 /// </summary>
-internal sealed class CatalogueOfTheModules : IDisposable, IMicrocksContractsGateway, IMicrocksServicesGateway, IPartnerCompaniesGateway
+internal sealed class CatalogueOfTheModules : IDisposable, IMicrocksContractsGateway, IMicrocksServicesGateway, IPartnerCompaniesGateway, IPipelineRepositories, IGivenSdkRepositories
 {
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-api-deletions-").FullName;
     private readonly Dictionary<string, ImportedApi> imported = [];
@@ -44,12 +49,14 @@ internal sealed class CatalogueOfTheModules : IDisposable, IMicrocksContractsGat
             ["foundry:team-spaces:directory"] = Path.Combine(directory, "teams"),
             ["foundry:state:directory"] = Path.Combine(directory, "state"),
             ["foundry:decisions:directory"] = directory,
+            ["foundry:microcks:console-url"] = "https://microcks.example",
             ["foundry:github:team-bindings"] = "paiements=acme/paiements-api",
         }).Build();
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(configuration).AddSingleton<TimeProvider>(Clock);
         services.AddSingleton<IUserAuthorization>(reader).AddSingleton<IPartnerCompaniesGateway>(this);
         services.AddSingleton<IMicrocksContractsGateway>(host => new ContractsWithoutDeleted(this, host.GetRequiredService<IDeletedApis>()));
+        services.AddSingleton<IPipelineRepositories>(this).AddSingleton<IGivenSdkRepositories>(this);
         services.AddTrafficModule(configuration);
         services.AddDesignModule(configuration);
         services.AddDomainEventsModule();
@@ -59,12 +66,19 @@ internal sealed class CatalogueOfTheModules : IDisposable, IMicrocksContractsGat
         services.AddAiUseCases();
         services.AddTeamSpaceModule(configuration);
         services.AddCatalogueModule(configuration);
+        services.AddAccessModule(configuration);
         Provider = services.BuildServiceProvider();
     }
 
     internal PassTime Clock { get; } = new() { Now = new DateTimeOffset(2027, 1, 12, 9, 0, 0, TimeSpan.Zero) };
 
     internal Dictionary<string, PartnerCompany> Companies { get; } = [];
+
+    /// <summary>The APIs whose SDK the repository of paiements holds.</summary>
+    internal List<string> Sdks { get; } = [];
+
+    /// <summary>What GitHub was asked about.</summary>
+    internal List<string> AskedOfGitHub { get; } = [];
 
     internal ServiceProvider Provider { get; }
 
@@ -108,6 +122,15 @@ internal sealed class CatalogueOfTheModules : IDisposable, IMicrocksContractsGat
 
     ValueTask<MicrocksService?> IMicrocksServicesGateway.ServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         new(new MicrocksService(api.Name.Value, new Uri("https://microcks.example/#/tests/create")));
+
+    Task<ForgeRepository?> IPipelineRepositories.FindAsync(RepositoryName repository, CancellationToken cancellationToken)
+    {
+        AskedOfGitHub.Add(repository.Value);
+        return Task.FromResult<ForgeRepository?>(new ForgeRepository(new ForgeRepositoryId("101", "7"), new DefaultBranch(repository, "main")));
+    }
+
+    Task<IReadOnlyList<GivenSdkRepository>> IGivenSdkRepositories.ReadAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<GivenSdkRepository>>(
+        [.. Sdks.Select(api => new GivenSdkRepository(new ApiName(api), new RepositoryName(Forge.GitHub, "acme/paiements-sdk"), "Nadia", Clock.Now))]);
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 }

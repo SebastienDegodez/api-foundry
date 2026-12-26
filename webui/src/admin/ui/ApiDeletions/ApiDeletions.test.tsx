@@ -81,6 +81,34 @@ describe('the deleted APIs in the Administration (A2.9)', () => {
     expect([api.apiAssignments.mock.calls.length, api.apiClaims.mock.calls.length]).toEqual([2, 2]);
   });
 
+  it('takes a deleted API out of the trusted pipelines and of the SDK repositories, then brings it back restored (EP-007)', async () => {
+    const api = foundry(holding([legacy]));
+    const served = async () => (await api.apiDeletions()).apis.map(one => one.api);
+    const known = (name: string) => ({ name, version: '2.0.0', protocol: 'REST', owner: { kind: 'team' as const, teams: ['paiements'] } });
+    await mount({
+      ...api, sdkRepositories: async () => ({ repositories: [] }),
+      catalogue: async () => ({ apis: ['api-paiement', ...await served()].map(known), verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'], recentChanges: [] }),
+      trustedPipelines: async () => ({
+        readable: true, manageable: true, decisions: [],
+        pipelines: (await served()).map(name => ({ api: name, forge: 'GitHub', repository: 'acme/docs', person: 'Claire', at: '2027-01-02T09:00:00Z', sdk: false, suspended: false }))
+      })
+    });
+    const pipelines = within(screen.getByRole('region', { name: 'ui.pipelines.title' }));
+    const offered = () => pipelines.getAllByRole('option').map(option => option.textContent);
+    const trusted = () => pipelines.queryAllByRole('listitem').length;
+    expect([offered(), trusted()]).toEqual([['api-legacy', 'api-paiement'], 1]);
+    fireEvent.change(pipelines.getByRole('combobox'), { target: { value: 'api-legacy' } });
+
+    choose('api-legacy');
+    await press('Supprimer');
+    await press('Supprimer api-legacy');
+    expect([offered(), trusted()]).toEqual([['api-paiement'], 0]);
+    expect(pipelines.getByRole<HTMLSelectElement>('combobox').value).toBe('api-paiement');
+
+    await press('Restaurer api-legacy');
+    expect([offered(), trusted()]).toEqual([['api-legacy', 'api-paiement'], 1]);
+  });
+
   it('is confirmed as well when no partner reads the API, and asks again for another choice', async () => {
     const api = foundry(holding([{ ...legacy, partners: [] }, { api: 'api-stock', version: '1.4.0', partners: [LUMEN, NORDIA] }]));
     await mount(api);
