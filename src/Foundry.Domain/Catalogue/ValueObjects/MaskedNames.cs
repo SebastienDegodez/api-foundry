@@ -67,6 +67,9 @@ public sealed class MaskedNames
     /// <summary>These names but those the change read already writes, the names of its own field.</summary>
     internal MaskedNames ButThoseOf(NamedChange change) => new(operations, words.But(change.FieldNames()));
 
+    /// <summary>The letters of each of them, but the paths of the operations, which no name of a type can write.</summary>
+    internal IEnumerable<string> Letters => operations.Letters.Concat(words.Letters);
+
     /// <summary>Whether this text writes one of them.</summary>
     public bool ToldBy(string text)
     {
