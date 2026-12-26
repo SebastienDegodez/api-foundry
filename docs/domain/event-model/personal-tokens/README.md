@@ -16,6 +16,7 @@ timeline
     CreatePersonalToken : a person signed in to the web page creates a token
     RefreshPersonReading : the person signs in again, or their session is renewed
     RecordTokenUse : a call made with a token is answered
+    CountTokenCall, GiveBackTokenCall : a call comes with a token, or its token is not accepted
     RevokePersonalToken : the person, or an administrator, revokes a token
   section Query
     ListPersonalTokens : the person reads their tokens
@@ -93,20 +94,31 @@ reading is kept: nothing is written when it falls asleep or wakes.
 - **No token keeps itself awake**: a call made with a personal token, or by an agent, is no reading of the person.
 - **Without the server-side session, every token of the provider the person sends to Foundry counts**, at the date it was issued: a
   script that signs in to the provider in their name keeps their personal tokens awake.
-- **A reading that is missing or damaged wakes nothing**: the token is refused (`PersonalTokenRefused`, or 503 when it is damaged).
+- **A reading that is missing or damaged wakes nothing**: the token is refused (`PersonalTokenRefused`, or 503 when it is damaged). The lists do
+  not say that it sleeps, since Foundry does not know it.
 - **The date is in the storage**, so every replica gives the same answer. A sleeping token can still be revoked.
 
 ## Limit the calls of a token
 
-600 calls for each token in a minute of the clock, on each replica. The entry point (`TokenCallIntake`) asks and counts through the port
-`ITokenCallsGateway`; the rule is `TokenCalls.RequireRoomAt`.
+600 calls for each token in a minute of the clock, on each replica. The entry point (`TokenCallIntake`) counts the call
+(`CountTokenCall`), recognises its bearer (`IdentifyTokenBearer`), then gives the call back when the token is not accepted
+(`GiveBackTokenCall`).
 
-- **Asked before the storage is read, counted once the token is recognised.** A script that insists past the limit costs no reading.
-  Calls made at once cannot pass it together: the count is taken again, in one step, when the token is accepted.
-- **Only an accepted token is counted**: an invented, revoked, expired or sleeping one takes nothing from the budget of another, and no
-  memory. The counts are forgotten at each new minute.
-- **A call the token may not make counts too** (403): it was recognised and cost its reading.
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `CountTokenCall`, `GiveBackTokenCall` | `PassId`, `TokenCall`: fingerprint and instant |
+| State change | Gateway | `ITokenCallsGateway`, in memory | the calls of the token in the minute; the rule is `TokenCalls.WithOneMoreAt` |
+| Refusal | Exception | `TooManyTokenCalls` (429, `Retry-After`) | the minute is full: the storage is not read |
+
+- **Counted before the storage is read.** An accepted token costs at most 600 readings a minute, whether its calls come at once, insist
+  past the limit, or leave before the answer: a reading once begun goes to its end.
+- **A token that is not accepted has made no call**: invented, revoked, expired, asleep, or not readable (503). It takes nothing from the
+  budget of another, and is held in memory only while it is read. So each of its calls reads the storage, 600 at once at most: that is not
+  limited by the minute.
+- **A call the token may not make counts** (403): its token was accepted.
 - **The answer is 429, with the seconds left in the minute in `Retry-After`.** It is no use: the last use does not change.
+- **A clock that steps back gives no call back.** By an instant, the minute already begun goes on; by more, the calls made count in the
+  minute the clock now says.
 - **Each replica counts alone, in memory**: with three replicas a token makes up to 1,800 calls a minute, and a restart starts from zero.
 
 ## What a token gives
@@ -186,7 +198,7 @@ Trigger: the answer of a call made with a token (`RecordTokenUse`), once it is s
 - **A call never waits for it nor fails with it.** The uses noted wait in a bounded line that one worker of the instance writes, 5 seconds at
   most each, up to 30 when another writer holds the SQLite database; past 1,024 the oldest are dropped. A failure is logged once, and the next use tries again. What waits is written before the
   instance stops; a crash loses it.
-- **A refused call (401, 403, 429) is no use**: the date tells when the token last opened something.
+- **A refused call (401, 403, or any 429) is no use**: the date tells when the token last opened something.
 - **No use recorded** says just that: the token never served, or its use could not be kept.
 - **A last use that cannot be read is unknown**, and the page says so in words. It closes no list and stops no revocation, whether one use
   is damaged or their whole storage is out of reach: the log says it once, on each replica, and the next use takes the place of a damaged one.
@@ -248,6 +260,9 @@ second. Nothing bounds how many tokens a person creates, and no line is ever rem
 which reads one row.
 
 ## Traceability
+
+A6.2 is covered in part: its default maximum of 90 days. The administrator does not yet set another maximum, choose the permissions allowed,
+nor close the personal tokens. The sleep is no requirement of the PRD: it completes that bound.
 
 | Criterion | PRD | Story |
 | --- | --- | --- |
