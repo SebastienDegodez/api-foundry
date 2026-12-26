@@ -47,6 +47,8 @@ Rules:
 
 - **Dedicated.** The repository holds the mocks, `.github/`, and the files a repository is created with; Foundry removes
   from `mocks/` what is no mock.
+- **An API that loses its owner keeps its mocks.** They stay served as they are, and the loss writes nothing in the repository; the
+  portal of the partner no longer shows the API.
 - **The workflow is merged by a person.** Foundry proposes it, with the script it runs, in a pull request of its own that
   Foundry never merges; nothing else is proposed before. A newer version of it is proposed the same way, while the one in
   place keeps serving. Closed without a merge, a version is not proposed again.

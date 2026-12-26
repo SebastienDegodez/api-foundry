@@ -51,3 +51,34 @@ test('AC-02: Nadia reads which partner an API is open to, confirms, and transfer
   await expect(assigned(page)).toHaveText([/^api-facture · payments-team/]);
   await expect(asked).toHaveCount(0);
 });
+
+test('A4.2 AC-01: Nadia reads that Lumen Bank loses the API that its assignment alone gives to a space, then withdraws it', async ({ page }) => {
+  const facture = {
+    api: 'api-facture', version: '2.0.0', teams: ['checkout-team'], ownerless: false, assignedTo: 'checkout-team', lostOnceWithdrawn: true,
+    partners: [{ company: 'lumen-bank', name: 'Lumen Bank' }]
+  };
+  await page.route('**/api/admin/api-assignments**', route => route.fulfill({
+    json: route.request().method() === 'DELETE'
+      ? {
+        apis: [{ ...facture, teams: [], ownerless: true, assignedTo: null, lostOnceWithdrawn: false }],
+        decisions: [{ person: 'Nadia', at: '2026-12-26T09:00:00Z', api: 'api-facture', space: 'checkout-team', assigned: false }]
+      }
+      : { apis: [facture], decisions: [] }
+  }));
+  await page.goto('/#admin');
+  const withdraw = assigned(page).getByRole('button', { name: 'Withdraw the assignment' });
+  await withdraw.click();
+  const asked = zone(page).getByRole('group', { name: 'Lumen Bank will no longer have access to it' });
+  await expect(asked).toBeFocused();
+  await expect(asked).toContainText('api-facture is no longer assigned to checkout-team and has no owner');
+  await asked.getByRole('button', { name: 'Cancel' }).click();
+  await expect(asked).toHaveCount(0);
+  await expect(withdraw).toBeFocused();
+  await withdraw.click();
+  const sent = page.waitForRequest(request => request.method() === 'DELETE');
+  await asked.getByRole('button', { name: 'Withdraw anyway' }).click();
+  expect(new URL((await sent).url()).search).toBe('?api=api-facture');
+  expect((await sent).postDataJSON()).toEqual({ confirmed: ['lumen-bank:api-facture'] });
+  await expect(ownerless(page)).toHaveText([/^api-facture/]);
+  await expect(zone(page).getByRole('status')).toHaveText('api-facture is no longer assigned: it has no owner.');
+});

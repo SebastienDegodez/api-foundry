@@ -248,8 +248,15 @@ Feature: Chaque entreprise partenaire a un mock qui ne montre que ce qui lui est
     Then 15 minutes après, le mock « acme-payments--lumen-bank » ne contient toujours pas « ledger-team »
     And ledger-team ne peut plus ouvrir acme-payments à Norda Bank
 
+  @edge-case
+  Scenario: S29_Une API qui perd son propriétaire garde ses mocks : Microcks les sert, Foundry n'y écrit rien
+    Given acme-payments, importée sans dépôt rattaché, est affectée à payments-team
+    And le mock de Lumen Bank est importé
+    When Thomas, administrateur, retire l'affectation d'acme-payments
+    Then acme-payments n'a plus de propriétaire, et 15 minutes après, Microcks sert encore son mock, où Foundry n'a rien écrit
+
   @type-names @happy-path
-  Scenario: S29_Le mock garde les vrais noms des types, et un masque posé sur une opération ne change pas ceux des autres
+  Scenario: S30_Le mock garde les vrais noms des types, et un masque posé sur une opération ne change pas ceux des autres
     Given le mock de Lumen Bank est importé
     Then le mock « acme-payments--lumen-bank » nomme les types « Method, Payment, PaymentRequest, Problem, Refund, RefundRequest »
     When Inès, de payments-team, masque l'opération « DELETE /methods/{id} » le 2026-12-11 à 09:00
@@ -257,7 +264,7 @@ Feature: Chaque entreprise partenaire a un mock qui ne montre que ce qui lui est
     And le mock « acme-payments--lumen-bank » nomme les types « Method, Payment, PaymentRequest, Problem, Refund, RefundRequest »
 
   @type-names @internal-names @edge-case
-  Scenario: S30_Un type dont le nom cite un dépôt prend le nom de sa place, sans toucher aux autres types ni aux exemples
+  Scenario: S31_Un type dont le nom cite un dépôt prend le nom de sa place, sans toucher aux autres types ni aux exemples
     Given le mock de Lumen Bank est importé
     When Thomas, administrateur, rattache le dépôt « acme-org/problem » à payments-team
     Then au plus tard 15 minutes après, le mock « acme-payments--lumen-bank » ne nomme plus le type « Problem »

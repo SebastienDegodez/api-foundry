@@ -240,6 +240,7 @@ internal static class Refusals
         ApiAlreadyAssignedException => (409, ApiAlreadyAssignedException.Reason, []),
         ApiNotAssignedException => (404, ApiNotAssignedException.Reason, []),
         ApiOpenToPartnersException refusal => (409, ApiOpenToPartnersException.Reason, [string.Join(", ", refusal.Partners.Select(partner => partner.Name))]),
+        PartnersLoseAccessException refusal => (409, PartnersLoseAccessException.Reason, [LostText(refusal.Lost), .. refusal.Lost.SelectMany(lost => lost.Keys())]),
         ApiAssignmentsUnreadableException => (503, ApiAssignmentsUnreadableException.Reason, []),
         ApiNotOwnedBySpaceException refusal => (404, ApiNotOwnedBySpaceException.Reason, [refusal.Api.Value, refusal.Space.Value]),
         PartnersManagementMissingException refusal => (403, PartnersManagementMissingException.Reason, [refusal.TeamSpace]),
@@ -462,6 +463,10 @@ internal static class Refusals
     };
 
     private static string Teams(ApiOwner owner) => Names(owner.Teams);
+
+    /// <summary>« api-facture (Lumen Bank, Nova Pay), api-devis (Lumen Bank) »: each API with the partners that would no longer read it.</summary>
+    private static string LostText(IEnumerable<LostPartnerAccess> lost) =>
+        string.Join(", ", lost.Select(one => $"{one.Api.Value} ({string.Join(", ", one.Partners.Select(partner => partner.Name))})"));
 
     private static string Names(IEnumerable<TeamSpaceId> spaces) => string.Join(", ", spaces.Select(space => space.Value));
 

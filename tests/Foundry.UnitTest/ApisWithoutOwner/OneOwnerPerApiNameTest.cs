@@ -77,7 +77,7 @@ public sealed class OneOwnerPerApiNameTest
     {
         Hold("1.4.0");
 
-        await BringAsync(Checkout, "api-stocks 1.4.0");
+        Assert.Null(await Record.ExceptionAsync(() => BringAsync(Checkout, "api-stocks 1.4.0")));
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;

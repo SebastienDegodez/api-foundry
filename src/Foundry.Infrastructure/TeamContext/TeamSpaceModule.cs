@@ -112,11 +112,13 @@ public static class TeamSpaceModule
             provider.GetRequiredService<IRepositoryJournalGateway>(), provider.GetRequiredService<IKnownTeamSpaces>(), provider.GetService<TimeProvider>() ?? TimeProvider.System,
             provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton(provider => new DetachRepositoryUseCase(
-            provider.GetRequiredService<IRepositoryJournalGateway>(), provider.GetService<TimeProvider>() ?? TimeProvider.System, provider.GetRequiredService<IUserAuthorization>()));
+            provider.GetRequiredService<IRepositoryJournalGateway>(), provider.GetRequiredService<IPartnerAccess>(), provider.GetService<TimeProvider>() ?? TimeProvider.System,
+            provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton<ListSpaceRepositoriesUseCase>();
 
         // The APIs an administrator assigns to a team space (A4.1). Scoped: they publish their decision through the scoped publisher.
-        services.TryAddSingleton<IAssignmentSources>(provider => new AssignmentSources(provider.GetRequiredService<IKnownTeamSpaces>(), provider.GetRequiredService<IAssignableApis>()));
+        services.TryAddSingleton<IAssignmentSources>(provider => new AssignmentSources(
+            provider.GetRequiredService<IKnownTeamSpaces>(), provider.GetRequiredService<IAssignableApis>(), provider.GetRequiredService<IKeptRepositoriesGateway>()));
         services.TryAddScoped(provider => new AssignApiUseCase(
             provider.GetRequiredService<IAssignmentJournalGateway>(), provider.GetRequiredService<IAssignmentSources>(), provider.GetService<TimeProvider>() ?? TimeProvider.System,
             provider.GetRequiredService<IUserAuthorization>(), provider.GetRequiredService<IDomainEventPublisher>()));

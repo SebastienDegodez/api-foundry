@@ -128,7 +128,7 @@ export type HttpFoundryApiOptions = {
 export function httpFoundryApi({ base, language, token = async () => null, teamSpace, fetch: fetcher }: HttpFoundryApiOptions): FoundryApi {
   // A GET, a POST of a form (uploads: the browser writes the multipart boundary itself), a POST of JSON, a PUT of JSON or
   // a POST of a file as it is.
-  async function ask<T>(path: string, body?: FormData | { json: unknown; method?: 'PUT' } | { file: Blob } | 'post' | 'delete'): Promise<T> {
+  async function ask<T>(path: string, body?: FormData | { json: unknown; method?: 'PUT' | 'DELETE' } | { file: Blob } | 'post' | 'delete'): Promise<T> {
     const headers: Record<string, string> = { Accept: ACCEPT, 'Accept-Language': language(), ...authorization(await token(), teamSpace) };
     let init: RequestInit = { headers };
     if (body instanceof FormData) {
@@ -369,12 +369,13 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     spaceRepositories: space => ask<SpaceRepositories>(`/api/admin/team-spaces/${encodeURIComponent(space)}/repositories`),
     attachRepository: (space, { forge, repository }, confirmed) =>
       ask<SpaceRepositories>(`/api/admin/team-spaces/${encodeURIComponent(space)}/repositories`, { json: { forge, repository, confirmed }, method: 'PUT' }),
-    detachRepository: (space, { forge, repository }) =>
-      ask<SpaceRepositories>(`/api/admin/team-spaces/${encodeURIComponent(space)}/repositories?forge=${forge}&repository=${encodeURIComponent(repository)}`, 'delete'),
+    detachRepository: (space, { forge, repository }, confirmed) =>
+      ask<SpaceRepositories>(`/api/admin/team-spaces/${encodeURIComponent(space)}/repositories?forge=${forge}&repository=${encodeURIComponent(repository)}`,
+        { json: { confirmed }, method: 'DELETE' }),
     apiAssignments: () => ask<ApiAssignments>('/api/admin/api-assignments'),
     assignApi: (api, space, confirmed) => ask<ApiAssignments>('/api/admin/api-assignments', { json: { api, space, confirmed }, method: 'PUT' }),
     withdrawApiAssignment: (api, confirmed) =>
-      ask<ApiAssignments>(`/api/admin/api-assignments?${new URLSearchParams([['api', api], ...confirmed.map(company => ['confirmed', company])])}`, 'delete'),
+      ask<ApiAssignments>(`/api/admin/api-assignments?api=${encodeURIComponent(api)}`, { json: { confirmed }, method: 'DELETE' }),
     trustedForges: () => ask<TrustedForges>('/api/admin/trusted-forges'),
     declareForge: (name, organisation) => ask<TrustedForges>('/api/admin/trusted-forges', { json: { name, organisation } }),
     withdrawForge: organisation => ask<TrustedForges>(`/api/admin/trusted-forges/${encodeURIComponent(organisation)}`, 'delete'),

@@ -80,10 +80,11 @@ Rules:
 - **Found by its name only.** The search never answers one of its operations or fields, which would tell its detail.
 - **Counted, not detailed.** It counts among the APIs of the catalogue, never among « API avec propriétaire »; it enters neither « Changements récents », nor a state filter, nor the traffic lists, the coverage, the divergences and the audits of a team.
 - **Nobody is above the rule**: an administrator of the instance reads the same page, and assigns it from « Affectation des API » ([assignment of an API](../api-assignments/README.md)). A new version imported without repository changes the version shown, not the owner.
+- **Nothing outside the company** (NFR-P07). For a partner company and for whoever is not signed in, an API without owner answers as one that does not exist: page, operation, client contract, changes, notices, search, `llms.txt`, Markdown. `ApisShownOutside` (Catalogue) lists the APIs that may be shown, and the views written by the passes are read through it at each request: an API it does not hold is not shown. The openings, the masks and the visibility are kept, and count again once a team owns the API. The [mocks of the partners](../partner-mocks/README.md) stay served by Microcks. One of unknown owner stays shown. A migration guide whose text names it is withheld, from the next pass on.
 - **Private first.** A private API that loses its last owner stays hidden from every team, as an API that does not exist; the administrators see it in the list of the assignments.
 - **At once.** Assigned, or its repository attached, it shows its detail and its team changes it from the next request on, without waiting for a pass.
 - **A proposal opened before goes no further.** Its team still reads it, rejects its examples and withdraws an automatic acceptance; it no longer accepts, corrects or approves it, writes its pull request nor opens it (`ApiWithoutOwner`), and an automatic merge that awaits stops (`not-team-api`). It goes on once a team owns the API.
-- **While the owners cannot be read** (a damaged line in the journal of the assignments or of the repositories), Foundry no longer tells which API has no owner: the owner of each is unknown, so its detail is read again until the line is repaired. No API is proposed on, nor corrected; a private one stays hidden.
+- **While the owners cannot be read** (a damaged line in the journal of the assignments or of the repositories), Foundry no longer tells which API has no owner: the owner of each is unknown, so its detail is read again until the line is repaired. No API is proposed on, nor corrected; a private one stays hidden. Nothing is shown to the partners nor to the people who are not signed in.
 - **The command line on its own files.** `foundry generate` and `foundry audit` read a local file, or Microcks itself (`microcks:`), and write local files: they ask no Foundry server, propose nothing and ask no owner. Microcks serves its contracts to whoever reaches it.
 
 ## Propose the examples of an API
@@ -159,6 +160,6 @@ Rules (the page applies them to what Foundry answers; it never decides an owner)
 | Propose the examples of an API | only the owner modifies; an API without owner by nobody (S2, S3, S7, S8; traffic-reception.feature S5; github-repositories.feature S8, S9) |
 | Open a pull request only onto one's own or an unbound repository | github-repositories.feature S7 |
 | Audit and correct only one's own APIs | the audit visible to its owner only (S4, S5) |
-| An API without owner | PRD-access A4.2, A5.2; PRD-portal P1.1, P1.2; Sebastien, 2026-12: it replaces the « common API » rule (apis-without-owner.feature) |
+| An API without owner | PRD-access A4.2, A5.2; PRD-portal P1.1, P1.2; Sebastien, 2026-12: it replaces the « common API » rule (apis-without-owner.feature); #928: nothing outside the company (outside-without-owner.feature) |
 | Filter the lists | the label only filters: « My APIs », by label, « All » |
 | Tell the owner of each API (an importer that lost its link) | review finding, fail closed on team isolation: a failed re-import never leaves an API without owner (api-owner-unknown.feature S1 to S5) |

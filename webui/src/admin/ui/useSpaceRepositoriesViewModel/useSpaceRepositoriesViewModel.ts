@@ -1,6 +1,7 @@
 // The ViewModel of the repositories of one team space in the Administration (A2.8): those it holds, whatever attaches them, the
 // form that attaches one, and the journal of these decisions. Foundry decides what it admits: a repository of other spaces is
-// refused with their names, which the person reads before they confirm; a space that got it since is asked about again.
+// refused with their names, and a detachment that takes APIs away from partners with these: the person reads them before they
+// confirm; a space or a partner that came since is asked about again.
 import { useRef, useState, type FormEvent } from 'react';
 import type { SpaceRepositories } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
@@ -15,19 +16,21 @@ export type SpaceRepositoriesViewModelInput = {
   onChanged: () => void;
 };
 
-// The spaces that own the repository typed, and what becomes of its APIs once the person goes on.
-export type Confirmation = { asked: string; consequence: string; confirm: () => void; cancel: () => void };
+// The spaces that own the repository typed, or the partners who lose an API with the one detached, and what becomes of its APIs
+// once the person goes on.
+export type Confirmation = { asked: string; consequence: string; go: string; confirm: () => void; cancel: () => void };
 
 export type SpaceRepositoriesPanel = {
   space: string;
   title: string;
   // None while Foundry answers.
-  rows: { key: string; repository: string; configured: string | null; detach: (() => void) | null }[] | null;
+  rows: { key: string; repository: string; configured: string | null; detach: (() => void) | null; node: FocusNode }[] | null;
   empty: string | null;
   // What becomes of an API that a detachment leaves without a space; none when nothing here can be detached.
   orphans: string | null;
   // Why the repositories cannot be read, or one of them detached.
   refusal: string | null;
+  detachment: Confirmation | null;
   // What was just done; empty before.
   said: string;
   form: {
@@ -59,14 +62,21 @@ const CONSEQUENCES: Record<string, string> = {
   RepositoryAttachedElsewhere: 'ui.admin.spaces.repositories.shared', RepositoryCoveredElsewhere: 'ui.admin.spaces.repositories.taken'
 };
 
+// Its parameters are what the partners lose, as it is read, then the key of each loss, which the person confirms.
+const PARTNERS_LOSE_ACCESS = 'PartnersLoseAccess';
+
 type Opened = { space: string; text: string; read: SpaceRepositories | null };
+type Named = { forge: string; repository: string };
 type Refused = { from: 'list' | 'form'; refusal: Refusal };
+const keyOf = ({ forge, repository }: Named) => `${forge}:${repository}`;
 
 export function useSpaceRepositoriesViewModel({ api, labels, onChanged }: SpaceRepositoriesViewModelInput): SpaceRepositoriesViewModel {
   const label: Label = (key, ...parameters) => labelOf(labels, key, ...parameters);
   const [opened, setOpened] = useState<Opened | null>(null);
   const [typed, setTyped] = useState(BLANK);
   const [refused, setRefused] = useState<Refused | null>(null);
+  // The repository detached last, that a refusal of the list is about.
+  const [leaving, setLeaving] = useState<Named>(BLANK);
   const [said, setSaid] = useState('');
   const [deciding, setDeciding] = useState(false);
   const { nodeOf, focusOn } = useFocus();
@@ -114,6 +124,8 @@ export function useSpaceRepositoriesViewModel({ api, labels, onChanged }: SpaceR
         setDeciding(false);
         if (from === 'form') {
           focusOn(refusal.reason && refusal.reason in CONSEQUENCES ? 'confirmation' : 'repository');
+        } else if (refusal.reason === PARTNERS_LOSE_ACCESS) {
+          focusOn('confirmation');
         }
       }
     });
@@ -129,11 +141,12 @@ export function useSpaceRepositoriesViewModel({ api, labels, onChanged }: SpaceR
       focusOn('repository');
     });
   };
-  const detach = (repository: { forge: string; repository: string }) => {
+  const detach = (repository: Named, confirmed: string[]) => {
     if (deciding) {
       return;
     }
-    decide('list', api.detachRepository(space, repository), () => {
+    setLeaving(repository);
+    decide('list', api.detachRepository(space, repository, confirmed), () => {
       setSaid(label('ui.admin.spaces.repositories.detached', repository.repository));
       focusOn('title');
     });
@@ -145,6 +158,8 @@ export function useSpaceRepositoriesViewModel({ api, labels, onChanged }: SpaceR
     setSaid('');
   };
   const refusalFrom = (from: Refused['from']) => (refused?.from === from ? refused.refusal : null);
+  const listRefusal = refusalFrom('list');
+  const lost = listRefusal?.reason === PARTNERS_LOSE_ACCESS ? listRefusal : null;
   const formRefusal = refusalFrom('form');
   const consequence = CONSEQUENCES[formRefusal?.reason ?? ''];
   const owners = String(formRefusal?.parameters?.[0] ?? '');
@@ -155,14 +170,25 @@ export function useSpaceRepositoriesViewModel({ api, labels, onChanged }: SpaceR
       space,
       title: label('ui.admin.spaces.repositories.title', text),
       rows: read && read.repositories.map(({ forge, repository, configured }) => ({
-        key: `${forge}:${repository}`,
+        key: keyOf({ forge, repository }),
         repository,
         configured: configured ? label('ui.admin.spaces.repositories.configured') : null,
-        detach: configured ? null : () => detach({ forge, repository })
+        detach: configured ? null : () => detach({ forge, repository }, []),
+        node: nodeOf(`detach:${keyOf({ forge, repository })}`)
       })),
       empty: read?.repositories.length === 0 ? label('ui.admin.spaces.repositories.none') : null,
       orphans: read?.repositories.some(({ configured }) => !configured) ? label('ui.admin.spaces.repositories.orphans') : null,
-      refusal: refusalFrom('list') && refusalText(labels, refusalFrom('list')),
+      refusal: listRefusal && !lost ? refusalText(labels, listRefusal) : null,
+      detachment: lost && {
+        asked: refusalText(labels, lost),
+        consequence: label('ui.admin.spaces.repositories.detach.lost', leaving.repository),
+        go: label('ui.admin.spaces.repositories.detach.confirm'),
+        confirm: () => detach(leaving, (lost.parameters ?? []).slice(1).map(String)),
+        cancel: () => {
+          setRefused(null);
+          focusOn(`detach:${keyOf(leaving)}`);
+        }
+      },
       said,
       form: {
         ...typed,
@@ -178,6 +204,7 @@ export function useSpaceRepositoriesViewModel({ api, labels, onChanged }: SpaceR
         confirmation: formRefusal && consequence ? {
           asked: refusalText(labels, formRefusal),
           consequence: label(consequence, typed.repository.trim(), owners, space),
+          go: label('ui.admin.spaces.repositories.confirm'),
           confirm: () => attach(owners.split(', ')),
           cancel: () => {
             setRefused(null);

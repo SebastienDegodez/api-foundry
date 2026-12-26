@@ -49,13 +49,24 @@ public sealed class CatalogueAssignableApisTest : IKeptCatalogueGateway, IKeptPa
         privates.UnionWith(["api-facture", "api-orpheline", "api-perdue"]);
         entries.AddRange([Entry("api-facture", Checkout), Entry("api-orpheline", ApiOwner.Common()), Entry("api-perdue", ApiOwner.Unknown())]);
 
-        var (told, hidden, gone) = await Apis().ReadAsync([], Token);
+        var (told, hidden, gone, _) = await Apis().ReadAsync([], Token);
         var toCheckout = await Apis().ReadAsync([new TeamSpaceId("checkout")], Token);
 
         Assert.Equal(["api-orpheline"], told.Select(one => one.Api.Name.Value));
         Assert.Equal(["api-facture", "api-perdue"], hidden.Select(api => api.Value).Order(StringComparer.Ordinal));
         Assert.Empty(gone);
         Assert.Equal(["api-facture", "api-orpheline"], toCheckout.Apis.Select(one => one.Api.Name.Value));
+    }
+
+    [Fact]
+    public async Task The_partners_lose_an_API_that_its_assignment_alone_gives_a_team_but_a_private_one_which_they_do_not_read()
+    {
+        privates.Add("api-privee");
+        entries.AddRange([Entry("api-facture", "acme/facture-api"), Entry("api-devis", "acme/checkout-api"), Entry("api-privee", "acme/facture-api")]);
+
+        var lost = (await Apis().ReadAsync([], Token)).Lost(repository => repository == Of("acme/checkout-api") ? Checkout : ApiOwner.Common());
+
+        Assert.Equal([new ApiName("api-facture")], lost);
     }
 
     [Fact]
@@ -82,4 +93,10 @@ public sealed class CatalogueAssignableApisTest : IKeptCatalogueGateway, IKeptPa
     private static ServedApi Served(string api) => new(ApiIdentity.Of(api, "1.0"), ApiProtocol.Rest);
 
     private static CatalogueEntry Entry(string api, ApiOwner owner) => new(Served(api), new ApiImport(owner, new ImportDate(null)));
+
+    /// <summary>An API assigned to checkout, whatever this repository, which its importer reads, tells.</summary>
+    private static CatalogueEntry Entry(string api, string repository) => new(Served(api),
+        new ApiImport(Checkout, new ImportOrigin(new ImportDate(null), new ImportRepositories(null, new ImportingRepositories([Of(repository)], [])))));
+
+    private static RepositoryName Of(string repository) => new(Forge.GitHub, repository);
 }

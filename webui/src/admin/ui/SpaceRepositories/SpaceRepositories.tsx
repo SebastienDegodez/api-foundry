@@ -1,8 +1,10 @@
 // The repositories of one team space in the Administration (A2.8): each one, « réglage de l'instance » for those only the settings
-// take off, the form that attaches another, with the question asked when other spaces own it, then the journal.
+// take off, the form that attaches another, with the question asked when other spaces own it, or when partners lose an API with one
+// detached, then the journal.
 import type { Label } from '../../../shared/kernel/labels';
 import type { FocusNode } from '../../../shared/useFocus/useFocus';
 import type { SpaceRepositoriesPanel } from '../useSpaceRepositoriesViewModel/useSpaceRepositoriesViewModel';
+import { RepositoryConfirmation } from './RepositoryConfirmation/RepositoryConfirmation';
 import './SpaceRepositories.css';
 
 export type SpaceRepositoriesProps = { label: Label; panel: SpaceRepositoriesPanel; nodeOf: (...keys: string[]) => FocusNode };
@@ -22,11 +24,11 @@ export const SpaceRepositories = ({ label, panel, nodeOf }: SpaceRepositoriesPro
       {panel.orphans ? <p id="space-repositories-orphans" className="hint">{panel.orphans}</p> : null}
       {rows && rows.length > 0 ? (
         <ul className="held" aria-labelledby="space-repositories-title" aria-describedby={panel.orphans ? 'space-repositories-orphans' : undefined}>
-          {rows.map(({ key, repository, configured, detach }, index) => (
+          {rows.map(({ key, repository, configured, detach, node }, index) => (
             <li key={key}>
               <span className="repository"><code id={`space-repository-${index}`}>{repository}</code>{configured ? ` · ${configured}` : null}</span>
               {detach ? (
-                <button type="button" className="secondary small" aria-describedby={`space-repository-${index}`} onClick={detach}>
+                <button type="button" className="secondary small" aria-describedby={`space-repository-${index}`} ref={node} onClick={detach}>
                   {label('ui.admin.spaces.repositories.detach')}
                 </button>
               ) : null}
@@ -34,6 +36,7 @@ export const SpaceRepositories = ({ label, panel, nodeOf }: SpaceRepositoriesPro
           ))}
         </ul>
       ) : null}
+      {panel.detachment ? <RepositoryConfirmation id="space-repository-detachment" confirmation={panel.detachment} label={label} nodeOf={nodeOf} /> : null}
       {panel.refusal ? <p className="refusal" role="alert">{panel.refusal}</p> : null}
       <output className="said">{panel.said}</output>
       {rows ? (
@@ -55,13 +58,7 @@ export const SpaceRepositories = ({ label, panel, nodeOf }: SpaceRepositoriesPro
           <p id="space-repository-hint" className="hint">{label('ui.admin.spaces.repositories.hint')}</p>
           {form.refusal ? <p id="space-repository-refusal" className="refusal" role="alert">{form.refusal}</p> : null}
           {form.confirmation ? (
-            <div role="group" className="confirmation" tabIndex={-1} ref={nodeOf('confirmation')} aria-labelledby="space-repository-asked"
-              aria-describedby="space-repository-consequence">
-              <p id="space-repository-asked" className="asked">{form.confirmation.asked}</p>
-              <p id="space-repository-consequence">{form.confirmation.consequence}</p>
-              <button type="button" className="primary small" onClick={form.confirmation.confirm}>{label('ui.admin.spaces.repositories.confirm')}</button>
-              <button type="button" className="secondary small" onClick={form.confirmation.cancel}>{label('ui.admin.spaces.cancel')}</button>
-            </div>
+            <RepositoryConfirmation id="space-repository" confirmation={form.confirmation} label={label} nodeOf={nodeOf} />
           ) : null}
         </form>
       ) : null}
