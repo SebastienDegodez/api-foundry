@@ -96,7 +96,7 @@ internal sealed class SdkCheckoutFolder(string repository) : ISdkCheckoutGateway
 
     private void RequireNoLink(params string[] places)
     {
-        if (places.Select(place => KiotaOnPath.LinkIn(repository, place)).FirstOrDefault(link => link is not null) is { } linked)
+        if (places.Select(place => KiotaClients.LinkIn(repository, place)).FirstOrDefault(link => link is not null) is { } linked)
         {
             throw new ClientFolderLinkedException(linked);
         }

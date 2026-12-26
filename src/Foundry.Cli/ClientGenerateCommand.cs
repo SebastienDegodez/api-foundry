@@ -4,13 +4,14 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ClientGeneration;
 using Foundry.Infrastructure.FoundryInstances;
 using Foundry.Infrastructure.Messages;
+using Foundry.Kiota;
 
 namespace Foundry.Cli;
 
 /// <summary>
 /// <c>foundry client generate &lt;api&gt; [--ops &lt;operations&gt;] [--update] --lang &lt;language&gt;</c> (FR-401, FR-405, FR-410,
-/// EP-004-S02, EP-004-S04): plans the typed client of the API (the language delivered, Kiota found in the PATH at the version
-/// Foundry pins, the lock Kiota wrote beside the client, the contract as the catalogue of the Foundry instance serves it to
+/// EP-004-S02, EP-004-S04): plans the typed client of the API (the language delivered, the Kiota Foundry
+/// holds, the lock Kiota wrote beside the client, the contract as the catalogue of the Foundry instance serves it to
 /// the person: at the version of the lock, or in force without a lock or with <c>--update</c>; the operations asked, else
 /// those of the lock), then has Kiota write it in <c>src/Generated/&lt;Api&gt;/</c> (.NET), <c>src/generated/&lt;api&gt;/</c> (Python) or
 /// <c>src/main/java/generated/&lt;api&gt;/</c> (Java) of the repository it runs in, with
@@ -40,11 +41,11 @@ internal sealed class ClientGenerateCommand(TextWriter output, CliEnvironment en
             throw new UsageRefusedException("usage.client-project-only");
         }
         var language = ClientLanguage.Of(scan.Value(model.ClientLanguage)!); // a language not delivered is refused before the instance is even named
-        var path = environment.Value(null, "PATH");
+        var kiota = new KiotaLibrary();
         using var foundry = held is null ? FoundryConnection.Of(environment, model, scan, environment.Language(null), files) : null;
         var (planning, name) = foundry is not null
-            ? (ClientGenerationModule.Planning(foundry, path, workingDirectory), new ApiName(scan.Argument!))
-            : ClientGenerationModule.PlanningHeld((await ContractSources.Held(held!, workingDirectory).ReadAsync(cancellation)).Content, path, workingDirectory);
+            ? (ClientGenerationModule.Planning(foundry, kiota, workingDirectory), new ApiName(scan.Argument!))
+            : ClientGenerationModule.PlanningHeld((await ContractSources.Held(held!, workingDirectory).ReadAsync(cancellation)).Content, kiota, workingDirectory);
         var api = scan.Argument is { } given ? new ApiName(given) : name;
         // The contract the person holds is the one in force: the lock fixes its operations alone.
         var query = new PlanApiClientQuery(api, language.Value) { Operations = scan.Values(model.ClientOperations), Update = scan.Flag(model.ClientUpdate) || held is not null };
@@ -53,7 +54,7 @@ internal sealed class ClientGenerateCommand(TextWriter output, CliEnvironment en
         {
             await output.WriteAsync(Messages.Text("client.lockedByOtherKiota", locked, plan.GeneratorVersion) + "\n");
         }
-        await ClientGenerationModule.GenerateAsync(plan, path, workingDirectory, cancellation);
+        await ClientGenerationModule.GenerateAsync(plan, kiota, workingDirectory, cancellation);
         await output.WriteAsync(Messages.Text("client.generated", plan.GeneratorVersion, plan.Api.Name.Value, plan.Api.Version.Value, plan.Folder, plan.ClassName) + "\n");
         if (VersionMarks.TryGetValue(language, out var mark))
         {

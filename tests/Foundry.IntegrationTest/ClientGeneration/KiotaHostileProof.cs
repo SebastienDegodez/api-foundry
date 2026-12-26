@@ -79,7 +79,7 @@ public abstract class KiotaHostileProof : IAsyncLifetime
         Before = Outside();
         try
         {
-            await ClientGenerationModule.GenerateAsync(KiotaProof.PlanOf(name, api, Handed), Environment.GetEnvironmentVariable("PATH"), Repository, token);
+            await ClientGenerationModule.GenerateAsync(KiotaProof.PlanOf(name, api, Handed), new KiotaOnPath(Environment.GetEnvironmentVariable("PATH")), Repository, token);
         }
         catch (Exception refused) when (refused is not OperationCanceledException)
         {

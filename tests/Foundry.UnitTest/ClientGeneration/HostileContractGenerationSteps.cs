@@ -94,7 +94,7 @@ public sealed class HostileContractGenerationSteps : IDisposable
         {
             var plan = await new PlanApiClientUseCase(new PinnedKiota(), installed, new HostileInstance(), new KiotaLockFiles(repository.FullName))
                 .HandleAsync(new PlanApiClientQuery(new ApiName(api), language), token);
-            await ClientGenerationModule.GenerateAsync(plan, tools.FullName, repository.FullName, token);
+            await ClientGenerationModule.GenerateAsync(plan, new KiotaOnPath(tools.FullName), repository.FullName, token);
         }
         catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)
         {

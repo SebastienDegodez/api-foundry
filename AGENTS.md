@@ -20,6 +20,7 @@ src/
   Foundry.Infrastructure/   ← adapters (Microcks, forges, parsers, files, AI); message files and JSON schemas in Resources/
   Foundry.Api/              ← HTTP host and OTLP receiver: composition root, Native AOT
   Foundry.Cli/              ← `foundry` command line for pipelines: composition root, Native AOT
+  Foundry.Kiota/            ← Kiota as a library, for Foundry.Cli alone (the server runs its binary)
   Foundry.Analyzers/        ← Roslyn analyzers applied to Foundry.Domain
   Foundry.MigrationFixes/   ← Roslyn source generator of `foundry migrate`, embedded in Infrastructure, run by the person's compiler
   Foundry.SharedKernel.Events/ ← domain events and their publisher port (IDomainEvent, IDomainEventHandler, IDomainEventPublisher): no dependency
@@ -60,7 +61,7 @@ Keep this table and the `commands` block of `skraft-config.json` identical in me
 
 - Use the .NET SDK `global.json` names (it also selects Microsoft Testing Platform); GitHub Actions read it through `setup-dotnet`'s `global-json-file`.
 - Set package versions only in `Directory.Packages.props` (central package management); never write a version in a `.csproj` or in documentation. Local tools (Stryker.NET) are pinned in `.config/dotnet-tools.json`.
-- Production projects are Native AOT compatible and treat every warning as an error; never suppress a trimming or AOT warning to pass the gate.
+- Production projects are Native AOT compatible and treat every warning as an error; never suppress a trimming or AOT warning to pass the gate (one exception, closed: [aot-dependencies.md](docs/architecture/aot-dependencies.md#the-one-exception)).
 - Use the Node version CI uses for `webui/` (`node-version` in `.github/workflows/ci.yml`).
 - Run `dotnet format Foundry.slnx` before every commit that touches C#; `dotnet format Foundry.slnx --verify-no-changes` and the tests must pass.
 - Never bypass the `.githooks/pre-push` hook.

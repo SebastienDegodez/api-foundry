@@ -11,14 +11,14 @@ namespace Foundry.IntegrationTest.Cli;
 /// <summary>
 /// <c>foundry client generate &lt;api&gt; --ops &lt;operations&gt; --lang csharp</c> and <c>--update</c> (EP-004-S04, FR-401,
 /// FR-405): the command line, run in temporary checkout-service repositories, asks a Foundry host started on a real port for
-/// the contract its catalogue serves from the shared Microcks, and has the Kiota of the PATH write only the operations asked
+/// the contract its catalogue serves from the shared Microcks, and has the Kiota it carries write only the operations asked
 /// with its lock <c>kiota-lock.json</c> (AC-01); an operation the contract does not name is refused before Kiota (AC-04). The
 /// reproduction and the update run on acme-payments-lock, the reference contract of acme-payments 2.3.0 then 2.4.0 under a
 /// name no other test imports, so that its version in force can move without changing the acme-payments the other tests
 /// read: with 2.4.0 in force, the lock alone gives the code of 2.3.0 again, byte for byte, in another repository (AC-02);
 /// <c>--update</c> moves the same operation to 2.4.0 (AC-03). A lock fixing a version the catalogue no longer serves is
 /// refused, naming it and proposing <c>--update</c> (Q1); a lock written by another Kiota is warned of, then written again
-/// (Q4). The Kiota the PATH holds must be the one Foundry pins.
+/// (Q4).
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class LockedClientGenerateTests(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>, IDisposable

@@ -33,7 +33,8 @@ flowchart LR
 | `Foundry.Application` | Use cases and the interfaces they need | `Foundry.Domain` |
 | `Foundry.Infrastructure` | Adapters for external systems, files and persistence; the message files | `Foundry.Application` |
 | `Foundry.Api` | HTTP API, OTLP receiver and probes; composition root | `Foundry.Infrastructure` |
-| `Foundry.Cli` | `foundry` command line for pipelines; composition root | `Foundry.Infrastructure` |
+| `Foundry.Cli` | `foundry` command line for pipelines; composition root | `Foundry.Infrastructure`, `Foundry.Kiota` |
+| `Foundry.Kiota` | Kiota, the generator of typed clients, as a library inside the command line; the server runs its binary and does not carry it | `Foundry.Application` |
 | `Foundry.Analyzers` | Roslyn analyzers run on the domain at build time | nothing (an analyzer, not a dependency) |
 | `Foundry.MigrationFixes` | Source generator `foundry migrate` has the compiler of the person's machine load to read their calls; embedded in Infrastructure as a resource | nothing (embedded, never linked: Roslyn stays out of the Native AOT executables) |
 | `Foundry.SharedKernel.Events` | Domain events and their publisher port (`IDomainEvent`, `IDomainEventHandler<TEvent>`, `IDomainEventPublisher`) | nothing; referenced by Domain, Application and Infrastructure only |

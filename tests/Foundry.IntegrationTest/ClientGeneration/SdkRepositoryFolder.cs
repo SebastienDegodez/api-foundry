@@ -35,7 +35,7 @@ internal sealed class SdkRepositoryFolder(Forge forge) : IDisposable
     public async Task<SdkFiles> InitialisedAsync(SdkContract contract, CancellationToken token)
     {
         var project = SdkProject.Of(contract.Api.Name);
-        var projects = new KiotaSdkProjects((plan, repository, cancellation) => ClientGenerationModule.GenerateAsync(plan, Environment.GetEnvironmentVariable("PATH"), repository, cancellation),
+        var projects = new KiotaSdkProjects((plan, repository, cancellation) => ClientGenerationModule.GenerateAsync(plan, new KiotaOnPath(Environment.GetEnvironmentVariable("PATH")), repository, cancellation),
             new PinnedKiota());
         var files = (await projects.GeneratedAsync(project, contract, token)).And(projects.CreatedOnce(project, contract, forge));
         foreach (var file in files.All)
