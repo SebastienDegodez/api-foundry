@@ -1704,6 +1704,34 @@ paths:
                       "ui.partners.state.internal": "not open",
                       "ui.partners.state.open": "open",
                       "ui.partners.title": "Partner openings",
+                      "ui.pipelines.add": "Add",
+                      "ui.pipelines.adding": "Foundry is reading the repository on GitHub…",
+                      "ui.pipelines.cancel": "Cancel",
+                      "ui.pipelines.field.api": "API",
+                      "ui.pipelines.field.repository": "GitHub repository of the pipeline",
+                      "ui.pipelines.field.repository.hint": "For example payments-team/acme-payments-docs. It must be attached to the space of the team that owns the API, and the GitHub App of Foundry must be installed on it.",
+                      "ui.pipelines.form.title": "Add a pipeline",
+                      "ui.pipelines.intro.api": "The GitHub pipelines that may read the contract of this API, and of no other. The workflow presents the token GitHub signs for it: no secret is created. It must run on the default branch of its repository, on a push, a schedule or a start by hand, never on a pull request.",
+                      "ui.pipelines.intro.instance": "The GitHub pipelines that may read the contract of an API, for every API. Each reads only the contract of the API it was added for. Those of an API private to other teams are not shown here: the people who manage it look after them on its page.",
+                      "ui.pipelines.journal": "Journal of the trusted pipelines",
+                      "ui.pipelines.journal.authorised": "{0} authorised for {1}",
+                      "ui.pipelines.journal.revoked": "{0} revoked for {1}",
+                      "ui.pipelines.line": "{0} · {1} · may read {2}",
+                      "ui.pipelines.line.by": "added by {0}",
+                      "ui.pipelines.line.byAnAdministrator": "added by an administrator",
+                      "ui.pipelines.line.sdk": "SDK repository",
+                      "ui.pipelines.none": "No pipeline may read a contract here.",
+                      "ui.pipelines.revoke": "Revoke",
+                      "ui.pipelines.revoke.consequence": "To trust it again, add the repository again. The journal keeps this revocation.",
+                      "ui.pipelines.revoke.consequence.sdk": "To trust it again, add the repository again if it is attached to the space of the team that owns the API, or have an administrator of the instance give it to Foundry again. The journal keeps this revocation.",
+                      "ui.pipelines.revoke.loss": "The pipeline of {0} no longer reads the contract of {1}, from its next call on.",
+                      "ui.pipelines.revoke.loss.sdk": "The pipeline of {0} no longer reads the contract of {1}, from its next call on: this SDK is no longer generated again when a new contract is in force.",
+                      "ui.pipelines.revoke.of": "Revoke {0} for {1}",
+                      "ui.pipelines.revoke.title": "Revoke {0}",
+                      "ui.pipelines.said.added": "{0} may read the contract of {1}.",
+                      "ui.pipelines.said.revoked": "{0} no longer reads the contract of {1}.",
+                      "ui.pipelines.suspended": "Suspended: it reads nothing, because the team that added it no longer has both the API and the repository. Revoke it, then add it again once both belong to the same team. If the repository was only renamed, its pipeline reads as soon as the new name is attached to that team.",
+                      "ui.pipelines.title": "Trusted pipelines",
                       "ui.preview": "Preview before delivery",
                       "ui.preview.base": "Base",
                       "ui.preview.blocked": "Not opened while a check fails: {0}",
@@ -1853,6 +1881,12 @@ paths:
                       "ui.refusal.PartnersManagementMissing": "You do not manage the partners of {0}: the right « Partners: Manage » is missing, an administrator of the space or of the instance can give it to you",
                       "ui.refusal.PersonalTokenNotFound": "No personal token you may revoke has this identifier",
                       "ui.refusal.PersonalTokensUnreadable": "Foundry cannot read the personal tokens: it accepts none and creates none. An operator must restore their storage",
+                      "ui.refusal.PipelineAlreadyAuthorised": "{0} is already authorised for this API",
+                      "ui.refusal.PipelineForgeUnavailable": "GitHub did not answer Foundry: nothing changed. Try again",
+                      "ui.refusal.PipelineNotAuthorised": "This repository is not authorised for this API, or no longer is",
+                      "ui.refusal.PipelineRepositoryNotBound": "{0} is not a repository of the space that owns the API: only a repository attached to that space can be authorised. An SDK repository is also trusted again once an administrator of the instance gives it to Foundry again",
+                      "ui.refusal.PipelineRepositoryNotReadable": "Foundry cannot read {0} on GitHub: check its name, and that the GitHub App of Foundry is installed on it. Nothing is authorised",
+                      "ui.refusal.PipelinesReserved": "Authorising or revoking a pipeline of {0} belongs to the people who manage {0} in the team that owns it, and to an administrator, signed in to the page",
                       "ui.refusal.ReaderMayNotChange": "You are a reader of {0}: the right « API: Modify » is missing, an administrator can give it to you",
                       "ui.refusal.RecetteAddressRefused": "The recette address must be an absolute https address, without credentials, parameters, fragment or space",
                       "ui.refusal.RecetteReservedToOwnerTeam": "Reserved to the owner team: only the team that owns {0} declares, changes or withdraws its recette address",
@@ -1896,6 +1930,7 @@ paths:
                       "ui.refusal.TooManyRequests": "Too many requests: try again in a moment",
                       "ui.refusal.TrafficChangeMissing": "You are a reader of {0}: the right « Traffic: Modify » is missing, an administrator can give it to you",
                       "ui.refusal.TrustedForgesUnreadable": "Foundry cannot read which forges it trusts: it trusts none, and none is declared nor withdrawn. Try again; if it lasts, an operator must restore their storage",
+                      "ui.refusal.TrustedPipelinesUnreadable": "Foundry cannot read which pipelines it trusts: it trusts none, and none is authorised nor revoked. Try again; if it lasts, an operator must restore their storage",
                       "ui.refusal.VisibilityReservedToOwnerTeam": "Reserved to the owner team: only the team that owns {0} chooses who may read it",
                       "ui.refusal.WebSignInRequired": "This is done by a person signed in to the web page of Foundry: not with a token, nor by an agent. Sign in to Foundry again if you are on its page",
                       "ui.reject": "Reject",
@@ -2526,6 +2561,8 @@ paths:
                       "ui.tutorial.step.admin.apis.title": "API assignments",
                       "ui.tutorial.step.admin.forges.text": "Foundry only trusts the pipelines of the Azure DevOps organisations declared here. You type the identifier, never an address: Foundry works out the address of the issuer and asks it for its keys. « Organisation not found » means that Azure DevOps publishes nothing for this identifier.\n\nFor example, declare contoso with 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913, and withdraw it when your company leaves it. The journal keeps who did it and when.\n\nFor now this opens nothing: Foundry does not accept the tokens of these pipelines yet.",
                       "ui.tutorial.step.admin.forges.title": "Trusted forges",
+                      "ui.tutorial.step.admin.pipelines.text": "Every GitHub pipeline that may read the contract of an API, for all the APIs, the SDK repositories included. Each reads the contract of its own API only.\n\nAdd one by choosing the API, then the repository, which must be attached to the space that owns this API. For example, payments-team/acme-payments-docs for acme-payments.\n\nRevoke one that nobody knows: it reads nothing from its next call on. The journal keeps who did it and when.",
+                      "ui.tutorial.step.admin.pipelines.title": "Trusted pipelines",
                       "ui.tutorial.step.admin.spaces.text": "Each team works in its own space, whatever its groups are called at the identity provider. The identifier is chosen once, because the APIs and the addresses rely on it; the name can change at any time.\n\nCreate the space, then open Members to name a group or a person. For example, payments, shown as Payments Team, open to GRP-SEC-PAY-0042.\n\nOpen Repositories to attach the repositories of the team: the APIs imported from them belong to its space at once. Before a detachment takes an API away from partners, their names are shown. Those the settings of the instance attach are only detached there.",
                       "ui.tutorial.step.admin.spaces.title": "Spaces",
                       "ui.tutorial.step.admin.tokens.text": "You read here every personal token, whose it is, its space and its last use, never the token itself.\n\nRevoke one that leaked, or that nobody uses any more: every call it makes afterwards is refused, and its person reads your name beside it. For example, revoke the token of a laptop that was lost.",
@@ -2594,6 +2631,8 @@ paths:
                       "ui.tutorial.step.api.partners.title": "Partner openings",
                       "ui.tutorial.step.api.partnersTab.text": "For its owner team, this tab says to which partner companies the API is open, outside the company.\n\nClick the tab to open it.",
                       "ui.tutorial.step.api.partnersTab.title": "The Partners tab",
+                      "ui.tutorial.step.api.pipelines.text": "Which GitHub pipelines may read the contract of this API, who added each one, and the journal. The workflow presents the token GitHub signs for it, so there is no secret to create nor to renew.\n\nIf you manage the API, add the repository of the pipeline here. For example, payments-team/acme-payments-docs may then build its pages from the contract.\n\nRevoke it when it is no longer needed: it reads nothing from its next call on.",
+                      "ui.tutorial.step.api.pipelines.title": "Trusted pipelines",
                       "ui.tutorial.step.api.qualityTab.text": "This tab says how far you can trust the contract: the dated summary of its audit and its divergences with the real traffic.\n\nClick the tab to open it.",
                       "ui.tutorial.step.api.qualityTab.title": "The Quality tab",
                       "ui.tutorial.step.api.recette.text": "This is the address of the test environment of the API, declared by its owner team. With --target recette, foundry call sends its calls there instead of the mock, with the access secret of the person who calls.\n\nIn the owner team, an administrator of the space declares, changes or withdraws the address here, and each decision is kept in a journal. No other address can be called.",
@@ -6345,6 +6384,20 @@ paths:
               examples:
                 withdrawn:
                   value: {"forges": [], "decisions": [{"person": "Thomas", "at": "2027-01-15T09:00:00Z", "name": "contoso", "organisation": "7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913", "declared": false}, {"person": "Thomas", "at": "2026-12-25T09:00:00Z", "name": "contoso", "organisation": "7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913", "declared": true}]}
+  /api/admin/trusted-pipelines:
+    get:
+      operationId: trustedPipelines
+      summary: 'The pipelines trusted with the contract of every API (EP-007). One example: the SDK repository of acme-payments, and a suspended one of acme-orders.'
+      responses:
+        '200':
+          description: The pipelines as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrustedPipelines'
+              examples:
+                all:
+                  value: {"readable": true, "manageable": true, "pipelines": [{"api": "acme-orders", "forge": "GitHub", "repository": "checkout-team/order-web", "person": "Olga", "at": "2026-12-22T09:00:00Z", "sdk": false, "suspended": true}, {"api": "acme-payments", "forge": "GitHub", "repository": "payments-team/acme-payments-sdk-dotnet", "person": "Thomas", "at": "2026-12-20T09:00:00Z", "sdk": true, "suspended": false}], "decisions": [{"person": "Olga", "at": "2026-12-22T09:00:00Z", "api": "acme-orders", "repository": "checkout-team/order-web", "authorised": true}]}
   /api/my-join-requests:
     get:
       operationId: joinableSpaces
@@ -8827,6 +8880,101 @@ paths:
                     Type: integer in centimes
                     Rule: required · from 1 to 99,999,999
                     ```
+  /api/portal/apis/{name}/trusted-pipelines:
+    get:
+      operationId: apiPipelines
+      summary: 'The pipelines trusted with the contract of an API (EP-007), as Inès, who manages acme-payments, reads them. One example: its SDK repository.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            payments: {value: acme-payments}
+      responses:
+        '200':
+          description: The pipelines as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrustedPipelines'
+              examples:
+                payments:
+                  value: {"readable": true, "manageable": true, "pipelines": [{"api": "acme-payments", "forge": "GitHub", "repository": "payments-team/acme-payments-sdk-dotnet", "person": "Thomas", "at": "2026-12-20T09:00:00Z", "sdk": true, "suspended": false}], "decisions": []}
+    post:
+      operationId: authorisePipeline
+      x-microcks-operation:
+        dispatcher: JSON_BODY
+        dispatcherRules: '{"exp": "/repository", "operator": "equals", "cases": {"checkout-team/order-web": "unbound", "default": "added"}}'
+      summary: 'Authorises the pipeline of a repository (EP-007). Two examples, dispatched on the repository: one of the team, and one of another team.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            added: {value: acme-payments}
+            unbound: {value: acme-payments}
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object}
+            examples:
+              added:
+                value: {"repository": "payments-team/acme-payments-docs"}
+              unbound:
+                value: {"repository": "checkout-team/order-web"}
+      responses:
+        '200':
+          description: The pipelines as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrustedPipelines'
+              examples:
+                added:
+                  value: {"readable": true, "manageable": true, "pipelines": [{"api": "acme-payments", "forge": "GitHub", "repository": "payments-team/acme-payments-docs", "person": "Inès", "at": "2026-12-26T09:00:00Z", "sdk": false, "suspended": false}, {"api": "acme-payments", "forge": "GitHub", "repository": "payments-team/acme-payments-sdk-dotnet", "person": "Thomas", "at": "2026-12-20T09:00:00Z", "sdk": true, "suspended": false}], "decisions": [{"person": "Inès", "at": "2026-12-26T09:00:00Z", "api": "acme-payments", "repository": "payments-team/acme-payments-docs", "authorised": true}]}
+        '422':
+          description: The repository is not attached to the space that owns the API
+          content:
+            application/problem+json:
+              schema: {type: object}
+              examples:
+                unbound:
+                  value: {"title": "Unprocessable Entity", "status": 422, "detail": "checkout-team/order-web is not a repository of the space that owns the API: only a repository attached to that space can be authorised. An SDK repository is also trusted again once an administrator of the instance gives it to Foundry again", "reason": "PipelineRepositoryNotBound", "parameters": ["checkout-team/order-web"]}
+  /api/portal/apis/{name}/trusted-pipelines/{owner}/{repository}:
+    delete:
+      operationId: revokePipeline
+      summary: 'Revokes the pipeline of a repository (EP-007). One example: the documentation repository of acme-payments.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            revoked: {value: acme-payments}
+        - name: owner
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            revoked: {value: payments-team}
+        - name: repository
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            revoked: {value: acme-payments-docs}
+      responses:
+        '200':
+          description: The pipelines as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrustedPipelines'
+              examples:
+                revoked:
+                  value: {"readable": true, "manageable": true, "pipelines": [{"api": "acme-payments", "forge": "GitHub", "repository": "payments-team/acme-payments-sdk-dotnet", "person": "Thomas", "at": "2026-12-20T09:00:00Z", "sdk": true, "suspended": false}], "decisions": [{"person": "Inès", "at": "2027-01-15T09:00:00Z", "api": "acme-payments", "repository": "payments-team/acme-payments-docs", "authorised": false}, {"person": "Inès", "at": "2026-12-26T09:00:00Z", "api": "acme-payments", "repository": "payments-team/acme-payments-docs", "authorised": true}]}
   /api/portal/apis/{name}/sdk-repositories:
     get:
       operationId: apiSdkRepositories
@@ -10210,6 +10358,14 @@ components:
       properties:
         forges: {type: array, items: {type: object, required: [forge, name, organisation, issuer, person, at]}}
         decisions: {type: array, items: {type: object, required: [person, at, name, organisation, declared]}}
+    TrustedPipelines:
+      type: object
+      required: [readable, manageable, pipelines, decisions]
+      properties:
+        readable: {type: boolean}
+        manageable: {type: boolean}
+        pipelines: {type: array, items: {type: object, required: [api, forge, repository, person, at, sdk, suspended]}}
+        decisions: {type: array, items: {type: object, required: [person, at, api, repository, authorised]}}
     JoinableSpaces:
       type: object
       required: [address, spaces]

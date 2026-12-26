@@ -14,6 +14,9 @@ public interface ITeamSpaceApis
     /// </summary>
     Task<IReadOnlyList<ApiName>> OwnedByAsync(TeamSpaceId space, IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken);
 
-    /// <summary>The names of the APIs private to teams of which a person of these teams is none: another context never names one to them.</summary>
+    /// <summary>
+    /// The names of the APIs private to teams of which a person of these teams is none, and of the private ones the catalogue holds no more, or not yet,
+    /// whose team nobody can tell: another context never names one to them.
+    /// </summary>
     Task<IReadOnlySet<ApiName>> HiddenFromAsync(IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken);
 }

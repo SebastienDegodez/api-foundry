@@ -1,4 +1,5 @@
 using Foundry.Application.Access;
+using Foundry.Application.Access.Published;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design.Published;
 using Foundry.Api.ContractAudits;
@@ -220,6 +221,18 @@ internal static class Refusals
         ForgeOrganisationNameTakenException refusal => (409, ForgeOrganisationNameTakenException.Reason, [refusal.Holder.Name.Value, refusal.Holder.Id.Text]),
         ForgeOrganisationNotDeclaredException => (404, ForgeOrganisationNotDeclaredException.Reason, []),
         TrustedForgesUnreadableException => (503, TrustedForgesUnreadableException.Reason, []),
+        // The pipelines trusted to read the contract of an API (EP-007).
+        PipelineNotTrustedException refusal => (403, PipelineNotTrustedException.Reason, [refusal.Api.Value]),
+        PipelinesReservedException refusal => (403, PipelinesReservedException.Reason, [refusal.Api.Value]),
+        PipelineRepositoryNotBoundException refusal => (422, PipelineRepositoryNotBoundException.Reason, [refusal.Repository.Value]),
+        PipelineRepositoryNotReadableException refusal => (422, PipelineRepositoryNotReadableException.Reason, [refusal.Repository.Value]),
+        PipelineAlreadyAuthorisedException refusal => (409, PipelineAlreadyAuthorisedException.Reason, [refusal.Repository.Value]),
+        PipelineNotAuthorisedException => (404, PipelineNotAuthorisedException.Reason, []),
+        PipelineContractNotInForceException refusal => (409, PipelineContractNotInForceException.Reason, [refusal.Api.Value]),
+        PipelineContractUnreadableException refusal => (503, PipelineContractUnreadableException.Reason, [refusal.Api.Value]),
+        PipelineForgeUnavailableException => (503, PipelineForgeUnavailableException.Reason, []),
+        TrustedPipelinesUnreadableException => (503, TrustedPipelinesUnreadableException.Reason, []),
+        SdkPipelineRevocationsUnreadableException => (503, SdkPipelineRevocationsUnreadableException.Reason, []),
         SpaceIdentifierTakenException => (409, SpaceIdentifierTakenException.Reason, []),
         SpaceJournalDamagedException => (503, SpaceJournalDamagedException.Reason, []),
         SpaceIdentifierReservedException refusal => (422, SpaceIdentifierReservedException.Reason, [refusal.Space.Value]),

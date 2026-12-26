@@ -1,4 +1,5 @@
 using Foundry.Application.Catalogue.Published;
+using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Catalogue;
@@ -12,6 +13,10 @@ public sealed class TeamSpaceApis(IKeptCatalogueGateway catalogue) : ITeamSpaceA
     public async Task<IReadOnlyList<ApiName>> OwnedByAsync(TeamSpaceId space, IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken) =>
         (await SeenCatalogue.ReadAsync(catalogue, teams, cancellationToken))?.ApisOf(space) ?? [];
 
-    public async Task<IReadOnlySet<ApiName>> HiddenFromAsync(IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken) =>
-        (await catalogue.ReadAsync(cancellationToken))?.HiddenFrom(teams, await catalogue.PrivateApisAsync(cancellationToken)) ?? new HashSet<ApiName>();
+    public async Task<IReadOnlySet<ApiName>> HiddenFromAsync(IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken)
+    {
+        var kept = await catalogue.ReadAsync(cancellationToken) ?? InternalCatalogue.Of([], DateTimeOffset.MinValue);
+        var privates = await catalogue.PrivateApisAsync(cancellationToken);
+        return kept.HiddenFrom(teams, privates).Concat(kept.GonePrivate(privates)).ToHashSet();
+    }
 }

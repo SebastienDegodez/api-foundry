@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// <c>&lt;foundry.decisions.directory&gt;/.client-generation/sdk-repositories.jsonl</c>, one line per repository
 /// (<see cref="SdkRepositoryLines"/>), appended under the exclusive lock of the file after the repositories it holds admitted
 /// it under the same lock (<see cref="SdkRepositories.Admits"/>), so that two administrators never both give one repository;
-/// never rewritten, never through a link.
+/// one given again is appended again and read at the place of the first (<see cref="SdkRepositories"/>); never rewritten, never through a link.
 /// </summary>
 internal sealed class FileSdkRepositories(string directory, Action<string>? skipped = null) : ISdkRepositoryWriterGateway
 {
@@ -29,7 +29,12 @@ internal sealed class FileSdkRepositories(string directory, Action<string>? skip
         return SdkRepositoryLines.RepositoriesOf(await LinesAsync(stream, cancellationToken), skipped);
     }
 
-    public async Task RecordAsync(SdkRepositoryId id, SdkRepository repository, CancellationToken cancellationToken)
+    public Task RecordAsync(SdkRepositoryId id, SdkRepository repository, CancellationToken cancellationToken) => AppendAsync(id, repository, again: false, cancellationToken);
+
+    public Task GiveAgainAsync(SdkRepositoryId id, SdkRepository repository, CancellationToken cancellationToken) => AppendAsync(id, repository, again: true, cancellationToken);
+
+    /// <summary>Appends the gift the repositories kept admit, or that of one they already keep when it is given <paramref name="again"/>.</summary>
+    private async Task AppendAsync(SdkRepositoryId id, SdkRepository repository, bool again, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(id);
         ArgumentNullException.ThrowIfNull(repository);
@@ -40,7 +45,7 @@ internal sealed class FileSdkRepositories(string directory, Action<string>? skip
         {
             StoreFiles.RefuseLinks(file);
             await using var stream = await StoreFiles.OpenAsync(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, cancellationToken);
-            if (!SdkRepositoryLines.RepositoriesOf(await LinesAsync(stream, cancellationToken), skipped).Admits(repository))
+            if (!SdkRepositoryLines.RepositoriesOf(await LinesAsync(stream, cancellationToken), skipped).Admits(repository) && !again)
             {
                 return;
             }

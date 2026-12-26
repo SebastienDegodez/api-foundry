@@ -1,7 +1,9 @@
 import { useCallback } from 'react';
 import { IssuedTokens } from '../../shared/IssuedTokens/IssuedTokens';
 import { labelOf } from '../../shared/kernel/labels';
+import { TrustedPipelines } from '../../shared/TrustedPipelines/TrustedPipelines';
 import { useIssuedTokens } from '../../shared/useIssuedTokens/useIssuedTokens';
+import { useTrustedPipelines } from '../../shared/useTrustedPipelines/useTrustedPipelines';
 import { AdminView } from './AdminView';
 import { ApiAssignments } from './ApiAssignments/ApiAssignments';
 import { PartnerCompanies } from './PartnerCompanies/PartnerCompanies';
@@ -30,11 +32,19 @@ export const AdminScreen = ({ saveFile, onNamed, onMembers, ...input }: AdminScr
   const label = (key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters);
   const readTokens = useCallback(() => api.instanceTokens(), [api]);
   const tokens = useIssuedTokens({ label, labels, read: readTokens, revoke: id => api.revokePersonalToken(id) });
+  const admin = useAdminViewModel(input);
+  const apis = admin.sdk?.apis ?? [];
+  const readPipelines = useCallback(() => api.trustedPipelines(), [api]);
+  const pipelines = useTrustedPipelines({
+    label, labels, read: readPipelines, apis,
+    authorise: (name, repository) => api.authorisePipeline(name, repository), revoke: (name, repository) => api.revokePipeline(name, repository)
+  });
   return (
-    <AdminView viewModel={useAdminViewModel(input)}>
+    <AdminView viewModel={admin}>
       {spaces ? <TeamSpaces spaces={spaces} repositories={repositories} /> : null}
       {assignments.panel ? <ApiAssignments panel={assignments.panel} /> : null}
       {forges ? <TrustedForges forges={forges} /> : null}
+      {pipelines ? <TrustedPipelines pipelines={pipelines} of="instance" apis={apis} /> : null}
       {tokens ? <IssuedTokens label={label} tokens={tokens} of="instance" /> : null}
       {partners ? <PartnerCompanies partners={partners} /> : null}
       {sandbox ? <SandboxRepository sandbox={sandbox} /> : null}

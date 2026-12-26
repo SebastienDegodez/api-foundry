@@ -4,7 +4,8 @@ namespace Foundry.Domain.ClientGeneration;
 
 /// <summary>
 /// The SDK repositories the administrators gave to Foundry (EP-007, P4.10), in the order they were given. A repository serves
-/// one API in one language only, and an API in a language has one repository only: the same gift made again changes nothing.
+/// one API in one language only, and an API in a language has one repository only: the same gift made again changes nothing
+/// but who gave it and when, at the place of the first one.
 /// </summary>
 public sealed class SdkRepositories
 {
@@ -12,7 +13,7 @@ public sealed class SdkRepositories
 
     public SdkRepositories(IEnumerable<SdkRepository> given)
     {
-        this.given = [.. given];
+        this.given = [.. given.GroupBy(repository => (repository.Target, repository.Repository.Forge, repository.Repository.Compared)).Select(gifts => gifts.Last())];
     }
 
     public static SdkRepositories None { get; } = new([]);
@@ -42,7 +43,6 @@ public sealed class SdkRepositories
     /// </summary>
     public bool Admits(SdkRepository gift)
     {
-        ArgumentNullException.ThrowIfNull(gift);
         if (given.FirstOrDefault(repository => repository.Is(gift.Repository)) is { } holder)
         {
             return holder.Serves(gift.Target) ? false : throw new SdkRepositoryAlreadyGivenException(gift.Repository, holder.Target);
