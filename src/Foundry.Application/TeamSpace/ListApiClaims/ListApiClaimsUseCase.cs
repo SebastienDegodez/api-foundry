@@ -3,7 +3,7 @@ using Foundry.Application.Shared;
 namespace Foundry.Application.TeamSpace;
 
 /// <summary>Handles <see cref="ListApiClaimsQuery"/> (A4.5): for an administrator of the instance alone, asked before anything is read.</summary>
-public sealed class ListApiClaimsUseCase(IApiClaimJournalGateway journal, IApiClaimSources sources, IUserAuthorization authorization)
+public sealed class ListApiClaimsUseCase(IKeptApiClaimsGateway journal, IApiClaimSources sources, IUserAuthorization authorization)
 {
     public async Task<ApiClaimsViewModel> HandleAsync(ListApiClaimsQuery query, CancellationToken cancellationToken)
     {

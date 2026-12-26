@@ -9905,8 +9905,7 @@ components:
         withdrawable:
           type: "boolean"
         claim:
-          type: "object"
-          nullable: true
+          description: "null when there is none to tell; no type here, which would refuse the null."
           required: ["id", "outcome", "person", "at"]
           properties:
             id:

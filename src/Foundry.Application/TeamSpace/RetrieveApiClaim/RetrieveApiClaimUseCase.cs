@@ -7,7 +7,7 @@ namespace Foundry.Application.TeamSpace;
 /// Handles <see cref="RetrieveApiClaimQuery"/> (A4.9): for a member of the team space, its readers included, who read how the claim stands and
 /// change nothing. An API the person is not told of answers as one nobody claimed.
 /// </summary>
-public sealed class RetrieveApiClaimUseCase(IApiClaimJournalGateway journal, IApiClaimSources sources, IUserAuthorization authorization)
+public sealed class RetrieveApiClaimUseCase(IKeptApiClaimsGateway journal, IApiClaimSources sources, IUserAuthorization authorization)
 {
     public async Task<ApiClaimViewModel> HandleAsync(RetrieveApiClaimQuery query, CancellationToken cancellationToken)
     {

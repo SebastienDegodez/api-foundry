@@ -344,7 +344,7 @@ public sealed class ApiClaimsSteps : IDisposable, IDomainEventPublisher, IPartne
     [Then(@"^elle est refusée car elle n'est pas de paiements$")]
     public void NotAMember() => Assert.IsType<NotATeamSpaceMemberException>(refusal);
 
-    Task<Foundry.Domain.TeamContext.ApiClaims> IApiClaimJournalGateway.ReadAsync(CancellationToken cancellationToken) => journal.ReadAsync(cancellationToken);
+    Task<Foundry.Domain.TeamContext.ApiClaims> IKeptApiClaimsGateway.ReadAsync(CancellationToken cancellationToken) => journal.ReadAsync(cancellationToken);
 
     Task IApiClaimJournalGateway.RecordAsync(Func<Foundry.Domain.TeamContext.ApiClaims, CancellationToken, Task<ApiClaimEntry>> decide, CancellationToken cancellationToken) =>
         journal.RecordAsync(decide, cancellationToken);
