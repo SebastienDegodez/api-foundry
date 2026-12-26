@@ -224,6 +224,6 @@ public sealed class MaskedFieldsInMockTest
             """;
         var example = (request ?? Asked("none")) with { Response = new ImportedExampleResponse(status, answer) };
         return new YamlPartnerMockContracts().Written(new PartnerMockSource(PartnerMockName.Of(new ApiName("acme-payments"), new PartnerCompanyId("lumen-bank")), new ApiVersion("2.3.0"), contract,
-            [new PartnerMockOperation(Pay, masks, _ => false, [example])], _ => false))!;
+            [new PartnerMockOperation(Pay, masks, _ => false, [example])], _ => false, WithheldTypeNames.None))!;
     }
 }
