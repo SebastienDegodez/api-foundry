@@ -3,14 +3,11 @@ using Foundry.Domain.Access;
 namespace Foundry.Application.Access;
 
 /// <summary>
-/// Port: the journal of the trusted pipelines (EP-007, principle 7), appended, never rewritten, read again on every call. One that cannot be read
-/// trusts nobody (<see cref="TrustedPipelinesUnreadableException"/>).
+/// Port: the journal of the trusted pipelines (EP-007, principle 7), appended, never rewritten. Whoever only reads it holds
+/// <see cref="ITrustedPipelinesGateway"/>.
 /// </summary>
-public interface IPipelineTrustJournalGateway
+public interface IPipelineTrustJournalGateway : ITrustedPipelinesGateway
 {
-    /// <summary>The pipelines as the decisions tell them.</summary>
-    Task<TrustedPipelines> ReadAsync(CancellationToken cancellationToken);
-
     /// <summary>
     /// Records, under this identifier, what <paramref name="decide"/> decides from the pipelines as they stand while nobody else decides on them, so
     /// that of two persons who authorise one at once the second is refused. A refusal of it records nothing.

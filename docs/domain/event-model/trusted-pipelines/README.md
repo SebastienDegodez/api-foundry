@@ -28,7 +28,7 @@ force, its server being the mock. [read-contract.yml](read-contract.yml) is a wo
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ReadPipelineContract` | `Api: ApiName`, `Run: WorkflowRun`: what the token says of the repository (identifier, name) and of the start (reference, event) |
-| Reads | Port | `IPipelineTrustJournalGateway` | the decisions, read again at each call |
+| Reads | Port | `ITrustedPipelinesGateway` | the decisions, read again at each call |
 | Reads | Port | `IPipelineSources` | who owns the API and has the repository now; the repository as GitHub knows it now |
 | Reads | Port | `IPipelineContracts` | the contract in force |
 | Refusal | Exception | `PipelineNotTrusted` (403) | every reason below, in the same words; a person too, whatever their rights |

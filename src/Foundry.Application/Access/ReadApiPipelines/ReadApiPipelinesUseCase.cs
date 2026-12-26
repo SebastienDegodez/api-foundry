@@ -8,7 +8,7 @@ namespace Foundry.Application.Access;
 /// administrator of the instance. Anyone else is told nothing, whether the API exists or not; nor is an administrator of a private API of another team,
 /// which shows no pipeline, as an API that does not exist. Adding and revoking are offered to whom the commands accept.
 /// </summary>
-public sealed class ReadApiPipelinesUseCase(IPipelineTrustJournalGateway journal, IPipelineSources sources, IPersonSignedIn signedIn, IUserAuthorization authorization)
+public sealed class ReadApiPipelinesUseCase(ITrustedPipelinesGateway journal, IPipelineSources sources, IPersonSignedIn signedIn, IUserAuthorization authorization)
 {
     public async Task<TrustedPipelinesViewModel> HandleAsync(ReadApiPipelinesQuery query, CancellationToken cancellationToken)
     {
@@ -22,7 +22,7 @@ public sealed class ReadApiPipelinesUseCase(IPipelineTrustJournalGateway journal
         var manages = signedIn.Read() is not null && (administers || await OwnsAsync(authorization.ManageableTeamSpaces(query.Api), query.Api, cancellationToken));
         var hidden = await sources.HiddenFromAsync(authorization.TeamSpaces(), cancellationToken);
         var held = (await journal.ReadAsync(cancellationToken)).With(await sources.SdksAsync(cancellationToken)).About(query.Api).Except(hidden);
-        return await TrustedPipelinesViewModel.OfAsync(held, sources, manages, cancellationToken);
+        return await PipelineReadings.ViewAsync(held, sources, manages, cancellationToken);
     }
 
     private async Task<bool> OwnsAsync(IReadOnlyList<TeamSpaceId> spaces, ApiName api, CancellationToken cancellationToken) =>

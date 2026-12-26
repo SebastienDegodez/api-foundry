@@ -12,12 +12,8 @@ public sealed record TrustedPipelinesViewModel(bool Readable, bool Manageable, I
     /// <summary>What whoever is not to read them gets, whether the API exists or not.</summary>
     internal static readonly TrustedPipelinesViewModel NotTheirs = new(false, false, [], []);
 
-    internal static async Task<TrustedPipelinesViewModel> OfAsync(TrustedPipelines held, IPipelineSources sources, bool manageable, CancellationToken cancellationToken)
-    {
-        var trusted = held.InForce();
-        var holdings = await PipelineHoldings.OfAsync(sources, trusted, cancellationToken);
-        return new(true, manageable, [.. trusted.Select(pipeline => TrustedPipelineViewModel.Of(pipeline, held.HoldsTheSdk(pipeline.Access), holdings))], [.. held.Journal().Select(PipelineDecisionViewModel.Of)]);
-    }
+    internal static TrustedPipelinesViewModel Of(TrustedPipelines held, PipelineHoldings holdings, bool manageable) => new(
+        true, manageable, [.. held.InForce().Select(pipeline => TrustedPipelineViewModel.Of(pipeline, held.HoldsTheSdk(pipeline.Access), holdings))], [.. held.Journal().Select(PipelineDecisionViewModel.Of)]);
 }
 
 /// <summary>

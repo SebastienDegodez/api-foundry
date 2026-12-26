@@ -10,13 +10,13 @@ namespace Foundry.Application.Access;
 /// same account, and the run one of its default branch. Whatever is missing, the answer is <see cref="PipelineNotTrustedException"/>; a run of a
 /// repository nobody authorised is refused before anything else is asked.
 /// </summary>
-public sealed class ReadPipelineContractUseCase(IPipelineTrustJournalGateway journal, IPipelineSources sources, IPipelineContracts contracts)
+public sealed class ReadPipelineContractUseCase(ITrustedPipelinesGateway journal, IPipelineSources sources, IPipelineContracts contracts)
 {
     public async Task<PipelineContract> HandleAsync(ReadPipelineContractQuery query, CancellationToken cancellationToken)
     {
         var (api, run) = query;
         return (await journal.ReadAsync(cancellationToken)).AuthorisedFor(api, run) is { Origin.Grant: { } grant } pipeline
-            && (await PipelineHoldings.OfAsync(sources, [pipeline], cancellationToken)).Uphold(pipeline.Access, grant)
+            && (await PipelineReadings.HoldingsOfAsync(sources, [pipeline], cancellationToken)).Uphold(pipeline.Access, grant)
             && await RunsAsync(run, grant, cancellationToken)
             ? await contracts.InForceAsync(api, grant.Space, cancellationToken)
             : throw new PipelineNotTrustedException(api);

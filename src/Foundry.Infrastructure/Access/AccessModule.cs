@@ -166,7 +166,8 @@ public static class AccessModule
 
         services.TryAddSingleton<IPipelineTrustLines>(_ => new FilePipelineTrustLines(StoresModule.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IPipelineTrustJournalGateway>(provider => new PipelineTrustJournal(provider.GetRequiredService<IPipelineTrustLines>()));
-        services.TryAddSingleton<IRevokedSdkPipelines>(provider => new RevokedSdkPipelines(provider.GetRequiredService<IPipelineTrustJournalGateway>()));
+        services.TryAddSingleton<ITrustedPipelinesGateway>(provider => provider.GetRequiredService<IPipelineTrustJournalGateway>());
+        services.TryAddSingleton<IRevokedSdkPipelines>(provider => new RevokedSdkPipelines(provider.GetRequiredService<ITrustedPipelinesGateway>()));
     }
 
     /// <summary>The names given to the team spaces, with the journal they are read from: every module that withholds them registers them.</summary>
