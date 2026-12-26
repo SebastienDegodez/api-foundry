@@ -93,11 +93,11 @@ public sealed partial class LocalClientGenerateTests : IDisposable
 
     [Theory]
     [InlineData("missing.yaml", null, "file not readable or not writable: missing.yaml")]
-    [InlineData(Contract, "hello", "the file is not an OpenAPI 3.x contract with a title and a version: nothing was written")]
+    [InlineData(Contract, "hello", "the contract is not an OpenAPI 3.x contract with a title and a version: nothing was written")]
     [InlineData(Contract, "{openapi: 3.0.3, info: {title: a, version: '1'}, paths: {}, components: {schemas: {A: {properties: {externalValue: {$ref: './a.yaml'}}}}}}",
-        "the contract refers to ./a.yaml, outside the file, which Foundry never reads: nothing was written. Bundle the contract into one file, then run the command again.")]
+        "the contract refers to ./a.yaml, another document, which Foundry never reads: nothing was written. Bundle the contract into one file, then run the command again.")]
     [InlineData(Contract, "{openapi: 3.0.3, info: {title: a, version: '1'}, paths: {/a: {$ref: './a.yaml'}}}",
-        "the contract refers to ./a.yaml, outside the file, which Foundry never reads: nothing was written. Bundle the contract into one file, then run the command again.")]
+        "the contract refers to ./a.yaml, another document, which Foundry never reads: nothing was written. Bundle the contract into one file, then run the command again.")]
     public async Task A_contract_that_cannot_be_used_is_refused_and_nothing_is_written(string file, string? content, string refusal)
     {
         if (content is not null)
@@ -120,18 +120,52 @@ public sealed partial class LocalClientGenerateTests : IDisposable
     {
         var run = await RunAsync("client", "generate", "--contract", "missing.yaml", option, "--lang", "csharp");
 
-        Assert.Equal((64, "--contract reads a file, without a Foundry instance: run it without --update, --project, --foundry-url nor --team-space-id\n"), (run.ExitCode, run.Errors));
+        Assert.Equal((64, "--contract reads a file or an address, without a Foundry instance: run it without --update, --project, --foundry-url nor --team-space-id\n"), (run.ExitCode, run.Errors));
+    }
+
+    [Fact]
+    public async Task The_client_from_the_address_of_a_contract_is_the_one_from_its_file()
+    {
+        Hold("2.3.0");
+        var contract = await File.ReadAllTextAsync(Path.Combine(repository.FullName, Contract), TestContext.Current.CancellationToken);
+        await RunAsync("client", "generate", "--contract", Contract, "--lang", "csharp");
+        var fromFile = Generated();
+        Directory.Delete(Path.Combine(repository.FullName, "src"), recursive: true);
+        using var published = new LocalAnswers(200, contract, "application/yaml");
+
+        var run = await RunAsync("client", "generate", "--contract", published.Address + "/acme-payments.yaml", "--lang", "csharp");
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        Assert.Equal(fromFile, Generated());
+        Assert.Equal("GET /acme-payments.yaml", Assert.Single(published.Requests).Line);
+    }
+
+    [Fact]
+    public async Task An_address_that_refuses_the_contract_is_told_by_its_host_alone_and_nothing_is_written()
+    {
+        using var closed = new LocalAnswers(401, "sign in");
+
+        var run = await RunAsync("client", "generate", "--contract", closed.Address + "/acme-payments.yaml?token=s3cret", "--lang", "csharp");
+
+        Assert.Equal((1, "127.0.0.1 answered 401 instead of the contract: nothing was written. The address must be readable without signing in; else download the contract and give the file.\n"), (run.ExitCode, run.Errors));
+        Assert.False(Directory.Exists(Path.Combine(repository.FullName, "src")));
     }
 
     [Theory]
-    [InlineData("https://acme.test/openapi.yaml", "--contract takes the path of a file, not https:\n")]
-    [InlineData("microcks:acme-payments:2.3.0", "--contract takes the path of a file, not microcks:\n")]
-    public async Task A_contract_that_is_not_a_file_is_refused(string contract, string refusal)
+    [InlineData("http://contracts.acme.test/acme-payments.yaml")]
+    [InlineData("https://karim:s3cret@contracts.acme.test/acme-payments.yaml")]
+    [InlineData("https:")]
+    [InlineData("microcks:acme-payments:2.3.0")]
+    public async Task A_contract_that_is_neither_a_file_nor_an_https_address_is_refused(string contract)
     {
         var run = await RunAsync("client", "generate", "--contract", contract, "--lang", "csharp");
 
-        Assert.Equal((64, refusal), (run.ExitCode, run.Errors));
+        Assert.Equal((64, "--contract takes the path of a file, or an https address without a user nor a password\n"), (run.ExitCode, run.Errors));
     }
+
+    /// <summary>Every file generated, with its content.</summary>
+    private SortedDictionary<string, string> Generated() =>
+        new(Directory.EnumerateFiles(Path.Combine(repository.FullName, "src"), "*", SearchOption.AllDirectories).ToDictionary(file => file, File.ReadAllText), StringComparer.Ordinal);
 
     private Task<CliRun> RunAsync(params string[] arguments) =>
         CliRun.In(repository.FullName, new Dictionary<string, string> { ["LANG"] = "en_US.UTF-8", ["PATH"] = ClientGenerateTests.MachinePath() }, arguments);
