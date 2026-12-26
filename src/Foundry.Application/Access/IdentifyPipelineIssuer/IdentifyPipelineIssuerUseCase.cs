@@ -8,10 +8,10 @@ namespace Foundry.Application.Access;
 /// that a withdrawal counts at the next call on every replica. The addresses compared are the ones Foundry makes itself: the one of the token leads
 /// nowhere. An issuer of no organisation declared is refused with <see cref="PipelineIssuerNotTrustedException"/>.
 /// </summary>
-public sealed class IdentifyPipelineIssuerUseCase(IForgeTrustJournalGateway journal, IForgeIssuersGateway issuers)
+public sealed class IdentifyPipelineIssuerUseCase(ITrustedForgesGateway forges, IForgeIssuersGateway issuers)
 {
     public async Task<ForgeOrganisationId> HandleAsync(IdentifyPipelineIssuerQuery query, CancellationToken cancellationToken) =>
-        (await journal.ReadAsync(cancellationToken)).InForce()
+        (await forges.ReadAsync(cancellationToken)).InForce()
             .Select(declaration => declaration.Change.Organisation.Id)
             .FirstOrDefault(organisation => issuers.AddressOf(organisation) == query.Issuer)
         ?? throw new PipelineIssuerNotTrustedException();

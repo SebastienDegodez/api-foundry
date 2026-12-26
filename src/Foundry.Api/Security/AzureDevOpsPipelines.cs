@@ -137,6 +137,9 @@ internal sealed class AzureDevOpsPipelineHandler(
 /// </summary>
 internal sealed class AzureDevOpsPipelineKeys(IForgeKeysGateway issuers, TimeProvider clock)
 {
+    /// <summary>How long a reading of the keys lasts at most: two answers of the issuer.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+
     private readonly ConcurrentDictionary<ForgeOrganisationId, IssuerKeys> known = new();
 
     /// <summary>What is known of the issuer of this organisation, read again when it lacks the key this token names and a reading may start.</summary>
@@ -154,11 +157,12 @@ internal sealed class AzureDevOpsPipelineKeys(IForgeKeysGateway issuers, TimePro
         }
     }
 
-    /// <summary>Reads what the issuer publishes; the channel bounds each answer, and no request that waits for it.</summary>
+    /// <summary>Reads what the issuer publishes, within its own time: several requests wait for one reading.</summary>
     private async Task<OpenIdConnectConfiguration> ReadAsync(ForgeOrganisationId organisation)
     {
+        using var patience = new CancellationTokenSource(Patience);
         var published = new OpenIdConnectConfiguration();
-        foreach (var key in new JsonWebKeySet(await issuers.KeysOfAsync(organisation, CancellationToken.None)).GetSigningKeys())
+        foreach (var key in new JsonWebKeySet(await issuers.KeysOfAsync(organisation, patience.Token)).GetSigningKeys())
         {
             published.SigningKeys.Add(key);
         }

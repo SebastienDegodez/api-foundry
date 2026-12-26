@@ -133,6 +133,7 @@ public static class AccessModule
     {
         services.AddForgesModule(configuration);
         services.TryAddSingleton<IForgeTrustJournalGateway>(provider => new ForgeTrustJournal(provider.GetRequiredService<IForgeTrustLines>()));
+        services.TryAddSingleton<ITrustedForgesGateway>(provider => provider.GetRequiredService<IForgeTrustJournalGateway>());
         services.TryAddSingleton<DeclareForgeOrganisationUseCase>();
         services.TryAddSingleton<WithdrawForgeOrganisationUseCase>();
         services.TryAddSingleton<ListTrustedForgesUseCase>();

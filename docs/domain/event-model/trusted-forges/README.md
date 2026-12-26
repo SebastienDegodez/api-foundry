@@ -94,7 +94,7 @@ with a token whose issuer begins with the address of the setting. The route of t
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `IdentifyPipelineIssuer` | `Issuer`: the address the token names, compared and never asked |
-| Reads | Port | `IForgeTrustJournalGateway`, `IForgeIssuersGateway.AddressOf` | the journal, at each call; the address Foundry makes of each organisation in force |
+| Reads | Port | `ITrustedForgesGateway`, `IForgeIssuersGateway.AddressOf` | the journal, at each call; the address Foundry makes of each organisation in force |
 | Refusal | Exception | `PipelineIssuerNotTrusted` | no organisation in force has this address |
 | Then | Port | `IForgeKeysGateway.KeysOf` | the keys the issuer of that organisation publishes |
 
