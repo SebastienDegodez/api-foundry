@@ -74,7 +74,7 @@ paths:
                       "ui.admin.claims.asked": "asked by {0} on {1}",
                       "ui.admin.claims.confirm": "Validate anyway",
                       "ui.admin.claims.confirm.consequence": "Once confirmed, {0} belongs to {1} alone, and the partners it is open to see it again.",
-                      "ui.admin.claims.intro": "A team space asks to own an API without owner. Validating assigns the API to it and closes the other claims on this API; the space reads the name of who answers.",
+                      "ui.admin.claims.intro": "A team space asks to own an API without owner. Validating assigns the API to it and closes the other claims on this API; the space reads the name of who answers. If the API was open to people who are not signed in, they see it again too.",
                       "ui.admin.claims.none": "No claim is waiting.",
                       "ui.admin.claims.refuse": "Refuse",
                       "ui.admin.claims.refuseFor": "Refuse the claim on {0} by {1}",
