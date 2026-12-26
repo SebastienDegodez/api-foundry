@@ -29,13 +29,8 @@ public sealed record RepositoryName
     /// The repository this text names, its forge told by how it names them: <c>owner/name</c> is on GitHub,
     /// <c>organization/project/repository</c> on Azure DevOps. Any other text is refused.
     /// </summary>
-    public static RepositoryName Written(string? text) =>
-        new((text ?? string.Empty).Split('/').Length == Forge.AzureDevOps.Segments ? Forge.AzureDevOps : Forge.GitHub, text ?? string.Empty);
+    public static RepositoryName Written(string text) => new(text.Split('/').Length == Forge.AzureDevOps.Segments ? Forge.AzureDevOps : Forge.GitHub, text);
 
     /// <summary>Whether this name is that of the same repository.</summary>
-    public bool IsThatOf(RepositoryName other)
-    {
-        ArgumentNullException.ThrowIfNull(other);
-        return Forge == other.Forge && Compared == other.Compared;
-    }
+    public bool IsThatOf(RepositoryName other) => Forge == other.Forge && Compared == other.Compared;
 }

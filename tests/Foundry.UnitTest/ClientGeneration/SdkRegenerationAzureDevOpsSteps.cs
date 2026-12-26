@@ -59,6 +59,7 @@ public sealed class SdkRegenerationAzureDevOpsSteps : IDisposable
     private readonly SdkContractSearches searches = new(TimeProvider.System, _ => { });
     private readonly ServiceProvider services;
     private string asked = string.Empty;
+    private PipelineRun? asking;
     private byte[]? received;
     private Exception? refusal;
 
@@ -221,6 +222,13 @@ public sealed class SdkRegenerationAzureDevOpsSteps : IDisposable
     [Then(@"^Foundry refuse : le contrat d'acme-payments est réservé au pipeline de son dépôt SDK et à son équipe$")]
     public void RefusedAsReserved() => Assert.Equal(Target.Api, Assert.IsType<SdkContractReservedException>(refusal).Api);
 
+    [Then(@"^le journal de Foundry garde ce que son jeton nommait, à côté du dépôt attendu$")]
+    public void ToldWithTheRepositoryExpected() => Assert.Equal(
+        new SdkRunRefused(asking!, new SdkRepositoryIdentity(InContoso(AzureRepos.SdkId), new RegenerationBranch("main", AzureRepos.Pipeline))), Assert.IsType<SdkContractReservedException>(refusal).Refused);
+
+    [Then(@"^le journal de Foundry garde ce que son jeton nommait, sans dépôt attendu$")]
+    public void ToldWithoutRepository() => Assert.Equal(new SdkRunRefused(asking!, null), Assert.IsType<SdkContractReservedException>(refusal).Refused);
+
     [Then(@"^Foundry refuse : l'organisation de ce pipeline n'est pas déclarée$")]
     public void RefusedAsNotDeclared() => Assert.IsType<PipelineIssuerNotTrustedException>(refusal);
 
@@ -229,12 +237,12 @@ public sealed class SdkRegenerationAzureDevOpsSteps : IDisposable
 
     private async Task AsksAsync(string organisation, PipelineRun run, string commit)
     {
-        (asked, received) = (commit, null);
+        (asked, asking, received) = (commit, run, null);
         refusal = await Record.ExceptionAsync(async () =>
         {
             Assert.Equal(organisation, (await IdentifiedAsync(organisation)).Text);
             received = (await new ReadSdkContractFileUseCase(Identities, SignedInUser.MemberOf(), new Nobody(), Journal, Origins)
-                .HandleAsync(new ReadSdkContractFileQuery(Target, run, new ContractReference(Contract, new ContractCommit(Commit(commit)))), Token)).Content.ToArray();
+                .HandleAsync(new ReadSdkContractFileQuery(Target, run, new ContractReference(RepositoryName.Written("contoso/payments/acme-payments-contract"), new ContractCommit(Commit(commit)))), Token)).Content.ToArray();
         });
     }
 

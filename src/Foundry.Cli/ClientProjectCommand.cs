@@ -62,7 +62,7 @@ internal sealed class ClientProjectCommand(TextWriter output, CliEnvironment env
 
         try
         {
-            return new ContractReference(RepositoryName.Written(repository), new ContractCommit(commit ?? string.Empty));
+            return new ContractReference(RepositoryName.Written(repository ?? string.Empty), new ContractCommit(commit ?? string.Empty));
         }
         catch (Exception unnamed) when (unnamed is RepositoryLocationInvalidException or ContractCommitInvalidException)
         {

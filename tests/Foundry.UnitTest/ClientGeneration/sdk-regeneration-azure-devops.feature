@@ -46,6 +46,7 @@ Feature: Régénérer le SDK d'un dépôt Azure DevOps par une PR de son pipelin
     When le pipeline de <pipeline> demande le contrat du commit 3f9c2a1
     Then Foundry refuse : le contrat d'acme-payments est réservé au pipeline de son dépôt SDK et à son équipe
     And il ne reçoit aucun octet du contrat
+    And le journal de Foundry garde ce que son jeton nommait, à côté du dépôt attendu
 
     Examples:
       | pipeline                                                               |
@@ -94,6 +95,7 @@ Feature: Régénérer le SDK d'un dépôt Azure DevOps par une PR de son pipelin
     When le pipeline de payments/acme-payments-sdk-dotnet demande le contrat du commit 3f9c2a1
     Then Foundry refuse : le contrat d'acme-payments est réservé au pipeline de son dépôt SDK et à son équipe
     And il ne reçoit aucun octet du contrat
+    And le journal de Foundry garde ce que son jeton nommait, sans dépôt attendu
     Given le contrat 2.5.0 mergé dans contoso/payments/acme-payments-contract au commit 4a0d3b2
     When Foundry importe acme-payments 2.5.0
     Then Foundry lance une fois le pipeline de contoso/payments/acme-payments-sdk-dotnet pour acme-payments 2.4.0 avec « contoso/payments/acme-payments-contract @ 3f9c2a1 »

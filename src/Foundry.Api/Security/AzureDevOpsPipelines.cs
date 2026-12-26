@@ -76,9 +76,9 @@ internal sealed class AzureDevOpsPipelineHandler(
             var read = await new JsonWebTokenHandler().ValidateTokenAsync(token.EncodedToken, RulesOf(token.Issuer, issuer));
             return read.IsValid ? Accepted(token, organisation) : AuthenticateResult.Fail(read.Exception);
         }
-        catch (PipelineIssuerNotTrustedException refused)
+        catch (PipelineIssuerNotTrustedException)
         {
-            return AuthenticateResult.Fail(refused.Message + ": " + Printable.Of(token.Issuer));
+            return AuthenticateResult.Fail("the organisation of this pipeline is not declared in Foundry: " + Printable.Of(token.Issuer));
         }
     }
 

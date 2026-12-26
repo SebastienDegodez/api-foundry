@@ -59,5 +59,5 @@ internal static partial class SdkContractEndpoints
     private static SdkTarget TargetOf(string name, string language) => new(new ApiName(name), ClientLanguage.OfSdk(language));
 
     private static ContractReference ReferenceOf(string? repository, string? commit) =>
-        new(RepositoryName.Written(repository), new ContractCommit(commit ?? string.Empty));
+        new(RepositoryName.Written(repository ?? string.Empty), new ContractCommit(commit ?? string.Empty));
 }
