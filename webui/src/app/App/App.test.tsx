@@ -7,7 +7,7 @@ import { App } from './App';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const labels = {
-  'ui.rights.space': 'Space', 'ui.rights.back': 'Back to the spaces', 'ui.admin.spaces.members': 'Members', 'ui.overview.space': 'Space', 'ui.reader.title': 'Reader of {0}', 'ui.reader.missing': 'Missing right: API: Modify',
+  'ui.tab.join': 'Join a space', 'ui.join.none': 'You belong to no space', 'ui.join.title': 'Join a space', 'ui.join.elsewhere': 'Open the page of Foundry', 'ui.join.check': 'Was I answered', 'ui.join.waiting': 'Request pending', 'ui.rights.space': 'Space', 'ui.rights.back': 'Back to the spaces', 'ui.admin.spaces.members': 'Members', 'ui.overview.space': 'Space', 'ui.reader.title': 'Reader of {0}', 'ui.reader.missing': 'Missing right: API: Modify',
   'ui.reader.titleExcept': 'Reader of {0}, except {1}', 'ui.reader.missingElsewhere': 'Missing on the rest: API: Modify',
   'ui.screens': 'Screens', 'ui.tab.overview': 'Overview', 'ui.tab.generate': 'Generate', 'ui.nav.build': 'Build',
   'ui.generate.heading': 'Generate examples', 'ui.generate': 'Generate', 'ui.microcks.choose': 'Choose an API',
@@ -74,6 +74,7 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   if (url.endsWith('/api/admin/team-spaces/paiements/api-rights')) return { status: 200, body: { space: 'paiements', apis: [], given: [], decisions: [] } };
   if (url.endsWith('/api/admin/team-spaces')) return { status: 200, body: administered };
   if (url.endsWith('/api/my-team-spaces')) return { status: 200, body: { spaces: mySpaces } };
+  if (url.endsWith('/api/my-join-requests')) return { status: 200, body: { address: 'claire@acme.example', spaces: [{ space: 'paiements', displayName: null, request: { id: 'r1', standing: 'waiting' } }] } };
   if (url.endsWith('/api/team-space')) return teamSpace();
   if (method === 'GET' && url.endsWith('/api/team-space/setup')) return setup();
   if (method === 'PUT' && url.endsWith('/api/team-space/setup')) return { status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: false, manageable: true, forge: 'github', repository: 'acme/contracts' } };
@@ -228,6 +229,72 @@ describe('App', () => {
       await mount();
       expect(picker()?.value).toBe('checkout-team');
       expect([...namedSpaces()]).toEqual(['checkout-team']);
+    });
+
+    it('#916: a person of none reads « Join a space » in place of the screens of a team, without its refusal, and works in the space once accepted', async () => {
+      mySpaces = [];
+      teamSpace = () => ({ status: 403, body: { title: 'Refused', status: 403, detail: 'Not yours', reason: 'NotYours', parameters: ['-'] } });
+      const { container } = await mount();
+      expect(screen.getByRole('heading', { name: 'You belong to no space' })).not.toBeNull();
+      expect(screen.getByText('Request pending')).not.toBeNull();
+      expect(container.querySelector('#refusal')?.textContent).toBe('');
+      expect(tab('Generate')).toHaveProperty('disabled', true);
+      expect(asked.some(call => /\/api\/(audits|proposals\/open|team-space\/setup)$/.test(call.url))).toBe(false);
+      fireEvent.click(tab('Catalogue'));
+      expect(await screen.findByRole('heading', { name: 'API catalogue' })).not.toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'API Foundry' }));
+      mySpaces = [{ name: 'paiements', changeable: true, changeableApis: [] }];
+      teamSpace = () => ({ status: 200, body: { teamSpace: 'paiements', seed: 'seed-1' } });
+      fireEvent.click(await screen.findByRole('button', { name: 'Was I answered' }));
+      expect(await screen.findByText('Waiting for your decision')).not.toBeNull();
+      expect([...namedSpaces()]).toContain('paiements');
+      expect(tab('Generate')).toHaveProperty('disabled', false);
+    });
+
+    it('#916: a member joins another space from the top bar', async () => {
+      await mount();
+      const inTheTopBar = () => screen.getAllByRole('button', { name: 'Join a space' }).find(button => !button.closest('nav'))!;
+      fireEvent.click(inTheTopBar());
+      expect(await screen.findByRole('region', { name: 'Join a space' })).not.toBeNull();
+      expect(inTheTopBar().getAttribute('aria-current')).toBe('page');
+    });
+
+    it('#916: an administrator of the instance of no space arrives on the Administration, and may still join one', async () => {
+      mySpaces = [];
+      administered = { ...NO_SPACE, manageable: true };
+      await mount();
+      expect(await screen.findByRole('heading', { name: 'Administration of the AI providers' })).not.toBeNull();
+      expect(screen.queryByRole('heading', { name: 'You belong to no space' })).toBeNull();
+      fireEvent.click(within(screen.getByRole('navigation', { name: 'Screens' })).getByRole('button', { name: 'Join a space' }));
+      expect(await screen.findByRole('heading', { name: 'You belong to no space' })).not.toBeNull();
+    });
+
+    it.each([false, true])('#916: inside Microcks nobody joins a space: a person of none, administrator of the instance or not (%s), is sent to the page of Foundry', async manageable => {
+      const { unmount } = await mount('microcks');
+      expect(screen.queryByRole('button', { name: 'Join a space' })).toBeNull();
+      unmount();
+      mySpaces = [];
+      administered = { ...NO_SPACE, manageable };
+      asked = [];
+      await mount('microcks');
+      expect(screen.getByRole('region', { name: 'You belong to no space' }).textContent).toContain('Open the page of Foundry');
+      expect(screen.queryByRole('button', { name: 'Join a space' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Tutorial' })).toBeNull();
+      expect(asked.some(call => call.url.endsWith('/api/my-join-requests'))).toBe(false);
+    });
+
+    it('#916: a person of no space is offered no tour nor API that leads to the screens of a team', async () => {
+      mySpaces = [];
+      await mount();
+      fireEvent.click(screen.getByRole('button', { name: 'Tutorial' }));
+      expect(screen.getByText('Discover an API')).not.toBeNull();
+      expect(screen.queryByText('Deliver examples')).toBeNull();
+      const search = within(screen.getByRole('search')).getByRole('combobox');
+      fireEvent.focus(search);
+      fireEvent.change(search, { target: { value: 'order' } });
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+      expect(asked.some(call => call.url.endsWith('/api/microcks/apis'))).toBe(true);
+      expect(screen.queryByRole('option', { name: /Order API/ })).toBeNull();
     });
 
     it('#914: is read by its name with its identifier, and named by its identifier in each request', async () => {

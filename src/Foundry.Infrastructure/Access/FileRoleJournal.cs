@@ -23,6 +23,16 @@ internal sealed class FileRoleJournal(string directory) : IRoleJournalGateway, I
     public async Task<InstanceRoles> ReadAllAsync(CancellationToken cancellationToken) =>
         RoleLines.AllRolesOf(await file.ReadAsync(cancellationToken));
 
+    /// <summary>Every line, in the order they were appended.</summary>
+    internal Task<IReadOnlyList<string>> LinesAsync(CancellationToken cancellationToken) => file.ReadAsync(cancellationToken);
+
+    /// <summary>Appends, under this identifier, the decision <paramref name="next"/> takes from every line, none being appended meanwhile.</summary>
+    internal Task AppendAsync(RoleDecisionId id, Func<IReadOnlyList<string>, JoinAcceptance> next, CancellationToken cancellationToken) => file.AppendAsync(lines =>
+    {
+        var (space, decision) = next(lines);
+        return RoleLines.LineOf(space, id, decision);
+    }, cancellationToken);
+
     public Task RecordAsync(TeamSpaceId space, RoleDecisionId id, RoleDecision decision, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(space);

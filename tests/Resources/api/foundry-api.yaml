@@ -903,6 +903,353 @@ paths:
                 $ref: "#/components/schemas/Problem"
       tags:
         - "client-generation"
+  /api/my-join-requests:
+    get:
+      operationId: "JoinRequestResource_mine"
+      description: "A2.10: the team spaces the person signed in to the web page may ask to join, with their names alone, and where their last request for each stands. address is the verified address a request carries, null, with no space, when the identity provider does not say that it verified it. 403 WebSignInRequired for a personal token, an agent or an identity that does not come from the web page; 403 NotAnInternalUser for a person of a partner company."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JoinableSpaces"
+        "403":
+          description: "NotAnInternalUser, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnInternalUser", "WebSignInRequired"]
+        "503":
+          description: "JoinRequestsUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["JoinRequestsUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+    post:
+      operationId: "JoinRequestResource_ask"
+      description: "A2.10: the person signed in to the web page asks to join a team space, under their verified address; answers the spaces as they now are. One request at a time for a space, ten in a day at most, those withdrawn or refused included. A request refused can be made again."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["space"]
+              properties:
+                space:
+                  type: "string"
+                  example: "paiements"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JoinableSpaces"
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+        "403":
+          description: "AddressNotVerified, NotAnInternalUser, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AddressNotVerified", "NotAnInternalUser", "WebSignInRequired"]
+        "404":
+          description: "SpaceUnknown"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["SpaceUnknown"]
+        "409":
+          description: "AlreadyInTeamSpace, JoinRequestAlreadyWaiting"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AlreadyInTeamSpace", "JoinRequestAlreadyWaiting"]
+        "429":
+          description: "TooManyJoinRequests"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TooManyJoinRequests"]
+        "503":
+          description: "JoinRequestsUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["JoinRequestsUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/my-join-requests/{id}:
+    delete:
+      operationId: "JoinRequestResource_withdraw"
+      description: "A2.10: the person takes back a request of theirs that waits; answers the spaces as they now are."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JoinableSpaces"
+        "403":
+          description: "AddressNotVerified, NotAnInternalUser, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AddressNotVerified", "NotAnInternalUser", "WebSignInRequired"]
+        "404":
+          description: "JoinRequestNotWaiting"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["JoinRequestNotWaiting"]
+        "503":
+          description: "JoinRequestsUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["JoinRequestsUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/admin/join-requests:
+    get:
+      operationId: "JoinRequestResource_waiting"
+      description: "A2.11: the requests that wait for an answer of the caller, the oldest first: those of the team spaces they administer, all of them for an administrator of the instance. answerable is false for who administers nothing."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JoinRequests"
+        "403":
+          description: "NotAnInternalUser"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnInternalUser"]
+        "503":
+          description: "JoinRequestsUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["JoinRequestsUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/admin/join-requests/{id}/acceptance:
+    post:
+      operationId: "JoinRequestResource_accept"
+      description: "A2.11: an administrator of the space, or of the instance, accepts a request by giving a role, the one proposed when the body names none: the decision joins the journal of the roles of the space. Answers the requests that still wait. 404 JoinRequestNotWaiting, the same answer for a request answered, taken back, unknown, or of a space the caller does not administer. 403 WebSignInRequired for a personal token, an agent or an identity that does not come from the web page, and 403 AddressNotVerified for an identity without a verified address, such as a service account: a person answers, by themselves."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: "object"
+              properties:
+                role:
+                  type: "string"
+                  enum: ["reader", "contributor", "administrator"]
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JoinRequests"
+        "400":
+          description: "MalformedRequest"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["MalformedRequest"]
+        "403":
+          description: "AddressNotVerified, NotAnInternalUser, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AddressNotVerified", "NotAnInternalUser", "WebSignInRequired"]
+        "404":
+          description: "JoinRequestNotWaiting, SpaceUnknown"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["JoinRequestNotWaiting", "SpaceUnknown"]
+        "503":
+          description: "JoinRequestsUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["JoinRequestsUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/admin/join-requests/{id}/refusal:
+    post:
+      operationId: "JoinRequestResource_refuse"
+      description: "A2.11: an administrator of the space, or of the instance, refuses a request; the person reads that it is refused, not by whom. Answers the requests that still wait. 403 and 404 as for an acceptance."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JoinRequests"
+        "403":
+          description: "AddressNotVerified, NotAnInternalUser, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["AddressNotVerified", "NotAnInternalUser", "WebSignInRequired"]
+        "404":
+          description: "JoinRequestNotWaiting"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["JoinRequestNotWaiting"]
+        "503":
+          description: "JoinRequestsUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["JoinRequestsUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
   /api/my-tokens:
     get:
       operationId: "PersonalTokenResource_list"
@@ -8806,6 +9153,67 @@ components:
               space:
                 type: "string"
               assigned:
+                type: "boolean"
+    JoinableSpaces:
+      type: "object"
+      description: "A2.10: the team spaces a person may ask to join, by identifier, with the name each is shown under, null when it was given none, and the last request of the person for it: waiting, refused, or null."
+      required: ["address", "spaces"]
+      properties:
+        address:
+          type: "string"
+          nullable: true
+        spaces:
+          type: "array"
+          items:
+            type: "object"
+            required: ["space", "displayName", "request"]
+            properties:
+              space:
+                type: "string"
+              displayName:
+                type: "string"
+                nullable: true
+              request:
+                type: "object"
+                nullable: true
+                required: ["id", "standing"]
+                properties:
+                  id:
+                    type: "string"
+                  standing:
+                    type: "string"
+                    enum: ["waiting", "refused"]
+    JoinRequests:
+      type: "object"
+      description: "A2.11: the requests that wait for an answer of the caller, each with the name and the verified address of the person, the role proposed, and whether the space has no administrator of its own, no group and no person."
+      required: ["answerable", "requests"]
+      properties:
+        answerable:
+          type: "boolean"
+        requests:
+          type: "array"
+          items:
+            type: "object"
+            required: ["id", "space", "displayName", "person", "address", "at", "proposedRole", "withoutAdministrator"]
+            properties:
+              id:
+                type: "string"
+              space:
+                type: "string"
+              displayName:
+                type: "string"
+                nullable: true
+              person:
+                type: "string"
+              address:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              proposedRole:
+                type: "string"
+                enum: ["reader", "contributor", "administrator"]
+              withoutAdministrator:
                 type: "boolean"
     PersonalToken:
       type: "object"

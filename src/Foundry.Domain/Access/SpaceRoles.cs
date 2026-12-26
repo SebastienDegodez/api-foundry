@@ -33,6 +33,9 @@ public sealed class SpaceRoles
     /// <summary>The strongest role held by a person who is all of these, their groups and their address; none when none of them has one.</summary>
     public SpaceRole? StrongestOf(IEnumerable<RoleHolder> holders) => holders.Select(RoleOf).Max();
 
+    /// <summary>How many times a role was given to this group or person here, whatever became of it.</summary>
+    public RolesGiven GivenTo(RoleHolder holder) => new(decisions.Count(decision => decision.Change.Holder == holder && decision.Change.Role.To is not null));
+
     /// <summary>
     /// The decision that gives this group or person this role, or withdraws the one they have when <paramref name="role"/> is none; no
     /// decision when it changes nothing.

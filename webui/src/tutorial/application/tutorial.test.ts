@@ -42,6 +42,11 @@ describe('pageTour', () => {
     expect(pageTour('admin')?.steps.map(step => step.target)).toEqual([null, 'team-spaces-title', 'api-assignments-title', 'instance-tokens-title']);
   });
 
+  it('explains how to join a space, and where its administrator answers', () => {
+    expect(pageTour('join')?.steps.map(step => step.target)).toEqual([null, 'join-spaces-title']);
+    expect(pageTour('rights')?.steps.map(step => step.target)).toEqual([null, 'join-requests-title', 'space-tokens-title']);
+  });
+
   it('explains the personal tokens', () => {
     expect(pageTour('tokens')?.steps.map(step => step.target)).toEqual([null, 'tokens-create-title', 'tokens-list-title']);
   });

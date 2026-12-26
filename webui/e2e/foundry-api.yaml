@@ -1258,6 +1258,28 @@ paths:
                       "ui.generate.trafficContract.gives": "A consolidated OpenAPI with named parameters",
                       "ui.generate.valueSources": "Value sources, in order",
                       "ui.generate.valueSources.order": "contract → Gherkin Examples → dictionary → memory → generators → AI",
+                      "ui.join.address": "Your requests carry your address {0}.",
+                      "ui.join.again": "Ask again",
+                      "ui.join.againFor": "Ask again to join {0}",
+                      "ui.join.answered": "You received an answer",
+                      "ui.join.ask": "Ask to join",
+                      "ui.join.asked": "Request sent for {0}",
+                      "ui.join.askFor": "Ask to join {0}",
+                      "ui.join.check": "See whether I was answered",
+                      "ui.join.elsewhere": "Open the page of Foundry in your browser to ask to join one.",
+                      "ui.join.empty": "There is no other space to join",
+                      "ui.join.intro": "Ask to join another space. Its administrator accepts or refuses.",
+                      "ui.join.none": "You belong to no space",
+                      "ui.join.none.intro": "Ask to join the space of your team. Its administrator accepts or refuses, and you work in it as soon as they accept.",
+                      "ui.join.refused": "Request refused",
+                      "ui.join.spaces": "Spaces",
+                      "ui.join.stillWaiting": "No answer yet",
+                      "ui.join.title": "Join a space",
+                      "ui.join.unverified": "Your address is not verified, contact an administrator",
+                      "ui.join.waiting": "Request pending",
+                      "ui.join.withdraw": "Withdraw the request",
+                      "ui.join.withdrawFor": "Withdraw the request for {0}",
+                      "ui.join.withdrawn": "Request withdrawn for {0}",
                       "ui.manage.missing": "The right « API: Manage » is missing in {0}. An administrator can give it to you.",
                       "ui.microcks.api": "API imported in Microcks",
                       "ui.microcks.choose": "Choose an API",
@@ -1735,6 +1757,8 @@ paths:
                       "ui.recette.title": "Recette",
                       "ui.recette.withdraw": "Withdraw the address",
                       "ui.recette.withdrawn": "Recette address withdrawn",
+                      "ui.refusal.AddressNotVerified": "Your address is not verified, contact an administrator",
+                      "ui.refusal.AlreadyInTeamSpace": "You already have a role in {0}",
                       "ui.refusal.ApiAlreadyAssigned": "This API is already assigned to this space",
                       "ui.refusal.ApiAssignmentsUnreadable": "Foundry no longer knows which space each API belongs to: the journal of the assignments cannot be read. An operator must repair it",
                       "ui.refusal.ApiManagementMissing": "You do not manage the APIs of {0}: the right « API: Manage » is missing, an administrator can give it to you",
@@ -1750,6 +1774,9 @@ paths:
                       "ui.refusal.ContextManagementMissing": "You do not manage the settings of {0}: the right « Team context: Manage » is missing, an administrator of the space or of the instance can give it to you",
                       "ui.refusal.ExampleNotTryable": "The operation {1} of {0} offers no trial of the example {2}",
                       "ui.refusal.IdentityProviderUnavailable": "The identity provider does not answer for now: try again in a moment",
+                      "ui.refusal.JoinRequestAlreadyWaiting": "A request of yours already waits for this space: take it back to make another one",
+                      "ui.refusal.JoinRequestNotWaiting": "This request no longer waits for an answer: it was answered or taken back",
+                      "ui.refusal.JoinRequestsUnreadable": "Foundry cannot read the requests to join a space: none is made nor answered. Try again; if it lasts, an operator must restore their storage",
                       "ui.refusal.MembersManagementMissing": "You do not manage the members of {0}: the right « Members: Manage » is missing, an administrator of the space or of the instance can give it to you",
                       "ui.refusal.MigrationGuideAlreadyReviewed": "The migration guide {1} of {0} was already reviewed",
                       "ui.refusal.MigrationGuideNotFound": "No migration guide {1} to review for {0}",
@@ -1820,10 +1847,11 @@ paths:
                       "ui.refusal.TokenDurationRefused": "A token lasts from {0} to {1} days: it always expires",
                       "ui.refusal.TokenNameUnreadable": "The name of a token holds at least one letter or digit, 100 characters at most and no invisible one",
                       "ui.refusal.TokenPermissionUnreadable": "Choose the permission of the token: Reading, Generation or Proposal",
+                      "ui.refusal.TooManyJoinRequests": "At most {0} requests a day, those taken back included: try again tomorrow",
                       "ui.refusal.TooManyRequests": "Too many requests: try again in a moment",
                       "ui.refusal.TrafficChangeMissing": "You are a reader of {0}: the right « Traffic: Modify » is missing, an administrator can give it to you",
                       "ui.refusal.VisibilityReservedToOwnerTeam": "Reserved to the owner team: only the team that owns {0} chooses who may read it",
-                      "ui.refusal.WebSignInRequired": "Personal tokens are created, listed and revoked by a person signed in to the web page of Foundry: not with a token, nor by an agent. Sign in to Foundry again if you are on its page",
+                      "ui.refusal.WebSignInRequired": "This is done by a person signed in to the web page of Foundry: not with a token, nor by an agent. Sign in to Foundry again if you are on its page",
                       "ui.reject": "Reject",
                       "ui.reject.confirm": "Reject with this reason",
                       "ui.reject.heading": "Reject {0}",
@@ -1945,6 +1973,18 @@ paths:
                       "ui.rights.permissions.intro": "Only a Space administrator manages the APIs, except for an exception on one API.",
                       "ui.rights.permissions.title": "What each role allows",
                       "ui.rights.readOnly": "You see who has which right in {0}, without changing it. Missing right: « Members: Manage ». An administrator of the space or of the instance can give it to you.",
+                      "ui.rights.requests.accept": "Accept",
+                      "ui.rights.requests.accepted": "{0} now has the role {1} in {2}",
+                      "ui.rights.requests.acceptFor": "Accept {0} in {1}",
+                      "ui.rights.requests.at": "Asked on",
+                      "ui.rights.requests.intro": "The requests for the spaces you administer, the oldest first. Accepting gives the role chosen, as in Who has a role.",
+                      "ui.rights.requests.none": "No request waits for you",
+                      "ui.rights.requests.refuse": "Refuse",
+                      "ui.rights.requests.refused": "Request of {0} refused for {1}",
+                      "ui.rights.requests.refuseFor": "Refuse {0} in {1}",
+                      "ui.rights.requests.roleOf": "Role to give {0} in {1}",
+                      "ui.rights.requests.title": "Requests to join",
+                      "ui.rights.requests.withoutAdministrator": "Space without administrator",
                       "ui.rights.right.manage": "Manage",
                       "ui.rights.right.modify": "Modify",
                       "ui.rights.right.read": "Read",
@@ -2266,6 +2306,7 @@ paths:
                       "ui.tab.context": "Context",
                       "ui.tab.divergences": "Contract vs traffic",
                       "ui.tab.generate": "Generate",
+                      "ui.tab.join": "Join a space",
                       "ui.tab.overview": "Overview",
                       "ui.tab.review": "Review",
                       "ui.tab.rights": "Rights",
@@ -2414,9 +2455,11 @@ paths:
                       "ui.tutorial.page.context": "Tour of the Context",
                       "ui.tutorial.page.divergences": "Tour of Contract vs traffic",
                       "ui.tutorial.page.generate": "Tour of Generate",
+                      "ui.tutorial.page.join": "Tour of Join a space",
                       "ui.tutorial.page.overview": "Tour of the Overview",
                       "ui.tutorial.page.preview": "Tour of the Preview",
                       "ui.tutorial.page.review": "Tour of the Review",
+                      "ui.tutorial.page.rights": "Tour of the Rights",
                       "ui.tutorial.page.settings": "Tour of the Settings",
                       "ui.tutorial.page.sources": "Tour of the Sources",
                       "ui.tutorial.page.summary": "Every zone of this screen, one by one, down to its controls.",
@@ -2637,6 +2680,10 @@ paths:
                       "ui.tutorial.step.generate.trafficContract.title": "Contract from traffic",
                       "ui.tutorial.step.generate.trafficPreview.text": "This preview shows the OpenAPI document the flow implies, along with what is still unsure. Only the structure of the calls is kept, never a value, so you can read it with confidence before anything is proposed.\n\nClick Preview, read the paths to confirm and the checks, then download or propose it. For instance, GET /plants/{plantId} shows 3 fields and 1 enum with 4 observed values.",
                       "ui.tutorial.step.generate.trafficPreview.title": "Preview the contract",
+                      "ui.tutorial.step.join.about.text": "A space holds the work of one team: its examples, its traffic, its settings. You work in it once you have a role there.\n\nWhen you belong to no space yet, Foundry opens here. You can also come from the bar at the top, to join a second team.",
+                      "ui.tutorial.step.join.about.title": "Join a space",
+                      "ui.tutorial.step.join.spaces.text": "Choose the space of your team and ask to join it. Only its name is shown until you are in.\n\nFor example, Claire asks for Paiements: she reads Request pending, and may withdraw it. If it is refused, she may ask again. You have one request at a time for each space.",
+                      "ui.tutorial.step.join.spaces.title": "Ask, then wait for the answer",
                       "ui.tutorial.step.overview.about.text": "Welcome! This is where the team starts its day. Foundry prepares the work, but people decide: this screen gathers what is waiting for your decision, what your examples cover and what has already been delivered.\n\nGet into the habit of coming back here after each task. If three proposals are waiting and coverage sits at 62 %, open the oldest proposal first: it is often the one holding a teammate up.",
                       "ui.tutorial.step.overview.about.title": "Overview",
                       "ui.tutorial.step.overview.contractTraffic.text": "This card counts the divergences found between your contracts and the traffic observed. Teammates watch it closely: a contract that says one thing while production does another misleads every consumer.\n\nFollow the figure to the Contract vs traffic screen and settle each divergence there. A typical case is 2 divergences: a field moisture that the contract does not declare, and a status flowering that is outside the enum.",
@@ -2687,6 +2734,12 @@ paths:
                       "ui.tutorial.step.review.uncovered.title": "Not covered",
                       "ui.tutorial.step.review.why.text": "This panel gives the technique, the rule and the sources behind the selected example. Nothing is generated without a reason, and a reason you disagree with is a good reason to reject.\n\nRead it before deciding, and follow the Gherkin scenario or the observed calls it comes from. For example, with boundary values, maxItems is 50, so the example sends 51 items and expects a 400.",
                       "ui.tutorial.step.review.why.title": "Why this example",
+                      "ui.tutorial.step.rights.about.text": "You say here who may read, change or manage in a space. A role is given to a group or to one person, and counts from their next request on.",
+                      "ui.tutorial.step.rights.about.title": "The rights of a space",
+                      "ui.tutorial.step.rights.requests.text": "This zone is for administrators. You read the people who ask to join the spaces you administer, with their verified address.\n\nAccept gives the role chosen, Contributor by default. Refuse gives nothing, and the person may ask again. A role you give them yourself below closes their request too.",
+                      "ui.tutorial.step.rights.requests.title": "Requests to join",
+                      "ui.tutorial.step.rights.tokens.text": "This zone is for administrators. You read the personal tokens created for the space, whose each is and its last use, never the token itself.\n\nRevoke one that leaked, or that nobody uses any more: its next call is refused, and its person reads your name beside it. For example, revoke the token of a laptop that was lost.",
+                      "ui.tutorial.step.rights.tokens.title": "Tokens of the space",
                       "ui.tutorial.step.settings.about.text": "Welcome to the settings of your team space: Microcks, outputs, retention, language and divergence handling. The data, links and skills of a space are invisible to the others, so what you set here stays with your team.\n\nChange what your team owns; what an administrator sets is read only. For example, payments-team has outputs to acme/payments, retention of 30 days and French as its language.",
                       "ui.tutorial.step.settings.about.title": "Settings",
                       "ui.tutorial.step.settings.change.text": "This is the pull request that carries your settings to the team folder. Settings are versioned with your contracts and reviewed like code, so teammates always see what changed.\n\nRead the diff, write the title, and open the pull request. For example, Set the retention to 30 days on acme/payments.",
@@ -6165,6 +6218,131 @@ paths:
               examples:
                 withdrawn:
                   value: {"apis": [{"api": "api-paiement", "version": "1.0.0", "teams": [], "ownerless": true, "assignedTo": null, "partners": []}, {"api": "api-facture", "version": "2.0.0", "teams": ["checkout-team"], "ownerless": false, "assignedTo": null, "partners": [{"company": "lumen-bank", "name": "Lumen Bank"}]}], "decisions": [{"person": "Nadia", "at": "2026-12-26T09:00:00Z", "api": "api-paiement", "space": "payments-team", "assigned": false}, {"person": "Nadia", "at": "2026-12-25T09:00:00Z", "api": "api-paiement", "space": "payments-team", "assigned": true}]}
+  /api/my-join-requests:
+    get:
+      operationId: joinableSpaces
+      summary: The team spaces the person may ask to join (A2.10). One example, Claire, whose request for Livraison was refused.
+      responses:
+        '200':
+          description: The spaces, with the last request for each
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinableSpaces'
+              examples:
+                claire:
+                  value: {"address": "claire@acme.example", "spaces": [{"space": "checkout-team", "displayName": "Équipe Checkout", "request": null}, {"space": "livraison", "displayName": "Livraison", "request": {"id": "7a1f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11", "standing": "refused"}}, {"space": "paiements", "displayName": "Équipe Paiements", "request": null}]}
+    post:
+      operationId: askToJoin
+      summary: Asks to join a team space (A2.10). One example, Claire for Équipe Paiements.
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object}
+            examples:
+              claire:
+                value: {"space": "paiements"}
+      responses:
+        '200':
+          description: The spaces as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinableSpaces'
+              examples:
+                claire:
+                  value: {"address": "claire@acme.example", "spaces": [{"space": "checkout-team", "displayName": "Équipe Checkout", "request": null}, {"space": "livraison", "displayName": "Livraison", "request": {"id": "7a1f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11", "standing": "refused"}}, {"space": "paiements", "displayName": "Équipe Paiements", "request": {"id": "5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11", "standing": "waiting"}}]}
+  /api/my-join-requests/{id}:
+    delete:
+      operationId: withdrawJoinRequest
+      summary: Takes back a request that waits (A2.10). One example, that of Claire for Équipe Paiements.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            claire: {value: 5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11}
+      responses:
+        '200':
+          description: The spaces as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinableSpaces'
+              examples:
+                claire:
+                  value: {"address": "claire@acme.example", "spaces": [{"space": "checkout-team", "displayName": "Équipe Checkout", "request": null}, {"space": "livraison", "displayName": "Livraison", "request": {"id": "7a1f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11", "standing": "refused"}}, {"space": "paiements", "displayName": "Équipe Paiements", "request": null}]}
+  /api/admin/join-requests:
+    get:
+      operationId: joinRequests
+      summary: 'The requests that wait for an answer of the person (A2.11). One example, two of them: Claire, and Karim for a space without administrator.'
+      responses:
+        '200':
+          description: The requests, the oldest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinRequests'
+              examples:
+                two:
+                  value: {"answerable": true, "requests": [{"id": "5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11", "space": "payments-team", "displayName": "Équipe Paiements", "person": "Claire", "address": "claire@acme.example", "at": "2026-12-25T09:00:00Z", "proposedRole": "contributor", "withoutAdministrator": false}, {"id": "6c1f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11", "space": "livraison", "displayName": "Livraison", "person": "Karim", "address": "karim@acme.example", "at": "2026-12-26T09:00:00Z", "proposedRole": "contributor", "withoutAdministrator": true}]}
+  /api/admin/join-requests/{id}/acceptance:
+    post:
+      operationId: acceptJoinRequest
+      summary: Accepts a request (A2.11). One example, that of Claire, as Contributor.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            claire: {value: 5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11}
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object}
+            examples:
+              claire:
+                value: {"role": "contributor"}
+      responses:
+        '200':
+          description: The requests that still wait
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinRequests'
+              examples:
+                claire:
+                  value: {"answerable": true, "requests": [{"id": "6c1f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11", "space": "livraison", "displayName": "Livraison", "person": "Karim", "address": "karim@acme.example", "at": "2026-12-26T09:00:00Z", "proposedRole": "contributor", "withoutAdministrator": true}]}
+  /api/admin/join-requests/{id}/refusal:
+    post:
+      operationId: refuseJoinRequest
+      summary: Refuses a request (A2.11). One example, that of Karim.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            karim: {value: 6c1f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11}
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object}
+            examples:
+              karim:
+                value: {}
+      responses:
+        '200':
+          description: The requests that still wait
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinRequests'
+              examples:
+                karim:
+                  value: {"answerable": true, "requests": [{"id": "5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11", "space": "payments-team", "displayName": "Équipe Paiements", "person": "Claire", "address": "claire@acme.example", "at": "2026-12-25T09:00:00Z", "proposedRole": "contributor", "withoutAdministrator": false}]}
   /api/my-tokens:
     get:
       operationId: personalTokens
@@ -9849,6 +10027,18 @@ components:
               api: {type: string}
               space: {type: string}
               assigned: {type: boolean}
+    JoinableSpaces:
+      type: object
+      required: [address, spaces]
+      properties:
+        address: {type: string, nullable: true}
+        spaces: {type: array, items: {type: object}}
+    JoinRequests:
+      type: object
+      required: [answerable, requests]
+      properties:
+        answerable: {type: boolean}
+        requests: {type: array, items: {type: object}}
     PersonalTokens:
       type: object
       required: [tokens, groupsReadAt]

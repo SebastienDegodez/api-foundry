@@ -2,7 +2,8 @@ using Foundry.Domain.Access;
 
 namespace Foundry.Application.Access;
 
-/// <summary>The person who signed in to the web page, as their identity states them: the only one who creates and lists personal tokens (A6.1).</summary>
+/// <summary>The person who signed in to the web page, as their identity states them: the only one who creates and lists personal tokens (A6.1), and asks to join
+/// a team space or answers who asks (A2.10, A2.11).</summary>
 public interface IPersonSignedIn
 {
     /// <summary>

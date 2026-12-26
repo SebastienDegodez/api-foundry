@@ -19,8 +19,15 @@ describe('useTutorialLauncherViewModel', () => {
     expect(hosted.journeys.map(choice => choice.id)).not.toContain('portal');
   });
 
+  it('offers no journey through a screen that cannot open', () => {
+    const closed = { generate: true, sources: true, overview: false };
+    const { result } = renderHook(() => useTutorialLauncherViewModel({ labels, screen: 'join', standalone: true, closed, onStart: vi.fn() }));
+    expect(result.current.page?.id).toBe('page:join');
+    expect(result.current.journeys.map(choice => choice.id)).toEqual(['portal', 'audit', 'workflows', 'setup']);
+  });
+
   it('offers no page tour for a screen without one', () => {
-    const { result } = renderHook(() => useTutorialLauncherViewModel({ labels, screen: 'rights', standalone: true, onStart: vi.fn() }));
+    const { result } = renderHook(() => useTutorialLauncherViewModel({ labels, screen: 'onboarding', standalone: true, onStart: vi.fn() }));
     expect(result.current.page).toBeNull();
   });
 

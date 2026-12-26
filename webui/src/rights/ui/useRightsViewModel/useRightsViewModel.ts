@@ -8,6 +8,7 @@ import { labelOf, refusalOf, refusalText, type Label, type Labels, type Refusal 
 import { spaceChoices, type SpaceChoice } from '../../../shared/kernel/spaces';
 import { useIssuedTokens, type IssuedTokensViewModel } from '../../../shared/useIssuedTokens/useIssuedTokens';
 import { useApiRightsViewModel, type ApiRightsCard } from '../useApiRightsViewModel/useApiRightsViewModel';
+import { useJoinRequestsViewModel, type JoinRequestsCard } from '../useJoinRequestsViewModel/useJoinRequestsViewModel';
 import type { RightsGateway } from '../../application/RightsGateway';
 import { afterDecision, holderRows, journalLines, permissionRows, ROLES, shownSpace, typedHolder, type HolderRow, type JournalLine, type PermissionRow } from '../../application/rights';
 
@@ -35,6 +36,8 @@ export type RightsViewModel = {
   // Why the person changes nothing in the space shown; null when they may, or until its roles are read.
   readOnly: string | null;
   roles: RoleOption[];
+  // Who asks to join a space the person administers; none for who administers no space.
+  requests: JoinRequestsCard | null;
   // Who has a role in the space, once read.
   holders: {
     rows: (HolderRow & { roleLabel: string; withdrawLabel: string; change: (role: SpaceRole) => void; withdraw: () => void })[];
@@ -104,12 +107,14 @@ export function useRightsViewModel({ api, labels, teamSpace = '', onDecided, onB
   }, [api, space]);
 
   // Sends a decision and shows the roles as Foundry answers them, then what the person may still do: they may have changed their own role.
+  // The role may be that of a person who asked to join: their request no longer waits.
   const decide = (decision: Promise<SpaceRoles>, done?: () => void) => {
     const mine = scope.current;
     setDeciding(true);
     setRefusal(null);
     decision.then(roles => {
       onDecided?.();
+      requests.reread();
       return afterDecision(api, space, roles);
     }).then(({ left, roles }) => {
       if (mine === scope.current) {
@@ -132,6 +137,15 @@ export function useRightsViewModel({ api, labels, teamSpace = '', onDecided, onB
 
   const choices = spaces && spaceChoices(spaces);
   const onApis = useApiRightsViewModel({ api, label, labels, space, roles: read, onDecided });
+  // An acceptance gives a role: those of the space shown are read again, and stay when Foundry does not answer.
+  const onAccepted = () => {
+    const mine = scope.current;
+    onDecided?.();
+    if (space) {
+      api.spaceRoles(space).then(roles => mine === scope.current && setRead(roles), () => undefined);
+    }
+  };
+  const requests = useJoinRequestsViewModel({ api, label, labels, onAccepted });
   const tokensOf = read?.manageable ? read.space : null;
   const readTokens = useMemo(() => (tokensOf === null ? null : () => api.spaceTokens(tokensOf)), [api, tokensOf]);
   const tokens = useIssuedTokens({ label, labels, read: readTokens, revoke: id => api.revokePersonalToken(id) });
@@ -146,6 +160,7 @@ export function useRightsViewModel({ api, labels, teamSpace = '', onDecided, onB
     noSpace: choices?.length === 0,
     readOnly: read && !read.manageable ? label('ui.rights.readOnly', choices?.find(({ id }) => id === space)?.text) : null,
     roles: ROLES.map(value => ({ value, text: label(`ui.rights.role.${value}`) })),
+    requests: requests.card,
     holders: read && {
       rows: holderRows(label, read, onApis.given).map(row => ({
         ...row,

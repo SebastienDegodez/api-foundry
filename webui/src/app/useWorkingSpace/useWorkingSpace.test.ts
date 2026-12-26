@@ -63,6 +63,22 @@ describe('useWorkingSpace', () => {
     expect(result.current).toMatchObject({ chosen: 'payments-team', readOnly: true });
   });
 
+  it('#916: says of a person of no space whether they administer the instance, not of the others', async () => {
+    const teamSpaces = vi.fn(async () => ({ spaces: [], manageable: true, names: [], decisions: [] }));
+    const of = (spaces: MyTeamSpaces['spaces'], known = teamSpaces) => {
+      const api = fakeFoundryApi({ myTeamSpaces: async () => ({ spaces }), teamSpaces: known });
+      return renderHook(() => useWorkingSpace(api, true)).result;
+    };
+    const nobody = of([]);
+    await waitFor(() => expect(nobody.current).toMatchObject({ reading: false, none: true, administers: true }));
+    const unanswered = of([], vi.fn(async () => { throw new Error('down'); }));
+    await waitFor(() => expect(unanswered.current).toMatchObject({ reading: false, none: true, administers: false }));
+    teamSpaces.mockClear();
+    const member = of([{ name: 'paiements', changeable: true, changeableApis: [] }]);
+    await waitFor(() => expect(member.current).toMatchObject({ reading: false, none: false, administers: false }));
+    expect(teamSpaces).not.toHaveBeenCalled();
+  });
+
   it('asks nothing until the page is a workspace', () => {
     const asked = vi.fn(both);
     expect(read(asked, false).result.current.reading).toBe(true);

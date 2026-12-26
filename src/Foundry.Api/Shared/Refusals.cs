@@ -197,6 +197,13 @@ internal static class Refusals
         PersonalTokenExpiredException => (401, PersonalTokenExpiredException.Reason, []),
         PersonalTokenNotAcceptedException => (403, PersonalTokenNotAcceptedException.Reason, []),
         TokenPermissionMissingException missing => (403, missing.Message, []),
+        // The requests to join a team space (A2.10, A2.11).
+        AddressNotVerifiedException => (403, AddressNotVerifiedException.Reason, []),
+        AlreadyInTeamSpaceException refusal => (409, AlreadyInTeamSpaceException.Reason, [refusal.Space.Value]),
+        JoinRequestAlreadyWaitingException => (409, JoinRequestAlreadyWaitingException.Reason, []),
+        TooManyJoinRequestsException => (429, TooManyJoinRequestsException.Reason, [JoinRequests.MostInADay]),
+        JoinRequestNotWaitingException => (404, JoinRequestNotWaitingException.Reason, []),
+        JoinRequestsUnreadableException => (503, JoinRequestsUnreadableException.Reason, []),
         SpaceIdentifierTakenException => (409, SpaceIdentifierTakenException.Reason, []),
         SpaceJournalDamagedException => (503, SpaceJournalDamagedException.Reason, []),
         SpaceIdentifierReservedException refusal => (422, SpaceIdentifierReservedException.Reason, [refusal.Space.Value]),

@@ -25,7 +25,7 @@ internal static class SpaceRoleEndpoints
         roles.MapPut("", async (string space, SpaceRoleBody? body, HttpContext context, DecideSpaceRoleUseCase decide, ListSpaceRolesUseCase list,
             IHostApplicationLifetime lifetime) =>
         {
-            await decide.HandleAsync(DecisionOf(context, space, new RoleChoice(AccessRequests.HolderOf(body?.Kind, body?.Name), RoleOf(body))), lifetime.ApplicationStopping);
+            await decide.HandleAsync(DecisionOf(context, space, new RoleChoice(AccessRequests.HolderOf(body?.Kind, body?.Name), AccessRequests.RoleOf(body?.Role))), lifetime.ApplicationStopping);
             return await list.HandleAsync(new ListSpaceRolesQuery(AccessRequests.SpaceOf(space)), context.RequestAborted);
         });
         roles.MapDelete("", async (string space, string? kind, string? name, HttpContext context, DecideSpaceRoleUseCase decide, ListSpaceRolesUseCase list,
@@ -39,14 +39,6 @@ internal static class SpaceRoleEndpoints
 
     private static DecideSpaceRoleCommand DecisionOf(HttpContext context, string space, RoleChoice choice) =>
         new(new RoleDecisionId(Guid.NewGuid()), AccessRequests.SpaceOf(space), choice, CallerName.Of(context).Name);
-
-    private static SpaceRole RoleOf(SpaceRoleBody? body) => body?.Role switch
-    {
-        "reader" => SpaceRole.Reader,
-        "contributor" => SpaceRole.Contributor,
-        "administrator" => SpaceRole.Administrator,
-        _ => throw new MalformedRequestException("role"),
-    };
 }
 
 /// <summary>The body of a role given: <c>group</c> and its name at the identity provider, or <c>person</c> and their address; and <c>reader</c>, <c>contributor</c> or <c>administrator</c>.</summary>

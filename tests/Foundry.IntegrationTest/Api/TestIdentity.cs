@@ -11,7 +11,7 @@ namespace Foundry.IntegrationTest.Api;
 /// host's own (<see cref="TestIdentityOptions.Groups"/>); neither, the request is anonymous. The caller is <c>nadia</c>, or
 /// the person the <c>Test-Subject</c> header names; <see cref="NoName"/>, an identity that carries no name. The
 /// <c>Test-Issuer</c> header names the issuer of the identity, <c>Test-Email</c> their verified address, <c>Test-Issued-At</c> when their
-/// identity was issued, none otherwise.
+/// identity was issued, none otherwise, <c>Test-Agent-Space</c> the team space an agent acts for.
 /// </summary>
 public sealed class TestIdentity(IOptionsMonitor<TestIdentityOptions> options, ILoggerFactory logger, UrlEncoder encoder)
     : AuthenticationHandler<TestIdentityOptions>(options, logger, encoder)

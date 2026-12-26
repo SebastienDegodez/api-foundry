@@ -1338,6 +1338,137 @@ operations:
           reason: PartnerFileVersionUnknown
           parameters:
             - 7
+  # A2.10: the only space of this instance, for a person with no role; then their request, and one that no longer waits.
+  GET /api/my-join-requests:
+    outside:
+      request:
+        headers:
+          Accept: application/json
+          Test-Groups: visitors
+          Test-Subject: claire
+          Test-Email: claire@acme.example
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          address: claire@acme.example
+          spaces:
+            - space: payments-team
+              displayName: null
+              request: null
+  POST /api/my-join-requests:
+    asked:
+      request:
+        headers:
+          Accept: application/json
+          Test-Groups: visitors
+          Test-Subject: claire
+          Test-Email: claire@acme.example
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+          Content-Type: application/json
+        body:
+          space: payments-team
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          address: claire@acme.example
+          spaces:
+            - space: payments-team
+              displayName: null
+              request:
+                id: 5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11
+                standing: waiting
+  DELETE /api/my-join-requests/{id}:
+    gone:
+      request:
+        parameters:
+          id: 00000000-0000-0000-0000-000000000000
+        headers:
+          Accept: application/json
+          Test-Groups: visitors
+          Test-Subject: claire
+          Test-Email: claire@acme.example
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: "this request no longer waits for an answer: it was answered or taken back"
+          reason: JoinRequestNotWaiting
+          parameters: []
+  # A2.11: what an administrator of payments-team answers.
+  GET /api/admin/join-requests:
+    waiting:
+      request:
+        headers:
+          Accept: application/json
+          Test-Groups: payments-team
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          answerable: true
+          requests:
+            - id: 5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11
+              space: payments-team
+              displayName: null
+              person: claire
+              address: claire@acme.example
+              at: "2027-01-12T09:00:00+00:00"
+              proposedRole: contributor
+              withoutAdministrator: false
+  POST /api/admin/join-requests/{id}/acceptance:
+    gone:
+      request:
+        parameters:
+          id: 00000000-0000-0000-0000-000000000000
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+          Test-Groups: payments-team
+          Test-Subject: ines
+          Test-Email: ines@acme.example
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+        body:
+          role: contributor
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: "this request no longer waits for an answer: it was answered or taken back"
+          reason: JoinRequestNotWaiting
+          parameters: []
+  POST /api/admin/join-requests/{id}/refusal:
+    gone:
+      request:
+        parameters:
+          id: 00000000-0000-0000-0000-000000000000
+        headers:
+          Accept: application/json
+          Test-Groups: payments-team
+          Test-Subject: ines
+          Test-Email: ines@acme.example
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: "this request no longer waits for an answer: it was answered or taken back"
+          reason: JoinRequestNotWaiting
+          parameters: []
   # A6.1: no token of the person yet, then one created, for the space where they have a role.
   GET /api/my-tokens:
     none:

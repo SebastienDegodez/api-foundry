@@ -1,10 +1,14 @@
-import type { ApiRight, ApiRights, ExplainedApiRights, IssuedTokens, RoleHolder, SpaceRole, SpaceRoles, TeamSpaces } from '../../shared/kernel/foundry';
+import type { ApiRight, ApiRights, ExplainedApiRights, IssuedTokens, JoinRequests, RoleHolder, SpaceRole, SpaceRoles, TeamSpaces } from '../../shared/kernel/foundry';
 
 // What the « Droits » screen asks of Foundry, and nothing more: app/ hands it the HTTP adapter. The members of
 // a team space are answered; its administrators and those of the instance change it.
 export interface RightsGateway {
   teamSpaces(): Promise<TeamSpaces>;
   spaceRoles(space: string): Promise<SpaceRoles>;
+  // The requests to join a team space that wait for an answer of the person (A2.11), whatever the space shown.
+  joinRequests(): Promise<JoinRequests>;
+  acceptJoinRequest(id: string, role: SpaceRole): Promise<JoinRequests>;
+  refuseJoinRequest(id: string): Promise<JoinRequests>;
   // Each decision answers the roles as they now are.
   giveRole(space: string, holder: RoleHolder, role: SpaceRole): Promise<SpaceRoles>;
   withdrawRole(space: string, holder: RoleHolder): Promise<SpaceRoles>;

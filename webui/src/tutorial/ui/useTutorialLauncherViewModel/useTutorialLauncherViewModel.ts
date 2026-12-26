@@ -7,6 +7,8 @@ export type TutorialLauncherViewModelInput = {
   // The screen shown: its own tour comes first.
   screen: string;
   standalone: boolean;
+  // The screens that cannot open for this person: a journey that crosses one is not offered. None when left out.
+  closed?: Record<string, boolean>;
   onStart: (tourId: string) => void;
 };
 
@@ -23,7 +25,7 @@ export type TutorialLauncherViewModel = {
 };
 
 // The tutorial button and its menu: the tour of the page open, then the main journeys; the person chooses.
-export const useTutorialLauncherViewModel = ({ labels, screen, standalone, onStart }: TutorialLauncherViewModelInput): TutorialLauncherViewModel => {
+export const useTutorialLauncherViewModel = ({ labels, screen, standalone, closed, onStart }: TutorialLauncherViewModelInput): TutorialLauncherViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const [open, setOpen] = useState(false);
   const page = pageTour(screen);
@@ -34,7 +36,7 @@ export const useTutorialLauncherViewModel = ({ labels, screen, standalone, onSta
     label,
     open,
     page: page ? choice(page) : null,
-    journeys: journeys(standalone).map(choice),
+    journeys: journeys(standalone).filter(({ steps }) => !steps.some(step => closed?.[step.screen])).map(choice),
     onToggle: () => setOpen(was => !was),
     onDismiss: () => setOpen(false),
     onChoose: id => {

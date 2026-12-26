@@ -13,7 +13,7 @@ export const GROUPS: { key: string; screens: string[] }[] = [
   { key: 'check', screens: ['divergences', 'audit'] },
   { key: 'configure', screens: ['sources', 'context', 'settings'] },
   { key: 'administration', screens: ['admin', 'rights'] },
-  { key: 'account', screens: ['tokens'] }
+  { key: 'account', screens: ['tokens', 'join'] }
 ];
 
 // The pages of the portal (EP-001-S17): under its own top bar, without the sidebar of the tooling screens. The page of an
@@ -69,7 +69,8 @@ function folded(text: unknown) {
 
 // Zone 1: the screens, then the APIs of Microcks, whose name holds every word
 // typed, in any order; none for an empty search. A screen that cannot open
-// yet (Review without a proposal) is not offered.
+// yet (Review without a proposal) is not offered, nor an API while Generate,
+// where it opens, cannot.
 export function searchResults<A extends { name: string; version: string }>(label: Label, query: string, apis: A[] = [],
   disabled: Record<string, boolean> = {}): SearchResult<A>[] {
   const words = folded(query).split(/\s+/).filter(Boolean);
@@ -82,7 +83,7 @@ export function searchResults<A extends { name: string; version: string }>(label
   };
   const screens = SCREENS.filter(screen => !disabled[screen]).map(screen => ({ kind: 'screen' as const, key: `screen ${screen}`, screen,
     text: screenLabel(label, screen) })).filter(result => matches(result.text));
-  const found = apis.map(api => ({ kind: 'api' as const, key: `api ${api.name} ${api.version}`, api,
+  const found = (disabled.generate ? [] : apis).map(api => ({ kind: 'api' as const, key: `api ${api.name} ${api.version}`, api,
     text: `${api.name} ${api.version}` })).filter(result => matches(result.text));
   return [...screens, ...found].slice(0, MOST_RESULTS);
 }
@@ -145,7 +146,7 @@ function trafficState(traffic: { apis?: { calls: number }[] } | null | undefined
 }
 
 // The screens the React front shows so far; the others come with their own issues.
-export const AVAILABLE_SCREENS = [HOME, 'catalogue', 'changes', 'agents', 'cli', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin', 'rights', 'tokens'];
+export const AVAILABLE_SCREENS = [HOME, 'catalogue', 'changes', 'agents', 'cli', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin', 'rights', 'tokens', 'join'];
 
 // The screen the page opens on: standalone, the one its link names (« #generate ») when it is built; inside Microcks,
 // the Overview. The Review has no link of its own: it needs a proposal (« ?proposal=<id> », or one Generate created).
@@ -160,7 +161,7 @@ export type NavigationEntry = { screen: string; text: string; current: boolean; 
 export type NavigationGroup = { key: string; heading: string | null; entries: NavigationEntry[] };
 
 // The screens of standalone Foundry only: inside a host page they are no entry.
-const STANDALONE_ONLY = new Set(['admin', 'rights', 'tokens', 'catalogue']);
+const STANDALONE_ONLY = new Set(['admin', 'rights', 'tokens', 'join', 'catalogue']);
 
 // Zone 2: the Overview first, then the screens by what they are for (grouped, standalone), or all in one row (inside a
 // host page, where the Administration and the catalogue are not entries). Only the screens available are offered.

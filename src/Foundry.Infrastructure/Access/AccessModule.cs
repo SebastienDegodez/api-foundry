@@ -28,6 +28,7 @@ public static class AccessModule
         services.TryAddSingleton(provider => new ListSpaceRolesUseCase(
             provider.GetRequiredService<IKeptRolesGateway>(), provider.GetRequiredService<IUserAuthorization>()));
         AddTeamSpaces(services, configuration);
+        AddJoinRequests(services);
         services.TryAddSingleton<ISpaceApis>(provider => new CatalogueSpaceApis(provider.GetRequiredService<ITeamSpaceApis>()));
         services.TryAddSingleton(provider => new DecideApiRightUseCase(
             provider.GetRequiredService<IApiRightJournalGateway>(), provider.GetRequiredService<ISpaceApis>(), provider.GetRequiredService<TimeProvider>(),
@@ -106,6 +107,19 @@ public static class AccessModule
         services.TryAddSingleton<ListTeamSpacesUseCase>();
     }
 
+    /// <summary>The requests to join the team spaces (A2.10, A2.11), beside the roles that close them.</summary>
+    private static void AddJoinRequests(IServiceCollection services)
+    {
+        services.TryAddSingleton<IJoinableSpaces>(provider => new SpacesToJoin(provider.GetRequiredService<IKeptSpacesGateway>(), provider.GetRequiredService<IExistingSpaces>()));
+        services.TryAddSingleton<IJoinRequestJournalGateway>(provider => new JoinRequestJournal(provider.GetRequiredService<IJoinRequestLines>()));
+        services.TryAddSingleton<AskToJoinUseCase>();
+        services.TryAddSingleton<WithdrawJoinRequestUseCase>();
+        services.TryAddSingleton<AcceptJoinRequestUseCase>();
+        services.TryAddSingleton<RefuseJoinRequestUseCase>();
+        services.TryAddSingleton<ListJoinableSpacesUseCase>();
+        services.TryAddSingleton<ListJoinRequestsUseCase>();
+    }
+
     /// <summary>The names given to the team spaces, with the journal they are read from: every module that withholds them registers them.</summary>
     internal static void AddGivenSpaceNames(this IServiceCollection services, IConfiguration configuration)
     {
@@ -134,6 +148,7 @@ public static class AccessModule
             services.TryAddSingleton(provider => new DatabaseApiRightJournal(provider.GetRequiredService<IStateDatabase>()));
             services.TryAddSingleton<IApiRightJournalGateway>(provider => provider.GetRequiredService<DatabaseApiRightJournal>());
             services.TryAddSingleton<IKeptApiRightsGateway>(provider => provider.GetRequiredService<DatabaseApiRightJournal>());
+            services.TryAddSingleton<IJoinRequestLines>(provider => new DatabaseJoinRequestLines(provider.GetRequiredService<IStateDatabase>()));
             services.TryAddSingleton<IStateSpaces>(provider => new DatabaseStateSpaces(provider.GetRequiredService<IStateDatabase>()));
             return;
         }
@@ -144,6 +159,7 @@ public static class AccessModule
         services.TryAddSingleton(_ => new FileApiRightJournal(StoresModule.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IApiRightJournalGateway>(provider => provider.GetRequiredService<FileApiRightJournal>());
         services.TryAddSingleton<IKeptApiRightsGateway>(provider => provider.GetRequiredService<FileApiRightJournal>());
+        services.TryAddSingleton<IJoinRequestLines>(provider => new FileJoinRequestLines(StoresModule.DecisionsDirectoryOf(configuration), provider.GetRequiredService<FileRoleJournal>()));
         services.TryAddSingleton<IStateSpaces>(_ => new FileStateSpaces(StoresModule.DecisionsDirectoryOf(configuration)));
     }
 }

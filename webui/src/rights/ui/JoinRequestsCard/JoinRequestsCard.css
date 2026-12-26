@@ -1,0 +1,14 @@
+@scope (#rights .join-requests) {
+  .answers {
+    display: flex;
+    gap: 0.5em;
+  }
+  .empty {
+    margin: 0;
+  }
+  output:not(:empty) {
+    display: block;
+    margin-top: 0.75em;
+    font-size: 0.9em;
+  }
+}
