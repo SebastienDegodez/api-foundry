@@ -5,7 +5,7 @@ Feature: Karim voit jusqu'où le catalogue est confronté au réel
   Foundry sur tout le catalogue, quels que soient les filtres choisis (FR-102, FR-104) : les contrats REST confrontés au
   trafic de recette sur la fenêtre des écarts (sept jours), sur toutes les API REST avec contrat, les Événements et
   GraphQL hors du compte ; les exemples vérifiés, relus et rejoués avec succès dans Microcks ; les API qui ont un
-  propriétaire, une équipe ou « API commune », sur toutes les API, « propriétaire inconnu » ne comptant pas. La page ne
+  propriétaire, une équipe, sur toutes les API, « API commune » et « propriétaire inconnu » ne comptant pas. La page ne
   recompte rien. Avant la première vérification du catalogue, aucun compte n'existe : le panneau n'en montre aucun.
   Foundry ne compte pas encore les agents connectés au serveur MCP du portail : la ligne « Agents connectés cette
   semaine » reste absente (catalogue.spec.ts, S4).
