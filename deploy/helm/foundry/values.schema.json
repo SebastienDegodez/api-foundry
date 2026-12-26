@@ -123,6 +123,10 @@
           "type": "string",
           "pattern": "^https://"
         },
+        "pipelinesIssuer": {
+          "type": "string",
+          "pattern": "^(https://.+)?$"
+        },
         "tokenKind": {
           "enum": [
             "pat",

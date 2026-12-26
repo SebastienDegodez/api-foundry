@@ -134,6 +134,7 @@ export FOUNDRY_GITHUB_URL=https://api.github.com   # the default; a GitHub Enter
 # or a service principal's bearer token with FOUNDRY_AZURE_DEVOPS_TOKEN_KIND=bearer)
 export FOUNDRY_AZURE_DEVOPS_TOKEN_PATH=/srv/foundry/azure-devops-token
 export FOUNDRY_AZURE_DEVOPS_URL=https://dev.azure.com   # the default; an Azure DevOps Server's https://…/tfs
+export FOUNDRY_AZURE_DEVOPS_PIPELINES_ISSUER=https://vstoken.dev.azure.com   # the default; a simulated one: http://localhost:<port>
 # Optional: traffic of a team's OpenTelemetry Collector (E2.1, E2.7), with a team token
 export FOUNDRY_TRAFFIC_TOKENS_PATH=/srv/foundry/traffic-tokens   # one <team space>=<token> line each; unset, all refused
 export FOUNDRY_OTLP_ENDPOINT=https://foundry.example.com:4318   # what the Sources screen tells a Collector to export to
