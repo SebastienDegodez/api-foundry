@@ -152,11 +152,12 @@ describe('the trusted pipelines on the page of an API (EP-007)', () => {
     expect(document.activeElement).toBe(zone().getByRole('heading', { name: 'Pipelines de confiance' }));
   });
 
-  it('warns that the SDK is no longer generated again, and asks once while Foundry answers', async () => {
+  it('warns that the SDK is no longer generated again, says how to trust it again, and asks once while Foundry answers', async () => {
     const api = { ...foundry(held([sdk])), revokePipeline: vi.fn(() => new Promise<TrustedPipelines>(() => undefined)) };
     await mount(api);
     await press(`Révoquer ${SDK} pour acme-payments`);
     expect(window_(SDK).getByText(/ce SDK n'est plus régénéré quand un nouveau contrat est en vigueur\.$/)).toBeTruthy();
+    expect(window_(SDK).getByText(/demandez à un administrateur de l'instance de le donner de nouveau à Foundry\. Le journal garde cette révocation\.$/)).toBeTruthy();
     await press(`Révoquer ${SDK}`, window_(SDK));
     await press(`Révoquer ${SDK}`, window_(SDK));
     expect(api.revokePipeline).toHaveBeenCalledOnce();

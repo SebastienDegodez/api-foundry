@@ -46,7 +46,7 @@ internal sealed class TrustedPipelinesHost(EnterpriseServer forge, IReadOnlyDict
     public async Task<TrustedPipelinesHost> SeededAsync()
     {
         await Services.GetRequiredService<ICatalogueStoreGateway>().WriteAsync(InternalCatalogue.Of(
-            [Owned("acme-payments", "payments-team"), Owned("acme-ledger", "payments-team"), Owned("order-api", "checkout-team")], clock.GetUtcNow()), Stop);
+            [Owned("acme-payments", "payments-team"), Owned("acme-ledger", "payments-team"), Owned("Order API", "payments-team"), Owned("order-api", "checkout-team")], clock.GetUtcNow()), Stop);
         await Services.GetRequiredService<IRoleJournalGateway>().RecordAsync(new TeamSpaceId("payments-team"), new RoleDecisionId(Guid.NewGuid()),
             new RoleDecision(new RoleChange(PersonEmail.Named("ines@acme.example")!, new RoleReplacement(null, SpaceRole.Administrator)), new RoleTrace("Thomas", Decided)), Stop);
         await Services.GetRequiredService<Application.ClientGeneration.ISdkRepositoryWriterGateway>().RecordAsync(new SdkRepositoryId(Guid.NewGuid()),

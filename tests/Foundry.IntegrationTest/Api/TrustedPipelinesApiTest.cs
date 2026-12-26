@@ -126,6 +126,48 @@ public sealed class TrustedPipelinesApiTest : IAsyncLifetime
         Assert.Equal((HttpStatusCode.Forbidden, HttpStatusCode.Forbidden, HttpStatusCode.Forbidden, HttpStatusCode.OK), (again, former, moved, renamed));
     }
 
+    // The token of a run started before the renaming still carries the former name.
+    [Fact]
+    public async Task A_repository_renamed_is_followed_by_its_identifier_from_its_former_name_too()
+    {
+        await using var host = await AuthorisedAsync();
+        forge.Rename(TrustedPipelinesHost.Docs, "payments-team/docs");
+
+        var (former, contract, _) = await host.AsPipelineAsync(HttpMethod.Get, Contract);
+        var limited = forge.Tokens.Last();
+        var (now, _, _) = await host.AsPipelineAsync(HttpMethod.Get, Contract, new Dictionary<string, object?> { ["repository"] = "payments-team/docs" });
+        var (added, list) = await host.AsAsync("ines", HttpMethod.Post, "/api/portal/apis/acme-ledger/trusted-pipelines", Docs);
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.OK), (former, now, added));
+        Assert.Contains("title: acme-payments", contract, StringComparison.Ordinal);
+        Assert.Equal("""{"repository_ids":[812801],"permissions":{"contents":"read"}}""", limited);
+        Assert.Equal("payments-team/docs", list.GetProperty("pipelines")[0].GetProperty("repository").GetString());
+    }
+
+    // A redirection to another host, to another route or to no identifier is not followed: no token of the App leaves for there.
+    [Theory]
+    [InlineData("{other}/api/v3/repositories/812801")]
+    [InlineData("{forge}/repositories/812801")]
+    [InlineData("{forge}/api/v3/repos/payments-team/docs")]
+    [InlineData("{forge}/api/v3/repositories/812801/x")]
+    [InlineData("{forge}/api/v3/repositories/-812801")]
+    public async Task A_former_name_that_leads_anywhere_else_than_to_an_identifier_of_the_same_API_is_read_nowhere(string place)
+    {
+        await using var other = await EnterpriseServer.StartAsync(TestContext.Current.CancellationToken);
+        other.Ids[TrustedPipelinesHost.Docs] = TrustedPipelinesHost.DocsId;
+        await using var host = await AuthorisedAsync();
+        forge.Rename(TrustedPipelinesHost.Docs, "payments-team/docs");
+        forge.Renamed[TrustedPipelinesHost.Docs] = place.Replace("{other}", other.Address, StringComparison.Ordinal).Replace("{forge}", forge.Address, StringComparison.Ordinal);
+        var asked = forge.Tokens.Count;
+
+        var (status, refusal, _) = await host.AsPipelineAsync(HttpMethod.Get, Contract);
+        var (added, notReadable) = await host.AsAsync("ines", HttpMethod.Post, "/api/portal/apis/acme-ledger/trusted-pipelines", Docs);
+
+        Assert.Equal((HttpStatusCode.Forbidden, "PipelineNotTrusted"), (status, Reason(refusal)));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "PipelineRepositoryNotReadable"), (added, Proposals.Refusal(notReadable)));
+        Assert.Equal((asked, 0), (forge.Tokens.Count, other.Tokens.Count));
+    }
+
     // AC-03: whoever does not manage the API, an agent, a call out of the page, and a pipeline trusted with it.
     [Theory]
     [InlineData("POST", Route)]
@@ -217,9 +259,18 @@ public sealed class TrustedPipelinesApiTest : IAsyncLifetime
         await host.AsAsync("ines", HttpMethod.Post, Route, new { repository = EnterpriseServer.SdkRepository });
         var (again, _, _) = await host.AsPipelineAsync(HttpMethod.Get, SdkContract, ci);
 
+        // Revoked once more, then given again by an administrator.
+        clock.Advance(TimeSpan.FromHours(1));
+        await host.AsAsync("ines", HttpMethod.Delete, Route + "/" + EnterpriseServer.SdkRepository);
+        clock.Advance(TimeSpan.FromHours(1));
+        var (given, _) = await host.AsAsync("thomas", HttpMethod.Put, "/api/admin/sdk-repositories/acme-payments/csharp", new { repository = EnterpriseServer.SdkRepository });
+        var (restored, _, _) = await host.AsPipelineAsync(HttpMethod.Get, SdkContract, ci);
+        var (_, list) = await host.AsAsync("ines", HttpMethod.Get, Route);
+
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Forbidden, HttpStatusCode.OK), (before, general, revoked));
         Assert.Equal((HttpStatusCode.Forbidden, "SdkContractReserved"), (after, Reason(refusal)));
-        Assert.Equal(HttpStatusCode.OK, again);
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.OK), (again, given, restored));
+        Assert.Equal("2027-01-12T11:00:00+00:00", list.GetProperty("pipelines")[0].GetProperty("at").GetString());
     }
 
     [Fact]

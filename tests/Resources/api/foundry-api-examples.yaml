@@ -1495,7 +1495,7 @@ operations:
         body:
           title: Unprocessable Entity
           status: 422
-          detail: "nobody/nothing is not a repository of the space that owns the API: only a repository attached to that space can be authorised"
+          detail: "nobody/nothing is not a repository of the space that owns the API: only a repository attached to that space can be authorised. An SDK repository is also trusted again once an administrator of the instance gives it to Foundry again"
           reason: PipelineRepositoryNotBound
           parameters:
             - nobody/nothing

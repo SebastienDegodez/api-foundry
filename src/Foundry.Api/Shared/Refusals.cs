@@ -1,4 +1,5 @@
 using Foundry.Application.Access;
+using Foundry.Application.Access.Published;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design.Published;
 using Foundry.Api.ContractAudits;
@@ -231,6 +232,7 @@ internal static class Refusals
         PipelineContractUnreadableException refusal => (503, PipelineContractUnreadableException.Reason, [refusal.Api.Value]),
         PipelineForgeUnavailableException => (503, PipelineForgeUnavailableException.Reason, []),
         TrustedPipelinesUnreadableException => (503, TrustedPipelinesUnreadableException.Reason, []),
+        SdkPipelineRevocationsUnreadableException => (503, SdkPipelineRevocationsUnreadableException.Reason, []),
         SpaceIdentifierTakenException => (409, SpaceIdentifierTakenException.Reason, []),
         SpaceJournalDamagedException => (503, SpaceJournalDamagedException.Reason, []),
         SpaceIdentifierReservedException refusal => (422, SpaceIdentifierReservedException.Reason, [refusal.Space.Value]),

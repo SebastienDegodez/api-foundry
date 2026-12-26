@@ -85,6 +85,8 @@ Fonctionnalité: Autoriser et révoquer les pipelines de confiance qui lisent le
     Exemples:
       | événement                                                              | réponse                                             |
       | le dépôt a été renommé payments-team/docs                              | il l'obtient                                        |
+      | le dépôt vient d'être renommé payments-team/docs, et le jeton porte encore l'ancien nom | il l'obtient                       |
+      | le dépôt a été renommé payments-team/docs, lié à checkout-team, sans que l'ancien nom soit délié | c'est refusé : pipeline sans confiance pour acme-payments |
       | le dépôt a été supprimé, puis recréé sous le même nom                  | c'est refusé : pipeline sans confiance pour acme-payments |
       | le dépôt a été transféré au compte other-org                           | c'est refusé : pipeline sans confiance pour acme-payments |
       | le pipeline est celui d'un fork                                        | c'est refusé : pipeline sans confiance pour acme-payments |
@@ -98,6 +100,17 @@ Fonctionnalité: Autoriser et révoquer les pipelines de confiance qui lisent le
     Quand le pipeline de payments-team/acme-payments-docs demande le contrat d'acme-payments
     Alors c'est refusé : pipeline sans confiance pour acme-payments
     Et GitHub n'a pas été interrogé
+
+  Plan du scénario: Un lancement qu'aucune branche ne rendrait sûr ne fait rien demander à GitHub
+    Étant donné payments-team/acme-payments-docs autorisé, GitHub n'ayant pas été interrogé depuis
+    Quand son pipeline, lancé par <événement> sur <référence>, demande le contrat d'acme-payments
+    Alors c'est refusé : pipeline sans confiance pour acme-payments
+    Et GitHub n'a pas été interrogé
+
+    Exemples:
+      | événement           | référence       |
+      | pull_request_target | refs/heads/main |
+      | push                | refs/tags/main  |
 
   # AC-02 : ce que devient une autorisation
   Plan du scénario: Une autorisation ne vaut que tant que l'API et le dépôt sont à l'équipe qui l'a donnée
@@ -214,6 +227,15 @@ Fonctionnalité: Autoriser et révoquer les pipelines de confiance qui lisent le
       | Foundry ne lit plus le dépôt | payments-team/acme-payments-docs illisible pour Foundry |
       | GitHub ne répond pas         | GitHub injoignable                                 |
 
+  Scénario: Un dépôt ajouté sous son ancien nom est jugé et enregistré sous celui que GitHub lui donne
+    Étant donné payments-team/acme-payments-docs renommé payments-team/docs sur GitHub, sans que rien soit lié de nouveau
+    Quand Inès tente d'ajouter payments-team/acme-payments-docs pour acme-payments
+    Alors c'est refusé : payments-team/docs n'est pas lié à l'équipe propriétaire
+    Et rien n'est enregistré
+    Étant donné payments-team/docs lié à payments-team
+    Quand Inès ajoute payments-team/acme-payments-docs pour acme-payments le 2026-12-26
+    Alors le journal affiche « Inès · 2026-12-26 · payments-team/docs autorisé pour acme-payments »
+
   Plan du scénario: Un pipeline déjà autorisé pour l'API ne l'est pas deux fois
     Étant donné payments-team/acme-payments-docs autorisé par Inès pour acme-payments
     Mais <événement>
@@ -319,6 +341,11 @@ Fonctionnalité: Autoriser et révoquer les pipelines de confiance qui lisent le
       | une heure après             | n'est pas révoquée |
       | au même instant             | est révoquée       |
       | sans que sa date soit notée | est révoquée       |
+
+  Scénario: Une révocation datée d'avant le don par une horloge en retard compte quand même
+    Étant donné payments-team/acme-payments-sdk-dotnet donné par Thomas le 2026-12-20 comme dépôt SDK d'acme-payments
+    Quand Inès révoque payments-team/acme-payments-sdk-dotnet pour acme-payments sur un réplica dont l'horloge retarde d'un an
+    Alors la CI du dépôt SDK est révoquée
 
   # Le journal illisible
   Plan du scénario: Un journal illisible n'autorise personne

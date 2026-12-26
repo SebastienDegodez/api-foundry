@@ -22,7 +22,7 @@ public interface IPipelineSources
     Task<IReadOnlyList<SdkPipeline>> SdksAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// The repository that has this name on its forge now, read as Foundry's application; none when it cannot read it. A forge that does not answer
+    /// The repository that has this name on its forge now, or had it before it was renamed, with the one it has, read as Foundry's application; none when it cannot read it. A forge that does not answer
     /// is <see cref="PipelineForgeUnavailableException"/>.
     /// </summary>
     Task<ForgeRepository?> FindAsync(RepositoryName repository, CancellationToken cancellationToken);

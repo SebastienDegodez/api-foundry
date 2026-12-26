@@ -191,7 +191,7 @@ export function useTrustedPipelines({ label, labels, read: readAll, authorise, r
     confirmation: open && {
       title: label('ui.pipelines.revoke.title', open.repository),
       loss: label(open.sdk ? 'ui.pipelines.revoke.loss.sdk' : 'ui.pipelines.revoke.loss', open.repository, open.api),
-      consequence: label('ui.pipelines.revoke.consequence'),
+      consequence: label(open.sdk ? 'ui.pipelines.revoke.consequence.sdk' : 'ui.pipelines.revoke.consequence'),
       cancelLabel: label('ui.pipelines.cancel'),
       deciding: revoking,
       refusal: kept && refusalText(labels, kept),

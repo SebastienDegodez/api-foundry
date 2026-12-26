@@ -115,3 +115,22 @@ Feature: Donner à Foundry le dépôt SDK .NET d'une API, créé par l'administr
     And Azure DevOps répond aussi à contoso/payments/ACME-sdk pour contoso/Payments/acme-sdk
     When Thomas donne le dépôt Azure Repos contoso/payments/ACME-sdk comme dépôt SDK .NET d'acme-payments
     Then le dépôt Azure Repos contoso/Payments/acme-sdk est enregistré pour acme-payments et .NET, à initialiser
+
+  @Q3 @edge-case
+  Scenario: S13_Un dépôt SDK révoqué, que l'équipe a rempli depuis, est de confiance dès que Thomas le donne de nouveau
+    Given le dépôt vide payments-team/acme-payments-sdk-dotnet, où l'application de Foundry est installée avec contents, pull_requests et workflows en écriture
+    And payments-team/acme-payments-sdk-dotnet enregistré comme dépôt SDK .NET d'acme-payments
+    And payments-team/acme-payments-sdk-dotnet a reçu depuis le code du SDK
+    When Inès révoque le pipeline de payments-team/acme-payments-sdk-dotnet pour acme-payments une heure plus tard
+    Then la CI de payments-team/acme-payments-sdk-dotnet n'est pas de confiance
+    When Thomas donne payments-team/acme-payments-sdk-dotnet comme dépôt SDK .NET d'acme-payments une heure plus tard
+    Then le dépôt payments-team/acme-payments-sdk-dotnet est enregistré pour acme-payments et .NET, une seule fois
+    And les pipelines de confiance montrent payments-team/acme-payments-sdk-dotnet pour acme-payments, ajouté par Thomas à l'instant
+    And la CI de payments-team/acme-payments-sdk-dotnet est de confiance
+
+  @Q3 @edge-case
+  Scenario: S14_Un dépôt SDK de confiance donné de nouveau garde qui l'a donné, et quand
+    Given le dépôt vide payments-team/acme-payments-sdk-dotnet, où l'application de Foundry est installée avec contents, pull_requests et workflows en écriture
+    And payments-team/acme-payments-sdk-dotnet enregistré comme dépôt SDK .NET d'acme-payments
+    When Thomas donne payments-team/acme-payments-sdk-dotnet comme dépôt SDK .NET d'acme-payments une heure plus tard
+    Then les pipelines de confiance montrent payments-team/acme-payments-sdk-dotnet pour acme-payments, ajouté par Thomas une heure plus tôt

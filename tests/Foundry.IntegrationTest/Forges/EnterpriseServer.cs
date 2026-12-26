@@ -36,15 +36,18 @@ internal sealed class EnterpriseServer : IAsyncDisposable
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         server = builder.Build();
         server.MapGet("/api/v3/repos/{owner}/{name}/installation", (string owner, string name) => Down ? Unavailable
-            : !Ids.ContainsKey(owner + "/" + name) ? Results.StatusCode(404)
-            : Json(new JsonObject
-            {
-                ["id"] = 1,
-                ["permissions"] = new JsonObject { ["contents"] = "write", ["pull_requests"] = "write", ["workflows"] = "write" },
-            }));
+            : Renamed.TryGetValue(owner + "/" + name, out var place) ? Moved(place + "/installation")
+            : Ids.ContainsKey(owner + "/" + name) ? Installed() : Results.StatusCode(404));
+        server.MapGet("/api/v3/repositories/{id:long}/installation", (long id) => Ids.Values.Contains(id) ? Installed() : Results.StatusCode(404));
         server.MapPost("/api/v3/app/installations/{id}/access_tokens", async (HttpRequest request) =>
         {
-            Tokens.Enqueue(await TextOf(request));
+            var asked = await TextOf(request);
+            Tokens.Enqueue(asked);
+            if (Renamed.Keys.Any(name => asked.Contains("[\"" + name.Split('/')[1] + "\"]", StringComparison.Ordinal)))
+            {
+                return Results.StatusCode(422);
+            }
+
             return Json(new JsonObject { ["token"] = "installation-token" }, 201);
         });
         server.MapGet("/api/v3/repos/{owner}/{name}/commits", (string owner, string name, string path, string? sha) => Commits.TryGetValue((owner + "/" + name, path, sha), out var commits)
@@ -63,9 +66,9 @@ internal sealed class EnterpriseServer : IAsyncDisposable
             Dispatches.Enqueue((owner + "/" + name, await TextOf(request)));
             return Results.StatusCode(204);
         });
-        server.MapGet("/api/v3/repos/{owner}/{name}", (string owner, string name) => Ids.TryGetValue(owner + "/" + name, out var id)
-            ? Json(new JsonObject { ["id"] = id, ["owner"] = new JsonObject { ["id"] = Accounts.GetValueOrDefault(owner, 4199) }, ["default_branch"] = "main" })
-            : Results.StatusCode(404));
+        server.MapGet("/api/v3/repos/{owner}/{name}", (string owner, string name) => Renamed.TryGetValue(owner + "/" + name, out var place) ? Moved(place)
+            : Ids.TryGetValue(owner + "/" + name, out var id) ? Repository(owner + "/" + name, id) : Results.StatusCode(404));
+        server.MapGet("/api/v3/repositories/{id:long}", (long id) => Ids.FirstOrDefault(held => held.Value == id) is { Key: { } name } ? Repository(name, id) : Results.StatusCode(404));
         server.MapGet("/api/v3/repos/{owner}/{name}/contents/{**path}", (string owner, string name, string path, string? @ref) =>
             Files.TryGetValue((owner + "/" + name, @ref ?? string.Empty, path), out var file)
                 ? file.Length > 1024 * 1024 ? Json(new JsonObject { ["type"] = "file", ["encoding"] = "none", ["content"] = string.Empty, ["sha"] = BlobOf(file) })
@@ -85,6 +88,24 @@ internal sealed class EnterpriseServer : IAsyncDisposable
             : Results.StatusCode(401));
     }
 
+    /// <summary>What GitHub answers of a repository: its identifiers, its name and its default branch.</summary>
+    private IResult Repository(string name, long id) => Json(new JsonObject
+    {
+        ["id"] = id,
+        ["full_name"] = name,
+        ["owner"] = new JsonObject { ["id"] = Accounts.GetValueOrDefault(name.Split('/')[0], 4199) },
+        ["default_branch"] = "main",
+    });
+
+    private static IResult Installed() => Json(new JsonObject
+    {
+        ["id"] = 1,
+        ["permissions"] = new JsonObject { ["contents"] = "write", ["pull_requests"] = "write", ["workflows"] = "write" },
+    });
+
+    /// <summary>What GitHub answers at the name a repository had.</summary>
+    private static IResult Moved(string place) => Results.Redirect(place, permanent: true);
+
     private static IResult Unavailable => Results.StatusCode((int)HttpStatusCode.ServiceUnavailable);
 
     public string Address => server.Urls.First();
@@ -97,6 +118,9 @@ internal sealed class EnterpriseServer : IAsyncDisposable
 
     /// <summary>The identifier of each repository it holds.</summary>
     public ConcurrentDictionary<string, long> Ids { get; } = new() { [SdkRepository] = 812734, [ContractRepository] = 812735 };
+
+    /// <summary>Where each name a repository had leads to, without the end of the route asked (301).</summary>
+    public ConcurrentDictionary<string, string> Renamed { get; } = new();
 
     /// <summary>The identifier of the account that holds the repositories of each owner.</summary>
     public ConcurrentDictionary<string, long> Accounts { get; } = new() { ["payments-team"] = 4101, ["checkout-team"] = 4102 };
@@ -127,6 +151,14 @@ internal sealed class EnterpriseServer : IAsyncDisposable
 
     /// <summary>A repository of this name deleted, then created again: another one, which another identifier names.</summary>
     public void CreateAgain(string repository, int id = 990001) => Ids[repository] = id;
+
+    /// <summary>A repository renamed: its former name leads to its identifier, as GitHub does.</summary>
+    public void Rename(string repository, string name)
+    {
+        Ids.TryRemove(repository, out var id);
+        Ids[name] = id;
+        Renamed[repository] = Api + "/repositories/" + id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
 
     public static async Task<EnterpriseServer> StartAsync(CancellationToken cancellationToken)
     {

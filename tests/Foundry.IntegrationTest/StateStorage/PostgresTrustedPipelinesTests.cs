@@ -1,7 +1,10 @@
 using Foundry.Application.Access;
 using Foundry.Domain.Access;
+using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Access;
+using Foundry.Infrastructure.ClientGeneration;
+using Foundry.Infrastructure.Stores;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -36,6 +39,23 @@ public sealed class PostgresTrustedPipelinesTests(PostgresServer postgres) : ICl
         Assert.Empty(after.InForce());
         Assert.Equal(["Thomas", "Inès"], after.Journal().Select(decision => decision.Trace.Person));
     }
+
+    [Fact]
+    public async Task An_SDK_repository_given_again_says_who_gave_it_again_on_every_replica()
+    {
+        var database = await postgres.AppliedDatabaseAsync();
+        await using var first = new PostgresStateDatabase(postgres.SecretOf(database));
+        await using var second = new PostgresStateDatabase(postgres.SecretOf(database));
+        await new DatabaseSdkRepositories(first).RecordAsync(new SdkRepositoryId(Guid.NewGuid()), Sdk("Thomas", 12), Stop);
+
+        await new DatabaseSdkRepositories(second).GiveAgainAsync(new SdkRepositoryId(Guid.NewGuid()), Sdk("Nadia", 15), Stop);
+
+        Assert.Equal([Sdk("Nadia", 15)], (await new DatabaseSdkRepositories(first).ReadAsync(Stop)).All);
+    }
+
+    private static SdkRepository Sdk(string person, int day) =>
+        new SdkRepository(new SdkTarget(new ApiName("acme-payments"), ClientLanguage.CSharp), new RepositoryName(Forge.GitHub, "payments-team/acme-payments-sdk-dotnet"))
+            .GivenBy(new SdkGift(person, new DateTimeOffset(2027, 1, day, 9, 0, 0, TimeSpan.Zero)));
 
     private static CancellationToken Stop => TestContext.Current.CancellationToken;
 

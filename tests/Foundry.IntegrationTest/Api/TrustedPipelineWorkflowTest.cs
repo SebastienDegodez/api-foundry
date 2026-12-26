@@ -39,25 +39,26 @@ public sealed class TrustedPipelineWorkflowTest : IAsyncLifetime
         folder.Delete(recursive: true);
     }
 
-    [Fact]
-    public async Task The_workflow_of_the_documentation_reads_the_contract_once_its_repository_is_trusted()
+    [Theory]
+    [InlineData(null, "acme-payments")]
+    [InlineData("Order API", "Order API")]
+    public async Task The_workflow_of_the_documentation_reads_the_contract_once_its_repository_is_trusted(string? named, string api)
     {
-        const string Route = "/api/portal/apis/acme-payments/trusted-pipelines";
-        var read = Path.Combine(folder.FullName, "acme-payments.openapi.yaml");
+        var read = Path.Combine(folder.FullName, "contract.openapi.yaml");
 
-        var refused = await RunAsync();
+        var refused = await RunAsync(named);
         var kept = File.Exists(read);
-        await foundry.AsAsync("ines", HttpMethod.Post, Route, new { repository = EnterpriseServer.SdkRepository });
-        var accepted = await RunAsync();
+        await foundry.AsAsync("ines", HttpMethod.Post, "/api/portal/apis/" + Uri.EscapeDataString(api) + "/trusted-pipelines", new { repository = EnterpriseServer.SdkRepository });
+        var accepted = await RunAsync(named);
 
         Assert.True(refused.ExitCode == 1 && refused.Output.Contains("::error title=Read the contract::API Foundry answered 403: ", StringComparison.Ordinal), refused.Output);
         Assert.False(kept);
         Assert.True(accepted.ExitCode == 0, accepted.Output);
-        Assert.Contains("title: acme-payments", await File.ReadAllTextAsync(read, TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        Assert.Contains("title: " + api, await File.ReadAllTextAsync(read, TestContext.Current.CancellationToken), StringComparison.Ordinal);
     }
 
-    /// <summary>The commands of the workflow, in order, until one fails.</summary>
-    private async Task<ProcessRun> RunAsync()
+    /// <summary>The commands of the workflow, in order, until one fails, for the API it names or this one.</summary>
+    private async Task<ProcessRun> RunAsync(string? named)
     {
         var stream = new YamlStream();
         using var reader = new StreamReader(Example);
@@ -65,7 +66,7 @@ public sealed class TrustedPipelineWorkflowTest : IAsyncLifetime
         var workflow = (YamlMappingNode)stream.Documents[0].RootNode;
         Assert.Equal("write", workflow["permissions"]["id-token"].ToString());
         var job = workflow["jobs"]["contract"];
-        var api = job["env"]["API"].ToString();
+        var api = named ?? job["env"]["API"].ToString();
         var last = new ProcessRun(0, string.Empty);
         foreach (var step in ((YamlSequenceNode)job["steps"]).TakeWhile(_ => last.ExitCode == 0))
         {

@@ -10,6 +10,6 @@ namespace Foundry.Infrastructure.Forges;
 /// </summary>
 internal interface IPipelineRepositories
 {
-    /// <summary>The repository that has this name now; none when Foundry's application cannot read it, or without an application.</summary>
+    /// <summary>The repository that has this name now, or had it before it was renamed, with the one it has; none when Foundry's application cannot read it, or without an application.</summary>
     Task<ForgeRepository?> FindAsync(RepositoryName repository, CancellationToken cancellationToken);
 }

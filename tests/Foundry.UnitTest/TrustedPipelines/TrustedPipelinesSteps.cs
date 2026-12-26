@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using Foundry.Application.Access;
+using Foundry.Application.Access.Published;
 using Foundry.Application.Shared;
 using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
@@ -23,6 +24,7 @@ public sealed class TrustedPipelinesSteps
     private const string Managers = "acme-payments-managers";
     private const string OutOfThePage = ", hors de la page web";
     private const string Docs = "payments-team/acme-payments-docs";
+    private const string NewName = "payments-team/docs";
     private const string Main = "refs/heads/main";
     private static readonly TeamSpaceId Payments = new("payments-team");
     private static readonly TeamSpaceId Checkout = new("checkout-team");
@@ -72,6 +74,16 @@ public sealed class TrustedPipelinesSteps
         sources.Private.Add("acme-secrets");
     }
 
+    [Given(@"^payments-team/acme-payments-docs autorisé, GitHub n'ayant pas été interrogé depuis$")]
+    public async Task AuthorisedAndNothingMore()
+    {
+        await AuthoriseAsync(CallerOf("Inès"), Docs, "acme-payments");
+        sources.Asked.Clear();
+    }
+
+    [Given(@"^payments-team/docs lié à payments-team$")]
+    public void NewNameBound() => sources.Bindings[NewName] = ApiOwner.Of([Payments]);
+
     [Given(@"^(\S+) lié à personne$")]
     public void BoundToNobody(string repository) => sources.Bindings[repository] = ApiOwner.Common();
 
@@ -84,9 +96,32 @@ public sealed class TrustedPipelinesSteps
     [Given(@"^le dépôt a été renommé payments-team/docs$")]
     public void Renamed()
     {
-        sources.Bindings["payments-team/docs"] = ApiOwner.Of([Payments]);
-        Move("payments-team/docs", new ForgeRepositoryId("101", "7"));
-        docs = new("101", "payments-team/docs");
+        RenamedAlone();
+        sources.Bindings.Remove(Docs);
+        sources.Bindings[NewName] = ApiOwner.Of([Payments]);
+        docs = new("101", NewName);
+    }
+
+    [Given(@"^le dépôt a été renommé payments-team/docs, lié à checkout-team, sans que l'ancien nom soit délié$")]
+    public void RenamedForAnotherTeam()
+    {
+        Renamed();
+        sources.Bindings[Docs] = ApiOwner.Of([Payments]);
+        sources.Bindings[NewName] = ApiOwner.Of([Checkout]);
+    }
+
+    [Given(@"^le dépôt vient d'être renommé payments-team/docs, et le jeton porte encore l'ancien nom$")]
+    public void RenamedSinceTheToken()
+    {
+        Renamed();
+        docs = new("101", Docs);
+    }
+
+    [Given(@"^payments-team/acme-payments-docs renommé payments-team/docs sur GitHub, sans que rien soit lié de nouveau$")]
+    public void RenamedAlone()
+    {
+        Move(NewName, new ForgeRepositoryId("101", "7"));
+        sources.Renamed[Docs] = NewName;
     }
 
     [Given(@"^le dépôt a été supprimé, puis recréé sous le même nom$")]
@@ -106,7 +141,7 @@ public sealed class TrustedPipelinesSteps
     [Given(@"^le pipeline est celui d'un fork$")]
     public void Forked()
     {
-        sources.GitHub["other-org/acme-payments-docs"] = new ForgeRepository(new ForgeRepositoryId("999", "99"), "main");
+        sources.GitHub["other-org/acme-payments-docs"] = Known("other-org/acme-payments-docs", new ForgeRepositoryId("999", "99"));
         docs = new("999", "other-org/acme-payments-docs");
     }
 
@@ -114,7 +149,7 @@ public sealed class TrustedPipelinesSteps
     public void NameTaken() => Move(Docs, new ForgeRepositoryId("555", "7"));
 
     [Given(@"^la branche par défaut est devenue trunk$")]
-    public void OtherDefaultBranch() => sources.GitHub[Docs] = sources.GitHub[Docs] with { DefaultBranch = "trunk" };
+    public void OtherDefaultBranch() => sources.GitHub[Docs] = Known(Docs, new ForgeRepositoryId("101", "7"), "trunk");
 
     [Given(@"^(?:que )?Foundry ne lit plus le dépôt$")]
     public void NotReadable() => sources.GitHub.Remove(Docs);
@@ -171,6 +206,13 @@ public sealed class TrustedPipelinesSteps
     {
         clock.Now = At(day);
         return RevokeAsync(CallerOf(who), repository, api);
+    }
+
+    [When(@"^Inès révoque (\S+) pour (\S+) sur un réplica dont l'horloge retarde d'un an$")]
+    public Task RevokeLate(string repository, string api)
+    {
+        clock.Now = clock.Now.AddYears(-1);
+        return RevokeAsync(CallerOf("Inès"), repository, api);
     }
 
     [When(@"^(Olga, qui gère acme-payments), révoque (\S+) pour (\S+)$")]
@@ -339,8 +381,10 @@ public sealed class TrustedPipelinesSteps
     private void Move(string name, ForgeRepositoryId id)
     {
         sources.GitHub.Remove(Docs);
-        sources.GitHub[name] = new ForgeRepository(id, "main");
+        sources.GitHub[name] = Known(name, id);
     }
+
+    private static ForgeRepository Known(string name, ForgeRepositoryId id, string branch = "main") => new(id, new DefaultBranch(new RepositoryName(Forge.GitHub, name), branch));
 
     private async Task TryAsync(Func<Task> asked) => refusal = await Record.ExceptionAsync(asked);
 
@@ -430,10 +474,13 @@ public sealed class TrustedPipelinesSteps
 
         public Dictionary<string, ForgeRepository> GitHub { get; } = new()
         {
-            [Docs] = new(new ForgeRepositoryId("101", "7"), "main"),
-            ["payments-team/acme-payments-sdk-dotnet"] = new(new ForgeRepositoryId("102", "7"), "main"),
-            ["checkout-team/order-web"] = new(new ForgeRepositoryId("103", "8"), "main"),
+            [Docs] = Known(Docs, new ForgeRepositoryId("101", "7")),
+            ["payments-team/acme-payments-sdk-dotnet"] = Known("payments-team/acme-payments-sdk-dotnet", new ForgeRepositoryId("102", "7")),
+            ["checkout-team/order-web"] = Known("checkout-team/order-web", new ForgeRepositoryId("103", "8")),
         };
+
+        /// <summary>The names repositories had, which GitHub still leads to the one they have.</summary>
+        public Dictionary<string, string> Renamed { get; } = [];
 
         public List<string> Asked { get; } = [];
 
@@ -457,7 +504,7 @@ public sealed class TrustedPipelinesSteps
             var meanwhile = Meanwhile;
             Meanwhile = null;
             await (meanwhile?.Invoke() ?? Task.CompletedTask);
-            return GitHub.GetValueOrDefault(repository.Value);
+            return GitHub.GetValueOrDefault(repository.Value) ?? GitHub.GetValueOrDefault(Renamed.GetValueOrDefault(repository.Value, string.Empty));
         }
     }
 

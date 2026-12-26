@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Foundry.Application.Access;
+using Foundry.Application.Access.Published;
 using Foundry.Domain.Access;
 using Foundry.Infrastructure.Stores;
 

@@ -32,7 +32,7 @@ force, its server being the mock. [read-contract.yml](read-contract.yml) is a wo
 | Reads | Port | `IPipelineSources` | who owns the API and has the repository now; the repository as GitHub knows it now |
 | Reads | Port | `IPipelineContracts` | the contract in force |
 | Refusal | Exception | `PipelineNotTrusted` (403) | every reason below, in the same words; a person too, whatever their rights |
-| Refusal | Exception | `PipelineContractNotInForce` (409) | the pipeline is trusted, the API has no version in force |
+| Refusal | Exception | `PipelineContractNotInForce` (409) | the pipeline is trusted, the API has no version in force: a version only a pull request proposes is not one |
 | Refusal | Exception | `PipelineContractUnreadable`, `PipelineForgeUnavailable`, `TrustedPipelinesUnreadable` (503) | the contract, GitHub or the journal cannot be read now |
 
 A token is accepted when all of this holds:
@@ -43,7 +43,7 @@ A token is accepted when all of this holds:
 | `aud` | the public address of this Foundry (`publicUrl`): a token made for another instance is worth nothing here |
 | `exp`, `nbf` | the time, one minute of tolerance; GitHub decides how long the token lives, a few minutes |
 | `repository_id` | the identifier kept when the repository was authorised, for this API |
-| `repository` | the name GitHub must still give to that same identifier, held by the same account |
+| `repository` | the name by which GitHub finds the repository: it must have that same identifier and be held by the same account |
 | `ref` | the default branch GitHub gives for the repository now |
 | `event_name` | `push`, `schedule`, `workflow_dispatch` or `repository_dispatch` |
 
@@ -51,15 +51,20 @@ A token that fails the first three is answered 401.
 
 Rules:
 
+- **In force means merged.** While a pull request proposes a version that Microcks serves for its replays, the pipeline reads the one in force before it.
+  The initialisation of an SDK repository follows the same rule.
 - **The identifier decides, never the name.** A repository deleted then created again under the same name has another identifier: it reads nothing. A
-  repository renamed keeps reading once its new name is attached to the team space; one transferred to another account reads nothing.
+  repository renamed is followed by its identifier: the name GitHub gives it now is the one that must be attached to the team space, not the former one.
+  One transferred to another account reads nothing.
+- **A redirection stays on the same GitHub.** GitHub answers a former name by a redirection (301) to the identifier of the repository. Foundry follows
+  it on the API of the GitHub of the instance alone; any other address is as no answer.
 - **Never a pull request, nor a fork.** A pull request, `pull_request_target` and `workflow_run` are refused: code nobody of the team merged could
   run there. A fork has its own identifier.
 - **The authorisation holds as long as the team that gave it holds both.** At each call, the team space must still own the API and still have the
   repository. An API given to another team, or that lost its owner, and a repository detached all close it: the list shows the line « suspended ».
   Should both come back to that team, it reads again; revoke it to prevent that. An API made private to its owner team stays readable by its pipelines:
   they are that team's.
-- **Nothing is asked of GitHub for a repository nobody authorised.**
+- **Nothing is asked of GitHub for a repository nobody authorised**, nor for a run whose event or reference is refused.
 - **One API.** Another API of the same team needs its own authorisation.
 
 ## Authorise
@@ -82,10 +87,12 @@ The refusals, in the order they are decided:
 | `WebSignInRequired` (403) | an agent, or an identity that does not come from the web page; a personal token is refused before (`PersonalTokenNotAccepted`), and the token of a pipeline is worth nothing on this route (401) |
 | `ApiManagementMissing` (403) | a member of a team that owns the API, without the right to manage it: the refusal says whom to ask |
 | `PipelinesReserved` (403) | anyone else, whether the API exists or not |
-| `PipelineRepositoryNotBound` (422) | the repository is not attached to the team space that owns the API. **GitHub was not asked**: the answer is the same for a repository that does not exist. For an administrator of the instance, an API private to other teams answers this too, as one that does not exist |
+| `PipelineRepositoryNotBound` (422) | the repository is not attached to the team space that owns the API; the message says how an SDK repository is trusted again. **GitHub was not asked**: the answer is the same for a repository that does not exist. For an administrator of the instance, an API private to other teams answers this too, as one that does not exist |
 | `PipelineRepositoryNotReadable` (422), `PipelineForgeUnavailable` (503) | the GitHub App of Foundry is not installed on the repository, or GitHub does not answer |
 | `PipelineAlreadyAuthorised` (409) | this repository, under this name or another one, already is for this API |
 | `TrustedPipelinesUnreadable` (503) | the journal cannot be read |
+
+A repository renamed since is recorded under the name GitHub gives it now, which must be attached to the team space too.
 
 GitHub is asked while the journal is free, and the authorisation is checked again when it is written: of two people who add the same repository at once,
 one does, and the other reads that it is done.
@@ -94,14 +101,15 @@ one does, and the other reads that it is done.
 
 Trigger: `DELETE /api/portal/apis/{name}/trusted-pipelines/{owner}/{repository}` (`RevokePipeline`), after a confirmation on the page, by those who may
 authorise. A team that received the API revokes what the former one authorised. A repository that is not in the list answers `PipelineNotAuthorised`
-(404). The revocation counts from the next call on, on every replica.
+(404). The revocation counts from the next call on, on every replica; it is never dated before the authorisation it withdraws, whatever the clocks of
+the replicas say.
 
 ## Read the list
 
 | Query | Trigger | Who |
 | --- | --- | --- |
 | `ReadApiPipelines` | `GET /api/portal/apis/{name}/trusted-pipelines` | who has a right on the API in a team that owns it, or administers the instance; anyone else reads `readable: false` and nothing more |
-| `ListTrustedPipelines` | `GET /api/admin/trusted-pipelines` | an administrator of the instance signed in to the web page; the APIs private to other teams are left out, and the page says so |
+| `ListTrustedPipelines` | `GET /api/admin/trusted-pipelines` | an administrator of the instance signed in to the web page; the APIs private to other teams are left out, those the catalogue no longer holds included, and the page says so. Before the first pass of the catalogue, every private API is left out |
 
 Each line has the API, the forge, the repository, who added it and when, whether it holds the SDK, whether it is suspended; the journal has every
 decision, the most recent first.
@@ -111,7 +119,8 @@ decision, the most recent first.
 A GitHub repository an administrator gave to hold the SDK of an API ([client generation](../client-generation/README.md#regenerate-an-sdk-repository)) is
 in the list from its gift on, and revoked by the same people. Its CI keeps its own two routes and its own rules. Revoked, it is answered
 `SdkContractReserved`, and Foundry neither follows a contract for it nor starts it; the regeneration resumes once the repository is added again, or given
-again after the revocation. To read the route of this page as well, the repository is added like any other one, though it is already in the list.
+again after the revocation. An administrator gives it again as the first time; it need not be attached to a team space, nor be empty, and its line then
+says who gave it again and when. In a database, that replaces who gave it first; the files keep both. To read the route of this page as well, the repository is added like any other one, though it is already in the list.
 
 ## Storage
 
@@ -128,6 +137,10 @@ revocation would trust its repository again. The log says it once.
 - Whoever can push on the default branch of the repository can read the contract: protect that branch.
 - A workflow of the repository may call a reusable workflow of another one: Foundry looks at the repository of the run, not at `job_workflow_ref`.
 - A token already presented is not remembered: it serves until it expires, unless the pipeline is revoked.
+- The list does not ask GitHub: it judges « suspended » by the name kept when the repository was added. A repository renamed may read « suspended » while
+  its pipeline reads, or the reverse; revoke it and add it under its new name.
+- The line of an SDK repository is never « suspended », even if it was also added then detached: its own two routes do not depend on it.
+- Without `publicUrl`, a repository can be added, but its pipeline is answered 401: no token can be made for a Foundry that has no address.
 - The tab « SDK » does not say, beside the repository of the SDK, that its pipeline is revoked: the zone below does, by its journal.
 - The SDK repositories of Azure DevOps are not in the list: Foundry does not regenerate them.
 
