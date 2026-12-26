@@ -58,4 +58,7 @@ internal static class PostgresLockKinds
 
     /// <summary>The journal of the trusted forges of the instance, read before a decision is appended to it (<c>trusted_forge_decisions</c>).</summary>
     internal const int TrustedForges = 17;
+
+    /// <summary>The journal of the claims on the APIs of the instance, read before one is made or answered (<c>api_claims</c>); a validation then holds <see cref="ApiAssignments"/> too, always second.</summary>
+    internal const int ApiClaims = 18;
 }

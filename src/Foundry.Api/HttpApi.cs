@@ -118,6 +118,7 @@ internal static class HttpApi
             .MapTeamSpaces()
             .MapSpaceRepositories()
             .MapApiAssignments()
+            .MapApiClaims()
             .MapSpaceRoles()
             .MapPersonalTokens()
             .MapJoinRequests()

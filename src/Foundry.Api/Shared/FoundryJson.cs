@@ -20,6 +20,7 @@ using Foundry.Application.Proposal;
 using Foundry.Application.Traffic.Published;
 using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.TeamContext;
 
 namespace Foundry.Api.Shared;
 
@@ -86,6 +87,9 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(ApiAssignmentsViewModel))]
 [JsonSerializable(typeof(ApiAssignmentBody))]
 [JsonSerializable(typeof(ConfirmedBody))]
+[JsonSerializable(typeof(ApiClaimsViewModel))]
+[JsonSerializable(typeof(ApiClaimViewModel))]
+[JsonSerializable(typeof(ApiClaimBody))]
 [JsonSerializable(typeof(ApiRightsViewModel))]
 [JsonSerializable(typeof(ExplainedApiRightsViewModel))]
 [JsonSerializable(typeof(ApiRightBody))]
@@ -206,6 +210,8 @@ internal static class FoundryJson
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<SpaceRole>(JsonNamingPolicy.CamelCase));
             // Where a request to join a team space stands: waiting, refused.
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<JoinStanding>(JsonNamingPolicy.CamelCase));
+            // How the last claim of a team space on an API stands: waiting, refused, validated, closedAsYours, closedElsewhere.
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ApiClaimOutcome>(JsonNamingPolicy.CamelCase));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ApiRight>(JsonNamingPolicy.CamelCase));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<RoleHolderKind>(JsonNamingPolicy.CamelCase));
         });

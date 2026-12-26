@@ -55,6 +55,7 @@ public static class AccessModule
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IPersonSignedIn>(provider => new PersonSignedIn(
             () => currentUser(provider), () => readAt(provider), provider.GetRequiredService<IUserAuthorization>(), provider.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton<IPersonAtTheWebPage>(provider => new PersonAtTheWebPage(provider.GetRequiredService<IPersonSignedIn>()));
         services.TryAddSingleton(TokensOf(services, configuration));
         services.TryAddSingleton<ITokenUsesGateway>(TokenUsesOf(services, configuration));
         services.TryAddSingleton<IPersonalTokenRepository>(provider => provider.GetRequiredService<ReadablePersonalTokens>());

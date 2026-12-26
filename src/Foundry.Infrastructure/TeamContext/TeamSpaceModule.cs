@@ -126,6 +126,7 @@ public static class TeamSpaceModule
             provider.GetRequiredService<IAssignmentJournalGateway>(), provider.GetRequiredService<IAssignmentSources>(), provider.GetService<TimeProvider>() ?? TimeProvider.System,
             provider.GetRequiredService<IUserAuthorization>(), provider.GetRequiredService<IDomainEventPublisher>()));
         services.TryAddSingleton<ListApiAssignmentsUseCase>();
+        AddApiClaims(services);
 
         // Team space and first launch (E5.6).
         services.TryAddSingleton<RetrieveTeamSettingsUseCase>();
@@ -167,6 +168,27 @@ public static class TeamSpaceModule
         services.TryAddSingleton<ValidateEditedValueUseCase>();
     }
 
+    /// <summary>The claims of the team spaces on the APIs without owner (A4.4, A4.5). A validation is scoped: it publishes the assignment through the scoped publisher.</summary>
+    private static void AddApiClaims(IServiceCollection services)
+    {
+        services.TryAddSingleton<IApiClaimSources>(provider => new ApiClaimSources(provider.GetRequiredService<IPersonAtTheWebPage>(),
+            provider.GetRequiredService<IKnownTeamSpaces>(), provider.GetRequiredService<IApiProvenances>(), provider.GetRequiredService<IAssignableApis>()));
+        services.TryAddSingleton(provider => new ClaimApiUseCase(
+            provider.GetRequiredService<IApiClaimJournalGateway>(), provider.GetRequiredService<IApiClaimSources>(), provider.GetService<TimeProvider>() ?? TimeProvider.System,
+            provider.GetRequiredService<IUserAuthorization>()));
+        services.TryAddSingleton(provider => new WithdrawApiClaimUseCase(
+            provider.GetRequiredService<IApiClaimJournalGateway>(), provider.GetRequiredService<IApiClaimSources>(), provider.GetService<TimeProvider>() ?? TimeProvider.System,
+            provider.GetRequiredService<IUserAuthorization>()));
+        services.TryAddSingleton(provider => new RefuseApiClaimUseCase(
+            provider.GetRequiredService<IApiClaimJournalGateway>(), provider.GetRequiredService<IApiClaimSources>(), provider.GetService<TimeProvider>() ?? TimeProvider.System,
+            provider.GetRequiredService<IUserAuthorization>()));
+        services.TryAddScoped(provider => new ValidateApiClaimUseCase(
+            provider.GetRequiredService<IApiClaimJournalGateway>(), provider.GetRequiredService<IApiClaimSources>(), provider.GetService<TimeProvider>() ?? TimeProvider.System,
+            provider.GetRequiredService<IUserAuthorization>(), provider.GetRequiredService<IDomainEventPublisher>()));
+        services.TryAddSingleton<ListApiClaimsUseCase>();
+        services.TryAddSingleton<RetrieveApiClaimUseCase>();
+    }
+
     /// <summary>
     /// The repositories of the team spaces, those the settings bind and those the journal attaches (A2.8), and the APIs assigned to
     /// them (A4.1), behind the ports that ask for them: every module that asks one registers them all, so that no reader sees one origin
@@ -180,9 +202,12 @@ public static class TeamSpaceModule
         if (services.TryAddDatabaseOfState(configuration))
         {
             services.TryAddSingleton<IRepositoryLines>(provider => new DatabaseRepositoryLines(provider.GetRequiredService<IStateDatabase>()));
+            services.TryAddSingleton<IApiClaimLines>(provider => new DatabaseApiClaimLines(provider.GetRequiredService<IStateDatabase>()));
         }
 
         services.TryAddSingleton<IRepositoryLines>(_ => new FileRepositoryLines(StoresModule.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton<IApiClaimLines>(provider => new FileApiClaimLines(StoresModule.DecisionsDirectoryOf(configuration), provider.GetRequiredService<IRepositoryLines>().Assignments));
+        services.TryAddSingleton<IApiClaimJournalGateway>(provider => new ApiClaimJournal(provider.GetRequiredService<IApiClaimLines>(), provider.GetRequiredService<IKeptRepositoriesGateway>()));
         services.TryAddSingleton(provider => new RepositoryJournal(provider.GetRequiredService<IRepositoryLines>(), provider.GetRequiredService<ConfiguredTeamBindings>()));
         services.TryAddSingleton<IRepositoryJournalGateway>(provider => provider.GetRequiredService<RepositoryJournal>());
         services.TryAddSingleton<IKeptRepositoriesGateway>(provider => provider.GetRequiredService<RepositoryJournal>());

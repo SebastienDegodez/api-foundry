@@ -26,6 +26,13 @@ public sealed class RepositoryDecisions
     /// <summary>What was ever attached, still or no more.</summary>
     internal IEnumerable<SpaceRepository> EverAttached => decisions.Select(decision => decision.Change.Subject);
 
+    /// <summary>How many decisions there are.</summary>
+    internal int Count => decisions.Count;
+
+    /// <summary>Whether one of these repositories was attached or detached after the first <paramref name="since"/> decisions.</summary>
+    internal bool Decided(IReadOnlyCollection<RepositoryName> repositories, int since) =>
+        decisions.Skip(since).Any(decision => repositories.Any(decision.Change.Subject.Repository.IsThatOf));
+
     /// <summary>The decisions about this team space, the most recent first.</summary>
     internal IReadOnlyList<RepositoryDecision> Of(TeamSpaceId space) => [.. decisions.Where(decision => decision.Change.Subject.Space == space).Reverse()];
 }

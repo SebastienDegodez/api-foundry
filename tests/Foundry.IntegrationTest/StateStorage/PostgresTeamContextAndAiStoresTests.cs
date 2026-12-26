@@ -28,7 +28,7 @@ public sealed class PostgresTeamContextAndAiStoresTests(PostgresServer postgres)
     /// rule, page nor team setting, which stay in git.
     /// </summary>
     private const string StateTables =
-        "ai_calls,ai_outputs,api_assignment_decisions,api_operations,api_recette_decisions,api_right_decisions,api_visibility_decisions,automatic_merges,browser_session_keys,browser_sessions,catalogue,catalogue_passes,consumer_notices,contract_audits,contract_changes,decisions,delivered_examples,"
+        "ai_calls,ai_outputs,api_assignment_decisions,api_claims,api_operations,api_recette_decisions,api_right_decisions,api_visibility_decisions,automatic_merges,browser_session_keys,browser_sessions,catalogue,catalogue_passes,consumer_notices,contract_audits,contract_changes,decisions,delivered_examples,"
         + "divergence_decisions,foundry_schema,microcks_readings,migration_guide_reviews,partner_catalogues,partner_companies,partner_decisions,partner_mocks,path_decisions,personal_token_people,personal_tokens,proposals,proposed_contracts,public_catalogue,replica_traffic_counts,"
         + "sandbox_repositories,sdk_contracts,sdk_repositories,service_end_announcements,space_join_requests,space_role_decisions,summed_traffic_counts,team_memory,team_repository_decisions,team_setups,team_space_decisions,trusted_forge_decisions";
 

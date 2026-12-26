@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 29
+  version INTEGER NOT NULL DEFAULT 30
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -435,5 +435,14 @@ CREATE TABLE space_join_requests (
 CREATE TABLE trusted_forge_decisions (
   position INTEGER NOT NULL PRIMARY KEY,
   id TEXT NOT NULL UNIQUE,
+  line TEXT NOT NULL
+);
+
+-- The claims of the team spaces on the APIs without owner (A4.4): one row per step, claimed, withdrawn or refused, in the order they were
+-- recorded, the JSON line the file mode appends (the identifier of the claim, the step, the API, the team space, how many decisions on the
+-- assignments and on the repositories came before, who did it and when), never rewritten. A claim validated is a row of
+-- api_assignment_decisions.
+CREATE TABLE api_claims (
+  position INTEGER NOT NULL PRIMARY KEY,
   line TEXT NOT NULL
 );
