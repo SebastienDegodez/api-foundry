@@ -373,9 +373,10 @@ Context: ClientGeneration, Catalogue (the version in force, through its publishe
 Rules:
 
 - **Four answers.** « .NET · à jour · contrat 2.4.0 »; « .NET · contrat 2.4.0 · régénération 2.5.0 en relecture », with the link to the pull request; « .NET · contrat 2.4.0 · régénération 2.5.0 attendue » while none is open; « .NET · état inconnu ». Without a version in force there is nothing to compare: « .NET · autonome · contrat 2.4.0 ».
+- **The same answers on Azure DevOps.** Its pipeline regenerates the client as the workflow of GitHub does, from the same branch. A pull request from a branch of the same name in a fork is not counted; when several are open from the branch, one for each target, the tab links the one to the default branch, the one the pipeline updates.
 - **A version only proposed makes no SDK late.** While Microcks serves 2.5.0 for a contract pull request nobody merged, the SDK is still compared with 2.4.0, the last version that was in force.
 - **The version the pull request really proposes.** It is read in the manifest of its branch, never in its title: a pull request still on 2.5.0 while 2.6.0 is in force is told on 2.5.0.
-- **Foundry reads, the repository decides.** Nothing is started or written from the tab. On Azure DevOps, whose pipeline does not regenerate the client yet, a late SDK is told as expected too.
+- **Foundry reads, the repository decides.** Nothing is started or written from the tab. « Attendue » does not say that a start succeeded: a repository [initialised before its pipeline existed](#regenerate-an-sdk-repository) stays so until its team adds it, and so does one whose pull request the team closed without merging it.
 - **Kept five minutes.** The state a forge told is kept in memory for the tab, on each replica; « état inconnu » is not kept, and an initialisation has the tab read the forge again. The commands and the start of a regeneration always ask the forge. The start of a regeneration does not read the pull request open: a failure of that read cannot stop it, whereas the tab then says « état inconnu ».
 
 ## Traceability

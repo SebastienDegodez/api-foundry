@@ -73,12 +73,16 @@ internal sealed class AzureDevOpsSdkInitialisations(AzureDevOpsApi api) : ISdkRe
         return item.Is(404) ? null : AzureDevOpsSdkRepository.Granted(item, AzureDevOpsRight.ReadCode).Path("content").AsText();
     }
 
-    /// <summary>The address of the pull request active from this branch; none.</summary>
+    /// <summary>
+    /// The address of the pull request active from this branch of this repository, never from a branch of the same name in a fork; none.
+    /// Several may be, one for each target: the one to the default branch, as the pipeline of the regeneration takes it.
+    /// </summary>
     private static async Task<Uri?> OpenFromAsync(AzureDevOpsApi api, AzureDevOpsSdkRepository repository, BranchName branch, CancellationToken cancellation)
     {
         var listed = await api.GetAsync(repository.Path + "/pullrequests?searchCriteria.sourceRefName=" + Uri.EscapeDataString(AzureDevOpsSdkRepository.Heads + branch.Value)
-            + "&searchCriteria.status=active", cancellation).ConfigureAwait(false);
+            + "&searchCriteria.sourceRepositoryId=" + repository.Id + "&searchCriteria.status=active", cancellation).ConfigureAwait(false);
         return AzureDevOpsSdkRepository.Granted(listed, AzureDevOpsRight.ReadCode).Path("value").Elements()
+            .OrderByDescending(active => active.Path("targetRefName").AsText(string.Empty) == repository.DefaultBranch)
             .Select(active => new Uri(repository.Web + "/pullrequest/" + active.Path("pullRequestId").AsText()))
             .FirstOrDefault();
     }

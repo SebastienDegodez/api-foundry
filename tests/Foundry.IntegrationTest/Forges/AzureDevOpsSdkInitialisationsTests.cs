@@ -32,6 +32,7 @@ public sealed class AzureDevOpsSdkInitialisationsTests(SharedInfrastructure infr
         Assert.Null(reading.OpenPullRequest);
     }
 
+    // Two are active from the branch, one for each target: the pipeline updates the one to the default branch, listed second here.
     [Fact]
     public async Task The_regeneration_in_review_is_the_pull_request_open_from_its_branch_with_the_manifest_of_that_branch()
     {
@@ -41,6 +42,7 @@ public sealed class AzureDevOpsSdkInitialisationsTests(SharedInfrastructure infr
         Assert.Contains("\"contract\": \"2.4.0\"", regeneration.Manifest, StringComparison.Ordinal);
     }
 
+    // A fork may open one from a branch of the same name: it is not the pipeline's.
     [Fact]
     public async Task No_regeneration_is_in_review_while_no_pull_request_is_open_from_its_branch() =>
         Assert.Null(await Forge().RegenerationAsync(Named("acme-payments-sdk-dotnet"), Manifest, Regeneration, TestContext.Current.CancellationToken));
