@@ -244,7 +244,14 @@ public sealed class FoundryInstance : IDisposable
     /// the mock of the API (FR-401, EP-004-S02, EP-004-S04): <c>{ name, version, content }</c>.
     /// </summary>
     public async Task<JsonTree> ClientContractAsync(string api, string? version, CancellationToken cancellation) =>
-        Json(await SendAsync(Get("/api/portal/apis/" + Encoded(api) + "/client-contract" + (version is null ? string.Empty : "?version=" + Encoded(version))), cancellation));
+        Json(await SendAsync(Get(ClientContractPath("/api/portal/apis/", api, version)), cancellation));
+
+    /// <summary>
+    /// The contract of an API open to the partner company of the person, in the same form, its only server the mock of that
+    /// company (FR-601, EP-006-S10).
+    /// </summary>
+    public async Task<JsonTree> PartnerClientContractAsync(string api, string? version, CancellationToken cancellation) =>
+        Json(await SendAsync(Get(ClientContractPath("/api/partner/apis/", api, version)), cancellation));
 
     /// <summary>Which contract Foundry imported for the SDK of an API in a language (EP-007): the last one, or the one of this repository at this commit.</summary>
     public async Task<JsonTree> SdkContractAsync((string Api, string Language) sdk, string? repository, string? commit, CancellationToken cancellation) =>
@@ -258,6 +265,9 @@ public sealed class FoundryInstance : IDisposable
     public string ChangesPageOf(string api) =>
         new Uri(baseAddress).GetComponents(UriComponents.SchemeAndServer | UriComponents.Path, UriFormat.UriEscaped).TrimEnd('/').Replace("(", "%28", StringComparison.Ordinal).Replace(")", "%29", StringComparison.Ordinal)
         + "/#changes/" + Encoded(api);
+
+    private static string ClientContractPath(string apis, string api, string? version) =>
+        apis + Encoded(api) + "/client-contract" + (version is null ? string.Empty : "?version=" + Encoded(version));
 
     private static string SdkContractPath((string Api, string Language) sdk) =>
         "/api/portal/apis/" + Encoded(sdk.Api) + "/sdk-repositories/" + Encoded(sdk.Language) + "/contract";

@@ -24,11 +24,11 @@ internal static class OpenApis
 
     /// <summary>
     /// The names no partner may read, read once for all these APIs, private ones included: none when a source of names cannot be
-    /// read, and none read while no guide is published.
+    /// read, and none read while no text is judged by them.
     /// </summary>
     internal static async Task<KnownNames?> NamesAsync(
         IPartnerContentSources sources, InternalCatalogue whole, PartnerCompanies companies, IEnumerable<OpenApi> apis, CancellationToken cancellationToken) =>
-        apis.Any(api => api.Published.Count > 0) ? await EveryNameAsync(sources, whole, companies, cancellationToken) : null;
+        apis.Any(api => api.NeedsNames) ? await EveryNameAsync(sources, whole, companies, cancellationToken) : null;
 
     /// <summary>The names no partner may read, private APIs included; none when a source of names cannot be read.</summary>
     internal static async Task<KnownNames?> EveryNameAsync(

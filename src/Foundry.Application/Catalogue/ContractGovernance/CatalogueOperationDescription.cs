@@ -13,6 +13,10 @@ public sealed record CatalogueOperationDescription(IReadOnlyList<CatalogueOperat
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Description { get; init; }
 
+    /// <summary>The licence the contract gives the API, which the partners read (EP-006-S10); none when it gives none, or when the document was kept before it was.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CatalogueLicense? License { get; init; }
+
     /// <summary>
     /// The fields of the responses of these operations (FR-602), kept apart so that the owner team can mask one from the
     /// partners: no page shows them, and no reader of the operations is given them (<see cref="IKeptApiOperationsGateway.AnswersOfAsync"/>).
@@ -26,6 +30,13 @@ public sealed record CatalogueOperationDescription(IReadOnlyList<CatalogueOperat
     /// </summary>
     [JsonIgnore]
     public string? Text { get; init; }
+}
+
+/// <summary>The licence of an API as <c>ApiLicense</c> reads it: its name, and the https address of its terms, none when the contract gives none that can be followed.</summary>
+public sealed record CatalogueLicense(string Name, string? Url)
+{
+    /// <summary>All it writes, to be searched for what may not be read.</summary>
+    internal string Text => Name + " " + Url;
 }
 
 /// <summary>

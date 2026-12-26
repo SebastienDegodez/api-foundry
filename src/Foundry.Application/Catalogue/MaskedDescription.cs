@@ -46,10 +46,15 @@ internal sealed class MaskedDescription
     }
 
     /// <summary>What the contract says, but what is masked.</summary>
-    internal CatalogueOperationDescription Shown() => new([.. shown.Select(operation => Shown(operation.Operation, operation.Maskable))])
+    internal CatalogueOperationDescription Shown()
     {
-        Description = Untold(texts.ButThoseLeftIn(shown.Select(operation => operation.Maskable), masks), described.Description),
-    };
+        var told = texts.ButThoseLeftIn(shown.Select(operation => operation.Maskable), masks);
+        return new([.. shown.Select(operation => Shown(operation.Operation, operation.Maskable))])
+        {
+            Description = Untold(told, described.Description),
+            License = Untold(told, described.License?.Text) is null ? null : described.License,
+        };
+    }
 
     /// <summary>These examples, but those masked, those of a masked operation and those whose name tells what is.</summary>
     internal PartnerExamples Shown(PartnerExamples examples) => PartnerExamples.Of(shown.SelectMany(operation => ShownOf(operation.Maskable, examples)));
@@ -62,14 +67,14 @@ internal sealed class MaskedDescription
         [.. shown.Select(operation => OfMock(operation.Maskable, examples, internals))];
 
     /// <summary>
-    /// How many texts no partner reads because they name what is masked: the description of the API, those of its operations,
+    /// How many texts no partner reads because they name what is masked: the description and the licence of the API, the descriptions of its operations,
     /// their groups, and the examples of these by their name. The owner team alone is told: a common word masks many.
     /// </summary>
     internal int Withheld(PartnerExamples examples)
     {
         var view = Shown();
         var operations = shown.Select(operation => operation.Operation).ToList();
-        return Told([described.Description, .. operations.Select(operation => operation.Description)], [view.Description, .. view.Operations.Select(operation => operation.Description)])
+        return Told([described.Description, described.License?.Text, .. operations.Select(operation => operation.Description)], [view.Description, view.License?.Text, .. view.Operations.Select(operation => operation.Description)])
             + Told(operations.Select(operation => operation.Group).Distinct(), view.Operations.Select(operation => operation.Group).Distinct())
             + shown.Sum(operation => LeftOf(operation.Maskable, examples).Count()) - Shown(examples).All.Count;
     }

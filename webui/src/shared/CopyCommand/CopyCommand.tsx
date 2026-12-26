@@ -6,7 +6,7 @@ import './CopyCommand.css';
 type CopyCommandProps = { command: string; copyLabel: string; onCopy: (command: string) => void; namedBy: string; describedBy?: string; children?: ReactNode };
 
 export const CopyCommand = ({ command, copyLabel, onCopy, namedBy, describedBy, children }: CopyCommandProps) => (
-  <div className="command" role="group" aria-labelledby={namedBy} aria-describedby={describedBy}>
+  <div className="copy-command" role="group" aria-labelledby={namedBy} aria-describedby={describedBy}>
     {children}
     <code>{command}</code>
     <button type="button" className="secondary small" onClick={() => onCopy(command)}>{copyLabel}</button>
