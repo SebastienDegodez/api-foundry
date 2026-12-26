@@ -68,6 +68,7 @@ public sealed class PersonalTokensSteps : IDisposable
     private readonly CartContract contract = new(RepositoryBranch.Of(Forge.GitHub, Repository.Value, "main"));
     private readonly FileRoleJournal roles;
     private readonly ReadablePersonalTokens tokens;
+    private readonly TokenPolicyJournal policies;
     private Dictionary<string, TeamSpaceId> owners = [];
     private List<string> groups = [];
     private DateTimeOffset? readAt;
@@ -81,6 +82,7 @@ public sealed class PersonalTokensSteps : IDisposable
     {
         roles = new FileRoleJournal(directory);
         tokens = new ReadablePersonalTokens(new FilePersonalTokens(directory), new FilePersonReadings(directory), _ => { });
+        policies = new TokenPolicyJournal(new FileTokenPolicyLines(directory), _ => { });
     }
 
     public void Dispose() => Directory.Delete(directory, recursive: true);
@@ -324,7 +326,7 @@ public sealed class PersonalTokensSteps : IDisposable
 
     /// <summary>Who the token makes the caller: read again from what Foundry keeps, at each call.</summary>
     private async Task<ClaimsPrincipal> IdentityOfTheTokenAsync() => PersonalTokenIdentity.Of(
-        await new IdentifyTokenBearerUseCase(tokens, tokens, clock).HandleAsync(new IdentifyTokenBearerQuery(PersonalTokenText.Read(token)!.Fingerprint()), Token), "preferred_username");
+        await new IdentifyTokenBearerUseCase(tokens, tokens, policies, clock).HandleAsync(new IdentifyTokenBearerQuery(PersonalTokenText.Read(token)!.Fingerprint()), Token), "preferred_username");
 
     private async Task<IUserAuthorization> RightsOfAsync(ClaimsPrincipal person)
     {
@@ -335,12 +337,12 @@ public sealed class PersonalTokensSteps : IDisposable
     private PersonSignedIn SignedInAs(ClaimsPrincipal person) => new(() => person, () => readAt ?? clock.Now, SignedInUser.MemberOf(), clock);
 
     private Task<PersonalTokensViewModel> ListAsync() =>
-        new ListPersonalTokensUseCase(tokens, new RememberedTokenUses(new FileTokenUses(directory)), tokens, SignedInAs(OnTheWebPage()), clock).HandleAsync(Token);
+        new ListPersonalTokensUseCase(new IssuedTokenSources(tokens, new RememberedTokenUses(new FileTokenUses(directory)), tokens), policies, SignedInAs(OnTheWebPage()), clock).HandleAsync(Token);
 
     private async Task CreateAsync(ClaimsPrincipal person, TypedToken typed)
     {
         var drawn = PersonalTokenText.Of(RandomNumberGenerator.GetBytes(PersonalTokenText.RandomBytes));
-        var create = new CreatePersonalTokenUseCase(tokens, tokens, SignedInAs(person), clock, await RightsOfAsync(person));
+        var create = new CreatePersonalTokenUseCase(tokens, policies, SignedInAs(person), clock, await RightsOfAsync(person));
         refusal = await Record.ExceptionAsync(() => create.HandleAsync(new CreatePersonalTokenCommand(new PersonalTokenId(Guid.NewGuid()), drawn.Fingerprint(), typed), Token));
         token = refusal is null ? drawn.Reveal() : token;
     }

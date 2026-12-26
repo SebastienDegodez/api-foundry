@@ -7,6 +7,9 @@ public sealed record TokenDuration
 
     public const int Longest = 90;
 
+    /// <summary>What a token lasts at most, whatever the administrators decide.</summary>
+    public static readonly TokenDuration Most = new(Longest);
+
     private TokenDuration(int days)
     {
         Days = days;
@@ -16,5 +19,5 @@ public sealed record TokenDuration
 
     /// <summary>The duration of this number of days.</summary>
     /// <exception cref="TokenDurationRefusedException">None is given, or it is not between a day and 90 days.</exception>
-    public static TokenDuration OfDays(int? days) => days is >= Shortest and <= Longest ? new TokenDuration(days.Value) : throw new TokenDurationRefusedException();
+    public static TokenDuration OfDays(int? days) => days is >= Shortest and <= Longest ? new TokenDuration(days.Value) : throw new TokenDurationRefusedException(Longest);
 }

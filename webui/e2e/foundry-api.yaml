@@ -1880,6 +1880,7 @@ paths:
                       "ui.refusal.PartnersLoseAccess": "Partners lose access: {0}",
                       "ui.refusal.PartnersManagementMissing": "You do not manage the partners of {0}: the right « Partners: Manage » is missing, an administrator of the space or of the instance can give it to you",
                       "ui.refusal.PersonalTokenNotFound": "No personal token you may revoke has this identifier",
+                      "ui.refusal.PersonalTokensClosed": "Personal tokens are disabled by the administrator",
                       "ui.refusal.PersonalTokensUnreadable": "Foundry cannot read the personal tokens: it accepts none and creates none. An operator must restore their storage",
                       "ui.refusal.PipelineAlreadyAuthorised": "{0} is already authorised for this API",
                       "ui.refusal.PipelineForgeUnavailable": "GitHub did not answer Foundry: nothing changed. Try again",
@@ -1925,7 +1926,9 @@ paths:
                       "ui.refusal.TeamRepositoriesUnreadable": "Foundry no longer knows which space each repository belongs to: its journal cannot be read. An operator must repair it",
                       "ui.refusal.TokenDurationRefused": "A token lasts {1} days at most and {0} at least: it always expires",
                       "ui.refusal.TokenNameUnreadable": "The name of a token holds at least one letter or digit, 100 characters at most and no invisible one",
+                      "ui.refusal.TokenPermissionNotAllowed": "The administrator no longer allows this permission for personal tokens",
                       "ui.refusal.TokenPermissionUnreadable": "Choose the permission of the token: Reading, Generation or Proposal",
+                      "ui.refusal.TokenPolicyNotKept": "Foundry could not save this decision: nothing changed, the personal tokens keep their previous settings. Try again, or tell an operator",
                       "ui.refusal.TooManyJoinRequests": "At most {0} requests a day, those taken back included: try again tomorrow",
                       "ui.refusal.TooManyRequests": "Too many requests: try again in a moment",
                       "ui.refusal.TrafficChangeMissing": "You are a reader of {0}: the right « Traffic: Modify » is missing, an administrator can give it to you",
@@ -2420,7 +2423,7 @@ paths:
                       "ui.tokens.created.use": "Give it to the CLI in the FOUNDRY_TOKEN variable. Never write it in a repository: whoever holds it acts in your name.",
                       "ui.tokens.duration": "Duration",
                       "ui.tokens.duration.days": "{0} days",
-                      "ui.tokens.duration.hint": "90 days at most. Create another token when it ends.",
+                      "ui.tokens.duration.hint": "{0} days at most. Create another token when it ends.",
                       "ui.tokens.expired": "{0}, expired",
                       "ui.tokens.groupsReadAt": "Your groups were last read on {0} at {1}. Your tokens rely on them: after a change of group, sign in to Foundry again.",
                       "ui.tokens.intro": "A personal token lets the foundry CLI, or a script, work in your name in one team space. It never allows more than you may do there at the time of the call.",
@@ -2449,6 +2452,29 @@ paths:
                       "ui.tokens.permission.reading": "Reading",
                       "ui.tokens.permission.reading.hint": "Reads the APIs open to the whole company and those of the space, their contracts, and what is under review in the space. Changes nothing.",
                       "ui.tokens.person": "Person",
+                      "ui.tokens.policy.closed": "Disabled by the administrator",
+                      "ui.tokens.policy.closed.text": "Foundry refuses every personal token and creates none until an administrator enables them again. Yours are kept: those that have not expired will then serve again.",
+                      "ui.tokens.policy.days": "Longest duration, in days",
+                      "ui.tokens.policy.days.hint": "From 1 to 90. It counts for new tokens only: those already created keep their last day. Revoke them to stop them sooner.",
+                      "ui.tokens.policy.disable": "Disable personal tokens",
+                      "ui.tokens.policy.disable.cancel": "Keep them enabled",
+                      "ui.tokens.policy.disable.consequence": "Nobody creates a token meanwhile. Enable them again, and those that have not expired serve again.",
+                      "ui.tokens.policy.disable.loss": "Every personal token of the instance is refused from its next call on: the terminals and the scripts that use one stop.",
+                      "ui.tokens.policy.disable.title": "Disable personal tokens",
+                      "ui.tokens.policy.enable": "Enable personal tokens",
+                      "ui.tokens.policy.journal": "Decisions",
+                      "ui.tokens.policy.journal.open": "Enabled, {0} days at most, {1}",
+                      "ui.tokens.policy.journal.shut": "Disabled, {0} days at most, {1}",
+                      "ui.tokens.policy.open": "Personal tokens are enabled.",
+                      "ui.tokens.policy.permissions": "The administrator limits personal tokens to: {0}. A token created with more no longer allows it.",
+                      "ui.tokens.policy.said.disabled": "Personal tokens disabled",
+                      "ui.tokens.policy.said.enabled": "Personal tokens enabled",
+                      "ui.tokens.policy.said.limits": "Limits saved",
+                      "ui.tokens.policy.save": "Save the limits",
+                      "ui.tokens.policy.shut": "Personal tokens are disabled: Foundry refuses them all.",
+                      "ui.tokens.policy.strongest": "Permissions allowed",
+                      "ui.tokens.policy.strongest.hint": "It counts for every token, from its next call on. A permission allowed again serves again.",
+                      "ui.tokens.policy.title": "What personal tokens may do",
                       "ui.tokens.revocation": "Revocation",
                       "ui.tokens.revoke": "Revoke",
                       "ui.tokens.revoke.cancel": "Keep the token",
@@ -2565,7 +2591,7 @@ paths:
                       "ui.tutorial.step.admin.pipelines.title": "Trusted pipelines",
                       "ui.tutorial.step.admin.spaces.text": "Each team works in its own space, whatever its groups are called at the identity provider. The identifier is chosen once, because the APIs and the addresses rely on it; the name can change at any time.\n\nCreate the space, then open Members to name a group or a person. For example, payments, shown as Payments Team, open to GRP-SEC-PAY-0042.\n\nOpen Repositories to attach the repositories of the team: the APIs imported from them belong to its space at once. Before a detachment takes an API away from partners, their names are shown. Those the settings of the instance attach are only detached there.",
                       "ui.tutorial.step.admin.spaces.title": "Spaces",
-                      "ui.tutorial.step.admin.tokens.text": "You read here every personal token, whose it is, its space and its last use, never the token itself.\n\nRevoke one that leaked, or that nobody uses any more: every call it makes afterwards is refused, and its person reads your name beside it. For example, revoke the token of a laptop that was lost.",
+                      "ui.tutorial.step.admin.tokens.text": "You read here every personal token, whose it is, its space and its last use, never the token itself.\n\nRevoke one that leaked, or that nobody uses any more: every call it makes afterwards is refused, and its person reads your name beside it. For example, revoke the token of a laptop that was lost.\n\nYou also limit what tokens allow and how long new ones last, or disable them all, for example while a leak is being looked into.",
                       "ui.tutorial.step.admin.tokens.title": "Personal tokens",
                       "ui.tutorial.step.agents.about.text": "Your AI agent can read the portal too, with your rights and nothing more, through API Foundry MCP. An agent that writes a call from the real contract, its rules and its verified examples makes far fewer mistakes than one that guesses.\n\nThis page tells you how to connect it once, and what it may then do.",
                       "ui.tutorial.step.agents.about.title": "For agents",
@@ -6536,7 +6562,7 @@ paths:
                 $ref: '#/components/schemas/PersonalTokens'
               examples:
                 over:
-                  value: {"tokens": [{"id": "0f2c9e0a-6a1f-4f0e-9d8a-3f1c2b4d5e6f", "name": "intégration de nuit", "space": "payments-team", "permission": "generation", "expiresOn": "2027-01-05", "expired": true, "asleep": false, "lastUsedAt": "2027-01-05T02:10:00Z", "lastUseUnknown": false, "revoked": null}], "groupsReadAt": "2027-01-12T08:55:00Z"}
+                  value: {"tokens": [{"id": "0f2c9e0a-6a1f-4f0e-9d8a-3f1c2b4d5e6f", "name": "intégration de nuit", "space": "payments-team", "permission": "generation", "expiresOn": "2027-01-05", "expired": true, "asleep": false, "lastUsedAt": "2027-01-05T02:10:00Z", "lastUseUnknown": false, "revoked": null}], "groupsReadAt": "2027-01-12T08:55:00Z", "policy": {"open": true, "longestDays": 90, "permissions": ["reading", "generation", "proposal"]}}
     post:
       operationId: createPersonalToken
       summary: 'Creates a personal token, answered this once (A6.3). One example, « poste de Karim », Reading, 30 days; the token is a made-up one.'
@@ -6556,7 +6582,7 @@ paths:
                 $ref: '#/components/schemas/PersonalTokens'
               examples:
                 laptop:
-                  value: {"token": "foundry_pat_0000000000000000000000000000000000000000000000000000000000000000", "tokens": [{"id": "5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11", "name": "poste de Karim", "space": "payments-team", "permission": "reading", "expiresOn": "2027-02-11", "expired": false, "asleep": false, "lastUsedAt": null, "lastUseUnknown": false, "revoked": null}, {"id": "0f2c9e0a-6a1f-4f0e-9d8a-3f1c2b4d5e6f", "name": "intégration de nuit", "space": "payments-team", "permission": "generation", "expiresOn": "2027-01-05", "expired": true, "asleep": false, "lastUsedAt": "2027-01-05T02:10:00Z", "lastUseUnknown": false, "revoked": null}], "groupsReadAt": "2027-01-12T09:00:00Z"}
+                  value: {"token": "foundry_pat_0000000000000000000000000000000000000000000000000000000000000000", "tokens": [{"id": "5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11", "name": "poste de Karim", "space": "payments-team", "permission": "reading", "expiresOn": "2027-02-11", "expired": false, "asleep": false, "lastUsedAt": null, "lastUseUnknown": false, "revoked": null}, {"id": "0f2c9e0a-6a1f-4f0e-9d8a-3f1c2b4d5e6f", "name": "intégration de nuit", "space": "payments-team", "permission": "generation", "expiresOn": "2027-01-05", "expired": true, "asleep": false, "lastUsedAt": "2027-01-05T02:10:00Z", "lastUseUnknown": false, "revoked": null}], "groupsReadAt": "2027-01-12T09:00:00Z", "policy": {"open": true, "longestDays": 90, "permissions": ["reading", "generation", "proposal"]}}
   /api/personal-tokens/{id}:
     delete:
       operationId: revokePersonalToken
@@ -6573,6 +6599,40 @@ paths:
         '204':
           description: Refused from its next call on
           x-microcks-refs: [space, instance]
+  /api/admin/personal-token-policy:
+    get:
+      operationId: tokenPolicy
+      summary: 'What the instance allows its personal tokens (A6.2, administrators only). One example: 60 days, the three permissions.'
+      responses:
+        '200':
+          description: The policy, and the decisions that led there
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPolicyJournal'
+              examples:
+                shortened:
+                  value: {"policy": {"open": true, "longestDays": 60, "permissions": ["reading", "generation", "proposal"]}, "decisions": [{"person": "Nadia", "at": "2027-01-11T09:00:00Z", "policy": {"open": true, "longestDays": 60, "permissions": ["reading", "generation", "proposal"]}}]}
+    patch:
+      operationId: decideTokenPolicy
+      summary: 'Changes what the body names alone (A6.2). One example: closed.'
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object}
+            examples:
+              closed:
+                value: {"open": false}
+      responses:
+        '200':
+          description: The policy as it now is
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPolicyJournal'
+              examples:
+                closed:
+                  value: {"policy": {"open": false, "longestDays": 60, "permissions": ["reading", "generation", "proposal"]}, "decisions": [{"person": "Nadia", "at": "2027-01-12T09:00:00Z", "policy": {"open": false, "longestDays": 60, "permissions": ["reading", "generation", "proposal"]}}, {"person": "Nadia", "at": "2027-01-11T09:00:00Z", "policy": {"open": true, "longestDays": 60, "permissions": ["reading", "generation", "proposal"]}}]}
   /api/admin/personal-tokens:
     get:
       operationId: instanceTokens
@@ -10380,7 +10440,7 @@ components:
         requests: {type: array, items: {type: object}}
     PersonalTokens:
       type: object
-      required: [tokens, groupsReadAt]
+      required: [tokens, groupsReadAt, policy]
       properties:
         token: {type: string}
         tokens:
@@ -10388,6 +10448,28 @@ components:
           items:
             $ref: '#/components/schemas/PersonalToken'
         groupsReadAt: {type: string, format: date-time, nullable: true}
+        policy: {$ref: '#/components/schemas/TokenPolicy'}
+    TokenPolicy:
+      type: object
+      required: [open, longestDays, permissions]
+      properties:
+        open: {type: boolean}
+        longestDays: {type: integer}
+        permissions: {type: array, items: {type: string, enum: [reading, generation, proposal]}}
+    TokenPolicyJournal:
+      type: object
+      required: [policy, decisions]
+      properties:
+        policy: {$ref: '#/components/schemas/TokenPolicy'}
+        decisions:
+          type: array
+          items:
+            type: object
+            required: [person, at, policy]
+            properties:
+              person: {type: string}
+              at: {type: string, format: date-time}
+              policy: {$ref: '#/components/schemas/TokenPolicy'}
     PersonalToken:
       type: object
       required: [id, name, space, permission, expiresOn, expired, asleep, lastUsedAt, lastUseUnknown, revoked]

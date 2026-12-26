@@ -13,7 +13,7 @@ namespace Foundry.Api.Security;
 /// The scheme that checks the personal tokens (A6.1): <c>Authorization: Bearer foundry_pat_…</c>. Whatever claims to be one comes here and
 /// nowhere else, so that a bad token is refused (401), never read as another identity nor as no one. A token nobody created, badly
 /// written, sent by a browser or without a role left has one answer; a revoked, an expired or a sleeping one says so to its bearer, as does
-/// one that calls too often (429, NFR-A04). The token goes no further than its fingerprint: it is in no claim, no message and no log.
+/// any while the administrators closed them (403, A6.2) and one that calls too often (429, NFR-A04). The token goes no further than its fingerprint: it is in no claim, no message and no log.
 /// </summary>
 internal sealed class PersonalTokenHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logs, UrlEncoder encoder, TokenCallIntake intake, IEnumerable<IExceptionHandler> refusals)
@@ -36,7 +36,7 @@ internal sealed class PersonalTokenHandler(
             var bearer = await intake.TakeAsync(Context, FingerprintOf(Request));
             return AuthenticateResult.Success(new AuthenticationTicket(UserAuthorizationModule.PersonOf(bearer, CallerName.Claim), Scheme.Name));
         }
-        catch (Exception refused) when (refused is PersonalTokenRefusedException or PersonalTokenRevokedException or PersonalTokenExpiredException or PersonalTokenAsleepException or TooManyTokenCallsException)
+        catch (Exception refused) when (refused is PersonalTokenRefusedException or PersonalTokenRevokedException or PersonalTokenExpiredException or PersonalTokensClosedException or PersonalTokenAsleepException or TooManyTokenCallsException)
         {
             return AuthenticateResult.Fail(refused);
         }

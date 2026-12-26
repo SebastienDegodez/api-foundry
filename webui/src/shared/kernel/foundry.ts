@@ -1448,8 +1448,16 @@ export type PersonalToken = {
 };
 // The tokens of a team space or of the instance and whose each is, the most recent first, for who administers them (A6.4).
 export type IssuedTokens = { tokens: { person: string; token: PersonalToken }[] };
-// The tokens of the person, the most recent first, and when their groups were last read; null before their first token.
-export type PersonalTokens = { tokens: PersonalToken[]; groupsReadAt: string | null };
+// What the instance allows its personal tokens (A6.2): whether they are open, the days a new one lasts at most, and the permissions
+// allowed, from the least to the most.
+export type TokenPolicy = { open: boolean; longestDays: number; permissions: TokenPermission[] };
+// What an administrator changes of it: what is absent stays as it is.
+export type TokenPolicyChange = { open?: boolean; longestDays?: number; strongestPermission?: TokenPermission };
+// The policy as it now is, and the decisions that led there, the most recent first, each with the policy it left.
+export type TokenPolicyJournal = { policy: TokenPolicy; decisions: { person: string; at: string; policy: TokenPolicy }[] };
+// The tokens of the person, the most recent first, when their groups were last read, null before their first token, and what the
+// instance allows them.
+export type PersonalTokens = { tokens: PersonalToken[]; groupsReadAt: string | null; policy: TokenPolicy };
 export type PersonalTokenRequest = { name: string; space: string; permission: TokenPermission; days: number };
 // The one answer that holds the token itself.
 export type CreatedPersonalToken = PersonalTokens & { token: string };
