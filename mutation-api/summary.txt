@@ -1,0 +1,156 @@
+Undetected mutants:
+src/Foundry.Api/Catalogue/CatalogueComposition.cs:28:58 Survived Conditional (true) mutation: (true?CatalogueModule.ProjectionPassOf(provider)
+:(_, _) => Task.CompletedTask)
+src/Foundry.Api/Catalogue/CatalogueComposition.cs:28:58 Survived Equality mutation: interval >= TimeSpan.Zero
+src/Foundry.Api/Catalogue/CatalogueEndpoints.cs:53:9 Survived Statement mutation: ;
+src/Foundry.Api/Catalogue/CatalogueEndpoints.cs:53:21 Survived String mutation: ""
+src/Foundry.Api/Catalogue/CatalogueEndpoints.cs:56:13 NoCoverage Block removal mutation: {}
+src/Foundry.Api/Catalogue/CatalogueEndpoints.cs:60:13 NoCoverage Block removal mutation: {}
+src/Foundry.Api/Catalogue/CatalogueProjection.cs:19:13 Survived Equality mutation: interval < TimeSpan.Zero
+src/Foundry.Api/Catalogue/CatalogueProjection.cs:21:13 NoCoverage Statement mutation: ;
+src/Foundry.Api/Catalogue/CatalogueProjection.cs:25:9 Survived Statement mutation: ;
+src/Foundry.Api/Catalogue/CatalogueProjection.cs:58:17 Survived Statement mutation: ;
+src/Foundry.Api/Design/ContractEndpoints.cs:30:17 Survived Conditional (true) mutation: (true?Results.Ok(ContractView.Of(await inspect.HandleAsync(new InspectContractQuery(await ContractUpload.DocumentAsync(request, cancellation)), cancellation)))
+:Results.StatusCode(StatusCodes.Status415UnsupportedMediaType))
+src/Foundry.Api/Probes.cs:26:55 Survived Boolean mutation: false
+src/Foundry.Api/Program.cs:5:1 Survived Statement mutation: ;
+src/Foundry.Api/Proposals/DeliveryEndpoints.cs:24:49 Survived Null coalescing mutation (remove left): "github"
+src/Foundry.Api/Proposals/DeliveryViews.cs:86:54 Survived Conditional (false) mutation: (false?MergeState.Awaiting :status.State)
+src/Foundry.Api/Proposals/EnumText.cs:21:42 Survived Arithmetic mutation: name.Length - 4
+src/Foundry.Api/Proposals/ExpiredProposalsPurge.cs:45:40 NoCoverage Logical mutation: failed is not (OutOfMemoryException or AccessViolationException) || !(failed is OperationCanceledException && stopping.IsCancellationRequested)
+src/Foundry.Api/Proposals/ExpiredProposalsPurge.cs:45:40 NoCoverage Equality mutation: failed is (OutOfMemoryException or AccessViolationException)
+src/Foundry.Api/Proposals/ExpiredProposalsPurge.cs:45:108 NoCoverage LogicalNotExpression to un-LogicalNotExpression mutation: (failed is OperationCanceledException && stopping.IsCancellationRequested)
+src/Foundry.Api/Proposals/ExpiredProposalsPurge.cs:45:110 NoCoverage Logical mutation: failed is OperationCanceledException || stopping.IsCancellationRequested
+src/Foundry.Api/Proposals/ExpiredProposalsPurge.cs:47:13 NoCoverage Statement mutation: ;
+src/Foundry.Api/Proposals/GenerationEndpoints.cs:68:13 Survived Statement mutation: ;
+src/Foundry.Api/Proposals/GenerationEndpoints.cs:72:13 NoCoverage Statement mutation: ;
+src/Foundry.Api/Proposals/GenerationEndpoints.cs:85:13 Survived Statement mutation: ;
+src/Foundry.Api/Proposals/GenerationEndpoints.cs:89:13 NoCoverage Statement mutation: ;
+src/Foundry.Api/Proposals/GenerationEndpoints.cs:114:9 Survived Logical mutation: bool.TryParse(form["regenerateAi"].ToString(), out var regenerate) || regenerate
+src/Foundry.Api/Proposals/OpenedPullRequestsFollowUp.cs:27:20 Survived Negate expression: !(await ticks.WaitForNextTickAsync(stopping))
+src/Foundry.Api/Proposals/OpenedPullRequestsFollowUp.cs:29:17 Survived Statement mutation: ;
+src/Foundry.Api/Proposals/OpenedPullRequestsFollowUp.cs:44:13 Survived Statement mutation: ;
+src/Foundry.Api/Proposals/OpenedPullRequestsFollowUp.cs:46:40 NoCoverage Logical mutation: failed is not (OutOfMemoryException or AccessViolationException) || !(failed is OperationCanceledException && stopping.IsCancellationRequested)
+src/Foundry.Api/Proposals/OpenedPullRequestsFollowUp.cs:46:40 NoCoverage Equality mutation: failed is (OutOfMemoryException or AccessViolationException)
+src/Foundry.Api/Proposals/OpenedPullRequestsFollowUp.cs:46:108 NoCoverage LogicalNotExpression to un-LogicalNotExpression mutation: (failed is OperationCanceledException && stopping.IsCancellationRequested)
+src/Foundry.Api/Proposals/OpenedPullRequestsFollowUp.cs:46:110 NoCoverage Logical mutation: failed is OperationCanceledException || stopping.IsCancellationRequested
+src/Foundry.Api/Proposals/OpenedPullRequestsFollowUp.cs:48:13 NoCoverage Statement mutation: ;
+src/Foundry.Api/Proposals/OverviewEndpoints.cs:43:17 Survived Conditional (true) mutation: (true?TransitionCoverage.None() :await use.TransitionCoverage.ReportAsync(new ReportTransitionCoverageQuery(teamSpace, source), cancellation))
+src/Foundry.Api/Proposals/ProposalPurgeComposition.cs:23:9 Survived Statement mutation: ;
+src/Foundry.Api/Proposals/ProposalPurgeComposition.cs:25:9 Survived Statement mutation: ;
+src/Foundry.Api/Proposals/ProposalPurgeComposition.cs:36:59 Survived Conditional (true) mutation: (true?RoundOf(provider.GetRequiredService<ForgetExpiredProposalsUseCase>())
+:(_, _) => Task.CompletedTask)
+src/Foundry.Api/Proposals/ProposalPurgeComposition.cs:36:59 Survived Equality mutation: interval >= TimeSpan.Zero
+src/Foundry.Api/Proposals/PullRequestFollowUpComposition.cs:20:9 Survived Statement mutation: ;
+src/Foundry.Api/Proposals/PullRequestFollowUpComposition.cs:27:9 Survived Statement mutation: ;
+src/Foundry.Api/Proposals/PullRequestFollowUpComposition.cs:30:59 Survived Conditional (true) mutation: (true?RoundOf(provider.GetRequiredService<FollowOpenedPullRequestsUseCase>())
+:(_, _) => Task.CompletedTask)
+src/Foundry.Api/Proposals/PullRequestFollowUpComposition.cs:30:59 Survived Conditional (false) mutation: (false?RoundOf(provider.GetRequiredService<FollowOpenedPullRequestsUseCase>())
+:(_, _) => Task.CompletedTask)
+src/Foundry.Api/Proposals/PullRequestFollowUpComposition.cs:30:59 Survived Equality mutation: interval < TimeSpan.Zero
+src/Foundry.Api/Proposals/PullRequestFollowUpComposition.cs:30:59 Survived Equality mutation: interval >= TimeSpan.Zero
+src/Foundry.Api/Proposals/ScenarioContracts.cs:30:9 Survived Logical mutation: form.TryGetValue(name, out var value) || !string.IsNullOrWhiteSpace(value.ToString())
+src/Foundry.Api/Security/FoundrySecurity.cs:31:40 Survived Boolean mutation: true
+src/Foundry.Api/Security/FoundrySecurity.cs:33:112 Survived Boolean mutation: false
+src/Foundry.Api/Security/FoundrySecurity.cs:54:9 Survived Statement mutation: ;
+src/Foundry.Api/Settings/MicrocksProbe.cs:16:9 Survived Logical mutation: url is null && answers is null
+src/Foundry.Api/Shared/ContractUpload.cs:14:92 Survived Boolean mutation: true
+src/Foundry.Api/Shared/ContractUpload.cs:14:120 Survived Boolean mutation: false
+src/Foundry.Api/Shared/ContractUpload.cs:53:100 Survived Boolean mutation: true
+src/Foundry.Api/Shared/FoundryJson.cs:125:13 Survived Statement mutation: ;
+src/Foundry.Api/Shared/FoundryJson.cs:129:13 Survived Statement mutation: ;
+src/Foundry.Api/Shared/RefusalHandler.cs:20:20 Survived Boolean mutation: false
+src/Foundry.Api/Shared/RequestLanguage.cs:16:57 NoCoverage String mutation: "Stryker was here!"
+src/Foundry.Api/TeamSpace/TeamFolderEndpoints.cs:104:83 Survived Null coalescing mutation (remove left): GitHub
+src/Foundry.Api/Traffic/BoundedRead.cs:18:50 Survived LogicalNotExpression to un-LogicalNotExpression mutation: aborted.IsCancellationRequested
+src/Foundry.Api/Traffic/BoundedRead.cs:22:40 Survived Equality mutation: closed is not IOException or OperationCanceledException
+src/Foundry.Api/Traffic/BoundedRead.cs:24:13 Survived Statement mutation: ;
+src/Foundry.Api/Traffic/HarImportEndpoints.cs:24:17 NoCoverage Statement mutation: ;
+src/Foundry.Api/Traffic/HarImportEndpoints.cs:62:40 NoCoverage Equality mutation: broken is not IOException or InvalidDataException
+src/Foundry.Api/Traffic/HarImportEndpoints.cs:64:13 NoCoverage Statement mutation: ;
+src/Foundry.Api/Traffic/HarImportEndpoints.cs:70:46 Survived Logical mutation: file.Length > 1 || file[0] == 0x1f
+src/Foundry.Api/Traffic/HarImportEndpoints.cs:70:46 Survived Equality mutation: file.Length >= 1
+src/Foundry.Api/Traffic/Http2PriorKnowledge.cs:52:44 NoCoverage Equality mutation: closed is not OperationCanceledException or ConnectionAbortedException or IOException
+src/Foundry.Api/Traffic/Http2PriorKnowledge.cs:52:54 NoCoverage Logical mutation: OperationCanceledException and ConnectionAbortedException
+src/Foundry.Api/Traffic/Http2PriorKnowledge.cs:61:17 Survived LogicalNotExpression to un-LogicalNotExpression mutation: matches
+src/Foundry.Api/Traffic/Http2PriorKnowledge.cs:67:13 NoCoverage Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpAnswer.cs:81:13 Survived Logical mutation: response.HasStarted && context.RequestAborted.IsCancellationRequested
+src/Foundry.Api/Traffic/OtlpAnswer.cs:83:13 Survived Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpAnswer.cs:116:13 Survived Logical mutation: response.HasStarted && context.RequestAborted.IsCancellationRequested
+src/Foundry.Api/Traffic/OtlpAnswer.cs:118:13 Survived Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpConnections.cs:95:17 Survived Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpConnections.cs:97:17 Survived Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpConnections.cs:97:17 Survived PostIncrementExpression to PostDecrementExpression mutation: generation--
+src/Foundry.Api/Traffic/OtlpConnections.cs:98:21 Survived Logical mutation: closed && requests > 0
+src/Foundry.Api/Traffic/OtlpConnections.cs:98:31 Survived Equality mutation: requests < 0
+src/Foundry.Api/Traffic/OtlpConnections.cs:100:21 NoCoverage Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpConnections.cs:114:17 Survived Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpConnections.cs:114:17 Survived PostIncrementExpression to PostDecrementExpression mutation: generation--
+src/Foundry.Api/Traffic/OtlpConnections.cs:125:24 Survived Logical mutation: requests == 0 || !closed
+src/Foundry.Api/Traffic/OtlpConnections.cs:133:21 Survived Logical mutation: requests > 0 || closed && awaited != generation
+src/Foundry.Api/Traffic/OtlpConnections.cs:133:21 Survived Logical mutation: requests > 0 && closed
+src/Foundry.Api/Traffic/OtlpConnections.cs:133:21 Survived Equality mutation: requests < 0
+src/Foundry.Api/Traffic/OtlpConnections.cs:135:21 NoCoverage Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpConnections.cs:149:26 Survived Boolean mutation: false
+src/Foundry.Api/Traffic/OtlpConnections.cs:150:17 Survived Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpGrpc.cs:95:29 Survived Conditional (true) mutation: (true?left :TimeSpan.FromMilliseconds(1))
+src/Foundry.Api/Traffic/OtlpGrpc.cs:95:29 Survived Equality mutation: left >= TimeSpan.FromMilliseconds(1)
+src/Foundry.Api/Traffic/OtlpLoggers.cs:16:16 Survived Conditional (true) mutation: (true?new WithoutHttp2Disabled(logger) :logger)
+src/Foundry.Api/Traffic/OtlpLoggers.cs:16:16 Survived Conditional (false) mutation: (false?new WithoutHttp2Disabled(logger) :logger)
+src/Foundry.Api/Traffic/OtlpLoggers.cs:35:17 Survived LogicalNotExpression to un-LogicalNotExpression mutation: string.Equals(Http2Disabled, eventId.Name, StringComparison.Ordinal)
+src/Foundry.Api/Traffic/OtlpLoggers.cs:37:17 Survived Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:130:9 Survived Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:131:13 Survived Equality mutation: server is null
+src/Foundry.Api/Traffic/OtlpReceiver.cs:133:13 Survived Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:136:9 Survived Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:148:13 Survived Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:150:44 NoCoverage Equality mutation: notDrained is not TimeoutException or OperationCanceledException
+src/Foundry.Api/Traffic/OtlpReceiver.cs:152:13 NoCoverage Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:167:9 Survived Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:168:13 Survived Equality mutation: housekeeping is null
+src/Foundry.Api/Traffic/OtlpReceiver.cs:170:13 Survived Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:173:9 Survived Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:174:13 Survived Equality mutation: services is null
+src/Foundry.Api/Traffic/OtlpReceiver.cs:176:13 Survived Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:181:13 Survived Negate expression: !(await IdleAsync())
+src/Foundry.Api/Traffic/OtlpReceiver.cs:183:13 Survived Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:184:13 Survived Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:194:13 Survived Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:196:50 NoCoverage LogicalNotExpression to un-LogicalNotExpression mutation: drain.IsCancellationRequested
+src/Foundry.Api/Traffic/OtlpReceiver.cs:202:20 NoCoverage Boolean mutation: true
+src/Foundry.Api/Traffic/OtlpReceiver.cs:207:13 Survived Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:208:20 Survived Boolean mutation: false
+src/Foundry.Api/Traffic/OtlpReceiver.cs:212:20 NoCoverage Boolean mutation: true
+src/Foundry.Api/Traffic/OtlpReceiver.cs:392:13 NoCoverage Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:393:13 NoCoverage Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:407:13 NoCoverage Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:408:13 NoCoverage Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:409:13 NoCoverage Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:427:13 NoCoverage Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:434:17 NoCoverage Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:452:27 Survived Boolean mutation: false
+src/Foundry.Api/Traffic/OtlpReceiver.cs:457:13 Survived Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:479:13 NoCoverage Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:495:13 NoCoverage Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:515:9 Survived Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpReceiver.cs:521:9 NoCoverage Statement mutation: ;
+src/Foundry.Api/Traffic/OtlpRequest.cs:138:9 Survived Block removal mutation: {}
+src/Foundry.Api/Traffic/PathPatternEndpoints.cs:33:53 Survived String mutation: ""
+src/Foundry.Api/Traffic/TrafficCandidatesView.cs:36:5 NoCoverage Block removal mutation: {}
+src/Foundry.Api/Traffic/TrafficCandidatesView.cs:44:58 NoCoverage Linq method mutation (Any() to All()): example.Values().Notes.All
+src/Foundry.Api/Traffic/TrafficCandidatesView.cs:44:93 NoCoverage Equality mutation: note.Reason != Incomplete
+src/Foundry.Api/Traffic/TrafficEndpoints.cs:47:13 NoCoverage Statement mutation: ;
+src/Foundry.Api/Traffic/TrafficEndpoints.cs:48:41 NoCoverage String mutation: ""
+src/Foundry.Api/Traffic/TrafficWorkflowEndpoints.cs:34:71 Survived Object initializer mutation: new RequestFormLimitsAttribute {}
+src/Foundry.Api/Traffic/TrafficWorkflowEndpoints.cs:44:135 Survived String mutation: ""
+src/Foundry.Api/Traffic/TrafficWorkflowEndpoints.cs:46:71 Survived Object initializer mutation: new RequestFormLimitsAttribute {}
+src/Foundry.Api/Traffic/TrafficWorkflowEndpoints.cs:69:13 NoCoverage Statement mutation: ;
+src/Foundry.Api/Workflows/ArazzoExamplesEndpoints.cs:57:9 Survived Block removal mutation: {}
+src/Foundry.Api/Workflows/ArazzoUpload.cs:27:13 Survived Statement mutation: ;
+src/Foundry.Api/Workflows/ScenarioWorkflowEndpoints.cs:80:24 Survived Arithmetic mutation: unreadFiles - counted.Where(unread => unread.Kind == Feature).Sum(unread => unread.Count)
+src/Foundry.Api/Workflows/ScenarioWorkflowEndpoints.cs:80:62 NoCoverage Equality mutation: unread.Kind != Feature
+src/Foundry.Api/Workflows/ScenarioWorkflowEndpoints.cs:81:20 Survived Linq method mutation (Concat() to Except()): new[] { new ScenarioWorkflows.UnreadView(Feature, features) }.Where(unread => unread.Count > 0)
+            .Except
+src/Foundry.Api/Workflows/ScenarioWorkflowEndpoints.cs:82:45 NoCoverage Equality mutation: unread.Kind == Feature
+Foundry.Api, from the API tests: 89.3 % (1226/1373 mutants detected), threshold 80 %
+Killed by a Gherkin scenario: 0.0 % of detected mutants (0/1226)

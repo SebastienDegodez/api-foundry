@@ -1,0 +1,8 @@
+{
+  "generator": "Kiota",
+  "language": "python",
+  "version": "1.40.0",
+  "provedAt": "2026-12-26T13:47:14Z",
+  "contract": "order-api-1.3",
+  "examples": 12
+}
