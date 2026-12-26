@@ -12,7 +12,9 @@ namespace Foundry.Api.Access;
 /// once, with the list as it now is. <c>GET /api/admin/team-spaces/{space}/personal-tokens</c> and <c>GET /api/admin/personal-tokens</c>
 /// (A6.4): those of a team space for its administrators, all of them for those of the instance, signed in to the web page, and whose each is.
 /// <c>DELETE /api/personal-tokens/{id}</c> revokes one (204), for whoever reads it in one of these lists; anyone else is answered as for an
-/// identifier no token has (<c>PersonalTokenNotFound</c>, 404). No cache keeps any answer.
+/// identifier no token has (<c>PersonalTokenNotFound</c>, 404). <c>GET /api/admin/personal-token-policy</c> (A6.2): what the instance allows its tokens, and who decided it,
+/// for its administrators. <c>PATCH</c> of the same path, body <c>{ "open": true, "longestDays": 30, "strongestPermission": "generation" }</c>, changes what the body names
+/// alone and answers the same. No cache keeps any answer.
 /// </summary>
 internal static class PersonalTokenEndpoints
 {
@@ -27,11 +29,19 @@ internal static class PersonalTokenEndpoints
                 new CreatePersonalTokenCommand(new PersonalTokenId(Guid.NewGuid()), token.Fingerprint(), new TypedToken(body?.Name, body?.Space, body?.Permission, body?.Days)),
                 lifetime.ApplicationStopping);
             var created = await list.HandleAsync(context.RequestAborted);
-            return TypedResults.Created((string?)null, new CreatedPersonalTokenView(token.Reveal(), created.Tokens, created.GroupsReadAt));
+            return TypedResults.Created((string?)null, new CreatedPersonalTokenView(token.Reveal(), created.Tokens, created.GroupsReadAt, created.Policy));
         });
         Unkept(api.MapGroup("/admin/team-spaces/{space}/personal-tokens")).MapGet("", async (string space, ListSpaceTokensUseCase list, CancellationToken cancellationToken) =>
             await list.HandleAsync(new ListSpaceTokensQuery(AccessRequests.SpaceOf(space)), cancellationToken));
         Unkept(api.MapAdministration()).MapGet("/personal-tokens", async (ListInstanceTokensUseCase list, CancellationToken cancellationToken) => await list.HandleAsync(cancellationToken));
+        var policy = Unkept(api.MapAdministration()).MapGroup("/personal-token-policy");
+        policy.MapGet("", async (ReadTokenPolicyUseCase read, CancellationToken cancellationToken) => await read.HandleAsync(cancellationToken));
+        policy.MapPatch("", async (TokenPolicyBody? body, HttpContext context, DecideTokenPolicyUseCase decide, ReadTokenPolicyUseCase read, IHostApplicationLifetime lifetime) =>
+        {
+            await decide.HandleAsync(
+                new DecideTokenPolicyCommand(new RoleDecisionId(Guid.NewGuid()), new TypedTokenPolicy(body?.Open, body?.LongestDays, body?.StrongestPermission)), lifetime.ApplicationStopping);
+            return await read.HandleAsync(context.RequestAborted);
+        });
         Unkept(api.MapGroup("/personal-tokens")).MapDelete("/{id}", async (string id, RevokePersonalTokenUseCase revoke, IHostApplicationLifetime lifetime) =>
         {
             await revoke.HandleAsync(new RevokePersonalTokenCommand(TokenOf(id)), lifetime.ApplicationStopping);
@@ -53,8 +63,11 @@ internal static class PersonalTokenEndpoints
 /// <summary>The body of a personal token to create: its name, its team space, its permission (<c>reading</c>, <c>generation</c>, <c>proposal</c>) and its days.</summary>
 internal sealed record PersonalTokenBody(string? Name, string? Space, string? Permission, int? Days);
 
-/// <summary>The one answer that shows a personal token, with the tokens of the person as they now are.</summary>
-internal sealed record CreatedPersonalTokenView(string Token, IReadOnlyList<PersonalTokenViewModel> Tokens, DateTimeOffset? GroupsReadAt)
+/// <summary>What an administrator changes of the policy of the personal tokens: whether they are open, the days of the longest one, the strongest permission; none leaves what holds.</summary>
+internal sealed record TokenPolicyBody(bool? Open, int? LongestDays, string? StrongestPermission);
+
+/// <summary>The one answer that shows a personal token, with the tokens of the person as they now are and what the instance allows them.</summary>
+internal sealed record CreatedPersonalTokenView(string Token, IReadOnlyList<PersonalTokenViewModel> Tokens, DateTimeOffset? GroupsReadAt, TokenPolicyViewModel Policy)
 {
     /// <summary>Written in a text by mistake, it does not give the token.</summary>
     public override string ToString() => nameof(CreatedPersonalTokenView);

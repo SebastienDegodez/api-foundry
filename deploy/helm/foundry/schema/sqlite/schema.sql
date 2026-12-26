@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 33
+  version INTEGER NOT NULL DEFAULT 34
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -460,6 +460,16 @@ CREATE TABLE api_claims (
 -- recorded, the JSON line the file mode appends (the identifier, the step, the API, who decided it and when), never rewritten. Nothing
 -- else of the API is deleted: its team, its partners, its masks and its visibility stay in their own tables.
 CREATE TABLE api_deletion_decisions (
+  position INTEGER NOT NULL PRIMARY KEY,
+  id TEXT NOT NULL UNIQUE,
+  line TEXT NOT NULL
+);
+
+-- The decisions of the administrators on what the instance allows its personal tokens (A6.2): one per row, in the order they were recorded,
+-- the JSON line the file mode appends (the identifier of the decision, whether they are open, the days of the longest one, the strongest
+-- permission, who decided it and when), never rewritten. The last one holds. All are read at each call made with a
+-- personal token: one damaged row closes every token.
+CREATE TABLE personal_token_policy_decisions (
   position INTEGER NOT NULL PRIMARY KEY,
   id TEXT NOT NULL UNIQUE,
   line TEXT NOT NULL

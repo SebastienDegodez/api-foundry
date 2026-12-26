@@ -108,6 +108,8 @@ import type {
   TrafficListener,
   TrafficWorkflowSources,
   TrafficWorkflowsPreview,
+  TokenPolicyChange,
+  TokenPolicyJournal,
   TrustedForges,
   TrustedPipelines,
   RoleHolder,
@@ -360,6 +362,9 @@ export interface FoundryApi {
   joinRequests(): Promise<JoinRequests>;
   acceptJoinRequest(id: string, role: SpaceRole): Promise<JoinRequests>;
   refuseJoinRequest(id: string): Promise<JoinRequests>;
+  // What the instance allows its personal tokens (A6.2), and a change of what it names alone: each answers the policy and its journal.
+  tokenPolicy(): Promise<TokenPolicyJournal>;
+  changeTokenPolicy(change: TokenPolicyChange): Promise<TokenPolicyJournal>;
   // The tokens of a team space and those of the instance, for their administrators, and one of them, or of the person, revoked (A6.4).
   spaceTokens(space: string): Promise<IssuedTokens>;
   instanceTokens(): Promise<IssuedTokens>;

@@ -67,4 +67,7 @@ internal static class PostgresLockKinds
 
     /// <summary>The journal of the deletions of the APIs of the instance, read before a decision is appended to it (<c>api_deletion_decisions</c>).</summary>
     internal const int ApiDeletions = 21;
+
+    /// <summary>The journal of what the instance allows its personal tokens, read before a decision is appended to it (<c>personal_token_policy_decisions</c>).</summary>
+    internal const int TokenPolicy = 20;
 }

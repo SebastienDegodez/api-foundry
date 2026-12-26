@@ -1,5 +1,4 @@
 using Foundry.Domain.Catalogue;
-using Foundry.Application.Shared;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Catalogue.Published;
 using Foundry.Application.ClientGeneration;
@@ -8,6 +7,7 @@ using Foundry.Application.Access.Published;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design.Published;
+using Foundry.Application.Shared;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Access;
@@ -58,7 +58,8 @@ public static class ClientGenerationModule
         services.TryAddSingleton<ISdkRepositoriesGateway>(provider => provider.GetRequiredService<ISdkRepositoryWriterGateway>());
         services.TryAddSingleton<IGivenSdkRepositories>(provider => new GivenSdkRepositories(provider.GetRequiredService<ISdkRepositoriesGateway>()));
         // A5.2: the SDK repositories of an API private to other teams are not read; the catalogue says who sees it.
-        services.TryAddSingleton<ISdkApiSightingsGateway>(provider => new CatalogueSdkApiSightings(provider.GetRequiredService<ISeenApis>()));
+        services.TryAddSingleton<ISdkApiSightingsGateway>(provider => new CatalogueSdkApiSightings(
+            provider.GetRequiredService<ISeenApis>(), provider.GetRequiredService<IContractsInForce>()));
         // EP-007: the initialisation of an SDK repository by its owner team: the Kiota the instance runs, found in its PATH (the
         // image embeds the binary of the version pinned), the model of the project, and the pull request on the forge.
         var kiota = new KiotaOnPath(Environment.GetEnvironmentVariable("PATH"));
@@ -67,15 +68,23 @@ public static class ClientGenerationModule
         services.TryAddSingleton<ISdkApiOwners>(provider => provider.GetRequiredService<ISdkInitialisationSources>());
         services.TryAddSingleton<ISdkProjectsGateway>(provider => new KiotaSdkProjects(kiota.GenerateAsync, provider.GetRequiredService<IPinnedClientGenerator>(),
             SdkRegenerationSettings.Of(GitHubWorkflows.AddressOf(configuration))));
-        services.TryAddSingleton<ISdkInitialisationsGateway>(provider => new ForgeSdkInitialisations(
+        services.TryAddSingleton(provider => new ForgeSdkInitialisations(
             ForgesModule.SdkForgesOf(provider.GetRequiredService<GitHubAccess>(), provider.GetRequiredService<AzureDevOpsAccess>()), provider.GetRequiredService<ITeamSpaceSettings>(),
             provider.GetRequiredService<GitHubAccess>().Web));
-        services.TryAddSingleton<ISdkRepositoryStatesGateway>(provider => provider.GetRequiredService<ISdkInitialisationsGateway>());
+        services.TryAddSingleton<ISdkRepositoryStatesGateway>(provider => provider.GetRequiredService<ForgeSdkInitialisations>());
+        services.TryAddSingleton(provider => new KeptSdkRepositoryStates(
+            new RegeneratedSdkRepositoryStates(provider.GetRequiredService<ISdkRepositoryStatesGateway>(),
+                ForgesModule.SdkForgesOf(provider.GetRequiredService<GitHubAccess>(), provider.GetRequiredService<AzureDevOpsAccess>())), provider.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton<ISdkInitialisationsGateway>(provider => new ToldSdkInitialisations(
+            provider.GetRequiredService<ForgeSdkInitialisations>(), provider.GetRequiredService<KeptSdkRepositoryStates>()));
         services.TryAddSingleton<InitialiseSdkRepositoryUseCase>();
         services.AddSdkRegeneration(configuration);
         services.TryAddSingleton<GiveSdkRepositoryUseCase>();
         services.TryAddSingleton<ListSdkRepositoriesUseCase>();
-        services.TryAddSingleton<ReadApiSdkRepositoriesUseCase>();
+        // The tab alone reads the states kept for a few minutes; the commands and the regeneration ask the forge.
+        services.TryAddSingleton(provider => new ReadApiSdkRepositoriesUseCase(
+            provider.GetRequiredService<ISdkRepositoriesGateway>(), provider.GetRequiredService<ISdkApiSightingsGateway>(), provider.GetRequiredService<IUserAuthorization>(),
+            provider.GetRequiredService<KeptSdkRepositoryStates>(), provider.GetRequiredService<ISdkApiOwners>()));
         return services;
     }
 

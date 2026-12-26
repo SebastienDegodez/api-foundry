@@ -185,7 +185,7 @@ public sealed class PartnerUseCasesTest
         var folder = Directory.CreateTempSubdirectory("foundry-partner-sdk-").FullName;
         try
         {
-            var read = (IUserAuthorization user) => new ReadApiSdkRepositoriesUseCase(new FileSdkRepositories(folder), new CatalogueSdkApiSightings(new SeenApis(kept)), user, NeverInitialised.Repositories, NeverInitialised.Repositories)
+            var read = (IUserAuthorization user) => new ReadApiSdkRepositoriesUseCase(new FileSdkRepositories(folder), new CatalogueSdkApiSightings(new SeenApis(kept), new ContractsInForce(kept, null!, null)), user, NeverInitialised.Repositories, NeverInitialised.Repositories)
                 .HandleAsync(new ReadApiSdkRepositoriesQuery(Payments), Token);
 
             await Assert.ThrowsAsync<NotAnInternalUserException>(() => read(PartnerUser.Of("lumen-bank")));

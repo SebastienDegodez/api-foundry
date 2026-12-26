@@ -179,19 +179,23 @@ export async function initialiseSdkRepository(gateway: Pick<SdkGateway, 'initial
 }
 
 // A repository of the API: its language and state, the repository and the address of its page on its forge, whatever its
-// state; the link to its pull request while it is initialised; its language when the person may initialise it now (owner
+// state; the link to its pull request while it is initialised or regenerated; its language when the person may initialise it now (owner
 // team), null otherwise.
 export type SdkRepositoryLine = { key: string; text: string; repository: string; address: string | null; pullRequest: string | null; initialise: string | null };
 
-// Each SDK repository of the API as « .NET · à initialiser », « .NET · initialisation en cours », « .NET · autonome ·
-// contrat 2.3.0 » or « .NET · état inconnu », with the repository it is.
+// The states that show a pull request open in the repository.
+const IN_REVIEW = ['initializing', 'regenerationInReview'];
+
+// Each SDK repository of the API as « .NET · à initialiser », « .NET · initialisation en cours », « .NET · à jour · contrat
+// 2.4.0 », « .NET · contrat 2.4.0 · régénération 2.5.0 en relecture » (or « attendue »), « .NET · autonome · contrat 2.4.0 »
+// or « .NET · état inconnu », with the repository it is.
 export function sdkRepositoryLines(label: Label, repositories: SdkRepository[]): SdkRepositoryLine[] {
   return repositories.map(row => ({
     key: `${row.forge} ${row.repository}`,
-    text: label('ui.sdk.repository.line', languageTitle(label, row.language), label(`ui.sdk.state.${row.state}`, ...(row.contract ? [row.contract] : []))),
+    text: label('ui.sdk.repository.line', languageTitle(label, row.language), label(`ui.sdk.state.${row.state}`, ...[row.contract, row.regeneration].filter(Boolean))),
     repository: row.repository,
     address: row.address ?? null,
-    pullRequest: row.state === 'initializing' ? row.pullRequest ?? null : null,
+    pullRequest: IN_REVIEW.includes(row.state) ? row.pullRequest ?? null : null,
     initialise: row.state === 'toInitialize' && row.initializable ? row.language : null,
   }));
 }

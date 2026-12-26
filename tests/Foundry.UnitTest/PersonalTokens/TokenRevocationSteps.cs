@@ -65,7 +65,7 @@ public sealed class TokenRevocationSteps : IDisposable
     {
         var token = (Id: new PersonalTokenId(Guid.NewGuid()), PersonalTokenText.Of(RandomNumberGenerator.GetBytes(PersonalTokenText.RandomBytes)).Fingerprint());
         var karim = OnTheWebPage("Karim");
-        await new CreatePersonalTokenUseCase(first.Tokens, first.Tokens, SignedInAs(karim), clock, await RightsOfAsync(karim))
+        await new CreatePersonalTokenUseCase(first.Tokens, first.Policies, SignedInAs(karim), clock, await RightsOfAsync(karim))
             .HandleAsync(new CreatePersonalTokenCommand(token.Id, token.Item2, new TypedToken(name, space, "reading", days)), Token);
         created[name] = token;
     }
@@ -265,14 +265,16 @@ public sealed class TokenRevocationSteps : IDisposable
     {
         public ReadablePersonalTokens Tokens { get; } = new(new FilePersonalTokens(directory), new FilePersonReadings(directory), _ => { });
 
+        public TokenPolicyJournal Policies { get; } = new(new FileTokenPolicyLines(directory), _ => { });
+
         public RememberedTokenUses Uses { get; } = new(new FileTokenUses(directory), _ => { });
 
         public IssuedTokenSources Sources => new(Tokens, Uses, Tokens);
 
         public Task<TokenBearer> CallAsync(TokenFingerprint token, TimeProvider clock, CancellationToken cancellationToken) =>
-            new IdentifyTokenBearerUseCase(Tokens, Tokens, clock).HandleAsync(new IdentifyTokenBearerQuery(token), cancellationToken);
+            new IdentifyTokenBearerUseCase(Tokens, Tokens, Policies, clock).HandleAsync(new IdentifyTokenBearerQuery(token), cancellationToken);
 
         public Task<PersonalTokensViewModel> ListAsync(IPersonSignedIn person, TimeProvider clock, CancellationToken cancellationToken) =>
-            new ListPersonalTokensUseCase(Tokens, Uses, Tokens, person, clock).HandleAsync(cancellationToken);
+            new ListPersonalTokensUseCase(Sources, Policies, person, clock).HandleAsync(cancellationToken);
     }
 }

@@ -69,6 +69,7 @@ import {
   type JoinRequests,
   type IssuedTokens,
   type PersonalTokens,
+  type TokenPolicyJournal,
   type OpenedPullRequest,
   type OpenProposals,
   type PathPatterns,
@@ -132,7 +133,7 @@ export type HttpFoundryApiOptions = {
 export function httpFoundryApi({ base, language, token = async () => null, teamSpace, fetch: fetcher }: HttpFoundryApiOptions): FoundryApi {
   // A GET, a POST of a form (uploads: the browser writes the multipart boundary itself), a POST of JSON, a PUT of JSON or
   // a POST of a file as it is.
-  async function ask<T>(path: string, body?: FormData | { json: unknown; method?: 'PUT' | 'DELETE' } | { file: Blob } | 'post' | 'delete'): Promise<T> {
+  async function ask<T>(path: string, body?: FormData | { json: unknown; method?: 'PUT' | 'PATCH' | 'DELETE' } | { file: Blob } | 'post' | 'delete'): Promise<T> {
     const headers: Record<string, string> = { Accept: ACCEPT, 'Accept-Language': language(), ...authorization(await token(), teamSpace) };
     let init: RequestInit = { headers };
     if (body instanceof FormData) {
@@ -363,6 +364,8 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     acceptJoinRequest: (id, role) => ask<JoinRequests>(`/api/admin/join-requests/${encodeURIComponent(id)}/acceptance`, { json: { role } }),
     refuseJoinRequest: id => ask<JoinRequests>(`/api/admin/join-requests/${encodeURIComponent(id)}/refusal`, { json: {} }),
     spaceTokens: space => ask<IssuedTokens>(`/api/admin/team-spaces/${encodeURIComponent(space)}/personal-tokens`),
+    tokenPolicy: () => ask<TokenPolicyJournal>('/api/admin/personal-token-policy'),
+    changeTokenPolicy: change => ask<TokenPolicyJournal>('/api/admin/personal-token-policy', { json: change, method: 'PATCH' }),
     instanceTokens: () => ask<IssuedTokens>('/api/admin/personal-tokens'),
     revokePersonalToken: async id => {
       await ask(`/api/personal-tokens/${encodeURIComponent(id)}`, 'delete');

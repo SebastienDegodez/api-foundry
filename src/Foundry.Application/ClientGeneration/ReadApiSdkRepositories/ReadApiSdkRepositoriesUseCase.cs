@@ -7,7 +7,8 @@ namespace Foundry.Application.ClientGeneration;
 /// Handles <see cref="ReadApiSdkRepositoriesQuery"/> (EP-007 AC-01, AC-03 to AC-05): the SDK repositories of the API, each with
 /// its address on its forge and its state as its forge tells it (<see cref="ISdkRepositoryStatesGateway"/>): « to
 /// initialise », « initialising » with the address of the pull request open, « autonomous » on the version of the contract
-/// its code was generated from, or « unknown » while its forge tells nothing of it, so that the tab is still read and links
+/// its code was generated from, told against the version in force (<c>AutonomousRepository.FreshnessAgainst</c>): up to date, its
+/// regeneration in review with the address of its pull request, or expected; or « unknown » while its forge tells nothing of it, so that the tab is still read and links
 /// the repository; none before an administrator gives one. Its initialisation is offered to who may change the team space of its owner alone, while it
 /// is to initialise. Read by whoever reads the page of the API, as the catalogue is: an API private to teams of which the
 /// caller is none (A5.2) has none, as one that does not exist, so that its repositories never tell it exists. An identity of
@@ -30,10 +31,16 @@ public sealed class ReadApiSdkRepositoriesUseCase(
         }
 
         var owned = await owners.OwnerTeamOfAsync(query.Api, authorization.ChangeableTeamSpaces(), cancellationToken) is not null;
+        var inForce = await apis.VersionInForceAsync(query.Api, cancellationToken);
         var views = new List<SdkRepositoryViewModel>();
         foreach (var repository in (await repositories.ReadAsync(cancellationToken)).Of(query.Api))
         {
-            views.Add(SdkRepositoryViews.Of(repository, states.AddressOf(repository.Repository), await states.StateOfAsync(repository, cancellationToken), owned));
+            var state = await states.StateOfAsync(repository, cancellationToken);
+            views.Add(SdkRepositoryViews.Of(repository, state, inForce) with
+            {
+                Address = states.AddressOf(repository.Repository).AbsoluteUri,
+                Initializable = owned && state is AwaitingInitialisation,
+            });
         }
 
         return views;

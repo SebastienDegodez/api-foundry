@@ -11,6 +11,7 @@ import { ApiDeletions } from './ApiDeletions/ApiDeletions';
 import { PartnerCompanies } from './PartnerCompanies/PartnerCompanies';
 import { SandboxRepository } from './SandboxRepository/SandboxRepository';
 import { TeamSpaces } from './TeamSpaces/TeamSpaces';
+import { TokenPolicy } from './TokenPolicy/TokenPolicy';
 import { TrustedForges } from './TrustedForges/TrustedForges';
 import { useAdminViewModel, type AdminViewModelInput } from './useAdminViewModel';
 import { useApiAssignmentsViewModel } from './useApiAssignmentsViewModel/useApiAssignmentsViewModel';
@@ -20,6 +21,7 @@ import { usePartnerCompaniesViewModel, type PartnerCompaniesViewModelInput } fro
 import { useSandboxRepositoryViewModel } from './useSandboxRepositoryViewModel/useSandboxRepositoryViewModel';
 import { useSpaceRepositoriesViewModel } from './useSpaceRepositoriesViewModel/useSpaceRepositoriesViewModel';
 import { useTeamSpacesViewModel, type TeamSpacesViewModelInput } from './useTeamSpacesViewModel/useTeamSpacesViewModel';
+import { useTokenPolicyViewModel } from './useTokenPolicyViewModel/useTokenPolicyViewModel';
 import { useTrustedForgesViewModel } from './useTrustedForgesViewModel/useTrustedForgesViewModel';
 
 export type AdminScreenProps = AdminViewModelInput & Pick<PartnerCompaniesViewModelInput, 'saveFile'> & Pick<TeamSpacesViewModelInput, 'onNamed' | 'onMembers'>;
@@ -41,6 +43,7 @@ export const AdminScreen = ({ saveFile, onNamed, onMembers, ...input }: AdminScr
   const deletions = useApiDeletionsViewModel({ api: input.api, labels: input.labels, spaces: known, onDecided: () => tell(claims, assignments) });
   const repositories = useSpaceRepositoriesViewModel({ api: input.api, labels: input.labels, onChanged: () => tell(claims, assignments, deletions) });
   const forges = useTrustedForgesViewModel({ api: input.api, labels: input.labels });
+  const policy = useTokenPolicyViewModel({ api: input.api, labels: input.labels });
   const { api, labels } = input;
   const label = (key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters);
   const readTokens = useCallback(() => api.instanceTokens(), [api]);
@@ -60,7 +63,7 @@ export const AdminScreen = ({ saveFile, onNamed, onMembers, ...input }: AdminScr
       {deletions.panel ? <ApiDeletions panel={deletions.panel} /> : null}
       {forges ? <TrustedForges forges={forges} /> : null}
       {pipelines ? <TrustedPipelines pipelines={pipelines} of="instance" apis={apis} /> : null}
-      {tokens ? <IssuedTokens label={label} tokens={tokens} of="instance" /> : null}
+      {tokens ? <IssuedTokens label={label} tokens={tokens} of="instance">{policy ? <TokenPolicy policy={policy} /> : null}</IssuedTokens> : null}
       {partners ? <PartnerCompanies partners={partners} /> : null}
       {sandbox ? <SandboxRepository sandbox={sandbox} /> : null}
     </AdminView>

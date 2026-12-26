@@ -808,11 +808,13 @@ export type GeneratorProof = { provedAt: string; contract: string; examples: num
 // GET /api/admin/sdk-repositories, GET /api/portal/apis/{name}/sdk-repositories (EP-007): the repositories the
 // administrators created and gave to Foundry to hold the SDK of an API in a language (csharp), each « toInitialize » until
 // its owner team initialises it.
-// Its state (EP-007): toInitialize, initializing with the link to the pull request of its initialisation, autonomous with
-// the version of the contract it was initialised on, unknown while its forge does not answer; initializable when the
+// Its state (EP-007): toInitialize, initializing with the link to the pull request of its initialisation; then, with the
+// version of the contract its code is generated from, upToDate, regenerationInReview with the version its pull request
+// proposes and its link, regenerationExpected with the version in force, or autonomous when no version is in force; unknown
+// while its forge tells nothing of it; initializable when the
 // caller may initialise it now (owner team); its address, the page of the repository on its forge, on the « SDK » tab.
 export type SdkRepository = { api: string; language: string; forge: string; repository: string; state: string;
-  address?: string | null; pullRequest?: string | null; contract?: string | null; initializable?: boolean };
+  address?: string | null; pullRequest?: string | null; contract?: string | null; regeneration?: string | null; initializable?: boolean };
 export type SdkRepositories = { repositories: SdkRepository[] };
 // The commands that generate the client in a language, of the whole API and of the operations called alone: {api} and
 // {operation} stand for words the page writes as a shell reads them (EP-004-S20, EP-004-S22).
@@ -1465,8 +1467,16 @@ export type PersonalToken = {
 };
 // The tokens of a team space or of the instance and whose each is, the most recent first, for who administers them (A6.4).
 export type IssuedTokens = { tokens: { person: string; token: PersonalToken }[] };
-// The tokens of the person, the most recent first, and when their groups were last read; null before their first token.
-export type PersonalTokens = { tokens: PersonalToken[]; groupsReadAt: string | null };
+// What the instance allows its personal tokens (A6.2): whether they are open, the days a new one lasts at most, and the permissions
+// allowed, from the least to the most.
+export type TokenPolicy = { open: boolean; longestDays: number; permissions: TokenPermission[] };
+// What an administrator changes of it: what is absent stays as it is.
+export type TokenPolicyChange = { open?: boolean; longestDays?: number; strongestPermission?: TokenPermission };
+// The policy as it now is, and the decisions that led there, the most recent first, each with the policy it left.
+export type TokenPolicyJournal = { policy: TokenPolicy; decisions: { person: string; at: string; policy: TokenPolicy }[] };
+// The tokens of the person, the most recent first, when their groups were last read, null before their first token, and what the
+// instance allows them.
+export type PersonalTokens = { tokens: PersonalToken[]; groupsReadAt: string | null; policy: TokenPolicy };
 export type PersonalTokenRequest = { name: string; space: string; permission: TokenPermission; days: number };
 // The one answer that holds the token itself.
 export type CreatedPersonalToken = PersonalTokens & { token: string };

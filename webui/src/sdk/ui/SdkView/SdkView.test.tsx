@@ -146,14 +146,14 @@ describe('SdkView', () => {
   });
 
   it('links the repository on its forge in a new window, which its name says, whatever its state (EP-007 AC-05, RGAA 13.2)', () => {
-    render(<SdkView viewModel={viewModel({ repositories: [{ key: 'github payments-team/acme-payments-sdk-dotnet', text: '.NET · état inconnu : la forge ne répond pas',
+    render(<SdkView viewModel={viewModel({ repositories: [{ key: 'github payments-team/acme-payments-sdk-dotnet', text: '.NET · état inconnu',
       repository: 'payments-team/acme-payments-sdk-dotnet', address: 'https://github.com/payments-team/acme-payments-sdk-dotnet', pullRequest: null, initialise: null }] })} />);
     const region = screen.getByRole('region', { name: '[ui.sdk.repository.title]' });
 
     const link = within(region).getByRole('link', { name: 'payments-team/acme-payments-sdk-dotnet [ui.sdk.repository.newWindow]' });
     expect(link.getAttribute('href')).toBe('https://github.com/payments-team/acme-payments-sdk-dotnet');
     expect(link.getAttribute('target')).toBe('_blank');
-    expect(within(region).getByText('.NET · état inconnu : la forge ne répond pas')).toBeTruthy();
+    expect(within(region).getByText('.NET · état inconnu')).toBeTruthy();
     expect(within(region).queryByRole('button')).toBeNull();
   });
 

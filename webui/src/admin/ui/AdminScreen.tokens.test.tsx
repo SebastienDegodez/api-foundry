@@ -40,7 +40,7 @@ describe('the zone « Jetons personnels » of the Administration (A6.4)', () => 
 
     expect(await screen.findByText('Révoqué par Nadia le 2027-01-15')).toBeTruthy();
     expect(revokePersonalToken).toHaveBeenCalledExactlyOnceWith('t2');
-    expect((await zone()).queryByRole('button')).toBeNull();
+    expect((await zone()).queryByRole('button', { name: /^Révoquer/ })).toBeNull();
   });
 
   it('says which tokens sleep, what wakes them, and still lets Nadia revoke them (A6.2)', async () => {

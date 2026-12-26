@@ -8,15 +8,15 @@ namespace Foundry.Domain.ClientGeneration;
 /// </summary>
 internal abstract record ClientNaming
 {
-    private static readonly Dictionary<ClientLanguage, ClientNaming> Namings = new()
+    private static readonly Dictionary<ClientLanguage, Func<ClientNaming>> Namings = new()
     {
-        [ClientLanguage.CSharp] = new DotNetClientNaming(),
-        [ClientLanguage.Python] = new PythonClientNaming(),
-        [ClientLanguage.Java] = new JavaClientNaming(),
+        [ClientLanguage.CSharp] = () => new DotNetClientNaming(),
+        [ClientLanguage.Python] = () => new PythonClientNaming(),
+        [ClientLanguage.Java] = () => new JavaClientNaming(),
     };
 
     /// <summary>The naming of this language; a language without one is refused, never named as another.</summary>
-    public static ClientNaming Of(ClientLanguage language) => Namings[language];
+    public static ClientNaming Of(ClientLanguage language) => Namings[language]();
 
     /// <summary>The folder of the clients of that language in the repository, relative to its root.</summary>
     public abstract string Root { get; }
