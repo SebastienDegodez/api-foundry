@@ -1116,6 +1116,7 @@ operations:
               teams: []
               ownerless: true
               assignedTo: null
+              lostOnceWithdrawn: false
               partners: []
           decisions: []
   PUT /api/admin/api-assignments:
@@ -1139,6 +1140,7 @@ operations:
               teams: [payments-team]
               ownerless: false
               assignedTo: payments-team
+              lostOnceWithdrawn: true
               partners: []
           decisions:
             - person: nadia
@@ -1164,6 +1166,7 @@ operations:
               teams: []
               ownerless: true
               assignedTo: null
+              lostOnceWithdrawn: false
               partners: []
           decisions:
             - person: nadia

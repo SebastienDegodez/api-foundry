@@ -62,6 +62,18 @@ Feature: Transformer un trafic OTLP en exemples candidats
     And Karim ouvre les candidats d'Order API 1.3
 
   @ownership
+  Scenario: S11_Une API sans propriétaire ne figure pas dans l'écran Trafic, dont l'espace a pourtant reçu les appels
+    Given Order API 1.3, avec « GET /orders/{id} », importée dans Microcks
+    And API Pastry 2.0, avec « GET /pastry » et « GET /pastry/{name} », importée dans Microcks d'un dépôt qu'aucun espace n'a
+    And payments-team a reçu ces échanges, chacun avec l'en-tête de requête « authorization: Bearer secret-of-karim » :
+      | requête                  | statut | corps de réponse                    |
+      | GET /orders/42           | 200    | {"id":42}                           |
+      | GET /pastry/Millefeuille | 200    | {"name":"Millefeuille","price":4.5} |
+    When Karim tente d'ouvrir les candidats d'API Pastry 2.0
+    Then seule Order API 1.3 a des candidats
+    And l'ouverture est refusée : le trafic n'a donné aucun candidat pour API Pastry 2.0
+
+  @ownership
   Scenario: S8_Une API du dépôt lié à l'équipe est la sienne : ses candidats viennent de son dépôt, sans avertissement
     Given API Pastry 2.0, avec « GET /pastry » et « GET /pastry/{name} », dans le fichier « openapi.yaml » du dépôt payments/api-pastry lié à payments-team
     And API Pastry 2.0 est aussi importée dans Microcks

@@ -34,6 +34,8 @@ paths:
                       "ui.admin.apis.confirm.transfer": "Transfer anyway",
                       "ui.admin.apis.confirm.withdraw": "Withdraw anyway",
                       "ui.admin.apis.confirm.withdraw.consequence": "Once confirmed, {0} is no longer assigned to {1}: it belongs to the spaces of its repository, or to none.",
+                      "ui.admin.apis.confirm.withdraw.lost": "{0} will no longer have access to it",
+                      "ui.admin.apis.confirm.withdraw.ownerless": "Once confirmed, {0} is no longer assigned to {1} and has no owner: neither its partners nor the people who are not signed in see it. What was open and hidden is kept, and counts again once a space owns it. The partners' mocks stay served by Microcks.",
                       "ui.admin.apis.field.api": "API",
                       "ui.admin.apis.field.choose": "Choose",
                       "ui.admin.apis.field.space": "Space",
@@ -51,7 +53,7 @@ paths:
                       "ui.admin.apis.owner.none": "without owner",
                       "ui.admin.apis.owner.unknown": "owner unknown",
                       "ui.admin.apis.ownerless": "APIs without owner",
-                      "ui.admin.apis.ownerless.hint": "Nobody changes an API without owner, nor its visibility nor its partners: the company reads its name, protocol, version and import date alone. Assign it to a space to open its page.",
+                      "ui.admin.apis.ownerless.hint": "Nobody changes an API without owner, nor its visibility nor its partners: the company reads its name, protocol, version and import date alone, and neither the partners nor the people who are not signed in see it. Assign it to a space to open its page, to them too if it was open to them.",
                       "ui.admin.apis.ownerless.none": "Every API of the catalogue whose owner Foundry can tell belongs to a space.",
                       "ui.admin.apis.said.assigned": "{0} belongs to {1}.",
                       "ui.admin.apis.said.back": "{0} is no longer assigned: it belongs to {1}, by its repository.",
@@ -228,6 +230,8 @@ paths:
                       "ui.admin.spaces.repositories.configured": "setting of the instance",
                       "ui.admin.spaces.repositories.confirm": "Attach anyway",
                       "ui.admin.spaces.repositories.detach": "Detach",
+                      "ui.admin.spaces.repositories.detach.confirm": "Detach anyway",
+                      "ui.admin.spaces.repositories.detach.lost": "Once {0} is detached, no space owns these APIs: neither their partners nor the people who are not signed in see them. What was open and hidden is kept, and counts again once a space owns them. The partners' mocks stay served by Microcks.",
                       "ui.admin.spaces.repositories.detached": "{0} is detached. Its APIs leave the space, except those a wider setting, another repository or an assignment still gives it.",
                       "ui.admin.spaces.repositories.hint": "owner/repository on GitHub, organization/project/repository on Azure DevOps. Unaccented letters, digits, « . », « _ » and « - » only: a name with a space or an accent cannot be attached.",
                       "ui.admin.spaces.repositories.intro": "The APIs imported from these repositories belong to the space. Its members read their contracts once the settings of the space name the repository too.",
@@ -235,7 +239,7 @@ paths:
                       "ui.admin.spaces.repositories.journal.attached": "{0} attached",
                       "ui.admin.spaces.repositories.journal.detached": "{0} detached",
                       "ui.admin.spaces.repositories.none": "No repository yet",
-                      "ui.admin.spaces.repositories.orphans": "An API that no space owns any more has no owner: the company reads its name, protocol, version and import date alone, and nobody changes it. If it is private, nobody sees it any more; if it is open to partners, it stays so and nobody may close it. Attaching its repository again gives it back to the space.",
+                      "ui.admin.spaces.repositories.orphans": "An API that no space owns any more has no owner: the company reads its name, protocol, version and import date alone, and nobody changes it. If it is private, nobody sees it any more; if it is public or open to partners, neither they nor the people who are not signed in see it any more. Attaching its repository again gives it back to the space, and to them.",
                       "ui.admin.spaces.repositories.repository": "Repository",
                       "ui.admin.spaces.repositories.shared": "Once confirmed, the APIs of {0} belong to {1} and to {2}, except those assigned to one space.",
                       "ui.admin.spaces.repositories.taken": "Once confirmed, the APIs of {0} belong to {2} alone, except those assigned to another space: {1} holds it by a wider setting.",
@@ -1873,6 +1877,7 @@ paths:
                       "ui.refusal.PartnerOpeningReservedToOwnerTeam": "Reserved to the owner team: only an administrator of the space that owns {0} decides what the partners see of it",
                       "ui.refusal.PartnerPortalAddressTaken": "This address is already the one of {0}",
                       "ui.refusal.PartnerPortalAddressUnreadable": "The address of the portal is written with lower-case letters without accent, digits and hyphens",
+                      "ui.refusal.PartnersLoseAccess": "Partners lose access: {0}",
                       "ui.refusal.PartnersManagementMissing": "You do not manage the partners of {0}: the right « Partners: Manage » is missing, an administrator of the space or of the instance can give it to you",
                       "ui.refusal.PersonalTokenNotFound": "No personal token you may revoke has this identifier",
                       "ui.refusal.PersonalTokensUnreadable": "Foundry cannot read the personal tokens: it accepts none and creates none. An operator must restore their storage",
@@ -2552,13 +2557,13 @@ paths:
                       "ui.tutorial.start": "Tutorial",
                       "ui.tutorial.step.admin.about.text": "Here the administrator of the instance reads which AI providers are enabled and what they were asked, and looks after the spaces of the teams and the partner companies.\n\nOnly an administrator of the instance changes something here. For example, Nadia creates the space of a team that arrives, then names its members.",
                       "ui.tutorial.step.admin.about.title": "Administration",
-                      "ui.tutorial.step.admin.apis.text": "An API belongs to the space of the repository it is imported from. When no space has that repository, the API has no owner, and it comes first here: give it one.\n\nChoose the API, then the space. For example, assign api-paiement to payments: its members may change it at once. When the API is open to partners, their names are shown before you confirm, because their access follows it.\n\nWithdraw the assignment to give the API back to the space of its repository.",
+                      "ui.tutorial.step.admin.apis.text": "An API belongs to the space of the repository it is imported from. When no space has that repository, the API has no owner, and it comes first here: give it one.\n\nChoose the API, then the space. For example, assign api-paiement to payments: its members may change it at once. When the API is open to partners, their names are shown before you confirm, because their access follows it.\n\nWithdraw the assignment to give the API back to the space of its repository. When no space has that repository, the API has no owner and its partners no longer see it: their names are shown before you confirm.",
                       "ui.tutorial.step.admin.apis.title": "API assignments",
                       "ui.tutorial.step.admin.forges.text": "Foundry only trusts the pipelines of the Azure DevOps organisations declared here. You type the identifier, never an address: Foundry works out the address of the issuer and asks it for its keys. « Organisation not found » means that Azure DevOps publishes nothing for this identifier.\n\nFor example, declare contoso with 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913, and withdraw it when your company leaves it. The journal keeps who did it and when.\n\nFor now this opens nothing: Foundry does not accept the tokens of these pipelines yet.",
                       "ui.tutorial.step.admin.forges.title": "Trusted forges",
                       "ui.tutorial.step.admin.pipelines.text": "Every GitHub pipeline that may read the contract of an API, for all the APIs, the SDK repositories included. Each reads the contract of its own API only.\n\nAdd one by choosing the API, then the repository, which must be attached to the space that owns this API. For example, payments-team/acme-payments-docs for acme-payments.\n\nRevoke one that nobody knows: it reads nothing from its next call on. The journal keeps who did it and when.",
                       "ui.tutorial.step.admin.pipelines.title": "Trusted pipelines",
-                      "ui.tutorial.step.admin.spaces.text": "Each team works in its own space, whatever its groups are called at the identity provider. The identifier is chosen once, because the APIs and the addresses rely on it; the name can change at any time.\n\nCreate the space, then open Members to name a group or a person. For example, payments, shown as Payments Team, open to GRP-SEC-PAY-0042.\n\nOpen Repositories to attach the repositories of the team: the APIs imported from them belong to its space at once. Those the settings of the instance attach are only detached there.",
+                      "ui.tutorial.step.admin.spaces.text": "Each team works in its own space, whatever its groups are called at the identity provider. The identifier is chosen once, because the APIs and the addresses rely on it; the name can change at any time.\n\nCreate the space, then open Members to name a group or a person. For example, payments, shown as Payments Team, open to GRP-SEC-PAY-0042.\n\nOpen Repositories to attach the repositories of the team: the APIs imported from them belong to its space at once. Before a detachment takes an API away from partners, their names are shown. Those the settings of the instance attach are only detached there.",
                       "ui.tutorial.step.admin.spaces.title": "Spaces",
                       "ui.tutorial.step.admin.tokens.text": "You read here every personal token, whose it is, its space and its last use, never the token itself.\n\nRevoke one that leaked, or that nobody uses any more: every call it makes afterwards is refused, and its person reads your name beside it. For example, revoke the token of a laptop that was lost.",
                       "ui.tutorial.step.admin.tokens.title": "Personal tokens",
@@ -6263,7 +6268,7 @@ paths:
                 $ref: '#/components/schemas/ApiAssignments'
               examples:
                 listed:
-                  value: {"apis": [{"api": "api-paiement", "version": "1.0.0", "teams": [], "ownerless": true, "assignedTo": null, "partners": []}, {"api": "api-facture", "version": "2.0.0", "teams": ["checkout-team"], "ownerless": false, "assignedTo": null, "partners": [{"company": "lumen-bank", "name": "Lumen Bank"}]}], "decisions": []}
+                  value: {"apis": [{"api": "api-paiement", "version": "1.0.0", "teams": [], "ownerless": true, "assignedTo": null, "lostOnceWithdrawn": false, "partners": []}, {"api": "api-facture", "version": "2.0.0", "teams": ["checkout-team"], "ownerless": false, "assignedTo": null, "lostOnceWithdrawn": false, "partners": [{"company": "lumen-bank", "name": "Lumen Bank"}]}], "decisions": []}
     put:
       operationId: assignApi
       x-microcks-operation:
@@ -6288,9 +6293,9 @@ paths:
                 $ref: '#/components/schemas/ApiAssignments'
               examples:
                 transferred:
-                  value: {"apis": [{"api": "api-paiement", "version": "1.0.0", "teams": [], "ownerless": true, "assignedTo": null, "partners": []}, {"api": "api-facture", "version": "2.0.0", "teams": ["payments-team"], "ownerless": false, "assignedTo": "payments-team", "partners": [{"company": "lumen-bank", "name": "Lumen Bank"}]}], "decisions": [{"person": "Nadia", "at": "2026-12-25T09:00:00Z", "api": "api-facture", "space": "payments-team", "assigned": true}]}
+                  value: {"apis": [{"api": "api-paiement", "version": "1.0.0", "teams": [], "ownerless": true, "assignedTo": null, "lostOnceWithdrawn": false, "partners": []}, {"api": "api-facture", "version": "2.0.0", "teams": ["payments-team"], "ownerless": false, "assignedTo": "payments-team", "lostOnceWithdrawn": false, "partners": [{"company": "lumen-bank", "name": "Lumen Bank"}]}], "decisions": [{"person": "Nadia", "at": "2026-12-25T09:00:00Z", "api": "api-facture", "space": "payments-team", "assigned": true}]}
                 assigned:
-                  value: {"apis": [{"api": "api-facture", "version": "2.0.0", "teams": ["checkout-team"], "ownerless": false, "assignedTo": null, "partners": [{"company": "lumen-bank", "name": "Lumen Bank"}]}, {"api": "api-paiement", "version": "1.0.0", "teams": ["payments-team"], "ownerless": false, "assignedTo": "payments-team", "partners": []}], "decisions": [{"person": "Nadia", "at": "2026-12-25T09:00:00Z", "api": "api-paiement", "space": "payments-team", "assigned": true}]}
+                  value: {"apis": [{"api": "api-facture", "version": "2.0.0", "teams": ["checkout-team"], "ownerless": false, "assignedTo": null, "lostOnceWithdrawn": false, "partners": [{"company": "lumen-bank", "name": "Lumen Bank"}]}, {"api": "api-paiement", "version": "1.0.0", "teams": ["payments-team"], "ownerless": false, "assignedTo": "payments-team", "lostOnceWithdrawn": true, "partners": []}], "decisions": [{"person": "Nadia", "at": "2026-12-25T09:00:00Z", "api": "api-paiement", "space": "payments-team", "assigned": true}]}
     delete:
       operationId: withdrawApiAssignment
       summary: 'Withdraws the assignment of an API (A4.1). One example: that of api-paiement.'
@@ -6310,7 +6315,7 @@ paths:
                 $ref: '#/components/schemas/ApiAssignments'
               examples:
                 withdrawn:
-                  value: {"apis": [{"api": "api-paiement", "version": "1.0.0", "teams": [], "ownerless": true, "assignedTo": null, "partners": []}, {"api": "api-facture", "version": "2.0.0", "teams": ["checkout-team"], "ownerless": false, "assignedTo": null, "partners": [{"company": "lumen-bank", "name": "Lumen Bank"}]}], "decisions": [{"person": "Nadia", "at": "2026-12-26T09:00:00Z", "api": "api-paiement", "space": "payments-team", "assigned": false}, {"person": "Nadia", "at": "2026-12-25T09:00:00Z", "api": "api-paiement", "space": "payments-team", "assigned": true}]}
+                  value: {"apis": [{"api": "api-paiement", "version": "1.0.0", "teams": [], "ownerless": true, "assignedTo": null, "lostOnceWithdrawn": false, "partners": []}, {"api": "api-facture", "version": "2.0.0", "teams": ["checkout-team"], "ownerless": false, "assignedTo": null, "lostOnceWithdrawn": false, "partners": [{"company": "lumen-bank", "name": "Lumen Bank"}]}], "decisions": [{"person": "Nadia", "at": "2026-12-26T09:00:00Z", "api": "api-paiement", "space": "payments-team", "assigned": false}, {"person": "Nadia", "at": "2026-12-25T09:00:00Z", "api": "api-paiement", "space": "payments-team", "assigned": true}]}
   /api/admin/trusted-forges:
     get:
       operationId: trustedForges
@@ -10327,12 +10332,13 @@ components:
           type: array
           items:
             type: object
-            required: [api, version, teams, ownerless, assignedTo, partners]
+            required: [api, version, teams, ownerless, assignedTo, lostOnceWithdrawn, partners]
             properties:
               api: {type: string}
               version: {type: string, nullable: true}
               teams: {type: array, items: {type: string}}
               ownerless: {type: boolean}
+              lostOnceWithdrawn: {type: boolean}
               assignedTo: {type: string, nullable: true}
               partners: {type: array, items: {type: object, required: [company, name]}}
         decisions:

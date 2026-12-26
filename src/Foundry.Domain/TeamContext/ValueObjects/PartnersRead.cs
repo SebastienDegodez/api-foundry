@@ -3,10 +3,11 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Domain.TeamContext;
 
 /// <summary>
-/// The partner companies, by slug, a person read an API is open to, and confirmed (A4.3): one it was opened to since is not among
-/// them, so the confirmation is asked again.
+/// What a person read of the partner companies an API is open to, and confirmed: the slug of a company whose access follows the API
+/// (A4.3), and the key of an access about to end, as <see cref="LostPartnerAccess.Keys"/> writes it (A4.2). Neither stands for the other,
+/// and a company the API was opened to since is not among them, so the confirmation is asked again.
 /// </summary>
-public sealed record PartnersRead(IReadOnlyCollection<string> Companies)
+public sealed record PartnersRead(IReadOnlyCollection<string> Confirmed)
 {
     /// <summary>Nothing read, nothing confirmed.</summary>
     public static PartnersRead None { get; } = new([]);
@@ -17,9 +18,13 @@ public sealed record PartnersRead(IReadOnlyCollection<string> Companies)
     /// </summary>
     internal void RequireAll(ApiName api, IReadOnlyList<NamedPartner> partners)
     {
-        if (partners.Any(partner => !Companies.Contains(partner.Company.Value)))
+        if (partners.Any(partner => !Confirmed.Contains(partner.Company.Value)))
         {
             throw new ApiOpenToPartnersException(api, partners);
         }
     }
+
+    /// <summary>The same for an API about to have no owner: refuses with <see cref="PartnersLoseAccessException"/> until each loss was read.</summary>
+    internal void RequireLosses(ApiName api, IReadOnlyList<NamedPartner> partners) =>
+        new LossesRead(Confirmed).RequireAll([new LostPartnerAccess(api, partners)]);
 }

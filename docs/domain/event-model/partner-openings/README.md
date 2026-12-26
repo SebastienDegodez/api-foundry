@@ -121,6 +121,8 @@ Rules:
   the reading.
 - **Only what is open, with a contract.** An API is in the view of a company while it is open to it and the catalogue
   holds its contract; an API without contract never is, nor an API private to its owner team (A5.2), opened or not.
+- **Only what a team owns, at the next request.** An API without owner stays in the view and is left out each time it is read
+  ([API ownership](../api-ownership/README.md#an-api-without-owner)): its opening is kept, and counts again once a team owns it.
 - **Name, version, date.** The view keeps the name and the version in force of each API and the date of the pass of the
   catalogue that verified it, then its open part ([Open part of an API at the partner portal](../partner-content/README.md));
   no owner team, no traffic, no internal name.

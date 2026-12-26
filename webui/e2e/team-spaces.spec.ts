@@ -90,6 +90,30 @@ test('A2.8 AC-03: a repository the settings of the instance attach is read as su
   await expect(repositories.getByRole('button', { name: 'Detach' })).toHaveCount(0);
 });
 
+test('A4.2: a detachment that takes an API away from Lumen Bank is done once Nadia read its name and confirmed', async ({ page }) => {
+  const url = '**/api/admin/team-spaces/payments-team/repositories**';
+  const attached = { space: 'payments-team', repositories: [{ forge: 'github', repository: 'acme/invoices', configured: false }], decisions: [] };
+  await page.route(url, route => {
+    if (route.request().method() !== 'DELETE') {
+      return route.fulfill({ json: attached });
+    }
+    return route.request().postDataJSON().confirmed.length > 0 ? route.fulfill({ json: { ...attached, repositories: [] } }) : route.fulfill({
+      status: 409, contentType: 'application/problem+json',
+      json: { title: 'Refused', status: 409, detail: 'asked', reason: 'PartnersLoseAccess', parameters: ['api-facture (Lumen Bank)', 'lumen-bank:api-facture'] }
+    });
+  });
+  const { repositories, held } = await repositoriesOf(page, 'payments-team');
+  await held.getByRole('button', { name: 'Detach' }).click();
+  const asked = repositories.getByRole('group', { name: 'Partners lose access: api-facture (Lumen Bank)' });
+  await expect(asked).toBeFocused();
+  await expect(asked).toContainText('Once acme/invoices is detached, no space owns these APIs');
+  const sent = page.waitForRequest(request => request.method() === 'DELETE');
+  await asked.getByRole('button', { name: 'Detach anyway' }).click();
+  expect((await sent).postDataJSON()).toEqual({ confirmed: ['lumen-bank:api-facture'] });
+  await expect(asked).toHaveCount(0);
+  await expect(repositories.getByText('No repository yet')).toBeVisible();
+});
+
 test('A2.8 AC-05: a repository of another space is shared once Nadia read its name and confirmed', async ({ page }) => {
   await page.route('**/api/admin/team-spaces/orders-team/repositories', route => (route.request().postDataJSON()?.confirmed.length === 0
     ? route.fulfill({ status: 409, contentType: 'application/problem+json', json: { title: 'Refused', status: 409, detail: 'asked', reason: 'RepositoryAttachedElsewhere', parameters: ['checkout-team'] } })
