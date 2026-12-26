@@ -58,4 +58,7 @@ internal static class PostgresLockKinds
 
     /// <summary>The journal of the trusted forges of the instance, read before a decision is appended to it (<c>trusted_forge_decisions</c>).</summary>
     internal const int TrustedForges = 17;
+
+    /// <summary>The journal of the trusted pipelines of the instance, read before a decision is appended to it (<c>trusted_pipeline_decisions</c>).</summary>
+    internal const int TrustedPipelines = 18;
 }

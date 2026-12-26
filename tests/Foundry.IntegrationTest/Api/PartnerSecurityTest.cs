@@ -75,6 +75,7 @@ public sealed class PartnerSecurityTest : IAsyncLifetime
     [InlineData(Companies)]
     [InlineData("/api/admin/personal-tokens")]
     [InlineData("/api/admin/trusted-forges")]
+    [InlineData("/api/admin/trusted-pipelines")]
     [InlineData("/api/admin/team-spaces/payments-team/personal-tokens")]
     public async Task The_session_and_the_token_of_a_company_that_left_the_list_answer_401_on_the_same_host(string path)
     {

@@ -52,6 +52,9 @@ internal sealed class GitHubAccess
     /// <summary>The contracts SDK repositories are generated from, and what the CI of these is told and known by, as the App (EP-007); none without a GitHub App.</summary>
     public ISdkContractForge? SdkContracts { get; }
 
+    /// <summary>The repositories whose pipeline reads a contract, as the App (EP-007); none without a GitHub App.</summary>
+    public IPipelineRepositories? Pipelines { get; private init; }
+
     /// <summary>The sandbox repository of the mocks of the partners, as the App (FR-604); none without a GitHub App.</summary>
     public ISandboxRepositoryForgeGateway? Sandbox { get; private init; }
 
@@ -82,6 +85,7 @@ internal sealed class GitHubAccess
         {
             Web = WebOf(api),
             Sandbox = new GitHubSandboxRepositories(app, log),
+            Pipelines = new GitHubPipelineRepositories(app),
         };
     }
 

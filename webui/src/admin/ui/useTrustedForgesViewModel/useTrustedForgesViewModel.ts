@@ -159,11 +159,11 @@ export function useTrustedForgesViewModel({ api, labels }: TrustedForgesViewMode
   return {
     label,
     nodeOf,
-    rows: read && read.forges.map(forge => ({
+    rows: read?.forges.map(forge => ({
       id: forge.organisation,
       text: label('ui.admin.forges.line', forge.forge, forge.name, forge.issuer, forge.person),
       withdraw: () => ask(forge)
-    })),
+    })) ?? null,
     refusal: unread && refusalText(labels, unread),
     said: declaring ? label('ui.admin.forges.declaring') : said,
     form: {

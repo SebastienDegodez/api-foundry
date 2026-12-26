@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.JsonTrees;
@@ -41,13 +42,25 @@ internal sealed class GitHubApi
     public Task<GitHubAnswer> DeleteAsync(string path, string bearer, CancellationToken cancellation) =>
         SendAsync(HttpMethod.Delete, path, bearer, null, cancellation);
 
+    /// <summary>
+    /// The identifier of the repository this answer leads to, once renamed (301): only when it leads to that <paramref name="route"/> of this very API,
+    /// <c>https://api.github.com/repositories/812801/installation</c>. None for any other place: a token is never sent there.
+    /// </summary>
+    public long? RenamedTo(GitHubAnswer answer, string route)
+    {
+        var (start, place) = (new Uri(@base + "/repositories/").AbsoluteUri, answer.Location?.AbsoluteUri ?? string.Empty);
+        return answer.Is(301) && place.Length > start.Length + route.Length
+            && place.StartsWith(start, StringComparison.Ordinal) && place.EndsWith(route, StringComparison.Ordinal)
+            && long.TryParse(place[start.Length..^route.Length], NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : null;
+    }
+
     private async Task<GitHubAnswer> SendAsync(HttpMethod method, string path, string bearer, JsonNode? body, CancellationToken cancellation)
     {
         using var request = ForgeHttp.Request(method, @base + path, Headers(bearer), body);
         try
         {
-            var (status, text) = await http.SendAsync(request, cancellation).ConfigureAwait(false);
-            return new GitHubAnswer(status, Body(text));
+            var (status, text, location) = await http.SendAsync(request, cancellation).ConfigureAwait(false);
+            return new GitHubAnswer(status, Body(text)) { Location = location is null ? null : new Uri(request.RequestUri!, location) };
         }
         catch (Exception unreachable) when ((ForgeHttp.Unanswered(unreachable) || unreachable is FormatException) && !cancellation.IsCancellationRequested)
         {
