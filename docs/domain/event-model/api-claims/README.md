@@ -104,6 +104,10 @@ Rules:
 - **A person answers, by themselves.** `PUT /api/admin/api-assignments` stays open to whoever administers the instance.
 - **The partners read the API again.** An API without owner is hidden from the companies it was open to; given to a space, it is shown to
   them again. The administrator reads their names first, and the server reads them again under the lock.
+- **The [trusted pipelines](../trusted-pipelines/README.md) of the former team read nothing.** An authorisation holds only while the team
+  that gave it owns the API: without owner, or given to another space by a claim, the API is read by none of them, and the list shows them
+  « suspended ». The space that received the API revokes them and authorises its own. Given back to the team that authorised them, they read
+  again, unless they were revoked.
 
 ## Limits
 

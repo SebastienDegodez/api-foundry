@@ -101,7 +101,8 @@ public sealed class InternalCatalogue
     /// <summary>Whether Microcks holds this version for the replays of a pull request nobody merged, without its being in force.</summary>
     private bool IsServedForAProposal(ApiIdentity version) => InForce.OnlyProposed.Contains(version) || !IsMoreThanProposed(version);
 
-    private bool IsMoreThanProposed(ApiIdentity version) => InForce.Hold(version) || !Comparisons.OnlyPropose(version);
+    /// <summary>Whether a pass saw it in force, or no pull request alone proposes it, a version set apart whose comparison is gone included.</summary>
+    private bool IsMoreThanProposed(ApiIdentity version) => InForce.Hold(version) || !(InForce.OnlyProposed.Contains(version) || Comparisons.OnlyPropose(version));
 
     /// <summary>The first team owning the API of this name that is among <paramref name="teams"/>; none for an API it does not hold, one without owner or of an unknown owner, or none among them.</summary>
     public TeamSpaceId? OwnerTeamOf(ApiName api, IReadOnlyCollection<TeamSpaceId> teams) => Entries.Named(api)?.OwnerTeamAmong(teams);

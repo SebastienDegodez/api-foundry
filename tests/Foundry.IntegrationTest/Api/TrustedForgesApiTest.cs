@@ -1,33 +1,32 @@
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
+using Foundry.IntegrationTest.Containers;
+using Foundry.IntegrationTest.Forges;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
-/// The organisations of Azure DevOps Foundry trusts, through the HTTP API (EP-007), in files and in SQLite, their issuers served by the test: Thomas, who
-/// administers the instance, declares contoso and withdraws it; what no issuer answers for is never kept; nobody else reads nor writes any of it.
+/// The organisations of Azure DevOps Foundry trusts, through the HTTP API (EP-007), in files and in SQLite, their issuers simulated by a
+/// real Microcks in a container (<see cref="PipelinesIssuerSimulation"/>, PRD §11 Tests): Thomas, who administers the instance,
+/// declares contoso and withdraws it; what no issuer answers for is never kept; nobody else reads nor writes any of it.
 /// </summary>
-public sealed class TrustedForgesApiTest : IAsyncLifetime
+[Collection(SharedInfrastructure.MicrocksCollection)]
+public sealed class TrustedForgesApiTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>, IDisposable
 {
     private const string Route = "/api/admin/trusted-forges";
-    private const string Contoso = "7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913";
-    private const string Unknown = "7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b914";
+    private const string Contoso = PipelinesIssuerSimulation.Contoso;
+    private const string Unknown = PipelinesIssuerSimulation.Unknown;
     private const string Administrators = "foundry-admins";
     private const string Empty = """{"forges":[],"decisions":[]}""";
 
     private readonly DirectoryInfo folder = Directory.CreateTempSubdirectory("foundry-trusted-forges-api-");
     private readonly FakeTimeProvider clock = new(new DateTimeOffset(2027, 1, 12, 9, 0, 0, TimeSpan.Zero));
-    private PipelineIssuers issuers = null!;
 
-    public async ValueTask InitializeAsync() => issuers = await PipelineIssuers.StartAsync(Contoso);
+    private string Issuers => PipelinesIssuerSimulation.Simulation.Url(infrastructure).OriginalString.TrimEnd('/');
 
-    public async ValueTask DisposeAsync()
-    {
-        await issuers.DisposeAsync();
-        folder.Delete(recursive: true);
-    }
+    public void Dispose() => folder.Delete(recursive: true);
 
     // AC-01, AC-04: declared, still there after a restart, then withdrawn; the journal keeps both.
     [Theory]
@@ -40,7 +39,7 @@ public sealed class TrustedForgesApiTest : IAsyncLifetime
             var (status, declared) = await SendAsync(host, HttpMethod.Post, Route, new { name = "contoso", organisation = Contoso.ToUpperInvariant() });
 
             Assert.Equal(HttpStatusCode.OK, status);
-            Assert.Equal($$"""{"forge":"Azure DevOps","name":"contoso","organisation":"{{Contoso}}","issuer":"{{issuers.Address}}/{{Contoso}}","person":"thomas","at":"2027-01-12T09:00:00+00:00"}""",
+            Assert.Equal($$"""{"forge":"Azure DevOps","name":"contoso","organisation":"{{Contoso}}","issuer":"{{Issuers}}/{{Contoso}}","person":"thomas","at":"2027-01-12T09:00:00+00:00"}""",
                 Assert.Single(declared.GetProperty("forges").EnumerateArray()).GetRawText());
         }
 
@@ -65,10 +64,11 @@ public sealed class TrustedForgesApiTest : IAsyncLifetime
     public async Task An_organisation_no_issuer_answers_for_is_not_found_and_not_kept()
     {
         await using var host = Host("file");
+        var before = await AskedAsync();
 
         var (status, refusal) = await SendAsync(host, HttpMethod.Post, Route, new { name = "contoso", organisation = Unknown });
-        var asked = issuers.Asked;
-        var (address, unreadable) = await SendAsync(host, HttpMethod.Post, Route, new { name = "contoso", organisation = issuers.Address + "/" + Contoso });
+        var asked = await AskedAsync();
+        var (address, unreadable) = await SendAsync(host, HttpMethod.Post, Route, new { name = "contoso", organisation = Issuers + "/" + Contoso });
         var (nameless, unnamed) = await SendAsync(host, HttpMethod.Post, Route, new { organisation = Contoso });
         var (other, notDeclared) = await SendAsync(host, HttpMethod.Delete, $"{Route}/contoso");
         var (_, list) = await SendAsync(host, HttpMethod.Get, Route);
@@ -78,23 +78,41 @@ public sealed class TrustedForgesApiTest : IAsyncLifetime
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "ForgeOrganisationIdUnreadable"), (address, Proposals.Refusal(unreadable)));
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "ForgeOrganisationNameUnreadable"), (nameless, Proposals.Refusal(unnamed)));
         Assert.Equal((HttpStatusCode.NotFound, "ForgeOrganisationNotDeclared"), (other, Proposals.Refusal(notDeclared)));
-        Assert.Equal((1, 1), (asked, issuers.Asked));
+        Assert.Equal((before + 1, asked), (asked, await AskedAsync()));
         Assert.Equal(Empty, list.GetRawText());
     }
 
-    // The issuer sends to another of its addresses, which would answer: Foundry does not go there. Then nothing listens at all.
+    // The issuer sends to another of its addresses, which answers rightly whoever follows: Foundry does not go there.
     [Fact]
-    public async Task A_redirection_is_not_followed_and_an_issuer_that_does_not_answer_is_no_unknown_organisation()
+    public async Task A_redirection_is_not_followed()
     {
         await using var host = Host("file");
-        issuers.Moved = true;
-        var (moved, mismatch) = await SendAsync(host, HttpMethod.Post, Route, new { name = "contoso", organisation = Contoso });
-        await issuers.DisposeAsync();
-        var (down, unreachable) = await SendAsync(host, HttpMethod.Post, Route, new { name = "contoso", organisation = Contoso });
+        var before = await AskedAsync();
+
+        var (status, refusal) = await SendAsync(host, HttpMethod.Post, Route, new { name = "contoso", organisation = PipelinesIssuerSimulation.Moved });
+        var asked = await AskedAsync();
+        using var follower = new HttpClient();
+        using var followed = JsonDocument.Parse(await follower.GetStringAsync(new Uri($"{Issuers}/{PipelinesIssuerSimulation.Moved}/.well-known/openid-configuration"), TestContext.Current.CancellationToken));
         var (_, list) = await SendAsync(host, HttpMethod.Get, Route);
 
-        Assert.Equal((HttpStatusCode.UnprocessableEntity, "ForgeIssuerMismatch"), (moved, Proposals.Refusal(mismatch)));
-        Assert.Equal((HttpStatusCode.ServiceUnavailable, "ForgeIssuerUnreachable"), (down, Proposals.Refusal(unreachable)));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "ForgeIssuerMismatch"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal(before + 1, asked);
+        Assert.Equal($"{Issuers}/{PipelinesIssuerSimulation.Moved}", followed.RootElement.GetProperty("issuer").GetString());
+        Assert.Equal(Empty, list.GetRawText());
+    }
+
+    // The issuer is out of order, then nothing listens at its address at all.
+    [Theory]
+    [InlineData(PipelinesIssuerSimulation.Down, null)]
+    [InlineData(Contoso, "http://127.0.0.1:1")]
+    public async Task An_issuer_that_does_not_answer_is_no_unknown_organisation(string organisation, string? address)
+    {
+        await using var host = new PersonalTokenHost(Settings("file", address ?? Issuers), clock);
+
+        var (status, refusal) = await SendAsync(host, HttpMethod.Post, Route, new { name = "contoso", organisation });
+        var (_, list) = await SendAsync(host, HttpMethod.Get, Route);
+
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, "ForgeIssuerUnreachable"), (status, Proposals.Refusal(refusal)));
         Assert.Equal(Empty, list.GetRawText());
     }
 
@@ -106,8 +124,10 @@ public sealed class TrustedForgesApiTest : IAsyncLifetime
     public async Task Only_an_administrator_signed_in_to_the_page_reads_or_decides(string method, string route)
     {
         await using var host = Host("file");
+        var before = await AskedAsync();
         await SendAsync(host, HttpMethod.Post, Route, new { name = "contoso", organisation = Contoso });
         var body = method == "POST" ? new { name = "fabrikam", organisation = Unknown } : null;
+        var asked = await AskedAsync();
         var (_, created, _) = await host.AsKarimAsync(HttpMethod.Post, PersonalTokenHost.Route, new { name = "tout", space = "paiements", permission = "proposal", days = 30 }, $"paiements,{Administrators}");
 
         var (ines, notAdministrator) = await SendAsync(host, new HttpMethod(method), route, body, groups: "paiements");
@@ -121,7 +141,8 @@ public sealed class TrustedForgesApiTest : IAsyncLifetime
         Assert.Equal((HttpStatusCode.Forbidden, "WebSignInRequired"), (agent, Proposals.Refusal(byAgent)));
         Assert.Equal((HttpStatusCode.Forbidden, "WebSignInRequired"), (undated, Proposals.Refusal(notThePage)));
         Assert.Equal((HttpStatusCode.Forbidden, "PersonalTokenNotAccepted"), (token, Proposals.Refusal(byToken)));
-        Assert.Equal((1, 1, 1), (issuers.Asked, list.GetProperty("forges").GetArrayLength(), list.GetProperty("decisions").GetArrayLength()));
+        Assert.Equal(before + 2, asked); // who the issuer is, then its keys
+        Assert.Equal((asked, 1, 1), (await AskedAsync(), list.GetProperty("forges").GetArrayLength(), list.GetProperty("decisions").GetArrayLength()));
     }
 
     [Fact]
@@ -155,7 +176,10 @@ public sealed class TrustedForgesApiTest : IAsyncLifetime
     private Dictionary<string, string> Settings(string mode, string address) =>
         new(PersonalTokenHost.StorageIn(folder.FullName, mode)) { ["foundry.azure-devops.pipelines-issuer"] = address };
 
-    private PersonalTokenHost Host(string mode) => new(Settings(mode, issuers.Address), clock);
+    private PersonalTokenHost Host(string mode) => new(Settings(mode, Issuers), clock);
+
+    /// <summary>How many times an issuer was asked anything, by any test of the run: only a difference means something.</summary>
+    private Task<long> AskedAsync() => PipelinesIssuerSimulation.Simulation.SettledCallsAsync(infrastructure);
 
     /// <summary>What Thomas, an administrator of the instance unless other groups are given, asks signed in to the page.</summary>
     private async Task<(HttpStatusCode Status, JsonElement Body)> SendAsync(PersonalTokenHost host, HttpMethod method, string route, object? body = null,

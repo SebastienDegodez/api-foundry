@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Foundry.Domain.Access;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Infrastructure.Forges;
 using Microsoft.AspNetCore.Authentication;
@@ -11,23 +12,24 @@ using Microsoft.IdentityModel.Tokens;
 namespace Foundry.Api.Security;
 
 /// <summary>
-/// The identity of the CI of an SDK repository (EP-007, Q3): the OIDC token its forge signs for one run of a workflow, sent as
+/// The identity of a pipeline, that of an SDK repository or one trusted with the contract of an API (EP-007, Q3): the OIDC token its forge signs for one run of a workflow, sent as
 /// it is, without any secret kept in the repository nor a token of Foundry. Its scheme checks the signature by the keys the
 /// issuer publishes (RS256 alone; <see cref="IssuerKeys"/>, which reads them again for a key not known yet), the issuer, the audience,
 /// the public address of Foundry, and its time; keys that cannot be read are a temporary failure
-/// (<see cref="IdentityProviderUnavailableException"/>), never an acceptance. It keeps of the token the repository, the reference
-/// and the event, which the use cases decide on (<c>SdkContractReaders</c>). No default scheme leads to it: only the two routes
+/// (<see cref="IdentityProviderUnavailableException"/>), never an acceptance. It keeps of the token the repository, its name, the reference
+/// and the event, which the use cases decide on (<c>SdkContractReaders</c>, <c>ReadPipelineContractUseCase</c>). No default scheme leads to it: only the routes
 /// of <see cref="Policy"/> look at such a token, every other one answers 401.
 /// </summary>
 internal static class SdkPipelines
 {
-    /// <summary>The policy of the contract an SDK is generated from: the CI of an SDK repository, or an internal person.</summary>
+    /// <summary>The policy of the contracts a pipeline reads: a pipeline, or an internal person.</summary>
     public const string Policy = "SdkContract";
 
     /// <summary>The scheme that checks the token of a workflow; the type of the identities it gives.</summary>
     internal const string Scheme = "SdkPipeline";
 
     internal const string RepositoryClaim = "repository_id";
+    internal const string RepositoryNameClaim = "repository";
     internal const string ReferenceClaim = "ref";
     internal const string EventClaim = "event_name";
 
@@ -62,6 +64,12 @@ internal static class SdkPipelines
             ? new PipelineRun(ValueOf(run, RepositoryClaim), new PipelineTrigger(ValueOf(run, ReferenceClaim), ValueOf(run, EventClaim)))
             : null;
 
+    /// <summary>The same run as the trusted pipelines know it, with the name its repository had when it started; none for a person.</summary>
+    public static WorkflowRun? WorkflowOf(ClaimsPrincipal caller) =>
+        caller.Identities.FirstOrDefault(identity => identity.AuthenticationType == Scheme) is { } run
+            ? new WorkflowRun(new WorkflowRepository(ValueOf(run, RepositoryClaim), ValueOf(run, RepositoryNameClaim)), new WorkflowStart(ValueOf(run, ReferenceClaim), ValueOf(run, EventClaim)))
+            : null;
+
     private static string ValueOf(ClaimsIdentity run, string claim) => run.FindFirst(claim)?.Value ?? string.Empty;
 
     private static void Check(JwtBearerOptions options, string issuer, string audience, TimeProvider clock)
@@ -85,7 +93,7 @@ internal static class SdkPipelines
             OnMessageReceived = RequireKeysAsync,
             OnTokenValidated = context =>
             {
-                var kept = context.Principal!.Claims.Where(claim => claim.Type is RepositoryClaim or ReferenceClaim or EventClaim);
+                var kept = context.Principal!.Claims.Where(claim => claim.Type is RepositoryClaim or RepositoryNameClaim or ReferenceClaim or EventClaim);
                 context.Principal = new ClaimsPrincipal(new ClaimsIdentity(kept, Scheme));
                 return Task.CompletedTask;
             },

@@ -1,7 +1,9 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { IssuedTokens } from '../../shared/IssuedTokens/IssuedTokens';
 import { labelOf } from '../../shared/kernel/labels';
+import { TrustedPipelines } from '../../shared/TrustedPipelines/TrustedPipelines';
 import { useIssuedTokens } from '../../shared/useIssuedTokens/useIssuedTokens';
+import { useTrustedPipelines } from '../../shared/useTrustedPipelines/useTrustedPipelines';
 import { AdminView } from './AdminView';
 import { ApiAssignments } from './ApiAssignments/ApiAssignments';
 import { ApiClaims } from './ApiClaims/ApiClaims';
@@ -28,42 +30,36 @@ export const AdminScreen = ({ saveFile, onNamed, onMembers, ...input }: AdminScr
   const sandbox = useSandboxRepositoryViewModel({ api: input.api, labels: input.labels });
   const spaces = useTeamSpacesViewModel({ api: input.api, labels: input.labels, onNamed, onMembers, onRefusal: input.onRefusal });
   const known = spaces?.rows ?? null;
-  // Who owns an API, and which are deleted, is told by three zones: what one changes, the others read again.
-  const claims = useApiClaimsViewModel({
-    api: input.api, labels: input.labels, spaces: known, onValidated: () => {
-      assignments.reload();
-      deletions.reload();
-    }
-  });
-  const assignments = useApiAssignmentsViewModel({
-    api: input.api, labels: input.labels, spaces: known, onDecided: () => {
-      claims.reload();
-      deletions.reload();
-    }
-  });
-  const owned = () => {
-    claims.reload();
-    assignments.reload();
+  // Who owns an API, and which are deleted, is told by several zones, and decides which pipelines still read it: what one changes, the others read again.
+  const [changes, setChanges] = useState(0);
+  const tell = (...zones: { reload: () => void }[]) => {
+    setChanges(count => count + 1);
+    zones.forEach(zone => zone.reload());
   };
-  const deletions = useApiDeletionsViewModel({ api: input.api, labels: input.labels, spaces: known, onDecided: owned });
-  const repositories = useSpaceRepositoriesViewModel({
-    api: input.api, labels: input.labels, onChanged: () => {
-      owned();
-      deletions.reload();
-    }
-  });
+  const claims = useApiClaimsViewModel({ api: input.api, labels: input.labels, spaces: known, onValidated: () => tell(assignments, deletions) });
+  const assignments = useApiAssignmentsViewModel({ api: input.api, labels: input.labels, spaces: known, onDecided: () => tell(claims, deletions) });
+  const deletions = useApiDeletionsViewModel({ api: input.api, labels: input.labels, spaces: known, onDecided: () => tell(claims, assignments) });
+  const repositories = useSpaceRepositoriesViewModel({ api: input.api, labels: input.labels, onChanged: () => tell(claims, assignments, deletions) });
   const forges = useTrustedForgesViewModel({ api: input.api, labels: input.labels });
   const { api, labels } = input;
   const label = (key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters);
   const readTokens = useCallback(() => api.instanceTokens(), [api]);
   const tokens = useIssuedTokens({ label, labels, read: readTokens, revoke: id => api.revokePersonalToken(id) });
+  const admin = useAdminViewModel(input);
+  const apis = admin.sdk?.apis ?? [];
+  const readPipelines = useCallback(() => api.trustedPipelines(), [api]);
+  const pipelines = useTrustedPipelines({
+    label, labels, read: readPipelines, apis, changes,
+    authorise: (name, repository) => api.authorisePipeline(name, repository), revoke: (name, repository) => api.revokePipeline(name, repository)
+  });
   return (
-    <AdminView viewModel={useAdminViewModel(input)}>
+    <AdminView viewModel={admin}>
       {spaces ? <TeamSpaces spaces={spaces} repositories={repositories} /> : null}
       {claims.panel ? <ApiClaims panel={claims.panel} /> : null}
       {assignments.panel ? <ApiAssignments panel={assignments.panel} /> : null}
       {deletions.panel ? <ApiDeletions panel={deletions.panel} /> : null}
       {forges ? <TrustedForges forges={forges} /> : null}
+      {pipelines ? <TrustedPipelines pipelines={pipelines} of="instance" apis={apis} /> : null}
       {tokens ? <IssuedTokens label={label} tokens={tokens} of="instance" /> : null}
       {partners ? <PartnerCompanies partners={partners} /> : null}
       {sandbox ? <SandboxRepository sandbox={sandbox} /> : null}

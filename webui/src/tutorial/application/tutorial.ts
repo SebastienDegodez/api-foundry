@@ -35,7 +35,7 @@ const tab = (key: string, name: string): Zone => ({ key, target: `api-tab-${name
 // The zones of each screen, in the order of its mock-up (PRD §19).
 const ZONES: Record<string, Zone[]> = {
   admin: [ABOUT, { key: 'spaces', target: 'team-spaces-title' }, { key: 'claims', target: 'api-claims-title' }, { key: 'apis', target: 'api-assignments-title' }, { key: 'deletions', target: 'api-deletions-title' },
-    { key: 'forges', target: 'trusted-forges-title' },
+    { key: 'forges', target: 'trusted-forges-title' }, { key: 'pipelines', target: 'instance-pipelines-title' },
     { key: 'tokens', target: 'instance-tokens-title' }],
   overview: [ABOUT, { key: 'proposedContracts', target: 'proposed-contracts-title' },
     { key: 'coverage', target: 'coverage-title' }, { key: 'operationsCoverage', target: 'operations-coverage-title' },
@@ -60,7 +60,7 @@ const ZONES: Record<string, Zone[]> = {
     inTab('operations', 'agent', 'api-agent-title'),
     tab('examplesTab', 'examples'), inTab('examples', 'allExamples', 'examples-of-0'),
     tab('sdkTab', 'sdk'), inTab('sdk', 'sdk', 'sdk-title'), inTab('sdk', 'sdkOrigin', 'sdk-origin-title'),
-    inTab('sdk', 'sdkChecked', 'sdk-checked-title'),
+    inTab('sdk', 'sdkChecked', 'sdk-checked-title'), inTab('sdk', 'pipelines', 'api-pipelines-title'),
     tab('changesTab', 'changes'), inTab('changes', 'subscription', 'subscription-title'),
     inTab('changes', 'comparison', 'changes-comparison-0'), inTab('changes', 'impact', 'changes-impact-0'),
     inTab('changes', 'migrate', 'changes-migration-0'),
