@@ -22,6 +22,8 @@ This page is the durable overview and describes only what is built. Details live
 flowchart LR
   api[Foundry.Api<br/>HTTP host, OTLP receiver] --> infrastructure
   cli[Foundry.Cli<br/>foundry command line] --> infrastructure
+  cli --> kiota[Foundry.Kiota<br/>generator of typed clients]
+  kiota --> application
   infrastructure[Foundry.Infrastructure<br/>adapters] --> application[Foundry.Application<br/>use cases]
   application --> domain[Foundry.Domain<br/>core]
   webui[webui<br/>React web component] -.HTTP.-> api
