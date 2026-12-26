@@ -1,0 +1,43 @@
+# Copy to .github/workflows/read-contract.yml of the repository trusted on the page of the API, on its default branch.
+# Set the variable FOUNDRY_URL of the repository to the public address of API Foundry, and API to the name of the API.
+name: Read the contract
+
+on:
+  schedule:
+    - cron: "17 5 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  id-token: write # GitHub signs the identity of this run; nothing else is needed, and no secret is kept.
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      FOUNDRY_URL: ${{ vars.FOUNDRY_URL }}
+      API: acme-payments
+    steps:
+      - name: Read the contract in force
+        run: |
+          set -euo pipefail
+          foundry="${FOUNDRY_URL%/}"
+
+          # The identity of this run, signed by GitHub for API Foundry alone; it lives a few minutes and is never written.
+          audience=$(jq -rn --arg address "$foundry" '$address | @uri')
+          token=$(printf 'Authorization: Bearer %s\n' "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            | curl --fail --silent --show-error --retry 3 --header @- "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$audience" | jq -er '.value')
+          echo "::add-mask::$token"
+
+          answer="$RUNNER_TEMP/answer"
+          status=$(printf 'Authorization: Bearer %s\n' "$token" \
+            | curl --silent --show-error --retry 3 --header @- --output "$answer" --write-out '%{http_code}' "$foundry/api/portal/apis/$API/pipeline-contract")
+          if [ "$status" != 200 ]; then
+            echo "::error title=Read the contract::API Foundry answered $status: $(jq -r '.detail // "no reason given"' "$answer" 2> /dev/null || echo 'not an answer of API Foundry')"
+            exit 1
+          fi
+          mv "$answer" "$RUNNER_TEMP/$API.openapi.yaml"
+
+      # Replace with what your pipeline does of it: publish the documentation, compare the versions, generate a client.
+      - name: Use the contract
+        run: wc -c "$RUNNER_TEMP/$API.openapi.yaml"

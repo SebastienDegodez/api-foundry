@@ -56,6 +56,9 @@
   </ItemGroup>
   <!-- The simulation artefacts the integration tests import (tests/Resources). -->
   <ItemGroup>
+    <!-- The workflow the documentation gives to the teams, run as it is written (TrustedPipelineWorkflowTest). -->
+    <None Include="../../docs/domain/event-model/trusted-pipelines/read-contract.yml"
+          Link="docs/trusted-pipelines/read-contract.yml" CopyToOutputDirectory="PreserveNewest" />
     <!-- The storage of the state (#617): the chart's schema project, applied by Atlas as the chart's schema Job applies it. -->
     <None Include="ClientGeneration/forge-gh.py" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../deploy/helm/foundry/schema/atlas.hcl"

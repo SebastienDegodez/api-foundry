@@ -23,7 +23,7 @@ namespace Foundry.IntegrationTest.Api;
 /// One replica of an instance on a GitHub Enterprise Server the test holds (<see cref="EnterpriseServer"/>): acme-payments and acme-ledger of payments-team,
 /// order-api of checkout-team, the repositories of each bound to it, and the text of the contracts, which Microcks would serve.
 /// </summary>
-internal sealed class TrustedPipelinesHost(EnterpriseServer forge, IReadOnlyDictionary<string, string> storage, FakeTimeProvider clock) : FoundryHost
+internal sealed class TrustedPipelinesHost(EnterpriseServer forge, IReadOnlyDictionary<string, string> storage, FakeTimeProvider clock, string publicUrl = SdkContractHost.Foundry) : FoundryHost
 {
     public const string Docs = "payments-team/acme-payments-docs";
     public const long DocsId = 812801;
@@ -36,7 +36,7 @@ internal sealed class TrustedPipelinesHost(EnterpriseServer forge, IReadOnlyDict
         ["foundry.github-app.private-key-path"] = GitHubAppKeys.Pkcs1File(),
         ["foundry.github.url"] = forge.Api,
         ["foundry.github.timeout"] = "5s",
-        ["foundry.public-url"] = SdkContractHost.Foundry,
+        ["foundry.public-url"] = publicUrl,
         ["foundry.microcks.url"] = "http://microcks.acme.example:8080",
         ["foundry.github.team-bindings"] = "payments-team=payments-team/*,checkout-team=checkout-team/*",
         ["foundry.catalogue.projection-interval"] = "PT0S",
