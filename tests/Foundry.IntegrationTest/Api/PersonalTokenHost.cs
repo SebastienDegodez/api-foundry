@@ -67,9 +67,9 @@ internal sealed class PersonalTokenHost(IReadOnlyDictionary<string, string> stor
         return new() { ["foundry.decisions.directory"] = decisions, ["foundry.storage.mode"] = "sqlite", ["foundry.storage.sqlite.path"] = database };
     }
 
-    /// <summary>Gives the address of Karim this role in checkout, or in this space, or withdraws it.</summary>
-    public Task GiveAsync(SpaceRole? role, string space = Checkout) => Services.GetRequiredService<IRoleJournalGateway>().RecordAsync(new TeamSpaceId(space), new RoleDecisionId(Guid.NewGuid()),
-        new RoleDecision(new RoleChange(PersonEmail.Named(Karim)!, new RoleReplacement(null, role)), new RoleTrace("Nadia", Decided)), Stop);
+    /// <summary>Gives the address of Karim, or this one, this role in checkout, or in this space, or withdraws it.</summary>
+    public Task GiveAsync(SpaceRole? role, string space = Checkout, string email = Karim) => Services.GetRequiredService<IRoleJournalGateway>().RecordAsync(new TeamSpaceId(space), new RoleDecisionId(Guid.NewGuid()),
+        new RoleDecision(new RoleChange(PersonEmail.Named(email)!, new RoleReplacement(null, role)), new RoleTrace("Nadia", Decided)), Stop);
 
     /// <summary>The catalogue its last pass wrote: cart-api of checkout, payments-api of paiements.</summary>
     public Task HoldCatalogueAsync() => Services.GetRequiredService<ICatalogueStoreGateway>().WriteAsync(
@@ -95,6 +95,10 @@ internal sealed class PersonalTokenHost(IReadOnlyDictionary<string, string> stor
 
         return await SendAsync(request);
     }
+
+    /// <summary>What someone else signed in to the page asks, known by this name and by the address made of it.</summary>
+    public Task<(HttpStatusCode Status, JsonElement Body, string? Cache)> AsAsync(string person, HttpMethod method, string route, string groups = "none") =>
+        AsKarimAsync(method, route, null, groups, (TestIdentity.SubjectHeader, person), (TestIdentity.EmailHeader, $"{person}@acme.example"));
 
     /// <summary>The token Karim creates for 30 days.</summary>
     public async Task<string> CreateAsync(string permission, string name = "poste de Karim", string space = Checkout)

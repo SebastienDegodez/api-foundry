@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { elementCss, shadowTheme } from './theme';
 
+// The first sheet rooted neither under .foundry (the frame, the picker) nor on a component the screens share is a screen's.
+const FIRST_SCREEN = /@scope \((?!\.foundry|span\.api-chip|dialog\.confirmation-window|\.issued-tokens|\.token-table)/;
+
 describe('shadowTheme', () => {
   it('turns the element selectors into :host and leaves the page rules to the page', () => {
     const css = shadowTheme(`:root { --foundry-ink: a; }
@@ -27,8 +30,7 @@ describe('shadowTheme', () => {
   it('puts the shared file picker after the page frame and before the screens', () => {
     const frame = elementCss.indexOf('.foundry) to (');
     const picker = elementCss.indexOf('.file-picker {');
-    // The first sheet rooted neither under .foundry (the frame, the picker) nor on the API chip is a screen's.
-    const screens = elementCss.search(/@scope \((?!\.foundry|span\.api-chip)/);
+    const screens = elementCss.search(FIRST_SCREEN);
     expect(frame).toBeGreaterThan(-1);
     expect(picker).toBeGreaterThan(frame);
     expect(screens).toBeGreaterThan(picker);
@@ -37,7 +39,7 @@ describe('shadowTheme', () => {
   it('puts the components the screens share after the page frame and before the screens', () => {
     const frame = elementCss.indexOf('.foundry) to (');
     const chip = elementCss.indexOf('@scope (span.api-chip)');
-    const screens = elementCss.search(/@scope \((?!\.foundry|span\.api-chip)/);
+    const screens = elementCss.search(FIRST_SCREEN);
     expect(chip).toBeGreaterThan(frame);
     expect(screens).toBeGreaterThan(chip);
   });

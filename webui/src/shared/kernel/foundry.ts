@@ -1399,8 +1399,22 @@ export type MyTeamSpace = { name: string; displayName?: string | null; changeabl
 export type MyTeamSpaces = { spaces: MyTeamSpace[] };
 // What a personal token allows, each including the one before (A6.1).
 export type TokenPermission = 'reading' | 'generation' | 'proposal';
-// A personal token as the person reads it again, never the token itself; « expiresOn », the last day it serves, in UTC.
-export type PersonalToken = { id: string; name: string; space: string; permission: TokenPermission; expiresOn: string; expired: boolean };
+// A personal token as the person reads it again, never the token itself; « expiresOn », the last day it serves, in UTC; its last
+// use, up to an hour late, null when none was kept; who revoked it and when, null while nobody did (A6.4).
+export type PersonalToken = {
+  id: string;
+  name: string;
+  space: string;
+  permission: TokenPermission;
+  expiresOn: string;
+  expired: boolean;
+  lastUsedAt: string | null;
+  // What was kept of its last use cannot be read.
+  lastUseUnknown: boolean;
+  revoked: { person: string; at: string } | null;
+};
+// The tokens of a team space or of the instance and whose each is, the most recent first, for who administers them (A6.4).
+export type IssuedTokens = { tokens: { person: string; token: PersonalToken }[] };
 // The tokens of the person, the most recent first, and when their groups were last read; null before their first token.
 export type PersonalTokens = { tokens: PersonalToken[]; groupsReadAt: string | null };
 export type PersonalTokenRequest = { name: string; space: string; permission: TokenPermission; days: number };

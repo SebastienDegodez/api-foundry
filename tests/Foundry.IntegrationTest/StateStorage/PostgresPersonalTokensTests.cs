@@ -23,11 +23,8 @@ public sealed class PostgresPersonalTokensTests(PostgresServer postgres) : IClas
         var database = await postgres.AppliedDatabaseAsync();
         await using var first = Replica(postgres.SecretOf(database));
         await using var second = Replica(postgres.SecretOf(database));
-        var text = PersonalTokenText.Of(System.Security.Cryptography.RandomNumberGenerator.GetBytes(PersonalTokenText.RandomBytes));
-        var token = new PersonalToken(
-            new TokenKey(new PersonalTokenId(Guid.NewGuid()), text.Fingerprint()),
-            new TokenGrant(new TokenLabel(Karim, TokenName.Named("poste de Karim")!),
-                new TokenTerms(new TokenScope(new TeamSpaceId("checkout"), TokenAbility.Reading), new TokenValidity(At(12), new DateOnly(2027, 2, 11)))));
+        var text = Drawn();
+        var token = Created(text);
 
         await first.GetRequiredService<IPersonalTokenRepository>().AddAsync(token, Stop);
 
@@ -55,9 +52,58 @@ public sealed class PostgresPersonalTokensTests(PostgresServer postgres) : IClas
         Assert.Equal(At(20), (await replicas[1].FindAsync(Karim, Stop))!.ReadAt);
     }
 
+    [Fact]
+    public async Task Of_revocations_at_once_on_two_replicas_one_is_kept_and_both_read_it_at_once()
+    {
+        var database = await postgres.AppliedDatabaseAsync();
+        await using var first = Replica(postgres.SecretOf(database));
+        await using var second = Replica(postgres.SecretOf(database));
+        IPersonalTokenRepository[] replicas = [first.GetRequiredService<IPersonalTokenRepository>(), second.GetRequiredService<IPersonalTokenRepository>()];
+        var token = Created(Drawn());
+        await replicas[0].AddAsync(token, Stop);
+
+        await Task.WhenAll(Enumerable.Range(1, 20).Select(day => replicas[day % 2].SaveAsync(token.Revoked(new TokenRevocation($"admin {day}", At(day))), Stop)));
+
+        var byFingerprint = (await replicas[0].FindAsync(token.Key.Fingerprint, Stop))!.Revocation;
+        var byId = (await replicas[1].FindAsync(token.Key.Id, Stop))!.Revocation;
+        Assert.NotNull(byFingerprint);
+        Assert.Equal(byFingerprint, byId);
+        await replicas[1].SaveAsync(token.Revoked(new TokenRevocation("late", At(25))), Stop);
+        Assert.Equal(byFingerprint, Assert.Single(await replicas[0].AllAsync(Stop)).Revocation);
+    }
+
+    [Fact]
+    public async Task The_replicas_keep_one_use_an_hour_together()
+    {
+        var database = await postgres.AppliedDatabaseAsync();
+        await using var first = Replica(postgres.SecretOf(database));
+        await using var second = Replica(postgres.SecretOf(database));
+        ITokenUsesGateway[] replicas = [first.GetRequiredService<ITokenUsesGateway>(), second.GetRequiredService<ITokenUsesGateway>()];
+        var token = Created(Drawn());
+        await first.GetRequiredService<IPersonalTokenRepository>().AddAsync(token, Stop);
+        async Task<DateTimeOffset?> UsedAsync(DateTimeOffset at, int replica)
+        {
+            await replicas[replica].KeepAsync(new TokenUse(token.Key.Fingerprint, at), Stop);
+            return (await replicas[1 - replica].LastOfAsync([token.Key.Fingerprint], Stop)).TryGetValue(token.Key.Fingerprint, out var last) ? last : null;
+        }
+
+        Assert.Empty(await replicas[0].LastOfAsync([token.Key.Fingerprint], Stop));
+        Assert.Equal(At(14), await UsedAsync(At(14), 0));
+        Assert.Equal(At(14), await UsedAsync(At(14).AddMinutes(59), 1));
+        Assert.Equal(At(14).AddHours(1), await UsedAsync(At(14).AddHours(1), 1));
+        Assert.Equal(At(14).AddHours(1), await UsedAsync(At(14), 0));
+    }
+
     private static CancellationToken Stop => TestContext.Current.CancellationToken;
 
     private static DateTimeOffset At(int day) => new(2027, 1, day, 9, 0, 0, TimeSpan.Zero);
+
+    private static PersonalTokenText Drawn() => PersonalTokenText.Of(System.Security.Cryptography.RandomNumberGenerator.GetBytes(PersonalTokenText.RandomBytes));
+
+    private static PersonalToken Created(PersonalTokenText text) => new(
+        new TokenKey(new PersonalTokenId(Guid.NewGuid()), text.Fingerprint()),
+        new TokenGrant(new TokenLabel(Karim, TokenName.Named("poste de Karim")!),
+            new TokenTerms(new TokenScope(new TeamSpaceId("checkout"), TokenAbility.Reading), new TokenValidity(At(12), new DateOnly(2027, 2, 11)))));
 
     private static PersonReading Reading(int day) => new(new IdentifiedPerson(Karim, new PersonStanding("karim", [GroupName.Named("checkout")!])), At(day));
 

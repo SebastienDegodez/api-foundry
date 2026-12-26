@@ -112,6 +112,10 @@ DELETE /api/admin/api-assignments
 # A6.1: the personal tokens of the person signed in, and one created.
 GET /api/my-tokens
 POST /api/my-tokens
+# A6.4: those of a team space and of the instance, for an administrator, and one revoked, refused 404 on the parity host.
+GET /api/admin/team-spaces/{space}/personal-tokens
+GET /api/admin/personal-tokens
+DELETE /api/personal-tokens/{id}
 # A2.2: the roles of a team space, for an administrator: read, given to a group, withdrawn.
 GET /api/my-team-spaces
 GET /api/admin/team-spaces

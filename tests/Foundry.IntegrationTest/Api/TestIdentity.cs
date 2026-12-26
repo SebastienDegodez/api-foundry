@@ -31,6 +31,9 @@ public sealed class TestIdentity(IOptionsMonitor<TestIdentityOptions> options, I
     /// <summary>When the identity was issued (<c>iat</c>), in seconds since 1970.</summary>
     public const string IssuedAtHeader = "Test-Issued-At";
 
+    /// <summary>The team space the person authorised an agent for: the call is the agent's (<c>foundry_space</c>).</summary>
+    public const string AgentSpaceHeader = "Test-Agent-Space";
+
     /// <summary>The <c>Test-Subject</c> of an identity that carries no name, such as a service account's token.</summary>
     public const string NoName = "-";
 
@@ -48,7 +51,8 @@ public sealed class TestIdentity(IOptionsMonitor<TestIdentityOptions> options, I
             .Concat(subject == NoName ? [] : [new Claim("sub", subject)])
             .Concat(Request.Headers.TryGetValue(IssuerHeader, out var issuer) ? [new Claim("iss", issuer.ToString())] : [])
             .Concat(Request.Headers.TryGetValue(EmailHeader, out var email) ? [new Claim("email", email.ToString()), new Claim("email_verified", "true")] : [])
-            .Concat(Request.Headers.TryGetValue(IssuedAtHeader, out var issued) ? [new Claim("iat", issued.ToString())] : []);
+            .Concat(Request.Headers.TryGetValue(IssuedAtHeader, out var issued) ? [new Claim("iat", issued.ToString())] : [])
+            .Concat(Request.Headers.TryGetValue(AgentSpaceHeader, out var consented) ? [new Claim("foundry_space", consented.ToString())] : []);
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Name, "sub", "groups"));
         return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, Name)));
     }

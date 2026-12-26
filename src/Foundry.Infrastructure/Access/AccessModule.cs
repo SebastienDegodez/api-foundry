@@ -53,11 +53,17 @@ public static class AccessModule
         services.TryAddSingleton<IPersonSignedIn>(provider => new PersonSignedIn(
             () => currentUser(provider), () => readAt(provider), provider.GetRequiredService<IUserAuthorization>(), provider.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton(TokensOf(services, configuration));
+        services.TryAddSingleton<ITokenUsesGateway>(TokenUsesOf(services, configuration));
         services.TryAddSingleton<IPersonalTokenRepository>(provider => provider.GetRequiredService<ReadablePersonalTokens>());
         services.TryAddSingleton<IPersonReadingsGateway>(provider => provider.GetRequiredService<ReadablePersonalTokens>());
         services.TryAddSingleton<CreatePersonalTokenUseCase>();
         services.TryAddSingleton<ListPersonalTokensUseCase>();
         services.TryAddSingleton<IdentifyTokenBearerUseCase>();
+        services.TryAddSingleton<RevokePersonalTokenUseCase>();
+        services.TryAddSingleton<IIssuedTokenSources, IssuedTokenSources>();
+        services.TryAddSingleton<ListSpaceTokensUseCase>();
+        services.TryAddSingleton<ListInstanceTokensUseCase>();
+        services.TryAddSingleton<RecordTokenUseUseCase>();
         services.TryAddSingleton<RefreshPersonReadingUseCase>();
         return services;
     }
@@ -72,6 +78,16 @@ public static class AccessModule
 
         var directory = StoresModule.DecisionsDirectoryOf(configuration);
         return _ => new ReadablePersonalTokens(new FilePersonalTokens(directory), new FilePersonReadings(directory));
+    }
+
+    private static Func<IServiceProvider, RememberedTokenUses> TokenUsesOf(IServiceCollection services, IConfiguration configuration)
+    {
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            return provider => new RememberedTokenUses(new DatabaseTokenUses(provider.GetRequiredService<IStateDatabase>()));
+        }
+
+        return _ => new RememberedTokenUses(new FileTokenUses(StoresModule.DecisionsDirectoryOf(configuration)));
     }
 
     /// <summary>The team spaces themselves: created, renamed and listed.</summary>

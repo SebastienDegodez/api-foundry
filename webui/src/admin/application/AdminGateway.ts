@@ -1,4 +1,4 @@
-import type { AiProviders, AiUsage, ApiAssignments, BuiltFile, Catalogue, CatalogueFilter, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SandboxRepository, SdkRepositories, SpaceRepositories, TeamSpaces } from '../../shared/kernel/foundry';
+import type { AiProviders, AiUsage, ApiAssignments, BuiltFile, Catalogue, CatalogueFilter, IssuedTokens, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SandboxRepository, SdkRepositories, SpaceRepositories, TeamSpaces } from '../../shared/kernel/foundry';
 
 // What the Administration screen asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface AdminGateway {
@@ -36,6 +36,9 @@ export interface AdminGateway {
   apiAssignments(): Promise<ApiAssignments>;
   assignApi(api: string, space: string, confirmed: string[]): Promise<ApiAssignments>;
   withdrawApiAssignment(api: string, confirmed: string[]): Promise<ApiAssignments>;
+  // Every personal token of the instance, and one revoked (A6.4).
+  instanceTokens(): Promise<IssuedTokens>;
+  revokePersonalToken(id: string): Promise<void>;
   // The catalogue, whose APIs are those an SDK repository is given for.
   catalogue(filter: CatalogueFilter): Promise<Catalogue>;
 }

@@ -2,10 +2,11 @@
 
 A person creates a token for one team space where they have a role, with the most it allows and a last day, then gives it to the
 `foundry` CLI in `FOUNDRY_TOKEN`. They see it once: Foundry keeps only its fingerprint. At each call the token gives what it allows,
-within what the person may do in that space at that moment, and nothing outside that space.
+within what the person may do in that space at that moment, and nothing outside that space. They read when it last served, and revoke it;
+the administrators of its space and of the instance do too.
 
 Context: [Access](../access.md). The entry point draws the token and recognises it; the security (`IUserAuthorization`) applies its
-limits for every context. PRD: A6.1, A6.3, A3.3, NFR-A01.
+limits for every context. PRD: A6.1, A6.3, A6.4, A3.3, NFR-A01.
 
 ```mermaid
 timeline
@@ -13,11 +14,16 @@ timeline
   section Command
     CreatePersonalToken : a person signed in to the web page creates a token
     RefreshPersonReading : the person signs in again, or their session is renewed
+    RecordTokenUse : a call made with a token is answered
+    RevokePersonalToken : the person, or an administrator, revokes a token
   section Query
     ListPersonalTokens : the person reads their tokens
     IdentifyTokenBearer : a call carries a token
+    ListSpaceTokens : an administrator of a space reads its tokens
+    ListInstanceTokens : an administrator of the instance reads them all
   section Read Model
-    PersonalTokens : name, space, permission, last day, never the token
+    PersonalTokens : name, space, permission, last day, last use, revocation, never the token
+    IssuedTokens : the same, and whose each is
 ```
 
 ## Create a token
@@ -50,7 +56,7 @@ Rules:
 - **Three permissions, each including the one before**: Reading, Generation, Proposal.
 - **It always expires**, at the end of its last day in UTC: created on 2027-01-12 for 30 days, it serves until 2027-02-11 at
   23:59:59 UTC.
-- **A token creates no token**, and lists none.
+- **A token creates no token**, lists none and revokes none.
 - **Nothing is written that the person would not see**: a token is added only once those of the person read, and in files only when the whole journal reads.
 
 ## Recognise the bearer of a token
@@ -63,6 +69,7 @@ Trigger: any call whose `Authorization` header holds a `foundry_pat_` token.
 | Reads | Repository, Gateway, Clock | `IPersonalTokenRepository.Find`, `IPersonReadingsGateway.Find`, `TimeProvider` | the token, the last reading of its person, now |
 | Outcome | Read Model | `TokenBearer` (new) | the person as last read, and the `TokenScope` that limits them: one space, one permission |
 | Refusal | Exception | `PersonalTokenRefused` (401, new) | Foundry does not know the token, it is badly written, a browser sent it, or its person has no role left in the space: one same answer |
+| Refusal | Exception | `PersonalTokenRevoked` (401) | somebody revoked it, whether its last day is over or not: only who holds the real token reads it |
 | Refusal | Exception | `PersonalTokenExpired` (401, new) | its last day is over: only who holds the real token reads it |
 | Refusal | Exception | `PersonalTokensUnreadable` (503) | the storage cannot be read: no token is accepted |
 
@@ -101,8 +108,70 @@ Trigger: `GET /api/my-tokens`, page « My tokens », for everybody.
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ListPersonalTokens` (new) | — |
-| Outcome | Read Model | `PersonalTokensViewModel` | `Tokens` (`Id`, `Name`, `Space`, `Permission`, `ExpiresOn`, `Expired`), the most recent first; `GroupsReadAt` |
+| Reads | Gateway | `ITokenUsesGateway.LastOf` | the last use kept of each token |
+| Outcome | Read Model | `PersonalTokensViewModel` | `Tokens` (`Id`, `Name`, `Space`, `Permission`, `ExpiresOn`, `Expired`, `LastUsedAt`, `LastUseUnknown`, `Revoked`: by whom and when), the most recent first; `GroupsReadAt` |
 | Refusal | Exception | `WebSignInRequired`, `NotAnInternalUser`, `PersonalTokensUnreadable` | as above |
+
+**A token that ended, revoked or expired, stays listed for 90 days**, on this page and in the lists of the administrators: long enough to
+understand what stopped a script. Then no list tells it any more; the storage keeps it, with who revoked it.
+
+## Revoke a token
+
+Trigger: `DELETE /api/personal-tokens/{id}`, from « My tokens », « Rights » or the Administration, once confirmed.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `RevokePersonalToken` | `PersonalTokenId` |
+| Reads | Port | `IPersonSignedIn` | who revokes, signed in to the web page |
+| Reads | Repository | `IPersonalTokenRepository.Find` | the token |
+| Reads | Port | `IUserAuthorization` | whether the caller manages the members of its space |
+| State change | Aggregate | `PersonalToken.Revoked`, `IPersonalTokenRepository.Save` | `TokenRevocation`: the name of the caller and when |
+| Refusal | Exception | `PersonalTokenNotFound` (404) | nobody created it, or the caller may not revoke it: one same answer |
+| Refusal | Exception | `WebSignInRequired`, `NotAnInternalUser` (403), `PersonalTokensUnreadable` (503) | as above |
+
+Rules:
+
+- **Three people may**: the person of the token, whatever became of their roles, an administrator of its space, an administrator of the
+  instance. Anyone else reads that no such token exists, even with its identifier.
+- **It counts at the next call, on every replica**: each call reads the storage, and no replica remembers a token. The check comes first in
+  a call, so a call already accepted goes to its end, whatever it opens.
+- **It cannot be undone**, and the first one stays: revoked twice, or by two people at once, the token keeps one name and one date.
+- **The window names the token and its space**, and its last day when the same person gave the same name to two tokens of that space.
+- **A token that serves no more is left as it is**: revoking one that expired answers the same and writes nothing.
+
+## Keep the last use
+
+Trigger: the answer of a call made with a token (`RecordTokenUse`), once it is sent.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `RecordTokenUse` | `PassId`, `TokenUse`: fingerprint and instant |
+| State change | Gateway | `ITokenUsesGateway.Keep` | the use, unless one of less than an hour before is kept |
+
+- **Once an hour for each token, all replicas together**: the storage decides, so the date told is at most an hour late. The page says so.
+- **A call never waits for it nor fails with it.** The uses noted wait in a bounded line that one worker of the instance writes, 5 seconds at
+  most each, up to 30 when another writer holds the SQLite database; past 1,024 the oldest are dropped. A failure is logged once, and the next use tries again. What waits is written before the
+  instance stops; a crash loses it.
+- **A refused call (401, 403) is no use**: the date tells when the token last opened something.
+- **No use recorded** says just that: the token never served, or its use could not be kept.
+- **A last use that cannot be read is unknown**, and the page says so in words. It closes no list and stops no revocation, whether one use
+  is damaged or their whole storage is out of reach: the log says it once, on each replica, and the next use takes the place of a damaged one.
+
+## Read the tokens of a space, or of the instance
+
+Trigger: `GET /api/admin/team-spaces/{space}/personal-tokens` (« Rights »), `GET /api/admin/personal-tokens` (Administration, « Personal
+tokens »).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ListSpaceTokens`, `ListInstanceTokens` | the space; — |
+| Reads | Ports | `IUserAuthorization`, `IPersonSignedIn` | the caller manages the members of the space, or administers the instance, and is signed in to the web page |
+| Reads | Port | `IIssuedTokenSources`, over `IPersonalTokenRepository.All`, `ITokenUsesGateway.LastOf`, `IPersonReadingsGateway.Find` | the tokens, their last use, the name of each person |
+| Outcome | Read Model | `IssuedTokensViewModel` | each token as its person reads it, and `Person`: their name when last read, else their identifier at the provider |
+| Refusal | Exception | `MembersManagementMissing`, `NotATeamSpaceMember`, `NotAnAdministrator` (403), `PersonalTokensUnreadable` (503) | the last one as soon as one token cannot be read: a list that hides one would mislead |
+| Refusal | Exception | `WebSignInRequired` (403) | the caller is an agent, which carries the groups of its person, or an identity that does not come from the web page |
+
+The administrator of a space reads the tokens of that space alone, not those the same people have elsewhere.
 
 ## Keep what the provider last said of the person
 
@@ -113,14 +182,14 @@ The groups of a person are known only when they sign in, so their tokens rely on
 - **A role decided in Foundry counts at the next call**: given to a name or to a group, it is read each time.
 - **A group left at the provider counts at the next sign-in** of the person. Until then the tokens keep the groups of the date « My
   tokens » shows. Somebody removed from the provider never signs in again: their tokens last until they expire. An
-  administrator stops them sooner by withdrawing the role of the person, or of the group.
+  administrator stops them sooner by revoking them, or by withdrawing the role of the person, or of the group.
 - **The most recent reading wins**, whatever the order the replicas write them in. It is kept only for a person who has a token: a
   reading made before their first token is kept when that session next opens the page, and then wins over the older one the token was
   created with.
 - **Without the server-side session, every token of the provider the person sends to Foundry is a reading**, whatever its client. One
   without the `groups` claim leaves their personal tokens only the roles given to their address, until the page is opened again.
 - **The person is their issuer and identifier**, never their name: a renamed person keeps their tokens. Under another issuer or
-  identifier it is another person, who does not see the former tokens. With the sign-in of GitHub, which names no issuer, the address
+  identifier it is another person, who does not see the former tokens; an administrator does. With the sign-in of GitHub, which names no issuer, the address
   of that GitHub's API takes its place: the same number at github.com and at a GitHub Enterprise Server is two people. An identity
   that names neither creates no token, and a token kept without issuer does not read.
 - **A reading that cannot be kept stops no page**: the log says it, and the next request tries again.
@@ -129,14 +198,20 @@ The groups of a person are known only when they sign in, so their tokens rely on
 
 ## Storage
 
-| Storage | Tokens | Last readings |
-| --- | --- | --- |
-| Files | `.access/personal-tokens.jsonl`, appended | `.access/personal-token-people/<key>.json`, replaced |
-| SQLite, PostgreSQL | table `personal_tokens` | table `personal_token_people` |
+| Storage | Tokens and revocations | Last uses | Last readings |
+| --- | --- | --- | --- |
+| Files | `.access/personal-tokens.jsonl`, appended | `.access/personal-token-uses/<fingerprint>`, replaced | `.access/personal-token-people/<key>.json`, replaced |
+| SQLite, PostgreSQL | table `personal_tokens`, column `revocation` | column `used_at` | table `personal_token_people` |
 
 In files, a line of the tokens that cannot be read closes them all, since Foundry could not tell whose it is: no token is accepted nor
 created until an operator repairs it. In a database, whose columns say whose a row is, a damaged row closes itself, and the list and
-the creation of its person; the other tokens go on. The log says once, on each replica, which line, row or person it is.
+the creation of its person, and the lists of the administrators; the other tokens go on. The log says once, on each replica, which line, row or person it is.
+
+A revocation that is damaged, or empty, never counts as none: the token is refused.
+
+In files, each call reads the whole journal, once and in proportion to its lines: 40,000 tokens, all revoked, take less than a
+second. Nothing bounds how many tokens a person creates, and no line is ever removed: an instance with many tokens keeps them in a database,
+which reads one row.
 
 ## Traceability
 
@@ -148,3 +223,7 @@ the creation of its person; the other tokens go on. The log says once, on each r
 | A role withdrawn stops the token at the next call | A6.1 | #923 AC-04 |
 | An expired token is refused and says so | A6.1 | #923 AC-05 |
 | A Generation token generates and does not propose | A6.1 | #923 example 6 |
+| The person reads the last use of each token | A6.4 | #924 AC-01 |
+| A revoked token is refused at the next call | A6.4 | #924 AC-02 |
+| The administrator of a space sees and revokes its tokens alone | A6.4 | #924 AC-03 |
+| The administrator of the instance revokes any, and the person reads by whom | A6.4 | #924 AC-04 |

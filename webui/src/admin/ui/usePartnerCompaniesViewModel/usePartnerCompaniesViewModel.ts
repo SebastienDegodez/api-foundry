@@ -4,6 +4,7 @@
 // administrator only: a person Foundry refuses to read them sees nothing of the zone, the shell already showing the refusal
 // for the providers. Foundry decides what it admits; a refusal is written under the form, whose fields stay filled.
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import type { ConfirmationViewModel } from '../../../shared/ConfirmationWindow/ConfirmationWindow';
 import type { PartnerCompanies, PartnerCompany } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import { useFocus, type FocusNode } from '../../../shared/useFocus/useFocus';
@@ -12,7 +13,7 @@ import { partnerCompanyJournal, partnerCompanyRows, type PartnerCompanyJournalLi
 import { usePartnerCompanyChange, type Asked, type PartnerCompanyChangeViewModel } from '../usePartnerCompanyChange/usePartnerCompanyChange';
 import { usePartnerCompanyExport, type SaveFile } from '../usePartnerCompanyExport/usePartnerCompanyExport';
 import { usePartnerCompanyImport, type PartnerCompanyImportViewModel } from '../usePartnerCompanyImport/usePartnerCompanyImport';
-import { usePartnerCompanyWithdrawal, type PartnerCompanyWithdrawalViewModel } from '../usePartnerCompanyWithdrawal/usePartnerCompanyWithdrawal';
+import { usePartnerCompanyWithdrawal } from '../usePartnerCompanyWithdrawal/usePartnerCompanyWithdrawal';
 
 export type PartnerCompaniesViewModelInput = { api: AdminGateway; labels: Labels; saveFile: SaveFile };
 
@@ -31,7 +32,7 @@ export type PartnerCompaniesViewModel = {
   importing: PartnerCompanyImportViewModel;
   form: PartnerCompanyChangeViewModel | null;
   // The window that confirms a withdrawal, while it is open.
-  confirmation: PartnerCompanyWithdrawalViewModel | null;
+  confirmation: ConfirmationViewModel | null;
   // What was refused before a form or a window was there to say it, or that a change under way is to be saved or cancelled first.
   unread: string | null;
   nodeOf: (...keys: string[]) => FocusNode;

@@ -8,8 +8,20 @@ const TOKEN = `foundry_pat_${'0'.repeat(64)}`;
 const form = (page: Page) => page.getByRole('form', { name: 'Create a token' });
 const list = (page: Page) => page.getByRole('table', { name: 'Tokens created' });
 
+// What Foundry answers Karim, a member of checkout, about « poste de Karim »: revoked by this person once asked to be, by nobody yet.
+type Revocation = { person: string; at: string } | null;
+async function laptopOfKarim(page: Page, revoked: Revocation = null) {
+  let revocation = revoked;
+  await page.route('**/api/my-tokens', async route => {
+    const answer = await route.fetch();
+    const laptop = { id: '5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11', name: 'poste de Karim', space: 'checkout', permission: 'reading', expiresOn: '2027-02-11', expired: false, lastUsedAt: '2027-01-14T10:15:00Z', lastUseUnknown: false, revoked: revocation };
+    await route.fulfill({ response: answer, json: { ...await answer.json(), tokens: [laptop] } });
+  });
+  return (by: Revocation) => { revocation = by; };
+}
+
 test.describe('My tokens', () => {
-  test.use({ permissions: ['clipboard-read', 'clipboard-write'], deviceScaleFactor: 2, viewport: { width: 1280, height: 1000 } });
+  test.use({ timezoneId: 'UTC', permissions: ['clipboard-read', 'clipboard-write'], deviceScaleFactor: 2, viewport: { width: 1280, height: 1000 } });
 
   for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const) {
     test(`AC-01: Karim creates a token, copies it, and never sees it again (${name})`, async ({ page }) => {
@@ -36,11 +48,49 @@ test.describe('My tokens', () => {
       await created.getByRole('button', { name: 'Hide the token' }).click();
       await expect(page.getByText(TOKEN)).toHaveCount(0);
       const row = list(page).getByRole('row', { name: /^poste de Karim/ });
-      await expect(row.getByRole('cell')).toHaveText(['payments-team', 'Reading', '2027-02-11']);
+      await expect(row.getByRole('cell')).toHaveText(['payments-team', 'Reading', '2027-02-11', 'No use recorded', 'Revoke']);
       await page.reload();
       await expect(page.getByText(TOKEN)).toHaveCount(0);
     });
   }
+
+  test('#924 AC-01: Karim reads what each token is for, its last day and its last use', async ({ page }) => {
+    await laptopOfKarim(page);
+    await page.goto('/#tokens');
+    await expect(list(page).getByRole('row', { name: /^poste de Karim/ }).getByRole('cell')).toHaveText(['checkout', 'Reading', '2027-02-11', '2027-01-14 at 10:15', 'Revoke']);
+    await expect(page.getByText('The last use is noted once an hour at most, so it may be up to an hour late', { exact: false })).toBeVisible();
+  });
+
+  test('#924 AC-02: Karim revokes his token once told what stops, by the keyboard, and it stays listed as revoked', async ({ page }) => {
+    const revokedBy = await laptopOfKarim(page);
+    await page.goto('/#tokens');
+    const button = list(page).getByRole('button', { name: 'Revoke « poste de Karim », space checkout' });
+    const dialog = page.getByRole('dialog', { name: 'Revoke « poste de Karim », space checkout' });
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toContainText('refused from its next call on');
+    await expect(dialog.getByRole('button', { name: 'Keep the token' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(button).toBeFocused();
+
+    await button.click();
+    revokedBy({ person: 'Karim', at: '2027-01-15T08:30:00Z' });
+    const sent = page.waitForResponse(response => response.request().method() === 'DELETE');
+    await dialog.getByRole('button', { name: 'Revoke « poste de Karim », space checkout' }).click();
+    expect((await sent).status()).toBe(204);
+    expect((await sent).url()).toMatch(/\/api\/personal-tokens\/5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11$/);
+    await expect(list(page).getByRole('row', { name: /^poste de Karim/ })).toContainText('Revoked by Karim on 2027-01-15');
+    await expect(page.getByRole('heading', { name: 'Tokens created' })).toBeFocused();
+    await expect(page.getByText('Token « poste de Karim » revoked')).toBeVisible();
+  });
+
+  test('#924 AC-04: Karim reads « Revoked by Nadia » beside the token an administrator revoked', async ({ page }) => {
+    await laptopOfKarim(page, { person: 'Nadia', at: '2027-01-15T08:30:00Z' });
+    await page.goto('/#tokens');
+    await expect(list(page).getByRole('row', { name: /^poste de Karim/ }).getByRole('cell').last()).toHaveText('Revoked by Nadia on 2027-01-15');
+    await expect(list(page).getByRole('button')).toHaveCount(0);
+  });
 
   test('the page of the command line leads there', async ({ page }) => {
     await page.goto('/#cli');

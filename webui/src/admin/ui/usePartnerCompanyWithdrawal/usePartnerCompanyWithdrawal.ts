@@ -1,21 +1,9 @@
 import { useState } from 'react';
+import type { ConfirmationViewModel } from '../../../shared/ConfirmationWindow/ConfirmationWindow';
 import type { PartnerCompany } from '../../../shared/kernel/foundry';
 import { refusalText, type Refusal } from '../../../shared/kernel/labels';
 import { lossOf } from '../../application/admin';
 import type { PartnerCompanyChangeInput } from '../usePartnerCompanyChange/usePartnerCompanyChange';
-
-export type PartnerCompanyWithdrawalViewModel = {
-  // « Retirer Lumen Bank », the title of the window and the name of the button that confirms.
-  title: string;
-  loss: string;
-  consequence: string;
-  cancelLabel: string;
-  // While Foundry answers, the button does nothing more but keeps the focus.
-  withdrawing: boolean;
-  refusal: string | null;
-  confirm: () => void;
-  cancel: () => void;
-};
 
 export type PartnerCompanyWithdrawalInput = PartnerCompanyChangeInput & { onWithdrawn: () => void };
 
@@ -34,12 +22,12 @@ export function usePartnerCompanyWithdrawal({ api, labels, label, decide, onClos
     return { start, confirmation: null };
   }
   const { company, revision } = open;
-  const confirmation: PartnerCompanyWithdrawalViewModel = {
+  const confirmation: ConfirmationViewModel = {
     title: label('ui.admin.partners.withdraw.title', company.name),
     loss: lossOf(label, company),
     consequence: label('ui.admin.partners.withdraw.consequence'),
     cancelLabel: label('ui.admin.partners.cancel'),
-    withdrawing,
+    deciding: withdrawing,
     refusal: refusal && refusalText(labels, refusal),
     confirm: () => {
       if (withdrawing) {
