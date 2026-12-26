@@ -124,6 +124,7 @@ public sealed class TrustedForgesApiTest(SharedInfrastructure infrastructure) : 
     public async Task Only_an_administrator_signed_in_to_the_page_reads_or_decides(string method, string route)
     {
         await using var host = Host("file");
+        var before = await AskedAsync();
         await SendAsync(host, HttpMethod.Post, Route, new { name = "contoso", organisation = Contoso });
         var body = method == "POST" ? new { name = "fabrikam", organisation = Unknown } : null;
         var asked = await AskedAsync();
@@ -140,6 +141,7 @@ public sealed class TrustedForgesApiTest(SharedInfrastructure infrastructure) : 
         Assert.Equal((HttpStatusCode.Forbidden, "WebSignInRequired"), (agent, Proposals.Refusal(byAgent)));
         Assert.Equal((HttpStatusCode.Forbidden, "WebSignInRequired"), (undated, Proposals.Refusal(notThePage)));
         Assert.Equal((HttpStatusCode.Forbidden, "PersonalTokenNotAccepted"), (token, Proposals.Refusal(byToken)));
+        Assert.Equal(before + 2, asked); // who the issuer is, then its keys
         Assert.Equal((asked, 1, 1), (await AskedAsync(), list.GetProperty("forges").GetArrayLength(), list.GetProperty("decisions").GetArrayLength()));
     }
 
