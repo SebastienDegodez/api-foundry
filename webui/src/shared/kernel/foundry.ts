@@ -808,11 +808,13 @@ export type GeneratorProof = { provedAt: string; contract: string; examples: num
 // GET /api/admin/sdk-repositories, GET /api/portal/apis/{name}/sdk-repositories (EP-007): the repositories the
 // administrators created and gave to Foundry to hold the SDK of an API in a language (csharp), each « toInitialize » until
 // its owner team initialises it.
-// Its state (EP-007): toInitialize, initializing with the link to the pull request of its initialisation, autonomous with
-// the version of the contract it was initialised on, unknown while its forge does not answer; initializable when the
+// Its state (EP-007): toInitialize, initializing with the link to the pull request of its initialisation; then, with the
+// version of the contract its code is generated from, upToDate, regenerationInReview with the version its pull request
+// proposes and its link, regenerationExpected with the version in force, or autonomous when no version is in force; unknown
+// while its forge tells nothing of it; initializable when the
 // caller may initialise it now (owner team); its address, the page of the repository on its forge, on the « SDK » tab.
 export type SdkRepository = { api: string; language: string; forge: string; repository: string; state: string;
-  address?: string | null; pullRequest?: string | null; contract?: string | null; initializable?: boolean };
+  address?: string | null; pullRequest?: string | null; contract?: string | null; regeneration?: string | null; initializable?: boolean };
 export type SdkRepositories = { repositories: SdkRepository[] };
 // The commands that generate the client in a language, of the whole API and of the operations called alone: {api} and
 // {operation} stand for words the page writes as a shell reads them (EP-004-S20, EP-004-S22).

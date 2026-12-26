@@ -128,6 +128,21 @@ operations:
           content: '{"api": "acme-payments", "contract": "2.3.0"}
 
             '
+    sdk-manifest-regenerated:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 79500000-0000-4000-8000-000000000004
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          path: /.foundry/manifest.json
+          gitObjectType: blob
+          content: '{"api": "acme-payments", "contract": "2.4.0"}
+
+            '
     replay-examples-at-head:
       request:
         parameters:
@@ -1458,6 +1473,21 @@ operations:
           - pullRequestId: 7
             status: active
             sourceRefName: refs/heads/foundry/init-sdk-dotnet
+    sdk-regeneration-active:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 89500000-0000-4000-8000-000000000004
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 1
+          value:
+          - pullRequestId: 8
+            status: active
+            sourceRefName: refs/heads/foundry/regenerate-sdk-dotnet
     sdk-no-pull-request:
       request:
         parameters:

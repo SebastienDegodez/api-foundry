@@ -3783,7 +3783,7 @@ paths:
   /api/portal/apis/{name}/sdk-repositories:
     get:
       operationId: "SdkRepositoryResource_ofApi"
-      description: "EP-007: the SDK repositories of an API, one per language, each with its state for its tab « SDK »: toInitialize (initializable when the caller belongs to the owner team), initializing with the link to the pull request of its first code, or autonomous with the contract it was initialised on, or unknown when its forge does not answer; each with the address of the repository on its forge; none before an administrator gives one."
+      description: "EP-007: the SDK repositories of an API, one per language, each with its state for its tab « SDK »: toInitialize (initializable when the caller belongs to the owner team), initializing with the link to the pull request of its first code, or, with the version of the contract its code is generated from (contract), upToDate when it is in force, regenerationInReview with the version its open pull request proposes (regeneration) and its link, regenerationExpected with the version in force (regeneration) while no pull request is open, autonomous when no version is in force, or unknown when its forge tells nothing of it; a state is kept five minutes, but unknown; each with the address of the repository on its forge; none before an administrator gives one."
       parameters:
         - name: "name"
           in: "path"
@@ -3822,6 +3822,9 @@ paths:
                           type: "string"
                           nullable: true
                         contract:
+                          type: "string"
+                          nullable: true
+                        regeneration:
                           type: "string"
                           nullable: true
                         initializable:

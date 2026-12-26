@@ -12,7 +12,8 @@ import { expect, test } from './a11ylint';
 // copies the command as it is. Since EP-004-S03 it also says where the code comes from (the dated audit and divergences
 // of the API, Kiota proved on order-api-1.3 with its 12 verified examples) and how many verified examples of the API were
 // replayed against the mock. Since EP-007 it lists the SDK repository of the API: offered to its owner team, whose click
-// opens the pull request of its initialisation, then linked; autonomous once merged, naming its contract. Python and Java
+// opens the pull request of its initialisation, then linked; once merged, up to date or
+// its regeneration in review or expected. Python and Java
 // (EP-004-S20, EP-004-S22) are chosen by their card once proved, and offer no command before. The mock serves English labels
 // only.
 
@@ -195,19 +196,38 @@ test.describe('the SDK panel of an API', () => {
     });
   }
 
-  for (const { theme, name } of THEMES) {
-    test(`Le dépôt autonome nomme le contrat sur lequel il a été initialisé, sans bouton (EP-007 AC-04) (${name})`, async ({ page }) => {
-      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
-      await page.route('**/api/portal/apis/acme-payments/sdk-repositories', route => route.fulfill({ json: { repositories: [{ api: 'acme-payments',
-        language: 'csharp', forge: 'github', repository: 'payments-team/acme-payments-sdk-dotnet', state: 'autonomous',
-        address: 'https://github.com/payments-team/acme-payments-sdk-dotnet', pullRequest: null, contract: '2.3.0', initializable: false }] } }));
-      await openPageOfPayments(page);
-      const repository = sdk(page).getByRole('region', { name: 'SDK repository' });
+  // EP-007-S06: whether the SDK is up to date, as Foundry answers it from the state of its repository.
+  const pullRequest = 'https://github.com/payments-team/acme-payments-sdk-dotnet/pull/7';
+  const FRESHNESS = [
+    { title: 'Karim lit que le SDK .NET est à jour du contrat en vigueur (AC-01)', capture: 'up-to-date',
+      row: { state: 'upToDate', contract: '2.4.0' }, text: 'up to date · contract 2.4.0' },
+    { title: 'Karim lit que la régénération est en relecture, et son lien mène à la PR (AC-02)', capture: 'regeneration-in-review',
+      row: { state: 'regenerationInReview', contract: '2.4.0', regeneration: '2.5.0', pullRequest }, text: 'contract 2.4.0 · regeneration 2.5.0 in review' },
+    { title: 'Karim lit que la régénération est attendue quand aucune PR n\'est ouverte (AC-04)', capture: 'regeneration-expected',
+      row: { state: 'regenerationExpected', contract: '2.4.0', regeneration: '2.5.0' }, text: 'contract 2.4.0 · regeneration 2.5.0 expected' },
+  ];
 
-      await expect(repository.getByRole('listitem')).toHaveText('.NET · autonomous · contract 2.3.0 payments-team/acme-payments-sdk-dotnet (new window)');
-      await expect(repository.getByRole('button')).toHaveCount(0);
-      await repository.screenshot({ path: `e2e-captures/sdk-repository-autonomous-${name}.png` });
-    });
+  for (const { title, capture, row, text } of FRESHNESS) {
+    for (const { theme, name } of THEMES) {
+      test(`${title} (${name})`, async ({ page }) => {
+        await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+        await page.route('**/api/portal/apis/acme-payments/sdk-repositories', route => route.fulfill({ json: { repositories: [{ api: 'acme-payments',
+          language: 'csharp', forge: 'github', repository: 'payments-team/acme-payments-sdk-dotnet',
+          address: 'https://github.com/payments-team/acme-payments-sdk-dotnet', initializable: false, ...row }] } }));
+        await openPageOfPayments(page);
+        const repository = sdk(page).getByRole('region', { name: 'SDK repository' });
+
+        await expect(repository.getByText(`.NET · ${text}`, { exact: true })).toBeVisible();
+        const link = repository.getByRole('link', { name: 'See the pull request (new window)' });
+        if (row.pullRequest) {
+          await expect(link).toHaveAttribute('href', pullRequest);
+        } else {
+          await expect(link).toHaveCount(0);
+        }
+        await expect(repository.getByRole('button')).toHaveCount(0);
+        await repository.screenshot({ path: `e2e-captures/sdk-repository-${capture}-${name}.png` });
+      });
+    }
   }
 
   test('Karim de checkout-team voit le dépôt à initialiser, sans bouton pour l’initialiser (EP-007 AC-05)', async ({ page }) => {
@@ -224,7 +244,7 @@ test.describe('the SDK panel of an API', () => {
   });
 
   for (const { theme, name } of THEMES) {
-    test(`Quand GitHub ne répond pas, Karim voit encore le lien du dépôt, dans un état inconnu (EP-007 AC-05) (${name})`, async ({ page }) => {
+    test(`Quand le dépôt SDK est illisible, Karim voit encore son lien, dans un état inconnu, et le reste de la page (EP-007-S06 AC-03) (${name})`, async ({ page }) => {
       await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
       await page.route('**/api/portal/apis/acme-payments/sdk-repositories', route => route.fulfill({ json: { repositories: [{ api: 'acme-payments',
         language: 'csharp', forge: 'github', repository: 'payments-team/acme-payments-sdk-dotnet', state: 'unknown',
@@ -232,10 +252,11 @@ test.describe('the SDK panel of an API', () => {
       await openPageOfPayments(page);
       const repository = sdk(page).getByRole('region', { name: 'SDK repository' });
 
-      await expect(repository.getByRole('listitem')).toHaveText('.NET · state unknown: the forge does not answer payments-team/acme-payments-sdk-dotnet (new window)');
+      await expect(repository.getByRole('listitem')).toHaveText('.NET · state unknown payments-team/acme-payments-sdk-dotnet (new window)');
       await expect(repository.getByRole('link', { name: 'payments-team/acme-payments-sdk-dotnet (new window)' }))
         .toHaveAttribute('href', 'https://github.com/payments-team/acme-payments-sdk-dotnet');
       await expect(repository.getByRole('button')).toHaveCount(0);
+      await expect(sdk(page).getByRole('region', { name: 'Checked before release' })).toBeVisible();
       await repository.screenshot({ path: `e2e-captures/sdk-repository-unknown-${name}.png` });
     });
   }
