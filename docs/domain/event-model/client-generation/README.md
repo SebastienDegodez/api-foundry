@@ -171,12 +171,15 @@ Context: Catalogue, ClientGeneration, entry points. Trigger: a person of a partn
 
 Rules:
 
-- **One source.** The contract comes from the document the pass of the partner views wrote for the company (the one its mock is published from), never from the internal contract filtered at the reading. It holds no description, tag, contact nor component name of the owner team.
+- **One source.** The contract comes from the document the pass of the partner views wrote for the company (the one its mock is published from), never from the internal contract filtered at the reading. It holds no description, tag nor contact of the owner team.
 - **Not open is not there.** An API not open, closed or made private since the pass, or nonexistent: `ApiNotInCatalogue`. An operation masked or nonexistent: `OperationsNotInContract`. Each time the same words and the same exit code, before Kiota runs, nothing written.
 - **Never what was just masked.** While the contract written is older than the last decision about the API, or while there is none yet, the refusal is `PartnerContractNotReady` (503): the next pass writes it. A contract Foundry cannot write (too large, not OpenAPI 3.x) keeps that answer, which sends the person to their contact if it lasts.
 - **No waiting in vain.** Without a sandbox repository, or with every operation masked, no pass writes a contract to generate from: `PartnerContractUnavailable` (404), the same words for both, which do not tell what is missing.
 - **No internal address.** The address given is http or https, without user, query nor fragment. Written otherwise in `foundry.microcks.partners-url`, it stops the start; in `foundry.microcks.console-url`, it is not given. Without one, `MockAddressUnknown` (404): `foundry.microcks.url`, which only Foundry calls, never leaves with the code.
-- **Names of the types.** The contract hides the names of the schemas behind numbers (`S1`, `S2`…) given in the order they are met: a new version, or a mask put or lifted on another operation, may renumber them.
+- **Names of the types.** The types bear the names of the schemas of the contract, `Refund`, but those a partner may not read,
+  which bear the name of their place, `Schema_RefundsCreateResponse201` ([Write the mocks](../partner-mocks/README.md#write-the-mocks)).
+  A mask put or lifted on another operation renames no type, unless the name of the type cites what is masked. Kiota names after the place
+  the type of a body with a masked field, whose schema has no name there: a mask put on it, or lifted, changes that type alone and those under it.
 - **Regeneration.** The lock works as for anyone. The company reads one version alone: a lock on any other is refused as a version no longer served, whether it ever existed or not, and `--update` moves to the one it reads. An operation of the lock masked since is refused as one withdrawn.
 - **Sign-in.** `FOUNDRY_TOKEN` holds a token of the federated issuer of the company, for the audience of Foundry. The command line asks the internal portal first and, refused with 403 without a reason, the partner portal: the instance alone tells who the person is. A partner receives no personal token.
 - **Licence.** `info.license` of the contract is shown on « Vos outils », as a text; its address is kept only when it is `https` without a user. A licence that names something masked or internal is not shown.

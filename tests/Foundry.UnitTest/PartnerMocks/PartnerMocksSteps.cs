@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Text.Json.Nodes;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared;
@@ -60,6 +61,7 @@ public sealed class PartnerMocksSteps : IDisposable
     private string pushed = string.Empty;
     private Application.Catalogue.PartnerMocks? lost;
     private string? refusal;
+    private string? examples;
     private Forge forge = Forge.GitHub;
 
     public PartnerMocksSteps()
@@ -492,6 +494,20 @@ public sealed class PartnerMocksSteps : IDisposable
     [Then(@"^le mock « ([^»]+) » contient « ([^»]+) »$")]
     public void TheMockHolds(string mock, string value) => Assert.Contains(value, sandbox.Main[$"mocks/{mock}/examples.yaml"], StringComparison.Ordinal);
 
+    [Then(@"^le mock « ([^»]+) » nomme les types « ([^»]+) »$")]
+    public void TheMockNamesTheTypes(string mock, string types) => Assert.Equal(types.Split(", "), TypesOf(mock));
+
+    [Then(@"^au plus tard 15 minutes après, le mock « ([^»]+) » ne nomme plus le type « ([^»]+) »$")]
+    public async Task TheMockNoLongerNames(string mock, string type)
+    {
+        examples = ExamplesOf(mock);
+        await WaitAsync(() => Task.FromResult(!TypesOf(mock).Contains(type)));
+        Assert.DoesNotContain(type, sandbox.Main[$"mocks/{mock}/openapi.json"], StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Then(@"^les exemples du mock « ([^»]+) » n'ont pas changé$")]
+    public void TheExamplesAreTheSame(string mock) => Assert.Equal(examples, ExamplesOf(mock));
+
     [Then(@"^le contenu poussé par cette personne n'a jamais été fusionné$")]
     public void ThePushIsNotMerged() => Assert.All(sandbox.Merged, merged => Assert.DoesNotContain(pushed, merged.Values));
 
@@ -508,6 +524,11 @@ public sealed class PartnerMocksSteps : IDisposable
         Assert.False(tab.MicrocksRead);
         Assert.Equal(PartnerMockStanding.Preparing, Assert.Single(tab.Mocks).Standing);
     }
+
+    private string ExamplesOf(string mock) => sandbox.Main[$"mocks/{mock}/examples.yaml"];
+
+    private IReadOnlyList<string> TypesOf(string mock) =>
+        [.. JsonNode.Parse(sandbox.Main[$"mocks/{mock}/openapi.json"])!["components"]!["schemas"]!.AsObject().Select(type => type.Key).Order(StringComparer.Ordinal)];
 
     private async Task ServeAsync(string version)
     {

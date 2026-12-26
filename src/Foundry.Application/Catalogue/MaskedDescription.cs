@@ -67,6 +67,13 @@ internal sealed class MaskedDescription
         [.. shown.Select(operation => OfMock(operation.Maskable, examples, internals))];
 
     /// <summary>
+    /// The names no type of the client of a company may cite: the fields and the operations masked, and these names; but a word it
+    /// reads in the operations, their fields or their groups, or in these texts.
+    /// </summary>
+    internal WithheldTypeNames TypeNames(PartnerApiContent content, InternalNames internals, IEnumerable<string> read) =>
+        WithheldTypeNames.Of(names, internals, [.. read, .. content.Names(), .. content.Contract.Operations.Select(operation => operation.Group).OfType<string>()]);
+
+    /// <summary>
     /// How many texts no partner reads because they name what is masked: the description and the licence of the API, the descriptions of its operations,
     /// their groups, and the examples of these by their name. The owner team alone is told: a common word masks many.
     /// </summary>

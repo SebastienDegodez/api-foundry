@@ -29,7 +29,7 @@ public sealed class PartnerClientGenerationTest(SharedInfrastructure infrastruct
     private const string Refund = "POST /payments/{paymentId}/refunds";
     private static readonly ApiIdentity Payments = ApiIdentity.Of("acme-payments", "2.3.0");
     private static readonly PartnerCompanyId LumenBank = new("lumen-bank");
-    private static readonly string[] Internal = ["internalRiskScore", "methods", "payments-team", "payments-platform", "internal.acme.example"];
+    private static readonly string[] Internal = ["internalRiskScore", "methods", "payments-team", "payments-platform", "internal.acme.example", "PaymentsTeam"];
 
     private readonly DirectoryInfo repository = Directory.CreateTempSubdirectory("lumen-checkout-");
     private readonly DirectoryInfo decisions = Directory.CreateTempSubdirectory("foundry-partner-client-");
@@ -83,7 +83,8 @@ public sealed class PartnerClientGenerationTest(SharedInfrastructure infrastruct
         Assert.Equal(written, Files());
     }
 
-    // AC-03: without any address, the client of refunds.create reaches the mock of Lumen Bank.
+    // AC-03: without any address, the client of refunds.create reaches the mock of Lumen Bank. Its types bear the names of the
+    // contract, but the one of the answer, which cites payments-team: it bears the name of its place.
     [Fact]
     public async Task A_program_using_the_client_of_Lea_calls_the_mock_of_Lumen_Bank_without_any_address()
     {
@@ -110,7 +111,7 @@ public sealed class PartnerClientGenerationTest(SharedInfrastructure infrastruct
                 var handlers = KiotaClientFactory.CreateDefaultHandlers();
                 handlers.Add(recorder);
                 var client = new AcmePaymentsClient(new DefaultRequestAdapter(new AnonymousAuthenticationProvider(), httpClient: KiotaClientFactory.Create(handlers)));
-                var refund = await client.Payments["pay_31Fz9c"].Refunds.PostAsync(new() { Amount = 2500 });
+                Schema_RefundsCreateResponse201? refund = await client.Payments["pay_31Fz9c"].Refunds.PostAsync(new RefundRequest { Amount = 2500 });
                 Console.WriteLine($"{recorder.Called} {refund?.RefundId}");
 
                 internal sealed class Recorder : DelegatingHandler
@@ -168,6 +169,7 @@ public sealed class PartnerClientGenerationTest(SharedInfrastructure infrastruct
     {
         var now = DateTimeOffset.UtcNow;
         var text = await File.ReadAllTextAsync(SharedInfrastructure.Simulation("reference/kiota-client/acme-payments-partners-2.3.0.yaml"), Token);
+        text = text.Replace("schemas/Refund\"", "schemas/PaymentsTeamRefund\"", StringComparison.Ordinal).Replace("    Refund:\n", "    PaymentsTeamRefund:\n", StringComparison.Ordinal);
         Assert.All(Internal, held => Assert.Contains(held, text, StringComparison.Ordinal));
         var example = new ImportedExampleRequest(Refund, "remboursement-nominal", "POST", "/payments/pay_31Fz9c/refunds", string.Empty, new Dictionary<string, string>(), """{"amount":2500}""")
         {

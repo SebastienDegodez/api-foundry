@@ -46,7 +46,18 @@ internal sealed partial class YamlPartnerMockContracts : IPartnerMockContracts
 
         try
         {
-            return Written(source, root, version);
+            // Which schemas this partner receives is known once they were all written, and so are the names their own may not cite.
+            var received = SchemasOf(source, root, PartnerMockTypeNames.Declared(), once: true);
+            if (PathsOf(source, root, received) is not { } shown)
+            {
+                // The operations kept are not those of this text, which is not the one they were read from; or the check of the
+                // workflow would refuse a path that does not start with a slash.
+                return null;
+            }
+
+            received.Components();
+            var names = PartnerMockTypeNames.Of(root, source, received, shown.Operations.SelectMany(operation => operation.Parameters).Select(parameter => parameter.Name));
+            return ByHolder(source, root, version, names) ?? Written(source, root, version, SchemasOf(source, root, names, once: true));
         }
         catch (PartnerMockTooLargeException)
         {
@@ -54,26 +65,25 @@ internal sealed partial class YamlPartnerMockContracts : IPartnerMockContracts
         }
     }
 
-    private static PartnerMockFiles? Written(PartnerMockSource source, ContractNode root, string version)
+    /// <summary>The mock whose withheld schemas are written for each operation or schema that uses them; none when that is too large.</summary>
+    private static PartnerMockFiles? ByHolder(PartnerMockSource source, ContractNode root, string version, PartnerMockTypeNames names)
     {
-        var schemas = new PartnerMockSchemas(root, text => source.Operations.Any(operation => operation.Tells(text)), source.IsInternal);
-        var operations = source.Operations.Select(operation => new PartnerMockOperationWriter(root, schemas, operation)).ToList();
-        if (operations.Exists(operation => !operation.IsInTheContract || !operation.Path.StartsWith('/')))
+        try
         {
-            // The operations kept are not those of this text, which is not the one they were read from; or the check of the
-            // workflow would refuse a path that does not start with a slash.
+            return Written(source, root, version, SchemasOf(source, root, names, once: false));
+        }
+        catch (PartnerMockTooLargeException)
+        {
             return null;
         }
+    }
 
-        var paths = new JsonObject();
-        foreach (var operation in operations)
-        {
-            var item = paths[operation.Path] as JsonObject ?? [];
-            paths[operation.Path] = item;
-            item[operation.Method] = operation.Written();
-            operation.Dispatch(Dispatchers);
-        }
+    private static PartnerMockSchemas SchemasOf(PartnerMockSource source, ContractNode root, PartnerMockTypeNames names, bool once) =>
+        new(root, text => source.Operations.Any(operation => operation.Tells(text)), source.IsInternal, names, once);
 
+    private static PartnerMockFiles? Written(PartnerMockSource source, ContractNode root, string version, PartnerMockSchemas schemas)
+    {
+        var (operations, paths) = PathsOf(source, root, schemas)!.Value;
         var components = schemas.Components();
         var examples = new PartnerMockExamples(schemas).Of(operations);
         var served = "operations: " + Json(examples.Operations) + "\n";
@@ -94,6 +104,27 @@ internal sealed partial class YamlPartnerMockContracts : IPartnerMockContracts
         return text.Length > ReadingLimits.Characters || served.Length > ReadingLimits.Characters
             ? null
             : new PartnerMockFiles(source.Version, text, HeaderOf(source) + served, new PartnerMockCounts(operations.Count, examples.Count));
+    }
+
+    /// <summary>The operations shown, written with these schemas; none when the contract does not hold one of them.</summary>
+    private static (IReadOnlyList<PartnerMockOperationWriter> Operations, JsonObject Paths)? PathsOf(PartnerMockSource source, ContractNode root, PartnerMockSchemas schemas)
+    {
+        var operations = source.Operations.Select(operation => new PartnerMockOperationWriter(root, schemas, operation)).ToList();
+        if (operations.Exists(operation => !operation.IsInTheContract || !operation.Path.StartsWith('/')))
+        {
+            return null;
+        }
+
+        var paths = new JsonObject();
+        foreach (var operation in operations)
+        {
+            var item = paths[operation.Path] as JsonObject ?? [];
+            paths[operation.Path] = item;
+            item[operation.Method] = operation.Written();
+            operation.Dispatch(Dispatchers);
+        }
+
+        return (operations, paths);
     }
 
     /// <summary>The header of an APIExamples file of Microcks, which names the service its examples are of.</summary>
