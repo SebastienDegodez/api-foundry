@@ -52,7 +52,19 @@ public sealed class KiotaOnPathTests : IDisposable
 
         await GenerateAsync(Plan([], []));
 
-        Assert.Equal(["kiota-lock.json"], Directory.EnumerateFiles(Path.Combine(repository.FullName, "src", "Generated", "AcmePayments")).Select(Path.GetFileName));
+        Assert.Equal(["ApiClient.cs", "kiota-lock.json"], Directory.EnumerateFiles(Path.Combine(repository.FullName, "src", "Generated", "AcmePayments")).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_run_that_ends_well_and_leaves_no_code_is_refused_with_what_Kiota_said()
+    {
+        SkipOnWindows();
+        FakeKiota(exitCode: 0, "rm src/Generated/AcmePayments/ApiClient.cs; echo 'error parsing the description'");
+
+        var refused = await Assert.ThrowsAsync<ClientGenerationFailedException>(() => GenerateAsync(Plan([], [])));
+
+        Assert.Equal(0, refused.ExitCode);
+        Assert.Contains("error parsing the description", refused.Output, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -271,7 +283,7 @@ public sealed class KiotaOnPathTests : IDisposable
 
     /// <summary>
     /// A <c>kiota</c> of the PATH that writes down its arguments, one per line, whether it runs in the invariant culture, and the
-    /// contract it finds; on success, it writes the lock of the client as Kiota would, then ends with that exit code.
+    /// contract it finds; on success, it writes the lock of the client and one file of code as Kiota would, then ends with that exit code.
     /// </summary>
     /// <param name="exitCode">The code it ends with.</param>
     /// <param name="touching">The shell line it runs just before it ends.</param>
@@ -284,7 +296,7 @@ public sealed class KiotaOnPathTests : IDisposable
             for argument in "$@"; do printf '%s\n' "$argument"; done > '{{notes}}/arguments'
             echo "$DOTNET_SYSTEM_GLOBALIZATION_INVARIANT" > '{{notes}}/invariant'
             cat '{{ContractFile}}' > '{{notes}}/contract'
-            if [ {{exitCode}} -eq 0 ]; then mkdir -p src/Generated/AcmePayments && echo '{}' > src/Generated/AcmePayments/kiota-lock.json; fi
+            if [ {{exitCode}} -eq 0 ]; then mkdir -p src/Generated/AcmePayments && echo '{}' > src/Generated/AcmePayments/kiota-lock.json && echo '// code' > src/Generated/AcmePayments/ApiClient.cs; fi
             {{touching}}
             exit {{exitCode}}
 
