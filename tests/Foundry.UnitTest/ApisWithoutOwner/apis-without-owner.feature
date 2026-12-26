@@ -77,3 +77,15 @@ Fonctionnalité: Une API sans propriétaire se voit par quatre faits seulement
     Quand Karim, membre de checkout, ouvre le catalogue
     Alors le catalogue ne montre pas api-stock
     Et la page d'api-stock répond à Karim, membre de checkout, comme pour une API inconnue
+
+  Plan du Scénario: Un journal illisible ne dit plus qu'elle n'a pas de propriétaire, mais personne ne la modifie
+    Étant donné api-stock 1.4.0, REST, importée le 2026-12-10 sans dépôt rattaché, avec 6 opérations, un audit, des écarts et des exemples
+    Et une ligne du journal <journal> que rien ne permet de lire
+    Quand Karim, membre de checkout, ouvre la page d'api-stock
+    Alors la page montre les 6 opérations d'api-stock, de propriétaire inconnu
+    Et Karim, membre de checkout, ne propose rien pour api-stock, ni par son nom, ni avec son contrat, car <raison>
+
+    Exemples:
+      | journal          | raison                     |
+      | des affectations | ApiAssignmentsUnreadable   |
+      | des dépôts       | TeamRepositoriesUnreadable |

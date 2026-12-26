@@ -4,6 +4,7 @@ using Foundry.Application.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
 using Foundry.UnitTest.ContractAudits;
@@ -116,15 +117,17 @@ public sealed class DetailOfAnApiWithoutOwnerTest
         var notices = new Notices();
         await new NotifyConsumerTeamsUseCase(Kept(ApiOwner.Of([Checkout])), new NoKeptOperations(), new Subscribed(), notices).HandleAsync(new NotifyConsumerTeamsCommand(new PassId(Guid.NewGuid())), Token);
 
-        var answered = await new ReadConsumerNoticesUseCase(notices, Kept(owned ? ApiOwner.Of([Checkout]) : ApiOwner.Common())).HandleAsync(new ReadConsumerNoticesQuery(Subscribed.Team), Token);
+        var answered = await Reading(notices, Kept(owned ? ApiOwner.Of([Checkout]) : ApiOwner.Common())).HandleAsync(new ReadConsumerNoticesQuery(Subscribed.Team), Token);
 
         Assert.Equal(read, answered.Notices.Count);
-        Assert.Single((await new ReadConsumerNoticesUseCase(notices, new KeptCatalogue()).HandleAsync(new ReadConsumerNoticesQuery(Subscribed.Team), Token)).Notices);
+        Assert.Single((await Reading(notices, new KeptCatalogue()).HandleAsync(new ReadConsumerNoticesQuery(Subscribed.Team), Token)).Notices);
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private static Func<IKeptCatalogueGateway, Task> Asked(string asked) => Reads.GetValueOrDefault(asked) ?? Decisions[asked];
+
+    private static ReadConsumerNoticesUseCase Reading(Notices notices, IKeptCatalogueGateway kept) => new(new NoticesOfOwnedApis(notices, new UnownedApis(kept)));
 
     private static PartnerOpening Opening() => new(StockApi.Name, new PartnerCompanyId("lumen-bank"));
 

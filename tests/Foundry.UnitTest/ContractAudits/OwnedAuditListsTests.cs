@@ -29,6 +29,7 @@ public sealed class OwnedAuditListsTests
     private static readonly ApiIdentity GoneApi = ApiIdentity.Of("Gone API", "1.0");
 
     private readonly InMemorySources sources = new();
+    private readonly Unowned unowned = new();
 
     [Fact]
     public async Task ATeamSeesTheMicrocksAuditsOfItsApisAloneNeitherAnotherTeamsNorOneWithoutOwner()
@@ -54,14 +55,15 @@ public sealed class OwnedAuditListsTests
     }
 
     [Fact]
-    public async Task WhenMicrocksDoesNotAnswerTheOverviewShowsTheAuditsKept()
+    public async Task WhenMicrocksDoesNotAnswerTheOverviewShowsTheAuditsKeptButThatOfAnApiWithoutOwner()
     {
         var owned = OwnedWithKeptAudits();
+        unowned.Names.Add(SharedApi.Name);
         sources.StopMicrocks();
 
         var overview = await OwnedAuditLists.OverviewAsync(OwnedAuditReads.Of(owned), Payments, [], [], TestContext.Current.CancellationToken);
 
-        Assert.Equal(4, overview.Contracts.Count);
+        Assert.Equal(["microcks:Payment API-2.1.yaml", "microcks:Order API-1.3.yaml", "microcks:Gone API-1.0.yaml"], overview.Contracts.Select(summary => summary.Key));
     }
 
     [Fact]
@@ -118,7 +120,7 @@ public sealed class OwnedAuditListsTests
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var declared = new TeamSpaceContracts(sources);
         var owned = new OwnedAuditSourceReader(
-            sources,
+            new AuditsOfOwnedApis(sources, unowned),
             new OwnedApisOfDesign(ownership),
             new TeamDeclaredRepositories(declared),
             new TeamPrimarySources(new TeamSpacePrimarySources(new Designated(primary))));

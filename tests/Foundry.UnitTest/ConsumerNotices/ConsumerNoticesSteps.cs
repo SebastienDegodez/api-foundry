@@ -248,7 +248,7 @@ public sealed partial class ConsumerNoticesSteps : IDisposable
             .HandleAsync(new ReadApiChangesQuery(new ApiName(api)), TestContext.Current.CancellationToken);
 
     private Task<ConsumerNoticesViewModel> NoticesAsync(string team) =>
-        new ReadConsumerNoticesUseCase(Notices(), catalogue).HandleAsync(new ReadConsumerNoticesQuery(new TeamSpaceId(team)), TestContext.Current.CancellationToken);
+        new ReadConsumerNoticesUseCase(Notices()).HandleAsync(new ReadConsumerNoticesQuery(new TeamSpaceId(team)), TestContext.Current.CancellationToken);
 
     private TeamContextConsumerTeams Teams() => new(new TeamSpaceServices(new FileSystemTeamServices(teamSpaces.FullName)), new TeamSpaceSubscriptions(new FileSystemTeamSubscriptions(teamSpaces.FullName)));
 

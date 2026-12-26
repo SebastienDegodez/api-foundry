@@ -14,11 +14,12 @@ internal sealed class OwnedApis(IMicrocksContractsGateway microcks, ITeamHolding
     {
         var api = (await reader.ReadAsync(contract, cancellationToken)).Api;
         (await owners.AssignedAsync(cancellationToken)).RequireLeftTo(teamSpaceId, api);
-        await OwnedApi.RequireChangeOfAsync(teamSpaceId, api, known => OfImportedAsync(known, cancellationToken));
+        await OwnedApi.RequireChangeOfAsync(teamSpaceId, api, () => ServedAsync(cancellationToken));
     }
 
+    /// <summary>The REST ones among <see cref="ServedAsync"/>: another protocol may hold the version that tells the owner of the name.</summary>
     public async ValueTask<IReadOnlyList<OwnedApi>> ImportedAsync(CancellationToken cancellationToken) =>
-        await OwnedAsync(await microcks.ImportedApisAsync(cancellationToken), cancellationToken);
+        [.. (await ServedAsync(cancellationToken)).Where(owned => owned.Protocol == ImportedApiProtocol.Rest)];
 
     /// <summary>Every API the catalogue lists (REST, Events and GraphQL), owned by the same rule, each with its protocol (FR-101).</summary>
     public async ValueTask<IReadOnlyList<OwnedApi>> ServedAsync(CancellationToken cancellationToken) =>
@@ -37,6 +38,6 @@ internal sealed class OwnedApis(IMicrocksContractsGateway microcks, ITeamHolding
     {
         var asked = await owners.OwnersOfAsync([.. apis.SelectMany(api => api.Repositories.Concat(api.UnlinkedRepositories))], cancellationToken);
         var assigned = await owners.AssignedAsync(cancellationToken);
-        return [.. apis.Select(api => OwnedApi.Of(api, repository => asked[repository], assigned))];
+        return OwnedApi.OneOwnerPerName([.. apis.Select(api => OwnedApi.Of(api, repository => asked[repository], assigned))]);
     }
 }

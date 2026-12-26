@@ -16,7 +16,8 @@ public sealed record OwnedApi
 
     public ApiIdentity Api { get; }
 
-    public ApiOwner Owner { get; }
+    /// <summary>That of its name: every version has the one of the most recent (A4.2).</summary>
+    public ApiOwner Owner { get; private init; }
 
     public IReadOnlyList<string> Labels { get; }
 
@@ -61,30 +62,40 @@ public sealed record OwnedApi
         };
     }
 
+    /// <summary>
+    /// One owner per API name (A4.2): every version has that of the most recent one, whatever its protocol, the only version the catalogue
+    /// lists. Another version uploaded by hand, or left in another repository, opens the API to nobody.
+    /// </summary>
+    public static IReadOnlyList<OwnedApi> OneOwnerPerName(IReadOnlyList<OwnedApi> versions)
+    {
+        var owners = versions.GroupBy(owned => owned.Api.Name).ToDictionary(name => name.Key,
+            name => name.MaxBy(owned => new ImportedVersion(owned.Api.Version, owned.ImportedAt), ImportedVersion.Precedence)!.Owner);
+        return [.. versions.Select(owned => owned with { Owner = owners[owned.Api.Name] })];
+    }
+
     /// <summary>The owner of this imported API among those listed; refused when Microcks no longer holds it.</summary>
     public static ApiOwner OfImported(IEnumerable<OwnedApi> imported, ApiIdentity api) =>
         imported.FirstOrDefault(owned => owned.Api == api)?.Owner ?? throw new ImportedApiNotFoundException(api);
 
-    /// <summary>The owner of an API when it can be told; none when Microcks does not hold it or does not answer.</summary>
-    public static async ValueTask<ApiOwner?> KnownOwnerAsync(Func<ApiIdentity, ValueTask<ApiOwner>> ownerOfImported, ApiIdentity api)
+    /// <summary>
+    /// Refuses a change of an API by a team its owner does not admit (API ownership rule, §11 Isolation): the owner of its name, so that a
+    /// version Microcks does not hold yet is refused as the others; a name Microcks does not hold is admitted. So is every change while
+    /// Microcks does not answer: a proposal then opened goes no further if no team owns the API (<c>ChangeableProposals</c>).
+    /// </summary>
+    public static async ValueTask RequireChangeOfAsync(TeamSpaceId teamSpaceId, ApiIdentity api, Func<ValueTask<IReadOnlyList<OwnedApi>>> served)
     {
+        IReadOnlyList<OwnedApi> held;
         try
         {
-            return await ownerOfImported(api);
+            held = await served();
         }
-        catch (Exception unknown) when (unknown is ImportedApiNotFoundException or MicrocksUnavailableException)
-        // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
+        catch (MicrocksUnavailableException)
         {
-            return null;
+            return;
         }
-    }
 
-    /// <summary>
-    /// Refuses a change of an imported API by a team it does not admit, when Microcks can tell its owner (API ownership
-    /// rule, §11 Isolation). A Microcks that does not answer admits the change: the pull request is checked anyway.
-    /// </summary>
-    public static async ValueTask RequireChangeOfAsync(TeamSpaceId teamSpaceId, ApiIdentity api, Func<ApiIdentity, ValueTask<ApiOwner>> ownerOfImported) =>
-        (await KnownOwnerAsync(ownerOfImported, api))?.RequireChangeBy(teamSpaceId, api);
+        held.FirstOrDefault(owned => owned.Api.Name == api.Name)?.Owner.RequireChangeBy(teamSpaceId, api);
+    }
 
     private static List<TeamSpaceId> TeamsOf(IEnumerable<RepositoryName> repositories, Func<RepositoryName, ApiOwner> ownerOf) =>
         [.. repositories.Distinct().SelectMany(repository => ownerOf(repository).Teams)];

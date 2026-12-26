@@ -67,6 +67,13 @@ public sealed class ApisWithoutOwnerSteps : IDisposable, IMicrocksContractsGatew
     public Task Private(string api) => new FileVisibilityJournal(directory).RecordAsync(new ApiName(api), new VisibilityDecisionId(Guid.NewGuid()), new VisibilityDecision(
         new VisibilityChange(ApiVisibility.Internal, ApiVisibility.Private), new VisibilityTrace(new VisibilityDecider("Claire", new TeamSpaceId("checkout")), clock.Now)), Token);
 
+    [Given(@"^une ligne du journal (des affectations|des dépôts) que rien ne permet de lire$")]
+    public async Task Damaged(string journal)
+    {
+        Directory.CreateDirectory(Path.Combine(directory, ".access"));
+        await File.AppendAllTextAsync(Path.Combine(directory, ".access", journal == "des dépôts" ? "repositories.jsonl" : "api-assignments.jsonl"), """{"id":"7","step":"claimed"}""" + "\n", Token);
+    }
+
     [When(@"^Karim, membre de (\S+), ouvre le catalogue$")]
     public async Task OpensTheCatalogue(string space) => catalogue = await CatalogueOf(SignedInUser.MemberOf(space));
 
@@ -149,6 +156,20 @@ public sealed class ApisWithoutOwnerSteps : IDisposable, IMicrocksContractsGatew
     [Then(@"^la page montre les (\d+) opérations d'(\S+), de (\S+)$")]
     public void ThePageShowsTheOperations(int count, string api, string space) =>
         Assert.Equal((count, api, ApiOwner.Of([new TeamSpaceId(space)])), (page.Operations.Count, page.Api.Name.Value, page.Owner));
+
+    [Then(@"^la page montre les (\d+) opérations d'(\S+), de propriétaire inconnu$")]
+    public void ThePageShowsTheOperationsOfAnUnknownOwner(int count, string api) =>
+        Assert.Equal((count, api, ApiOwner.Unknown()), (page.Operations.Count, page.Api.Name.Value, page.Owner));
+
+    [Then(@"^Karim, membre de (\S+), ne propose rien pour (\S+), ni par son nom, ni avec son contrat, car (\S+)$")]
+    public async Task ProposesNothing(string space, string api, string reason)
+    {
+        await ProposesExamples(space, api);
+        Assert.Equal(reason, refusal?.Message);
+        Assert.Equal(reason, (await Record.ExceptionAsync(() => ChangeAsync(space, api)))?.Message);
+        Assert.Equal(reason, (await Record.ExceptionAsync(() => Owned().RequireChangeOfAsync(new TeamSpaceId(space), new ContractDocument(api + ".yaml", "openapi: 3.0.3"), Token).AsTask()))?.Message);
+        NoProposal(space);
+    }
 
     [Then(@"^Karim, membre de (\S+), peut modifier (\S+)$")]
     public async Task Changes(string space, string api) => await ChangeAsync(space, api);

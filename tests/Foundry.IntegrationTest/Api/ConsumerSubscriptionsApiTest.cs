@@ -191,6 +191,26 @@ public sealed class ConsumerSubscriptionsApiTest
         Assert.Equal(before, await File.ReadAllTextAsync(host.SubscriptionsFile("checkout-team"), TestContext.Current.CancellationToken));
     }
 
+    // A4.2: nobody subscribes to an API no team owns, and the refusal leaves the subscriptions as they were
+    [Theory]
+    [InlineData("POST")]
+    [InlineData("DELETE")]
+    public async Task A_change_of_subscription_to_an_API_without_owner_is_refused_and_keeps_nothing(string method)
+    {
+        using var host = new SubscriptionsHost();
+        await host.SeedAsync(ApiOwner.Common(), TestContext.Current.CancellationToken);
+        host.Subscribe("checkout-team", "  - api: 'acme-payments'\n    operation: 'refunds.create'\n    declaredAt: '2026-12-09T08:00:00Z'\n");
+        var before = await File.ReadAllTextAsync(host.SubscriptionsFile("checkout-team"), TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+
+        using var request = ContractApiTest.Request(new HttpMethod(method), Subscriptions + "?operation=refunds.create", "checkout-team");
+        request.Content = method == "POST" ? JsonContent.Create(new { operation = "refunds.get" }) : null;
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        await response.AssertRefusedAsync(HttpStatusCode.Forbidden, "ApiWithoutOwner");
+        Assert.Equal(before, await File.ReadAllTextAsync(host.SubscriptionsFile("checkout-team"), TestContext.Current.CancellationToken));
+    }
+
     private static JsonElement Row(JsonElement subscriptions, string key) =>
         subscriptions.GetProperty("operations").EnumerateArray().Single(row => row.GetProperty("key").GetString() == key);
 
@@ -223,7 +243,9 @@ public sealed class ConsumerSubscriptionsApiTest
 
         public void Subscribe(string team, string entries) => Write(SubscriptionsFile(team), "subscriptions:\n" + entries);
 
-        public async Task SeedAsync(CancellationToken cancellationToken)
+        public Task SeedAsync(CancellationToken cancellationToken) => SeedAsync(ApiOwner.Of([new TeamSpaceId("payments-team")]), cancellationToken);
+
+        public async Task SeedAsync(ApiOwner owner, CancellationToken cancellationToken)
         {
             var api = ApiIdentity.Of("acme-payments", "2.4.1");
             var comparison = new VersionComparison(
@@ -241,7 +263,7 @@ public sealed class ConsumerSubscriptionsApiTest
                                 new ChangeJudgement(new ChangeSign("added"), new ChangeVerdict("breaking")))])),
                     ]))));
             await new FileCatalogueStore(decisions.FullName).WriteAsync(InternalCatalogue.Of(CatalogueEntries.Of(
-                [new CatalogueEntry(new ServedApi(api, ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(null)))], []),
+                [new CatalogueEntry(new ServedApi(api, ApiProtocol.Rest), new ApiImport(owner, new ImportDate(null)))], []),
                 new CataloguePass(Opened, VersionComparisons.Of([comparison]))), cancellationToken);
             await new FileApiOperationsStore(decisions.FullName).WriteAsync(api,
                 new CatalogueOperationDescription([new CatalogueOperation("POST /refunds", "refunds.create", null, [])]),

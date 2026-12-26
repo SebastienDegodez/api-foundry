@@ -1,3 +1,4 @@
+using Foundry.Application.Catalogue.Published;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
@@ -87,7 +88,9 @@ public static class ContractAuditsModule
         services.TryAddSingleton<IOwnedApis>(provider => provider.GetRequiredService<IContractOwners>());
         services.TryAddSingleton<IDesignContractOwners, OwnedApisOfDesign>();
         services.TryAddSingleton<IDesignOwnedApis>(provider => provider.GetRequiredService<IDesignContractOwners>());
-        services.TryAddSingleton<IOwnedAuditSources, OwnedAuditSourceReader>();
+        services.TryAddSingleton<IOwnedAuditSources>(provider => new OwnedAuditSourceReader(
+            new AuditsOfOwnedApis(provider.GetRequiredService<IContractAuditsGateway>(), provider.GetRequiredService<IUnownedApis>()),
+            provider.GetRequiredService<IDesignContractOwners>(), provider.GetRequiredService<IDeclaredRepositories>(), provider.GetRequiredService<IPrimarySources>()));
         services.TryAddSingleton<IAuditContractsSources, AuditContractSourceReader>();
         services.TryAddSingleton<ITeamContractSources, TeamContractSourcesReader>();
         services.TryAddSingleton<ITeamSpaceBindings, TeamSpaceBindings>();

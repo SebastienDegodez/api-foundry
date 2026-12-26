@@ -14,7 +14,7 @@ public sealed class AcceptItemUseCase(
     public async Task HandleAsync(AcceptItemCommand command, CancellationToken cancellationToken)
     {
         var verdict = Verdict.Accepted();
-        var proposal = await proposals.ToChangeAsync(command.ProposalId, command.TeamSpaceId, cancellationToken);
+        var proposal = await proposals.ToTakeFurtherAsync(command.ProposalId, command.TeamSpaceId, cancellationToken);
         var stamp = new DecisionStamp(command.Reviewer, clock.Now());
         ProposalItemDecided decided = proposal.Decide(command.Key, new Ruling(verdict, stamp));
         await journal.RecordAsync(command.TeamSpaceId, decided, cancellationToken);

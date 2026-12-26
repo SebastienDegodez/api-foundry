@@ -251,7 +251,7 @@ public sealed class ConsumerSubscriptionsSteps(UserRefusal refusal) : IDisposabl
     }
 
     private Task<ConsumerNoticesViewModel> NoticesAsync(string team) =>
-        new ReadConsumerNoticesUseCase(Notices(), catalogue).HandleAsync(new ReadConsumerNoticesQuery(new TeamSpaceId(team)), TestContext.Current.CancellationToken);
+        new ReadConsumerNoticesUseCase(Notices()).HandleAsync(new ReadConsumerNoticesQuery(new TeamSpaceId(team)), TestContext.Current.CancellationToken);
 
     private TeamContextConsumerTeams Teams() =>
         new(new TeamSpaceServices(new FileSystemTeamServices(teamSpaces.FullName)), new TeamSpaceSubscriptions(Subscriptions()));

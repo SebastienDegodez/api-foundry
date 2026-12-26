@@ -49,7 +49,7 @@ public sealed class OpenPullRequestUseCase
 
     public async Task HandleAsync(OpenPullRequestCommand command, CancellationToken cancellationToken)
     {
-        var proposal = await proposals.ToChangeAsync(command.ProposalId, command.TeamSpaceId, cancellationToken);
+        var proposal = await proposals.ToTakeFurtherAsync(command.ProposalId, command.TeamSpaceId, cancellationToken);
         if (!(await sources.SettingsOfAsync(command.TeamSpaceId, cancellationToken)).Reaches(command.Base.Repository, await sources.BoundToAsync(command.TeamSpaceId, cancellationToken)))
         {
             throw new ForgeRepositoryNotFoundException(command.Base);

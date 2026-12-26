@@ -58,6 +58,7 @@ public sealed class AutomaticMergeSteps
     private readonly RetrieveWithdrawalUseCase withdrawals;
     private readonly ConcurrentQueue<string> happenings = new();
     private readonly RetryLog retryLog = new();
+    private readonly Unowned unowned = new();
     private readonly SubmitProposalUseCase submitProposal;
     private readonly Dictionary<string, List<ValueDraft>> proposed = [];
 
@@ -83,7 +84,7 @@ public sealed class AutomaticMergeSteps
         owners = new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(assigned));
         mergeJournal = new FlakyJournal(journal);
         mergeAutomatically = new MergeAutomaticallyUseCase(proposals, new MergesOnForge(merges, forge),
-            new MergeSourcesReader(rules, gate, reads, owners, maximumAge), new DecisionJournals(mergeJournal, clock, retryLog), locks);
+            new MergeSourcesReader(rules, gate, reads, owners, unowned, maximumAge), new DecisionJournals(mergeJournal, clock, retryLog), locks);
         cancel = new CancelAutomaticAcceptanceUseCase(proposals.ToChange(), proposals,
             new DecisionJournals(journal, clock, new NoAutomaticMergeLog()), filter, locks);
         withdrawals = new RetrieveWithdrawalUseCase(proposals);
@@ -204,6 +205,10 @@ public sealed class AutomaticMergeSteps
     [When(@"^l'administrateur affecte l'API de la proposition à l'équipe « ([^»]+) »$")]
     public async Task TheAdministratorAssignsTheApi(string teamSpace) =>
         assigned.Give((await proposals.FindAsync(Proposal, team!, TestContext.Current.CancellationToken))!.Api().Name.Value, teamSpace);
+
+    [When(@"^l'API de la proposition n'a plus de propriétaire$")]
+    public async Task TheApiLosesItsOwner() =>
+        unowned.Names.Add((await proposals.FindAsync(Proposal, team!, TestContext.Current.CancellationToken))!.Api().Name);
 
     [When(@"^Foundry reçoit de nouveau la PR ouverte$")]
     public async Task FoundryReceivesThePullRequestAgain() =>

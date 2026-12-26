@@ -11,7 +11,7 @@ public sealed class EditPullRequestDescriptionUseCase(IProposalAccess proposals,
 {
     public async Task HandleAsync(EditPullRequestDescriptionCommand command, CancellationToken cancellationToken)
     {
-        var proposal = await proposals.ToChangeAsync(command.ProposalId, command.TeamSpaceId, cancellationToken);
+        var proposal = await proposals.ToTakeFurtherAsync(command.ProposalId, command.TeamSpaceId, cancellationToken);
         proposal.EditPullRequestDescription(new PullRequestText(command.Title, command.Body));
         await unitOfWork.CommitAsync(proposal, cancellationToken);
     }

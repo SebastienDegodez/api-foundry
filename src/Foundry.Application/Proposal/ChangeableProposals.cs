@@ -5,7 +5,10 @@ using DomainProposal = Foundry.Domain.Proposal.Proposal;
 
 namespace Foundry.Application.Proposal;
 
-/// <summary>The proposals the user may change: those about an API they have the right « API: Modify » on (A2.2).</summary>
+/// <summary>
+/// The proposals the user may change: those about an API they have the right « API: Modify » on (A2.2). One about an API that no longer
+/// has an owner is only refused or closed (<see cref="ToChangeAsync"/>): what takes it to its contract asks <see cref="ToTakeFurtherAsync"/> (A4.2).
+/// </summary>
 internal static class ChangeableProposals
 {
     /// <summary>
@@ -20,5 +23,13 @@ internal static class ChangeableProposals
         var proposal = await access.Proposals().FindAsync(id, teamSpace, cancellationToken) ?? throw new ProposalNotFoundException(id);
         user.RequireChange(teamSpace, proposal.Api().Name);
         return proposal;
+    }
+
+    /// <summary>That proposal, to accept, correct, approve or send as a pull request: refused as well once no team owns its API (A4.2).</summary>
+    internal static async Task<DomainProposal> ToTakeFurtherAsync(this IProposalAccess access, ProposalId id, TeamSpaceId teamSpace, CancellationToken cancellationToken)
+    {
+        var proposal = await access.ToChangeAsync(id, teamSpace, cancellationToken);
+        var api = proposal.Api().Name;
+        return (await access.UnownedAsync(cancellationToken)).Contains(api) ? throw new ApiWithoutOwnerException(api, OwnerKnowledge.Known) : proposal;
     }
 }

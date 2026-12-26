@@ -9,7 +9,7 @@ namespace Foundry.Application.Catalogue.Published;
 /// </summary>
 public interface IContractsInForce
 {
-    /// <summary>None for an API the catalogue does not hold, whose contract is only proposed from its traffic, or whose version is only proposed by a pull request (FR-405).</summary>
+    /// <summary>None for an API the catalogue does not hold, whose contract is only proposed from its traffic, whose version is only proposed by a pull request (FR-405), or that no team owns (A4.2).</summary>
     Task<ApiVersion?> VersionOfAsync(ApiName api, CancellationToken cancellationToken);
 
     /// <summary>The changes the comparison of this version found whose migration guide the owner team published (FR-304); none once a later version is compared.</summary>

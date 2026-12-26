@@ -407,7 +407,7 @@ public static class CatalogueModule
         }
 
         services.TryAddSingleton<IConsumerNoticesGateway>(_ => new FileConsumerNotices(StoresModule.DecisionsDirectoryOf(configuration)));
-        services.TryAddSingleton<IKeptConsumerNoticesGateway>(provider => provider.GetRequiredService<IConsumerNoticesGateway>());
+        services.TryAddSingleton<IKeptConsumerNoticesGateway>(provider => new NoticesOfOwnedApis(provider.GetRequiredService<IConsumerNoticesGateway>(), provider.GetRequiredService<IUnownedApis>()));
         services.TryAddSingleton<NotifyConsumerTeamsUseCase>();
         services.TryAddSingleton<ReadConsumerNoticesUseCase>();
         // EP-001-S05: the search of the catalogue, on the index of the internal view kept in memory.
