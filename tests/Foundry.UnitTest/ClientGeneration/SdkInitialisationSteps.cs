@@ -152,7 +152,8 @@ public sealed class SdkInitialisationSteps : IDisposable
     public void ItHoldsNothingOfGitHub() => Assert.All(Assert.Single(forge.Opened).PullRequest.Files, file =>
     {
         Assert.DoesNotContain(".github", file.Path, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("github", file.Content, StringComparison.OrdinalIgnoreCase);
+        // The command line of Foundry is published there, whatever the forge of the repository.
+        Assert.DoesNotContain("github", file.Content.Replace("https://github.com/SebastienDegodez/api-foundry/releases/", string.Empty, StringComparison.Ordinal), StringComparison.OrdinalIgnoreCase);
     });
 
     [Then(@"^l'onglet « SDK » d'([\w-]+) montre la PR ouverte sur Azure DevOps$")]
@@ -185,9 +186,9 @@ public sealed class SdkInitialisationSteps : IDisposable
         Assert.Contains($"-c {plan.ClassName} -n {plan.Namespace} --clean-output --exclude-backward-compatible", AzureScript(check), StringComparison.Ordinal);
     }
 
-    [Then(@"^la PR dit que ce pipeline ne régénère pas encore le client$")]
-    public void ThePullRequestPromisesNoRegeneration() =>
-        Assert.Contains("Ce pipeline ne régénère pas encore le client", AzureBody(), StringComparison.Ordinal);
+    [Then(@"^la PR dit que azure-pipelines-regenerate\.yml régénérera le client quand un nouveau contrat est en vigueur$")]
+    public void ThePullRequestSaysWhatRegenerates() =>
+        Assert.Contains("azure-pipelines-regenerate.yml", AzureBody(), StringComparison.Ordinal);
 
     [Then(@"^la PR donne le lien de l'exécution du pipeline$")]
     public void ThePullRequestLinksItsRun() => Assert.Contains("[son exécution](https://dev.azure.com/contoso/payments/_build/results?buildId=1201)", AzureBody(), StringComparison.Ordinal);
