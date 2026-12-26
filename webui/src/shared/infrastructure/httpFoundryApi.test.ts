@@ -474,6 +474,17 @@ describe('the Review resources of the HTTP adapter', () => {
       .toMatchObject({ url: `${forges}/7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913`, method: 'DELETE', body: undefined });
   });
 
+  it('reads the trusted pipelines with a GET, authorises one with a POST, revokes it with a DELETE (EP-007)', async () => {
+    const pipelines = 'http://foundry/api/portal/apis/Payments%20%26%20Refunds/trusted-pipelines';
+    expect(await asked(api => api.trustedPipelines())).toMatchObject({ url: 'http://foundry/api/admin/trusted-pipelines', method: undefined });
+    expect(await asked(api => api.apiPipelines('Payments & Refunds'))).toMatchObject({ url: pipelines, method: undefined });
+    const added = await asked(api => api.authorisePipeline('Payments & Refunds', 'payments-team/docs'));
+    expect(added).toMatchObject({ url: pipelines, method: 'POST' });
+    expect(added.json).toEqual({ repository: 'payments-team/docs' });
+    expect(await asked(api => api.revokePipeline('Payments & Refunds', 'payments-team/docs')))
+      .toMatchObject({ url: `${pipelines}/payments-team/docs`, method: 'DELETE', body: undefined });
+  });
+
   it('reads the personal tokens with a GET, creates one with a POST, nothing of it in the address (A6.1)', async () => {
     const tokens = 'http://foundry/api/my-tokens';
     expect(await asked(api => api.personalTokens())).toMatchObject({ url: tokens, method: undefined });

@@ -109,6 +109,7 @@ import type {
   TrafficWorkflowSources,
   TrafficWorkflowsPreview,
   TrustedForges,
+  TrustedPipelines,
   RoleHolder,
   ApiAssignments,
   SpaceRepositories,
@@ -324,6 +325,12 @@ export interface FoundryApi {
   trustedForges(): Promise<TrustedForges>;
   declareForge(name: string, organisation: string): Promise<TrustedForges>;
   withdrawForge(organisation: string): Promise<TrustedForges>;
+  // The pipelines trusted with the contract of every API (EP-007), for an administrator of the instance, or of one API; then that of a
+  // repository of GitHub, « owner/name », authorised for an API or revoked: each answers those of the API as they now are.
+  trustedPipelines(): Promise<TrustedPipelines>;
+  apiPipelines(name: string): Promise<TrustedPipelines>;
+  authorisePipeline(name: string, repository: string): Promise<TrustedPipelines>;
+  revokePipeline(name: string, repository: string): Promise<TrustedPipelines>;
   // The personal tokens of the person signed in (A6.1), and one created, answered with the token itself this once (A6.3).
   personalTokens(): Promise<PersonalTokens>;
   createPersonalToken(token: PersonalTokenRequest): Promise<CreatedPersonalToken>;

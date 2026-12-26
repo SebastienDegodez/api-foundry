@@ -1381,6 +1381,12 @@ export type ApiAssignmentDecision = { person: string; at: string; api: string; s
 export type TrustedForges = { forges: TrustedForge[]; decisions: ForgeTrustDecision[] };
 export type TrustedForge = { forge: string; name: string; organisation: string; issuer: string; person: string; at: string };
 export type ForgeTrustDecision = { person: string; at: string; name: string; organisation: string; declared: boolean };
+// The pipelines trusted with the contract of an API, or of every API (EP-007), by API then by repository, and the decisions about them, the
+// most recent first. « readable » is false, and the rest empty, for who may not read them; « manageable » tells who authorises and revokes.
+// Foundry did not always keep who gave an SDK repository; « suspended » reads nothing, its team having lost the API or the repository.
+export type TrustedPipelines = { readable: boolean; manageable: boolean; pipelines: TrustedPipeline[]; decisions: PipelineDecision[] };
+export type TrustedPipeline = { api: string; forge: string; repository: string; person: string | null; at: string | null; sdk: boolean; suspended: boolean };
+export type PipelineDecision = { person: string; at: string; api: string; repository: string; authorised: boolean };
 // What a group or a person may do in a team space: see it, work in it, manage it.
 export type SpaceRole = 'reader' | 'contributor' | 'administrator';
 // A group, by its name at the identity provider, or a person, by their e-mail address.
