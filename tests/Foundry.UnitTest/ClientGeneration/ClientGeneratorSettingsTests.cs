@@ -25,4 +25,16 @@ public sealed class ClientGeneratorSettingsTests
         Assert.Equal(["/payments/{paymentId}/refunds#POST"], settings.IncludePaths);
         Assert.Equal(["/methods/**"], settings.ExcludePaths);
     }
+
+    // The version is the plan's: a plan that names none asks nothing of Kiota.
+    [Fact]
+    public void A_plan_without_a_version_of_Kiota_is_refused()
+    {
+        var plan = new ApiClientPlanViewModel(ApiIdentity.Of("acme-payments", "2.3.0"), "openapi: 3.0.3", "csharp", "AcmePaymentsClient", "AcmePayments", "src/Generated/AcmePayments", " ")
+        {
+            ContractFile = "src/Generated/AcmePayments-2.3.0.openapi.yaml",
+        };
+
+        Assert.Throws<ArgumentException>(() => ClientGeneratorSettings.Of(plan));
+    }
 }
