@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
@@ -15,6 +16,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace Foundry.IntegrationTest.Api;
 
@@ -26,6 +28,9 @@ internal sealed class AzureDevOpsSdkHost(AzureDevOpsServer forge, IReadOnlyDicti
     string publicAddress = SdkContractHost.Foundry) : FoundryHost
 {
     public const string Contract = "/api/portal/apis/acme-payments/sdk-repositories/csharp/contract";
+
+    /// <summary>What the instance logs with its own settings, a line for each.</summary>
+    public ConcurrentQueue<string> Logged { get; } = new();
 
     private static readonly DateTimeOffset Decided = new(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);
     private static readonly SdkTarget Payments = new(new ApiName("acme-payments"), ClientLanguage.CSharp);
@@ -64,7 +69,7 @@ internal sealed class AzureDevOpsSdkHost(AzureDevOpsServer forge, IReadOnlyDicti
         forge.Files[(AzureDevOpsServer.ContractRepository, commit, AzureDevOpsServer.ContractPath)] = contract;
         var origin = new ContractOrigin(new ContractSource(Azure(AzureDevOpsServer.ContractRepository), new RepositoryPath(AzureDevOpsServer.ContractPath)), new ContractCommit(commit));
         await Services.GetRequiredService<ISdkContractImportJournalGateway>().RecordAsync(new SdkContractImportId(PassId.New(), Payments),
-            new SdkContractImported(new KnownSdk(Payments, AzureDevOpsServer.SdkId), new ContractRevision(new ApiVersion(version), origin)), Stop);
+            new SdkContractImported(new KnownSdk(Payments, SdkRepositoryIdentity.In(AzureDevOpsServer.Organisation, AzureDevOpsServer.SdkId)), new ContractRevision(new ApiVersion(version), origin)), Stop);
     }
 
     /// <summary>What Foundry follows for the SDK of acme-payments: the version and the commit.</summary>
@@ -105,10 +110,27 @@ internal sealed class AzureDevOpsSdkHost(AzureDevOpsServer forge, IReadOnlyDicti
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
+        builder.ConfigureLogging(logging => logging.AddProvider(new Kept(Logged)));
         builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Singleton(clock)));
     }
 
     private static CancellationToken Stop => TestContext.Current.CancellationToken;
 
     private static RepositoryName Azure(string name) => new(Domain.SharedKernel.Forge.AzureDevOps, name);
+
+    private sealed class Kept(ConcurrentQueue<string> lines) : ILoggerProvider, ILogger
+    {
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            lines.Enqueue(formatter(state, exception));
+
+        public void Dispose()
+        {
+        }
+    }
 }

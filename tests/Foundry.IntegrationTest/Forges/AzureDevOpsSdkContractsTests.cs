@@ -75,7 +75,11 @@ public sealed class AzureDevOpsSdkContractsTests : IAsyncLifetime
         Assert.Null(await Contracting().FileAtAsync(Revision.Origin, Token));
         Assert.Empty(await Contracting().CommitsOfAsync(elsewhere, null, Token));
         Assert.Null(await Contracting().IdentityOfAsync(elsewhere.Repository, Token));
-        Assert.Equal(new SdkRepositoryIdentity(AzureDevOpsServer.SdkId, "main"), await Contracting().IdentityOfAsync(Sdk.Repository, Token));
+        // The organisation is read, its pipeline is not there yet: no run is admitted before it is.
+        const string Known = AzureDevOpsServer.Organisation + "/" + AzureDevOpsServer.SdkId;
+        Assert.Equal(new SdkRepositoryIdentity(Known, "main"), await Contracting().IdentityOfAsync(Sdk.Repository, Token));
+        server.HoldTheRegeneration();
+        Assert.Equal(new SdkRepositoryIdentity(Known, new RegenerationBranch("main", "1")), await Contracting().IdentityOfAsync(Sdk.Repository, Token));
     }
 
     [Theory]

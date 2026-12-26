@@ -16,7 +16,8 @@ When a new contract of {{Api|line}} is in force, API Foundry runs `azure-pipelin
 which also checks every night that no run was lost. It opens one pull request, or updates the one still open, keeping the commits you
 put on it: the generated code, the contract and `.foundry/manifest.json` change, then the `<Version>` of the project and its entry in
 `CHANGELOG.md`, nothing else, and the pipeline above runs on its branch. A pull request you abandon is not opened again by the nightly
-check for the same version.
+check for the same version. When none is open, a branch `foundry/regenerate-sdk-dotnet` that still holds commits of yours nobody merged is left as
+it is, and the run says so: keep them on another branch if they are of use, then delete that one.
 
 The version and the entry are deduced from every change between the contract of the default branch and the one in force: a pull
 request updated for a newer contract is never raised twice. What you write on its branch stays: another version, unless a later
@@ -32,9 +33,11 @@ Azure DevOps signs for it: no secret to keep. It needs:
 
 - the rights « Contribute », « Create branch » and « Contribute to pull requests » on this repository for the build identity of the
   project, `<project> Build Service (<organization>)` (Project settings > Repositories > Security). Without them the run fails and
-  names them, and the one of the next night tries again;
+  names them, and the one of the next night tries again. « Force push » is needed too when someone else created the branch
+  `foundry/regenerate-sdk-dotnet`;
 - the organization declared in API Foundry by its administrator, among the trusted forges;
 - the public address of API Foundry, `FOUNDRY_URL` at the top of the file, when it changes, and the default branch under
   `schedules:` when it is neither `main` nor `master`.
 
-Protect the default branch with a branch policy: any pipeline of this repository that runs on it reads the contract.
+API Foundry gives the contract to the pipeline of `azure-pipelines-regenerate.yml` alone, on the default branch. Protect that branch with a branch
+policy, and let few people edit or queue that pipeline: either may be enough to read the contract without a merge.

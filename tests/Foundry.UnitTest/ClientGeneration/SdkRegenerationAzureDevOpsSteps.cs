@@ -49,7 +49,7 @@ public sealed class SdkRegenerationAzureDevOpsSteps : IDisposable
     private static readonly RepositoryName Contract = new(Forge.AzureDevOps, "contoso/payments/acme-payments-contract");
     private static readonly SdkTarget Target = new(new ApiName("acme-payments"), ClientLanguage.CSharp);
     private static readonly PipelineAccess SdkAccess = new(Target.Api, Sdk);
-    private static readonly PipelineRun Pipeline = new(AzureRepos.SdkId, PipelineTrigger.OnReference("refs/heads/main"));
+    private static readonly PipelineRun Pipeline = new(InContoso(AzureRepos.SdkId), PipelineTrigger.OfPipeline("refs/heads/main", AzureRepos.Pipeline));
 
     private readonly string folder = Directory.CreateTempSubdirectory("foundry-sdk-regeneration-azure-").FullName;
     private readonly Kept catalogue = new();
@@ -102,9 +102,10 @@ public sealed class SdkRegenerationAzureDevOpsSteps : IDisposable
     [Given(@"^Thomas donne de nouveau contoso/payments/acme-payments-sdk-dotnet comme dépôt SDK d'acme-payments$")]
     public Task GivenAgain() => Repositories.GiveAgainAsync(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(Target, Sdk).GivenBy(new SdkGift("Thomas", PassedAt.AddHours(2))), Token);
 
-    [Given(@"^Thomas a déclaré l'organisation contoso$")]
-    [When(@"^Thomas déclare de nouveau l'organisation contoso$")]
-    public Task Declared() => DecidesAsync(held => held.Declare(new ForgeOrganisation(ForgeOrganisationId.Read(Contoso)!, ForgeOrganisationName.Named("contoso")!), By("Thomas")));
+    [Given(@"^Thomas a déclaré l'organisation (contoso|fabrikam)$")]
+    [When(@"^Thomas déclare de nouveau l'organisation (contoso)$")]
+    public Task Declared(string name) => DecidesAsync(held => held.Declare(
+        new ForgeOrganisation(ForgeOrganisationId.Read(name == "contoso" ? Contoso : Fabrikam)!, ForgeOrganisationName.Named(name)!), By("Thomas")));
 
     [When(@"^Thomas retire l'organisation contoso$")]
     public Task Withdrawn() => DecidesAsync(held => held.Withdraw(ForgeOrganisationId.Read(Contoso)!, By("Thomas")));
@@ -169,23 +170,26 @@ public sealed class SdkRegenerationAzureDevOpsSteps : IDisposable
     public Task TheRepositoryAsks(string commit) => AsksAsync(Contoso, Pipeline, commit);
 
     [When(@"^le pipeline du même dépôt, d'une autre organisation, demande le contrat du commit (\w+)$")]
-    public Task AnotherOrganisationAsks(string commit) => AsksAsync(Fabrikam, Pipeline, commit);
+    public Task AnotherOrganisationAsks(string commit) => AsksAsync(Fabrikam, Pipeline with { RepositoryId = SdkRepositoryIdentity.In(Fabrikam, AzureRepos.SdkId) }, commit);
+
+    [When(@"^le pipeline de payments/acme-payments-sdk-dotnet, créé à la main sur sa branche par défaut, demande le contrat du commit (\w+)$")]
+    public Task AnotherPipelineAsks(string commit) => AsksAsync(Contoso, Pipeline with { Trigger = PipelineTrigger.OfPipeline("refs/heads/main", "9") }, commit);
 
     [When(@"^le pipeline du nouveau dépôt demande le contrat du commit (\w+)$")]
-    public Task TheNewRepositoryAsks(string commit) => AsksAsync(Contoso, Pipeline with { RepositoryId = CreatedAgain }, commit);
+    public Task TheNewRepositoryAsks(string commit) => AsksAsync(Contoso, Pipeline with { RepositoryId = InContoso(CreatedAgain) }, commit);
 
     [When(@"^le pipeline de checkout/order-web demande le contrat du commit (\w+)$")]
-    public Task OrderWebAsks(string commit) => AsksAsync(Contoso, Pipeline with { RepositoryId = OrderWeb }, commit);
+    public Task OrderWebAsks(string commit) => AsksAsync(Contoso, Pipeline with { RepositoryId = InContoso(OrderWeb) }, commit);
 
     [When(@"^le pipeline de payments/acme-payments-sdk-dotnet, (sur une autre branche|sur un tag du nom de sa branche par défaut|pour une pull request) demande le contrat du commit (\w+)$")]
     public Task AnotherRunAsks(string run, string commit) => AsksAsync(Contoso, Pipeline with
     {
-        Trigger = PipelineTrigger.OnReference(run switch
+        Trigger = PipelineTrigger.OfPipeline(run switch
         {
             "sur une autre branche" => "refs/heads/feature",
             "sur un tag du nom de sa branche par défaut" => "refs/tags/main",
             _ => "refs/pull/7/merge",
-        }),
+        }, AzureRepos.Pipeline),
     }, commit);
 
     [Then(@"^Foundry lance une fois le pipeline de contoso/payments/acme-payments-sdk-dotnet pour acme-payments ([\d.]+) avec « (\S+) @ (\w+) »$")]
@@ -240,6 +244,8 @@ public sealed class SdkRegenerationAzureDevOpsSteps : IDisposable
 
     private Task DecidesAsync(Func<Foundry.Domain.Access.TrustedForges, ForgeTrustDecision> decide) => Organisations.RecordAsync(new RoleDecisionId(Guid.NewGuid()), decide, Token);
 
+    private static string InContoso(string repository) => SdkRepositoryIdentity.In(Contoso, repository);
+
     private static RoleTrace By(string person) => new(person, PassedAt);
 
     /// <summary>The commit whose short identifier or whose version this is.</summary>
@@ -286,6 +292,7 @@ public sealed class SdkRegenerationAzureDevOpsSteps : IDisposable
     private sealed class AzureRepos : ISdkContractForge
     {
         public const string SdkId = "3f0e7a7c-2f7b-4c55-9d0b-6a51c1f0a2d8";
+        public const string Pipeline = "7";
 
         private readonly List<string> commits = [];
 
@@ -321,6 +328,6 @@ public sealed class SdkRegenerationAzureDevOpsSteps : IDisposable
         }
 
         public Task<SdkRepositoryIdentity?> IdentityOfAsync(RepositoryName repository, CancellationToken cancellationToken) =>
-            Task.FromResult(repository == SdkRegenerationAzureDevOpsSteps.Sdk ? new SdkRepositoryIdentity(Sdk, "main") : null);
+            Task.FromResult(repository == SdkRegenerationAzureDevOpsSteps.Sdk ? new SdkRepositoryIdentity(InContoso(Sdk), new RegenerationBranch("main", Pipeline)) : null);
     }
 }

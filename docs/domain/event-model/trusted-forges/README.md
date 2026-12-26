@@ -107,14 +107,15 @@ A token is accepted when all of this holds:
 | `aud` | `api://AzureADTokenExchange`, alone: Azure DevOps writes the same one in every token |
 | `sub` | a pipeline (`p://`), not a service connection (`sc://`) |
 | `exp`, `nbf`, `iat` | the time, one minute of tolerance; signed ten minutes ago at most, whatever its end |
-| `rpo_id` | the identifier of the SDK repository given for this API, the one Foundry learnt at its first contract |
+| the organisation whose keys signed it, and `rpo_id` | the organisation that holds the SDK repository given for this API (`instanceId` of `connectionData`, read now) and the identifier of that repository, both the ones Foundry learnt at its first contract |
 | `rpo_ref` | the default branch Azure DevOps gives for that repository now |
+| `def_id` | the pipeline of `azure-pipelines-regenerate.yml` of that repository, looked for now by its file |
 
 Rules:
 
-- **One answer for every refusal.** An organisation nobody declared, one withdrawn, a wrong signature, another repository, another branch, a
-  claim that is missing or is no text: the pipeline reads `SdkContractReserved` (403) and nothing more. It cannot learn which organisations are
-  declared. The reason is in the log.
+- **One answer for every refusal.** An organisation nobody declared, one withdrawn, a wrong signature, another repository, another branch,
+  another pipeline, a claim that is missing or badly written: the pipeline reads `SdkContractReserved` (403) and nothing more. The log of Foundry
+  has the reason; for a repository, a branch or a pipeline, what the token names and what was expected.
 - **A withdrawal counts at the next call**, on every replica, though the token is still good.
 - **What cannot be read is never an acceptance.** The keys or the journal unreadable answer 503. The keys of an issuer are read once for all the
   calls that wait for them, at most once a minute after an answer and once every ten seconds after a failure.
@@ -125,7 +126,7 @@ So a token that the pipeline of the same SDK repository asked for another servic
 most and for the contract of that API alone. The other way round, Foundry receives a token that another service would accept if it trusts the same
 pipeline: do not give that pipeline a wider trust elsewhere.
 
-**Check it on a real pipeline before you rely on it.** Microsoft documents how a pipeline asks for its token, and neither `rpo_id`, `rpo_ref` nor the
+**Check it on a real pipeline before you rely on it.** Microsoft documents how a pipeline asks for its token, and neither `rpo_id`, `rpo_ref`, `def_id` nor the
 other claims; it also says that the content of its tokens may change. These names and forms come from tokens published by others. Should one of them
 differ, every pipeline is refused; none is let in.
 
@@ -144,8 +145,16 @@ its organisation again. The log says it once.
 - Foundry asks the issuer when the organisation is declared, not after. One deleted later stays in the list until an administrator
   withdraws it.
 - The address of the issuer is built when the list is read: changing the setting changes it for every organisation declared.
-- Any pipeline of the SDK repository, on its default branch, reads the contract: Foundry does not check which pipeline it is (`def_id`), nor who
-  started it. Protect that branch.
+- **The token does not say that what runs was merged.** Foundry refuses every pipeline but the one of `azure-pipelines-regenerate.yml`, those made of
+  steps typed on the page included. Three people still read the contract without a merge: whoever may push on the default branch; whoever may
+  edit that pipeline; and perhaps whoever may queue it, since the API of Azure DevOps takes a branch and a commit apart, and Microsoft does not
+  say whether it refuses a commit that is not on that branch. Protect the branch, and keep *Edit build pipeline* and *Queue builds* of that pipeline to
+  those who may read the contract.
+- Two pipelines of the same file: Foundry knows the first one Azure DevOps lists, and refuses the other. Keep one.
+- While the issuer of an organisation does not answer and Foundry does not hold its keys, a token that names it reads 503 where one of an organisation
+  nobody declared reads 403: whoever sends tokens at that moment may guess which are declared.
+- Foundry keeps the keys of an issuer up to twelve hours, and longer while it does not answer: a key Microsoft withdraws is good until then. To stop
+  everything at once, withdraw the organisation.
 - A token already presented is not remembered: it serves again until ten minutes after its signature.
 - Microsoft retires these issuers on 1 July 2027 for the service connections (public cloud, applications of a single tenant or managed
   identities). It does not say what becomes of the tokens a pipeline asks for without a service connection, those Foundry accepts. The

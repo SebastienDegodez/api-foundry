@@ -60,16 +60,25 @@ internal sealed partial class AzureDevOpsImporterRepositories(ImporterUrl server
     {
         if (Descriptor(url, "version") is { } version)
         {
-            return string.Equals(Descriptor(url, "versionType"), "tag", StringComparison.OrdinalIgnoreCase) ? Tags + version : version;
+            return Descriptor(url, "versionType")?.ToUpperInvariant() switch
+            {
+                "TAG" => Tags + version,
+                "COMMIT" => Commit(version),
+                _ => version,
+            };
         }
 
         return url.Parameter("version") switch
         {
             { Length: > 2 } page when page.StartsWith("GT", StringComparison.Ordinal) => Tags + page[2..],
-            { Length: > 2 } page when page.StartsWith("GB", StringComparison.Ordinal) || page.StartsWith("GC", StringComparison.Ordinal) => page[2..],
+            { Length: > 2 } page when page.StartsWith("GB", StringComparison.Ordinal) => page[2..],
+            { Length: > 2 } page when page.StartsWith("GC", StringComparison.Ordinal) => Commit(page[2..]),
             var name => name,
         };
     }
+
+    /// <summary>The identifier of a commit as git writes it, whatever the case of the URL: it is what tells it from a branch.</summary>
+    private static string Commit(string identifier) => identifier.ToLowerInvariant();
 
     /// <summary>This field of the version the REST API is asked for, in one of the ways a URL writes it.</summary>
     private static string? Descriptor(ImporterUrl url, string field) =>

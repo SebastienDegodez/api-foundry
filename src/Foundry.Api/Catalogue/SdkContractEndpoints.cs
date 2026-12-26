@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Foundry.Api.Security;
 using Foundry.Application.ClientGeneration;
+using Foundry.Application.Shared;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
 
@@ -11,19 +12,49 @@ namespace Foundry.Api.Catalogue;
 /// team: which one is the last Foundry imported, or which version the one of a repository and a commit is
 /// (<c>GET /api/portal/apis/{name}/sdk-repositories/{language}/contract</c>), and its text, the bytes git holds
 /// (<c>GET …/contract/{commit}?repository=…</c>). Translates the request into the domain's values; the use cases decide who
-/// reads what, and that only what Foundry imported is read.
+/// reads what, and that only what Foundry imported is read. A run refused reads one answer, whatever is wrong with it: the log tells what its token
+/// named and what was expected.
 /// </summary>
-internal static class SdkContractEndpoints
+internal static partial class SdkContractEndpoints
 {
     public static RouteGroupBuilder MapSdkContracts(this RouteGroupBuilder api)
     {
         const string Contract = "/portal/apis/{name}/sdk-repositories/{language}/contract";
-        api.MapGet(Contract, (string name, string language, string? repository, string? commit, ClaimsPrincipal caller, ReadSdkContractUseCase read, CancellationToken cancellationToken) =>
-            read.HandleAsync(new ReadSdkContractQuery(TargetOf(name, language), SdkPipelines.RunOf(caller), repository is null && commit is null ? null : ReferenceOf(repository, commit)), cancellationToken));
-        api.MapGet(Contract + "/{commit}", async (string name, string language, string commit, string? repository, ClaimsPrincipal caller, ReadSdkContractFileUseCase read, CancellationToken cancellationToken) =>
-            Results.Bytes((await read.HandleAsync(new ReadSdkContractFileQuery(TargetOf(name, language), SdkPipelines.RunOf(caller), ReferenceOf(repository, commit)), cancellationToken)).Content, "application/yaml"));
+        api.MapGet(Contract, (string name, string language, string? repository, string? commit, ClaimsPrincipal caller, ReadSdkContractUseCase read, ILoggerFactory logs, CancellationToken cancellationToken) =>
+            ToldAsync(logs, () => read.HandleAsync(new ReadSdkContractQuery(TargetOf(name, language), SdkPipelines.RunOf(caller), repository is null && commit is null ? null : ReferenceOf(repository, commit)), cancellationToken)));
+        api.MapGet(Contract + "/{commit}", async (string name, string language, string commit, string? repository, ClaimsPrincipal caller, ReadSdkContractFileUseCase read, ILoggerFactory logs, CancellationToken cancellationToken) =>
+            Results.Bytes((await ToldAsync(logs, () => read.HandleAsync(new ReadSdkContractFileQuery(TargetOf(name, language), SdkPipelines.RunOf(caller), ReferenceOf(repository, commit)), cancellationToken))).Content, "application/yaml"));
         return api;
     }
+
+    /// <summary>What <paramref name="read"/> reads; a run it refuses is told in the log.</summary>
+    private static async Task<T> ToldAsync<T>(ILoggerFactory logs, Func<Task<T>> read)
+    {
+        try
+        {
+            return await read();
+        }
+        catch (SdkContractReservedException reserved) when (reserved.Refused is { } refused)
+        {
+            LogRefused(logs.CreateLogger(typeof(SdkContractEndpoints)), reserved.Api.Value,
+                Told(refused.Run.RepositoryId, refused.Run.Trigger.Reference, refused.Run.Trigger.Start), ExpectedOf(refused));
+            throw;
+        }
+    }
+
+    private static string ExpectedOf(SdkRunRefused refused) => refused.Expected switch
+    {
+        null => "none: no SDK repository is given for it, its pipeline is revoked, or Foundry cannot read the repository",
+        var expected when expected.Admits(refused.Run) => "another repository, the one of its first contract: this one has the same name",
+        var expected => Told(expected.Id, "refs/heads/" + expected.Branch.Name, new RunStart(null, expected.Branch.Pipeline)),
+    };
+
+    /// <summary>A run on one line, whatever its token holds.</summary>
+    private static string Told(string repository, string reference, RunStart start) => Printable.Of(
+        $"repository {repository} on {reference}" + (start.Event is null ? string.Empty : $", event {start.Event}") + (start.Pipeline is null ? string.Empty : $", pipeline {start.Pipeline}"));
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A pipeline was refused the contract of {Api}. Its token: {Named}. Expected: {Expected}.")]
+    private static partial void LogRefused(ILogger logger, string api, string named, string expected);
 
     private static SdkTarget TargetOf(string name, string language) => new(new ApiName(name), ClientLanguage.OfSdk(language));
 

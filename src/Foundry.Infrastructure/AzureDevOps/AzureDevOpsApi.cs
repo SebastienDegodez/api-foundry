@@ -77,7 +77,9 @@ internal sealed class AzureDevOpsApi
     private HttpRequestMessage Request(HttpMethod method, string path, JsonNode? body, string accepted)
     {
         var separator = path.Contains('?', StringComparison.Ordinal) ? "&" : "?";
-        return ForgeHttp.Request(method, @base + path + separator + Version, Headers(accepted), body);
+        // A part of the API still in preview is asked by a version of its own.
+        var versioned = path.Contains("api-version=", StringComparison.Ordinal) ? path : path + separator + Version;
+        return ForgeHttp.Request(method, @base + versioned, Headers(accepted), body);
     }
 
     private KeyValuePair<string, string>[] Headers(string accepted) =>

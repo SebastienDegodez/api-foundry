@@ -72,7 +72,7 @@ public sealed class SdkRegenerationRulesTests : IDisposable
     public void A_repository_admits_its_own_runs_on_its_default_branch(string repository, string reference, string started, bool admitted) =>
         Assert.Equal(admitted, new SdkRepositoryIdentity("812734", "main").Admits(new PipelineRun(repository, new PipelineTrigger(reference, started))));
 
-    // The token of Azure DevOps names no event: its repository and its branch decide alone.
+    // The token of Azure DevOps names no event but its pipeline, which nobody but Foundry chose.
     [Theory]
     [InlineData("812734", "refs/heads/main", true)]
     [InlineData("812735", "refs/heads/main", false)]
@@ -80,8 +80,22 @@ public sealed class SdkRegenerationRulesTests : IDisposable
     [InlineData("812734", "refs/pull/1/merge", false)]
     [InlineData("812734", "refs/tags/main", false)]
     [InlineData("812734", "main", false)]
-    public void A_run_that_names_no_event_is_admitted_on_the_default_branch_alone(string repository, string reference, bool admitted) =>
-        Assert.Equal(admitted, new SdkRepositoryIdentity("812734", "main").Admits(new PipelineRun(repository, PipelineTrigger.OnReference(reference))));
+    public void A_run_that_names_its_pipeline_is_admitted_on_the_default_branch_alone(string repository, string reference, bool admitted) =>
+        Assert.Equal(admitted, new SdkRepositoryIdentity("812734", new RegenerationBranch("main", "7")).Admits(new PipelineRun(repository, PipelineTrigger.OfPipeline(reference, "7"))));
+
+    // Neither side is ever believed without the other: what Foundry could not read of its forge, or what a token does not name.
+    [Theory]
+    [InlineData(null, "7", "7", true)]
+    [InlineData(null, "9", "7", false)]
+    [InlineData(null, "7", null, false)]
+    [InlineData(null, null, "7", false)]
+    [InlineData(null, null, null, false)]
+    [InlineData("schedule", null, "7", false)]
+    [InlineData("schedule", "7", "7", false)]
+    [InlineData("schedule", "7", null, false)]
+    public void A_run_is_admitted_by_the_pipeline_its_forge_names(string? started, string? pipeline, string? regeneration, bool admitted) =>
+        Assert.Equal(admitted, new SdkRepositoryIdentity("812734", new RegenerationBranch("main", regeneration))
+            .Admits(new PipelineRun("812734", new PipelineTrigger("refs/heads/main", new RunStart(started, pipeline)))));
 
     [Theory]
     [InlineData("payments/acme-payments-sdk-dotnet", false)]

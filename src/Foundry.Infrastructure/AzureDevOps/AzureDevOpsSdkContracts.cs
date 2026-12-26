@@ -11,7 +11,8 @@ namespace Foundry.Infrastructure.AzureDevOps;
 /// identity (EP-007). It reads the last commits that changed the file (<c>GET …/commits?searchCriteria.itemPath=…</c>) and its bytes at one of them
 /// (<c>GET …/items?path=…&amp;versionDescriptor.versionType=commit</c>). It starts a regeneration by a run of the pipeline of
 /// <see cref="SdkPipelineFile.Regeneration"/> on the default branch, found or created (<see cref="AzureDevOpsSdkPipelines"/>); its parameters name the
-/// repository and the commit of the contract, never a token. What a repository is known by is its <c>id</c> and its <c>defaultBranch</c>. A
+/// repository and the commit of the contract, never a token. What a repository is known by is the identifier of its organisation
+/// (<c>GET …/_apis/connectionData</c>), its <c>id</c>, its <c>defaultBranch</c> and the identifier of its pipeline of the regeneration. A
 /// repository the identity does not see or may not read is read as none; a token Azure DevOps refuses as a whole says nothing of a repository:
 /// it is <see cref="SdkRepositoryForgeUnavailableException"/>, as no answer is.
 /// </summary>
@@ -63,15 +64,27 @@ internal sealed partial class AzureDevOpsSdkContracts(AzureDevOpsApi api) : ISdk
     {
         try
         {
-            return await AzureDevOpsSdkRepository.FindAsync(api, repository, cancellationToken).ConfigureAwait(false) is { } found && Guid.TryParse(found.Id, out var id)
-                ? new SdkRepositoryIdentity(id.ToString("D"), found.DefaultBranch[AzureDevOpsSdkRepository.Heads.Length..])
-                : null;
+            if (await AzureDevOpsSdkRepository.FindAsync(api, repository, cancellationToken).ConfigureAwait(false) is not { } found || !Guid.TryParse(found.Id, out var id)
+                || await OrganisationOfAsync(found, cancellationToken).ConfigureAwait(false) is not { } organisation)
+            {
+                return null;
+            }
+
+            var pipeline = await new AzureDevOpsSdkPipelines(api, repository, found).IdOfAsync(SdkPipelineFile.Regeneration, cancellationToken).ConfigureAwait(false);
+            return new SdkRepositoryIdentity(SdkRepositoryIdentity.In(organisation, id.ToString("D")), new RegenerationBranch(found.DefaultBranch[AzureDevOpsSdkRepository.Heads.Length..], pipeline));
         }
         catch (SdkRepositoryRightMissingException)
         {
             return null;
         }
     });
+
+    /// <summary>The identifier of the organisation that holds this repository, as its own issuer has it; none when Foundry's identity may not read it.</summary>
+    private async Task<string?> OrganisationOfAsync(AzureDevOpsSdkRepository found, CancellationToken cancellationToken)
+    {
+        var organisation = await api.GetAsync(found.Named.ConnectionData(), cancellationToken).ConfigureAwait(false);
+        return !organisation.Unreadable() && Guid.TryParse(organisation.SucceededBody().Path("instanceId").AsText(), out var id) ? id.ToString("D") : null;
+    }
 
     private static string PathOf(RepositoryName repository) => AzureDevOpsRepository.Of(repository)!.Path();
 

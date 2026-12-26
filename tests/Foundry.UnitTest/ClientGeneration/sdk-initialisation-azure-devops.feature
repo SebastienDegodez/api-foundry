@@ -27,10 +27,10 @@ Feature: Initialiser le dépôt SDK .NET d'une API sur Azure DevOps
     And il porte le contrôle « Code généré intact », avec les options que Foundry a données à Kiota
 
   @AC-02 @edge-case
-  Scenario: A3_La PR dit quel pipeline régénérera le client et nomme les deux droits de l'identité de build
+  Scenario: A3_La PR dit quel pipeline régénérera le client et nomme les trois droits de l'identité de build
     When Inès, membre de payments-team, initialise le dépôt SDK .NET d'acme-payments
     Then la PR dit que azure-pipelines-regenerate.yml régénérera le client quand un nouveau contrat est en vigueur
-    And elle nomme, pour l'identité de build du projet payments, les droits d'écrire le code et de contribuer aux PR
+    And elle nomme, pour l'identité de build du projet payments, les droits d'écrire le code, de créer une branche et de contribuer aux PR
 
   @AC-02 @error-case
   Scenario: A4_Un pipeline qu'Azure DevOps refuse n'ouvre aucune PR, et le bouton reste proposé

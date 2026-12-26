@@ -51,12 +51,20 @@ internal sealed class AzureDevOpsSdkPipelines(AzureDevOpsApi api, RepositoryName
         ?? await KnownAsync(file, cancellation).ConfigureAwait(false)
         ?? throw new SdkPipelineRefusedException(repository);
 
+    /// <summary>The identifier of the pipeline of the file, paused or not; none when the repository has none, or Foundry's identity may not read it.</summary>
+    public async Task<string?> IdOfAsync(SdkPipelineFile file, CancellationToken cancellation)
+    {
+        var listed = await ListedAsync(file, cancellation).ConfigureAwait(false);
+        return listed.Unreadable() ? null : listed.SucceededBody().Path("value").Elements().FirstOrDefault()?.Path("id").AsText();
+    }
+
+    private Task<AzureDevOpsAnswer> ListedAsync(SdkPipelineFile file, CancellationToken cancellation) =>
+        api.GetAsync(found.Named.BuildDefinitions() + "?repositoryId=" + found.Id + "&repositoryType=TfsGit&yamlFilename=" + file.Path + "&includeAllProperties=true", cancellation);
+
     /// <summary>The pipeline of the file; none. A pipeline paused takes a run without starting it: it is refused as a disabled one is.</summary>
     private async Task<string?> KnownAsync(SdkPipelineFile file, CancellationToken cancellation)
     {
-        var listed = await api.GetAsync(found.Named.BuildDefinitions() + "?repositoryId=" + found.Id + "&repositoryType=TfsGit&yamlFilename=" + file.Path
-            + "&includeAllProperties=true", cancellation).ConfigureAwait(false);
-        var known = AzureDevOpsSdkRepository.Granted(listed, AzureDevOpsRight.CreatePipeline).Path("value").Elements().FirstOrDefault();
+        var known = AzureDevOpsSdkRepository.Granted(await ListedAsync(file, cancellation).ConfigureAwait(false), AzureDevOpsRight.CreatePipeline).Path("value").Elements().FirstOrDefault();
         return known?.Path("queueStatus").AsText() == "paused" ? throw new SdkPipelineRefusedException(repository) : known?.Path("id").AsText();
     }
 

@@ -74,6 +74,7 @@ internal sealed class PipelineIssuers : IAsyncDisposable
             ["nbf"] = at.ToUnixTimeSeconds(),
             ["exp"] = at.AddHours(1).ToUnixTimeSeconds(),
             ["org_id"] = organisation,
+            ["def_id"] = "1",
             ["rpo_id"] = repository,
             ["rpo_ref"] = "refs/heads/main",
         };

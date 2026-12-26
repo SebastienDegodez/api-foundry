@@ -6,13 +6,13 @@
 # CHANGELOG.md, both deduced from the changes of the contract, nothing else.
 #
 # Its job holds the build identity of the project, so that it runs the default branch alone: the versions of .NET and of Kiota, the
-# manifest, the scripts. API Foundry refuses the token of any other branch. The branch of the pull request, which anyone who may push
+# manifest, the scripts. API Foundry refuses the token of any other branch or pipeline. The branch of the pull request, which anyone who may push
 # changes, is never checked out: git adds a commit to it from the files generated on the default branch. Its project, its changelog
 # and its manifest are read as data alone, so that what the team wrote there stays.
 #
 # It needs, from the administrator of the project, on this repository (Project settings > Repositories > Security), for the build
 # identity, « <project> Build Service (<organization>) »:
-# - « Contribute » and « Create branch », to push the branch of the pull request;
+# - « Contribute » and « Create branch », to push the branch of the pull request; « Force push » too when someone else created that branch;
 # - « Contribute to pull requests », to open it.
 # And, from an administrator of API Foundry, the organization declared among the trusted forges.
 trigger: none
@@ -81,8 +81,7 @@ jobs:
           set -euo pipefail
           {{> regenerate/azure-devops.sh}}
           as_build fetch --quiet --prune origin "+refs/heads/foundry/*:refs/remotes/origin/foundry/*"
-          read_pulls "?searchCriteria.status=active&$branches"
-          number=$(jq -r '.value[0].pullRequestId // empty' "$AGENT_TEMPDIRECTORY/answer.json")
+          read_open
           if [ -n "$number" ]; then
             {{> regenerate/proposed.sh}}
           fi
@@ -101,12 +100,12 @@ jobs:
           # The contract API Foundry ran this pipeline with; the last one it imported otherwise. Anyone who may run it types these: data.
           asked=()
           if [ "$CONTRACT_COMMIT" != last ]; then
-            case "$CONTRACT_REPOSITORY$CONTRACT_COMMIT" in
-              *[!0-9A-Za-z._/-]*)
-                echo "##vso[task.logissue type=error]contractRepository et contractCommit ne nomment pas un contrat."
-                exit 1
-                ;;
-            esac
+            # Azure Pipelines replaces $(…) in them when the job runs: what holds the token of the build identity goes nowhere.
+            if ! [[ "$CONTRACT_REPOSITORY" =~ ^[0-9A-Za-z._-]{1,100}(/[0-9A-Za-z._-]{1,100}){1,2}$ && "$CONTRACT_COMMIT" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] \
+              || [[ "$CONTRACT_REPOSITORY" == *"$SYSTEM_ACCESSTOKEN"* ]]; then
+              echo "##vso[task.logissue type=error]contractRepository et contractCommit ne nomment pas un contrat."
+              exit 1
+            fi
             asked=("--contract-repository=$CONTRACT_REPOSITORY" "--commit=$CONTRACT_COMMIT")
           fi
           if [ -s "$AGENT_TEMPDIRECTORY/open" ]; then
@@ -131,7 +130,7 @@ jobs:
             > "$AGENT_TEMPDIRECTORY/regeneration.json" 2> "$AGENT_TEMPDIRECTORY/regeneration.log" || status=$?
           sed 's/#/# /g' "$AGENT_TEMPDIRECTORY/regeneration.log"
           if [ "$status" -ne 0 ]; then
-            echo "##vso[task.logissue type=error]Le SDK n'a pas été régénéré : voir le journal de cette étape. Si API Foundry refuse ce pipeline, son organisation doit y être déclarée parmi les forges de confiance, et ce run être sur la branche par défaut."
+            echo "##vso[task.logissue type=error]Le SDK n'a pas été régénéré : voir le journal de cette étape. Si API Foundry refuse ce pipeline, son organisation doit y être déclarée parmi les forges de confiance, et ce run être celui du pipeline de ce fichier, sur la branche par défaut : le journal d'API Foundry dit ce qui diffère."
             exit 1
           fi
 
@@ -165,8 +164,7 @@ jobs:
 
           title="Régénérer le SDK pour $API $VERSION"
           contract="$(told repository) @ $(told commit)"
-          read_pulls "?searchCriteria.status=active&$branches"
-          number=$(jq -r '.value[0].pullRequestId // empty' "$AGENT_TEMPDIRECTORY/answer.json")
+          read_open
           if [ "$number" != "$(cat "$AGENT_TEMPDIRECTORY/open")" ]; then
             fail "La PR de régénération a été ouverte, mergée ou fermée pendant ce run : rien n'a été poussé. Relancez ce pipeline."
           fi
@@ -180,7 +178,8 @@ jobs:
             parent=$(git rev-parse --verify "refs/remotes/origin/$BRANCH^{commit}")
           else
             if [ "$OUTCOME" = upToDate ]; then
-              echo "Le SDK est déjà généré depuis $API $VERSION."
+              # What the contract declares is written with a space after every #, as above.
+              echo "Le SDK est déjà généré depuis $API $VERSION." | sed 's/#/# /g'
               exit 0
             fi
             # The nightly check opens what was lost, never again what the team closed without merging it.
@@ -191,13 +190,24 @@ jobs:
                 exit 0
               fi
             fi
+            # A commit this pipeline did not make is the team's: it is on the default branch, or in a pull request merged in one commit, or
+            # the branch is left as it is.
+            if git rev-parse --quiet --verify "refs/remotes/origin/$BRANCH" > /dev/null; then
+              others=$(git log --format=%ce "refs/remotes/origin/$BRANCH" --not HEAD | grep --invert-match --line-regexp --fixed-strings --count "$email" || true)
+              if [ "$others" != 0 ]; then
+                read_pulls "?searchCriteria.status=completed&$branches"
+                if ! jq -e --arg head "$(git rev-parse "refs/remotes/origin/$BRANCH")" 'any(.value[]; .lastMergeSourceCommit.commitId == $head)' "$AGENT_TEMPDIRECTORY/answer.json" > /dev/null; then
+                  fail "La branche $BRANCH porte des commits que ce pipeline n'a pas faits, et aucune PR n'est ouverte depuis elle : elle n'est pas écrasée. Gardez-les sur une autre branche s'ils servent, supprimez $BRANCH, puis relancez ce pipeline."
+                fi
+              fi
+            fi
             parent=$(git rev-parse HEAD)
           fi
 
           {{> regenerate/tree.sh}}
 
           if [ "$tree" != "$(git rev-parse "$parent^{tree}")" ]; then
-            head=$(git -c user.name="$SYSTEM_TEAMPROJECT Build Service" -c user.email='build@azure-devops.invalid' \
+            head=$(git -c user.name="$SYSTEM_TEAMPROJECT Build Service" -c user.email="$email" \
               commit-tree "$tree" -p "$parent" -m "$title" -m "Contrat : $contract" -m "SDK : $sdk")
             # Never forced on an open pull request: a commit pushed on it meanwhile refuses this one, which the next check makes again.
             forced=()
@@ -212,11 +222,16 @@ jobs:
 
           {
             {{> regenerate/body.sh}}
+            echo
+            echo "La CI tourne sur cette branche : Azure DevOps ne la montre parmi les contrôles de cette PR qu'avec une règle de branche (validation de build)."
           } > "$AGENT_TEMPDIRECTORY/body.md"
           if [ -z "$number" ]; then
             jq -n --arg title "$title" --rawfile body "$AGENT_TEMPDIRECTORY/body.md" --arg source "refs/heads/$BRANCH" --arg target "$BUILD_SOURCEBRANCH" \
               '{title: $title, description: $body, sourceRefName: $source, targetRefName: $target}' > "$AGENT_TEMPDIRECTORY/pull.json"
             ask POST '?api-version=7.1' --data-binary "@$AGENT_TEMPDIRECTORY/pull.json"
+            if [ "$answered" = 409 ]; then
+              fail "La branche $BRANCH est poussée, mais Azure DevOps dit qu'une PR est déjà ouverte depuis elle : une autre exécution l'a sans doute ouverte pendant ce run. La prochaine exécution la mettra à jour."
+            fi
             if [ "$answered" != 201 ]; then
               fail "La branche $BRANCH est poussée, mais la PR n'a pas pu être ouverte (Azure DevOps a répondu $answered). Donnez sur ce dépôt à l'identité de build $identity le droit « Contribute to pull requests » ; le contrôle de la nuit réessaiera."
             fi

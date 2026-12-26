@@ -29,6 +29,7 @@ internal sealed partial class AzureDevOpsSdkRegenerationRun : SdkRepositoryRuns,
         var port = FreePort();
         var address = "http://127.0.0.1:" + port.ToString(CultureInfo.InvariantCulture);
         var forge = await AzureDevOpsServer.StartAsync(Token);
+        forge.HoldTheRegeneration();
         var foundry = new AzureDevOpsSdkHost(forge, PersonalTokenHost.StorageIn(state, "file"), TimeProvider.System, publicAddress: address);
         foundry.Listening(port);
         var run = new AzureDevOpsSdkRegenerationRun(forge, await foundry.SeededAsync(), address);
@@ -51,6 +52,15 @@ internal sealed partial class AzureDevOpsSdkRegenerationRun : SdkRepositoryRuns,
 
     /// <summary>The person abandons the pull request.</summary>
     public void Abandon(int number) => Forge.PullRequests.ElementAt(number - 1)["status"] = "abandoned";
+
+    /// <summary>The person merges the pull request in one commit of the default branch, and leaves its branch as it is.</summary>
+    public async Task SquashAsync(int number)
+    {
+        var pull = Forge.PullRequests.ElementAt(number - 1);
+        await PushedAsync("main", pull["title"]!.GetValue<string>(), clone => GitAsync(clone, $"merge --quiet --squash origin/{Branch}").GetAwaiter().GetResult());
+        pull["status"] = "completed";
+        pull["lastMergeSourceCommit"] = new JsonObject { ["commitId"] = (await HeadAsync(Branch)).Trim() };
+    }
 
     /// <summary>The build identity may push nothing any more, or may again.</summary>
     public async Task PushRefusedAsync(bool refused)

@@ -72,6 +72,21 @@ Feature: Régénérer le SDK d'un dépôt Azure DevOps par une PR de son pipelin
     Then Foundry refuse : l'organisation de ce pipeline n'est pas déclarée
     And il ne reçoit aucun octet du contrat
 
+  @AC-04 @AC-05 @error-case
+  Scenario: Z7b_Une autre organisation déclarée ne vaut pas pour le dépôt de contoso, même s'il y a le même identifiant
+    Given Foundry a suivi le contrat 2.4.0 de contoso/payments/acme-payments-contract au commit 3f9c2a1
+    And Thomas a déclaré l'organisation fabrikam
+    When le pipeline du même dépôt, d'une autre organisation, demande le contrat du commit 3f9c2a1
+    Then Foundry refuse : le contrat d'acme-payments est réservé au pipeline de son dépôt SDK et à son équipe
+    And il ne reçoit aucun octet du contrat
+
+  @AC-04 @error-case
+  Scenario: Z7c_Un autre pipeline du dépôt SDK ne lit rien
+    Given Foundry a suivi le contrat 2.4.0 de contoso/payments/acme-payments-contract au commit 3f9c2a1
+    When le pipeline de payments/acme-payments-sdk-dotnet, créé à la main sur sa branche par défaut, demande le contrat du commit 3f9c2a1
+    Then Foundry refuse : le contrat d'acme-payments est réservé au pipeline de son dépôt SDK et à son équipe
+    And il ne reçoit aucun octet du contrat
+
   @error-case
   Scenario: Z8_Le pipeline révoqué ne lit rien et n'est pas lancé, jusqu'à ce que son dépôt soit donné de nouveau
     Given Foundry a suivi le contrat 2.4.0 de contoso/payments/acme-payments-contract au commit 3f9c2a1

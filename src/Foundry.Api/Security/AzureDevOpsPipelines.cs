@@ -4,6 +4,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using Foundry.Application.Access;
 using Foundry.Application.ClientGeneration;
+using Foundry.Application.Shared;
 using Foundry.Domain.Access;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
@@ -23,10 +24,10 @@ namespace Foundry.Api.Security;
 /// <para>
 /// Its audience is always <see cref="Audience"/>, never this instance: a token a pipeline asked for another service is worth the same here. What bounds
 /// it: it was signed for the pipeline itself and not for a service connection (<see cref="Subject"/>), less than <see cref="Life"/> ago, whatever the end it names;
-/// and the use cases accept it from the repository given for that API, on its default branch, for the contract of that API alone.
+/// and the use cases accept it from the organisation, the repository and the pipeline Foundry reads for that API, on its default branch, for the contract of that API alone.
 /// </para>
-/// Its repository (<c>rpo_id</c>) is an identifier and its branch (<c>rpo_ref</c>) a text, or it is refused. Every refusal, whatever its reason, is the one
-/// of a pipeline that is not the one of the repository: the caller learns neither which organisations are declared nor what was wrong, which the
+/// Its repository (<c>rpo_id</c>) is an identifier, its branch (<c>rpo_ref</c>) a text and its pipeline (<c>def_id</c>) a text or a number, or it is refused. Every refusal, whatever its reason, is the one
+/// of a pipeline that is not the one of the repository: the caller reads none of what was wrong, which the
 /// log tells. Keys that cannot be read are a temporary failure (<see cref="IdentityProviderUnavailableException"/>), never an acceptance.
 /// </summary>
 internal sealed class AzureDevOpsPipelineHandler(
@@ -41,6 +42,10 @@ internal sealed class AzureDevOpsPipelineHandler(
 
     internal const string RepositoryClaim = "rpo_id";
     internal const string ReferenceClaim = "rpo_ref";
+    internal const string PipelineClaim = "def_id";
+
+    /// <summary>The organisation whose keys signed the token, as an administrator declared it: never one the token names by itself.</summary>
+    private const string SignedBy = "signed_by";
 
     /// <summary>What the subject of a token of a pipeline begins with; the one of a service connection begins with <c>sc://</c>.</summary>
     private const string Subject = "p://";
@@ -53,7 +58,8 @@ internal sealed class AzureDevOpsPipelineHandler(
     /// <summary>The run whose token gave this identity; none for the identity of another scheme.</summary>
     public static PipelineRun? RunOf(ClaimsPrincipal caller) =>
         caller.Identities.FirstOrDefault(identity => identity.AuthenticationType == Name) is { } run
-            ? new PipelineRun(run.FindFirst(RepositoryClaim)!.Value, PipelineTrigger.OnReference(run.FindFirst(ReferenceClaim)!.Value))
+            ? new PipelineRun(SdkRepositoryIdentity.In(run.FindFirst(SignedBy)!.Value, run.FindFirst(RepositoryClaim)!.Value),
+                PipelineTrigger.OfPipeline(run.FindFirst(ReferenceClaim)!.Value, run.FindFirst(PipelineClaim)!.Value))
             : null;
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
@@ -68,11 +74,11 @@ internal sealed class AzureDevOpsPipelineHandler(
             var organisation = await identify.HandleAsync(new IdentifyPipelineIssuerQuery(token.Issuer), Context.RequestAborted);
             var issuer = await keys.KnowingAsync(organisation, token, Context.RequestAborted);
             var read = await new JsonWebTokenHandler().ValidateTokenAsync(token.EncodedToken, RulesOf(token.Issuer, issuer));
-            return read.IsValid ? Accepted(token) : AuthenticateResult.Fail(read.Exception);
+            return read.IsValid ? Accepted(token, organisation) : AuthenticateResult.Fail(read.Exception);
         }
         catch (PipelineIssuerNotTrustedException refused)
         {
-            return AuthenticateResult.Fail(refused);
+            return AuthenticateResult.Fail(refused.Message + ": " + Printable.Of(token.Issuer));
         }
     }
 
@@ -110,10 +116,10 @@ internal sealed class AzureDevOpsPipelineHandler(
     }
 
     /// <summary>
-    /// The identity of a token whose signature is good: its repository and its reference, and nothing else of it. They are read in the text of the
+    /// The identity of a token whose signature is good: who signed it, its repository, its reference and its pipeline, and nothing else of it. They are read in the text of the
     /// token: a list of claims would tell neither a number nor an array from a text.
     /// </summary>
-    private static AuthenticateResult Accepted(JsonWebToken token)
+    private static AuthenticateResult Accepted(JsonWebToken token, ForgeOrganisationId organisation)
     {
         using var payload = JsonDocument.Parse(Base64UrlEncoder.DecodeBytes(token.EncodedPayload));
         if (token.Subject?.StartsWith(Subject, StringComparison.Ordinal) != true)
@@ -121,14 +127,18 @@ internal sealed class AzureDevOpsPipelineHandler(
             return AuthenticateResult.Fail("the token is not the one of a pipeline");
         }
 
-        return Guid.TryParseExact(TextIn(payload, RepositoryClaim), "D", out var repository) && TextIn(payload, ReferenceClaim) is { } reference
+        return Guid.TryParseExact(TextIn(payload, RepositoryClaim), "D", out var repository) && TextIn(payload, ReferenceClaim) is { } reference && NumberIn(payload, PipelineClaim) is { } pipeline
             ? AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(RepositoryClaim, repository.ToString("D")), new Claim(ReferenceClaim, reference)], Name)), Name))
-            : AuthenticateResult.Fail("the token names no repository or no branch: " + RepositoryClaim + ", " + ReferenceClaim);
+                [new Claim(SignedBy, organisation.Text), new Claim(RepositoryClaim, repository.ToString("D")), new Claim(ReferenceClaim, reference), new Claim(PipelineClaim, pipeline)], Name)), Name))
+            : AuthenticateResult.Fail("the token names no repository, no branch or no pipeline: " + RepositoryClaim + ", " + ReferenceClaim + ", " + PipelineClaim);
     }
 
     private static string? TextIn(JsonDocument payload, string claim) =>
         payload.RootElement.TryGetProperty(claim, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    /// <summary>The identifier of a pipeline, a number everywhere else in the API of Azure DevOps, whether it is written as one or as a text.</summary>
+    private static string? NumberIn(JsonDocument payload, string claim) =>
+        payload.RootElement.TryGetProperty(claim, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetRawText() : TextIn(payload, claim);
 }
 
 /// <summary>

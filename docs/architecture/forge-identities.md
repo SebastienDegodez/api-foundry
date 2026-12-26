@@ -138,12 +138,12 @@ On GitHub, an SDK repository regenerates itself by its own workflow. Its adminis
 On Azure DevOps, it regenerates itself by its own pipeline, `azure-pipelines-regenerate.yml`, which Foundry creates and starts. Three things are done once:
 
 1. An administrator of Foundry declares the organization in the Administration ([trusted forges](../domain/event-model/trusted-forges/README.md)). Without it, the pipeline is refused.
-2. The administrator of the project gives, on the SDK repository (*Project settings › Repositories › Security*), *Contribute*, *Create branch* and *Contribute to pull requests* to the build identity: `<project> Build Service (<organization>)`, or `Project Collection Build Service (<organization>)` when the project does not limit the scope of its jobs. The pipeline names a right that is missing.
+2. The administrator of the project gives, on the SDK repository (*Project settings › Repositories › Security*), *Contribute*, *Create branch* and *Contribute to pull requests*, and *Force push* when someone else created `foundry/regenerate-sdk-dotnet`, to the build identity: `<project> Build Service (<organization>)`, or `Project Collection Build Service (<organization>)` when the project does not limit the scope of its jobs. The pipeline names a right that is missing.
 3. The repository of the contract, on GitHub or Azure Repos, is bound to the team space.
 
-The pipeline pushes a branch with the identity of the build: no person approves it, so keep a policy on the default branch. Whoever may queue a build on that branch may start it.
+The pipeline pushes a branch with the identity of the build: no person approves it, so keep a policy on the default branch. No other pipeline reads the contract, but whoever may edit or queue this one [may still read it](../domain/event-model/trusted-forges/README.md#limits) without a merge: give *Edit build pipeline* and *Queue builds* to few people.
 
-**Confirm it on a real pipeline first.** Foundry reads the repository and the branch in two claims Microsoft does not document, `rpo_id` and `rpo_ref`. If Azure DevOps wrote them otherwise, the pipeline would be refused and its log would say so; nothing would open by mistake.
+**Confirm it on a real pipeline first.** Foundry reads the repository, the branch and the pipeline in three claims Microsoft does not document, `rpo_id`, `rpo_ref` and `def_id`. If Azure DevOps wrote them otherwise, the pipeline would be refused; nothing would open by mistake. The log of Foundry says what the token named and what was expected.
 
 Foundry remembers the identifier the forge gives an SDK repository from the first contract it follows for it, and lets no other repository of the same name read the contract. When a repository was deleted by mistake, restore it on the forge: it keeps its identifier. When it was created again on purpose, an operator of the instance deletes the lines of that API and language from `sdk-contracts.jsonl`, or from the table `sdk_contracts`: the next pass learns the new identifier and starts the regeneration.
 

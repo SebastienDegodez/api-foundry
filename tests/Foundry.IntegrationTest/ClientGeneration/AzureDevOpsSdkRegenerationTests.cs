@@ -131,6 +131,61 @@ public sealed class AzureDevOpsSdkRegenerationTests : IAsyncLifetime
         Assert.Equal(3, await repository.CommitsAsync(Branch));
     }
 
+    // Azure DevOps lets a person change the target of a pull request, and an administrator the default branch: it is still the one to update.
+    [Fact]
+    public async Task A_pull_request_moved_to_another_target_is_updated_and_the_commits_of_the_team_on_it_kept()
+    {
+        await repository.ImportedAsync("2.4.0", Commit240, await SdkRepositoryRuns.Contract240Async());
+        await repository.StartedAsync(Commit240);
+        await AdaptedAsync();
+        repository.PullRequests()[0]["targetRefName"] = "refs/heads/develop";
+        await repository.ImportedAsync("2.5.0", Commit250, await SdkRepositoryRuns.Contract250Async());
+
+        var run = await repository.StartedAsync(Commit250);
+
+        Assert.True(run.ExitCode == 0, run.Output);
+        await OpenAsync("2.5.0", Commit250, "refs/heads/develop");
+        Assert.Single(repository.PullRequests());
+        Assert.Equal(3, await repository.CommitsAsync(Branch));
+        Assert.Contains("namespace AcmePayments.Client.Custom;", await repository.TextAsync(Branch, Extensions), StringComparison.Ordinal);
+    }
+
+    // No pull request is open, and the branch holds what nobody merged: it is the team's to keep or to delete.
+    [Fact]
+    public async Task A_branch_that_holds_a_commit_of_the_team_is_never_forced()
+    {
+        await repository.ImportedAsync("2.4.0", Commit240, await SdkRepositoryRuns.Contract240Async());
+        await repository.StartedAsync(Commit240);
+        await AdaptedAsync();
+        repository.Abandon(1);
+        var head = await repository.HeadAsync(Branch);
+        await repository.ImportedAsync("2.5.0", Commit250, await SdkRepositoryRuns.Contract250Async());
+
+        var run = await repository.StartedAsync(Commit250);
+
+        Named(run, "porte des commits que ce pipeline n'a pas faits");
+        Assert.Equal(head, await repository.HeadAsync(Branch));
+        Assert.Single(repository.PullRequests());
+    }
+
+    // Merged in one commit, the ones of the team are on the default branch though git does not say so: the branch left behind starts again.
+    [Fact]
+    public async Task A_branch_whose_pull_request_was_merged_in_one_commit_starts_again()
+    {
+        await repository.ImportedAsync("2.4.0", Commit240, await SdkRepositoryRuns.Contract240Async());
+        await repository.StartedAsync(Commit240);
+        await AdaptedAsync();
+        await repository.SquashAsync(1);
+        await repository.ImportedAsync("2.5.0", Commit250, await SdkRepositoryRuns.Contract250Async());
+
+        var run = await repository.StartedAsync(Commit250);
+
+        Assert.True(run.ExitCode == 0, run.Output);
+        await OpenAsync("2.5.0", Commit250);
+        Assert.Equal(1, await repository.CommitsAsync(Branch));
+        Assert.Contains("namespace AcmePayments.Client.Custom;", await repository.TextAsync(Branch, Extensions), StringComparison.Ordinal);
+    }
+
     // What the team wrote in the title and in the description stays; the line of the version alone is made true again.
     [Fact]
     public async Task What_the_team_wrote_in_the_pull_request_stays()
@@ -189,6 +244,8 @@ public sealed class AzureDevOpsSdkRegenerationTests : IAsyncLifetime
         repository.Forge.Refused["POST pullrequests"] = 403;
         var opening = await repository.StartedAsync(Commit240);
         Assert.Empty(repository.PullRequests());
+        repository.Forge.Refused["POST pullrequests"] = 409;
+        var conflict = await repository.StartedAsync(Commit240);
         repository.Forge.Refused.Clear();
         repository.Forge.Refused["GET pullrequests"] = 403;
         var reading = await repository.StartedAsync(Commit240);
@@ -198,6 +255,9 @@ public sealed class AzureDevOpsSdkRegenerationTests : IAsyncLifetime
         // What the forge says of the push is quoted, never a command of the pipeline.
         Assert.DoesNotContain("##vso[task.setvariable", push.Output, StringComparison.Ordinal);
         Named(opening, "« Contribute to pull requests »");
+        // Another run opened it meanwhile: no right is missing.
+        Named(conflict, "une autre exécution l'a sans doute ouverte");
+        Assert.DoesNotContain("droit", conflict.Output, StringComparison.Ordinal);
         Named(reading, "(Read)");
         Assert.Equal(0, (await repository.ScheduledAsync()).ExitCode);
         await OpenAsync("2.4.0", Commit240);
@@ -245,6 +305,9 @@ public sealed class AzureDevOpsSdkRegenerationTests : IAsyncLifetime
     [Theory]
     [InlineData("$(touch injected)", "`touch injected`", "contractRepository et contractCommit ne nomment pas un contrat")]
     [InlineData("contoso/payments/acme-payments-contract", "--help;touch injected", "contractRepository et contractCommit ne nomment pas un contrat")]
+    [InlineData("contoso/payments/acme-payments-contract", "3f9c2a1", "contractRepository et contractCommit ne nomment pas un contrat")]
+    // What Azure Pipelines replaces when the job runs: the token of the build identity would leave for API Foundry, in an address.
+    [InlineData("contoso/$(System.AccessToken)", Commit240, "contractRepository et contractCommit ne nomment pas un contrat")]
     [InlineData("contoso/payments/acme-payments-contract", "9999999999999999999999999999999999999999", "Le SDK n'a pas été régénéré")]
     public async Task Parameters_that_name_no_contract_imported_run_nothing_and_open_nothing(string contract, string commit, string told)
     {
@@ -272,6 +335,20 @@ public sealed class AzureDevOpsSdkRegenerationTests : IAsyncLifetime
         await NothingAsync();
     }
 
+    // Once its pull request is merged, the version is written in the log of every night.
+    [Fact]
+    public async Task The_version_of_a_contract_is_no_command_of_the_pipeline()
+    {
+        await repository.CommandLineAnswersAsync(
+            $$"""{"outcome":"upToDate","api":"acme-payments","version":"2.4.0 ##vso[task.uploadfile]/etc/passwd","repository":"{{AzureDevOpsServer.ContractRepository}}","commit":"{{Commit240}}"}""");
+
+        var run = await repository.ScheduledAsync();
+
+        Assert.True(run.ExitCode == 0, run.Output);
+        Assert.Contains("Le SDK est déjà généré depuis acme-payments 2.4.0", run.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("##vso[task.uploadfile]", run.Output, StringComparison.Ordinal);
+    }
+
     // AC-04, AC-05: what Foundry refuses fails the pipeline, which says what to look at.
     [Fact]
     public async Task A_pipeline_Foundry_does_not_trust_opens_nothing_and_says_what_to_look_at()
@@ -284,6 +361,10 @@ public sealed class AzureDevOpsSdkRegenerationTests : IAsyncLifetime
         Named(run, "son organisation doit y être déclarée parmi les forges de confiance");
         await NothingAsync();
     }
+
+    /// <summary>The team adapts its code on the branch of the pull request.</summary>
+    private Task AdaptedAsync() =>
+        repository.PushedAsync(Branch, "Adapter Custom", clone => File.WriteAllText(Path.Combine(clone, Extensions), "namespace AcmePayments.Client.Custom;\n"));
 
     private string Description() => repository.PullRequests()[^1]["description"]!.GetValue<string>();
 
@@ -305,10 +386,10 @@ public sealed class AzureDevOpsSdkRegenerationTests : IAsyncLifetime
     }
 
     /// <summary>One pull request is active, for this version, and cites the repository and the commit of its contract.</summary>
-    private async Task OpenAsync(string version, string commit)
+    private async Task OpenAsync(string version, string commit, string target = "refs/heads/main")
     {
         var open = Assert.Single(repository.PullRequests(), pull => pull["status"]!.GetValue<string>() == "active");
-        Assert.Equal(("Régénérer le SDK pour acme-payments " + version, "refs/heads/" + Branch, "refs/heads/main"),
+        Assert.Equal(("Régénérer le SDK pour acme-payments " + version, "refs/heads/" + Branch, target),
             (open["title"]!.GetValue<string>(), open["sourceRefName"]!.GetValue<string>(), open["targetRefName"]!.GetValue<string>()));
         Assert.Contains($"{AzureDevOpsServer.ContractRepository} @ {commit}", open["description"]!.GetValue<string>(), StringComparison.Ordinal);
         using var manifest = JsonDocument.Parse(await repository.TextAsync(Branch, ".foundry/manifest.json"));

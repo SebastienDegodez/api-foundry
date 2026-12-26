@@ -12,4 +12,7 @@ public sealed class SdkContractReservedException(ApiName api) : Exception(Reason
     public const string Reason = "SdkContractReserved";
 
     public ApiName Api { get; } = api;
+
+    /// <summary>What was refused, for the log of Foundry and never for the caller; none for a person.</summary>
+    public SdkRunRefused? Refused { get; init; }
 }

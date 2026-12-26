@@ -38,6 +38,7 @@ public sealed partial class AzureDevOpsPipelineTokenTest : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         forge = await AzureDevOpsServer.StartAsync(TestContext.Current.CancellationToken);
+        forge.HoldTheRegeneration();
         forge.Issuers.Organisations.Add(Undeclared);
         host = await Host("file").SeededAsync();
         await host.ImportedAsync("2.4.0", Commit, Bytes);
@@ -87,6 +88,12 @@ public sealed partial class AzureDevOpsPipelineTokenTest : IAsyncLifetime
         { "rpo_ref", null },
         { "rpo_ref", "1" },
         { "rpo_ref", "[\"refs/heads/main\"]" },
+        // Another pipeline of the same repository, one made of steps typed on the page for instance, or none that can be told.
+        { "def_id", "\"2\"" },
+        { "def_id", "\"01\"" },
+        { "def_id", "\"\"" },
+        { "def_id", "[\"1\"]" },
+        { "def_id", null },
         // Signed for a service connection, or for nobody.
         { "sub", "\"sc://contoso/Payments/azure\"" },
         { "sub", "\"\"" },
@@ -125,6 +132,64 @@ public sealed partial class AzureDevOpsPipelineTokenTest : IAsyncLifetime
     [Fact]
     public async Task The_fixed_audience_alone_in_a_list_is_taken() =>
         Assert.Equal(HttpStatusCode.OK, (await host.WithAsync(TokenOf(new Dictionary<string, object?> { ["aud"] = new JsonArray("api://AzureADTokenExchange") }))).Status);
+
+    // Microsoft documents no claim: the identifier of a pipeline is a number elsewhere in its API.
+    [Fact]
+    public async Task The_pipeline_named_by_a_number_is_the_same() =>
+        Assert.Equal(HttpStatusCode.OK, (await host.WithAsync(TokenOf(new Dictionary<string, object?> { ["def_id"] = 1 }))).Status);
+
+    // An import of a collection may copy the identifiers of its repositories to another organisation: the one that signed must be the one that holds the repository.
+    [Fact]
+    public async Task Another_organisation_declared_opens_nothing_of_this_repository()
+    {
+        var copy = forge.Issuers.TokenOf(Undeclared, AzureDevOpsServer.SdkId, clock.GetUtcNow());
+        var (declared, _) = await host.AsAsync("thomas", HttpMethod.Post, Trusted, new { name = "contoso-dryrun", organisation = Undeclared });
+
+        Assert.Equal(HttpStatusCode.OK, declared);
+        await RefusedAsync(host, copy);
+        await RefusedAsync(host, copy, FileRoute);
+        Assert.Equal(HttpStatusCode.OK, (await host.WithAsync(TokenOf())).Status);
+        // AC-05: contoso withdrawn, its copy does not stand for it.
+        await host.AsAsync("thomas", HttpMethod.Delete, Trusted + "/" + AzureDevOpsServer.Organisation);
+        await RefusedAsync(host, copy);
+    }
+
+    // What Foundry may not learn of the organisation or of the pipeline is never taken for granted.
+    [Theory]
+    [InlineData("GET connectionData")]
+    [InlineData("GET definitions")]
+    public async Task An_organisation_or_a_pipeline_Foundry_may_not_read_opens_nothing(string call)
+    {
+        forge.Refused[call] = 403;
+
+        await RefusedAsync(host, TokenOf());
+    }
+
+    // The pipeline reads one answer whatever is wrong; whoever runs Foundry reads which, on one line.
+    [Theory]
+    [InlineData("rpo_id", AzureDevOpsServer.OtherId, AzureDevOpsServer.OtherId, AzureDevOpsServer.SdkId)]
+    [InlineData("rpo_ref", "main", "on main", "on refs/heads/main")]
+    [InlineData("rpo_ref", "refs/heads/x\r\nforged", @"on refs/heads/x\u000d\u000aforged", "on refs/heads/main")]
+    [InlineData("def_id", "2", "pipeline 2", "pipeline 1")]
+    public async Task The_log_tells_what_the_token_named_and_what_was_expected(string claim, string value, string named, string expected)
+    {
+        await RefusedAsync(host, TokenOf(new Dictionary<string, object?> { [claim] = value }));
+
+        var line = Assert.Single(host.Logged, told => told.Contains("was refused the contract of acme-payments", StringComparison.Ordinal));
+        Assert.Contains(named, line, StringComparison.Ordinal);
+        Assert.Contains(expected, line, StringComparison.Ordinal);
+        Assert.DoesNotContain('\n', line);
+    }
+
+    [Fact]
+    public async Task The_log_tells_what_the_scheme_refuses_too()
+    {
+        await RefusedAsync(host, TokenOf(new Dictionary<string, object?> { ["iss"] = forge.Issuers.Address + "/" + Undeclared }));
+        await RefusedAsync(host, TokenOf(new Dictionary<string, object?> { ["rpo_id"] = null }));
+
+        Assert.Contains(host.Logged, line => line.Contains("not declared in Foundry", StringComparison.Ordinal) && line.Contains(Undeclared, StringComparison.Ordinal));
+        Assert.Contains(host.Logged, line => line.Contains("rpo_id", StringComparison.Ordinal));
+    }
 
     // Whatever end the token names: one intercepted, or asked for another service, is of no use a few minutes later.
     [Fact]

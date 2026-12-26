@@ -27,6 +27,9 @@ internal sealed class AzureDevOpsServer : IAsyncDisposable
 
     private const string Repositories = "/{organisation}/{project}/_apis/git/repositories/{repository}";
 
+    /// <summary>The two branches of a pull request: only one is active from one to the other.</summary>
+    private static readonly string[] Ends = ["sourceRefName", "targetRefName"];
+
     private readonly WebApplication server;
 
     private AzureDevOpsServer(PipelineIssuers issuers)
@@ -47,6 +50,10 @@ internal sealed class AzureDevOpsServer : IAsyncDisposable
                 (name, Asked(request, "versionDescriptor.versionType") == "commit" ? Asked(request, "versionDescriptor.version") : string.Empty, Asked(request, "path").TrimStart('/')), out var file)
                 ? Asked(request, "$format") == "octetStream" ? Results.Bytes(file, "application/octet-stream") : Json(new JsonObject { ["content"] = System.Text.Encoding.UTF8.GetString(file) })
                 : Results.StatusCode(404));
+        // The organisation of each name, by its identifier: a preview of the API, which its version must say.
+        server.MapGet("/{organisation}/_apis/connectionData", (HttpRequest request) => Asked(request, "api-version").Contains("-preview", StringComparison.Ordinal)
+            ? Json(new JsonObject { ["instanceId"] = Organisation })
+            : Results.StatusCode(400));
         server.MapGet("/{organisation}/{project}/_apis/build/definitions", (HttpRequest request) => Listed(Pipelines
             .Where(pipeline => Asked(request, "repositoryId") == pipeline["repository"]!.GetValue<string>() && Asked(request, "yamlFilename") == pipeline["path"]!.GetValue<string>())
             .Select(pipeline => pipeline.DeepClone())));
@@ -71,13 +78,14 @@ internal sealed class AzureDevOpsServer : IAsyncDisposable
         server.MapGet(Repositories + "/pullrequests", (HttpRequest request) => Listed(PullRequests.Reverse()
             .Where(pull => pull["status"]!.GetValue<string>() == Asked(request, "searchCriteria.status")
                 && pull["sourceRefName"]!.GetValue<string>() == Asked(request, "searchCriteria.sourceRefName")
-                && Asked(request, "searchCriteria.targetRefName") is "" or "refs/heads/main")
+                && (Asked(request, "searchCriteria.targetRefName") is var target && (target.Length == 0 || pull["targetRefName"]!.GetValue<string>() == target)))
             .Select(pull => Shortened((JsonObject)pull.DeepClone()))));
         server.MapGet(Repositories + "/pullrequests/{number:int}", (int number) => Json((JsonObject)Pull(number).DeepClone()));
         server.MapPost(Repositories + "/pullrequests", async (HttpRequest request) =>
         {
             var asked = await BodyOf(request);
-            if (PullRequests.Any(pull => pull["status"]!.GetValue<string>() == "active" && pull["sourceRefName"]!.GetValue<string>() == asked["sourceRefName"]!.GetValue<string>()))
+            if (PullRequests.Any(pull => pull["status"]!.GetValue<string>() == "active"
+                && Ends.All(end => pull[end]!.GetValue<string>() == asked[end]!.GetValue<string>())))
             {
                 return Json(new JsonObject { ["message"] = "TF401179: An active pull request for the source and target branch already exists." }, 409);
             }
@@ -160,6 +168,15 @@ internal sealed class AzureDevOpsServer : IAsyncDisposable
         await server.DisposeAsync();
         await Issuers.DisposeAsync();
     }
+
+    /// <summary>The pipeline of the regeneration exists already, the first of the project: the one the tokens of <see cref="PipelineIssuers"/> name.</summary>
+    public void HoldTheRegeneration() => Pipelines.Enqueue(new JsonObject
+    {
+        ["id"] = 1,
+        ["name"] = "acme-payments-sdk-dotnet-regenerate",
+        ["path"] = "azure-pipelines-regenerate.yml",
+        ["repository"] = SdkId,
+    });
 
     /// <summary>The kind of a call: its method and the last segment of its path that is no number.</summary>
     private static string KindOf(HttpRequest request) =>

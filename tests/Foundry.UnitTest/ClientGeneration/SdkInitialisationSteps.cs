@@ -193,12 +193,13 @@ public sealed class SdkInitialisationSteps : IDisposable
     [Then(@"^la PR donne le lien de l'exécution du pipeline$")]
     public void ThePullRequestLinksItsRun() => Assert.Contains("[son exécution](https://dev.azure.com/contoso/payments/_build/results?buildId=1201)", AzureBody(), StringComparison.Ordinal);
 
-    [Then(@"^elle nomme, pour l'identité de build du projet payments, les droits d'écrire le code et de contribuer aux PR$")]
+    [Then(@"^elle nomme, pour l'identité de build du projet payments, les droits d'écrire le code, de créer une branche et de contribuer aux PR$")]
     public void ThePullRequestNamesTheRights()
     {
         var body = AzureBody();
         Assert.Contains("« payments Build Service (contoso) »", body, StringComparison.Ordinal);
-        Assert.EndsWith("- écrire le code (Contribute) ;\n- contribuer aux PR (Contribute to pull requests).", body, StringComparison.Ordinal);
+        Assert.EndsWith("trois droits sur ce dépôt à son identité de build, « payments Build Service (contoso) » :\n\n- écrire le code (Contribute) ;\n- créer une branche (Create branch) ;\n- contribuer aux PR (Contribute to pull requests).\n\n"
+            + "Si une autre personne a créé la branche foundry/regenerate-sdk-dotnet, il faut aussi Force push. Si la branche par défaut n'est ni main ni master, ajoutez-la sous « schedules » dans azure-pipelines-regenerate.yml et sous « trigger » dans azure-pipelines.yml : sans cela, aucun contrôle ne tourne la nuit.", body, StringComparison.Ordinal);
     }
 
     [Then(@"^Foundry refuse : Azure DevOps n'a pas pris le pipeline de ([\w/.-]+)$")]
