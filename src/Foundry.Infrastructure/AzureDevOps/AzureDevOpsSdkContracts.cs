@@ -30,9 +30,7 @@ internal sealed partial class AzureDevOpsSdkContracts(AzureDevOpsApi api) : ISdk
 
     public Task<IReadOnlyList<ContractCommit>> CommitsOfAsync(ContractSource source, string? revision, CancellationToken cancellationToken) => ReadAsync<IReadOnlyList<ContractCommit>>(async () =>
     {
-        var on = revision is null ? string.Empty
-            : "&searchCriteria.itemVersion.versionType=" + KindOf(revision) + "&searchCriteria.itemVersion.version=" + Uri.EscapeDataString(revision.StartsWith(Tags, StringComparison.Ordinal) ? revision[Tags.Length..] : revision);
-        var listed = await api.GetAsync(PathOf(source.Repository) + "/commits?searchCriteria.itemPath=" + ItemOf(source) + on + "&searchCriteria.$top=" + Recent, cancellationToken).ConfigureAwait(false);
+        var listed = await api.GetAsync(PathOf(source.Repository) + "/commits?searchCriteria.itemPath=" + ItemOf(source) + On(revision) + "&searchCriteria.$top=" + Recent, cancellationToken).ConfigureAwait(false);
         return Held(listed) ? [.. listed.SucceededBody().Path("value").Elements().Select(commit => new ContractCommit(commit.Path("commitId").AsText()))] : [];
     });
 
@@ -90,7 +88,23 @@ internal sealed partial class AzureDevOpsSdkContracts(AzureDevOpsApi api) : ISdk
 
     private static string ItemOf(ContractSource source) => Uri.EscapeDataString("/" + source.Path.Value);
 
-    private static string KindOf(string revision) => revision.StartsWith(Tags, StringComparison.Ordinal) ? "tag" : Commit().IsMatch(revision) ? "commit" : "branch";
+    /// <summary>The tag, the commit or the branch the commits are read on; the default branch when none is named.</summary>
+    private static string On(string? revision)
+    {
+        if (revision is null)
+        {
+            return string.Empty;
+        }
+
+        if (revision.StartsWith(Tags, StringComparison.Ordinal))
+        {
+            return VersionOf("tag", revision[Tags.Length..]);
+        }
+
+        return VersionOf(Commit().IsMatch(revision) ? "commit" : "branch", revision);
+    }
+
+    private static string VersionOf(string kind, string name) => "&searchCriteria.itemVersion.versionType=" + kind + "&searchCriteria.itemVersion.version=" + Uri.EscapeDataString(name);
 
     /// <summary>Whether there is something to read: not when Azure DevOps finds no such repository, file, branch or commit (400, 404), nor when the identity may not read the code (403).</summary>
     private static bool Held(AzureDevOpsAnswer answer) => !answer.Is(400) && !answer.Is(403) && !answer.Is(404);

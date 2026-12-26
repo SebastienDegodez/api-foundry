@@ -27,18 +27,18 @@ internal static class TrustedPipelineEndpoints
             await authorise.HandleAsync(new AuthorisePipelineCommand(NewId(), access), lifetime.ApplicationStopping);
             return await read.HandleAsync(new ReadApiPipelinesQuery(access.Api), context.RequestAborted);
         });
-        api.MapDelete(Pipelines + "/{owner}/{repository}", (string name, string owner, string repository, HttpContext context, RevokePipelineUseCase revoke, ReadApiPipelinesUseCase read,
-            IHostApplicationLifetime lifetime) => RevokedAsync(AccessOf(name, owner + "/" + repository), revoke, read, lifetime, context.RequestAborted));
-        api.MapDelete(Pipelines + "/{organization}/{project}/{repository}", (string name, string organization, string project, string repository, HttpContext context, RevokePipelineUseCase revoke,
-            ReadApiPipelinesUseCase read, IHostApplicationLifetime lifetime) =>
-            RevokedAsync(new PipelineAccess(new ApiName(name), new RepositoryName(Forge.AzureDevOps, organization + "/" + project + "/" + repository)), revoke, read, lifetime, context.RequestAborted));
+        api.MapDelete(Pipelines + "/{owner}/{repository}", (string name, string owner, string repository, HttpContext context, [AsParameters] RevocationUseCases use, IHostApplicationLifetime lifetime) =>
+            RevokedAsync(AccessOf(name, owner + "/" + repository), use, lifetime, context.RequestAborted));
+        api.MapDelete(Pipelines + "/{organization}/{project}/{repository}", (string name, string organization, string project, string repository, HttpContext context,
+            [AsParameters] RevocationUseCases use, IHostApplicationLifetime lifetime) =>
+            RevokedAsync(new PipelineAccess(new ApiName(name), new RepositoryName(Forge.AzureDevOps, organization + "/" + project + "/" + repository)), use, lifetime, context.RequestAborted));
         return api;
     }
 
-    private static async Task<TrustedPipelinesViewModel> RevokedAsync(PipelineAccess access, RevokePipelineUseCase revoke, ReadApiPipelinesUseCase read, IHostApplicationLifetime lifetime, CancellationToken cancellationToken)
+    private static async Task<TrustedPipelinesViewModel> RevokedAsync(PipelineAccess access, RevocationUseCases use, IHostApplicationLifetime lifetime, CancellationToken cancellationToken)
     {
-        await revoke.HandleAsync(new RevokePipelineCommand(NewId(), access), lifetime.ApplicationStopping);
-        return await read.HandleAsync(new ReadApiPipelinesQuery(access.Api), cancellationToken);
+        await use.Revoke.HandleAsync(new RevokePipelineCommand(NewId(), access), lifetime.ApplicationStopping);
+        return await use.Read.HandleAsync(new ReadApiPipelinesQuery(access.Api), cancellationToken);
     }
 
     /// <summary>
@@ -65,3 +65,6 @@ internal static class TrustedPipelineEndpoints
 
 /// <summary>The body of a pipeline authorised: its repository on GitHub, <c>owner/name</c>.</summary>
 internal sealed record TrustedPipelineBody(string? Repository);
+
+/// <summary>What a revocation asks for: the pipeline revoked, then the list of the API as it now is.</summary>
+internal sealed record RevocationUseCases(RevokePipelineUseCase Revoke, ReadApiPipelinesUseCase Read);

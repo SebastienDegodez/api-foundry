@@ -63,8 +63,15 @@ internal static class SdkPipelines
     }
 
     /// <summary>The scheme of the forge whose pipelines have this issuer, read in a token not checked yet; none for any other issuer.</summary>
-    private static string? SchemeOf(string issuer, string? workflows, string organisations) =>
-        issuer == workflows ? Scheme : issuer.StartsWith(organisations, StringComparison.Ordinal) ? AzureDevOpsPipelineHandler.Name : null;
+    private static string? SchemeOf(string issuer, string? workflows, string organisations)
+    {
+        if (issuer == workflows)
+        {
+            return Scheme;
+        }
+
+        return issuer.StartsWith(organisations, StringComparison.Ordinal) ? AzureDevOpsPipelineHandler.Name : null;
+    }
 
     /// <summary>The run of a CI this principal is, on either forge, the claims of the identity its scheme gave, one missing read as empty; none for a person.</summary>
     public static PipelineRun? RunOf(ClaimsPrincipal caller) =>

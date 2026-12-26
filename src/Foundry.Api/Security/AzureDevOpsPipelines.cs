@@ -158,7 +158,7 @@ internal sealed class AzureDevOpsPipelineKeys(IForgeKeysGateway issuers, TimePro
     {
         try
         {
-            return await known.GetOrAdd(organisation, _ => new IssuerKeys(() => ReadAsync(organisation), clock))
+            return await known.GetOrAdd(organisation, declared => new IssuerKeys(() => ReadAsync(declared), clock))
                 .KnowingAsync(token.Kid is { Length: > 0 } key ? key : null, cancellationToken);
         }
         catch (InvalidOperationException unread)
