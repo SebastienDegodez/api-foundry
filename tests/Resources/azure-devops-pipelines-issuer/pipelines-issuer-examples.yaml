@@ -1,0 +1,104 @@
+# APIExamples of the simulated issuers of the pipelines of Azure DevOps: the organisation chooses the answer.
+#
+#   7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913  contoso: describes itself and publishes one key
+#   7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b915  redirects (302) to an address that describes it rightly: whoever follows accepts it
+#   7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b916  is out of order (503)
+#   any other                             has no issuer (404), 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b914 among them
+#
+# An issuer names itself by its own address, whose port changes with every run: it is written from the header Host of the request, whose
+# name Microcks reads as it was sent (« Host », as HttpClient and curl do).
+# The key is a public one nobody holds the private part of. What the real Azure DevOps answers for an organisation that does not
+# exist is not checked here.
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIExamples
+metadata:
+  name: azure-devops-pipelines-issuer
+  version: '1.0'
+operations:
+  GET /{organisation}/.well-known/openid-configuration:
+    contoso:
+      request:
+        parameters:
+          organisation: 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          issuer: http://{{request.headers[Host]}}/rest/azure-devops-pipelines-issuer/1.0/7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913
+          jwks_uri: http://{{request.headers[Host]}}/rest/azure-devops-pipelines-issuer/1.0/7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913/.well-known/jwks
+    moved:
+      request:
+        parameters:
+          organisation: 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b915
+      response:
+        headers:
+          Location: http://{{request.headers[Host]}}/rest/azure-devops-pipelines-issuer/1.0/7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b915/moved/openid-configuration
+        status: '302'
+        mediaType: application/json
+    down:
+      request:
+        parameters:
+          organisation: 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b916
+      response:
+        status: '503'
+        mediaType: application/json
+        body:
+          message: Service unavailable
+    unknown:
+      request:
+        parameters:
+          organisation: 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b914
+      response:
+        status: '404'
+        mediaType: application/json
+        body:
+          message: Not found
+  GET /{organisation}/moved/openid-configuration:
+    moved:
+      request:
+        parameters:
+          organisation: 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b915
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          issuer: http://{{request.headers[Host]}}/rest/azure-devops-pipelines-issuer/1.0/7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b915
+          jwks_uri: http://{{request.headers[Host]}}/rest/azure-devops-pipelines-issuer/1.0/7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b915/.well-known/jwks
+  GET /{organisation}/.well-known/jwks:
+    contoso:
+      request:
+        parameters:
+          organisation: 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          keys:
+          - kty: RSA
+            use: sig
+            kid: '1'
+            n: vqY5K0XywPn7JCWEWefJMHEHnmqZu1yg7olZVHviD4qXrGYkc8Llk0k8A1-v1RTox49F7hJGGoWUhWEJ1BXf1uS-uu15ZZBOmlbEEiSC-s2xsnYtD3HKDNdRRaXc-F03LlRtmwHfY-Rchp7qNRwusVB69rY8WP3A4qYFaeMm-QUhuP8JD6E0JFpgu_GIeXU1EhWk39AfIlSKMt-2RsiKB0l_-Qtu5bzfq6yh_pcp5ymW7dPJNlwSgf-9Nqs0cN0D9kkze9m9Pa8XIaNoB2Mlht3ZXunmaKUfYF5xB5iem5pT8ZXhPugSKsQd2drzBGkQ3hIpLAP3nBkxB1xOCIT_7w
+            e: AQAB
+    moved:
+      request:
+        parameters:
+          organisation: 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b915
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          keys:
+          - kty: RSA
+            use: sig
+            kid: '1'
+            n: vqY5K0XywPn7JCWEWefJMHEHnmqZu1yg7olZVHviD4qXrGYkc8Llk0k8A1-v1RTox49F7hJGGoWUhWEJ1BXf1uS-uu15ZZBOmlbEEiSC-s2xsnYtD3HKDNdRRaXc-F03LlRtmwHfY-Rchp7qNRwusVB69rY8WP3A4qYFaeMm-QUhuP8JD6E0JFpgu_GIeXU1EhWk39AfIlSKMt-2RsiKB0l_-Qtu5bzfq6yh_pcp5ymW7dPJNlwSgf-9Nqs0cN0D9kkze9m9Pa8XIaNoB2Mlht3ZXunmaKUfYF5xB5iem5pT8ZXhPugSKsQd2drzBGkQ3hIpLAP3nBkxB1xOCIT_7w
+            e: AQAB
+    unknown:
+      request:
+        parameters:
+          organisation: 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b914
+      response:
+        status: '404'
+        mediaType: application/json
+        body:
+          message: Not found

@@ -1,0 +1,19 @@
+# APIMetadata of the simulated issuers: the identifier of the organisation, in the path, chooses the answer; any organisation that has
+# none of its own gets « unknown », 404. See pipelines-issuer-examples.yaml for the organisations.
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIMetadata
+metadata:
+  name: azure-devops-pipelines-issuer
+  version: '1.0'
+operations:
+  GET /{organisation}/.well-known/openid-configuration:
+    dispatcher: FALLBACK
+    dispatcherRules: |-
+      {"dispatcher": "URI_PARTS", "dispatcherRules": "organisation", "fallback": "unknown"}
+  GET /{organisation}/moved/openid-configuration:
+    dispatcher: URI_PARTS
+    dispatcherRules: organisation
+  GET /{organisation}/.well-known/jwks:
+    dispatcher: FALLBACK
+    dispatcherRules: |-
+      {"dispatcher": "URI_PARTS", "dispatcherRules": "organisation", "fallback": "unknown"}

@@ -1,0 +1,85 @@
+openapi: 3.0.3
+info:
+  title: azure-devops-pipelines-issuer
+  version: '1.0'
+  description: 'What the issuers of the OIDC tokens of the pipelines of Azure DevOps publish (OpenID Connect Discovery), one issuer for each
+    organisation, written by hand for Microcks (PRD §11 Tests). The answers are in pipelines-issuer-examples.yaml (APIExamples), what chooses
+    them in pipelines-issuer-metadata.yaml (APIMetadata).'
+servers:
+- url: https://vstoken.dev.azure.com
+paths:
+  /{organisation}/.well-known/openid-configuration:
+    get:
+      operationId: describeIssuer
+      summary: Who the issuer of this organisation is, and where its keys are
+      parameters:
+      - $ref: '#/components/parameters/Organisation'
+      responses:
+        '200':
+          $ref: '#/components/responses/Issuer'
+        '302':
+          description: The issuer sends to another of its addresses
+        '404':
+          $ref: '#/components/responses/Refusal'
+        '503':
+          $ref: '#/components/responses/Refusal'
+  /{organisation}/moved/openid-configuration:
+    get:
+      operationId: describeMovedIssuer
+      summary: Where the redirection leads, an address that would answer whoever followed it
+      parameters:
+      - $ref: '#/components/parameters/Organisation'
+      responses:
+        '200':
+          $ref: '#/components/responses/Issuer'
+  /{organisation}/.well-known/jwks:
+    get:
+      operationId: listKeys
+      summary: The public keys the tokens of this issuer are signed with
+      parameters:
+      - $ref: '#/components/parameters/Organisation'
+      responses:
+        '200':
+          description: The keys
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [keys]
+                properties:
+                  keys:
+                    type: array
+                    items:
+                      type: object
+        '404':
+          $ref: '#/components/responses/Refusal'
+components:
+  parameters:
+    Organisation:
+      name: organisation
+      in: path
+      required: true
+      schema:
+        type: string
+  responses:
+    Issuer:
+      description: The issuer, by its own address
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [issuer, jwks_uri]
+            properties:
+              issuer:
+                type: string
+              jwks_uri:
+                type: string
+    Refusal:
+      description: No issuer for this organisation, or an issuer out of order
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
