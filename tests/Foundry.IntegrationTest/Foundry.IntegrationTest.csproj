@@ -221,6 +221,8 @@
           Link="Simulations/github/github-metadata.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/azure-devops/*.yaml"
           Link="Simulations/azure-devops/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/azure-devops-pipelines-issuer/*.yaml"
+          Link="Simulations/azure-devops-pipelines-issuer/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/reference/order-api-1.3-microcks/order-api-1.3.yaml"
           Link="Simulations/reference/order-api-1.3-microcks/order-api-1.3.yaml" CopyToOutputDirectory="PreserveNewest" />
     <!-- EP-014-S03: the workflows from scenarios and the examples of an existing Arazzo (ScenarioWorkflowApiTest, ArazzoExamplesApiTest). -->
