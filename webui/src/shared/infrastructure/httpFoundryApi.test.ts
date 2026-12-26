@@ -483,6 +483,8 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(added.json).toEqual({ repository: 'payments-team/docs' });
     expect(await asked(api => api.revokePipeline('Payments & Refunds', 'payments-team/docs')))
       .toMatchObject({ url: `${pipelines}/payments-team/docs`, method: 'DELETE', body: undefined });
+    expect(await asked(api => api.revokePipeline('Payments & Refunds', 'contoso/Payments/sdk')))
+      .toMatchObject({ url: `${pipelines}/contoso/Payments/sdk`, method: 'DELETE', body: undefined });
   });
 
   it('reads the personal tokens with a GET, creates one with a POST, nothing of it in the address (A6.1)', async () => {
