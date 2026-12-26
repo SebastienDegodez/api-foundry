@@ -25,6 +25,14 @@ internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGatew
     /// <summary>Only Linux tells two paths apart by their case alone; elsewhere <c>src/generated</c> may be a <c>src/Generated</c> already there.</summary>
     private static readonly StringComparison Paths = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
 
+    /// <summary>The invariant culture, and no network: Kiota neither looks for a newer version of itself nor sends telemetry, as in the image.</summary>
+    private static readonly Dictionary<string, string> Variables = new()
+    {
+        ["DOTNET_SYSTEM_GLOBALIZATION_INVARIANT"] = "1",
+        ["KIOTA_OFFLINE_ENABLED"] = "true",
+        ["KIOTA_CLI_TELEMETRY_OPTOUT"] = "true",
+    };
+
     private static readonly TimeSpan VersionTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan GenerationTimeout = TimeSpan.FromMinutes(5);
 
@@ -182,7 +190,7 @@ internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGatew
     /// </summary>
     private static async Task<BoundedProcess.Ended> RunAsync(string kiota, string[] arguments, string directory, TimeSpan timeout, CancellationToken cancellationToken)
     {
-        var run = await BoundedProcess.RunAsync(kiota, arguments, directory, new Dictionary<string, string> { ["DOTNET_SYSTEM_GLOBALIZATION_INVARIANT"] = "1" }, timeout, cancellationToken);
+        var run = await BoundedProcess.RunAsync(kiota, arguments, directory, Variables, timeout, cancellationToken);
         return run.ExitCode == BoundedProcess.NotEnded ? throw new ClientGenerationFailedException(run.ExitCode, run.Output) : run;
     }
 }

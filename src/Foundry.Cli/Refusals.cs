@@ -74,6 +74,8 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
         ClientOfAnotherLanguageException other => messages.Text(ClientOfAnotherLanguageException.Reason, other.Folder, other.Found.Value),
         ClientOfAnotherApiException other => messages.Text(ClientOfAnotherApiException.Reason, other.Folder, other.Contract.Value),
         LockedOperationsNotInContractException gone => messages.Text(LockedOperationsNotInContractException.Reason, string.Join(", ", gone.Filters)),
+        HeldContractUnreadableException => messages.Text(HeldContractUnreadableException.Reason),
+        HeldContractNotSelfContainedException leaving => messages.Text(HeldContractNotSelfContainedException.Reason, leaving.Reference),
         ContractFileTakenException taken => messages.Text("ContractFileTaken", taken.File),
         ContractVersionUnnamableException unnamable => messages.Text("ContractVersionUnnamable", unnamable.Version.Value),
         ClientWrittenOutsideItsFolderException outside => messages.Text("ClientWrittenOutsideItsFolder", outside.Folder.Value, string.Join(", ", outside.Files.Select(file => file.Value))),

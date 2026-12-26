@@ -49,6 +49,12 @@ internal static partial class ContractSources
         return new MicrocksContractSource(api, microcks());
     }
 
+    /// <summary>The contract file this value names, for a command that reads no other source; any <c>&lt;scheme&gt;:</c> is refused.</summary>
+    public static IContractSource FileOf(string value, string workingDirectory) =>
+        Scheme().Match(value) is { Success: true } scheme
+            ? throw new UsageRefusedException("usage.client-contract-file", scheme.Groups[1].Value)
+            : new FileContractSource(workingDirectory, value);
+
     private static ApiIdentity Api(string nameAndVersion)
     {
         var separator = nameAndVersion.LastIndexOf(':');

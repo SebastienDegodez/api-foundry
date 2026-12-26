@@ -10,6 +10,7 @@ timeline
   section Command line
     foundry client generate acme-payments --ops refunds.create --lang csharp : the language, the name, the pinned Kiota, the lock, the contract served, the operations
     kiota generate : src/Generated/AcmePayments/ and kiota-lock.json
+    … --contract acme-payments.yaml : the same client from a contract file, without a Foundry instance
     … --lang python : src/generated/acme_payments/ and its own kiota-lock.json
     … --lang java : src/main/java/generated/acmepayments/ and its own kiota-lock.json
     foundry client generate acme-payments --lang csharp [--update] : the version and the filters of the lock, or the contract in force
@@ -100,6 +101,29 @@ Rules:
 - **Another Kiota wrote the lock.** A lock whose `kiotaVersion` is not the pinned version is not refused: the command warns « the lock of Kiota was written by Kiota <version of the lock>; Kiota <pinned version>, the version Foundry pins, writes the client and its lock again », then Kiota writes them.
 
 Observed: `foundry client generate acme-payments --ops refunds.create --lang csharp` writes only `client.Payments["…"].Refunds.PostAsync`, the lock naming `../AcmePayments-2.3.0.openapi.yaml` and `/payments/{paymentId}/refunds#POST`; with 2.4.0 in force, a clone holding the lock alone gets the same files without `refundReference`; `--update` regenerates refunds.create with `refundReference`, the lock naming 2.4.0 and the same filter.
+
+## Generate from a contract the person holds
+
+Context: ClientGeneration, entry point (the command line). Trigger: `foundry client generate [<api>] --contract <file> --lang <language>`, without a Foundry instance.
+
+The same query, the same plan and the same Kiota: only the contract comes from elsewhere, `IClientContractsGateway` answering the file instead of the catalogue.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `PlanApiClient` | the name given, else the title of the contract, the language, the operations of `--ops` |
+| Reads | Port | `IClientContractsGateway` | the contract of the file, its version, its operations, its first server |
+| Reads | Port | `IPinnedClientGenerator`, `IInstalledClientGeneratorGateway`, `IClientLocksGateway` | as from the catalogue |
+| Outcome | Read Model | `ApiClientPlanViewModel` | as from the catalogue, and the address the code calls, if any |
+
+Rules:
+
+- **No instance, no token, no network.** The options that ask an instance (`--update`, `--project`, `--foundry-url`, `--team-space-id`) are refused before the file is read. Kiota always runs offline: it looks for no newer version of itself.
+- **The file is the contract in force.** Its version is the one generated, whatever the lock fixes; the lock keeps the operations. It is written as from the catalogue, so that a repository moves from one to the other.
+- **The title names the client**, unless the person names the API.
+- **The servers of the contract are kept.** There is no mock to aim at: the command says which address the code calls, the first server, or that the person must give one, when it is absent, relative, not HTTP or has a variable (`ApiAddress`).
+- **A contract that stands alone.** A file that is not an OpenAPI 3.x contract with a title and a version (`HeldContractUnreadable`), or that refers to another document (`HeldContractNotSelfContained`, naming the reference), is refused and nothing is written.
+
+Observed: with `acme-payments.yaml` alone, `foundry client generate --contract acme-payments.yaml --lang csharp` writes `src/Generated/AcmePayments/`, gives the packages and says « Its code calls https://payments.acme.internal/v2, the first server of the contract, unless you give another address (BaseUrl). ».
 
 ## Generate the Python client
 
@@ -382,6 +406,7 @@ Rules:
 | Read the contract of a client | #565 AC-01 (an API not in the catalogue refused as one that does not exist), Q2 (aimed at the mock), Q3 (a contract only proposed refused), Q6; #567 Q1 (the version a lock fixes, never one only proposed) |
 | Plan and generate the client | #565 AC-01, AC-02 (Native AOT without warning), AC-03 (the mock answers without an address), AC-04 (no Kiota at the pinned version, nothing written), Q1, Q4, Q5; #573 AC-03 (the names and the folder Foundry's, nothing outside the folder, no link on the way), Q4 (the footprint in each generation) |
 | Generate only the operations used, fixed by the lock | #567 AC-01 (only the operations asked, the lock of Kiota), AC-02 (the lock gives the same code again), AC-03 (`--update`), AC-04 (an operation not in the contract refused, nothing written), Q1 (a version no longer served, or only proposed, refused), Q2 (`--ops` replaces the operations of the lock), Q3 (`operationId` names), Q4 (Foundry reads the lock, never writes it; its filters never read as options; another Kiota warned of) |
+| Generate from a contract the person holds | #955 AC-01 (written from the file, without an instance, in each language), AC-02 (the lock keeps the operations, the file gives the version), AC-03 (the address the code calls), AC-04 (a file that cannot be used refused, nothing written), AC-05 (the options of an instance refused) |
 | Generate the Python client | #579 AC-01 (only the operations asked, the lock), AC-02 (the mock answers without an address), AC-03 (`--update`, what is beside the client untouched), AC-04 (the lock gives the same code again), Q1 (the folder and the package), Q2 (the oldest Python supported), Q3 (one lock per language) |
 | Generate the Java client | #583 AC-01 (only the operations asked, the lock), AC-02 (the mock answers without an address), AC-03 (`--update`, what is beside the client untouched), AC-04 (the lock gives the same code again), Q1 (the folder and the package), Q2 (the oldest Java supported, Maven), Q3 (one lock per language) |
 | Generate the client of the operations open to a partner company | #606 AC-01 (the open part alone, no internal name), AC-02 (masked refused as nonexistent), AC-03 (the mock of the company, `foundry.microcks.partners-url`), AC-04 (« Vos outils », the licence), Q1 (the token of the issuer), Q4 (no licence header in the code) |
