@@ -184,3 +184,28 @@ describe('the claim on the page of an API', () => {
     expect(screen.queryByText(/ui.claim/)).toBeNull();
   });
 });
+
+describe('the claims to validate beside the catalogue', () => {
+  const claim = { id: 'c1', api: 'api-stock', space: 'paiements', at: '2027-01-12T12:00:00Z', obstacle: null };
+  const open = async (teamSpace?: string, home: 'catalogue' | 'changes' = 'catalogue') => {
+    const known = fakeFoundryApi();
+    const asked = { catalogue: vi.fn(known.catalogue), otherTeamClaims: vi.fn(async () => ({ claims: [claim] })) };
+    render(<CatalogueWithChanges api={fakeFoundryApi(asked)} labels={{}} onRefusal={vi.fn()} home={home} teamSpace={teamSpace} />);
+    await act(async () => undefined);
+    return asked;
+  };
+
+  it('are listed for who works in a team space, and the catalogue is read again once one is validated', async () => {
+    const { catalogue } = await open('checkout');
+    expect(catalogue).toHaveBeenCalledTimes(1);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'ui.admin.claims.validateFor' })));
+    expect(catalogue).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('ui.admin.apis.said.assigned')).toBeTruthy();
+  });
+
+  it('are asked of nobody without a team space, nor on the page of the recent changes', async () => {
+    expect((await open()).otherTeamClaims).not.toHaveBeenCalled();
+    cleanup();
+    expect((await open('checkout', 'changes')).otherTeamClaims).not.toHaveBeenCalled();
+  });
+});

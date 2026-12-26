@@ -1,11 +1,12 @@
 # Claim an API without owner
 
 A team that recognises its API among those without owner claims it for its space, from the page of the API. An administrator of the
-instance validates the claim, which assigns the API to the space, or refuses it. The space reads what was decided, and by whom.
+instance validates the claim, which assigns the API to the space, or refuses it. A person of another team validates it too, unless an
+administrator disabled that. The space reads what was decided, and by whom.
 
 Contexts: [Team context](../teamcontext.md), which keeps the claims; [Access](../access.md), which tells the person signed in and the
 spaces; [Catalogue](../catalogue.md), which tells the APIs, their owner and the partner companies they are open to. A validation is an
-[assignment](../api-assignments/README.md) like one given directly. PRD: A4.4, A4.5, A4.8, A4.9.
+[assignment](../api-assignments/README.md) like one given directly. PRD: A4.4 to A4.9.
 
 ```mermaid
 timeline
@@ -15,11 +16,15 @@ timeline
     WithdrawApiClaim : a contributor of the space takes the claim back
     ValidateApiClaim : an administrator of the instance gives the API to the space
     RefuseApiClaim : an administrator of the instance refuses
+    ValidateOtherTeamClaim : a contributor of another space gives the API to the space
+    DecideOtherTeamValidation : an administrator of the instance enables or disables that
   section Domain Event
     ApiAssignmentDecided : the API was assigned, as by a direct assignment
   section Query
     RetrieveApiClaim : how the last claim of a space on an API stands
     ListApiClaims : the claims that wait for an administrator
+    ListOtherTeamClaims : the claims of the other teams, for a contributor
+    ReadOtherTeamValidation : whether another team validates, and who decided it
   section Read Model
     ApiClaims : what the journals of the claims, the assignments and the repositories make of each claim
 ```
@@ -72,7 +77,7 @@ Trigger: `GET /api/my-api-claims?api=api-stock`, on the page of the API, for a m
 | --- | --- |
 | Nobody answered yet | « Revendication déjà en cours », who asked and when |
 | An administrator refused | « Refusée par Nadia », and it may claim again |
-| An administrator validated | « Validée par Nadia » |
+| An administrator, or a person of another team, validated | « Validée par Nadia », « Validée par Léa » |
 | The API received this space otherwise | « Close, api-stock vous appartient » |
 | The API received another space | « Close, api-stock appartient à une autre équipe » |
 | The claim was withdrawn, or the API lost the owner that closed it | nothing: it may claim |
@@ -109,9 +114,51 @@ Rules:
   « suspended ». The space that received the API revokes them and authorises its own. Given back to the team that authorised them, they read
   again, unless they were revoked.
 
+## Validate the claim of another team
+
+Trigger: `GET /api/api-claims`, zone « À valider » beside the catalogue; `POST …/{id}/validation`, without body. It is the validation of an
+administrator, with another person: the same line in the journal of the assignments, the same event.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `ValidateOtherTeamClaim` (new) | `Id: ApiAssignmentDecisionId`, `Claim: ApiClaimId` |
+| Reads | Port | `IPersonAtTheWebPage`, `IUserAuthorization` | the person, the spaces they belong to and those they may change: `ClaimValidator` (new) |
+| Reads | Gateway | `IOtherTeamClaimSources` (new) | what the claims of any team read, and `OtherTeamValidation` (new) |
+| State change | Journal | the journal of the assignments | `ApiAssignmentDecision`, with the claim it answers |
+| Outcome | Domain Event | `ApiAssignmentDecided` | as for an administrator |
+| Refusal | Exception | `ClaimNeedsAPerson` (403) | a personal token, an agent, a pipeline, a person of a partner company, an identity without a verified address |
+| Refusal | Exception | `MemberOfClaimingTeam` (403, new) | the person has a role in the space that claims, its readers included, through any group |
+| Refusal | Exception | `OtherTeamNeeded` (403, new) | a reader, or a right on a single API: the person changes no other space |
+| Refusal | Exception | `SeveralTeamsClaim` (409, new) | more than one space claims the API: the administrator chooses |
+| Refusal | Exception | `ClaimKeptForAdministrator` (409, new) | the API is open to partner companies |
+| Refusal | Exception | `OtherTeamValidationDisabled` (403, new) | an administrator of the instance disabled it |
+| Refusal | Exception | `OtherTeamValidationUnreadable` (503, new) | the decisions about it cannot be read: only the administrators validate |
+| Refusal | Exception | `ApiClaimNotWaiting` (404) | answered, withdrawn or closed; or the API is private, deleted, gone or of an unknown owner: one same answer |
+
+Rules:
+
+- **The person reads the API, the space and the date.** Neither who asked, nor a content, nor a partner company.
+- **The administrator decides when partners would read the API again.** Validating shows it to them again, so somebody reads their names
+  and confirms. Only an administrator of the instance may read these names while the API has no owner. The person reads « Un administrateur
+  de l'instance tranche cette revendication », which does not say why.
+- **Belonging is read at the moment of the validation**, not of the claim. The option, the other claims and the partners are read under the
+  lock of the claims: a second claim that arrives while the person reads the list is seen.
+- **Who belongs only to the space that claims reads nothing to validate.** Who also contributes to another space reads the claim, with the
+  reason why they do not validate it.
+- **Refusing stays with the administrators of the instance.**
+
+`PATCH /api/admin/api-claim-validation`, body `{ "active": false }` (`DecideOtherTeamValidation`), under the claims of the Administration.
+The option is active until an administrator decides. Each change is an `OtherTeamValidationDecision` (new): who, when and what; deciding what
+already holds records nothing. A decision holds the lock of the claims: once it is recorded, no validation by another team follows.
+
 ## Limits
 
-- Nobody is notified. The administrator reads the claims in the Administration, the team on the page of the API.
+- Who claimed for a space, then left it, may validate the claim from another space.
+- The « À valider » zone writes the space by its identifier: the names of the spaces are read by their members and by the administrators.
+- An API open to people who are not signed in is shown to them again once validated, by another team as by an administrator. The zone does
+  not say so.
+- Nobody is notified. The administrator reads the claims in the Administration, the other teams beside the
+  catalogue, the team on the page of the API.
 - Several claims may wait on one API, one for each space. Validating one closes the others.
 - An owner that comes and goes without any decision recorded (an import from another repository, a change of the settings) closes the
   claim only while it lasts. So does an owner received through a repository the API was imported from neither when the claim was made nor
@@ -128,6 +175,9 @@ Rules:
 | Files | `.access/api-claims.jsonl`, appended | `.access/api-assignments.jsonl`, with a field `claim` |
 | SQLite, PostgreSQL | table `api_claims` | table `api_assignment_decisions` |
 
+Whether another team validates is kept apart: `.access/other-team-validation.jsonl`, or table `other_team_validation_decisions`. A line of it
+that cannot be read keeps the validation for the administrators, since it may have disabled it.
+
 A line of the claims that cannot be read stops the claims (503) and nothing else, since skipping a refusal would make the claim wait
 again. The log says it once. The assignments go on.
 
@@ -142,3 +192,7 @@ again. The log says it once. The assignments go on.
 | One claim of a space on an API at a time, which any contributor takes back | A4.4 | #919 AC-05 |
 | A reader does not claim | A4.4 | #919 example 6 |
 | A claim withdrawn may be made again | A4.4 | #919 example 7 |
+| A person of another team validates, and the space reads who | A4.6 | #920 AC-01 |
+| Nobody of the space that claims validates | A4.6 | #920 AC-02 |
+| Several claims go back to the administrator | A4.8 | #920 AC-03 |
+| An administrator disables the validation by another team, and the change is traced | A4.7 | #920 AC-04 |

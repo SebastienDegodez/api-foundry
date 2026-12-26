@@ -1775,6 +1775,191 @@ paths:
           description: "Error answered by the host"
       tags:
         - "access"
+  /api/api-claims:
+    get:
+      operationId: "OtherTeamClaimResource_others"
+      description: "A4.6: the claims of the other teams a contributor or an administrator of a team space may validate, the oldest first: the API, the team space and the date, never who asked, a content nor a partner company. obstacle is what keeps the person from validating the claim, null when nothing does. Empty for a reader, for anyone who is not a person signed in to the web page, and while the validation by another team is disabled (A4.7). An API the person is not told of is left out. 403 NotAnInternalUser for a person of a partner company; 503 while the journals cannot be read."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OtherTeamClaims"
+        "403":
+          description: "NotAnInternalUser"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnInternalUser"]
+        "503":
+          description: "ApiClaimsUnreadable, OtherTeamValidationUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiClaimsUnreadable", "OtherTeamValidationUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/api-claims/{id}/validation:
+    post:
+      operationId: "OtherTeamClaimResource_validate"
+      description: "A4.6 (principle 4): a contributor or an administrator of another team space, who belongs in no way to the one that claims, gives it the API, by an assignment traced with their name; answers the claims left. Their roles are those of the moment of the call. 403 MemberOfClaimingTeam or OtherTeamNeeded for who may not; 409 SeveralTeamsClaim while more than one team space claims the API and 409 ClaimKeptForAdministrator, which does not say why, for what an administrator of the instance alone decides; 403 OtherTeamValidationDisabled once an administrator disabled it; 404 ApiClaimNotWaiting for a claim that no longer waits, or on an API the person is not told of; 403 ClaimNeedsAPerson for a personal token, an agent, a pipeline or an identity without a verified address; 503 while the journals cannot be read."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OtherTeamClaims"
+        "403":
+          description: "ClaimNeedsAPerson, MemberOfClaimingTeam, NotAnInternalUser, OtherTeamNeeded, OtherTeamValidationDisabled"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ClaimNeedsAPerson", "MemberOfClaimingTeam", "NotAnInternalUser", "OtherTeamNeeded", "OtherTeamValidationDisabled"]
+        "404":
+          description: "ApiClaimNotWaiting, SpaceUnknown"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiClaimNotWaiting", "SpaceUnknown"]
+        "409":
+          description: "ClaimKeptForAdministrator, SeveralTeamsClaim"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ClaimKeptForAdministrator", "SeveralTeamsClaim"]
+        "503":
+          description: "ApiClaimsUnreadable, OtherTeamValidationUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiClaimsUnreadable", "OtherTeamValidationUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/admin/api-claim-validation:
+    get:
+      operationId: "OtherTeamClaimResource_option"
+      description: "A4.7: whether a person of another team may validate a claim, active until an administrator of the instance decides otherwise, and the decisions that led there, the most recent first."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OtherTeamValidation"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "503":
+          description: "OtherTeamValidationUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["OtherTeamValidationUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+    patch:
+      operationId: "OtherTeamClaimResource_decide"
+      description: "A4.7 (principle 7): an administrator of the instance enables or disables the validation by another team; answers it as it now is. It holds from the next call on, and no such validation follows once it is disabled; what already holds is not recorded. The administrators validate in either case. 403 ClaimNeedsAPerson for a personal token, an agent or an identity without a verified address; 503 while the former decisions cannot be read."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              properties:
+                active:
+                  type: "boolean"
+                  description: "Whether a person of another team may validate a claim; none leaves what holds."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OtherTeamValidation"
+        "403":
+          description: "ClaimNeedsAPerson, NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ClaimNeedsAPerson", "NotAnAdministrator"]
+        "503":
+          description: "OtherTeamValidationUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["OtherTeamValidationUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
   /api/my-join-requests:
     get:
       operationId: "JoinRequestResource_mine"
@@ -10660,6 +10845,50 @@ components:
                       type: "string"
                     name:
                       type: "string"
+    OtherTeamClaims:
+      type: "object"
+      description: "A4.6: the claims of the other teams, the oldest first, with what keeps the person who reads them from validating each."
+      required: ["claims"]
+      properties:
+        claims:
+          type: "array"
+          items:
+            type: "object"
+            required: ["id", "api", "space", "at", "obstacle"]
+            properties:
+              id:
+                type: "string"
+              api:
+                type: "string"
+              space:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              obstacle:
+                type: "string"
+                nullable: true
+                enum: ["ClaimKeptForAdministrator", "MemberOfClaimingTeam", "SeveralTeamsClaim", null]
+    OtherTeamValidation:
+      type: "object"
+      description: "A4.7: whether a person of another team may validate a claim, and the decisions that led there, the most recent first."
+      required: ["active", "decisions"]
+      properties:
+        active:
+          type: "boolean"
+        decisions:
+          type: "array"
+          items:
+            type: "object"
+            required: ["person", "at", "active"]
+            properties:
+              person:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              active:
+                type: "boolean"
     JoinableSpaces:
       type: "object"
       description: "A2.10: the team spaces a person may ask to join, by identifier, with the name each is shown under, null when it was given none, and the last request of the person for it: waiting, refused, or null."
