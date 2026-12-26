@@ -97,9 +97,9 @@ public static class ClientGenerationModule
         services.TryAddSingleton<ISdkContractsInForce>(provider => new CatalogueSdkContractsInForce(provider.GetRequiredService<IContractsInForce>()));
         services.TryAddSingleton<ISdkContractOriginsGateway>(OriginsOf);
         services.TryAddSingleton<ISdkRegenerationsGateway>(provider => new ForgeSdkRegenerations(SdkContractForgesOf(provider)));
-        services.TryAddSingleton<ISdkRepositoryIdentitiesGateway>(provider => new SdkRepositoriesOfOwnedApis(new ForgeSdkRepositoryIdentities(
-            provider.GetRequiredService<ISdkRepositoriesGateway>(), SdkContractForgesOf(provider),
-            provider.GetRequiredService<ISdkPipelineRevocations>()), provider.GetRequiredService<IUnownedApis>()));
+        services.TryAddSingleton<ISdkRepositoryIdentitiesGateway>(provider => new SdkRepositoriesOfOwnedApis(new SdkRepositoriesNotRevoked(
+            new ForgeSdkRepositoryIdentities(provider.GetRequiredService<ISdkRepositoriesGateway>(), SdkContractForgesOf(provider)),
+            provider.GetRequiredService<ISdkRepositoriesGateway>(), provider.GetRequiredService<ISdkPipelineRevocations>()), provider.GetRequiredService<IUnownedApis>()));
         services.AddRevokedSdkPipelines(configuration);
         services.TryAddSingleton<ISdkPipelineRevocations>(provider => new AccessSdkPipelineRevocations(provider.GetRequiredService<IRevokedSdkPipelines>()));
         services.AddDomainEventsModule();

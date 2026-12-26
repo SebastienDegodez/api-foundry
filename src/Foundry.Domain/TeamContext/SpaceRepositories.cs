@@ -24,6 +24,10 @@ public sealed class SpaceRepositories
     /// <summary>Every binding in force.</summary>
     public RepositoryOwners Owners() => configured.And(decisions.InForce.Select(attached => attached.Binding()));
 
+    /// <summary>Every binding in force once this repository is detached from this space (A4.2).</summary>
+    public RepositoryOwners OwnersWithout(SpaceRepository detached) =>
+        configured.And(decisions.InForce.Where(attached => !detached.IsThatOf(attached)).Select(attached => attached.Binding()));
+
     /// <summary>What this team space holds: first what the settings bind, in their order, then what was attached, by name.</summary>
     public IReadOnlyList<HeldRepository> HeldBy(TeamSpaceId space) =>
     [

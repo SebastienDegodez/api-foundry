@@ -101,7 +101,7 @@ Fonctionnalité: Affecter une API à un espace, la transférer ou retirer son af
     Quand Nadia tente d'affecter api-paiement à checkout le 2026-12-26
     Alors elle lit « Ouverte à Lumen Bank : cet accès suit l'API »
     Quand Nadia tente de retirer l'affectation d'api-paiement le 2026-12-26
-    Alors elle lit « Ouverte à Lumen Bank : cet accès suit l'API »
+    Alors elle lit « Accès perdu pour des partenaires : api-paiement (Lumen Bank) »
     Et la page d'api-paiement montre paiements comme équipe
 
   Scénario: Exemple 7 Un retrait nomme aussi les partenaires
@@ -109,7 +109,7 @@ Fonctionnalité: Affecter une API à un espace, la transférer ou retirer son af
     Et que Nadia a affecté api-paiement à paiements le 2026-12-25
     Et api-paiement est ouverte à Lumen Bank
     Quand Nadia tente de retirer l'affectation d'api-paiement le 2026-12-26
-    Alors elle lit « Ouverte à Lumen Bank : cet accès suit l'API »
+    Alors elle lit « Accès perdu pour des partenaires : api-paiement (Lumen Bank) »
     Et la page d'api-paiement montre paiements comme équipe
 
   Scénario: Une API affectée passe d'un seul espace à un seul autre
@@ -199,3 +199,78 @@ Fonctionnalité: Affecter une API à un espace, la transférer ou retirer son af
     Et que Nadia a affecté api-paiement à paiements le 2026-12-25
     Quand Nadia retire l'affectation d'api-paiement le 2026-12-26
     Alors paiements fait partie des noms à taire aux partenaires
+
+  Scénario: Exemple 1 Retirer la dernière équipe d'une API ouverte nomme d'abord les partenaires qui la perdent
+    Étant donné api-facture, importée sans dépôt rattaché
+    Et que Nadia a affecté api-facture à checkout le 2026-12-25
+    Et api-facture est ouverte à Lumen Bank
+    Alors avant de retirer l'affectation d'api-facture, Nadia lit « Lumen Bank n'y aura plus accès »
+    Quand Nadia tente de retirer l'affectation d'api-facture le 2026-12-26
+    Alors elle lit « Accès perdu pour des partenaires : api-facture (Lumen Bank) »
+    Et la page d'api-facture montre checkout comme équipe
+    Quand Nadia confirme le retrait de l'affectation d'api-facture, ayant lu « Lumen Bank n'y aura plus accès »
+    Alors aucun refus
+    Et api-facture n'a plus de propriétaire
+    Et api-facture reste ouverte à Lumen Bank
+
+  Scénario: Exemple 1 Un partenaire arrivé depuis la lecture demande une nouvelle confirmation
+    Étant donné api-facture, importée sans dépôt rattaché
+    Et que Nadia a affecté api-facture à checkout le 2026-12-25
+    Et api-facture est ouverte à Lumen Bank
+    Et que api-facture s'ouvre à Nova Pay pendant que la décision s'enregistre
+    Quand Nadia confirme le retrait de l'affectation d'api-facture, ayant lu « Lumen Bank n'y aura plus accès »
+    Alors elle lit « Accès perdu pour des partenaires : api-facture (Lumen Bank, Nova Pay) »
+    Et la page d'api-facture montre checkout comme équipe
+    Et avant de retirer l'affectation d'api-facture, Nadia lit « Lumen Bank n'y aura plus accès. Nova Pay n'y aura plus accès »
+
+  Scénario: Une API que son dépôt rend à un espace garde ses partenaires, et Nadia le lit
+    Étant donné api-facture, importée de acme/checkout-api
+    Et que Nadia a affecté api-facture à paiements le 2026-12-25
+    Et api-facture est ouverte à Lumen Bank
+    Alors avant de retirer l'affectation d'api-facture, Nadia lit « Ouverte à Lumen Bank : cet accès suit l'API »
+    Quand Nadia tente de retirer l'affectation d'api-facture le 2026-12-26
+    Alors elle lit « Ouverte à Lumen Bank : cet accès suit l'API »
+    Quand Nadia confirme le retrait de l'affectation d'api-facture, ayant lu « Ouverte à Lumen Bank : cet accès suit l'API »
+    Alors aucun refus
+    Et la page d'api-facture montre checkout comme équipe
+
+  Scénario: Avoir lu que l'accès suit l'API ne confirme pas sa perte, son dépôt ayant été détaché depuis
+    Étant donné api-facture, importée de acme/facture-api
+    Et que acme/facture-api est rattaché à checkout par un administrateur
+    Et que Nadia a affecté api-facture à paiements le 2026-12-25
+    Et api-facture est ouverte à Lumen Bank
+    Alors avant de retirer l'affectation d'api-facture, Nadia lit « Ouverte à Lumen Bank : cet accès suit l'API »
+    Quand un autre administrateur détache acme/facture-api de checkout
+    Et Nadia confirme le retrait de l'affectation d'api-facture, ayant lu « Ouverte à Lumen Bank : cet accès suit l'API »
+    Alors elle lit « Accès perdu pour des partenaires : api-facture (Lumen Bank) »
+    Et la page d'api-facture montre paiements comme équipe
+    Quand Nadia confirme le retrait de l'affectation d'api-facture, ayant lu « Lumen Bank n'y aura plus accès »
+    Alors aucun refus
+    Et api-facture n'a plus de propriétaire
+
+  Scénario: Un dépôt détaché pendant que le retrait s'enregistre demande de lire la perte
+    Étant donné api-facture, importée de acme/facture-api
+    Et que acme/facture-api est rattaché à checkout par un administrateur
+    Et que Nadia a affecté api-facture à paiements le 2026-12-25
+    Et api-facture est ouverte à Lumen Bank
+    Et que acme/facture-api est détaché de checkout pendant que la décision s'enregistre
+    Quand Nadia confirme le retrait de l'affectation d'api-facture, ayant lu « Ouverte à Lumen Bank : cet accès suit l'API »
+    Alors elle lit « Accès perdu pour des partenaires : api-facture (Lumen Bank) »
+    Et la page d'api-facture montre paiements comme équipe
+
+  Scénario: Tant que le journal des dépôts ne se lit pas, le retrait est refusé et la perte annoncée
+    Étant donné api-facture, importée sans dépôt rattaché
+    Et que Nadia a affecté api-facture à paiements le 2026-12-25
+    Et api-facture est ouverte à Lumen Bank
+    Quand une ligne du journal des dépôts ne se lit plus
+    Alors avant de retirer l'affectation d'api-facture, Nadia lit « Lumen Bank n'y aura plus accès »
+    Quand Nadia confirme le retrait de l'affectation d'api-facture, ayant lu « Lumen Bank n'y aura plus accès »
+    Alors elle lit « Foundry ne sait plus à quel espace appartient chaque dépôt : son journal ne se lit plus. Un opérateur doit le réparer »
+    Et api-facture reste affectée à paiements
+
+  Scénario: Une API privée, qu'aucun partenaire ne lit, n'annonce aucune perte
+    Étant donné api-facture, importée sans dépôt rattaché et privée
+    Et que Nadia a affecté api-facture à paiements le 2026-12-25
+    Et api-facture est ouverte à Lumen Bank
+    Quand Nadia se donne un rôle dans paiements
+    Alors avant de retirer l'affectation d'api-facture, Nadia lit « Ouverte à Lumen Bank : cet accès suit l'API »

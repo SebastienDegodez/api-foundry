@@ -19,11 +19,13 @@
 // The operations Événements of an API are listed in its menu by their direction, « PUB » or « SUB », without link (Q4).
 // An API no team owns has neither tab nor action: its four facts, and what gives it a team (A4.2).
 // Read only; every expression is a row of the ViewModel.
-import { useRef, type KeyboardEvent, type ReactNode } from 'react';
-import type { ApiTab, OperationPageViewModel } from '../useOperationPageViewModel/useOperationPageViewModel';
+import type { ReactNode } from 'react';
+import type { OperationPageViewModel } from '../useOperationPageViewModel/useOperationPageViewModel';
 import { ApiExamplesTab } from '../ApiExamplesTab/ApiExamplesTab';
+import { ApiHeader } from '../ApiHeader/ApiHeader';
 import { ApiOperationsTab } from '../ApiOperationsTab/ApiOperationsTab';
 import { ApiQualityTab } from '../ApiQualityTab/ApiQualityTab';
+import { ApiTabList } from '../ApiTabList/ApiTabList';
 import { UnownedApi } from '../UnownedApi/UnownedApi';
 
 // The panel « Essayer » of the operation chosen, once opened, which the screen builds (EP-001-S08).
@@ -37,63 +39,21 @@ export type OperationPageViewProps = {
 export const OperationPageView = ({
   viewModel: vm, trialPanel = null, changesPanel = null, sdkPanel = null, partnersPanel = null, visibilityPanel = null, recettePanel = null,
 }: OperationPageViewProps) => {
-  const { label } = vm;
-  const tabs = useRef<Record<string, HTMLButtonElement | null>>({});
-  // The arrows move from tab to tab, Home and End to the first and the last, as the tabs pattern of WAI-ARIA asks.
-  const onTabKey = (event: KeyboardEvent<HTMLButtonElement>, from: ApiTab) => {
-    const keys = vm.tabs.map(tab => tab.key);
-    const at = keys.indexOf(from);
-    const moves: Record<string, number> = { ArrowRight: at + 1, ArrowLeft: at - 1 + keys.length, Home: 0, End: keys.length - 1 };
-    const to = moves[event.key];
-    if (to === undefined) {
-      return;
-    }
-    event.preventDefault();
-    const next = keys[to % keys.length] ?? from;
-    vm.chooseTab(next);
-    tabs.current[next]?.focus();
-  };
   return (
     <section id="operations" aria-labelledby="operations-title">
-      <header id="api-header" className="api-header">
-        <nav className="crumbs" aria-label={label('ui.operations.title')}>
-          <button type="button" className="link" onClick={vm.back}>{label('ui.operations.catalogue')}</button>
-          {' › '}
-          {vm.chosen === null || vm.tab !== 'operations' ? vm.name : <button type="button" className="link" onClick={vm.backToApi}>{vm.name}</button>}
-          {vm.tab === 'operations' && vm.operation?.group ? ` › ${vm.operation.group}` : null}
-        </nav>
-        <div className="identity">
-          <h2 id="operations-title">{vm.name}</h2>
-          {vm.header ? (
-            <>
-              {vm.header.protocol ? <span className={`chip protocol ${vm.header.protocolKey}`}>{vm.header.protocol}</span> : null}
-              <span className="chip owner">{vm.header.owner}</span>
-              <span className="chip version">{vm.header.version}</span>
-            </>
-          ) : null}
-          {vm.header && !vm.unowned ? visibilityPanel : null}
-        </div>
-      </header>
-      {vm.unowned ? <UnownedApi label={label} imported={vm.unowned} /> : (
-      <>
-      <div id="api-tabs" className="tabs" role="tablist" aria-label={label('ui.api.tabs', vm.name)}>
-        {vm.tabs.map(tab => (
-          <button key={tab.key} type="button" role="tab" id={`api-tab-${tab.key}`} aria-controls={`api-panel-${tab.key}`}
-            aria-selected={tab.key === vm.tab} tabIndex={tab.key === vm.tab ? 0 : -1}
-            ref={element => { tabs.current[tab.key] = element; }} onClick={() => vm.chooseTab(tab.key)} onKeyDown={event => onTabKey(event, tab.key)}>
-            {tab.label}
-          </button>
-        ))}
-      </div>
-      <div className="panel" role="tabpanel" id={`api-panel-${vm.tab}`} aria-labelledby={`api-tab-${vm.tab}`}>
-        {vm.tab === 'operations' ? <ApiOperationsTab vm={vm} trialPanel={trialPanel} recettePanel={recettePanel} /> : null}
-        {vm.tab === 'examples' ? <ApiExamplesTab vm={vm} /> : null}
-        {vm.tab === 'sdk' ? sdkPanel : null}
-        {vm.tab === 'changes' ? changesPanel : null}
-        {vm.tab === 'quality' ? <ApiQualityTab vm={vm} /> : null}
-        {vm.tab === 'partners' ? partnersPanel : null}
-      </div>
-      </>
+      <ApiHeader vm={vm} visibilityPanel={visibilityPanel} />
+      {vm.unowned ? <UnownedApi label={vm.label} imported={vm.unowned} /> : (
+        <>
+          <ApiTabList vm={vm} />
+          <div className="panel" role="tabpanel" id={`api-panel-${vm.tab}`} aria-labelledby={`api-tab-${vm.tab}`}>
+            {vm.tab === 'operations' ? <ApiOperationsTab vm={vm} trialPanel={trialPanel} recettePanel={recettePanel} /> : null}
+            {vm.tab === 'examples' ? <ApiExamplesTab vm={vm} /> : null}
+            {vm.tab === 'sdk' ? sdkPanel : null}
+            {vm.tab === 'changes' ? changesPanel : null}
+            {vm.tab === 'quality' ? <ApiQualityTab vm={vm} /> : null}
+            {vm.tab === 'partners' ? partnersPanel : null}
+          </div>
+        </>
       )}
     </section>
   );

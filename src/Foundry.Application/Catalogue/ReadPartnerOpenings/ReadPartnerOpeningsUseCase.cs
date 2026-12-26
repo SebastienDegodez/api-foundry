@@ -64,7 +64,7 @@ public sealed class ReadPartnerOpeningsUseCase(
 
         var open = await OpenApis.ReadAsync(sources, kept, api, masks, cancellationToken);
         var names = await OpenApis.NamesAsync(sources, whole, declared, [open], cancellationToken);
-        return views.SelectMany(view => open.WithheldFrom(view, names)).Distinct().Count();
+        return views.SelectMany(view => open.WithheldFrom(view.Showing(ApisShownOutside.Of(whole)), names)).Distinct().Count();
     }
 
     private static IReadOnlyList<PartnerCompanyOpeningViewModel> Openings(PartnerCompanies declared, PartnerDecisions decisions, ApiName api, Func<PartnerCompanyId, bool> awaits) =>

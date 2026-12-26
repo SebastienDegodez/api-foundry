@@ -10,14 +10,22 @@ namespace Foundry.Infrastructure.Catalogue;
 /// repositories belong to (A2.8), when it is read, not when the last pass wrote it: whoever reads the catalogue to show an API or to
 /// decide a right sees a decision at the next request. While the repositories of the teams or the assignments cannot be read, nobody can tell the owner of an API: it admits no team.
 /// </summary>
-internal sealed class CatalogueOwnedNow(ICatalogueStoreGateway store, ITeamSpaceRepositoryOwners owners) : ICatalogueStoreGateway
+/// <remarks>
+/// It tells from the same reading what the partners and the people who did not sign in may be shown (A4.2): nobody could tell them which API
+/// lost its owner while these journals cannot be read, so nothing is shown to them, whereas the company goes on reading.
+/// </remarks>
+internal sealed class CatalogueOwnedNow(ICatalogueStoreGateway store, ITeamSpaceRepositoryOwners owners) : ICatalogueStoreGateway, IApisShownOutsideGateway
 {
     public Task WriteAsync(InternalCatalogue catalogue, CancellationToken cancellationToken) => store.WriteAsync(catalogue, cancellationToken);
 
     public async Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken) =>
-        await store.ReadAsync(cancellationToken) is { } catalogue ? await OwnedNowAsync(catalogue, cancellationToken) : null;
+        await store.ReadAsync(cancellationToken) is { } catalogue ? await OwnedNowAsync(catalogue, cancellationToken) ?? catalogue.OwnedByNobodyKnown() : null;
 
-    private async Task<InternalCatalogue> OwnedNowAsync(InternalCatalogue catalogue, CancellationToken cancellationToken)
+    public async Task<ApisShownOutside> ShownOutsideAsync(CancellationToken cancellationToken) =>
+        ApisShownOutside.Of(await store.ReadAsync(cancellationToken) is { } catalogue ? await OwnedNowAsync(catalogue, cancellationToken) : null);
+
+    /// <summary>This catalogue with the owners of now; none while they cannot be told.</summary>
+    private async Task<InternalCatalogue?> OwnedNowAsync(InternalCatalogue catalogue, CancellationToken cancellationToken)
     {
         try
         {
@@ -26,7 +34,7 @@ internal sealed class CatalogueOwnedNow(ICatalogueStoreGateway store, ITeamSpace
         }
         catch (Exception unreadable) when (unreadable is TeamRepositoriesUnreadableException or ApiAssignmentsUnreadableException)
         {
-            return catalogue.OwnedByNobodyKnown();
+            return null;
         }
     }
 }

@@ -80,7 +80,7 @@ public sealed class SdkRegenerationAzureDevOpsSteps : IDisposable
 
     private Dictionary<Forge, ISdkContractForge> Forges => new() { [Forge.AzureDevOps] = forge };
 
-    private ForgeSdkRepositoryIdentities Identities => new(Repositories, Forges, new AccessSdkPipelineRevocations(new RevokedSdkPipelines(Trust)));
+    private SdkRepositoriesNotRevoked Identities => new(new ForgeSdkRepositoryIdentities(Repositories, Forges), Repositories, new AccessSdkPipelineRevocations(new RevokedSdkPipelines(Trust)));
 
     private ForgeSdkContractOrigins Origins => new(Forges, apis, new ContractIdentities(new YamlContractShapes()));
 

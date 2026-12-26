@@ -1,3 +1,4 @@
+using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Catalogue;
@@ -15,6 +16,9 @@ public sealed record PublicCatalogueView(DateTimeOffset? VerifiedAt, IReadOnlyLi
 
     /// <summary>The public API of this name; none when no public API has it.</summary>
     public PublicApiView? Named(ApiName api) => Apis.FirstOrDefault(published => published.Name == api.Value);
+
+    /// <summary>The same view without the APIs that may not be shown now (A4.2).</summary>
+    public PublicCatalogueView Showing(ApisShownOutside shown) => this with { Apis = [.. Apis.Where(published => shown.Hold(new ApiName(published.Name)))] };
 }
 
 /// <summary>

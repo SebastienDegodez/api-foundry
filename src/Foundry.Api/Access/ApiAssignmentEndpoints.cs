@@ -1,6 +1,7 @@
 using Foundry.Api.Security;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.TeamContext;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Foundry.Api.Access;
 
@@ -9,8 +10,8 @@ namespace Foundry.Api.Access;
 /// decide (<c>NotAnAdministrator</c>, 403, whatever is asked). <c>GET /api/admin/api-assignments</c>: the APIs, those without owner
 /// first, and the journal, the most recent first. <c>PUT</c> of the same path, body
 /// <c>{ "api": "api-paiement", "space": "paiements", "confirmed": ["lumen-bank"] }</c>, assigns one or transfers it. <c>DELETE</c>, with
-/// <c>api</c> and <c>confirmed</c>, repeated, in the query, withdraws its assignment. An API open to partner companies is refused (409)
-/// with their names until <c>confirmed</c> gives the slug of each. Both answer the assignments as they now are.
+/// <c>api</c> in the query and, in the body, <c>{ "confirmed": ["lumen-bank:api-paiement"] }</c>, withdraws its assignment. An API open to partner companies is refused (409)
+/// with their names until <c>confirmed</c> gives the slug of each, or, when they are about to lose it, each <c>company:api</c> of the refusal (A4.2). Both answer the assignments as they now are.
 /// </summary>
 internal static class ApiAssignmentEndpoints
 {
@@ -24,10 +25,10 @@ internal static class ApiAssignmentEndpoints
             await assign.HandleAsync(new AssignApiCommand(NewId(), body?.Api, body?.Space, ReadIn(body?.Confirmed), CallerName.Of(context).Name), lifetime.ApplicationStopping);
             return await list.HandleAsync(new ListApiAssignmentsQuery(), context.RequestAborted);
         });
-        assignments.MapDelete("", async (string? api, string[]? confirmed, HttpContext context, WithdrawApiAssignmentUseCase withdraw, ListApiAssignmentsUseCase list,
+        assignments.MapDelete("", async (string? api, [FromBody] ConfirmedBody? body, HttpContext context, WithdrawApiAssignmentUseCase withdraw, ListApiAssignmentsUseCase list,
             IHostApplicationLifetime lifetime) =>
         {
-            await withdraw.HandleAsync(new WithdrawApiAssignmentCommand(NewId(), api, ReadIn(confirmed), CallerName.Of(context).Name), lifetime.ApplicationStopping);
+            await withdraw.HandleAsync(new WithdrawApiAssignmentCommand(NewId(), api, ReadIn(body?.Confirmed), CallerName.Of(context).Name), lifetime.ApplicationStopping);
             return await list.HandleAsync(new ListApiAssignmentsQuery(), context.RequestAborted);
         });
         return api;
@@ -40,3 +41,9 @@ internal static class ApiAssignmentEndpoints
 
 /// <summary>The body of an API assigned: its name, the team space, and the slugs of the partner companies the person read it is open to.</summary>
 internal sealed record ApiAssignmentBody(string? Api, string? Space, IReadOnlyList<string?>? Confirmed);
+
+/// <summary>
+/// The body of a decision that takes something away, none the first time: what the person read and confirmed. In the body rather than in the
+/// address, whose length the server bounds: a repository may give many APIs to many companies.
+/// </summary>
+internal sealed record ConfirmedBody(IReadOnlyList<string?>? Confirmed);

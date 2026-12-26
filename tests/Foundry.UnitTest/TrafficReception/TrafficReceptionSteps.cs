@@ -229,6 +229,13 @@ public sealed class TrafficReceptionSteps
         contracts.Bind(BakeryTeam, new RepositoryScope(Forge.GitHub, "bakery/api-pastry"));
     }
 
+    [Given(@"^API Pastry 2\.0, avec « GET /pastry » et « GET /pastry/\{name\} », importée dans Microcks d'un dépôt qu'aucun espace n'a$")]
+    public void ApiPastryWithoutOwner()
+    {
+        ImportPastryInMicrocks();
+        contracts.ImportFrom(ApiPastry, new RepositoryName(Forge.GitHub, "bakery/api-pastry"));
+    }
+
     [Given(@"^API Pastry 2\.0, avec « GET /pastry » et « GET /pastry/\{name\} », importée seulement dans Microcks$")]
     public void ApiPastryOnlyInMicrocks() => ImportPastryInMicrocks();
 

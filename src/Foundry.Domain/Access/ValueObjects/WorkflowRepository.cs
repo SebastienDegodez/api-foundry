@@ -15,6 +15,7 @@ public sealed record WorkflowRepository(string Id, string Name)
         {
             return new RepositoryName(Forge.GitHub, Name);
         }
+        // Stryker disable once Block : an emptied catch ends the method on the default return Stryker adds, null, as this one does
         catch (RepositoryLocationInvalidException)
         {
             return null;

@@ -34,7 +34,7 @@ public sealed class TrustedPipelines
     public IReadOnlyList<TrustedPipeline> InForce() =>
     [
         .. Authorised()
-            .Concat(given.Where(sdk => LastOn(sdk.Access)?.Change.Grant is null && !Revokes(sdk)).Select(sdk => new TrustedPipeline(sdk.Access, new PipelineOrigin(sdk.Given, null))))
+            .Concat(given.Where(sdk => LastOn(sdk.Access)?.Change.Grant is null && !Revokes(sdk.Access, sdk.Given?.At)).Select(sdk => new TrustedPipeline(sdk.Access, new PipelineOrigin(sdk.Given, null))))
             .OrderBy(trusted => trusted.Access.Api.Value, StringComparer.Ordinal)
             .ThenBy(trusted => trusted.Access.Repository.Value, StringComparer.Ordinal),
     ];
@@ -67,11 +67,11 @@ public sealed class TrustedPipelines
         InForce().Any(trusted => trusted.Access == access) ? new(new PipelineChange(access, null), NotBeforeTheGift(access, trace)) : throw new PipelineNotAuthorisedException();
 
     /// <summary>
-    /// Whether the pipeline of this SDK repository was revoked, and not authorised again since. A repository given after the revocation is trusted
-    /// again; one whose gift has no date, or the date of the revocation, is not.
+    /// Whether the pipeline of an SDK repository, given at <paramref name="givenAt"/>, was revoked, and not authorised again since. A repository given
+    /// after the revocation is trusted again; one whose gift has no date, or the date of the revocation, is not.
     /// </summary>
-    public bool Revokes(SdkPipeline sdk) =>
-        LastOn(sdk.Access) is { Change.Grant: null } revocation && !(sdk.Given?.At > revocation.Trace.At);
+    public bool Revokes(PipelineAccess access, DateTimeOffset? givenAt) =>
+        LastOn(access) is { Change.Grant: null } revocation && !(givenAt > revocation.Trace.At);
 
     /// <summary>
     /// What trusts the repository of this run with this API, by its identifier and whatever its name; none when nothing does, nor for a run no branch
@@ -80,8 +80,11 @@ public sealed class TrustedPipelines
     public TrustedPipeline? AuthorisedFor(ApiName api, WorkflowRun run) =>
         Authorised().FirstOrDefault(trusted => run.Start.IsOfItsTeam() && trusted.Access.Api == api && trusted.Origin.Grant!.Repository.Value == run.Repository.Id);
 
-    private RoleTrace NotBeforeTheGift(PipelineAccess access, RoleTrace trace) =>
-        given.FirstOrDefault(sdk => sdk.Access == access && sdk.Given?.At > trace.At) is { Given: { } gift } ? trace with { At = gift.At } : trace;
+    private RoleTrace NotBeforeTheGift(PipelineAccess access, RoleTrace trace)
+    {
+        var givenAt = given.FirstOrDefault(sdk => sdk.Access == access)?.Given?.At ?? trace.At;
+        return trace with { At = new[] { givenAt, trace.At }.Max() };
+    }
 
     private IEnumerable<TrustedPipeline> Authorised() =>
         decisions.Select(decision => decision.Change.Access).Distinct().Select(access => LastOn(access)!)

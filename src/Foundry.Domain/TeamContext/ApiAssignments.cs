@@ -59,12 +59,13 @@ public sealed class ApiAssignments
 
     /// <summary>
     /// The decision that withdraws this API from the space it is assigned to. Refused with <see cref="ApiNotAssignedException"/> when it
-    /// is assigned to none, and with <see cref="ApiOpenToPartnersException"/> unless the person read every partner it is open to.
+    /// is assigned to none, and as <see cref="PartnersOnceWithdrawn.RequireRead"/> says unless the person read what becomes of every
+    /// partner it is open to.
     /// </summary>
-    public ApiAssignmentDecision Withdraw(ApiName api, IReadOnlyList<NamedPartner> partners, PartnersRead read, ApiAssignmentTrace trace)
+    public ApiAssignmentDecision Withdraw(ApiName api, PartnersOnceWithdrawn partners, PartnersRead read, ApiAssignmentTrace trace)
     {
         var space = InForce().SpaceOf(api) ?? throw new ApiNotAssignedException(api);
-        read.RequireAll(api, partners);
+        partners.RequireRead(api, read);
         return new ApiAssignmentDecision(new ApiAssignmentChange(ApiAssignmentStep.Withdrawal, new ApiAssignment(api, space)), trace);
     }
 }

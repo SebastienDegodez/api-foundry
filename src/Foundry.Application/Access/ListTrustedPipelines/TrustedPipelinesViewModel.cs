@@ -10,7 +10,7 @@ namespace Foundry.Application.Access;
 public sealed record TrustedPipelinesViewModel(bool Readable, bool Manageable, IReadOnlyList<TrustedPipelineViewModel> Pipelines, IReadOnlyList<PipelineDecisionViewModel> Decisions)
 {
     /// <summary>What whoever is not to read them gets, whether the API exists or not.</summary>
-    internal static readonly TrustedPipelinesViewModel NotTheirs = new(false, false, [], []);
+    internal static TrustedPipelinesViewModel NotTheirs => new(false, false, [], []);
 
     internal static TrustedPipelinesViewModel Of(TrustedPipelines held, PipelineHoldings holdings, bool manageable) => new(
         true, manageable, [.. held.InForce().Select(pipeline => TrustedPipelineViewModel.Of(pipeline, held.HoldsTheSdk(pipeline.Access), holdings))], [.. held.Journal().Select(PipelineDecisionViewModel.Of)]);

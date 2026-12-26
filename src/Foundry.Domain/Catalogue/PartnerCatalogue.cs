@@ -41,6 +41,9 @@ public sealed class PartnerCatalogue
             .Select(entry => new PartnerApi(entry.Api.Identity, verifiedAt)));
     }
 
+    /// <summary>The same view without the APIs that may not be shown now (A4.2).</summary>
+    public PartnerCatalogue Showing(ApisShownOutside shown) => new(Company, apis.Where(api => shown.Hold(api.Name)));
+
     /// <summary>The API of this name, when it is open to the company; none otherwise, as for a name that exists nowhere.</summary>
     public PartnerApi? Find(ApiName name) => apis.FirstOrDefault(api => api.Name == name);
 }

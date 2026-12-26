@@ -88,7 +88,8 @@ public sealed class SdkPipelineRevocationsTest : IDisposable
 
     private ISdkRepositoryWriterGateway StoreOf(string mode) => mode == "file" ? new FileSdkRepositories(folder) : new DatabaseSdkRepositories(new SqliteStateDatabase(SqliteSchema.AppliedIn(folder)));
 
-    private ForgeSdkRepositoryIdentities Identities() => new(new FileSdkRepositories(folder), new Dictionary<Forge, ISdkContractForge> { [Forge.GitHub] = new Unasked() },
+    private SdkRepositoriesNotRevoked Identities() => new(
+        new ForgeSdkRepositoryIdentities(new FileSdkRepositories(folder), new Dictionary<Forge, ISdkContractForge> { [Forge.GitHub] = new Unasked() }), new FileSdkRepositories(folder),
         new AccessSdkPipelineRevocations(new RevokedSdkPipelines(new PipelineTrustJournal(new FilePipelineTrustLines(folder), _ => { }))));
 
     /// <summary>A new version of each API: the forge does not answer for acme-ledger.</summary>

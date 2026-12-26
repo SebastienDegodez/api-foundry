@@ -173,6 +173,8 @@ public static class CatalogueModule
         // The APIs an administrator assigns to a team space, and the partners they are open to (Team context, A4.1).
         services.TryAddSingleton<IAssignableApis>(provider => new CatalogueAssignableApis(provider.GetRequiredService<IKeptCatalogueGateway>(),
             provider.GetRequiredService<IKeptPartnerDecisionsGateway>(), provider.GetRequiredService<IPartnerCompaniesGateway>()));
+        services.TryAddSingleton<IPartnerAccess>(provider => new CataloguePartnerAccess(provider.GetRequiredService<IKeptCatalogueGateway>(),
+            provider.GetRequiredService<IKeptPartnerDecisionsGateway>(), provider.GetRequiredService<IPartnerCompaniesGateway>()));
         // The APIs of a team space, among which a right on a single API is given (Access, A2.2).
         services.TryAddSingleton<ITeamSpaceApis>(provider => new TeamSpaceApis(provider.GetRequiredService<IKeptCatalogueGateway>()));
         services.TryAddSingleton(provider => new CatalogueFreshness(provider.GetRequiredService<StalenessThreshold>(), provider.GetRequiredService<TimeProvider>()));
@@ -227,7 +229,9 @@ public static class CatalogueModule
         }
 
         services.TryAddSingleton<IPublicCatalogueStoreGateway>(_ => new FilePublicCatalogueStore(StoresModule.DecisionsDirectoryOf(configuration)));
-        services.TryAddSingleton(provider => (IKeptPublicCatalogueGateway)provider.GetRequiredService<IPublicCatalogueStoreGateway>());
+        // Read without the APIs no team owns now (A4.2), whatever the last projection wrote.
+        services.TryAddSingleton<IKeptPublicCatalogueGateway>(provider => new PublicViewOfOwnedApis(
+            (IKeptPublicCatalogueGateway)provider.GetRequiredService<IPublicCatalogueStoreGateway>(), provider.GetRequiredService<IApisShownOutsideGateway>()));
         services.TryAddSingleton<ProjectPublicCatalogueUseCase>();
         services.TryAddSingleton<ReadPublicCatalogueUseCase>();
         services.TryAddSingleton<ReadPublicApiUseCase>();
@@ -271,7 +275,8 @@ public static class CatalogueModule
         services.TryAddSingleton<IPartnerDecisionJournalGateway>(_ => new FilePartnerDecisionJournal(StoresModule.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IKeptPartnerDecisionsGateway>(provider => provider.GetRequiredService<IPartnerDecisionJournalGateway>());
         services.TryAddSingleton<IPartnerCatalogueStoreGateway>(_ => new FilePartnerCatalogueStore(StoresModule.DecisionsDirectoryOf(configuration)));
-        services.TryAddSingleton<IKeptPartnerCataloguesGateway>(provider => provider.GetRequiredService<IPartnerCatalogueStoreGateway>());
+        services.TryAddSingleton<IKeptPartnerCataloguesGateway>(provider => new PartnerViewsOfOwnedApis(
+            provider.GetRequiredService<IPartnerCatalogueStoreGateway>(), provider.GetRequiredService<IApisShownOutsideGateway>()));
         services.TryAddSingleton<DecidePartnerOpeningUseCase>();
         services.TryAddSingleton<AnswerPartnerProposalUseCase>();
         // EP-006-S03 (FR-602): what the owner team masks from every partner, in the same journal.

@@ -10,7 +10,7 @@
 // of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { ApiPage, OperationTrial } from '../../../shared/kernel/foundry';
-import { labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../../shared/kernel/labels';
+import { labelOf, refusalOf, refusalText, techniqueLabel, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { OperationsGateway } from '../../application/OperationsGateway';
 import { openedPage } from '../../application/openedPage';
 import { cardFacts, cardLine, consumerLines, exampleLines, examplesByOperation, fieldRows, operationDivergencesText, operationGroups, operationTrafficText, qualityFacts, unownedText, type CardFact, type ConsumerLines, type ExampleLine, type ExampleLines, type FieldRow, type OperationExamplesGroup, type OperationGroup, type QualityFacts, type VerbAndPath, verbAndPath } from '../../application/operations';
@@ -116,6 +116,8 @@ export type OperationPageViewModel = {
 
 const clipboard = (text: string) => navigator.clipboard.writeText(text);
 
+type Technique = (code: string) => string;
+
 const TABS: ApiTab[] = ['operations', 'examples', 'sdk', 'changes', 'quality', 'partners'];
 
 // How many example tabs the card shows before « +2 », as the mock-up draws it.
@@ -127,6 +129,57 @@ function exampleTabs(reviewed: ExampleLine[], shownKey: string | null, all: bool
   }
   const tabs = all ? reviewed : reviewed.slice(0, EXAMPLE_TABS);
   return { tabs, more: reviewed.length - tabs.length, shown: tabs.find(line => line.key === shownKey) ?? tabs[0] ?? null };
+}
+
+// The tabs app/ gives a content for, beside those every page has.
+type OfferedTabs = Required<Pick<OperationPageViewModelInput, 'changes' | 'sdk' | 'partners'>>;
+
+function tabViews(label: Label, offered: OfferedTabs): TabView[] {
+  const missing: ApiTab[] = (['changes', 'sdk', 'partners'] as const).filter(key => !offered[key]);
+  return TABS.filter(key => !missing.includes(key)).map(key => ({ key, label: label(`ui.api.tab.${key}`) }));
+}
+
+type PageFacts = Pick<OperationPageViewModel, 'header' | 'unowned' | 'examples' | 'quality' | 'card' | 'cardFacts' | 'mockUrl' | 'groups'>;
+
+// What the page says before Foundry answered.
+const UNREAD: PageFacts = { header: null, unowned: null, examples: [], quality: null, card: null, cardFacts: [], mockUrl: null, groups: [] };
+
+function headerOf(label: Label, page: ApiPage): OperationPageViewModel['header'] {
+  const protocol = page.protocol ?? '';
+  return {
+    protocol: protocol && protocolText(label, protocol),
+    protocolKey: protocol.toLowerCase(),
+    owner: ownerText(label, page.owner),
+    version: versionText(page.version)
+  };
+}
+
+// What the page says of the API, whatever the operation chosen.
+function pageFacts(label: Label, technique: Technique, page: ApiPage): PageFacts {
+  return {
+    header: headerOf(label, page),
+    unowned: unownedText(label, page),
+    examples: examplesByOperation(label, technique, page.examples),
+    quality: qualityFacts(label, page),
+    card: cardLine(label, page),
+    cardFacts: cardFacts(label, page),
+    mockUrl: page.mockUrl ?? null,
+    groups: operationGroups(label, page.operations)
+  };
+}
+
+// What the page says of the operation chosen.
+function operationView(label: Label, technique: Technique, page: ApiPage, operation: NonNullable<ApiPage['operation']>): OperationView {
+  return {
+    name: operation.operation, key: operation.key, ...verbAndPath(operation.key), group: operation.group, description: operation.description || null,
+    rows: fieldRows(label, operation.fields, operation.traffic, operation.added),
+    divergences: operationDivergencesText(label, page, operation),
+    examples: exampleLines(label, technique, operation.examples),
+    traffic: operationTrafficText(label, operation.traffic),
+    trafficStale: operation.traffic?.stale ?? false,
+    seenColumn: operation.traffic?.observed ?? false,
+    consumers: consumerLines(label, operation.traffic)
+  };
 }
 
 export function useOperationPageViewModel({
@@ -172,41 +225,21 @@ export function useOperationPageViewModel({
 
   const shown = page?.name === name ? page : null;
   const operation = shown?.operation && shown.operation.operation === chosen && !notFound ? shown.operation : null;
-  const technique = (code: string) => techniqueLabel(labels, code);
-  const operationExamples = operation && exampleLines(label, technique, operation.examples);
+  const technique: Technique = code => techniqueLabel(labels, code);
+  const view = shown && operation && operationView(label, technique, shown, operation);
   return {
+    ...(shown ? pageFacts(label, technique, shown) : UNREAD),
     label,
     name,
-    header: shown && {
-      protocol: shown.protocol ? protocolText(label, shown.protocol) : '',
-      protocolKey: (shown.protocol ?? '').toLowerCase(),
-      owner: ownerText(label, shown.owner),
-      version: versionText(shown.version)
-    },
-    unowned: shown && unownedText(label, shown),
-    tabs: TABS.filter(key => (key !== 'changes' || changes) && (key !== 'sdk' || sdk) && (key !== 'partners' || partners)).map(key => ({ key, label: label(`ui.api.tab.${key}`) })),
+    tabs: tabViews(label, { changes, sdk, partners }),
     tab,
     chooseTab: setTab,
-    examples: shown ? examplesByOperation(label, technique, shown.examples) : [],
-    quality: shown && qualityFacts(label, shown),
-    card: shown && cardLine(label, shown),
-    cardFacts: shown ? cardFacts(label, shown) : [],
-    mockUrl: shown?.mockUrl ?? null,
     copied,
     contextCopied,
     trial: operation?.trial ?? null,
     trialOpen: trialOpen && Boolean(operation?.trial),
-    groups: shown ? operationGroups(label, shown.operations) : [],
     chosen,
-    operation: operation && {
-      name: operation.operation, key: operation.key, ...verbAndPath(operation.key), group: operation.group, description: operation.description || null, rows: fieldRows(label, operation.fields, operation.traffic, operation.added),
-      divergences: operationDivergencesText(label, shown ?? {}, operation),
-      examples: operationExamples ?? exampleLines(label, technique, operation.examples),
-      traffic: operationTrafficText(label, operation.traffic),
-      trafficStale: operation.traffic?.stale ?? false,
-      seenColumn: operation.traffic?.observed ?? false,
-      consumers: consumerLines(label, operation.traffic)
-    },
+    operation: view,
     notFound: notFound && refusalText(labels, notFound),
     choose: chosenOperation => {
       setChosen(chosenOperation);
@@ -227,7 +260,7 @@ export function useOperationPageViewModel({
           .then(() => thisReading === reading.current && setContextCopied(true), error => onRefusal(refusalOf(error)));
       }
     },
-    exampleTabs: operationExamples && exampleTabs(operationExamples.reviewed, shownExample, allExamples),
+    exampleTabs: view && exampleTabs(view.examples.reviewed, shownExample, allExamples),
     showExample: setShownExample,
     showAllExamples: () => setAllExamples(true),
     openTrial: () => setTrialOpen(true),

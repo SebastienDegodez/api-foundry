@@ -143,3 +143,47 @@ Fonctionnalité: Rattacher un dépôt à un espace d'équipe
     Étant donné que Nadia a rattaché acme/payments-api à paiements le 2026-12-25
     Quand Nadia détache acme/payments-api de paiements le 2026-12-26
     Alors acme/payments-api fait partie des noms à taire aux partenaires
+
+  Scénario: Détacher le dernier dépôt d'une API ouverte nomme d'abord les partenaires qui la perdent
+    Étant donné api-facture, importée de acme/facture-api
+    Et api-devis, importée de acme/facture-api
+    Et api-interne, importée de acme/facture-api
+    Et api-facture est ouverte à Lumen Bank
+    Et api-facture est ouverte à Nova Pay
+    Et api-devis est ouverte à Lumen Bank
+    Et que Nadia a rattaché acme/facture-api à paiements le 2026-12-25
+    Quand Nadia tente de détacher acme/facture-api de paiements le 2026-12-26
+    Alors elle lit « Accès perdu pour des partenaires : api-devis (Lumen Bank), api-facture (Lumen Bank, Nova Pay) »
+    Et les dépôts de paiements sont « acme/facture-api »
+    Quand Nadia confirme le détachement de acme/facture-api de paiements, ayant lu « lumen-bank:api-facture, lumen-bank:api-devis »
+    Alors elle lit « Accès perdu pour des partenaires : api-devis (Lumen Bank), api-facture (Lumen Bank, Nova Pay) »
+    Quand Nadia confirme le détachement de acme/facture-api de paiements, ayant lu « lumen-bank:api-facture, nova-pay:api-facture, lumen-bank:api-devis »
+    Alors aucun refus
+    Et paiements n'a aucun dépôt
+
+  Scénario: Un détachement qui ne retire aucune API à un partenaire ne demande rien
+    Étant donné api-partagee, importée de acme/facture-api et de acme/devis-api
+    Et api-affectee, importée de acme/facture-api
+    Et api-privee, importée de acme/facture-api
+    Et api-orpheline, importée de acme/autre-api
+    Et api-partagee est ouverte à Lumen Bank
+    Et api-affectee est ouverte à Lumen Bank
+    Et api-privee est ouverte à Lumen Bank
+    Et api-orpheline est ouverte à Lumen Bank
+    Et api-privee est privée
+    Et que Nadia a affecté api-affectee à checkout
+    Et que Nadia a rattaché acme/facture-api à paiements le 2026-12-25
+    Et que Nadia a rattaché acme/devis-api à checkout le 2026-12-25
+    Quand Nadia détache acme/facture-api de paiements le 2026-12-26
+    Alors api-partagee appartient à checkout
+    Et paiements n'a aucun dépôt
+
+  Scénario: Deux dépôts d'une même API ouverte, détachés au même instant : le second demande de lire la perte
+    Étant donné api-partagee, importée de acme/facture-api et de acme/devis-api
+    Et api-partagee est ouverte à Lumen Bank
+    Et que Nadia a rattaché acme/facture-api à paiements le 2026-12-25
+    Et que Nadia a rattaché acme/devis-api à checkout le 2026-12-25
+    Et que Karim, administrateur de l'instance, détache acme/devis-api de checkout au même instant
+    Quand Nadia tente de détacher acme/facture-api de paiements le 2026-12-26
+    Alors elle lit « Accès perdu pour des partenaires : api-partagee (Lumen Bank) »
+    Et api-partagee appartient à paiements

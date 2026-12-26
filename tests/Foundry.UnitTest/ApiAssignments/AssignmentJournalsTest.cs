@@ -35,7 +35,7 @@ public sealed class AssignmentJournalsTest : IDisposable
         var recorded = await AssignAsync(first, id, Paiements, 25);
         var again = await AssignAsync(second, id, Paiements, 25);
         Assert.Equal(Paiements, (await second.ReadAsync(Token)).InForce().SpaceOf(Facture.Api));
-        await second.RecordAsync(NewId(), (held, _) => Task.FromResult(held.Withdraw(Facture.Api, [], PartnersRead.None, Trace(26))), Token);
+        await second.RecordAsync(NewId(), (held, _) => Task.FromResult(held.Withdraw(Facture.Api, new PartnersOnceWithdrawn([], LoseIt: false), PartnersRead.None, Trace(26))), Token);
 
         Assert.Equal((Decision(ApiAssignmentStep.Assignment, 25), null), (recorded, again));
         var kept = await first.ReadAsync(Token);

@@ -3,6 +3,9 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
@@ -355,6 +358,10 @@ public sealed class PartnerCompanyChangesTest : IAsyncLifetime
         var views = Directory.CreateDirectory(Path.Combine(folder, "decisions", ".catalogue", "partners")).FullName;
         await File.WriteAllTextAsync(Path.Combine(views, "lumen-bank.json"),
             """{"company":"lumen-bank","apis":[{"name":"acme-payments","version":"1.0.0","verifiedAt":"2027-01-07T10:00:00Z"}]}""", Token);
+        // A view shows the APIs a team owns in the catalogue, read again at each request.
+        await new FileCatalogueStore(Path.Combine(folder, "decisions")).WriteAsync(InternalCatalogue.Of(
+            [new CatalogueEntry(new ServedApi(ApiIdentity.Of("acme-payments", "1.0.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(null)))],
+            clock.GetUtcNow()), Token);
     }
 
     private static async Task<HttpClient> SignedInAsync(SecuredHost host)

@@ -61,15 +61,20 @@ Rules:
 
 ## Detach a repository
 
-Context: Team context. Trigger: `DELETE /api/admin/team-spaces/{space}/repositories?forge=github&repository=acme/payments-api`.
+Context: Team context. Trigger:
+`DELETE /api/admin/team-spaces/{space}/repositories?forge=github&repository=acme/payments-api`, body
+`{ "confirmed": ["lumen-bank:api-facture"] }`, none the first time. In the body, since an address is bounded in length.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `DetachRepository` (new) | `Id`, `Typed`, `Person`, as above |
+| Trigger | Command | `DetachRepository` (new) | `Id`, `Typed`, `Person`, as above; `Read: LossesRead` (new: the APIs the person read that partner companies lose, each with its company) |
+| Reads | Port | `IPartnerAccess.Read` (new, served by Catalogue) | the APIs the detachment would leave without owner, and the companies each is open to |
 | Reads | Port, Gateway | `IUserAuthorization.RequireAdministrator`, `IRepositoryJournalGateway` | as above |
 | State change | Journal | `IRepositoryJournalGateway.Record` | `RepositoryDecision`, as above |
 | Refusal | Exception | `RepositoryBoundByConfiguration` (409, new) | the settings of the instance bind it by name to this space |
 | Refusal | Exception | `RepositoryNotAttached` (404, new) | nothing attaches it to this space by name |
+| Refusal | Exception | `PartnersLoseAccess` (409, new) | an API would have no owner and is open to a company that was not confirmed; its first parameter names the APIs and their companies, the next ones what to confirm |
+| Refusal | Exception | `ApiAssignmentsUnreadable` (503) | nobody can tell which APIs would lose their owner |
 | Refusal | Exception | `NotAnAdministrator`, `SpaceUnknown`, `RepositoryNameUnreadable`, `TeamRepositoriesUnreadable` | as above |
 
 Rule: **it holds at the next request, on every replica.** No reader keeps the bindings. The catalogue keeps, beside each API, the
@@ -79,13 +84,18 @@ Rule: **the detachment takes back what it gave, and nothing else.** A wider sett
 the same API, still gives it the API; a wider setting of another space gives it to that space again. The screen says so once detached.
 
 Rule: **an API that no space owns any more has no owner**, as one that nothing ever bound, and the screen says it above the list as soon
-as a repository can be detached, without asking a confirmation:
+as a repository can be detached:
 
-- every space may change it and see its audit;
+- the company reads four facts of it, and nobody changes it nor sees its audit;
 - private to its team, it is hidden from everybody, its former team included;
-- open to a partner company, it stays open, and nobody may close it or mask a part of it: only the administrators of an owner space do.
+- public or open to a partner company, it is no longer shown outside the company, as an API that does not exist.
 
-Attaching the repository again gives all of it back.
+Attaching the repository again gives all of it back, the openings and the masks included.
+
+Rule: **the partners are named before they lose an API** (A4.2). The detachment is refused with the APIs and their companies until each
+is confirmed; one opened since the person read them is asked about in turn. Who holds a repository is told under the lock
+of the journal: of two repositories of one API detached at once, the second asks. What is open and assigned is read just before it: an
+opening, or the withdrawal of an assignment, recorded at that very instant is not asked about. A detachment that takes an API from no partner asks nothing.
 
 ## Read the repositories of a space
 
@@ -112,7 +122,7 @@ which opens nothing by itself, stays readable around such a line. A file or a da
 | The language and the retention of the space (`GET /api/team-folder/settings`), its memory, its skills and its audit rules | read as usual: they need no repository |
 | The catalogue | readable; the owner of every imported API is unknown, so that it admits no team |
 | The pass of the catalogue | fails; the last catalogue stays |
-| The texts written for the partners | withheld from every partner company |
+| What the partners and the people who are not signed in read | no API at all, since nobody can tell which one lost its owner |
 | The list of the team spaces | shown without the spaces known by a binding alone; a creation or a new name fails |
 
 ## Names withheld from the partners
@@ -130,3 +140,4 @@ settings, and stays so once detached, as its space does (`ITeamSpaceNames`).
 | Only an administrator of the instance attaches, detaches or lists | A2.8 | #915 AC-04 |
 | A repository of another space is shared once confirmed | A2.8 | #915 AC-05 |
 | A repository of Azure DevOps is attached as one of GitHub | A2.8 | #915 example 6 |
+| The partners are named before a detachment takes an API from them | A4.2 | #928 |

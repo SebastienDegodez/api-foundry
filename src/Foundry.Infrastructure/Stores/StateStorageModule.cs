@@ -43,6 +43,9 @@ public static class StateStorageModule
     public static IServiceCollection AddStateStorageModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddTeamBindings(configuration);
+        // One reading of who owns what now, behind the catalogue and behind what the partners and the people who did not sign in are shown (A4.2).
+        services.TryAddSingleton<ICatalogueStoreGateway>(provider => provider.GetRequiredService<CatalogueOwnedNow>());
+        services.TryAddSingleton<IApisShownOutsideGateway>(provider => provider.GetRequiredService<CatalogueOwnedNow>());
         // A4.2: the APIs no team owns, for the contexts that keep something of an API or change one (audits, proposals, SDK).
         services.TryAddSingleton<IUnownedApis>(provider => new UnownedApis(provider.GetRequiredService<ICatalogueStoreGateway>()));
         if (services.TryAddStateDatabase(configuration))
@@ -106,7 +109,7 @@ public static class StateStorageModule
     /// </summary>
     private static void AddSqliteCatalogueAndTraffic(IServiceCollection services)
     {
-        services.TryAddSingleton<ICatalogueStoreGateway>(provider => OwnedNow(new SqliteCatalogueStore(provider.GetRequiredService<SqliteStateDatabase>()), provider));
+        services.TryAddSingleton(provider => OwnedNow(new SqliteCatalogueStore(provider.GetRequiredService<SqliteStateDatabase>()), provider));
         services.TryAddSingleton<IApiOperationsStoreGateway>(provider => new SqliteApiOperationsStore(provider.GetRequiredService<SqliteStateDatabase>()));
         services.TryAddSingleton<ICatalogueProjectionLock>(_ => CatalogueProjectionLock.OneReplica());
         services.TryAddSingleton(_ => new PartnerMockPasses(CatalogueProjectionLock.OneReplica(), ICatalogueProjectionSlots.EveryPassRuns));
@@ -123,7 +126,7 @@ public static class StateStorageModule
     private static void AddPostgresCatalogueAndTraffic(IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(provider => new PostgresCatalogueStore(provider.GetRequiredService<PostgresStateDatabase>()));
-        services.TryAddSingleton<ICatalogueStoreGateway>(provider => OwnedNow(provider.GetRequiredService<PostgresCatalogueStore>(), provider));
+        services.TryAddSingleton(provider => OwnedNow(provider.GetRequiredService<PostgresCatalogueStore>(), provider));
         services.TryAddSingleton<IApiOperationsStoreGateway>(provider => new PostgresApiOperationsStore(provider.GetRequiredService<PostgresStateDatabase>()));
         services.TryAddSingleton<ICatalogueProjectionLock>(provider => new PostgresCatalogueProjectionLock(provider.GetRequiredService<PostgresStateDatabase>()));
         services.TryAddSingleton<ICatalogueProjectionSlots>(provider => new PostgresCatalogueProjectionSlots(provider.GetRequiredService<PostgresStateDatabase>(),
@@ -145,7 +148,7 @@ public static class StateStorageModule
     /// </summary>
     private static void AddFileCatalogueAndTraffic(IServiceCollection services, string directory)
     {
-        services.TryAddSingleton<ICatalogueStoreGateway>(provider => OwnedNow(new FileCatalogueStore(directory), provider));
+        services.TryAddSingleton(provider => OwnedNow(new FileCatalogueStore(directory), provider));
         services.TryAddSingleton<IApiOperationsStoreGateway>(_ => new FileApiOperationsStore(directory));
         services.TryAddSingleton<ICatalogueProjectionLock>(_ => new CatalogueProjectionLock(directory));
         services.TryAddSingleton(_ => new PartnerMockPasses(new CatalogueProjectionLock(directory, PartnerMockPasses.LockFile), ICatalogueProjectionSlots.EveryPassRuns));
