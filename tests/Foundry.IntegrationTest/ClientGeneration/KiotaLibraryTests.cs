@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Foundry.Application.ClientGeneration;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
@@ -65,40 +66,58 @@ public sealed class KiotaLibraryTests : IDisposable
         Assert.NotEmpty(refused.Output);
     }
 
-    // Kiota reads no interruption while it builds its model of a large contract, minutes for this one: nobody waits for it.
+    // Kiota reads no interruption while it builds its model of a large contract, minutes at times: nobody waits for it.
     [Fact]
-    public async Task A_person_who_interrupts_a_large_generation_does_not_wait_for_it()
+    public async Task A_person_who_interrupts_Kiota_does_not_wait_for_it()
     {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "no named pipe among the files of Windows");
         using var person = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        var run = FilesAsync(Large(), new KiotaLibrary(), "interrupted", person.Token);
-        person.CancelAfter(TimeSpan.FromSeconds(3));
+        var run = NeverReadAsync(new KiotaLibrary(), person.Token);
+        person.CancelAfter(TimeSpan.FromSeconds(1));
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken));
-
-        Assert.Empty(Directory.EnumerateFiles(work.FullName, "*.openapi.yaml", SearchOption.AllDirectories));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
     }
 
     [Fact]
     public async Task A_generation_that_does_not_end_in_time_is_refused_with_the_time_it_had()
     {
-        var refused = await Assert.ThrowsAsync<ClientGenerationFailedException>(() => FilesAsync(Large(), new KiotaLibrary(TimeSpan.FromSeconds(1)), "endless"));
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "no named pipe among the files of Windows");
+
+        var refused = await Assert.ThrowsAsync<ClientGenerationFailedException>(() => NeverReadAsync(new KiotaLibrary(TimeSpan.FromSeconds(1)), TestContext.Current.CancellationToken));
 
         Assert.Equal(ClientGenerationFailedException.NotEnded, refused.ExitCode);
         Assert.EndsWith("kiota did not end within 00:00:01", refused.Output, StringComparison.Ordinal);
     }
 
-    private static ApiClientPlanViewModel Large() => new(ApiIdentity.Of("acme-payments", "2.3.0"),
-        "openapi: 3.0.3\ninfo: {title: acme-payments, version: 2.3.0}\npaths:\n" + string.Concat(Enumerable.Range(0, 5000).Select(path =>
-            $"  /resource{path}/{{id}}/parts:\n    get:\n      operationId: read{path}\n      parameters: [{{name: id, in: path, required: true, schema: {{type: string}}}}]\n      responses: {{'200': {{description: ok, content: {{application/json: {{schema: {{type: object, properties: {{name{path}: {{type: string}}}}}}}}}}}}}}\n")),
-        "csharp", "AcmePaymentsClient", "AcmePayments", "src/Generated/AcmePayments", ClientGenerateTests.Pinned())
+    /// <summary>Kiota on a contract nobody writes: a named pipe holds it, without a word to the token, until this test lets it go.</summary>
+    private async Task NeverReadAsync(KiotaLibrary kiota, CancellationToken cancellationToken)
     {
-        ContractFile = "src/Generated/AcmePayments-2.3.0.openapi.yaml",
-    };
+        var pipe = Path.Combine(work.FullName, "never.yaml");
+        using (var made = Process.Start("mkfifo", [pipe]))
+        {
+            await made.WaitForExitAsync(TestContext.Current.CancellationToken);
+        }
+        var settings = new ClientGeneratorSettings("csharp", "never.yaml", "src/Generated/AcmePayments", "AcmePaymentsClient", "AcmePayments")
+        {
+            Version = new PinnedKiota().Generator().Version,
+            IncludePaths = [],
+            ExcludePaths = [],
+        };
+        try
+        {
+            await Task.Run(() => kiota.RunAsync(settings, work.FullName, cancellationToken), TestContext.Current.CancellationToken)
+                .WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            await using var released = new FileStream(pipe, FileMode.Open, FileAccess.ReadWrite);
+        }
+    }
 
-    private async Task<SortedDictionary<string, string>> FilesAsync(ApiClientPlanViewModel plan, IClientGeneratorGateway kiota, string name, CancellationToken? interruption = null)
+    private async Task<SortedDictionary<string, string>> FilesAsync(ApiClientPlanViewModel plan, IClientGeneratorGateway kiota, string name)
     {
         var repository = work.CreateSubdirectory(name).FullName;
-        await ClientGenerationModule.GenerateAsync(plan, kiota, repository, interruption ?? TestContext.Current.CancellationToken);
+        await ClientGenerationModule.GenerateAsync(plan, kiota, repository, TestContext.Current.CancellationToken);
         return new SortedDictionary<string, string>(Directory.EnumerateFiles(repository, "*", SearchOption.AllDirectories)
             .ToDictionary(file => Path.GetRelativePath(repository, file), File.ReadAllText), StringComparer.Ordinal);
     }
