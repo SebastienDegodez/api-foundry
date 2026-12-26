@@ -135,8 +135,8 @@ function exampleTabs(reviewed: ExampleLine[], shownKey: string | null, all: bool
 type OfferedTabs = Required<Pick<OperationPageViewModelInput, 'changes' | 'sdk' | 'partners'>>;
 
 function tabViews(label: Label, offered: OfferedTabs): TabView[] {
-  const missing: ApiTab[] = (['changes', 'sdk', 'partners'] as const).filter(key => !offered[key]);
-  return TABS.filter(key => !missing.includes(key)).map(key => ({ key, label: label(`ui.api.tab.${key}`) }));
+  const missing = new Set<ApiTab>((['changes', 'sdk', 'partners'] as const).filter(key => !offered[key]));
+  return TABS.filter(key => !missing.has(key)).map(key => ({ key, label: label(`ui.api.tab.${key}`) }));
 }
 
 type PageFacts = Pick<OperationPageViewModel, 'header' | 'unowned' | 'examples' | 'quality' | 'card' | 'cardFacts' | 'mockUrl' | 'groups'>;

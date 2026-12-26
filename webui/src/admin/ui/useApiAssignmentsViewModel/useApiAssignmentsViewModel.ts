@@ -62,7 +62,7 @@ type From = 'form' | 'list';
 // A decision the person is asked to confirm: a withdrawal has no space.
 type Asked = { from: From; api: string; space: string };
 // The refusals that ask the person to read the partners again.
-const ASKS_AGAIN = ['ApiOpenToPartners', 'PartnersLoseAccess'];
+const ASKS_AGAIN = new Set(['ApiOpenToPartners', 'PartnersLoseAccess']);
 
 export function useApiAssignmentsViewModel({ api, labels, spaces, onDecided }: ApiAssignmentsViewModelInput): ApiAssignmentsViewModel {
   const label: Label = (key, ...parameters) => labelOf(labels, key, ...parameters);
@@ -178,7 +178,7 @@ export function useApiAssignmentsViewModel({ api, labels, spaces, onDecided }: A
         return;
       }
       const refusal = refusalOf(error);
-      if (ASKS_AGAIN.includes(refusal.reason ?? '')) {
+      if (ASKS_AGAIN.has(refusal.reason ?? '')) {
         void askAgain({ from, api: name, space });
         return;
       }
