@@ -10,7 +10,7 @@ timeline
   section Command line
     foundry client generate acme-payments --ops refunds.create --lang csharp : the language, the name, the pinned Kiota, the lock, the contract served, the operations
     kiota generate : src/Generated/AcmePayments/ and kiota-lock.json
-    … --contract acme-payments.yaml : the same client from a contract file, without a Foundry instance
+    … --contract acme-payments.yaml : the same client from a contract file or an https address, without a Foundry instance
     … --lang python : src/generated/acme_payments/ and its own kiota-lock.json
     … --lang java : src/main/java/generated/acmepayments/ and its own kiota-lock.json
     foundry client generate acme-payments --lang csharp [--update] : the version and the filters of the lock, or the contract in force
@@ -105,9 +105,9 @@ Observed: `foundry client generate acme-payments --ops refunds.create --lang csh
 
 ## Generate from a contract the person holds
 
-Context: ClientGeneration, entry point (the command line). Trigger: `foundry client generate [<api>] --contract <file> --lang <language>`, without a Foundry instance.
+Context: ClientGeneration, entry point (the command line). Trigger: `foundry client generate [<api>] --contract <file or https address> --lang <language>`, without a Foundry instance.
 
-The same query, the same plan and the same Kiota: only the contract comes from elsewhere, `IClientContractsGateway` answering the file instead of the catalogue.
+The same query, the same plan and the same Kiota: only the contract comes from elsewhere, `IClientContractsGateway` answering the file or the address instead of the catalogue.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -118,7 +118,8 @@ The same query, the same plan and the same Kiota: only the contract comes from e
 
 Rules:
 
-- **No instance, no token, no network.** The options that ask an instance (`--update`, `--project`, `--foundry-url`, `--team-space-id`) are refused before the file is read. Kiota always runs offline: it looks for no newer version of itself.
+- **No instance, no token.** A file needs no network. The options that ask an instance (`--update`, `--project`, `--foundry-url`, `--team-space-id`) are refused before the file is read. Kiota always runs offline: it looks for no newer version of itself.
+- **An address anyone may read.** `https`, or `http` on the machine itself; no user nor password in it, no sign-in. The answer is bounded to 3 MB and 30 seconds, asked once more after a passing failure (`ContractDownload`). A refusal names the host alone: the rest of an address may hold a secret.
 - **The file is the contract in force.** Its version is the one generated, whatever the lock fixes; the lock keeps the operations. It is written as from the catalogue, so that a repository moves from one to the other.
 - **The title names the client**, unless the person names the API.
 - **The servers of the contract are kept.** There is no mock to aim at: the command says which address the code calls, the first server, or that the person must give one, when it is absent, relative, not HTTP or has a variable (`ApiAddress`).

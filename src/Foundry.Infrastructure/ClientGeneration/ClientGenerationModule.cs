@@ -172,6 +172,13 @@ public static class ClientGenerationModule
         return (Planning(held, path, repository), held.Name);
     }
 
+    /// <summary>The text of the contract published at this address, read without signing in (<see cref="ContractDownload"/>), for <see cref="PlanningHeld"/>.</summary>
+    public static async Task<string> DownloadContractAsync(Uri address, CancellationToken cancellationToken)
+    {
+        using var download = new ContractDownload(ContractDownload.Patience);
+        return await download.ReadAsync(address, cancellationToken);
+    }
+
     private static PlanApiClientUseCase Planning(IClientContractsGateway contracts, string? path, string repository) =>
         new(new PinnedKiota(), new KiotaOnPath(path), contracts, new KiotaLockFiles(repository));
 

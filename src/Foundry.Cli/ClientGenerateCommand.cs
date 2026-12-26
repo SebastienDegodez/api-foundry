@@ -18,7 +18,7 @@ namespace Foundry.Cli;
 /// one. In Python and in Java, it then gives the packages to install, those of .NET being on the « SDK » tab. Nothing is written when a check refuses. Distinct from
 /// <c>foundry generate --contract</c>, the generation of examples, which it leaves as it is, and from <c>--project</c>
 /// (<see cref="ClientProjectCommand"/>), the code of an SDK repository.
-/// With <c>--contract &lt;file&gt;</c> (FR-401), the contract is that file, without a Foundry instance nor a token: its title
+/// With <c>--contract &lt;file or https address&gt;</c> (FR-401), the contract is read there, without a Foundry instance nor a token: its title
 /// names the client unless the API is given, its version is the one generated, and the command says which address the code calls.
 /// </summary>
 internal sealed class ClientGenerateCommand(TextWriter output, CliEnvironment environment, CommandFiles files, CommandModel model, ArgumentScan scan, string workingDirectory) : ICommandRun
@@ -44,7 +44,7 @@ internal sealed class ClientGenerateCommand(TextWriter output, CliEnvironment en
         using var foundry = held is null ? FoundryConnection.Of(environment, model, scan, environment.Language(null), files) : null;
         var (planning, name) = foundry is not null
             ? (ClientGenerationModule.Planning(foundry, path, workingDirectory), new ApiName(scan.Argument!))
-            : ClientGenerationModule.PlanningHeld((await ContractSources.FileOf(held!, workingDirectory).ReadAsync(cancellation)).Content, path, workingDirectory);
+            : ClientGenerationModule.PlanningHeld((await ContractSources.Held(held!, workingDirectory).ReadAsync(cancellation)).Content, path, workingDirectory);
         var api = scan.Argument is { } given ? new ApiName(given) : name;
         // The contract the person holds is the one in force: the lock fixes its operations alone.
         var query = new PlanApiClientQuery(api, language.Value) { Operations = scan.Values(model.ClientOperations), Update = scan.Flag(model.ClientUpdate) || held is not null };

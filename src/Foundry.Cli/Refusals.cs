@@ -77,6 +77,7 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
         LockedOperationsNotInContractException gone => messages.Text(LockedOperationsNotInContractException.Reason, string.Join(", ", gone.Filters)),
         HeldContractUnreadableException => messages.Text(HeldContractUnreadableException.Reason),
         HeldContractNotSelfContainedException leaving => messages.Text(HeldContractNotSelfContainedException.Reason, leaving.Reference),
+        ContractDownloadRefusedException download => messages.Text(download.Reason, download.Host, download.Status ?? 0),
         ContractFileTakenException taken => messages.Text("ContractFileTaken", taken.File),
         ContractVersionUnnamableException unnamable => messages.Text("ContractVersionUnnamable", unnamable.Version.Value),
         ClientWrittenOutsideItsFolderException outside => messages.Text("ClientWrittenOutsideItsFolder", outside.Folder.Value, string.Join(", ", outside.Files.Select(file => file.Value))),
