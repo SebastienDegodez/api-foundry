@@ -12,12 +12,11 @@ public sealed record TokenPolicy(bool IsOpen, TokenBounds Bounds)
     /// <summary>What a token created now is limited to.</summary>
     /// <exception cref="PersonalTokensClosedException">The personal tokens are closed.</exception>
     /// <exception cref="TokenPermissionNotAllowedException">The permission is no longer allowed.</exception>
-    /// <exception cref="TokenDurationRefusedException">The duration is longer than the longest one allowed.</exception>
-    public TokenTerms Grant(TokenScope scope, TokenDuration duration, DateTimeOffset now)
+    /// <exception cref="TokenDurationRefusedException">No duration is given, or it is not between a day and the longest one allowed.</exception>
+    public TokenTerms Grant(TokenScope scope, int? days, DateTimeOffset now)
     {
         RequireOpen();
-        Bounds.Require(scope.Permission, duration);
-        return new TokenTerms(scope, TokenValidity.From(now, duration));
+        return new TokenTerms(scope, TokenValidity.From(now, Bounds.Granted(scope.Permission, days)));
     }
 
     /// <summary>What a token already created still gives of its scope.</summary>

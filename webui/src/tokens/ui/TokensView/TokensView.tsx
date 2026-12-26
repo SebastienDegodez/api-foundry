@@ -15,7 +15,7 @@ export const TokensView = ({ viewModel: { label, closed, limited, form, created,
     <p className="lead">{label('ui.tokens.intro')}</p>
     {closed ? (
       <div className="card">
-        <h3>{label('ui.tokens.policy.closed')}</h3>
+        <h3 tabIndex={-1} ref={closed.titleNode}>{label('ui.tokens.policy.closed')}</h3>
         <p>{label('ui.tokens.policy.closed.text')}</p>
       </div>
     ) : null}

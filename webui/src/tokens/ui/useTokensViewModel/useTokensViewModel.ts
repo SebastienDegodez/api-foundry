@@ -56,7 +56,7 @@ export type CreatedToken = {
 export type TokensViewModel = {
   label: Label;
   // Whether an administrator closed the personal tokens of the instance (A6.2): none is created, and none serves.
-  closed: boolean;
+  closed: { titleNode: FocusNode } | null;
   // The permissions left when an administrator withdrew some; null while all are allowed.
   limited: string | null;
   // Null for a person with no role in any team space, a token needs one, and while the tokens are closed.
@@ -155,6 +155,11 @@ export function useTokensViewModel({ api, labels, spaces, teamSpace, onRefusal, 
         const refused = refusalOf(error);
         setCreating(false);
         setRefusal(refused);
+        if (refused.reason === 'PersonalTokensClosed') {
+          // The form goes away with the focus it held.
+          setRead(now => now && { ...now, policy: { ...now.policy, open: false } });
+          focusOn('closed');
+        }
         if (POLICY_REFUSALS.has(refused.reason ?? '')) {
           readAgain();
         }
@@ -166,7 +171,7 @@ export function useTokensViewModel({ api, labels, spaces, teamSpace, onRefusal, 
 
   return {
     label,
-    closed: !policy.open,
+    closed: policy.open ? null : { titleNode: nodeOf('closed') },
     limited: policy.permissions.length < TOKEN_PERMISSIONS.length ? label('ui.tokens.policy.permissions', permissionsText(label, policy.permissions)) : null,
     form: !policy.open || spaces.length === 0 ? null : {
       titleNode: nodeOf('form'),

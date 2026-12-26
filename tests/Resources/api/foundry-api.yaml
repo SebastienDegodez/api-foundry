@@ -651,7 +651,7 @@ paths:
         - "access"
     patch:
       operationId: "TokenPolicyResource_decide"
-      description: "A6.2 (principle 7): an administrator of the instance changes what it allows its personal tokens: only what the body names, the rest stays as it is. Closed, every token is refused from its next call on (403 PersonalTokensClosed) and none is created, until they are opened again; those that have not expired then serve again. The permissions count at the next call too, for the tokens already created. The longest duration counts for the tokens created afterwards alone. Answered with the policy as it now is; a change without effect is not recorded. 422 TokenDurationRefused out of 1 to 90 days, 422 TokenPermissionUnreadable for none of the three permissions."
+      description: "A6.2 (principle 7): an administrator of the instance changes what it allows its personal tokens: only what the body names, the rest stays as it is. Closed, every token is refused from its next call on (403 PersonalTokensClosed) and none is created, until they are opened again; those that have not expired then serve again. The permissions count at the next call too, for the tokens already created. The longest duration counts for the tokens created afterwards alone. Answered with the policy as it now is; a change without effect is not recorded. 422 TokenDurationRefused out of 1 to 90 days, 422 TokenPermissionUnreadable for none of the three permissions. 503 TokenPolicyNotKept when it could not be written: nothing changed; 503 PersonalTokensUnreadable while the former decisions cannot be read."
       requestBody:
         required: true
         content:
@@ -701,7 +701,7 @@ paths:
                       reason:
                         enum: ["TokenDurationRefused", "TokenPermissionUnreadable"]
         "503":
-          description: "PersonalTokensUnreadable"
+          description: "PersonalTokensUnreadable, TokenPolicyNotKept"
           content:
             application/problem+json:
               schema:
@@ -710,7 +710,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PersonalTokensUnreadable"]
+                        enum: ["PersonalTokensUnreadable", "TokenPolicyNotKept"]
         default:
           description: "Error answered by the host"
       tags:

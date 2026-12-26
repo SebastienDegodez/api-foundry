@@ -451,7 +451,8 @@ CREATE TABLE trusted_forge_decisions (
 
 -- The decisions of the administrators on what the instance allows its personal tokens (A6.2): one per row, in the order they were recorded,
 -- the JSON line the file mode appends (the identifier of the decision, whether they are open, the days of the longest one, the strongest
--- permission, who decided it and when), never rewritten. The last one holds, and is read at each call made with a personal token.
+-- permission, who decided it and when), never rewritten. The last one holds. All are read at each call made with a
+-- personal token: one damaged row closes every token.
 CREATE TABLE personal_token_policy_decisions (
   position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   id text NOT NULL UNIQUE,

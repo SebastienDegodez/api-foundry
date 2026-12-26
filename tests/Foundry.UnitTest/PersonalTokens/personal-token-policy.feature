@@ -27,6 +27,8 @@ Fonctionnalité: Limiter les jetons personnels de l'instance, ou les désactiver
       | jours | issue                       |
       | 30    | le jeton est créé           |
       | 31    | il lit « 30 jours au plus » |
+      | 120   | il lit « 30 jours au plus » |
+      | 0     | il lit « 30 jours au plus » |
 
   Scénario: AC-02 Une permission retirée ne sert plus aux jetons déjà créés
     Étant donné que Karim a créé un jeton de 90 jours en Proposition

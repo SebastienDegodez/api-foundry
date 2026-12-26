@@ -85,6 +85,30 @@ public sealed class TokenPolicyJournalsTest : IDisposable
         Assert.Single(told);
     }
 
+    // The disk is full, the volume read-only or the database a standby: the tokens still serve, and the administrator must not believe them stopped.
+    [Theory]
+    [InlineData(typeof(IOException))]
+    [InlineData(typeof(UnauthorizedAccessException))]
+    [InlineData(typeof(TimeoutDatabaseException))]
+    public async Task A_decision_that_cannot_be_written_changes_nothing_and_says_so(Type failure)
+    {
+        var journal = new TokenPolicyJournal(new UnwritableLines((Exception)Activator.CreateInstance(failure)!), told.Add);
+
+        await Assert.ThrowsAsync<TokenPolicyNotKeptException>(() => DecideAsync(journal, Changing(open: false)));
+
+        Assert.StartsWith("A decision on the personal tokens was not kept, what was allowed before still holds", Assert.Single(told), StringComparison.Ordinal);
+        Assert.True((await journal.ReadAsync(Stop)).InForce().IsOpen);
+    }
+
+    private sealed class TimeoutDatabaseException : System.Data.Common.DbException;
+
+    private sealed class UnwritableLines(Exception failure) : ITokenPolicyLines
+    {
+        public Task<IReadOnlyList<string>> ReadAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<string>>([]);
+
+        public Task AppendAsync(string id, Func<IReadOnlyList<string>, string?> line, CancellationToken cancellationToken) => throw failure;
+    }
+
     private static readonly RoleTrace By = new("Nadia", new DateTimeOffset(2027, 1, 12, 9, 0, 0, TimeSpan.Zero));
 
     private static CancellationToken Stop => TestContext.Current.CancellationToken;

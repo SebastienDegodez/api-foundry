@@ -21,8 +21,7 @@ public sealed class CreatePersonalTokenUseCase(
         authorization.RequireTeamMember(space);
         var name = TokenName.Named(typed.Name) ?? throw new TokenNameUnreadableException();
         var scope = new TokenScope(space, PersonalTokenPermissions.Read(typed.Permission) ?? throw new TokenPermissionUnreadableException());
-        var duration = TokenDuration.OfDays(typed.Days);
-        var terms = (await policies.ReadAsync(cancellationToken)).InForce().Grant(scope, duration, clock.GetUtcNow());
+        var terms = (await policies.ReadAsync(cancellationToken)).InForce().Grant(scope, typed.Days, clock.GetUtcNow());
         var created = new PersonalToken(new TokenKey(id, fingerprint), new TokenGrant(new TokenLabel(reading.Person.Id, name), terms));
         _ = await tokens.OfAsync(reading.Person.Id, cancellationToken);
         using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);

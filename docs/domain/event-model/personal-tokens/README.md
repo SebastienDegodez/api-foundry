@@ -112,13 +112,14 @@ Trigger: `PATCH /api/admin/personal-token-policy`, from the Administration, « P
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `DecideTokenPolicy` | `PassId`, what was typed: open, longest days, strongest permission, each left out when it does not change |
+| Trigger | Command | `DecideTokenPolicy` | `RoleDecisionId`, what was typed: open, longest days, strongest permission, each left out when it does not change |
 | Reads | Ports | `IUserAuthorization.RequireAdministrator`, `IPersonSignedIn` | an administrator of the instance, signed in to the web page |
 | State change | Gateway | `ITokenPolicyJournalGateway.Record`, rule `TokenPolicies.Decide` | `TokenPolicyDecision`: the whole policy it leaves, the name of the administrator and when |
 | Outcome | Read Model | `TokenPolicyJournalViewModel` (`ReadTokenPolicy`) | the policy, and the decisions, the most recent first |
 | Refusal | Exception | `NotAnAdministrator`, `WebSignInRequired` (403) | anyone else; an agent, or an identity that does not come from the web page |
 | Refusal | Exception | `TokenDurationRefused`, `TokenPermissionUnreadable` (422) | the days are out of 1 to 90; the permission is none of the three |
-| Refusal | Exception | `PersonalTokensUnreadable` (503) | the policy cannot be read or written: nothing changes |
+| Refusal | Exception | `PersonalTokensUnreadable` (503) | the decisions cannot be read: no token is accepted either |
+| Refusal | Exception | `TokenPolicyNotKept` (503) | the decision cannot be written: nothing changed, and the tokens still serve as before |
 
 | What is decided | Tokens already created | New tokens |
 | --- | --- | --- |
@@ -148,7 +149,7 @@ Trigger: `PATCH /api/admin/personal-token-policy`, from the Administration, « P
 
 - **Counted before the storage is read.** An accepted token costs at most 600 readings a minute, whether its calls come at once, insist
   past the limit, or leave before the answer: a reading once begun goes to its end.
-- **A token that is not accepted has made no call**: invented, revoked, expired, asleep, or not readable (503). It takes nothing from the
+- **A token that is not accepted has made no call**: invented, revoked, expired, closed, asleep, or not readable (503). It takes nothing from the
   budget of another, and is held in memory only while it is read. So each of its calls reads the storage, 600 at once at most: that is not
   limited by the minute.
 - **A call the token may not make counts** (403): its token was accepted.
@@ -290,13 +291,13 @@ created until an operator repairs it. In a database, whose columns say whose a r
 the creation of its person, and the lists of the administrators; the other tokens go on. The log says once, on each replica, which line, row or person it is.
 
 The decisions on the policy are appended to `.access/personal-token-policy.jsonl`, or to the table `personal_token_policy_decisions`. The
-last one holds; when it cannot be read, no token is accepted nor created.
+last one holds, and each call reads them all, since any damaged decision closes every token, in files and in a database, until an operator repairs it: the Administration cannot.
 
 A revocation that is damaged, or empty, never counts as none: the token is refused.
 
 In files, each call reads the whole journal, once and in proportion to its lines: 40,000 tokens, all revoked, take less than a
 second. Nothing bounds how many tokens a person creates, and no line is ever removed: an instance with many tokens keeps them in a database,
-which reads one row.
+which reads one row of them.
 
 ## Traceability
 

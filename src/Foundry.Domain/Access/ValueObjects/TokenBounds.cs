@@ -12,19 +12,16 @@ public sealed record TokenBounds(TokenDuration Longest, TokenAbility Strongest)
     /// <summary>The permissions allowed, from the weakest to the strongest.</summary>
     public IReadOnlyList<TokenAbility> Permissions() => [.. Enum.GetValues<TokenAbility>().Where(permission => permission <= Strongest)];
 
-    /// <summary>Refuses a token to create that would have more.</summary>
+    /// <summary>The duration of a token to create, which has no more than these bounds.</summary>
     /// <exception cref="TokenPermissionNotAllowedException">Its permission is stronger.</exception>
-    /// <exception cref="TokenDurationRefusedException">It would last longer.</exception>
-    internal void Require(TokenAbility permission, TokenDuration duration)
+    /// <exception cref="TokenDurationRefusedException">None is given, or it is not between a day and the longest one.</exception>
+    internal TokenDuration Granted(TokenAbility permission, int? days)
     {
         if (permission > Strongest)
         {
             throw new TokenPermissionNotAllowedException();
         }
 
-        if (duration.Days > Longest.Days)
-        {
-            throw new TokenDurationRefusedException(Longest.Days);
-        }
+        return days is >= TokenDuration.Shortest && days <= Longest.Days ? TokenDuration.OfDays(days) : throw new TokenDurationRefusedException(Longest.Days);
     }
 }

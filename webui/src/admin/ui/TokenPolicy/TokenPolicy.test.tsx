@@ -49,6 +49,19 @@ describe('what the personal tokens allow, in the Administration (A6.2)', () => {
     expect(document.activeElement).toBe((await zone()).getByRole('heading', { name: 'Ce que permettent les jetons personnels' }));
   });
 
+  it('keeps what Nadia changes while Foundry saves the rest', async () => {
+    let answer: (journal: TokenPolicyJournal) => void = () => undefined;
+    mount({ changeTokenPolicy: () => new Promise(done => { answer = done; }) });
+    fireEvent.change(await longest(), { target: { value: '30' } });
+    fireEvent.click(await save());
+    fireEvent.change(await strongest(), { target: { value: 'generation' } });
+    await act(async () => answer(left({ longestDays: 30 })));
+
+    expect((await strongest()).value).toBe('generation');
+    expect((await longest()).value).toBe('30');
+    expect((await save()).hasAttribute('disabled')).toBe(false);
+  });
+
   it('AC-02: Nadia withdraws Proposition, and with it no other limit', async () => {
     const changeTokenPolicy = vi.fn(async (_change: TokenPolicyChange) => left({ permissions: ['reading', 'generation'] }));
     mount({ changeTokenPolicy });
@@ -111,12 +124,12 @@ describe('what the personal tokens allow, in the Administration (A6.2)', () => {
   });
 
   it('writes in the window why Foundry did not disable them, and lets Nadia try again', async () => {
-    const changeTokenPolicy = vi.fn().mockRejectedValueOnce(new FoundryRefusal('sent', 'PersonalTokensUnreadable', [])).mockResolvedValue(left({ open: false }));
+    const changeTokenPolicy = vi.fn().mockRejectedValueOnce(new FoundryRefusal('sent', 'TokenPolicyNotKept', [])).mockResolvedValue(left({ open: false }));
     mount({ changeTokenPolicy });
     fireEvent.click(await button('Désactiver les jetons personnels'));
     fireEvent.click(dialog().getByRole('button', { name: 'Désactiver les jetons personnels' }));
 
-    expect((await dialog().findByRole('alert')).textContent).toMatch(/^Foundry ne peut pas lire les jetons personnels/);
+    expect((await dialog().findByRole('alert')).textContent).toMatch(/^Foundry n'a pas pu enregistrer cette décision : rien n'a changé/);
     fireEvent.click(dialog().getByRole('button', { name: 'Désactiver les jetons personnels' }));
     expect(await (await zone()).findByText('Jetons personnels désactivés')).toBeTruthy();
   });

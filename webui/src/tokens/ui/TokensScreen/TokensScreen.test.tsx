@@ -142,10 +142,12 @@ describe('« Mes jetons »', () => {
   it('AC-03: says so too when they are disabled while the person fills the form', async () => {
     const personalTokens = vi.fn(under({ open: false })).mockImplementationOnce(under({}));
     mount({ personalTokens, createPersonalToken: async () => { throw new FoundryRefusal('sent', 'PersonalTokensClosed', []); } });
+    await screen.findByText('Vous n\'avez aucun jeton à montrer.');
     write('poste de Karim');
     submit();
 
-    expect(await screen.findByRole('heading', { name: 'Désactivés par l\'administrateur' })).toBeTruthy();
+    const heading = await screen.findByRole('heading', { name: 'Désactivés par l\'administrateur' });
+    expect(document.activeElement).toBe(heading);
     expect(screen.queryByRole('form')).toBeNull();
   });
 

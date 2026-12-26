@@ -111,7 +111,7 @@ export function useTokenPolicyViewModel({ api, labels }: TokenPolicyViewModelInp
     });
   };
   const type = (change: Partial<Typed>) => {
-    setTyped({ ...typed, ...change });
+    setTyped(now => ({ ...now, ...change }));
     setRefused(null);
     setSaid('');
   };
@@ -154,7 +154,8 @@ export function useTokenPolicyViewModel({ api, labels }: TokenPolicyViewModelInp
         event.preventDefault();
         if (ready) {
           decide(change, () => {
-            setTyped(UNCHANGED);
+            // What was changed since, while Foundry answered, is not saved: it stays.
+            setTyped(now => (now === typed ? UNCHANGED : now));
             setSaid(label('ui.tokens.policy.said.limits'));
             focusOn(TITLE);
           });

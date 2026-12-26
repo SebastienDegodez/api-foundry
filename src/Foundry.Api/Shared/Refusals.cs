@@ -197,6 +197,7 @@ internal static class Refusals
         TokenDurationRefusedException duration => (422, TokenDurationRefusedException.Reason, [TokenDuration.Shortest, duration.Longest]),
         TokenPermissionNotAllowedException => (422, TokenPermissionNotAllowedException.Reason, []),
         PersonalTokensClosedException => (403, PersonalTokensClosedException.Reason, []),
+        TokenPolicyNotKeptException => (503, TokenPolicyNotKeptException.Reason, []),
         PersonalTokensUnreadableException => (503, PersonalTokensUnreadableException.Reason, []),
         PersonalTokenRefusedException => (401, PersonalTokenRefusedException.Reason, []),
         PersonalTokenRevokedException => (401, PersonalTokenRevokedException.Reason, []),
