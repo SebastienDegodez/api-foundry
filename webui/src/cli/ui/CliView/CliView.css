@@ -96,6 +96,9 @@
     letter-spacing: 0.06em;
     color: var(--muted);
   }
+  .card p {
+    margin: 0 0 0.8em;
+  }
   dl {
     margin: 0;
   }

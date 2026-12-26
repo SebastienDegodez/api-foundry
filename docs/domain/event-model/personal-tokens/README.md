@@ -1,0 +1,150 @@
+# Personal token for the command line
+
+A person creates a token for one team space where they have a role, with the most it allows and a last day, then gives it to the
+`foundry` CLI in `FOUNDRY_TOKEN`. They see it once: Foundry keeps only its fingerprint. At each call the token gives what it allows,
+within what the person may do in that space at that moment, and nothing outside that space.
+
+Context: [Access](../access.md). The entry point draws the token and recognises it; the security (`IUserAuthorization`) applies its
+limits for every context. PRD: A6.1, A6.3, A3.3, NFR-A01.
+
+```mermaid
+timeline
+  title Personal token for the command line
+  section Command
+    CreatePersonalToken : a person signed in to the web page creates a token
+    RefreshPersonReading : the person signs in again, or their session is renewed
+  section Query
+    ListPersonalTokens : the person reads their tokens
+    IdentifyTokenBearer : a call carries a token
+  section Read Model
+    PersonalTokens : name, space, permission, last day, never the token
+```
+
+## Create a token
+
+Trigger: `POST /api/my-tokens`, body `{ "name": "poste de Karim", "space": "checkout", "permission": "reading", "days": 30 }`.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `CreatePersonalToken` (new) | `Id: PersonalTokenId`, `Fingerprint: TokenFingerprint` (both given by the entry point), what was typed: name, space, permission, days. Never the token |
+| Reads | Port | `IPersonSignedIn` (new) | `PersonReading`: the issuer and identifier of the person, their name, their groups, their verified address, and when these were read; none for anything but the web page |
+| Reads | Port | `IUserAuthorization.RequireTeamMember` | the person has a role in the space |
+| Reads | Repository | `IPersonalTokenRepository.Of` | the tokens the person already has: those that cannot be read take no other one |
+| Reads | Clock | `TimeProvider` | the day of the creation |
+| State change | Aggregate | `PersonalToken` (new), `IPersonalTokenRepository.Add` | `TokenKey` (identifier, fingerprint), `TokenGrant` (person, name, space, `TokenAbility`, `TokenValidity`) |
+| State change | Gateway | `IPersonReadingsGateway.Keep` (new) | the reading of the person, unless a more recent one is kept |
+| Refusal | Exception | `WebSignInRequired` (403, new) | the caller is a token, an agent, or an identity that does not come from the web page, or does not name its provider |
+| Refusal | Exception | `NotAnInternalUser` (403) | a person of a partner company |
+| Refusal | Exception | `NotATeamSpaceMember` (403) | the person has no role in the space |
+| Refusal | Exception | `TokenNameUnreadable`, `TokenPermissionUnreadable`, `TokenDurationRefused` (422, new) | the name has no letter or digit, is over 100 characters or holds an invisible one; the permission is none of the three; the days are missing or out of 1 to 365 |
+| Refusal | Exception | `PersonalTokensUnreadable` (503, new) | the storage cannot be read or written, or holds a damaged token that hides those of the person: nothing is written |
+
+Rules:
+
+- **The token is random and shown once.** `foundry_pat_`, which secret scanners recognise, then 32 bytes of the cryptographic
+  generator in 64 hexadecimal digits. The answer is the only place it appears, with `Cache-Control: no-store`: no log, trace,
+  journal, error, address or storage of the browser holds it.
+- **The fingerprint is a SHA-256, without salt.** A salt and a slow hash protect a password somebody chose, which can be guessed.
+  256 random bits cannot: the fingerprint tells nothing of the token, and it allows a direct search. Foundry searches the
+  fingerprint, never the token, so the time of the answer tells nothing useful either.
+- **Three permissions, each including the one before**: Reading, Generation, Proposal.
+- **It always expires**, at the end of its last day in UTC: created on 2027-01-12 for 30 days, it serves until 2027-02-11 at
+  23:59:59 UTC.
+- **A token creates no token**, and lists none.
+- **Nothing is written that the person would not see**: a token is added only once those of the person read, and in files only when the whole journal reads.
+
+## Recognise the bearer of a token
+
+Trigger: any call whose `Authorization` header holds a `foundry_pat_` token.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `IdentifyTokenBearer` (new) | `TokenFingerprint` |
+| Reads | Repository, Gateway, Clock | `IPersonalTokenRepository.Find`, `IPersonReadingsGateway.Find`, `TimeProvider` | the token, the last reading of its person, now |
+| Outcome | Read Model | `TokenBearer` (new) | the person as last read, and the `TokenScope` that limits them: one space, one permission |
+| Refusal | Exception | `PersonalTokenRefused` (401, new) | Foundry does not know the token, it is badly written, a browser sent it, or its person has no role left in the space: one same answer |
+| Refusal | Exception | `PersonalTokenExpired` (401, new) | its last day is over: only who holds the real token reads it |
+| Refusal | Exception | `PersonalTokensUnreadable` (503) | the storage cannot be read: no token is accepted |
+
+A refused token is never read as another identity, nor as no one.
+
+## What a token gives
+
+The rights are computed in one place, `UserRights.Within(TokenScope)`, from the roles of the person at the time of the call: the one
+space of the token, the role of the person there and never more than Contributor, Reader with a Reading token. A token never
+administers an API, a space or the instance, even for an administrator.
+
+The entry point then asks `IUserAuthorization.RequireTokenPermission` before every route, with the permission `PersonalTokenRoutes`
+gives it. A route that is not in this table is closed. The use cases that open a pull request or decide on a proposal ask it again, and
+so does every change (`RequireChange`).
+
+| Routes | Token needed |
+| --- | --- |
+| Catalogue, operations, changes, contract for a client or an SDK, recette address | Reading |
+| A proposal: its content, archive, description, preview, checks, automatic merge | Reading |
+| Divergences, preview of a correction, workflows built from the traffic | Reading |
+| Generation from files, scenarios, a repository or Microcks; examples of an Arazzo; candidates of the traffic; import of a HAR file | Generation |
+| Decisions on the examples, approval, description of the pull request, opening of a pull request (proposal or correction) | Proposal |
+| Routes open without identity (probes, sign-in) | none: the token is not read there |
+| Administration, rights, repositories, partner openings, masks and portal, settings, team folder, memory, other screens of the web page, « My tokens », pages and routes for agents | none: `PersonalTokenNotAccepted` (403, new) |
+
+`TokenMayNotGenerate` and `TokenMayNotPropose` (403, new) name the missing permission. API Foundry MCP takes the tokens of its own
+sign-in, not these. The receiver of the traffic has its own tokens: a personal token does nothing there.
+
+The catalogue still shows a token the APIs of other teams that every person of the company sees; `foundry apis --mine` lists those of
+its space alone, and a private API of another space is never shown.
+
+## Read one's tokens
+
+Trigger: `GET /api/my-tokens`, page « My tokens », for everybody.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ListPersonalTokens` (new) | — |
+| Outcome | Read Model | `PersonalTokensViewModel` | `Tokens` (`Id`, `Name`, `Space`, `Permission`, `ExpiresOn`, `Expired`), the most recent first; `GroupsReadAt` |
+| Refusal | Exception | `WebSignInRequired`, `NotAnInternalUser`, `PersonalTokensUnreadable` | as above |
+
+## Keep what the provider last said of the person
+
+Trigger: a request of the web page after a sign-in, a renewal of the session, or a new token of the page (`RefreshPersonReading`).
+
+The groups of a person are known only when they sign in, so their tokens rely on the last ones read, with their date.
+
+- **A role decided in Foundry counts at the next call**: given to a name or to a group, it is read each time.
+- **A group left at the provider counts at the next sign-in** of the person. Until then the tokens keep the groups of the date « My
+  tokens » shows. Somebody removed from the provider never signs in again: their tokens last until they expire. An
+  administrator stops them sooner by withdrawing the role of the person, or of the group.
+- **The most recent reading wins**, whatever the order the replicas write them in. It is kept only for a person who has a token: a
+  reading made before their first token is kept when that session next opens the page, and then wins over the older one the token was
+  created with.
+- **Without the server-side session, every token of the provider the person sends to Foundry is a reading**, whatever its client. One
+  without the `groups` claim leaves their personal tokens only the roles given to their address, until the page is opened again.
+- **The person is their issuer and identifier**, never their name: a renamed person keeps their tokens. Under another issuer or
+  identifier it is another person, who does not see the former tokens. With the sign-in of GitHub, which names no issuer, the address
+  of that GitHub's API takes its place: the same number at github.com and at a GitHub Enterprise Server is two people. An identity
+  that names neither creates no token, and a token kept without issuer does not read.
+- **A reading that cannot be kept stops no page**: the log says it, and the next request tries again.
+- **A damaged reading gives no group**: the tokens of the person are refused (503) until a reading replaces it, when they open the page
+  again or at the latest when their session is renewed.
+
+## Storage
+
+| Storage | Tokens | Last readings |
+| --- | --- | --- |
+| Files | `.access/personal-tokens.jsonl`, appended | `.access/personal-token-people/<key>.json`, replaced |
+| SQLite, PostgreSQL | table `personal_tokens` | table `personal_token_people` |
+
+In files, a line of the tokens that cannot be read closes them all, since Foundry could not tell whose it is: no token is accepted nor
+created until an operator repairs it. In a database, whose columns say whose a row is, a damaged row closes itself, and the list and
+the creation of its person; the other tokens go on. The log says once, on each replica, which line, row or person it is.
+
+## Traceability
+
+| Criterion | PRD | Story |
+| --- | --- | --- |
+| The token is shown once, then its name, space, permission and last day | A6.1, A6.3 | #923 AC-01 |
+| The CLI lists the APIs of the space of the token alone | A6.1 | #923 AC-02 |
+| A Reading token does not propose, and no pull request is opened | A6.1 | #923 AC-03 |
+| A role withdrawn stops the token at the next call | A6.1 | #923 AC-04 |
+| An expired token is refused and says so | A6.1 | #923 AC-05 |
+| A Generation token generates and does not propose | A6.1 | #923 example 6 |

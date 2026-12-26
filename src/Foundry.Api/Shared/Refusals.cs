@@ -185,6 +185,16 @@ internal static class Refusals
     {
         // Entry point: the caller's team space and rights.
         NotATeamSpaceMemberException refusal => (403, NotATeamSpaceMemberException.Reason, [refusal.TeamSpace]),
+        // The personal tokens (A6.1): created by a person, then refused to a call.
+        WebSignInRequiredException => (403, WebSignInRequiredException.Reason, []),
+        TokenNameUnreadableException => (422, TokenNameUnreadableException.Reason, []),
+        TokenPermissionUnreadableException => (422, TokenPermissionUnreadableException.Reason, []),
+        TokenDurationRefusedException => (422, TokenDurationRefusedException.Reason, [TokenDuration.Shortest, TokenDuration.Longest]),
+        PersonalTokensUnreadableException => (503, PersonalTokensUnreadableException.Reason, []),
+        PersonalTokenRefusedException => (401, PersonalTokenRefusedException.Reason, []),
+        PersonalTokenExpiredException => (401, PersonalTokenExpiredException.Reason, []),
+        PersonalTokenNotAcceptedException => (403, PersonalTokenNotAcceptedException.Reason, []),
+        TokenPermissionMissingException missing => (403, missing.Message, []),
         SpaceIdentifierTakenException => (409, SpaceIdentifierTakenException.Reason, []),
         SpaceJournalDamagedException => (503, SpaceJournalDamagedException.Reason, []),
         SpaceIdentifierReservedException refusal => (422, SpaceIdentifierReservedException.Reason, [refusal.Space.Value]),

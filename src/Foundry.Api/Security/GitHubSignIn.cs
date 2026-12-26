@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Foundry.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OAuth;
@@ -14,7 +15,7 @@ namespace Foundry.Api.Security;
 /// The sign-in of the web page with GitHub, github.com or GitHub Enterprise Server (PRD-access A1.1, A1.2, A1.6): on when
 /// <c>FOUNDRY_BFF_PROVIDER</c> is <c>github</c>. Foundry is an OAuth client of GitHub (an OAuth app or a GitHub App), code
 /// flow with PKCE, its secret read from <c>FOUNDRY_BFF_CLIENT_SECRET_FILE</c>. The identity is GitHub's numeric id (never
-/// the login, which can change), the name, the primary verified e-mail, and as groups the teams
+/// the login, which can change) at that GitHub, the name, the primary verified e-mail, and as groups the teams
 /// <c>organisation/team</c> of the organisations <c>FOUNDRY_BFF_GITHUB_ORGANIZATIONS</c> admits; a person in none of them
 /// is not signed in. GitHub gives no ID token: Foundry reads the identity again every five minutes with the access token,
 /// and a token GitHub revoked, or a person who left the admitted organisations, ends the session. The sign-out ends the
@@ -30,7 +31,6 @@ internal static partial class GitHubSignIn
     /// <summary>How long the identity read from GitHub holds before it is read again.</summary>
     internal static readonly TimeSpan Reading = TimeSpan.FromMinutes(5);
 
-    private const string ReadAtItem = ".foundry.identity-read-at";
     private const string PublicGitHub = "https://github.com/";
 
     /// <summary>The settings of the sign-in with GitHub, none when <c>FOUNDRY_BFF_PROVIDER</c> is not <c>github</c>.</summary>
@@ -79,7 +79,7 @@ internal static partial class GitHubSignIn
                     ?? throw new AuthenticationFailureException("access_denied: the person belongs to none of the admitted GitHub organisations");
                 context.Principal = new ClaimsPrincipal(identity);
                 context.Properties.Items[BrowserSession.SessionItem] = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
-                context.Properties.Items[ReadAtItem] = ClockOf(context.HttpContext).GetUtcNow().ToString("o", CultureInfo.InvariantCulture);
+                IdentityReading.Stamp(context.HttpContext, context.Properties);
             };
             // A refusal (the person's, GitHub's or Foundry's) brings the person back to the page, which says so.
             options.Events.OnRemoteFailure = context =>
@@ -99,9 +99,7 @@ internal static partial class GitHubSignIn
     public static async Task ReadAgainWhenDueAsync(CookieValidatePrincipalContext context, GitHubSettings settings)
     {
         var now = ClockOf(context.HttpContext).GetUtcNow();
-        var readAt = context.Properties.Items.TryGetValue(ReadAtItem, out var read) && read is not null
-            ? DateTimeOffset.Parse(read, CultureInfo.InvariantCulture)
-            : DateTimeOffset.MinValue;
+        var readAt = IdentityReading.In(context.Properties) ?? DateTimeOffset.MinValue;
         if (now - readAt < Reading)
         {
             return;
@@ -119,7 +117,7 @@ internal static partial class GitHubSignIn
         }
 
         context.ReplacePrincipal(new ClaimsPrincipal(identity));
-        context.Properties.Items[ReadAtItem] = now.ToString("o", CultureInfo.InvariantCulture);
+        IdentityReading.Stamp(context.HttpContext, context.Properties);
         context.ShouldRenew = true;
     }
 
@@ -145,6 +143,7 @@ internal static partial class GitHubSignIn
         {
             new("sub", person.GetProperty("id").GetInt64().ToString(CultureInfo.InvariantCulture)),
             new(CallerName.Claim, login),
+            new(UserAuthorizationModule.ProviderClaim, settings.Api.AbsoluteUri),
             new("name", Text(person, "name") is { Length: > 0 } name ? name : login),
         };
         if (emails.RootElement.EnumerateArray().FirstOrDefault(email => IsTrue(email, "primary") && IsTrue(email, "verified")) is { ValueKind: JsonValueKind.Object } primary)

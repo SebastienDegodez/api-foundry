@@ -72,6 +72,8 @@ public sealed partial class StateStorageSteps : IDisposable
         ["les dépôts des espaces"] = "team_repository_decisions",
         ["les affectations des API"] = "api_assignment_decisions",
         ["les décisions sur les espaces"] = "team_space_decisions",
+        ["les jetons personnels"] = "personal_tokens",
+        ["les dernières lectures des porteurs de jetons"] = "personal_token_people",
         ["les clés de la session du navigateur"] = "browser_session_keys",
         ["les sessions du navigateur"] = "browser_sessions",
         ["les dépôts SDK"] = "sdk_repositories",

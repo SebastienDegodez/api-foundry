@@ -14,9 +14,9 @@ const label = (key: string) => (LABELS as Record<string, string>)[key] ?? key;
 describe('the navigation of Foundry standalone (PRD §19, zones 1 and 2)', () => {
   it('opens on the Overview, then groups the screens as the mock-up does', () => {
     expect(HOME).toBe('overview');
-    expect(GROUPS.map((group: any) => group.key)).toEqual(['portal', 'build', 'check', 'configure', 'administration']);
+    expect(GROUPS.map((group: any) => group.key)).toEqual(['portal', 'build', 'check', 'configure', 'administration', 'account']);
     expect(SCREENS).toEqual(['overview', 'catalogue', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources',
-      'context', 'settings', 'admin', 'rights', 'changes', 'agents', 'cli']);
+      'context', 'settings', 'admin', 'rights', 'tokens', 'changes', 'agents', 'cli']);
   });
 
   it('opens the screen a link names, else the Overview', () => {
@@ -100,7 +100,7 @@ describe('the navigation of the React front', () => {
   const named = (key: string) => (key.startsWith('ui.tab.') ? `tab ${key.slice(7)}` : `nav ${key.slice(7)}`);
 
   it('offers only the screens ported so far', () => {
-    expect(AVAILABLE_SCREENS).toEqual(['overview', 'catalogue', 'changes', 'agents', 'cli', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin', 'rights']);
+    expect(AVAILABLE_SCREENS).toEqual(['overview', 'catalogue', 'changes', 'agents', 'cli', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin', 'rights', 'tokens']);
   });
 
   it('opens a ported screen a link names standalone, else the Overview', () => {
@@ -145,7 +145,9 @@ describe('the navigation of the React front', () => {
           { screen: 'settings', text: 'tab settings', current: false, disabled: false, count: null }] },
       { key: 'administration', heading: 'nav administration',
         entries: [{ screen: 'admin', text: 'tab admin', current: false, disabled: false, count: null },
-          { screen: 'rights', text: 'tab rights', current: false, disabled: false, count: null }] }]);
+          { screen: 'rights', text: 'tab rights', current: false, disabled: false, count: null }] },
+      { key: 'account', heading: 'nav account',
+        entries: [{ screen: 'tokens', text: 'tab tokens', current: false, disabled: false, count: null }] }]);
   });
 
   it('lists the entries in one row inside a host page, without group headings', () => {
@@ -178,7 +180,7 @@ describe('the navigation of the React front', () => {
     const all = AVAILABLE_SCREENS;
 
     expect(navigationEntries(named, 'overview', false, all).groups[0]?.entries.map(entry => entry.screen)).toEqual(['generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings']);
-    expect(navigationEntries(named, 'overview', true, all).groups.map(group => group.key)).toEqual(['portal', 'build', 'check', 'configure', 'administration']);
+    expect(navigationEntries(named, 'overview', true, all).groups.map(group => group.key)).toEqual(['portal', 'build', 'check', 'configure', 'administration', 'account']);
     expect(navigationEntries(named, 'catalogue', true, all).groups[0]?.entries.map(entry => [entry.screen, entry.current])).toEqual([['catalogue', true]]);
     expect(navigationEntries(named, 'admin', true, all).groups[4]?.entries.map(entry => [entry.screen, entry.current])).toEqual([['admin', true], ['rights', false]]);
   });

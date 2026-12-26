@@ -18,6 +18,7 @@ import { SearchScreen } from '../../search/ui/SearchScreen';
 import { SettingsScreen } from '../../settings/ui/SettingsScreen';
 import { TutorialLauncherScreen } from '../../tutorial/ui/TutorialLauncherScreen/TutorialLauncherScreen';
 import { TutorialScreen } from '../../tutorial/ui/TutorialScreen/TutorialScreen';
+import { TokensScreen } from '../../tokens/ui/TokensScreen/TokensScreen';
 import { SourcesScreen } from '../../sources/ui/SourcesScreen';
 import { WorkflowsScreen } from '../../workflows/ui/WorkflowsScreen';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
@@ -46,8 +47,8 @@ import { useTeamSpace } from '../useTeamSpace';
 import type { WorkingSpace } from '../useWorkingSpace/useWorkingSpace';
 import { WithoutMicrocksBanner } from '../WithoutMicrocksBanner/WithoutMicrocksBanner';
 
-// The screens about the instance, not about the team space the person works in: a reader of it is told nothing there.
-const ADMINISTRATION = ['admin', 'rights'];
+// The screens about the instance or the person, not about the team space they work in: a reader of it is told nothing there.
+const BEYOND_THE_SPACE = new Set(['admin', 'rights', 'tokens']);
 
 export type WorkspaceProps = {
   api: FoundryApi;
@@ -245,7 +246,7 @@ export const Workspace = ({ api, host, language, session, administration, space 
         </div>
       ) : null}
       <main>
-        {space.readOnly && space.chosen && !ADMINISTRATION.includes(screen) ? <ReaderNotice label={label} teamSpace={written(space.chosen)} givenApis={space.givenApis} /> : null}
+        {space.readOnly && space.chosen && !BEYOND_THE_SPACE.has(screen) ? <ReaderNotice label={label} teamSpace={written(space.chosen)} givenApis={space.givenApis} /> : null}
         {showsWithoutMicrocks(connections.setup, screen) ? (
           <WithoutMicrocksBanner label={label} onConnect={() => setScreen('onboarding')} />
         ) : null}
@@ -379,7 +380,10 @@ export const Workspace = ({ api, host, language, session, administration, space 
             opening={found} home={screen} onApiPage={setApiPage} />
         ) : null}
         {screen === 'agents' ? <AgentsScreen api={api} labels={speech.labels} onRefusal={setRefusal} onCli={() => openPortalPage('cli')} /> : null}
-        {screen === 'cli' ? <CliScreen api={api} labels={speech.labels} onRefusal={setRefusal} onAgents={() => openPortalPage('agents')} /> : null}
+        {screen === 'cli' ? <CliScreen api={api} labels={speech.labels} onRefusal={setRefusal} onAgents={() => openPortalPage('agents')} onTokens={() => setScreen('tokens')} /> : null}
+        {screen === 'tokens' ? (
+          <TokensScreen api={api} labels={speech.labels} spaces={space.spaces.map(id => ({ id, text: written(id) }))} teamSpace={space.chosen} onRefusal={setRefusal} />
+        ) : null}
         {screen === 'settings' ? (
           <SettingsScreen api={api} labels={speech.labels} teamSpace={teamSpace} onRefusal={setRefusal} />
         ) : null}

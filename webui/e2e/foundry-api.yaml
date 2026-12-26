@@ -626,6 +626,9 @@ paths:
                       "ui.cli.output.line.value": "A one-line table for a person: the HTTP status the API answered, the fields of its answer, then (mock) or (recette), where it comes from.",
                       "ui.cli.terminal": "Terminal",
                       "ui.cli.title": "The CLI of your APIs",
+                      "ui.cli.token": "Your token",
+                      "ui.cli.token.open": "Open My tokens",
+                      "ui.cli.token.text": "Create a personal token for one of your team spaces, then give it to the CLI in the FOUNDRY_TOKEN variable, with the address of Foundry in FOUNDRY_URL.",
                       "ui.compatibility.alert.breaking": "This contract breaks its current consumers: raise its major version and warn them before you merge.",
                       "ui.compatibility.alert.risky": "A response may now carry a value, a status or a shape its clients do not know yet: check them before you merge.",
                       "ui.compatibility.by": "by {0}",
@@ -1275,6 +1278,7 @@ paths:
                       "ui.migrationGuides.reviewed": "reviewed by {0} on {1}",
                       "ui.migrationGuides.title": "Migration guides to review",
                       "ui.migrationGuides.unpublished": "migration guide not published",
+                      "ui.nav.account": "My account",
                       "ui.nav.administration": "Administration",
                       "ui.nav.build": "Build",
                       "ui.nav.check": "Check",
@@ -1775,6 +1779,7 @@ paths:
                       "ui.refusal.PartnerPortalAddressTaken": "This address is already the one of {0}",
                       "ui.refusal.PartnerPortalAddressUnreadable": "The address of the portal is written with lower-case letters without accent, digits and hyphens",
                       "ui.refusal.PartnersManagementMissing": "You do not manage the partners of {0}: the right « Partners: Manage » is missing, an administrator of the space or of the instance can give it to you",
+                      "ui.refusal.PersonalTokensUnreadable": "Foundry cannot read the personal tokens: it accepts none and creates none. An operator must restore their storage",
                       "ui.refusal.ReaderMayNotChange": "You are a reader of {0}: the right « API: Modify » is missing, an administrator can give it to you",
                       "ui.refusal.RecetteAddressRefused": "The recette address must be an absolute https address, without credentials, parameters, fragment or space",
                       "ui.refusal.RecetteReservedToOwnerTeam": "Reserved to the owner team: only the team that owns {0} declares, changes or withdraws its recette address",
@@ -1811,9 +1816,13 @@ paths:
                       "ui.refusal.SpaceNameUnreadable": "The name holds at least one letter or digit, 100 characters at most and no invisible one",
                       "ui.refusal.SpaceUnknown": "Foundry knows no space {0}",
                       "ui.refusal.TeamRepositoriesUnreadable": "Foundry no longer knows which space each repository belongs to: its journal cannot be read. An operator must repair it",
+                      "ui.refusal.TokenDurationRefused": "A token lasts from {0} to {1} days: it always expires",
+                      "ui.refusal.TokenNameUnreadable": "The name of a token holds at least one letter or digit, 100 characters at most and no invisible one",
+                      "ui.refusal.TokenPermissionUnreadable": "Choose the permission of the token: Reading, Generation or Proposal",
                       "ui.refusal.TooManyRequests": "Too many requests: try again in a moment",
                       "ui.refusal.TrafficChangeMissing": "You are a reader of {0}: the right « Traffic: Modify » is missing, an administrator can give it to you",
                       "ui.refusal.VisibilityReservedToOwnerTeam": "Reserved to the owner team: only the team that owns {0} chooses who may read it",
+                      "ui.refusal.WebSignInRequired": "A personal token is created and listed by its person, signed in to the web page of Foundry: not with a token, nor by an agent. Sign in to Foundry again if you are on its page",
                       "ui.reject": "Reject",
                       "ui.reject.confirm": "Reject with this reason",
                       "ui.reject.heading": "Reject {0}",
@@ -2261,6 +2270,7 @@ paths:
                       "ui.tab.rights": "Rights",
                       "ui.tab.settings": "Settings",
                       "ui.tab.sources": "Sources",
+                      "ui.tab.tokens": "My tokens",
                       "ui.tab.workflows": "Workflows",
                       "ui.teamSpace": "Team space: {0}",
                       "ui.teamSpace.settings": "Team space: {0} · seed {1} · {2} examples",
@@ -2274,6 +2284,35 @@ paths:
                       "ui.technique.state-transitions": "State transitions",
                       "ui.technique.traffic": "Observed traffic",
                       "ui.techniques": "Techniques",
+                      "ui.tokens.close": "Hide the token",
+                      "ui.tokens.copied": "Token copied",
+                      "ui.tokens.copy": "Copy the token",
+                      "ui.tokens.copyFailed": "The browser refused to copy: select the token and copy it yourself.",
+                      "ui.tokens.create": "Create a token",
+                      "ui.tokens.created": "Your token « {0} »",
+                      "ui.tokens.created.once": "Copy it now: Foundry shows it this once and keeps only a fingerprint of it.",
+                      "ui.tokens.created.use": "Give it to the CLI in the FOUNDRY_TOKEN variable. Never write it in a repository: whoever holds it acts in your name.",
+                      "ui.tokens.duration": "Duration",
+                      "ui.tokens.duration.days": "{0} days",
+                      "ui.tokens.expired": "{0}, expired",
+                      "ui.tokens.groupsReadAt": "Your groups were last read on {0} at {1}. Your tokens rely on them: after a change of group, sign in to Foundry again.",
+                      "ui.tokens.intro": "A personal token lets the foundry CLI, or a script, work in your name in one team space. It never allows more than you may do there at the time of the call.",
+                      "ui.tokens.lastDay": "Last day (UTC)",
+                      "ui.tokens.list": "Tokens created",
+                      "ui.tokens.name": "Name",
+                      "ui.tokens.name.example": "Karim’s laptop",
+                      "ui.tokens.none": "You have no token yet.",
+                      "ui.tokens.noSpace": "You have no role in a team space: a token needs one. An administrator can give you a role.",
+                      "ui.tokens.permission": "Permission",
+                      "ui.tokens.permission.generation": "Generation",
+                      "ui.tokens.permission.generation.hint": "Also generates examples. Opens no pull request.",
+                      "ui.tokens.permission.proposal": "Proposal",
+                      "ui.tokens.permission.proposal.hint": "Also reviews examples and opens pull requests in your name.",
+                      "ui.tokens.permission.reading": "Reading",
+                      "ui.tokens.permission.reading.hint": "Reads the APIs open to the whole company and those of the space, their contracts, and what is under review in the space. Changes nothing.",
+                      "ui.tokens.space": "Space",
+                      "ui.tokens.submit": "Create the token",
+                      "ui.tokens.title": "My tokens",
                       "ui.trafficContract.algorithms": "Algorithms: {0}",
                       "ui.trafficContract.body": "(body)",
                       "ui.trafficContract.calls.many": "{0} calls",
@@ -2358,6 +2397,7 @@ paths:
                       "ui.tutorial.page.settings": "Tour of the Settings",
                       "ui.tutorial.page.sources": "Tour of the Sources",
                       "ui.tutorial.page.summary": "Every zone of this screen, one by one, down to its controls.",
+                      "ui.tutorial.page.tokens": "Tour of My tokens",
                       "ui.tutorial.page.workflows": "Tour of the Workflows",
                       "ui.tutorial.position": "Step {0} of {1}",
                       "ui.tutorial.previous": "Previous",
@@ -2500,6 +2540,8 @@ paths:
                       "ui.tutorial.step.cli.output.title": "Read the answer",
                       "ui.tutorial.step.cli.terminal.text": "The first line is the command to copy. The values of the path come first, in order, then each field by its name. The second line is what the terminal prints: the status of the API, the fields, then (mock) to remind you where the answer comes from.\n\nChange a value and run it again: the contract tells you what it expects when the value does not fit.",
                       "ui.tutorial.step.cli.terminal.title": "The command and its answer",
+                      "ui.tutorial.step.cli.token.text": "The CLI signs in with a token, never with your password. You create it yourself, for one team space and for as long as you choose.\n\nThis button opens My tokens. For example, Karim creates « Karim’s laptop » to read the APIs of checkout, then puts it in FOUNDRY_TOKEN.",
+                      "ui.tutorial.step.cli.token.title": "Your token",
                       "ui.tutorial.step.context.about.text": "Welcome to the Context, the place that shapes the proposals of this space: dictionaries, algorithms, rules, memory, skills, AI and threshold. The same contract gives better examples in a space that knows its business.\n\nEvery change here goes out as a pull request, which you open. For example, a currencies dictionary and an IBAN algorithm make every amount and account realistic.",
                       "ui.tutorial.step.context.about.title": "Context",
                       "ui.tutorial.step.context.ai.text": "Here the team decides whether an AI provider may help, and which one, among those an administrator enabled. It is used only for the values no algorithm, contract, Gherkin or dictionary gives, and Foundry works without it.\n\nChoose a provider, or none; every AI value is marked and must be reviewed. For example, an OpenAI-compatible engine can be limited to free-text fields only.",
@@ -2652,6 +2694,12 @@ paths:
                       "ui.tutorial.step.sources.reception.title": "Reception",
                       "ui.tutorial.step.sources.repositories.text": "These are the repositories your team lists in .foundry/config.yaml and an administrator linked to it. Foundry reads the contracts there and opens pull requests there; it reaches no other.\n\nAsk an administrator to link a missing repository. For example, you might see acme/payments (GitHub) and acme/contracts (Azure DevOps).",
                       "ui.tutorial.step.sources.repositories.title": "Repositories",
+                      "ui.tutorial.step.tokens.about.text": "A personal token stands for you when you are not in front of this page: in a terminal, or in a script. It holds for one team space only.\n\nYour rights are checked at each call. When your role in the space is withdrawn in Rights, the token stops at the next call. A group you leave counts from your next sign-in.",
+                      "ui.tutorial.step.tokens.about.title": "My tokens",
+                      "ui.tutorial.step.tokens.create.text": "Name the token after the place that will use it, then choose the least it needs. Generation includes Reading, and Proposal includes both.\n\nFor example, to list the APIs of your team, Reading is enough. The token is then shown once: copy it before you leave the page.",
+                      "ui.tutorial.step.tokens.create.title": "Create a token",
+                      "ui.tutorial.step.tokens.list.text": "You read here each of your tokens, with its space, its permission and its last day, never the token itself. Nobody else sees this list.\n\nA lost token cannot be shown again: create another one.",
+                      "ui.tutorial.step.tokens.list.title": "Tokens created",
                       "ui.tutorial.step.workflows.about.text": "Welcome to the workflows. Here are the Arazzo 1.1 documents built from correlated traffic or from Gherkin scenarios. A consumer rarely calls one operation; it follows a journey, and Arazzo describes it step by step.\n\nFind the journeys in the traffic, check their variants, then complete their examples. A typical one is to create an order, pay it and follow its delivery: three operations, one workflow.",
                       "ui.tutorial.step.workflows.about.title": "Workflows",
                       "ui.tutorial.step.workflows.arazzo.text": "This action gives each step of an Arazzo document an example of its contract. An accepted example that holds the identifiers of the previous steps is reused; otherwise a new one is proposed.\n\nChoose the Arazzo document and the contract, then review the new examples. For instance, with 3 steps you might get 2 examples reused and 1 new example to review.",
@@ -6092,6 +6140,40 @@ paths:
               examples:
                 withdrawn:
                   value: {"apis": [{"api": "api-paiement", "version": "1.0.0", "teams": [], "ownerless": true, "assignedTo": null, "partners": []}, {"api": "api-facture", "version": "2.0.0", "teams": ["checkout-team"], "ownerless": false, "assignedTo": null, "partners": [{"company": "lumen-bank", "name": "Lumen Bank"}]}], "decisions": [{"person": "Nadia", "at": "2026-12-26T09:00:00Z", "api": "api-paiement", "space": "payments-team", "assigned": false}, {"person": "Nadia", "at": "2026-12-25T09:00:00Z", "api": "api-paiement", "space": "payments-team", "assigned": true}]}
+  /api/my-tokens:
+    get:
+      operationId: personalTokens
+      summary: The personal tokens of the person signed in (A6.1). One example, a token of Karim that is over.
+      responses:
+        '200':
+          description: Their tokens, never the token itself
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonalTokens'
+              examples:
+                over:
+                  value: {"tokens": [{"id": "0f2c9e0a-6a1f-4f0e-9d8a-3f1c2b4d5e6f", "name": "intégration de nuit", "space": "payments-team", "permission": "generation", "expiresOn": "2027-01-05", "expired": true}], "groupsReadAt": "2027-01-12T08:55:00Z"}
+    post:
+      operationId: createPersonalToken
+      summary: 'Creates a personal token, answered this once (A6.3). One example, « poste de Karim », Reading, 30 days; the token is a made-up one.'
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object}
+            examples:
+              laptop:
+                value: {"name": "poste de Karim", "space": "payments-team", "permission": "reading", "days": 30}
+      responses:
+        '201':
+          description: The token, with the tokens as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonalTokens'
+              examples:
+                laptop:
+                  value: {"token": "foundry_pat_0000000000000000000000000000000000000000000000000000000000000000", "tokens": [{"id": "5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11", "name": "poste de Karim", "space": "payments-team", "permission": "reading", "expiresOn": "2027-02-11", "expired": false}, {"id": "0f2c9e0a-6a1f-4f0e-9d8a-3f1c2b4d5e6f", "name": "intégration de nuit", "space": "payments-team", "permission": "generation", "expiresOn": "2027-01-05", "expired": true}], "groupsReadAt": "2027-01-12T09:00:00Z"}
   /api/my-team-spaces:
     get:
       operationId: myTeamSpaces
@@ -9691,6 +9773,24 @@ components:
               api: {type: string}
               space: {type: string}
               assigned: {type: boolean}
+    PersonalTokens:
+      type: object
+      required: [tokens, groupsReadAt]
+      properties:
+        token: {type: string}
+        tokens:
+          type: array
+          items:
+            type: object
+            required: [id, name, space, permission, expiresOn, expired]
+            properties:
+              id: {type: string}
+              name: {type: string}
+              space: {type: string}
+              permission: {type: string, enum: [reading, generation, proposal]}
+              expiresOn: {type: string, format: date}
+              expired: {type: boolean}
+        groupsReadAt: {type: string, format: date-time, nullable: true}
     SpaceRepositories:
       type: object
       required: [space, repositories, decisions]

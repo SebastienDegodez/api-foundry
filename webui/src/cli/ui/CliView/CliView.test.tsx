@@ -15,7 +15,7 @@ const viewModel = (overrides: Partial<CliViewModel> = {}): CliViewModel => ({
   call: { command: 'foundry call acme-payments refunds.create pay_1', answer: '201 id rf_1 (mock)' },
   copied: false, copy: vi.fn(),
   benefits: [{ name: 'Mock', value: 'the one target' }],
-  outputs: [{ name: '--json', value: 'one document' }], exitCodes: [{ name: '2', value: 'declared error' }], origins: [{ name: 'Contracts', value: '2 APIs' }], onAgents: vi.fn(),
+  outputs: [{ name: '--json', value: 'one document' }], exitCodes: [{ name: '2', value: 'declared error' }], origins: [{ name: 'Contracts', value: '2 APIs' }], onAgents: vi.fn(), onTokens: vi.fn(),
   ...overrides
 });
 
@@ -38,6 +38,8 @@ describe('CliView', () => {
     expect(vm.copy).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole('button', { name: '[ui.cli.back]' }));
     expect(vm.onAgents).toHaveBeenCalledOnce();
+    fireEvent.click(within(screen.getByRole('region', { name: '[ui.cli.token]' })).getByRole('button', { name: '[ui.cli.token.open]' }));
+    expect(vm.onTokens).toHaveBeenCalledOnce();
   });
 
   it.each([

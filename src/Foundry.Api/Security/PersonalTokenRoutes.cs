@@ -1,0 +1,68 @@
+using Foundry.Application.Shared;
+using Foundry.Domain.Access;
+using Microsoft.AspNetCore.Authorization;
+
+namespace Foundry.Api.Security;
+
+/// <summary>
+/// What each route asks of a personal token (A6.1): the routes the command line calls, and those that generate examples, each with its
+/// permission. Closed by default: a route that is not here takes no personal token, whatever its permission and whatever the rights of
+/// its person, so that a route added tomorrow opens to none. The decision itself is that of
+/// <see cref="IUserAuthorization.RequireTokenPermission"/>, which leaves every other caller alone.
+/// </summary>
+internal static class PersonalTokenRoutes
+{
+    private static readonly Dictionary<string, TokenAbility> Opened = new(StringComparer.Ordinal)
+    {
+        ["GET /api/portal/catalogue"] = TokenAbility.Reading,
+        ["GET /api/portal/apis/{name}/operations"] = TokenAbility.Reading,
+        ["GET /api/portal/apis/{name}/operations/{operation}"] = TokenAbility.Reading,
+        ["GET /api/portal/apis/{name}/changes"] = TokenAbility.Reading,
+        ["GET /api/portal/apis/{name}/client-contract"] = TokenAbility.Reading,
+        ["GET /api/portal/apis/{name}/recette"] = TokenAbility.Reading,
+        ["GET /api/portal/apis/{name}/sdk-repositories/{language}/contract"] = TokenAbility.Reading,
+        ["GET /api/portal/apis/{name}/sdk-repositories/{language}/contract/{commit}"] = TokenAbility.Reading,
+        ["GET /api/proposals/{id}"] = TokenAbility.Reading,
+        ["GET /api/proposals/{id}/archive"] = TokenAbility.Reading,
+        ["GET /api/proposals/{id}/pull-request-description"] = TokenAbility.Reading,
+        ["GET /api/proposals/{id}/preview"] = TokenAbility.Reading,
+        ["GET /api/proposals/{id}/checks"] = TokenAbility.Reading,
+        ["GET /api/proposals/{id}/automatic-merge"] = TokenAbility.Reading,
+        ["GET /api/traffic/divergences"] = TokenAbility.Reading,
+        ["GET /api/audits/correction"] = TokenAbility.Reading,
+        ["POST /api/workflows/traffic"] = TokenAbility.Reading,
+        ["POST /api/workflows/traffic/file"] = TokenAbility.Reading,
+        ["POST /api/proposals"] = TokenAbility.Generation,
+        ["POST /api/proposals/scenarios"] = TokenAbility.Generation,
+        ["POST /api/proposals/repository"] = TokenAbility.Generation,
+        ["POST /api/proposals/microcks"] = TokenAbility.Generation,
+        ["POST /api/workflows/arazzo-examples"] = TokenAbility.Generation,
+        ["POST /api/traffic/candidates"] = TokenAbility.Generation,
+        ["POST /api/traffic/har"] = TokenAbility.Generation,
+        ["POST /api/proposals/{id}/items/accept"] = TokenAbility.Proposal,
+        ["POST /api/proposals/{id}/items/reject"] = TokenAbility.Proposal,
+        ["POST /api/proposals/{id}/items/correct"] = TokenAbility.Proposal,
+        ["POST /api/proposals/{id}/approval"] = TokenAbility.Proposal,
+        ["PUT /api/proposals/{id}/pull-request-description"] = TokenAbility.Proposal,
+        ["POST /api/proposals/{id}/pull-request"] = TokenAbility.Proposal,
+        ["POST /api/audits/correction/pull-request"] = TokenAbility.Proposal,
+    };
+
+    /// <summary>The routes open to a personal token.</summary>
+    public static IEnumerable<string> All => Opened.Keys;
+
+    /// <summary>Asks the permission of the route before it runs; a route open to anyone needs none.</summary>
+    public static async Task RequireAsync(HttpContext context, RequestDelegate next)
+    {
+        if (context.GetEndpoint() is { } endpoint && endpoint.Metadata.GetMetadata<IAllowAnonymous>() is null)
+        {
+            context.RequestServices.GetRequiredService<IUserAuthorization>().RequireTokenPermission(NeededBy(context.Request.Method, endpoint));
+        }
+
+        await next(context);
+    }
+
+    /// <summary>The permission this route asks; none when it is open to no personal token.</summary>
+    public static TokenAbility? NeededBy(string method, Endpoint endpoint) =>
+        endpoint is RouteEndpoint route && Opened.TryGetValue(method + " /" + route.RoutePattern.RawText?.Trim('/'), out var needed) ? needed : null;
+}

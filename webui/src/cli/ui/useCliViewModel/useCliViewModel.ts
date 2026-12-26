@@ -15,6 +15,8 @@ export type CliViewModelInput = {
   onRefusal: (refusal: Refusal | null) => void;
   // Back to the page « Pour les agents », which leads here.
   onAgents: () => void;
+  // To « Mes jetons », where the person creates the token of the command line.
+  onTokens: () => void;
   // Writes the command where the person pastes it; the browser's clipboard by default.
   copyText?: (text: string) => Promise<void>;
 };
@@ -40,6 +42,7 @@ export type CliViewModel = {
   exitCodes: Fact[];
   origins: Fact[];
   onAgents: () => void;
+  onTokens: () => void;
 };
 
 // An operation read, with the names it was asked by.
@@ -47,7 +50,7 @@ type Reading = { api: string; name: string; operation: OperationPage | null };
 
 const clipboard = (text: string) => navigator.clipboard.writeText(text);
 
-export function useCliViewModel({ api, labels, onRefusal, onAgents, copyText = clipboard }: CliViewModelInput): CliViewModel {
+export function useCliViewModel({ api, labels, onRefusal, onAgents, onTokens, copyText = clipboard }: CliViewModelInput): CliViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const reportRefusal = useEffectEvent((error: unknown) => {
     setRefused(true);
@@ -144,6 +147,7 @@ export function useCliViewModel({ api, labels, onRefusal, onAgents, copyText = c
     outputs: outputs(label),
     exitCodes: exitCodes(label),
     origins: origins(label, mine),
-    onAgents
+    onAgents,
+    onTokens
   };
 }

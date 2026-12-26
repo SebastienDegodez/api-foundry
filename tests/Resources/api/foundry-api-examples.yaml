@@ -1338,6 +1338,48 @@ operations:
           reason: PartnerFileVersionUnknown
           parameters:
             - 7
+  # A6.1: no token of the person yet, then one created, for the space where they have a role.
+  GET /api/my-tokens:
+    none:
+      request:
+        headers:
+          Accept: application/json
+          Test-Groups: payments-team
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          tokens: []
+          groupsReadAt: null
+  POST /api/my-tokens:
+    created:
+      request:
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+          Test-Groups: payments-team
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+        body:
+          name: poste de Karim
+          space: payments-team
+          permission: reading
+          days: 30
+      response:
+        status: 201
+        mediaType: application/json
+        body:
+          token: foundry_pat_0000000000000000000000000000000000000000000000000000000000000000
+          tokens:
+            - id: 5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11
+              name: poste de Karim
+              space: payments-team
+              permission: reading
+              expiresOn: "2027-02-11"
+              expired: false
+          groupsReadAt: "2027-01-12T09:00:00+00:00"
   # A2.2: the team spaces of the caller, a member of payments-team no role was decided for.
   GET /api/my-team-spaces:
     member:

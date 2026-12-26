@@ -1397,3 +1397,12 @@ export type ExplainedApiRights = { space: string; api: string; rights: Explained
 // « changeableApis »: the APIs that a reader of the space was given and may change all the same (A2.2).
 export type MyTeamSpace = { name: string; displayName?: string | null; changeable: boolean; changeableApis: string[] };
 export type MyTeamSpaces = { spaces: MyTeamSpace[] };
+// What a personal token allows, each including the one before (A6.1).
+export type TokenPermission = 'reading' | 'generation' | 'proposal';
+// A personal token as the person reads it again, never the token itself; « expiresOn », the last day it serves, in UTC.
+export type PersonalToken = { id: string; name: string; space: string; permission: TokenPermission; expiresOn: string; expired: boolean };
+// The tokens of the person, the most recent first, and when their groups were last read; null before their first token.
+export type PersonalTokens = { tokens: PersonalToken[]; groupsReadAt: string | null };
+export type PersonalTokenRequest = { name: string; space: string; permission: TokenPermission; days: number };
+// The one answer that holds the token itself.
+export type CreatedPersonalToken = PersonalTokens & { token: string };
