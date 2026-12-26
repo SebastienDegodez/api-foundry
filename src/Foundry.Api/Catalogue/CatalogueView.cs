@@ -7,7 +7,7 @@ namespace Foundry.Api.Catalogue;
 /// <summary>
 /// The catalogue as JSON: each API with its name, version, protocol, owner (<c>team</c>, <c>common</c> or
 /// <c>unknown</c>, and its teams) and import date, written <c>null</c> when Microcks gave none. <c>unknown</c> is only an
-/// owner Foundry cannot tell, never a common API. Then its last verification (NFR-03): the date of the last pass, how many
+/// owner Foundry cannot tell; <c>common</c>, an API no team owns, of which only these facts are read (A4.2). Then its last verification (NFR-03): the date of the last pass, how many
 /// whole minutes ago it ran at the clock of the instance (both <c>null</c> before the first pass), whether it is stale;
 /// the protocols the protocol filter offers; and the « Changements récents » panel (FR-301): each comparison kept, the most
 /// recent first, its API, the version in force and the version proposed, how many changes break a consumer, and when it
@@ -75,7 +75,7 @@ internal sealed record CatalogueShareView(int Count, int Of);
 /// <summary>What the catalogue counts as JSON (EP-001-S19): the APIs listed, their teams, and the APIs of each scope under the other filters.</summary>
 internal sealed record CatalogueCountsView(int Apis, int Teams, CatalogueScopeCountsView Scopes);
 
-/// <summary>The APIs « Toutes », « Mes API » and « Communes » would each list, as JSON.</summary>
+/// <summary>The APIs « Toutes », « Mes API » and « Sans propriétaire » would each list, as JSON.</summary>
 internal sealed record CatalogueScopeCountsView(int All, int Mine, int Common);
 
 /// <summary>

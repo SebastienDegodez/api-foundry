@@ -1,4 +1,4 @@
-// The filters of the catalogue as the chips of the mock-up (FR-101): « Toutes », « Mes API », « Communes », one radio group;
+// The filters of the catalogue as the chips of the mock-up (FR-101): « Toutes », « Mes API », « Sans propriétaire », one radio group;
 // then the protocols Foundry offers and the states (« Sans contrat », « Contrat proposé », « Avec écarts »), each a chip
 // pressed while chosen. They add up; Foundry filters.
 import { useId } from 'react';

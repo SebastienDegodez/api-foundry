@@ -5,12 +5,18 @@ import type { ApiPage, CatalogueAudit, CatalogueDivergences, CatalogueOwner } fr
 import type { Label } from './labels';
 import { ageText, dayAndTime } from './written';
 
-// The owner as people read it: its teams, « API commune », or « propriétaire inconnu », never common when unknown.
+// The owner as people read it: its teams, « Sans propriétaire », or « propriétaire inconnu », never « Sans propriétaire » when unknown.
 export function ownerText(label: Label, owner: CatalogueOwner): string {
   if (owner.kind === 'unknown') {
     return label('ui.catalogue.owner.unknown');
   }
   return owner.kind === 'team' ? owner.teams.join(', ') : label('ui.catalogue.owner.common');
+}
+
+// When Microcks imported the API, in the person's time: « importée le 2026-12-09 à 10:12 »; unknown without a date.
+export function importText(label: Label, importedAt: string | null | undefined): string {
+  const imported = dayAndTime(importedAt);
+  return imported ? label('ui.catalogue.imported', ...imported) : label('ui.catalogue.importedUnknown');
 }
 
 // A count of the audit as the message files write it: zero, one or many (« 0 erreur » in French, « 0 errors » in English).

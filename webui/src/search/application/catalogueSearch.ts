@@ -4,7 +4,7 @@
 import type { CatalogueOwner, CatalogueSearchResult } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 
-// The owner of an API as the catalogue names it: its teams, « API commune » or « propriétaire inconnu ».
+// The owner of an API as the catalogue names it: its teams, « Sans propriétaire » or « propriétaire inconnu ».
 function ownerText(label: Label, owner: CatalogueOwner): string {
   if (owner.kind === 'unknown') {
     return label('ui.catalogue.owner.unknown');

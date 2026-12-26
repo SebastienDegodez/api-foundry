@@ -12,7 +12,7 @@ test.describe('standalone Overview', () => {
     await expect(page.getByText('Waiting for your decision')).toBeVisible();
     await expect(page.getByText('examples to review')).toBeVisible();
     await expect(page.locator('#built-by-figure')).toHaveText('85%');
-    await expect(page.getByText('3 from Microcks')).toBeVisible();
+    await expect(page.getByText('4 from Microcks')).toBeVisible();
 
     const pullRequests = page.locator('#delivered-pull-requests li');
     await expect(pullRequests).toHaveCount(3);

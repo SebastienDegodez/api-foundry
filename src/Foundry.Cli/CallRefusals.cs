@@ -1,5 +1,6 @@
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.FoundryInstances;
 using Foundry.Infrastructure.Messages;
 
@@ -22,6 +23,7 @@ internal sealed class CallRefusals(MessageBundle messages, string failed)
     {
         UsageRefusedException usage => (ExitCode.CallUsage, usage.Message, usage.MessageIn(messages)),
         OperationNotFoundException unknown => (ExitCode.CallUsage, OperationNotFoundException.Reason, messages.Text("call.operationUnknown", unknown.Operation, unknown.Api.Value)),
+        ApiWithoutOwnerException { Knowledge: OwnerKnowledge.Unknown } unknown => (ExitCode.CallUsage, ApiWithoutOwnerException.Reason, messages.Text("ApiOwnerUnknown", unknown.Api.Value)),
         ApiWithoutOwnerException common => Told(ExitCode.CallUsage, ApiWithoutOwnerException.Reason, common.Api.Value),
         ProtocolNotCallableException other => Told(ExitCode.CallUsage, ProtocolNotCallableException.Reason, other.Api.Value, other.Protocol.Name),
         CallArgumentRefusedException refused => Told(ExitCode.CallUsage, CallArgumentRefusedException.Reason + "." + refused.Flaw, refused.Argument, refused.Expected),

@@ -13,7 +13,7 @@ import type { ApiPage, OperationTrial } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { OperationsGateway } from '../../application/OperationsGateway';
 import { openedPage } from '../../application/openedPage';
-import { cardFacts, cardLine, consumerLines, exampleLines, examplesByOperation, fieldRows, operationDivergencesText, operationGroups, operationTrafficText, qualityFacts, type CardFact, type ConsumerLines, type ExampleLine, type ExampleLines, type FieldRow, type OperationExamplesGroup, type OperationGroup, type QualityFacts, type VerbAndPath, verbAndPath } from '../../application/operations';
+import { cardFacts, cardLine, consumerLines, exampleLines, examplesByOperation, fieldRows, operationDivergencesText, operationGroups, operationTrafficText, qualityFacts, unownedText, type CardFact, type ConsumerLines, type ExampleLine, type ExampleLines, type FieldRow, type OperationExamplesGroup, type OperationGroup, type QualityFacts, type VerbAndPath, verbAndPath } from '../../application/operations';
 import { ownerText, protocolText } from '../../../shared/kernel/apiFacts';
 import { versionText } from '../../../shared/kernel/written';
 
@@ -73,6 +73,8 @@ export type OperationPageViewModel = {
   name: string;
   // The header of the page (EP-001-S24): its protocol, its owner and its version, once the page is read.
   header: { protocol: string; protocolKey: string; owner: string; version: string } | null;
+  // When it was imported, in place of its tabs whatever tab was asked, when no team owns it (A4.2); none otherwise.
+  unowned: string | null;
   tabs: TabView[];
   tab: ApiTab;
   chooseTab: (tab: ApiTab) => void;
@@ -181,6 +183,7 @@ export function useOperationPageViewModel({
       owner: ownerText(label, shown.owner),
       version: versionText(shown.version)
     },
+    unowned: shown && unownedText(label, shown),
     tabs: TABS.filter(key => (key !== 'changes' || changes) && (key !== 'sdk' || sdk) && (key !== 'partners' || partners)).map(key => ({ key, label: label(`ui.api.tab.${key}`) })),
     tab,
     chooseTab: setTab,

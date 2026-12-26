@@ -2,17 +2,11 @@ import type { ApiChange, Catalogue, CatalogueApi, CatalogueAudit, CatalogueCount
 import type { Label } from '../../shared/kernel/labels';
 import type { CatalogueGateway } from './CatalogueGateway';
 import { ageText, dayAndTime, groupedText, versionText } from '../../shared/kernel/written';
-import { auditText, countText, divergencesText, ownerText, protocolText } from '../../shared/kernel/apiFacts';
+import { auditText, countText, divergencesText, importText, ownerText, protocolText } from '../../shared/kernel/apiFacts';
 
-export { auditText, divergencesText, ownerText, protocolText };
+export { auditText, divergencesText, importText, ownerText, protocolText };
 // The catalogue of the portal (FR-101, FR-102) as pure functions: what Karim reads of each API Foundry listed. Every rule
 // (which APIs, which version, who owns them) is Foundry's: the page only writes its answers.
-
-// When Microcks imported the API, in the person's time: « importée le 2026-12-09 à 10:12 »; unknown without a date.
-export function importText(label: Label, importedAt: string | null | undefined): string {
-  const imported = dayAndTime(importedAt);
-  return imported ? label('ui.catalogue.imported', ...imported) : label('ui.catalogue.importedUnknown');
-}
 
 // The date of the last verification in the person's time (NFR-03), « 2026-12-10 09:00 »; none before the first one.
 export function verifiedOnText(verifiedAt: string | null): string | null {
@@ -95,7 +89,8 @@ export type CatalogueRow = {
   // Whether it has a page of its operations: a REST API with a contract (FR-103) or an Events API, its operations by their
   // direction (EP-001-S24); never a GraphQL one.
   operations: boolean;
-  examples: string;
+  // None for an API no team owns, of which its name, its protocol, its version and its import date are read alone (A4.2).
+  examples: string | null;
   // The tone of each fact; none for a fact the card does not show.
   divergencesTone: FactTone | null;
   auditTone: FactTone | null;
@@ -106,10 +101,12 @@ export type CatalogueRow = {
 
 // One row per API, in the order Foundry listed them, labelled with its protocol, with the dated summary of its audit; an
 // API without contract with the dated review of its proposed contract instead of an import date; and its contract /
-// traffic divergences and its examples reviewed and delivered. An Events or GraphQL API has neither audit nor divergences.
+// traffic divergences and its examples reviewed and delivered. An Events or GraphQL API has neither audit nor divergences,
+// and one no team owns none of these: only when Microcks imported it (A4.2).
 export function catalogueRows(label: Label, apis: CatalogueApi[]): CatalogueRow[] {
   return apis.map(api => {
-    const openApi = api.protocol === OPENAPI_PROTOCOL;
+    const owned = api.owner.kind !== 'common';
+    const openApi = owned && api.protocol === OPENAPI_PROTOCOL;
     return {
       key: `${api.name} ${api.version}`,
       name: api.name,
@@ -123,8 +120,8 @@ export function catalogueRows(label: Label, apis: CatalogueApi[]): CatalogueRow[
       auditFailed: openApi && Boolean(dayAndTime(api.audit?.failedAt)),
       proposal: proposalText(label, api.proposedContract),
       divergences: openApi ? divergencesText(label, api.divergences) : null,
-      operations: (openApi || api.protocol === EVENTS_PROTOCOL) && !api.proposedContract,
-      examples: examplesText(label, api.examples, api.protocol),
+      operations: (openApi || (owned && api.protocol === EVENTS_PROTOCOL)) && !api.proposedContract,
+      examples: owned ? examplesText(label, api.examples, api.protocol) : null,
       protocolKey: api.protocol.toLowerCase(),
       divergencesTone: openApi ? divergencesTone(api.divergences) : null,
       auditTone: openApi ? auditTone(api.audit) : null,

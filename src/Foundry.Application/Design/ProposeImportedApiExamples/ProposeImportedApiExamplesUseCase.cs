@@ -6,7 +6,7 @@ namespace Foundry.Application.Design;
 
 /// <summary>
 /// Handles <see cref="ProposeImportedApiExamplesQuery"/>, answering the draft of the proposal: only a team the API's owner admits proposes its examples, its
-/// own team or any team for a common API (<c>ApiOwnedByAnotherTeam</c> otherwise, API ownership rule); its contract is then
+/// own team (<c>ApiOwnedByAnotherTeam</c> otherwise, <c>ApiWithoutOwner</c> when no team owns it, API ownership rule); its contract is then
 /// read from Microcks and generated from like an uploaded file (E1.1). <c>ImportedApiNotFoundException</c> when Microcks
 /// holds no such API.
 /// </summary>

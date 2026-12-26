@@ -112,7 +112,7 @@ export type GenerateViewModel = {
     chosenIndex: string;
     chooseApi: (index: string) => void;
     noneShown: boolean;
-    // The note under the list: « common » for a common API, « other » for another team's or an unknown owner's.
+    // The note under the list: « common » for an API without owner, « other » for another team's or an unknown owner's.
     ownership: { tone: 'common' | 'other'; title: string } | null;
     microcksStatus: string;
     overview: string;
@@ -254,6 +254,10 @@ export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerate
     setChosenApi(chosen);
     setFileInputKey(key => key + 1);
     setContractFile(null);
+    if (chosen.common) {
+      setDescribed(null);
+      return;
+    }
     api.inspectImportedContract(chosen.name, chosen.version).then(
       contract => mine === inspection.current && describe(contract, { kind: 'imported', name: chosen.name, version: chosen.version }),
       (error: unknown) => mine === inspection.current && failed(error)

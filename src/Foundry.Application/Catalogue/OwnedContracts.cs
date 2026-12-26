@@ -24,6 +24,10 @@ public sealed class OwnedContracts(IKeptCatalogueGateway catalogue, IApiContract
             var contract = await ClientContracts.ServedAsync(seen, new ReadClientContractQuery(api) { Version = inForce }, texts, served, mocks, cancellationToken);
             return new ContractInForce(contract.Api, contract.Content);
         }
+        catch (ApiWithoutOwnerException)
+        {
+            throw new NoContractInForceException(api);
+        }
         catch (Exception refused) when (refused is MockAddressUnknownException or CatalogueContractUnavailableException or ContractVersionNotServedException)
         {
             throw new ContractInForceUnreadableException(api);

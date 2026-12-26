@@ -104,7 +104,7 @@ public sealed class InternalCatalogue
     /// <summary>Whether a pass saw it in force, or no pull request alone proposes it, a version set apart whose comparison is gone included.</summary>
     private bool IsMoreThanProposed(ApiIdentity version) => InForce.Hold(version) || !(InForce.OnlyProposed.Contains(version) || Comparisons.OnlyPropose(version));
 
-    /// <summary>The first team owning the API of this name that is among <paramref name="teams"/>; none for an API it does not hold, a common API, an unknown owner, or none among them.</summary>
+    /// <summary>The first team owning the API of this name that is among <paramref name="teams"/>; none for an API it does not hold, one without owner or of an unknown owner, or none among them.</summary>
     public TeamSpaceId? OwnerTeamOf(ApiName api, IReadOnlyCollection<TeamSpaceId> teams) => Entries.Named(api)?.OwnerTeamAmong(teams);
 
     /// <summary>The names of the APIs this team owns, alone or with another one, in alphabetical order.</summary>
@@ -183,6 +183,13 @@ public sealed class InternalCatalogue
         var hidden = HiddenFrom(teams, privates);
         return new(Entries.Except(hidden), pass with { Proposed = pass.Proposed.Except(hidden) });
     }
+
+    /// <summary>
+    /// The same catalogue, each API no team owns with its four facts alone, without its comparisons nor its replays (A4.2): what anyone of
+    /// the company reads of it, whatever the pass kept.
+    /// </summary>
+    public InternalCatalogue WithoutDetailOfTheUnowned() =>
+        new(Entries.Each(entry => entry.AsTheCompanyReads()), pass with { Proposed = pass.Proposed.Except(Entries.Unowned()) });
 
     /// <summary>The same catalogue, of the same pass, with these replays.</summary>
     public InternalCatalogue WithReplays(VersionReplays replays) => new(Entries, pass with { Proposed = pass.Proposed.WithReplays(replays) });

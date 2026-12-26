@@ -12,7 +12,7 @@ namespace Foundry.IntegrationTest.Api;
 /// <c>GET /api/portal/catalogue</c>, the dated review of each proposed contract on its card, and
 /// <c>GET /api/portal/apis/{name}/proposed-contract</c>. The catalogue is the document a last pass kept in the host's
 /// shared directory (acme-payments with a contract, label-printer rejected, loyalty-points in review, parcel-tracker accepted
-/// and owned in common); Microcks is stopped, so every pass of the host fails and writes nothing.
+/// without owner, so that its proposal is not said); Microcks is stopped, so every pass of the host fails and writes nothing.
 /// </summary>
 public sealed class CatalogueWithoutContractEntryTest
 {
@@ -24,9 +24,10 @@ public sealed class CatalogueWithoutContractEntryTest
     [Theory]
     [InlineData("", new[] { "acme-payments", "label-printer", "loyalty-points", "parcel-tracker" })]
     [InlineData("?scope=", new[] { "acme-payments", "label-printer", "loyalty-points", "parcel-tracker" })]
-    [InlineData("?state=without-contract", new[] { "label-printer", "loyalty-points", "parcel-tracker" })]
-    [InlineData("?state=proposed", new[] { "loyalty-points", "parcel-tracker" })]
-    [InlineData("?scope=common&state=without-contract", new[] { "parcel-tracker" })]
+    [InlineData("?state=without-contract", new[] { "label-printer", "loyalty-points" })]
+    [InlineData("?state=proposed", new[] { "loyalty-points" })]
+    [InlineData("?scope=common", new[] { "parcel-tracker" })]
+    [InlineData("?scope=common&state=without-contract", new string[0])]
     [InlineData("?protocol=EVENT", new string[0])]
     [InlineData("?protocol=%20", new[] { "acme-payments", "label-printer", "loyalty-points", "parcel-tracker" })]
     public async Task The_state_of_the_contract_keeps_the_APIs_without_contract_or_those_whose_proposed_contract_is_under_way(string filters, string[] listed)
@@ -42,7 +43,7 @@ public sealed class CatalogueWithoutContractEntryTest
     }
 
     [Fact]
-    public async Task Each_card_carries_the_dated_review_of_its_proposed_contract_and_none_for_an_API_with_a_contract()
+    public async Task Each_card_carries_the_dated_review_of_its_proposed_contract_and_none_for_an_API_with_a_contract_or_without_owner()
     {
         using var host = new CatalogueHost();
         await host.SeedAsync(TestContext.Current.CancellationToken);
@@ -54,11 +55,11 @@ public sealed class CatalogueWithoutContractEntryTest
         Assert.Equal(JsonValueKind.Null, apis["acme-payments"].ValueKind);
         Assert.Equal(("rejected", RejectedAt), (apis["label-printer"].GetProperty("state").GetString(), apis["label-printer"].GetProperty("at").GetDateTimeOffset()));
         Assert.Equal(("inReview", ProposedAt), (apis["loyalty-points"].GetProperty("state").GetString(), apis["loyalty-points"].GetProperty("at").GetDateTimeOffset()));
-        Assert.Equal(("accepted", RejectedAt), (apis["parcel-tracker"].GetProperty("state").GetString(), apis["parcel-tracker"].GetProperty("at").GetDateTimeOffset()));
+        Assert.Equal(JsonValueKind.Null, apis["parcel-tracker"].ValueKind);
     }
 
     [Fact]
-    public async Task Each_card_names_the_kind_of_its_owner_a_team_or_every_team_in_common()
+    public async Task Each_card_names_the_kind_of_its_owner_a_team_or_no_one()
     {
         using var host = new CatalogueHost();
         await host.SeedAsync(TestContext.Current.CancellationToken);

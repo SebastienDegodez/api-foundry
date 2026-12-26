@@ -236,12 +236,12 @@ describe('operations', () => {
   it.each([
     [{ owner: { kind: 'team' as const, teams: ['payments-team'] }, version: '2.3.0' }, 'payments-team · version 2.3.0'],
     [{ owner: { kind: 'unknown' as const, teams: [] }, version: '1.0.0' }, 'propriétaire inconnu · version 1.0.0'],
-    [{ owner: { kind: 'common' as const, teams: [] }, version: '1.3.0' }, 'API commune · version 1.3.0']
+    [{ owner: { kind: 'common' as const, teams: [] }, version: '1.3.0' }, 'Sans propriétaire · version 1.3.0']
   ])('writes the card of the API %j as « %s »', (api, text) => {
     const written = (key: string, ...parameters: unknown[]) => ({
       'ui.operations.card.line': `${parameters[0]} · version ${parameters[1]}`,
       'ui.catalogue.owner.unknown': 'propriétaire inconnu',
-      'ui.catalogue.owner.common': 'API commune'
+      'ui.catalogue.owner.common': 'Sans propriétaire'
     } as Record<string, string>)[key] ?? key;
     expect(cardLine(written, api)).toBe(text);
   });

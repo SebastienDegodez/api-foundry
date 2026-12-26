@@ -103,7 +103,7 @@ public sealed class ApiRightsSteps : IDisposable
     [When(@"^(\S+) (?:accepte|tente d'accepter) l'exemple proposé pour (\S+)$")]
     public async Task Accept(string holder, string api)
     {
-        var accept = new AcceptItemUseCase(new ProposalAccess(proposals, await SignInAsync(holder)), proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
+        var accept = new AcceptItemUseCase(new ProposalAccess(proposals, await SignInAsync(holder), new Unowned()), proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
         await TryAsync(() => accept.HandleAsync(new AcceptItemCommand(new ProposalId(api), Payments, Example, new Reviewer(holder)), Token));
     }
 

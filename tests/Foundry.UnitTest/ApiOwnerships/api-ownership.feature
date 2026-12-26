@@ -5,9 +5,9 @@ Feature: Une API appartient à l'équipe de son dépôt
   foundry.azure-devops.team-bindings, §11 Isolation). Une API appartient à l'équipe à laquelle est lié le dépôt que lit l'importeur de son artefact principal
   dans Microcks. Chaque équipe voit chaque API ; seule l'équipe propriétaire la modifie (corriger son contrat, proposer
   ses exemples, ouvrir sa pull request) et voit son audit. Une API importée sans dépôt, ou depuis un dépôt lié à aucune
-  équipe, est commune : toutes les équipes la voient et la modifient, averties qu'elle est commune. Les labels de
+  équipe, est sans propriétaire : aucune équipe ne la modifie ni ne voit son audit ou ses labels (A4.2). Les labels de
   Microcks ne servent qu'à filtrer. Un dépôt GitHub ou Azure DevOps se nomme sans tenir compte de la casse ; un
-  importeur d'un autre hôte (GitLab, un serveur HTTP) ne nomme aucun dépôt : son API est commune. La lecture des importeurs de Microcks est prouvée contre un Microcks en conteneur
+  importeur d'un autre hôte (GitLab, un serveur HTTP) ne nomme aucun dépôt : son API est sans propriétaire. La lecture des importeurs de Microcks est prouvée contre un Microcks en conteneur
   par les tests de foundry-app.
 
   Background:
@@ -25,7 +25,7 @@ Feature: Une API appartient à l'équipe de son dépôt
       | API              | propriétaire  | modifiable | labels        |
       | Order API 1.3    | payments-team | oui        | domain=orders |
       | Shipping API 1.0 | shipping-team | non        | domain=orders |
-      | Payment API 2.1  | commune       | oui        |               |
+      | Payment API 2.1  | aucun         | non        |               |
 
   @AC-02 @error-case
   Scenario: S2_payments-team ne propose pas d'exemples pour l'API de shipping-team
@@ -33,30 +33,34 @@ Feature: Une API appartient à l'équipe de son dépôt
     Then la génération est refusée : Shipping API 1.0 appartient à shipping-team
     And payments-team n'a aucune proposition
 
-  @AC-03 @happy-path
-  Scenario: S3_Une API commune se modifie par toutes les équipes
+  @AC-03 @error-case
+  Scenario: S3_Une API sans propriétaire n'est modifiée par aucune équipe
     When payments-team génère les exemples de Payment API 2.1
-    And shipping-team génère les exemples de Payment API 2.1
-    Then payments-team et shipping-team ont chacune une proposition de Payment API 2.1
+    Then la modification est refusée : Payment API 2.1 n'a pas de propriétaire
+    When shipping-team envoie en fichier le contrat de Payment API 2.1
+    Then la modification est refusée : Payment API 2.1 n'a pas de propriétaire
+    And payments-team n'a aucune proposition
+    And shipping-team n'a aucune proposition
 
   @AC-04 @happy-path
-  Scenario: S4_L'audit d'une API n'est visible que de son équipe ; celui d'une API commune, de toutes
+  Scenario: S4_L'audit d'une API n'est visible que de son équipe ; celui d'une API sans propriétaire, d'aucune
     When payments-team audite ses contrats
     And shipping-team audite ses contrats
-    Then l'audit de payments-team liste Order API 1.3, et Payment API 2.1 marquée commune
-    And l'audit de shipping-team liste Shipping API 1.0, et Payment API 2.1 marquée commune
+    Then l'audit de payments-team liste Order API 1.3 seule
+    And l'audit de shipping-team liste Shipping API 1.0 seule
     And payments-team ne trouve pas l'audit de Shipping API 1.0
 
   @AC-05 @error-case
   Scenario: S5_Une API passée à une autre équipe depuis son audit ne se corrige plus
-    Given payments-team a audité ses contrats
+    Given un importeur de Microcks importe désormais Payment API 2.1 depuis le dépôt « payments/payment-api »
+    And payments-team a audité ses contrats
     And un importeur de Microcks importe désormais Payment API 2.1 depuis le dépôt « shipping/payment-api »
     When payments-team demande la correction de Payment API 2.1
     Then l'audit de payments-team ne liste plus Payment API 2.1
     And la correction est refusée comme celle d'un audit absent
 
   @AC-06 @edge-case
-  Scenario: S6_Le lien le plus précis désigne l'équipe ; un dépôt lié à aucune équipe donne une API commune
+  Scenario: S6_Le lien le plus précis désigne l'équipe ; un dépôt lié à aucune équipe donne une API sans propriétaire
     Given l'administrateur lie aussi le dépôt « payments/order-api » à orders-team
     And Claims API 0.9 importée dans Microcks depuis le dépôt « claims/claims-api »
     When payments-team liste les API de Microcks
@@ -64,8 +68,8 @@ Feature: Une API appartient à l'équipe de son dépôt
       | API              | propriétaire  | modifiable | labels        |
       | Order API 1.3    | orders-team   | non        | domain=orders |
       | Shipping API 1.0 | shipping-team | non        | domain=orders |
-      | Payment API 2.1  | commune       | oui        |               |
-      | Claims API 0.9   | commune       | oui        |               |
+      | Payment API 2.1  | aucun         | non        |               |
+      | Claims API 0.9   | aucun         | non        |               |
 
   @AC-02 @error-case
   Scenario: S7_Un fichier envoyé ou des scénarios d'une API d'une autre équipe ne donnent pas d'exemples
@@ -88,7 +92,7 @@ Feature: Une API appartient à l'équipe de son dépôt
       | API              | propriétaire                | modifiable | labels        |
       | Order API 1.3    | payments-team,shipping-team | oui        | domain=orders |
       | Shipping API 1.0 | shipping-team               | non        | domain=orders |
-      | Payment API 2.1  | commune                     | oui        |               |
+      | Payment API 2.1  | aucun                       | non        |               |
 
   @AC-01 @happy-path
   Scenario: S10_Une API importée d'un dépôt Azure DevOps appartient à l'équipe liée à son organisation
@@ -99,7 +103,7 @@ Feature: Une API appartient à l'équipe de son dépôt
       | API              | propriétaire  | modifiable | labels        |
       | Order API 1.3    | payments-team | oui        | domain=orders |
       | Shipping API 1.0 | shipping-team | non        | domain=orders |
-      | Payment API 2.1  | commune       | oui        |               |
+      | Payment API 2.1  | aucun         | non        |               |
       | Claims API 0.9   | claims-team   | non        |               |
     When payments-team génère les exemples de Claims API 0.9
     Then la génération est refusée : Claims API 0.9 appartient à claims-team
@@ -113,7 +117,7 @@ Feature: Une API appartient à l'équipe de son dépôt
       | API              | propriétaire  | modifiable | labels        |
       | Order API 1.3    | payments-team | non        | domain=orders |
       | Shipping API 1.0 | shipping-team | non        | domain=orders |
-      | Payment API 2.1  | commune       | oui        |               |
+      | Payment API 2.1  | aucun         | non        |               |
       | Claims API 0.9   | claims-team   | oui        |               |
 
   @AC-06 @edge-case
@@ -124,8 +128,8 @@ Feature: Une API appartient à l'équipe de son dépôt
       | API              | propriétaire  | modifiable | labels        |
       | Order API 1.3    | payments-team | oui        | domain=orders |
       | Shipping API 1.0 | shipping-team | non        | domain=orders |
-      | Payment API 2.1  | commune       | oui        |               |
-      | Claims API 0.9   | commune       | oui        |               |
+      | Payment API 2.1  | aucun         | non        |               |
+      | Claims API 0.9   | aucun         | non        |               |
 
   @AC-02 @error-case
   Scenario: S13_L'IA ne comble pas les manques d'une API d'une autre équipe, importée ou envoyée en fichier

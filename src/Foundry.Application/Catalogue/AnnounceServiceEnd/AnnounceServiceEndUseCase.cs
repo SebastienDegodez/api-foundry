@@ -18,12 +18,13 @@ public sealed class AnnounceServiceEndUseCase(IKeptCatalogueGateway catalogue, I
     {
         var (id, api, end) = command;
         var calendar = await CalendarSources.ReadAsync(catalogue, api, authorization.TeamSpaces(), cancellationToken);
+        var right = OwnerTeamRight.ToManage(api, calendar.Kept, authorization);
         if (calendar.OldVersion != end.Version)
         {
             throw new ServiceEndVersionUnknownException(api, end.Version);
         }
 
-        var team = OwnerTeamRight.ToManage(api, calendar.Kept, authorization).DecidingTeam() ?? throw new ServiceEndReservedToOwnerTeamException(api);
+        var team = right.DecidingTeam() ?? throw new ServiceEndReservedToOwnerTeamException(api);
         var now = clock.GetUtcNow();
         var today = DateOnly.FromDateTime(now.UtcDateTime);
         var announcements = await journal.ReadAsync(api, cancellationToken);

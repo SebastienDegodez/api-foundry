@@ -92,7 +92,7 @@ public sealed class SdkCardCommandTests(SharedInfrastructure infrastructure) : I
         var host = new ProvedHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'), proved);
         host.UseKestrel(0);
         host.StartServer();
-        await host.Services.GetRequiredService<ProjectCatalogueUseCase>().HandleAsync(new ProjectCatalogueCommand(PassId.New()), token);
+        await host.ServeAsync(token);
         return host;
     }
 

@@ -58,6 +58,12 @@ internal sealed class SdkContractHost(EnterpriseServer forge, string? publicAddr
         return this;
     }
 
+    /// <summary>No team owns acme-payments any more, its SDK repository still given to Foundry (A4.2).</summary>
+    public Task LeftWithoutOwnerAsync(CancellationToken cancellationToken) =>
+        new FileCatalogueStore(decisions.FullName).WriteAsync(InternalCatalogue.Of(
+            [new CatalogueEntry(new ServedApi(ApiIdentity.Of("acme-payments", "2.4.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Common(), new ImportDate(null)))],
+            new DateTimeOffset(2026, 12, 21, 9, 0, 0, TimeSpan.Zero)), cancellationToken);
+
     /// <summary>Foundry imported this version of the contract of acme-payments, whose file at this commit holds these bytes.</summary>
     public async Task ImportedAsync(string version, string commit, byte[] contract, CancellationToken cancellationToken)
     {

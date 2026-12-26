@@ -59,6 +59,10 @@ public sealed class ApiContractTest(SharedInfrastructure infrastructure) : IClas
 
         infrastructure.Microcks.ImportAsMainArtifact(ApiContract("foundry-api.yaml"));
         infrastructure.Microcks.ImportAsSecondaryArtifact(ApiContract("foundry-api-examples.yaml"));
+        // A4.2: it belongs to payments-team by the repository of its importer, so that its detail answers 200, and the examples of
+        // the assignments assign it then withdraw it without taking that owner away.
+        await new MicrocksImporters(infrastructure.Microcks.GetHttpEndpoint())
+            .DeclareAsync("https://github.com/payments/order-api/raw/main/foundry-api.yaml", "Foundry HTTP API", "reference", cancellation: TestContext.Current.CancellationToken);
         // EP-014-S05: payments-team's audit of the HTTP API contract, read in Microcks, so that its findings, SARIF report
         // and correction preview answer 200 on the key the examples name.
         var audited = await host.Services.GetRequiredService<AuditContractsUseCase>().AuditAsync(new TeamSpaceId(Proposals.TeamSpace), TestContext.Current.CancellationToken);

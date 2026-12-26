@@ -222,6 +222,16 @@ echo "== Smoke test through one replica (its received traffic is its own)"
 pod=$(kubectl -n "$namespace" get pods -l app.kubernetes.io/name=foundry -o jsonpath='{.items[0].metadata.name}')
 forward "$namespace" "pod/$pod" 18088:8080
 forward "$namespace" "pod/$pod" 14318:4318
+echo "== The team space of each API, as an administrator assigns it (an API without owner shows no detail)"
+admin=$(curl -fsS --noproxy '*' --max-time 30 http://127.0.0.1:18180/realms/foundry/protocol/openid-connect/token \
+  -d grant_type=password -d client_id=foundry-smoke -d username=ada -d password=ada-password | jq -er .access_token)
+while IFS= read -r assignment; do
+  # 409: already assigned, by an earlier run on this cluster.
+  answer=$(curl -s --noproxy '*' --max-time 30 -o "$work/assigned" -w '%{http_code}' -X PUT \
+    http://127.0.0.1:18088/api/admin/api-assignments -H "Authorization: Bearer $admin" -H 'Content-Type: application/json' \
+    -d "$(jq -c '{api, space, confirmed: []}' <<<"$assignment")")
+  [[ "$answer" == 200 || "$answer" == 409 ]] || fail "assignment $assignment: $answer $(head -c 300 "$work/assigned")"
+done <"$sample/delivered-examples/api-assignments.jsonl"
 status=0
 NO_PROXY="127.0.0.1,localhost${NO_PROXY:+,$NO_PROXY}" no_proxy="127.0.0.1,localhost${no_proxy:+,$no_proxy}" \
   FOUNDRY_API=http://127.0.0.1:18088 KEYCLOAK_URL=http://127.0.0.1:18180 FOUNDRY_OTLP_HTTP=http://127.0.0.1:14318 \

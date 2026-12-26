@@ -9,9 +9,9 @@ namespace Foundry.Application.Design;
 public interface IOwnedApis
 {
     /// <summary>
-    /// Refuses a change to a contract brought by a team space when Microcks holds the API it describes and another team owns
-    /// it (<c>ApiOwnedByAnotherTeam</c>). A Microcks that does not answer admits the change, the pull request being
-    /// checked anyway, but for an API an administrator assigned (A4.1), whose owner is told without it.
+    /// Refuses a change to a contract brought by a team space when Microcks holds an API of the name it describes, in whatever version,
+    /// and another team owns it (<c>ApiOwnedByAnotherTeam</c>) or no team does (<c>ApiWithoutOwner</c>, A4.2). A Microcks that does not
+    /// answer admits the change, but for an API an administrator assigned (A4.1), whose owner is told without it.
     /// </summary>
     ValueTask RequireChangeOfAsync(TeamSpaceId teamSpaceId, ContractDocument contract, CancellationToken cancellationToken);
 

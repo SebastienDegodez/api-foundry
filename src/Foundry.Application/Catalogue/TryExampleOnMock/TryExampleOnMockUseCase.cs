@@ -25,7 +25,9 @@ public sealed class TryExampleOnMockUseCase(
     public async Task<MockAnswerViewModel> HandleAsync(TryExampleOnMockQuery query, CancellationToken cancellationToken)
     {
         var server = microcks ?? throw new MockAddressUnknownException();
-        var entry = (await SeenCatalogue.ReadAsync(catalogue, authorization, cancellationToken))?.Entries.Named(query.Api) ?? throw new ApiNotInCatalogueException(query.Api);
+        var seen = await SeenCatalogue.ReadAsync(catalogue, authorization, cancellationToken);
+        var entry = seen?.Entries.Named(query.Api) ?? throw new ApiNotInCatalogueException(query.Api);
+        seen.RequireOwned(query.Api);
         var api = entry.Api.Identity;
         var described = (await operations.ReadAsync(api, cancellationToken))?.Operations ?? [];
         var operation = described.FirstOrDefault(known => known.Name == query.Operation)

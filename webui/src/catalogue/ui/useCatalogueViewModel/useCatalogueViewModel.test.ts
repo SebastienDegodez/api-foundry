@@ -7,7 +7,7 @@ import { useCatalogueViewModel, type CatalogueViewModelInput } from './useCatalo
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const labels = {
-  'ui.catalogue.owner.common': 'API commune',
+  'ui.catalogue.owner.common': 'Sans propriétaire',
   'ui.catalogue.owner.unknown': 'propriétaire inconnu',
   'ui.catalogue.imported': 'importée le {0} à {1}',
   'ui.catalogue.importedUnknown': 'date d\'import inconnue',
@@ -15,7 +15,7 @@ const labels = {
   'ui.catalogue.emptyFiltered': 'Aucune API ne correspond à ces filtres.',
   'ui.catalogue.scope.all': 'Toutes',
   'ui.catalogue.scope.mine': 'Mes API',
-  'ui.catalogue.scope.common': 'Communes',
+  'ui.catalogue.scope.common': 'Sans propriétaire',
   'ui.catalogue.protocol.REST': 'REST',
   'ui.catalogue.protocol.EVENT': 'Événements',
   'ui.catalogue.protocol.GRAPHQL': 'GraphQL',
@@ -98,12 +98,12 @@ describe('useCatalogueViewModel', () => {
     hook.unmount();
   });
 
-  it('writes each API with its owner, its version, its import date and the dated summary of its audit, « API commune » never for an unknown owner', async () => {
+  it('writes each API with its owner, its version, its import date and the dated summary of its audit, « Sans propriétaire » never for an unknown owner', async () => {
     const hook = setup();
     await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
     expect(hook.result.current.rows?.map(row => [row.name, row.owner, row.version, row.imported, row.audit])).toEqual([
       ['acme-payments', 'payments-team', 'v2.3.0', 'importée le 2026-12-09 à 10:12', 'audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20'],
-      ['geo-referential', 'API commune', 'v1.3.0', 'importée le 2026-12-09 à 09:40', 'audit en échec le 2026-12-09 à 10:20'],
+      ['geo-referential', 'Sans propriétaire', 'v1.3.0', 'importée le 2026-12-09 à 09:40', null],
       ['legacy-invoices', 'propriétaire inconnu', 'v1.0.0', 'importée le 2026-12-01 à 08:00', 'pas encore audité']]);
     expect(hook.result.current.empty).toBeNull();
     hook.unmount();
@@ -167,7 +167,7 @@ describe('useCatalogueViewModel', () => {
     expect(hook.result.current.scopes).toEqual([
       { value: 'all', label: 'Toutes', chosen: true },
       { value: 'mine', label: 'Mes API', chosen: false },
-      { value: 'common', label: 'Communes', chosen: false }]);
+      { value: 'common', label: 'Sans propriétaire', chosen: false }]);
     expect([hook.result.current.protocol, hook.result.current.protocols]).toEqual(['', offered]);
     expect(hook.result.current.state).toBe('');
     expect(hook.result.current.states).toEqual([
@@ -181,7 +181,7 @@ describe('useCatalogueViewModel', () => {
   it('writes the APIs and teams Foundry counted in the header and the APIs of each scope on its chip', async () => {
     const hook = setup({ catalogue: async () => ({ ...catalogue, counts: { apis: 24, teams: 6, scopes: { all: 24, mine: 12, common: 5 } } }) });
     await waitFor(() => expect(hook.result.current.counts).toBe('24 API · 6 équipes'));
-    expect(hook.result.current.scopes.map(scope => scope.label)).toEqual(['Toutes · 24', 'Mes API · 12', 'Communes · 5']);
+    expect(hook.result.current.scopes.map(scope => scope.label)).toEqual(['Toutes · 24', 'Mes API · 12', 'Sans propriétaire · 5']);
     hook.unmount();
   });
 
@@ -196,14 +196,14 @@ describe('useCatalogueViewModel', () => {
     expect(hook.result.current.counts).toBe('24 API · 6 équipes');
     await act(async () => next.resolve({ ...catalogue, counts: { apis: 1, teams: 1, scopes: { all: 21, mine: 11, common: 4 } } }));
     expect([hook.result.current.counts, hook.result.current.scopes.map(scope => scope.label)])
-      .toEqual(['1 API · 1 équipe', ['Toutes · 21', 'Mes API · 11', 'Communes · 4']]);
+      .toEqual(['1 API · 1 équipe', ['Toutes · 21', 'Mes API · 11', 'Sans propriétaire · 4']]);
     hook.unmount();
   });
 
   it('writes no count from a Foundry that does not count, the scopes under their names alone', async () => {
     const hook = setup();
     await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
-    expect([hook.result.current.counts, hook.result.current.scopes.map(scope => scope.label)]).toEqual([null, ['Toutes', 'Mes API', 'Communes']]);
+    expect([hook.result.current.counts, hook.result.current.scopes.map(scope => scope.label)]).toEqual([null, ['Toutes', 'Mes API', 'Sans propriétaire']]);
     hook.unmount();
   });
 

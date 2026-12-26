@@ -52,7 +52,7 @@ internal sealed class UnreadScenarioLinks : IScenarioLinkSources
     public ValueTask<IReadOnlyList<Scenario>> ReadAsync(FeatureDocument feature, CancellationToken cancellationToken) => throw new InvalidOperationException("not read on this path");
 }
 
-/// <summary>The API ownership of a scenario with no owner to check: every team may change every API.</summary>
+/// <summary>The API ownership of a scenario with no owner to check: payments-team may change every API.</summary>
 internal sealed class AdmittingOwnedApis : IOwnedApis
 {
     public ValueTask RequireChangeOfAsync(TeamSpaceId teamSpaceId, ContractDocument contract, CancellationToken cancellationToken) => ValueTask.CompletedTask;
@@ -61,7 +61,7 @@ internal sealed class AdmittingOwnedApis : IOwnedApis
 
     public ValueTask<IReadOnlyList<OwnedApi>> ServedAsync(CancellationToken cancellationToken) => ValueTask.FromResult<IReadOnlyList<OwnedApi>>([]);
 
-    public ValueTask<ApiOwner> OfImportedAsync(ApiIdentity api, CancellationToken cancellationToken) => ValueTask.FromResult(ApiOwner.Common());
+    public ValueTask<ApiOwner> OfImportedAsync(ApiIdentity api, CancellationToken cancellationToken) => ValueTask.FromResult(ApiOwner.Of([new TeamSpaceId("payments-team")]));
 
     public ValueTask<ApiOwner> OfRepositoryAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         ValueTask.FromResult(ApiOwner.Common());

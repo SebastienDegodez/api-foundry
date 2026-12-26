@@ -22,6 +22,7 @@ public sealed class ReadPartnerMocksUseCase(
             return new(api, true, []);
         }
 
+        seen.RequireOwned(api);
         var decisions = await journal.ReadAsync(cancellationToken);
         var masks = await journal.ReadMasksAsync(cancellationToken);
         var visibility = await sources.VisibilityOfAsync(api, cancellationToken);

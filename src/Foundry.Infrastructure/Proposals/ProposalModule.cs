@@ -1,4 +1,5 @@
 using Foundry.Infrastructure.ImportedApis;
+using Foundry.Application.Catalogue.Published;
 using Foundry.Application.Shared;
 using Foundry.Application.Design.Published;
 using Foundry.Application.TeamSpace;
@@ -163,6 +164,7 @@ public static class ProposalModule
         services.TryAddSingleton<ITeamSpaceLinks, TeamSpaceLinks>();
         services.TryAddSingleton<ITeamSpaceTransitions, TeamSpaceTransitions>();
         services.TryAddSingleton<RetrieveImportedContractUseCase>();
+        services.TryAddSingleton<RetrieveOwnedImportedContractUseCase>();
         services.TryAddSingleton<RetrieveChangeableImportedContractUseCase>();
         services.TryAddSingleton<RetrieveRepositoryContractUseCase>();
     }
@@ -176,7 +178,7 @@ public static class ProposalModule
         var maximumAge = AutomaticMergeAge.Of(configuration);
         services.TryAddSingleton<IMergeSources>(provider => new MergeSourcesReader(provider.GetRequiredService<ITeamAcceptanceRules>(),
             provider.GetRequiredService<IDeliverySources>(), provider.GetRequiredService<IProposalRepositoryReads>(),
-            provider.GetRequiredService<Application.Proposal.IRepositoryOwners>(), maximumAge));
+            provider.GetRequiredService<Application.Proposal.IRepositoryOwners>(), provider.GetRequiredService<IUnownedApis>(), maximumAge));
         services.TryAddSingleton<IDecisionJournals>(provider => new DecisionJournals(provider.GetRequiredService<IDecisionJournalGateway>(),
             provider.GetRequiredService<IDecisionClock>(), provider.GetService<IAutomaticMergeLog>() ?? new NoAutomaticMergeLog()));
         services.TryAddSingleton<IMergesOnForge>(provider => new MergesOnForge(provider.GetRequiredService<IAutomaticMergeRepository>(),

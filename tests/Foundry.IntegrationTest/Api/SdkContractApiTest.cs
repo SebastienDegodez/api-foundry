@@ -72,6 +72,19 @@ public sealed partial class SdkContractApiTest : IAsyncLifetime
         Assert.Equal("""[{"operation":"POST /payments/{paymentId}/refunds","part":"201","location":["body","refundId"],"kind":"property","value":"","sign":"removed"}]""", body.GetProperty("guides").GetRawText());
     }
 
+    // A4.2: the CI is refused as a person is, whichever contract it asks.
+    [Fact]
+    public async Task The_CI_reads_no_contract_of_an_API_no_team_owns_any_more()
+    {
+        await host.LeftWithoutOwnerAsync(Token);
+
+        foreach (var route in new[] { Contract, File(Commit) })
+        {
+            var (status, refusal) = await AsCiAsync(route);
+            Assert.Equal((HttpStatusCode.Forbidden, "SdkContractReserved"), (status, Proposals.Refusal(refusal)));
+        }
+    }
+
     // AC-01: the contract of the dispatch, an earlier one included.
     [Fact]
     public async Task The_CI_reads_which_version_the_commit_it_was_triggered_with_is()

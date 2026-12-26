@@ -374,6 +374,7 @@ internal static class Refusals
 
         // API ownership (§11 Isolation): a repository outside the binding answers as one that does not exist.
         ApiOwnedByAnotherTeamException refusal => (403, ApiOwnedByAnotherTeamException.Reason, [refusal.Api.DisplayName(), Teams(refusal.Owner)]),
+        ApiWithoutOwnerException refusal => (403, ApiWithoutOwnerException.Reason, [refusal.Api.Value]),
         ApiOwnerUnknownException refusal => (403, ApiOwnerUnknownException.Reason, [refusal.Api.DisplayName()]),
         RepositoryOwnedByAnotherTeamException refusal => (403, RepositoryOwnedByAnotherTeamException.Reason, [refusal.Repository.Value, Teams(refusal.Owner)]),
         RepositoryNotReachedException refusal => (404, RepositoryNotReachedException.Reason, [refusal.Repository.Value]),

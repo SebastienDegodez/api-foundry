@@ -183,7 +183,7 @@ public sealed class PersonalTokensSteps : IDisposable
     public void OwnedElsewhere() => Assert.Equal([Paiements], Assert.IsType<ApiOwnedByAnotherTeamException>(refusal).Owner.Teams);
 
     [When(@"^Karim ouvre une PR d'exemples avec ce jeton$")]
-    public Task OpenPullRequest() => CallAsync(user => new OpenPullRequestUseCase(new ProposalAccess(proposals, user), proposals,
+    public Task OpenPullRequest() => CallAsync(user => new OpenPullRequestUseCase(new ProposalAccess(proposals, user, new Unowned()), proposals,
             new OpenPullRequestSources(AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(assigned)),
                 DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks())), forge, TraceDoubles.Untraced())
         .HandleAsync(new OpenPullRequestCommand(Examples, Checkout, RepositoryBranch.Of(Forge.GitHub, Repository.Value, "main"), new Reviewer("Karim")), Token));
@@ -204,7 +204,7 @@ public sealed class PersonalTokensSteps : IDisposable
             new TeamFolderChangeId(new DictionaryEdit("pastry-names.csv", "name\nOpera\n"), RepositoryBranch.Of(Forge.GitHub, Repository.Value, "main")), new Reviewer("Karim")), Token));
 
     [When(@"^Karim accepte avec ce jeton un exemple d'une proposition de paiements qui n'existe pas$")]
-    public Task AcceptElsewhere() => CallAsync(user => new AcceptItemUseCase(new ProposalAccess(proposals, user), proposals, new InMemoryDecisionJournal(), new FixedDecisionClock())
+    public Task AcceptElsewhere() => CallAsync(user => new AcceptItemUseCase(new ProposalAccess(proposals, user, new Unowned()), proposals, new InMemoryDecisionJournal(), new FixedDecisionClock())
         .HandleAsync(new AcceptItemCommand(new ProposalId("payments-api-1.0"), Paiements, Example, new Reviewer("Karim")), Token));
 
     [Then(@"^Foundry annonce la PR$")]

@@ -13,8 +13,8 @@ using Foundry.UnitTest.NominalExamples;
 namespace Foundry.UnitTest.ContractAudits;
 
 /// <summary>
-/// What a team space sees of the saved audits (API ownership rule, §11 Isolation): the Microcks APIs it owns and the common
-/// ones, never another team's; which copy of an API is the primary one; which sources an audit asked for. The scenarios of
+/// What a team space sees of the saved audits (API ownership rule, §11 Isolation): the Microcks APIs it owns alone,
+/// never another team's nor one without owner; which copy of an API is the primary one; which sources an audit asked for. The scenarios of
 /// contract-audit and api-ownership prove them too.
 /// </summary>
 public sealed class OwnedAuditListsTests
@@ -29,17 +29,17 @@ public sealed class OwnedAuditListsTests
     private static readonly ApiIdentity GoneApi = ApiIdentity.Of("Gone API", "1.0");
 
     private readonly InMemorySources sources = new();
+    private readonly Unowned unowned = new();
 
     [Fact]
-    public async Task ATeamSeesTheMicrocksAuditsOfItsApisAndOfTheCommonOnesAndNoOtherTeamsApi()
+    public async Task ATeamSeesTheMicrocksAuditsOfItsApisAloneNeitherAnotherTeamsNorOneWithoutOwner()
     {
         var owned = OwnedWithKeptAudits();
 
         var overview = await OwnedAuditLists.OverviewAsync(OwnedAuditReads.Of(owned), Payments, [], [], TestContext.Current.CancellationToken);
 
-        Assert.Equal(["microcks:Payment API-2.1.yaml", "microcks:Shared API-1.0.yaml"], overview.Contracts.Select(summary => summary.Key));
-        Assert.Equal([false, true], overview.Contracts.Select(summary => summary.Common));
-        Assert.Equal("microcks:Shared API-1.0.yaml", (await OwnedAuditLists.OneAsync(OwnedAuditReads.Of(owned), Payments, "microcks:Shared API-1.0.yaml", TestContext.Current.CancellationToken)).Key());
+        Assert.Equal(["microcks:Payment API-2.1.yaml"], overview.Contracts.Select(summary => summary.Key));
+        await Assert.ThrowsAsync<ApiWithoutOwnerException>(async () => await OwnedAuditLists.OneAsync(OwnedAuditReads.Of(owned), Payments, "microcks:Shared API-1.0.yaml", TestContext.Current.CancellationToken));
         Assert.Equal("microcks:Payment API-2.1.yaml", (await OwnedAuditLists.OneAsync(OwnedAuditReads.Of(owned), Payments, "microcks:Payment API-2.1.yaml", TestContext.Current.CancellationToken)).Key());
         await Assert.ThrowsAsync<ContractAuditNotFoundException>(async () => await OwnedAuditLists.OneAsync(OwnedAuditReads.Of(owned), Payments, "microcks:Order API-1.3.yaml", TestContext.Current.CancellationToken));
     }
@@ -55,15 +55,15 @@ public sealed class OwnedAuditListsTests
     }
 
     [Fact]
-    public async Task WhenMicrocksDoesNotAnswerTheOverviewShowsTheAuditsKeptAndNoneIsCommon()
+    public async Task WhenMicrocksDoesNotAnswerTheOverviewShowsTheAuditsKeptButThatOfAnApiWithoutOwner()
     {
         var owned = OwnedWithKeptAudits();
+        unowned.Names.Add(SharedApi.Name);
         sources.StopMicrocks();
 
         var overview = await OwnedAuditLists.OverviewAsync(OwnedAuditReads.Of(owned), Payments, [], [], TestContext.Current.CancellationToken);
 
-        Assert.Equal(4, overview.Contracts.Count);
-        Assert.DoesNotContain(true, overview.Contracts.Select(summary => summary.Common));
+        Assert.Equal(["microcks:Payment API-2.1.yaml", "microcks:Order API-1.3.yaml", "microcks:Gone API-1.0.yaml"], overview.Contracts.Select(summary => summary.Key));
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public sealed class OwnedAuditListsTests
     {
         sources.Bind(Payments, new RepositoryScope(Forge.GitHub, "payments/*"));
         sources.Bind(Orders, new RepositoryScope(Forge.GitHub, "orders/*"));
-        foreach (var (api, importer) in new (ApiIdentity, RepositoryName?)[] { (PaymentApi, PaymentRepository), (OrderApi, OrderRepository), (SharedApi, null) })
+        foreach (var (api, importer) in new (ApiIdentity, RepositoryName?)[] { (PaymentApi, PaymentRepository), (OrderApi, OrderRepository), (SharedApi, new RepositoryName(Forge.GitHub, "shared/shared-api")) })
         {
             sources.ImportApi(api, api.Name.Value + "-" + api.Version.Value + ".yaml", api.Name.Value, ContractFixtures.Empty(api.Name.Value, api.Version.Value));
             if (importer is not null)
@@ -120,7 +120,7 @@ public sealed class OwnedAuditListsTests
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var declared = new TeamSpaceContracts(sources);
         var owned = new OwnedAuditSourceReader(
-            sources,
+            new AuditsOfOwnedApis(sources, unowned),
             new OwnedApisOfDesign(ownership),
             new TeamDeclaredRepositories(declared),
             new TeamPrimarySources(new TeamSpacePrimarySources(new Designated(primary))));

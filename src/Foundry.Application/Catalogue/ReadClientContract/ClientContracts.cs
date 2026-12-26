@@ -8,7 +8,7 @@ namespace Foundry.Application.Catalogue;
 /// its operations reads it, whose only server becomes the address of the mock of that version in the Microcks at <c>mocks</c>
 /// (FR-401, FR-405, EP-004-S02 Q2, EP-004-S04 Q1), shared by the query of a client's contract and the published contracts of
 /// the owner team (EP-007). Takes its ports as arguments.
-/// Refused with <see cref="ApiNotInCatalogueException"/>, <see cref="ContractOnlyProposedException"/>,
+/// Refused with <see cref="ApiNotInCatalogueException"/>, <see cref="ApiWithoutOwnerException"/> (A4.2), <see cref="ContractOnlyProposedException"/>,
 /// <see cref="MockAddressUnknownException"/>, <see cref="ContractVersionNotServedException"/> or
 /// <see cref="CatalogueContractUnavailableException"/>.
 /// </summary>
@@ -21,6 +21,7 @@ internal static class ClientContracts
         {
             throw new ApiNotInCatalogueException(query.Api);
         }
+        seen.RequireOwned(query.Api);
         if (entry.Proposal is not null)
         {
             throw new ContractOnlyProposedException(query.Api);

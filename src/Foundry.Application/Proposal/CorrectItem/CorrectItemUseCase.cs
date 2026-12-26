@@ -16,7 +16,7 @@ public sealed class CorrectItemUseCase(IProposalAccess proposals, IUnitOfWork un
 {
     public async Task HandleAsync(CorrectItemCommand command, CancellationToken cancellationToken)
     {
-        var proposal = await proposals.ToChangeAsync(command.ProposalId, command.TeamSpaceId, cancellationToken);
+        var proposal = await proposals.ToTakeFurtherAsync(command.ProposalId, command.TeamSpaceId, cancellationToken);
         var stamp = new DecisionStamp(command.Reviewer, sources.Now());
         ItemCorrected corrected = proposal.Correct(command.Key, command.Correction, stamp, sources.Editing());
         await journal.RecordAsync(command.TeamSpaceId, corrected.Decision, cancellationToken);

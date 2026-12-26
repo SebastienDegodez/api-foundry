@@ -7,7 +7,7 @@
   },
   "customTools": {
     "search_apis": {
-      "description": "Searches the API catalogue of the portal, as the person who connected the agent sees it in the search of the portal: the APIs, operations and fields whose name, operation group or owner team holds each word of q (a word starts a word of the name; case and accents are ignored). Each result gives its API, the API's owner team and version, the operation or field found, and the API's contract / traffic divergences with the date they were checked (null when no traffic was observed). At most 50 results, with total, how many were found in all. Read only.",
+      "description": "Searches the API catalogue of the portal, as the person who connected the agent sees it in the search of the portal: the APIs, operations and fields whose name, operation group or owner team holds each word of q (a word starts a word of the name; case and accents are ignored). Each result gives its API, the API's owner team and version, the operation or field found, and the API's contract / traffic divergences with the date they were checked (null when no traffic was observed). An API without owner is found by its name only, with its protocol, version and import date and no other detail; nobody generates from it or calls it until an administrator gives it an owner team. At most 50 results, with total, how many were found in all. Read only.",
       "tool": "GET /api/portal/search",
       "input": {
         "type": "object",

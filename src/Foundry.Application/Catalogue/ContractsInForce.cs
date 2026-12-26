@@ -12,7 +12,7 @@ namespace Foundry.Application.Catalogue;
 public sealed class ContractsInForce(IKeptCatalogueGateway catalogue, IKeptMigrationGuideReviewsGateway reviews, Uri? mocks) : IContractsInForce
 {
     public async Task<ApiVersion?> VersionOfAsync(ApiName api, CancellationToken cancellationToken) =>
-        (await catalogue.ReadAsync(cancellationToken))?.VersionInForceOf(api);
+        await catalogue.ReadAsync(cancellationToken) is { } kept && !kept.Entries.Unowned().Contains(api) ? kept.VersionInForceOf(api) : null;
 
     public async Task<IReadOnlyList<GuidedChangeViewModel>> GuidedChangesOfAsync(ApiIdentity api, CancellationToken cancellationToken)
     {

@@ -95,7 +95,7 @@ internal static class ApiContextWords
     }
 
     /// <summary>« importée le 2026-12-01 à 09:00 UTC », or « date d'import inconnue ».</summary>
-    private static Phrase Imported(DateTimeOffset? importedAt) =>
+    internal static Phrase Imported(DateTimeOffset? importedAt) =>
         importedAt is { } at ? Label("ui.catalogue.imported", Day(at), Hour(at)) : Label("ui.catalogue.importedUnknown");
 
     /// <summary>A count as the message files write it: zero, one or many, after the parameters before it.</summary>

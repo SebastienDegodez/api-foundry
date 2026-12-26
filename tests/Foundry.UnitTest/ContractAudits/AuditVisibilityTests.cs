@@ -33,7 +33,7 @@ public sealed class AuditVisibilityTests
     }
 
     [Fact]
-    public void AMicrocksAuditIsShownOnlyWhileTheOwnerOfItsApiAdmitsTheTeamOrTheApiIsCommon()
+    public void AMicrocksAuditIsShownOnlyWhileTheOwnerOfItsApiAdmitsTheTeamAndNeverWithoutOwner()
     {
         var kept = new List<ContractAudited>
         {
@@ -51,7 +51,7 @@ public sealed class AuditVisibilityTests
 
         var shown = new AuditVisibility(Payments).Shown(kept, false, owners);
 
-        Assert.Equal([PaymentApi, SharedApi], shown.Select(audited => audited.Audit.Contract.Api));
+        Assert.Equal([PaymentApi], shown.Select(audited => audited.Audit.Contract.Api));
     }
 
     [Fact]

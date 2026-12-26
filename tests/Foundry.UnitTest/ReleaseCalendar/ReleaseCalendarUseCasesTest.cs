@@ -33,9 +33,9 @@ public sealed class ReleaseCalendarUseCasesTest : IDisposable
     }
 
     [Fact]
-    public async Task A_common_API_has_no_owner_team_to_announce_its_calendar()
+    public async Task An_API_without_owner_has_no_team_to_announce_its_calendar()
     {
-        var refused = await Assert.ThrowsAsync<ServiceEndReservedToOwnerTeamException>(() => Announce("2.4.1", "2027-06-30", Catalogue(ApiOwner.Common())));
+        var refused = await Assert.ThrowsAsync<ApiWithoutOwnerException>(() => Announce("2.4.1", "2027-06-30", Catalogue(ApiOwner.Common())));
 
         Assert.Equal(AcmePayments, refused.Api);
     }

@@ -11,5 +11,5 @@ public sealed class SeenApis(IKeptCatalogueGateway catalogue) : ISeenApis
 {
     public async Task<bool> SeesAsync(ApiName api, IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken) =>
         (await catalogue.ReadAsync(cancellationToken))?.Entries.Named(api) is not { } entry
-        || !(await catalogue.PrivateApisAsync(cancellationToken)).Hides(entry, teams);
+        || (!entry.Import.Owner.IsCommon() && !(await catalogue.PrivateApisAsync(cancellationToken)).Hides(entry, teams));
 }

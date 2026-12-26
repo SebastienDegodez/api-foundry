@@ -51,7 +51,7 @@ paths:
                       "ui.admin.apis.owner.none": "without owner",
                       "ui.admin.apis.owner.unknown": "owner unknown",
                       "ui.admin.apis.ownerless": "APIs without owner",
-                      "ui.admin.apis.ownerless.hint": "Every space may change an API without owner, and nobody may change its visibility or its partners.",
+                      "ui.admin.apis.ownerless.hint": "Nobody changes an API without owner, nor its visibility nor its partners: the company reads its name, protocol, version and import date alone. Assign it to a space to open its page.",
                       "ui.admin.apis.ownerless.none": "Every API of the catalogue whose owner Foundry can tell belongs to a space.",
                       "ui.admin.apis.said.assigned": "{0} belongs to {1}.",
                       "ui.admin.apis.said.back": "{0} is no longer assigned: it belongs to {1}, by its repository.",
@@ -235,7 +235,7 @@ paths:
                       "ui.admin.spaces.repositories.journal.attached": "{0} attached",
                       "ui.admin.spaces.repositories.journal.detached": "{0} detached",
                       "ui.admin.spaces.repositories.none": "No repository yet",
-                      "ui.admin.spaces.repositories.orphans": "An API that no space owns any more becomes common: every space may change it. If it is private, nobody sees it any more; if it is open to partners, it stays so and nobody may close it. Attaching its repository again gives it back to the space.",
+                      "ui.admin.spaces.repositories.orphans": "An API that no space owns any more has no owner: the company reads its name, protocol, version and import date alone, and nobody changes it. If it is private, nobody sees it any more; if it is open to partners, it stays so and nobody may close it. Attaching its repository again gives it back to the space.",
                       "ui.admin.spaces.repositories.repository": "Repository",
                       "ui.admin.spaces.repositories.shared": "Once confirmed, the APIs of {0} belong to {1} and to {2}, except those assigned to one space.",
                       "ui.admin.spaces.repositories.taken": "Once confirmed, the APIs of {0} belong to {2} alone, except those assigned to another space: {1} holds it by a wider setting.",
@@ -309,7 +309,6 @@ paths:
                       "ui.audit.column.source": "Source",
                       "ui.audit.column.warnings": "Warnings",
                       "ui.audit.column.where": "Where",
-                      "ui.audit.commonMany": "{0} are common APIs: no team owns them, so every team may change them. Check with the teams that use them.",
                       "ui.audit.contracts": "Audited contracts",
                       "ui.audit.disabled": "1 rule disabled",
                       "ui.audit.disabledList": "Disabled in .foundry/rules/audit.yaml: {0}",
@@ -478,8 +477,9 @@ paths:
                       "ui.catalogue.operations.of": "Operations of {0}",
                       "ui.catalogue.operations.open": "Open",
                       "ui.catalogue.owner": "Team",
-                      "ui.catalogue.owner.common": "Common API",
+                      "ui.catalogue.owner.common": "No owner",
                       "ui.catalogue.owner.unknown": "Unknown owner",
+                      "ui.catalogue.page.of": "Page of {0}",
                       "ui.catalogue.proposal.accepted": "proposed contract: accepted on {0}",
                       "ui.catalogue.proposal.inReview": "proposed contract: in review since {0}",
                       "ui.catalogue.proposal.of": "Proposed contract of {0}",
@@ -505,7 +505,7 @@ paths:
                       "ui.catalogue.reliability.trafficConfronted": "Contracts confronted with traffic",
                       "ui.catalogue.scope": "Show",
                       "ui.catalogue.scope.all": "All",
-                      "ui.catalogue.scope.common": "Common",
+                      "ui.catalogue.scope.common": "No owner",
                       "ui.catalogue.scope.counted": "{0} · {1}",
                       "ui.catalogue.scope.mine": "My APIs",
                       "ui.catalogue.sort": "Sort",
@@ -1119,7 +1119,7 @@ paths:
                       "ui.divergences.secondary.operations.one": "{0} operation",
                       "ui.divergences.service": "service.name",
                       "ui.divergences.title": "Contract vs traffic",
-                      "ui.divergences.unknownApi": "mappings.yaml names {0}: unknown API, neither your team's nor a common one",
+                      "ui.divergences.unknownApi": "mappings.yaml names {0}: unknown API, or not one of your team's",
                       "ui.divergences.unlisted": "and {0} more flows, not listed",
                       "ui.divergences.unmatched": "Unmatched traffic",
                       "ui.divergences.unmatched.intro": "Flows no contract claims. Bind one by a line of .foundry/mappings.yaml, or by the label foundry-service-name of its API in Microcks.",
@@ -1472,6 +1472,8 @@ paths:
                       "ui.operations.type.string": "string",
                       "ui.operations.type.unit": "{0} in {1}",
                       "ui.operations.type.unknown": "type not given",
+                      "ui.operations.unowned": "This API has no owner",
+                      "ui.operations.unowned.hint": "Its detail is not shown and nobody changes it until an administrator of the instance assigns it to a team space.",
                       "ui.operations.verified": "verified on {0}",
                       "ui.origin.kind.ai": "AI",
                       "ui.origin.kind.ai-skill": "AI with a skill",
@@ -1578,12 +1580,12 @@ paths:
                       "ui.ownership.all": "All APIs",
                       "ui.ownership.belongsTo": "belongs to {0}",
                       "ui.ownership.belongsToOf": "{0} belongs to the team {1}: only its team changes it",
-                      "ui.ownership.common": "Common APIs",
-                      "ui.ownership.commonChip": "common API",
-                      "ui.ownership.commonWarning": "{0} is a common API: no team owns it, so every team may change it. Check with the teams that use it.",
+                      "ui.ownership.common": "APIs without owner",
+                      "ui.ownership.commonChip": "no owner",
+                      "ui.ownership.commonWarning": "{0} has no owner: nobody changes it until an administrator of the instance gives it to a team space.",
                       "ui.ownership.filter": "Show",
                       "ui.ownership.label": "Label {0}",
-                      "ui.ownership.mine": "My APIs: my team's and the common ones",
+                      "ui.ownership.mine": "My APIs",
                       "ui.ownership.none": "No API in this filter: choose All APIs to see every API.",
                       "ui.ownership.unknownChip": "owner unknown",
                       "ui.ownership.unknownWarning": "{0} has no known owner: the last import of its Microcks importer failed. You can read it; no team changes it until the importer imports it again.",
@@ -1946,7 +1948,7 @@ paths:
                       "ui.review.autoMerge.cause.merged-by-person": "a person merged the pull request before the rule did",
                       "ui.review.autoMerge.cause.not-accepted-by-rule": "an example was not accepted by the team rule",
                       "ui.review.autoMerge.cause.not-approved": "the proposal is not approved",
-                      "ui.review.autoMerge.cause.not-team-api": "an administrator assigned its API to another team",
+                      "ui.review.autoMerge.cause.not-team-api": "its API no longer belongs to this team",
                       "ui.review.autoMerge.cause.not-team-repository": "the repository is not bound to this team",
                       "ui.review.autoMerge.cause.producer-reports": "the generation noted something for a person",
                       "ui.review.autoMerge.cause.pull-request-closed": "the pull request was closed",
@@ -2662,11 +2664,11 @@ paths:
                       "ui.tutorial.step.catalogue.about.title": "Catalogue",
                       "ui.tutorial.step.catalogue.agentsIndex.text": "This link opens the index of the catalogue written for an AI agent: one line per API you may read, with the address of its page in Markdown. An agent reads it the way you read this page.\n\nGive it to your agent when it needs to know which APIs exist before writing a call. It only lists what you yourself may see.",
                       "ui.tutorial.step.catalogue.agentsIndex.title": "Index for AI agents",
-                      "ui.tutorial.step.catalogue.apis.text": "Each card is an API: its name, its protocol, its team, its version and how fresh its page is. Its name opens its changes, and Operations opens its page on its operations.\n\nAn API without contract offers the contract Foundry proposes from its traffic instead. Open acme-payments to see what a complete page looks like.",
+                      "ui.tutorial.step.catalogue.apis.text": "Each card is an API: its name, its protocol, its team, its version and how fresh its page is. Its name opens its changes, and Operations opens its page on its operations. The name of an API without owner opens a page that says who can give it one.\n\nAn API without contract offers the contract Foundry proposes from its traffic instead. Open acme-payments to see what a complete page looks like.",
                       "ui.tutorial.step.catalogue.apis.title": "API cards",
                       "ui.tutorial.step.catalogue.changes.text": "Here are the new versions being compared with the version in force, with their number of breaking changes. A change may break consumers, and everyone prefers to learn it before the merge rather than after.\n\nClick a line to open the changes of that API. For example, when the new version of acme-payments has one breaking change, it is worth a look if you call it.",
                       "ui.tutorial.step.catalogue.changes.title": "Recent changes",
-                      "ui.tutorial.step.catalogue.filters.text": "The chips narrow the list: your APIs or the common ones, a protocol, a state such as an API without contract or with divergences. A long catalogue is only useful once you can see the part that concerns you.\n\nCombine them freely. For example, My APIs with the state With divergences shows what your team should look at first.",
+                      "ui.tutorial.step.catalogue.filters.text": "The chips narrow the list: your APIs or those without owner, a protocol, a state such as an API without contract or with divergences. A long catalogue is only useful once you can see the part that concerns you.\n\nCombine them freely. For example, My APIs with the state With divergences shows what your team should look at first.",
                       "ui.tutorial.step.catalogue.filters.title": "Filters",
                       "ui.tutorial.step.catalogue.reliability.text": "These figures say how far you can trust the catalogue: contracts confronted with real traffic, examples replayed against the mocks, APIs with an owner. A page is only as good as the proof behind it.\n\nA low share is not a reproach; it tells the teams where the next effort pays most.",
                       "ui.tutorial.step.catalogue.reliability.title": "Catalogue reliability",
@@ -2742,7 +2744,7 @@ paths:
                       "ui.tutorial.step.generate.api.title": "The API",
                       "ui.tutorial.step.generate.contract.text": "Start here: this is the OpenAPI contract your examples are built from, either one read in Microcks or a file. Every example follows the contract, with its operations, its schemas and its constraints, so this choice shapes everything after it.\n\nNarrow the list with the filter, then choose the API and its version. A typical pick is Order API 1.3, read in Microcks, which brings its 12 operations along.",
                       "ui.tutorial.step.generate.contract.title": "1 · The contract",
-                      "ui.tutorial.step.generate.filter.text": "A team space holds many APIs, but you usually work on your own. This filter shows your team's APIs, the common ones, or all of them, so the list stays easy to read.\n\nChoose My APIs to see only the ones your team owns. For a payments-team member, that means 4 contracts instead of 37.",
+                      "ui.tutorial.step.generate.filter.text": "A team space holds many APIs, but you usually work on your own. This filter shows your team's APIs, those without owner, or all of them, so the list stays easy to read.\n\nChoose My APIs to see only the ones your team owns. For a payments-team member, that means 4 contracts instead of 37.",
                       "ui.tutorial.step.generate.filter.title": "Which APIs",
                       "ui.tutorial.step.generate.flow.text": "A flow is a stream of traffic, named by its service, that no contract claims yet. Each flow becomes one contract, and its paths must be grouped by operation first.\n\nChoose the flow, and confirm its path patterns in Sources if Foundry asks. For example, greenhouse-lab has 312 calls over 2 days to work from.",
                       "ui.tutorial.step.generate.flow.title": "The flow",
@@ -3412,15 +3414,22 @@ paths:
                       labels: [domain=payments]
                     - name: Acme Refunds API
                       version: 1.2.0
-                      owners: []
-                      common: true
-                      mine: false
+                      owners: [payments-team]
+                      common: false
+                      mine: true
                       changeable: true
                       labels: [domain=payments]
                     - name: Acme Ledger API
                       version: 2.0.1
                       owners: [ledger-team]
                       common: false
+                      mine: false
+                      changeable: false
+                      labels: []
+                    - name: Acme Stock API
+                      version: 1.4.0
+                      owners: []
+                      common: true
                       mine: false
                       changeable: false
                       labels: []
@@ -3597,7 +3606,7 @@ paths:
   /api/proposals/microcks:
     post:
       operationId: generateFromMicrocks
-      summary: Generates the examples of an API Microcks imported, when the caller's team owns it or it is common (API ownership rule).
+      summary: Generates the examples of an API Microcks imported, when the caller's team owns it; nobody does for an API without owner (API ownership rule).
       requestBody:
         required: true
         content:
@@ -3793,7 +3802,7 @@ paths:
                   value:
                     apis:
                       - {apiName: Acme Payments API, apiVersion: 1.0.0, source: microcks, owners: [acme-payments], common: false, changeable: true, candidates: 12, operations: 1, incomplete: 0, leftOut: 0}
-                      - {apiName: Acme Reference Data API, apiVersion: 1.2.0, source: git, owners: [], common: true, changeable: true, candidates: 5, operations: 2, incomplete: 1, leftOut: 3}
+                      - {apiName: Acme Reference Data API, apiVersion: 1.2.0, source: git, owners: [acme-payments], common: false, changeable: true, candidates: 5, operations: 2, incomplete: 1, leftOut: 3}
                       - {apiName: Acme Ledger API, apiVersion: 2.0.0, source: microcks, owners: [acme-ledger], common: false, changeable: false, candidates: 7, operations: 3, incomplete: 0, leftOut: 0}
                     unreached: []
     post:
@@ -5984,9 +5993,9 @@ paths:
                       "ruleset": "acme-payments v2",
                       "disabledRules": ["audit.examples v2"],
                       "contracts": [
-                        {"key": "git:contracts/payments.yaml", "apiName": "Payments API", "apiVersion": "1.0.0", "source": "git", "artifact": "contracts/payments.yaml", "ruleset": "acme-payments v2", "errors": 1, "warnings": 2, "auditedAt": "2026-03-30T09:30:00Z", "common": false, "role": "primary"},
-                        {"key": "microcks:Refunds API-2.0.0.yaml", "apiName": "Refunds API", "apiVersion": "2.0.0", "source": "microcks", "artifact": "Refunds API-2.0.0.yaml", "ruleset": "acme-payments v2", "errors": 0, "warnings": 0, "auditedAt": "2026-03-29T16:45:00Z", "common": false, "role": "primary"},
-                        {"key": "microcks:Shipping API-1.2.0.yaml", "apiName": "Shipping API", "apiVersion": "1.2.0", "source": "microcks", "artifact": "Shipping API-1.2.0.yaml", "ruleset": "acme-payments v2", "errors": 0, "warnings": 1, "auditedAt": "2026-03-30T09:30:00Z", "common": true, "role": "secondary"}
+                        {"key": "git:contracts/payments.yaml", "apiName": "Payments API", "apiVersion": "1.0.0", "source": "git", "artifact": "contracts/payments.yaml", "ruleset": "acme-payments v2", "errors": 1, "warnings": 2, "auditedAt": "2026-03-30T09:30:00Z", "role": "primary"},
+                        {"key": "microcks:Refunds API-2.0.0.yaml", "apiName": "Refunds API", "apiVersion": "2.0.0", "source": "microcks", "artifact": "Refunds API-2.0.0.yaml", "ruleset": "acme-payments v2", "errors": 0, "warnings": 0, "auditedAt": "2026-03-29T16:45:00Z", "role": "primary"},
+                        {"key": "microcks:Shipping API-1.2.0.yaml", "apiName": "Shipping API", "apiVersion": "1.2.0", "source": "microcks", "artifact": "Shipping API-1.2.0.yaml", "ruleset": "acme-payments v2", "errors": 0, "warnings": 1, "auditedAt": "2026-03-30T09:30:00Z", "role": "secondary"}
                       ],
                       "unreached": ["git"],
                       "unreadable": ["contracts/legacy.yaml"]
@@ -6008,8 +6017,8 @@ paths:
                       "ruleset": "acme-payments v3",
                       "disabledRules": [],
                       "contracts": [
-                        {"key": "git:contracts/payments.yaml", "apiName": "Payments API", "apiVersion": "1.0.0", "source": "git", "artifact": "contracts/payments.yaml", "ruleset": "acme-payments v3", "errors": 1, "warnings": 2, "auditedAt": "2026-04-02T09:30:00Z", "common": false, "role": "primary"},
-                        {"key": "microcks:Refunds API-2.0.0.yaml", "apiName": "Refunds API", "apiVersion": "2.0.0", "source": "microcks", "artifact": "Refunds API-2.0.0.yaml", "ruleset": "acme-payments v3", "errors": 0, "warnings": 0, "auditedAt": "2026-04-02T09:30:00Z", "common": false, "role": "primary"}
+                        {"key": "git:contracts/payments.yaml", "apiName": "Payments API", "apiVersion": "1.0.0", "source": "git", "artifact": "contracts/payments.yaml", "ruleset": "acme-payments v3", "errors": 1, "warnings": 2, "auditedAt": "2026-04-02T09:30:00Z", "role": "primary"},
+                        {"key": "microcks:Refunds API-2.0.0.yaml", "apiName": "Refunds API", "apiVersion": "2.0.0", "source": "microcks", "artifact": "Refunds API-2.0.0.yaml", "ruleset": "acme-payments v3", "errors": 0, "warnings": 0, "auditedAt": "2026-04-02T09:30:00Z", "role": "primary"}
                       ],
                       "unreached": [],
                       "unreadable": []
@@ -7428,10 +7437,10 @@ paths:
                   value:
                     {
                       "apis": [
-                        {"name": "acme-geo", "version": "1.3.0", "protocol": "REST", "description": "Villes, pays et adresses normalisées, partagés par toutes les équipes.",
+                        {"name": "acme-geo", "version": "1.3.0", "protocol": "REST",
                          "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T09:40:00Z",
-                         "audit": {"errors": 0, "warnings": 1, "auditedAt": "2026-12-08T16:00:00Z", "failedAt": null},
-                         "divergences": {"breaking": 0, "nonBreaking": 2, "accepted": 2, "checkedAt": "2026-12-10T08:00:00Z", "ageMinutes": 60}},
+                         "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
+                         "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}},
                         {"name": "acme-legacy", "version": "1.0.0", "protocol": "REST",
                          "owner": {"kind": "unknown", "teams": []}, "importedAt": "2026-12-01T08:00:00Z",
                          "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
@@ -7466,7 +7475,7 @@ paths:
                       ],
                       "recentDivergences": [
                         {"api": "acme-orders", "operation": "GET /orders/{id}", "rule": "value-outside-enum", "part": "200", "field": "status", "seenAt": "2026-12-10T07:00:00Z"}
-                      ], "myTeams": ["payments-team"], "counts": {"apis": 7, "teams": 3, "scopes": {"all": 7, "mine": 1, "common": 2}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
+                      ], "myTeams": ["payments-team"], "counts": {"apis": 7, "teams": 3, "scopes": {"all": 7, "mine": 1, "common": 2}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
                     }
                 mine:
                   value:
@@ -7477,31 +7486,31 @@ paths:
                          "audit": {"errors": 2, "warnings": 5, "auditedAt": "2026-12-09T10:20:00Z", "failedAt": null},
                          "divergences": {"breaking": 0, "nonBreaking": 0, "accepted": 0, "checkedAt": "2026-12-10T07:00:00Z", "ageMinutes": 120}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 1, "teams": 1, "scopes": {"all": 7, "mine": 1, "common": 2}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 1, "teams": 1, "scopes": {"all": 7, "mine": 1, "common": 2}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
                     }
                 common:
                   value:
                     {
                       "apis": [
-                        {"name": "acme-geo", "version": "1.3.0", "protocol": "REST", "description": "Villes, pays et adresses normalisées, partagés par toutes les équipes.",
+                        {"name": "acme-geo", "version": "1.3.0", "protocol": "REST",
                          "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T09:40:00Z",
-                         "audit": {"errors": 0, "warnings": 1, "auditedAt": "2026-12-08T16:00:00Z", "failedAt": null},
-                         "divergences": {"breaking": 0, "nonBreaking": 2, "accepted": 2, "checkedAt": "2026-12-10T08:00:00Z", "ageMinutes": 60}},
+                         "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
+                         "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}},
                         {"name": "catalog-graph", "version": "3.0.0", "protocol": "GRAPHQL",
                          "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T08:30:00Z",
                          "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
                          "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 2, "teams": 0, "scopes": {"all": 7, "mine": 1, "common": 2}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 2, "teams": 0, "scopes": {"all": 7, "mine": 1, "common": 2}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
                     }
                 allRest:
                   value:
                     {
                       "apis": [
-                        {"name": "acme-geo", "version": "1.3.0", "protocol": "REST", "description": "Villes, pays et adresses normalisées, partagés par toutes les équipes.",
+                        {"name": "acme-geo", "version": "1.3.0", "protocol": "REST",
                          "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T09:40:00Z",
-                         "audit": {"errors": 0, "warnings": 1, "auditedAt": "2026-12-08T16:00:00Z", "failedAt": null},
-                         "divergences": {"breaking": 0, "nonBreaking": 2, "accepted": 2, "checkedAt": "2026-12-10T08:00:00Z", "ageMinutes": 60}},
+                         "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
+                         "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}},
                         {"name": "acme-legacy", "version": "1.0.0", "protocol": "REST",
                          "owner": {"kind": "unknown", "teams": []}, "importedAt": "2026-12-01T08:00:00Z",
                          "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
@@ -7515,18 +7524,18 @@ paths:
                          "audit": {"errors": 2, "warnings": 5, "auditedAt": "2026-12-09T10:20:00Z", "failedAt": null},
                          "divergences": {"breaking": 0, "nonBreaking": 0, "accepted": 0, "checkedAt": "2026-12-10T07:00:00Z", "ageMinutes": 120}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 4, "teams": 2, "scopes": {"all": 4, "mine": 1, "common": 1}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 4, "teams": 2, "scopes": {"all": 4, "mine": 1, "common": 1}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
                     }
                 commonRest:
                   value:
                     {
                       "apis": [
-                        {"name": "acme-geo", "version": "1.3.0", "protocol": "REST", "description": "Villes, pays et adresses normalisées, partagés par toutes les équipes.",
+                        {"name": "acme-geo", "version": "1.3.0", "protocol": "REST",
                          "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T09:40:00Z",
-                         "audit": {"errors": 0, "warnings": 1, "auditedAt": "2026-12-08T16:00:00Z", "failedAt": null},
-                         "divergences": {"breaking": 0, "nonBreaking": 2, "accepted": 2, "checkedAt": "2026-12-10T08:00:00Z", "ageMinutes": 60}}
+                         "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
+                         "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 1, "teams": 0, "scopes": {"all": 4, "mine": 1, "common": 1}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 1, "teams": 0, "scopes": {"all": 4, "mine": 1, "common": 1}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
                     }
                 allDivergences:
                   value:
@@ -7537,11 +7546,11 @@ paths:
                          "audit": {"errors": 1, "warnings": 0, "auditedAt": "2026-12-08T17:00:00Z", "failedAt": "2026-12-10T08:50:00Z"},
                          "divergences": {"breaking": 1, "nonBreaking": 3, "accepted": 1, "checkedAt": "2026-12-10T08:00:00Z", "ageMinutes": 40}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 1, "teams": 1, "scopes": {"all": 1, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 1, "teams": 1, "scopes": {"all": 1, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
                     }
                 commonDivergences:
                   value:
-                    {"apis": [], "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 0, "teams": 0, "scopes": {"all": 1, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}}
+                    {"apis": [], "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 0, "teams": 0, "scopes": {"all": 1, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}}
                 withoutContract:
                   value:
                     {
@@ -7562,7 +7571,7 @@ paths:
                          "proposedContract": {"state": "accepted", "at": "2026-12-05T11:00:00Z"},
                          "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 3, "teams": 3, "scopes": {"all": 3, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 3, "teams": 3, "scopes": {"all": 3, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
                     }
                 proposed:
                   value:
@@ -7579,7 +7588,7 @@ paths:
                          "proposedContract": {"state": "accepted", "at": "2026-12-05T11:00:00Z"},
                          "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 2, "teams": 2, "scopes": {"all": 2, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 2, "teams": 2, "scopes": {"all": 2, "mine": 0, "common": 0}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
                     }
                 allGraphQl:
                   value:
@@ -7590,7 +7599,7 @@ paths:
                          "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
                          "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 1, "teams": 0, "scopes": {"all": 1, "mine": 0, "common": 1}}, "reliability": {"trafficConfronted": {"count": 3, "of": 4}, "replayedExamples": 15, "owned": {"count": 5, "of": 7}}
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": [], "myTeams": ["payments-team"], "counts": {"apis": 1, "teams": 0, "scopes": {"all": 1, "mine": 0, "common": 1}}, "reliability": {"trafficConfronted": {"count": 2, "of": 4}, "replayedExamples": 15, "owned": {"count": 3, "of": 7}}
                     }
   /api/portal/apis/{name}/changes:
     get:
@@ -8479,7 +8488,7 @@ paths:
   /api/portal/apis/{name}/operations:
     get:
       operationId: apiPage
-      summary: 'The page of an API as the last pass kept it: its card, the address of its mock, the date of the pass, the operations the recette traffic reached (EP-001-S11) and its operations by group (FR-103, FR-105, NFR-03). Its tabs (EP-001-S24): how Microcks serves it, the dated summary of its audit, its divergences by operation and the examples of each operation. One example per API, dispatched on its name: acme-payments, acme-orders whose examples Microcks never replayed, and orders-events, an Events API whose operations are listed by their direction.'
+      summary: 'The page of an API as the last pass kept it: its card, the address of its mock, the date of the pass, the operations the recette traffic reached (EP-001-S11) and its operations by group (FR-103, FR-105, NFR-03). Its tabs (EP-001-S24): how Microcks serves it, the dated summary of its audit, its divergences by operation and the examples of each operation. One example per API, dispatched on its name: acme-payments, acme-orders whose examples Microcks never replayed, and orders-events, an Events API whose operations are listed by their direction, and acme-geo, an API without owner: its name, protocol, version and import date alone.'
       parameters:
         - name: name
           in: path
@@ -8492,6 +8501,8 @@ paths:
               value: acme-orders
             events:
               value: orders-events
+            unowned:
+              value: acme-geo
       responses:
         '200':
           description: The page of the API
@@ -8569,6 +8580,14 @@ paths:
                         {"operation": "orders.create", "key": "POST /orders", "group": "commandes"}
                       ],
                       "operation": null
+                    }
+                unowned:
+                  value:
+                    {
+                      "name": "acme-geo", "version": "1.3.0", "owner": {"kind": "common", "teams": []},
+                      "mockUrl": null, "verifiedAt": null, "importedAt": "2026-12-09T09:40:00Z", "stale": false,
+                      "traffic": null, "operations": [], "operation": null, "protocol": "REST",
+                      "audit": null, "divergences": null, "examples": []
                     }
   /api/portal/apis/{name}/operations/{operation}:
     get:
@@ -11645,7 +11664,7 @@ components:
           type: array
           items:
             type: object
-            required: [key, apiName, apiVersion, source, artifact, ruleset, errors, warnings, auditedAt, common, role]
+            required: [key, apiName, apiVersion, source, artifact, ruleset, errors, warnings, auditedAt, role]
             properties:
               key: {type: string}
               apiName: {type: string}
@@ -11656,7 +11675,6 @@ components:
               errors: {type: integer, format: int64}
               warnings: {type: integer, format: int64}
               auditedAt: {type: string, format: date-time}
-              common: {type: boolean}
               role: {type: string, description: 'primary, secondary, no-microcks-copy, or empty for a file'}
         unreached: {type: array, items: {type: string}}
         unreadable: {type: array, items: {type: string}}
@@ -11952,6 +11970,7 @@ components:
         owner: {type: object}
         mockUrl: {type: [string, 'null']}
         verifiedAt: {type: [string, 'null'], format: date-time}
+        importedAt: {type: [string, 'null'], format: date-time}
         stale: {type: boolean}
         traffic: {type: [object, 'null']}
         operations: {type: array, items: {type: object}}
@@ -11975,6 +11994,8 @@ components:
               kind: {type: string, enum: [api, operation, field]}
               api: {type: string}
               version: {type: string}
+              protocol: {type: [string, 'null']}
+              importedAt: {type: [string, 'null'], format: date-time}
               owner: {type: object}
               operation: {type: [string, 'null']}
               field: {type: [string, 'null']}

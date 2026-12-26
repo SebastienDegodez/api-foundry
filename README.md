@@ -54,7 +54,8 @@ développeur, ou l'agent IA qui code avec lui, a besoin de savoir avant d'y touc
   mise à jour du contrat ou le test Microcks qui va avec.
 - **La couverture** de chaque contrat : par opération et par technique de test, et par le trafic observé.
 - **Qui est responsable de quelle API** : l'équipe liée au dépôt du contrat. Les autres équipes la consultent, seule la
-  propriétaire la modifie ; une API commune, sans équipe propriétaire, reste modifiable par toutes.
+  propriétaire la modifie ; une API sans propriétaire ne montre que son nom,
+  son protocole, sa version et sa date d'import, et personne ne la modifie.
 - **Le contexte de l'équipe** : dictionnaires, règles, skills (consignes pour l'IA) et mémoire (valeurs apprises en
   revue), versionnés dans le dépôt, que les agents IA lisent comme les humains.
 - **Une CLI** pour les actions principales (`foundry generate`, `audit`, `correction`, `traffic`, `divergences`,

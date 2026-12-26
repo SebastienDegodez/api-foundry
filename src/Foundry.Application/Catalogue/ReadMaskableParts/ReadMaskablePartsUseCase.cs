@@ -16,7 +16,7 @@ public sealed class ReadMaskablePartsUseCase(
     public async Task<MaskablePartsViewModel> HandleAsync(ReadMaskablePartsQuery query, CancellationToken cancellationToken)
     {
         var (api, key) = query;
-        var kept = await catalogue.ReadAsync(cancellationToken);
+        var kept = await SeenCatalogue.ReadAsync(catalogue, authorization.TeamSpaces(), cancellationToken);
         _ = OwnerTeamRight.ToManagePartners(api, kept, authorization).DecidingTeam() ?? throw new PartnerOpeningReservedToOwnerTeamException(api);
         var entry = kept!.Entries.Named(api)!;
         var described = await MaskedDescriptions.DescribedAsync(operations, entry.Api.Identity, cancellationToken) ?? new CatalogueOperationDescription([]);

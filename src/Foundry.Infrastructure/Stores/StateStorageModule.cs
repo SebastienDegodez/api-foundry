@@ -1,4 +1,5 @@
 using Foundry.Application.Catalogue;
+using Foundry.Application.Catalogue.Published;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.TeamSpace.Published;
@@ -42,6 +43,8 @@ public static class StateStorageModule
     public static IServiceCollection AddStateStorageModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddTeamBindings(configuration);
+        // A4.2: the APIs no team owns, for the contexts that keep something of an API or change one (audits, proposals, SDK).
+        services.TryAddSingleton<IUnownedApis>(provider => new UnownedApis(provider.GetRequiredService<ICatalogueStoreGateway>()));
         if (services.TryAddStateDatabase(configuration))
         {
             services.TryAddSingleton(provider => new SqliteProposalStore(provider.GetRequiredService<SqliteStateDatabase>(),

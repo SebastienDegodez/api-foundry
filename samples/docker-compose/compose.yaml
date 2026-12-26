@@ -78,7 +78,9 @@ services:
         condition: service_completed_successfully
 
   # Sample data: the examples of Underwriting cases, as claims-team reviewed and delivered them, so that the page of an API
-  # shows examples to read and to try without a forge. Written once, in the volume Foundry (user 1654) then writes in.
+  # shows examples to read and to try without a forge; and the team space of each API, as an administrator assigns it: the
+  # contracts come from no repository, and an API without owner shows no detail. Written once, in the volume Foundry (user
+  # 1654) then writes in.
   delivered-examples:
     image: alpine/openssl@sha256:72ac6c059a033219aa3360ed623af5f77e875f03e8ed652c6a122b40c940e272
     entrypoint: ["/bin/sh", "/delivered-examples/seed.sh"]

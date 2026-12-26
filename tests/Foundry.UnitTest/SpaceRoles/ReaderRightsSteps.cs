@@ -102,7 +102,7 @@ public sealed class ReaderRightsSteps : IDisposable
     private async Task AcceptAsync(Claim[] claims)
     {
         await SignInAsync(claims);
-        var accept = new AcceptItemUseCase(new ProposalAccess(proposals, person!), proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
+        var accept = new AcceptItemUseCase(new ProposalAccess(proposals, person!, new Unowned()), proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
         refusal = await Record.ExceptionAsync(() => accept.HandleAsync(new AcceptItemCommand(AcmePayments, Payments, Example, new Reviewer("reviewer")), Token));
     }
 

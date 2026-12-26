@@ -86,7 +86,7 @@ public sealed class TryExampleOnMockTest
     /// </summary>
     private static KeptCatalogue Catalogue() => new(InternalCatalogue.Of(
         [
-            new CatalogueEntry(new ServedApi(AcmePayments, ApiProtocol.Rest), new ApiImport(ApiOwner.Common(), new ImportDate(null))).ExaminedAs(ApiExamples.Of(
+            new CatalogueEntry(new ServedApi(AcmePayments, ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(null))).ExaminedAs(ApiExamples.Of(
             [
                 Delivered("remboursement-nominal", new ExampleReviewer("Inès", PassedAt.AddDays(-1))),
                 Delivered("remboursement-sans-requete", new ExampleReviewer("Inès", PassedAt.AddDays(-1))),

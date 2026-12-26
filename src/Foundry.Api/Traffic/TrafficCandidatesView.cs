@@ -13,8 +13,8 @@ internal sealed record TrafficCandidatesView(IReadOnlyList<TrafficCandidatesView
     private const string Incomplete = "IncompleteExchange";
 
     /// <summary>
-    /// One API: where its contract was read, the team spaces it belongs to (none: common), whether the caller's team may
-    /// propose its candidates (its own or a common API), how many candidates on how many operations, how many incomplete,
+    /// One API: where its contract was read, the team spaces it belongs to (none: without owner or unknown), whether the caller's team may
+    /// propose its candidates (its own alone), how many candidates on how many operations, how many incomplete,
     /// and how many calls were left out because the contract already had the most classes it keeps (E2.16).
     /// </summary>
     internal sealed record ApiCandidates(

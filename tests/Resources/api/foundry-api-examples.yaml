@@ -22,7 +22,7 @@ operations:
 
           ## API
 
-          - [Foundry HTTP API](/api/portal/apis/Foundry%20HTTP%20API/context.md): API common · version reference · REST
+          - [Foundry HTTP API](/api/portal/apis/Foundry%20HTTP%20API/context.md): payments-team · version reference · REST
   GET /api/messages:
     english:
       request:
@@ -385,9 +385,9 @@ operations:
         body:
           - name: Foundry HTTP API
             version: reference
-            owners: []
-            common: true
-            mine: false
+            owners: [payments-team]
+            common: false
+            mine: true
             changeable: true
             labels: []
   GET /api/contracts/sources:
@@ -629,6 +629,7 @@ operations:
           name: Foundry HTTP API
           operation: GET /llms.txt
         headers:
+          Test-Groups: checkout-team
           Accept: application/json
       response:
         status: 403
@@ -645,6 +646,7 @@ operations:
         parameters:
           name: Foundry HTTP API
         headers:
+          Test-Groups: checkout-team
           Accept: application/json
           Content-Type: application/json
         body:
@@ -666,6 +668,7 @@ operations:
           name: Foundry HTTP API
           company: lumen-bank
         headers:
+          Test-Groups: checkout-team
           Accept: application/json
       response:
         status: 403
@@ -683,6 +686,7 @@ operations:
           name: Foundry HTTP API
           company: lumen-bank
         headers:
+          Test-Groups: checkout-team
           Accept: application/json
       response:
         status: 403
@@ -701,6 +705,7 @@ operations:
           name: Foundry HTTP API
           company: lumen-bank
         headers:
+          Test-Groups: checkout-team
           Accept: application/json
       response:
         status: 403
@@ -718,6 +723,7 @@ operations:
           name: Foundry HTTP API
           company: lumen-bank
         headers:
+          Test-Groups: checkout-team
           Accept: application/json
       response:
         status: 403
@@ -2197,6 +2203,7 @@ operations:
           name: Foundry HTTP API
           language: csharp
         headers:
+          Test-Groups: checkout-team
           Accept: application/json
       response:
         status: 403
@@ -2720,6 +2727,7 @@ operations:
         parameters:
           name: Foundry HTTP API
         headers:
+          Test-Groups: checkout-team
           Accept: application/json
           Content-Type: application/json
         body:
@@ -2757,6 +2765,7 @@ operations:
         parameters:
           name: Foundry HTTP API
         headers:
+          Test-Groups: checkout-team
           Accept: application/json
           Content-Type: application/json
         body:
@@ -2776,6 +2785,7 @@ operations:
         parameters:
           name: Foundry HTTP API
         headers:
+          Test-Groups: checkout-team
           Accept: application/json
       response:
         status: 403
@@ -2827,7 +2837,6 @@ operations:
               errors: 0
               warnings: 0
               auditedAt: "2026-12-06T09:30:00Z"
-              common: true
               role: primary
           unreached: []
           unreadable: []

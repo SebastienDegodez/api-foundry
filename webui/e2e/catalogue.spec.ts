@@ -136,12 +136,12 @@ test.describe('the filters of the catalogue and its last verification', () => {
     await expect(listed(page)).toHaveText(EVERY_API);
   });
 
-  test('S2_Karim cumule « Communes » et le filtre protocole, qui propose REST, Événements et GraphQL (AC-02)', async ({ page }) => {
+  test('S2_Karim cumule « Sans propriétaire » et le filtre protocole, qui propose REST, Événements et GraphQL (AC-02)', async ({ page }) => {
     await page.goto('/#catalogue');
     await expect(listed(page)).toHaveText(EVERY_API);
     await expect(protocols(page)).toHaveText(EVERY_PROTOCOL);
 
-    await scope(page, 'Common').check();
+    await scope(page, 'No owner').check();
     await expect(listed(page)).toHaveText(['acme-geo', 'catalog-graph']);
     await protocol(page, 'REST').click();
     await expect(listed(page)).toHaveText(['acme-geo']);
@@ -200,7 +200,7 @@ test.describe('the counts of the catalogue and its order', () => {
     await expect(counts(page)).toHaveText('7 APIs · 3 teams');
     await expect(scopeNamed(page, 'All · 7')).toBeChecked();
     await expect(scopeNamed(page, 'My APIs · 1')).toBeVisible();
-    await expect(scopeNamed(page, 'Common · 2')).toBeVisible();
+    await expect(scopeNamed(page, 'No owner · 2')).toBeVisible();
     await page.screenshot({ path: 'e2e-captures/catalogue-counts-light.png', fullPage: true });
 
     await protocol(page, 'REST').click();
@@ -208,7 +208,7 @@ test.describe('the counts of the catalogue and its order', () => {
     await expect(counts(page)).toHaveText('4 APIs · 2 teams');
     await expect(scopeNamed(page, 'All · 4')).toBeChecked();
     await expect(scopeNamed(page, 'My APIs · 1')).toBeVisible();
-    await expect(scopeNamed(page, 'Common · 1')).toBeVisible();
+    await expect(scopeNamed(page, 'No owner · 1')).toBeVisible();
     await page.locator('#theme').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/catalogue-counts-dark.png', fullPage: true });
@@ -232,8 +232,8 @@ test.describe('the counts of the catalogue and its order', () => {
 
 // The « Fiabilité du catalogue » panel (EP-001-S20, FR-102, FR-104), AC-01 to AC-05 on the page. The scenarios S1, S2, S3
 // and S5 are tests/Foundry.UnitTest/Catalogue/catalogue-reliability.feature; Foundry counts the whole catalogue, so this
-// journey checks that its counts are shown under « Recent changes » whatever the filters. The mock answers 3 of the 4 REST
-// contracts confronted with traffic, 15 examples replayed, 5 of the 7 APIs with an owner. The acceptance test of S4:
+// journey checks that its counts are shown under « Recent changes » whatever the filters. The mock answers 2 of the 4 REST
+// contracts confronted with traffic, 15 examples replayed, 3 of the 7 APIs with an owner. The acceptance test of S4:
 //
 //   @AC-04 @edge-case
 //   Scenario: S4_Karim ne voit pas la ligne « Agents connectés cette semaine » tant que Foundry ne compte pas les agents
@@ -251,14 +251,14 @@ test.describe('the reliability of the catalogue', () => {
     await page.goto('/#catalogue');
 
     await expect(reliability(page).getByRole('term')).toHaveText(['Contracts confronted with traffic', 'Examples replayed in Microcks', 'APIs with an owner']);
-    await expect(reliability(page).getByRole('definition')).toHaveText(['3 / 4', '15', '5 / 7']);
+    await expect(reliability(page).getByRole('definition')).toHaveText(['2 / 4', '15', '3 / 7']);
     await expect(reliability(page)).not.toContainText(/agent/i);
     await page.screenshot({ path: 'e2e-captures/catalogue-reliability-light.png', fullPage: true });
 
     await scope(page, 'My APIs').check();
 
     await expect(listed(page)).toHaveText(['acme-payments']);
-    await expect(reliability(page).getByRole('definition')).toHaveText(['3 / 4', '15', '5 / 7']);
+    await expect(reliability(page).getByRole('definition')).toHaveText(['2 / 4', '15', '3 / 7']);
     await page.locator('#theme').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/catalogue-reliability-dark.png', fullPage: true });
@@ -623,8 +623,8 @@ test.describe('the APIs without contract and their proposed contract', () => {
 // (EP-001-S10, FR-101, FR-102, NFR-02, NFR-03), AC-01 to AC-05, AC-07 and AC-08 on the page. The scenarios are
 // tests/Foundry.UnitTest/Catalogue/catalogue-traffic-divergences.feature; Foundry counts, dates and filters, the page
 // writes its answer and hands it the state chosen. The mock answers acme-payments without divergence checked 2 hours ago,
-// acme-orders with 1 breaking and 3 non-breaking, 1 of them accepted, 40 minutes ago, acme-geo with its 2 non-breaking
-// both accepted, acme-legacy without traffic observed, and under « avec écarts » acme-orders alone, with its English
+// acme-orders with 1 breaking and 3 non-breaking, 1 of them accepted, 40 minutes ago, acme-geo
+// without owner, so without divergence line, acme-legacy without traffic observed, and under « avec écarts » acme-orders alone, with its English
 // labels only (see above): the French wording is checked by src/catalogue/application/catalogue.test.ts.
 test.describe('the dated contract / traffic divergences on each card of the catalogue', () => {
   test.use({ timezoneId: 'UTC' });
@@ -652,7 +652,7 @@ test.describe('the dated contract / traffic divergences on each card of the cata
     await stateFilter(page, 'With divergences').click();
 
     await expect(listed(page)).toHaveText(['acme-orders']);
-    await scope(page, 'Common').check();
+    await scope(page, 'No owner').check();
     await expect(catalogue(page).locator('.empty')).toHaveText('No API matches these filters.');
     await scope(page, 'All').check();
     await expect(listed(page)).toHaveText(['acme-orders']);
@@ -691,7 +691,7 @@ test.describe('the search of the catalogue', () => {
 // The Events (AsyncAPI) and GraphQL APIs of the catalogue (EP-001-S16, FR-101, FR-102), AC-01 to AC-04 and Q1 on the page.
 // The scenarios are tests/Foundry.UnitTest/Catalogue/catalogue-protocols.feature; the page writes the protocol Foundry
 // gives each API under its label, and the audit and the divergences of a REST API only. The mock answers
-// orders-events (Events, logistics-team), catalog-graph (GraphQL, common) and stock-events (Events, unknown owner) beside
+// orders-events (Events, logistics-team), catalog-graph (GraphQL, without owner) and stock-events (Events, unknown owner) beside
 // the REST APIs, with its English labels only (see above): « Événements » is checked by
 // src/catalogue/application/catalogue.test.ts and useCatalogueViewModel.test.ts.
 const cardText = (page: Page, name: string) =>
@@ -707,7 +707,7 @@ test.describe('the Events and GraphQL APIs of the catalogue', () => {
 
     await expect(listed(page)).toHaveText(EVERY_API);
     await expect.poll(() => cardText(page, 'orders-events')).toBe('orders-events · Events · logistics-team · v1.2.0');
-    await expect.poll(() => cardText(page, 'catalog-graph')).toBe('catalog-graph · GraphQL · Common API · v3.0.0');
+    await expect.poll(() => cardText(page, 'catalog-graph')).toBe('catalog-graph · GraphQL · No owner · v3.0.0');
     await expect.poll(() => cardText(page, 'stock-events')).toBe('stock-events · Events · Unknown owner · v0.9.0');
     await expect.poll(() => cardText(page, 'acme-payments')).toBe('acme-payments · REST · payments-team · v2.3.0');
     for (const name of ['orders-events', 'catalog-graph', 'stock-events']) {
@@ -734,5 +734,36 @@ test.describe('the Events and GraphQL APIs of the catalogue', () => {
     await expect(listed(page)).toHaveText(['catalog-graph']);
     await expect(protocol(page, 'GraphQL')).toHaveAttribute('aria-pressed', 'true');
     await expect(protocols(page)).toHaveText(EVERY_PROTOCOL);
+  });
+});
+
+// An API without owner is seen by four facts (A4.2, FR-102), AC-01 and AC-02 on the page. The scenarios are
+// tests/Foundry.UnitTest/ApisWithoutOwner/apis-without-owner.feature; Foundry keeps the detail for itself, so these journeys
+// check that the card and the page write the four facts and offer nothing else. The mock answers acme-geo without owner.
+test.describe('an API without owner', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  });
+
+  test('AC-01: the card of an API without owner says its name, protocol, version, import date and that no team owns it', async ({ page }) => {
+    await page.goto('/#catalogue');
+
+    const card = row(page, 'acme-geo');
+    await expect.poll(() => cardText(page, 'acme-geo')).toBe('acme-geo · REST · No owner · v1.3.0');
+    await expect(card).toContainText('imported on 2026-12-09');
+    await expect(card.locator('li.audit, li.divergences, li.examples, p.description')).toHaveCount(0);
+    await expect(card.getByRole('button')).toHaveCount(1);
+  });
+
+  test('AC-02: Karim opens an API without owner and reads that it has none, with no tab and no action', async ({ page }) => {
+    await page.goto('/#catalogue');
+    await catalogue(page).getByRole('button', { name: 'acme-geo', exact: true }).click();
+
+    const opened = page.getByRole('region', { name: 'acme-geo' });
+    await expect(opened.getByRole('heading', { name: 'This API has no owner' })).toBeVisible();
+    await expect(opened.locator('#api-header .chip')).toHaveText(['REST', 'No owner', 'v1.3.0']);
+    await expect(opened).toContainText('imported on 2026-12-09');
+    await expect(opened.getByRole('tab')).toHaveCount(0);
+    await expect(opened.getByRole('button')).toHaveText(['Catalogue']);
   });
 });

@@ -78,12 +78,13 @@ test.describe('standalone Generate', () => {
     await expect(page.locator('#regenerate-ai')).toBeDisabled();
   });
 
-  test('lists the APIs of Microcks by ownership: the team’s own and the common ones first, the others on request', async ({ page }) => {
+  test('lists the APIs of Microcks by ownership: the team’s own first, the others and those without owner on request', async ({ page }) => {
     await open(page);
-    await expect(page.locator('#microcks-api option')).toHaveText(['Choose an API', 'Acme Payments API 1.0.0', /Acme Refunds API 1.2.0 · common API/]);
+    await expect(page.locator('#microcks-api option')).toHaveText(['Choose an API', 'Acme Payments API 1.0.0', 'Acme Refunds API 1.2.0']);
     await page.locator('#microcks-filter').selectOption('all');
-    await expect(page.locator('#microcks-api option')).toHaveCount(4);
-    await expect(page.locator('#microcks-api option').last()).toContainText('Acme Ledger API 2.0.1 · belongs to ledger-team');
+    await expect(page.locator('#microcks-api option')).toHaveCount(5);
+    await expect(page.locator('#microcks-api option').nth(3)).toContainText('Acme Ledger API 2.0.1 · belongs to ledger-team');
+    await expect(page.locator('#microcks-api option').last()).toHaveText('Acme Stock API 1.4.0 · no owner');
   });
 
   test('reads the contract of the API chosen and offers « Regenerate AI », which asks the AI again', async ({ page }) => {
@@ -111,8 +112,6 @@ test.describe('standalone Generate', () => {
   test('generates without asking the AI again from « Generate examples »', async ({ page }) => {
     await open(page);
     await choose(page, '1');
-    await expect(page.locator('#api-ownership')).toContainText('Acme Refunds API 1.2.0');
-    await expect(page.locator('#api-ownership')).toHaveClass(/common/);
     await page.locator('#techniques input[value="boundary-values"]').check();
     const request = page.waitForRequest(call => call.method() === 'POST' && call.url().endsWith('/api/proposals/microcks'));
     await page.locator('#generate').click();
@@ -132,6 +131,16 @@ test.describe('standalone Generate', () => {
     await expect(page.locator('#generate')).toBeDisabled();
     await expect(page.locator('#regenerate-ai')).toBeDisabled();
     await expect(page.locator('#regenerate-ai')).toHaveAttribute('title', /ledger-team/);
+  });
+
+  test('neither reads nor generates from an API without owner, and says that it has none', async ({ page }) => {
+    await open(page);
+    await page.locator('#microcks-filter').selectOption('all');
+    await page.locator('#microcks-api').selectOption('3');
+    await expect(page.locator('#api-ownership')).toContainText('Acme Stock API 1.4.0 has no owner');
+    await expect(page.locator('#overview')).toBeEmpty();
+    await expect(page.locator('#generate')).toBeDisabled();
+    await expect(page.locator('#regenerate-ai')).toBeDisabled();
   });
 
   test('reads an uploaded contract, then its Gherkin scenarios, which replace the AI again', async ({ page }) => {

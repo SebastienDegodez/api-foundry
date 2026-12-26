@@ -3,7 +3,7 @@ import { expect, test } from './a11ylint';
 
 // The Sources screen, against the Microcks mock of e2e/foundry-api.yaml. Every endpoint has one example, served whatever
 // the request: the contracts, the path patterns (a confirmation and a correction answer the list as it then reads), the
-// listener, the candidates (three APIs: the team's own, a common one, another team's) and a HAR import that always
+// listener, the candidates (three APIs: two of the team, another team's) and a HAR import that always
 // reports 18 exchanges. The requests are checked in the browser (page.waitForRequest): their bodies are the ones the
 // HTTP API contract names.
 
@@ -81,23 +81,23 @@ test.describe('standalone Sources', () => {
     await expect(page.locator('#repositories .access .granted').first()).toContainText('Read contracts, open PRs');
   });
 
-  test('filters the candidates by ownership: the team\'s own and common ones by default, another team\'s read only', async ({ page }) => {
+  test('filters the candidates by ownership: the team\'s own by default, another team\'s read only', async ({ page }) => {
     await page.goto('/#sources');
     await expect(page.locator('#traffic-candidates li.candidate')).toHaveCount(2);
     const payments = page.locator('#traffic-candidates li.candidate').first();
     await expect(payments.locator('.api')).toHaveText('Acme Payments API 1.0.0');
     await expect(payments.locator('.count')).toHaveText('12 candidates on 1 operation');
     await expect(payments.locator('.ownership')).toHaveCount(0);
-    const common = page.locator('#traffic-candidates li.candidate').nth(1);
-    await expect(common.locator('.count')).toHaveText('5 candidates on 2 operations · 3 calls left out: a contract keeps at most 100 classes');
-    await expect(common.locator('.ownership.common')).toBeVisible();
+    const reference = page.locator('#traffic-candidates li.candidate').nth(1);
+    await expect(reference.locator('.count')).toHaveText('5 candidates on 2 operations · 3 calls left out: a contract keeps at most 100 classes');
+    await expect(reference.locator('.ownership')).toHaveCount(0);
     await page.locator('#candidates-filter').selectOption('all');
     await expect(page.locator('#traffic-candidates li.candidate')).toHaveCount(3);
     const other = page.locator('#traffic-candidates li.candidate').nth(2);
     await expect(other.locator('.ownership.other')).toHaveText('belongs to acme-ledger');
     await expect(other.getByRole('button', { name: 'Open the candidates of Acme Ledger API 2.0.0' })).toBeDisabled();
     await page.locator('#candidates-filter').selectOption('common');
-    await expect(page.locator('#traffic-candidates li.candidate')).toHaveCount(1);
+    await expect(page.locator('#traffic-candidates li.candidate')).toHaveCount(0);
   });
 
   test('opens the candidates of an API as a proposal on the Review', async ({ page }) => {

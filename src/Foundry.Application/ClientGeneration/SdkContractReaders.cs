@@ -9,7 +9,7 @@ namespace Foundry.Application.ClientGeneration;
 /// the identifier and the branch asked of the forge now, so that a repository taken back reads nothing more), as long as it is the
 /// repository the first contract was imported for (<c>SdkContractImports.Recognises</c>), so that a repository created again under
 /// its name reads nothing, and as long as its pipeline is not revoked; or a member of the owner team of the API, whatever their role in it: they read, they change nothing.
-/// Anyone else is refused with <see cref="SdkContractReservedException"/>, whatever the API. A run is never read as a person.
+/// An API no team owns has neither (A4.2). Anyone else is refused with <see cref="SdkContractReservedException"/>, whatever the API. A run is never read as a person.
 /// </summary>
 internal static class SdkContractReaders
 {

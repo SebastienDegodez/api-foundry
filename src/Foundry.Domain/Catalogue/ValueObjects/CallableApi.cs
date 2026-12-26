@@ -21,7 +21,7 @@ public sealed record CallableApi(ApiOwner Owner, MockAddress? Mock)
     {
         if (Owner.Teams.Count == 0)
         {
-            throw new ApiWithoutOwnerException(api);
+            throw new ApiWithoutOwnerException(api, Owner.Knowledge);
         }
     }
 }

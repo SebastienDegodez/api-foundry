@@ -19,7 +19,7 @@ internal sealed record AuditOverviewView(
     IReadOnlyList<string> Unreached,
     IReadOnlyList<string> Unreadable)
 {
-    /// <summary>One audited contract: its key, API, source, artifact, ruleset, counts, time, whether its API is common, and the part of its source.</summary>
+    /// <summary>One audited contract: its key, API, source, artifact, ruleset, counts, time, and the part of its source.</summary>
     internal sealed record AuditSummaryView(
         string Key,
         string ApiName,
@@ -30,14 +30,13 @@ internal sealed record AuditOverviewView(
         long Errors,
         long Warnings,
         string AuditedAt,
-        bool Common,
         string Role);
 
     public static AuditOverviewView Of(AuditOverviewViewModel overview) => new(
         overview.Ruleset,
         overview.DisabledRules,
         [.. overview.Contracts.Select(summary => new AuditSummaryView(summary.Key, summary.ApiName, summary.ApiVersion, summary.Source, summary.Artifact,
-            summary.Ruleset, summary.Errors, summary.Warnings, DecisionHistoryView.InstantText(summary.AuditedAt), summary.Common, summary.Role))],
+            summary.Ruleset, summary.Errors, summary.Warnings, DecisionHistoryView.InstantText(summary.AuditedAt), summary.Role))],
         overview.Unreached,
         overview.Unreadable);
 }

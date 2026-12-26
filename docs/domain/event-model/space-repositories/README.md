@@ -78,7 +78,7 @@ repositories its importers read, and tells its owner again at every reading: it 
 Rule: **the detachment takes back what it gave, and nothing else.** A wider setting of the space (`acme/*`), or another repository of
 the same API, still gives it the API; a wider setting of another space gives it to that space again. The screen says so once detached.
 
-Rule: **an API that no space owns any more is common**, as one that nothing ever bound, and the screen says it above the list as soon
+Rule: **an API that no space owns any more has no owner**, as one that nothing ever bound, and the screen says it above the list as soon
 as a repository can be detached, without asking a confirmation:
 
 - every space may change it and see its audit;
@@ -100,7 +100,7 @@ Context: Team context. Trigger: `GET /api/admin/team-spaces/{space}/repositories
 ## A journal that cannot be read
 
 A line that is damaged, or of a step a later version adds, is never skipped: skipping a detachment would give the repository back, and
-skipping an attachment would make an API of a space a common one, which every space changes. The whole journal then answers nobody, not
+skipping an attachment would leave an API of a space without owner, which nobody changes any more. The whole journal then answers nobody, not
 even with what the settings bind, and the log says why, once. This is the choice made for the roles; the journal of the spaces,
 which opens nothing by itself, stays readable around such a line. A file or a database that does not open answers the same.
 
