@@ -13,7 +13,7 @@ Feature: Générer le code client depuis le fichier d'un contrat, sans instance 
   @AC-01 @walking-skeleton @happy-path
   Scenario Outline: S1_Le code est préparé depuis le fichier, nommé d'après le titre du contrat
     When Karim prépare le code en « <langage> » depuis son fichier
-    Then Kiota reçoit le contrat du fichier, inchangé, avec toutes ses opérations
+    Then Kiota reçoit le contrat du fichier, avec ses 14 opérations et son serveur
     And le code d'« acme-payments » « 2.3.0 » est écrit dans « <dossier> »
 
     Examples:
@@ -83,12 +83,40 @@ Feature: Générer le code client depuis le fichier d'un contrat, sans instance 
       | {swagger: "2.0", info: {title: a, version: "1"}, paths: {}}        |
       | {openapi: 3.0.3, info: {title: "", version: "1"}, paths: {}}       |
       | {openapi: 3.0.3, info: {title: a, version: ""}, paths: {}}         |
+      | {openapi: 3.0.3                                                    |
+      | [openapi, 3.0.3]                                                   |
 
   @AC-04 @error-path
   Scenario: S10_Un contrat qui renvoie à un autre fichier est refusé en nommant le renvoi
     Given un schéma du contrat est dans « ./common.yaml#/components/schemas/Money »
     When Karim prépare le code en « csharp » depuis son fichier
     Then la préparation est refusée : le contrat renvoie à « ./common.yaml#/components/schemas/Money »
+
+  @AC-04 @happy-path
+  Scenario: S13_Un contrat qui nomme ses schémas à sa façon ou garde un exemple ailleurs se suffit à lui-même
+    Given un discriminant du contrat nomme le schéma « com.acme.Card »
+    And un exemple du contrat est gardé à « https://acme.test/refund.json »
+    When Karim prépare le code en « csharp » depuis son fichier
+    Then le code d'« acme-payments » « 2.3.0 » est écrit dans « src/Generated/AcmePayments »
+
+  @AC-01 @happy-path
+  Scenario: S14_Un contrat qui factorise son YAML est confié à Kiota déplié, sous une forme qu'il sait lire
+    Given le fichier de Karim commence par une marque d'ordre des octets et contient
+      """
+      openapi: 3.1.0
+      x-common: &common { version: 1.2.0 }
+      x-list: &list
+        get: { operationId: orders.list, responses: { "200": { description: ok } } }
+      info: { <<: *common, title: orders }
+      servers: [{ url: https://orders.acme.test/v1, description: production }]
+      paths:
+        /orders: { <<: *list }
+      """
+    When Karim prépare le code en « csharp » depuis son fichier avec les opérations « orders.list »
+    Then le code d'« orders » « 1.2.0 » est écrit dans « src/Generated/Orders »
+    And Kiota ne génère que « /orders#GET »
+    And le code appelle « https://orders.acme.test/v1 »
+    And Kiota lit un contrat sans alias, sans clé de fusion ni accolades
 
   @AC-04 @error-path
   Scenario: S11_Une opération que le contrat ne nomme pas est refusée

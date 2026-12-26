@@ -48,6 +48,16 @@ public sealed class LocalClientGenerationSteps : IDisposable
     [Given(@"^le fichier de Karim contient « ([^»]+) »$")]
     public void TheFileHolds(string text) => contract = text;
 
+    [Given(@"^le fichier de Karim commence par une marque d'ordre des octets et contient$")]
+    public void TheFileStartsWithAMarkAndHolds(string text) => contract = "\uFEFF" + text;
+
+    [Given(@"^un discriminant du contrat nomme le schéma « ([^»]+) »$")]
+    public void ADiscriminatorNames(string schema) =>
+        Replace("\n  schemas:\n", "\n  schemas:\n    " + schema + ": {type: object}\n    Instrument:\n      type: object\n      discriminator: {propertyName: kind, mapping: {card: " + schema + "}}\n");
+
+    [Given(@"^un exemple du contrat est gardé à « ([^»]+) »$")]
+    public void AnExampleIsKeptAt(string address) => Replace("\ncomponents:\n", "\ncomponents:\n  examples: {refund: {externalValue: \"" + address + "\"}}\n");
+
     [Given(@"^un schéma du contrat est dans « ([^»]+) »$")]
     public void ASchemaIsElsewhere(string reference) => Replace("\n  schemas:\n", "\n  schemas:\n    Elsewhere:\n      $ref: \"" + reference + "\"\n");
 
@@ -69,15 +79,19 @@ public sealed class LocalClientGenerationSteps : IDisposable
     [When(@"^Karim prépare le code en « ([^»]+) » depuis son fichier avec les opérations « ([^»]+) »$")]
     public Task KarimPlansOperations(string language, string operations) => PlanAsync(null, language, [operations]);
 
-    [Then(@"^Kiota reçoit le contrat du fichier, inchangé, avec toutes ses opérations$")]
+    [Then(@"^Kiota reçoit le contrat du fichier, avec ses 14 opérations et son serveur$")]
     public void KiotaReceivesTheContract()
     {
-        Assert.Equal(contract, Plan().Contract);
+        Assert.Equal(14, Plan().Contract.Split('\n').Count(line => line.TrimStart().StartsWith("operationId: ", StringComparison.Ordinal)));
+        Assert.Contains("servers:\n- url: " + Server + "\n", Plan().Contract.ReplaceLineEndings("\n"), StringComparison.Ordinal);
         Assert.Empty(Plan().IncludePaths);
         Assert.Empty(Plan().ExcludePaths);
         Assert.NotEmpty(Plan().Packages);
         Assert.Null(Plan().LockedGeneratorVersion);
     }
+
+    [Then(@"^Kiota lit un contrat sans alias, sans clé de fusion ni accolades$")]
+    public void KiotaReadsAPlainContract() => Assert.DoesNotMatch(@"[&*{}]|<<|\uFEFF", Plan().Contract);
 
     [Then(@"^le code d'« ([^»]+) » « ([^»]+) » est écrit dans « ([^»]+) »$")]
     public void TheCodeIsWrittenIn(string api, string version, string folder)

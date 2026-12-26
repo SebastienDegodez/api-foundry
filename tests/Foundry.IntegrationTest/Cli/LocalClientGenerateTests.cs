@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Foundry.IntegrationTest.Containers;
 
 namespace Foundry.IntegrationTest.Cli;
@@ -8,7 +9,7 @@ namespace Foundry.IntegrationTest.Cli;
 /// repository checkout-service that holds the contract of acme-payments, with no Foundry address, has the Kiota of the PATH
 /// write the client. What the plan decides is proven by local-client-generation.feature.
 /// </summary>
-public sealed class LocalClientGenerateTests : IDisposable
+public sealed partial class LocalClientGenerateTests : IDisposable
 {
     private const string Contract = "contracts/acme-payments.yaml";
 
@@ -30,6 +31,7 @@ public sealed class LocalClientGenerateTests : IDisposable
         Assert.StartsWith("Kiota " + ClientGenerateTests.Pinned() + " wrote the client of acme-payments 2.3.0 in " + folder + "/ (AcmePaymentsClient).\n", run.Output, StringComparison.Ordinal);
         Assert.Contains(packages, run.Output, StringComparison.Ordinal);
         Assert.EndsWith("Its code calls https://payments.acme.internal/v2, the first server of the contract, unless you give another address (BaseUrl).\n", run.Output, StringComparison.Ordinal);
+        Assert.Equal(14, Operations(folder));
         Assert.Contains("https://payments.acme.internal/v2", Client(folder), StringComparison.Ordinal);
         Assert.Contains("-2.3.0.openapi.yaml", Lock(folder).GetProperty("descriptionLocation").GetString(), StringComparison.Ordinal);
         Assert.Equal(["contracts", "src"], repository.EnumerateFileSystemInfos().Select(entry => entry.Name).Order());
@@ -64,9 +66,36 @@ public sealed class LocalClientGenerateTests : IDisposable
         Assert.EndsWith("The contract gives no address its code can call: give the one of the API (BaseUrl) before the first call.\n", run.Output, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task A_contract_whose_YAML_Kiota_cannot_read_as_written_is_still_generated()
+    {
+        await File.WriteAllTextAsync(Path.Combine(repository.FullName, Contract), """
+            openapi: 3.1.0
+            x-id: &id { id: { type: string } }
+            info: { title: orders, version: 1.0.0 }
+            servers: [{ url: https://orders.acme.test/v1, description: production }]
+            paths:
+              /orders:
+                get:
+                  operationId: orders.list
+                  responses:
+                    "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } } }
+            components: { schemas: { Order: { type: object, properties: { <<: *id, name: { type: string } } } } }
+            """, TestContext.Current.CancellationToken);
+
+        var run = await RunAsync("client", "generate", "--contract", Contract, "--lang", "csharp");
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        var order = await File.ReadAllTextAsync(Path.Combine(repository.FullName, "src/Generated/Orders/Models/Order.cs"), TestContext.Current.CancellationToken);
+        Assert.Matches(@"public string\??\s+Id\b", order);
+        Assert.Matches(@"public string\??\s+Name\b", order);
+    }
+
     [Theory]
     [InlineData("missing.yaml", null, "file not readable or not writable: missing.yaml")]
     [InlineData(Contract, "hello", "the file is not an OpenAPI 3.x contract with a title and a version: nothing was written")]
+    [InlineData(Contract, "{openapi: 3.0.3, info: {title: a, version: '1'}, paths: {}, components: {schemas: {A: {properties: {externalValue: {$ref: './a.yaml'}}}}}}",
+        "the contract refers to ./a.yaml, outside the file, which Foundry never reads: nothing was written. Bundle the contract into one file, then run the command again.")]
     [InlineData(Contract, "{openapi: 3.0.3, info: {title: a, version: '1'}, paths: {/a: {$ref: './a.yaml'}}}",
         "the contract refers to ./a.yaml, outside the file, which Foundry never reads: nothing was written. Bundle the contract into one file, then run the command again.")]
     public async Task A_contract_that_cannot_be_used_is_refused_and_nothing_is_written(string file, string? content, string refusal)
@@ -113,6 +142,17 @@ public sealed class LocalClientGenerateTests : IDisposable
         repository.CreateSubdirectory("contracts");
         File.Copy(SharedInfrastructure.Simulation("reference/kiota-client/acme-payments-" + version + ".yaml"), Path.Combine(repository.FullName, Contract), overwrite: true);
     }
+
+    /// <summary>The operations of the client: the methods named after a verb, once per file whatever their overloads.</summary>
+    private int Operations(string folder) =>
+        Directory.EnumerateFiles(Path.Combine(repository.FullName, folder), "*", SearchOption.AllDirectories)
+            .Where(file => Path.GetFileName(file).Contains("request", StringComparison.OrdinalIgnoreCase))
+            .SelectMany(file => Verb().Matches(File.ReadAllText(file)).Select(verb => file + " " + verb.Groups[1].Value.ToUpperInvariant()))
+            .Distinct(StringComparer.Ordinal)
+            .Count();
+
+    [GeneratedRegex(@"^\s*(?:public async Task\S*|async def|public \S+) (get|post|put|patch|delete)(?:Async)?\(", RegexOptions.Multiline | RegexOptions.IgnoreCase)]
+    private static partial Regex Verb();
 
     /// <summary>The text of the class of the client, whatever the language.</summary>
     private string Client(string folder) =>

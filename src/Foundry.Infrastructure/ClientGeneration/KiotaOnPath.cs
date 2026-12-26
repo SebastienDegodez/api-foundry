@@ -22,6 +22,9 @@ internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGatew
     /// <summary>What Kiota logs of its run in the folder of the client, a newer version of itself or an unreachable network: no part of the code.</summary>
     private const string RunLog = ".kiota.log";
 
+    /// <summary>The lock Kiota writes beside the code, or alone when it wrote none.</summary>
+    private const string Lock = "kiota-lock.json";
+
     /// <summary>Only Linux tells two paths apart by their case alone; elsewhere <c>src/generated</c> may be a <c>src/Generated</c> already there.</summary>
     private static readonly StringComparison Paths = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
 
@@ -130,10 +133,24 @@ internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGatew
                 throw new ClientGenerationFailedException(run.ExitCode, run.Output);
             }
             File.Delete(Path.Combine(repository, plan.Folder, RunLog));
+            RequireCode(plan, repository, run);
         }
         finally
         {
             File.Delete(contract);
+        }
+    }
+
+    /// <summary>
+    /// Refuses a run that wrote no code: Kiota says that it cannot read a contract, yet succeeds, writes its lock alone and
+    /// removes the code that was there.
+    /// </summary>
+    private static void RequireCode(ApiClientPlanViewModel plan, string repository, BoundedProcess.Ended run)
+    {
+        var folder = Path.Combine(repository, plan.Folder);
+        if (!Directory.Exists(folder) || Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).All(file => Path.GetFileName(file) == Lock))
+        {
+            throw new ClientGenerationFailedException(run.ExitCode, run.Output);
         }
     }
 
