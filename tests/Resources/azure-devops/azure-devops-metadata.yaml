@@ -34,6 +34,8 @@ operations:
         const listed = one("scopePath") === "/" && one("path") === undefined;
         if (main && listed && one("recursionLevel") === "OneLevel") { return {"empty": "absent-branch", "filled": "sdk-filled-root"}[sdk] || "sdk-starter-root"; }
         if (main && one("path") === "/.foundry/manifest.json" && one("includeContent") === "true") { return sdk === "filled" ? "sdk-manifest" : "absent-file"; }
+        const regenerated = one("versionDescriptor.versionType") === "branch" && one("versionDescriptor.version") === "foundry/regenerate-sdk-dotnet";
+        if (sdk === "filled" && regenerated && one("path") === "/.foundry/manifest.json" && one("includeContent") === "true") { return "sdk-manifest-regenerated"; }
         const head = sdk === "empty" ? "f179555555555555555555555555555555555555" : "b795000000000000000000000000000000000000";
         return listed && one("recursionLevel") === "Full" && one("versionDescriptor.versionType") === "commit" && one("versionDescriptor.version") === head
             ? "sdk-held" : "unexpected-item";
@@ -311,6 +313,7 @@ operations:
       if (onContracts && one("searchCriteria.status") === "active" && one("$top") === "100") { return "payments-contracts-active"; }
       const sdk = {"79500000-0000-4000-8000-000000000001": "dotnet", "79500000-0000-4000-8000-000000000002": "empty", "79500000-0000-4000-8000-000000000003": "open", "79500000-0000-4000-8000-000000000004": "filled", "79500000-0000-4000-8000-000000000005": "left", "79500000-0000-4000-8000-000000000006": "retried", "79500000-0000-4000-8000-000000000007": "raced", "79500000-0000-4000-8000-000000000008": "read-only", "79500000-0000-4000-8000-000000000009": "guarded", "79500000-0000-4000-8000-000000000010": "moved", "79500000-0000-4000-8000-000000000011": "unrun", "79500000-0000-4000-8000-000000000012": "unopened", "79500000-0000-4000-8000-000000000013": "disabled", "79500000-0000-4000-8000-000000000014": "down", "79500000-0000-4000-8000-000000000015": "paused", "79500000-0000-4000-8000-000000000016": "twin", "79500000-0000-4000-8000-000000000017": "overtaken", "79500000-0000-4000-8000-000000000018": "gone"}[mockRequest.getURIParameter("repositoryId")];
       if (sdk && one("searchCriteria.status") === "active" && one("searchCriteria.sourceRefName") === "refs/heads/foundry/init-sdk-dotnet") { return sdk === "open" ? "sdk-active" : "sdk-no-pull-request"; }
+      if (sdk === "filled" && one("searchCriteria.status") === "active" && one("searchCriteria.sourceRefName") === "refs/heads/foundry/regenerate-sdk-dotnet") { return "sdk-regeneration-active"; }
       const onOrderApi = mockRequest.getURIParameter("organization") === "contoso" && mockRequest.getURIParameter("project") === "Payments"
           && mockRequest.getURIParameter("repositoryId") === "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b";
       const replays = {"refs/heads/foundry/replay/order-api-1.4": "order-api-replay-active", "refs/heads/foundry/replay/order-api-2.0": "order-api-replay-none"};

@@ -13,7 +13,8 @@ namespace Foundry.Infrastructure.GitHub;
 /// to it and to <c>contents: read</c> and <c>pull_requests: read</c>: a file of its default branch, found in the listing of its
 /// folder (<c>GET /repos/{owner}/{repo}/contents/{folder}</c>; none when GitHub answers 404, an empty repository included) then
 /// read as its blob (<c>GET …/git/blobs/{sha}</c>, base64), and, when it holds none, the pull request open from a branch
-/// (<c>GET …/pulls?head={owner}:{branch}&amp;state=open</c>); nothing where the App is not installed. It opens the pull request
+/// (<c>GET …/pulls?head={owner}:{branch}&amp;state=open</c>); when it holds one, the pull request open from the branch of the
+/// regeneration, with the same file read on that branch (<c>?ref={branch}</c>); nothing where the App is not installed. It opens the pull request
 /// with a token limited to <c>contents</c>, <c>pull_requests</c> and <c>workflows</c> in writing, the last for the CI the pull
 /// request writes in <c>.github/workflows/</c>: the default branch (<c>GET /repos/{owner}/{repo}</c>) and its head
 /// (<c>GET …/commits/{branch}</c>); a repository without a commit (409) first gets a README of one line on its default branch
@@ -37,12 +38,17 @@ internal sealed class GitHubSdkInitialisations(GitHubApp app) : ISdkRepositoryFo
     private const int EmptyRepository = 409;
     private const int Unprocessable = 422;
 
-    public async Task<SdkRepositoryReading?> ReadAsync(RepositoryName repository, string manifest, BranchName branch, CancellationToken cancellationToken) =>
+    public async Task<SdkRepositoryReading?> ReadAsync(RepositoryName repository, string manifest, SdkBranches branches, CancellationToken cancellationToken) =>
         await ReadAsync(repository, GitHubApp.ReadPullRequests, async token =>
-            await FileOnDefaultBranchAsync(app.Api, token, repository, manifest, cancellationToken).ConfigureAwait(false) is { } text
-                ? new SdkRepositoryReading(text, null)
-                : new SdkRepositoryReading(null, await OpenFromAsync(app.Api, token, repository, branch, cancellationToken).ConfigureAwait(false)),
+            await FileAsync(app.Api, token, repository, manifest, null, cancellationToken).ConfigureAwait(false) is { } text
+                ? new SdkRepositoryReading(text, null, await RegenerationAsync(token, repository, manifest, branches.Regeneration, cancellationToken).ConfigureAwait(false))
+                : new SdkRepositoryReading(null, await OpenFromAsync(app.Api, token, repository, branches.Initialisation, cancellationToken).ConfigureAwait(false)),
             cancellationToken).ConfigureAwait(false);
+
+    private async Task<SdkRegenerationReading?> RegenerationAsync(string token, RepositoryName repository, string manifest, BranchName branch, CancellationToken cancellationToken) =>
+        await OpenFromAsync(app.Api, token, repository, branch, cancellationToken).ConfigureAwait(false) is { } open
+            ? new SdkRegenerationReading(open, await FileAsync(app.Api, token, repository, manifest, branch, cancellationToken).ConfigureAwait(false))
+            : null;
 
     public async Task OpenAsync(RepositoryName repository, SdkPullRequest pullRequest, CancellationToken cancellationToken)
     {
@@ -61,11 +67,12 @@ internal sealed class GitHubSdkInitialisations(GitHubApp app) : ISdkRepositoryFo
         }
     }
 
-    /// <summary>The text of a file of the default branch; none when GitHub answers 404 for its folder, or the folder holds no such file.</summary>
-    private static async Task<string?> FileOnDefaultBranchAsync(GitHubApi api, string token, RepositoryName repository, string path, CancellationToken cancellationToken)
+    /// <summary>The text of a file of this branch, the default one when none is named; none when GitHub answers 404 for its folder, or the folder holds no such file.</summary>
+    private static async Task<string?> FileAsync(GitHubApi api, string token, RepositoryName repository, string path, BranchName? branch, CancellationToken cancellationToken)
     {
         var slash = path.LastIndexOf('/');
-        var listed = await api.GetAsync(RepositoryPath(repository) + "/contents/" + Escaped(slash < 0 ? string.Empty : path[..slash]), token, cancellationToken)
+        var at = branch is null ? string.Empty : "?ref=" + Uri.EscapeDataString(branch.Value);
+        var listed = await api.GetAsync(RepositoryPath(repository) + "/contents/" + Escaped(slash < 0 ? string.Empty : path[..slash]) + at, token, cancellationToken)
             .ConfigureAwait(false);
         if (listed.Is(404))
         {

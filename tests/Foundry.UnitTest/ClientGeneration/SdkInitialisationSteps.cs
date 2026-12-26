@@ -281,10 +281,10 @@ public sealed class SdkInitialisationSteps : IDisposable
     [Then(@"^aucune nouvelle PR n'est ouverte$")]
     public void NoPullRequestIsOpened() => Assert.Empty(forge.Opened);
 
-    [Then(@"^l'onglet montre \.NET autonome sur le contrat ([\d.]+) dans ([\w/.-]+)$")]
-    public void TheTabShowsItAutonomous(string contract, string repository) =>
+    [Then(@"^l'onglet montre \.NET à jour du contrat ([\d.]+) dans ([\w/.-]+)$")]
+    public void TheTabShowsItUpToDate(string contract, string repository) =>
         Assert.Equal(
-            new SdkRepositoryViewModel("acme-payments", "csharp", "github", repository, SdkRepositoryViewModel.Autonomous)
+            new SdkRepositoryViewModel("acme-payments", "csharp", "github", repository, SdkRepositoryViewModel.UpToDate)
             {
                 Contract = contract,
                 Address = "https://github.com/" + repository,
@@ -349,7 +349,7 @@ public sealed class SdkInitialisationSteps : IDisposable
     }
 
     private Task<IReadOnlyList<SdkRepositoryViewModel>> ReadAsync(string team, string api) =>
-        new ReadApiSdkRepositoriesUseCase(Store, new CatalogueSdkApiSightings(new SeenApis(new Kept(Catalogue()))), SignedInUser.Described(team), Initialisations(), Sources())
+        new ReadApiSdkRepositoriesUseCase(Store, new CatalogueSdkApiSightings(new SeenApis(new Kept(Catalogue())), new ContractsInForce(new Kept(Catalogue()), null!, null)), SignedInUser.Described(team), Initialisations(), Sources())
             .HandleAsync(new ReadApiSdkRepositoriesQuery(new ApiName(api)), TestContext.Current.CancellationToken);
 
     private CatalogueSdkSources Sources() =>
@@ -447,10 +447,10 @@ public sealed class SdkInitialisationSteps : IDisposable
 
         public bool RefusesPipelines { get; set; }
 
-        public Task<SdkRepositoryReading?> ReadAsync(RepositoryName repository, string manifest, BranchName branch, CancellationToken cancellationToken) =>
+        public Task<SdkRepositoryReading?> ReadAsync(RepositoryName repository, string manifest, SdkBranches branches, CancellationToken cancellationToken) =>
             Silent
                 ? throw new SdkRepositoryForgeUnavailableException(Forge.GitHub)
-                : Task.FromResult<SdkRepositoryReading?>(new SdkRepositoryReading(files.GetValueOrDefault((repository, manifest)), open.GetValueOrDefault((repository, branch))));
+                : Task.FromResult<SdkRepositoryReading?>(new SdkRepositoryReading(files.GetValueOrDefault((repository, manifest)), open.GetValueOrDefault((repository, branches.Initialisation))));
 
         public Task OpenAsync(RepositoryName repository, SdkPullRequest pullRequest, CancellationToken cancellationToken)
         {

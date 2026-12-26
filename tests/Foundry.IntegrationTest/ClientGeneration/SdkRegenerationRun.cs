@@ -329,7 +329,7 @@ internal sealed partial class SdkRegenerationRun : IAsyncDisposable
     {
         public IReadOnlyList<SdkFile> Files { get; private set; } = [];
 
-        public Task<SdkRepositoryReading?> ReadAsync(RepositoryName repository, string manifest, BranchName branch, CancellationToken cancellationToken) =>
+        public Task<SdkRepositoryReading?> ReadAsync(RepositoryName repository, string manifest, SdkBranches branches, CancellationToken cancellationToken) =>
             Task.FromResult<SdkRepositoryReading?>(null);
 
         public Task OpenAsync(RepositoryName repository, SdkPullRequest pullRequest, CancellationToken cancellationToken)

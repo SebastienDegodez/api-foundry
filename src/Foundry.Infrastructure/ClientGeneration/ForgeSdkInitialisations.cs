@@ -11,7 +11,8 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// Adapter of <see cref="ISdkInitialisationsGateway"/> (EP-007), forge-neutral: a repository is reached by the
 /// <see cref="ISdkRepositoryForge"/> of its forge, none for a forge Foundry does not serve SDK repositories on
 /// (<see cref="SdkRepositoryForgeNotServedException"/>). Its state, from one read of the repository: autonomous when its
-/// default branch holds the manifest <c>.foundry/manifest.json</c>, on the version of the contract it names; initialising
+/// default branch holds the manifest <c>.foundry/manifest.json</c>, on the version of the contract it names, with the
+/// regeneration a pull request proposes, on the version the manifest of its branch names; initialising
 /// while a pull request is open from the branch of the initialisation; to initialise otherwise; unknown when its forge is not
 /// served, does not answer, or Foundry's application cannot read the repository. Its address: its page on GitHub
 /// (<paramref name="gitHub"/>, <c>https://github.com/</c> or the web address of a GitHub Enterprise Server), or on Azure DevOps.
@@ -37,7 +38,8 @@ internal sealed class ForgeSdkInitialisations(IReadOnlyDictionary<Forge, ISdkRep
         SdkRepositoryReading? reading;
         try
         {
-            reading = await forge.ReadAsync(repository.Repository, ManifestPath, SdkInitialisation.BranchOf(repository.Target.Language), cancellationToken)
+            var language = repository.Target.Language;
+            reading = await forge.ReadAsync(repository.Repository, ManifestPath, new SdkBranches(SdkInitialisation.BranchOf(language), SdkRegenerationBranch.Of(language)), cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (SdkRepositoryForgeUnavailableException)
@@ -48,11 +50,15 @@ internal sealed class ForgeSdkInitialisations(IReadOnlyDictionary<Forge, ISdkRep
         return reading switch
         {
             null => SdkRepositoryState.Unknown,
-            { Manifest: { } manifest } when SdkManifestJson.ContractOf(manifest) is { } contract => SdkRepositoryState.Autonomous(contract),
+            { Manifest: { } manifest } when SdkManifestJson.ContractOf(manifest) is { } contract => SdkRepositoryState.Autonomous(contract, RegenerationOf(reading.Regeneration)),
             { OpenPullRequest: { } open } => SdkRepositoryState.Initializing(open),
             _ => SdkRepositoryState.ToInitialize,
         };
     }
+
+    /// <summary>The regeneration a pull request proposes; none when the manifest of its branch names no contract.</summary>
+    private static SdkRegenerationOpen? RegenerationOf(SdkRegenerationReading? reading) =>
+        reading is { Manifest: { } manifest, PullRequest: var open } && SdkManifestJson.ContractOf(manifest) is { } contract ? new SdkRegenerationOpen(contract, open) : null;
 
     public Uri AddressOf(RepositoryName repository)
     {

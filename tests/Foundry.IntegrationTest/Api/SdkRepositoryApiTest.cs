@@ -33,7 +33,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
         var (read, tab) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Get, "/api/portal/apis/acme-payments/sdk-repositories"));
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (status, read));
-        const string Expected = """{"repositories":[{"api":"acme-payments","language":"csharp","forge":"github","repository":"payments-team/acme-payments-sdk-dotnet","state":"toInitialize","address":null,"pullRequest":null,"contract":null,"initializable":false}]}""";
+        const string Expected = """{"repositories":[{"api":"acme-payments","language":"csharp","forge":"github","repository":"payments-team/acme-payments-sdk-dotnet","state":"toInitialize","address":null,"pullRequest":null,"contract":null,"regeneration":null,"initializable":false}]}""";
         Assert.Equal(Expected, given.GetRawText());
         Assert.Equal(Expected.Replace("\"address\":null", "\"address\":\"https://github.com/payments-team/acme-payments-sdk-dotnet\"", StringComparison.Ordinal), tab.GetRawText());
     }
@@ -67,7 +67,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
         var (_, tab) = await Get(client, "/api/portal/apis/acme-payments/sdk-repositories", Proposals.TeamSpace);
 
         Assert.Equal(HttpStatusCode.OK, status);
-        const string Expected = """{"repositories":[{"api":"acme-payments","language":"csharp","forge":"azure-devops","repository":"contoso/Payments/acme-payments-sdk-dotnet","state":"toInitialize","address":null,"pullRequest":null,"contract":null,"initializable":false}]}""";
+        const string Expected = """{"repositories":[{"api":"acme-payments","language":"csharp","forge":"azure-devops","repository":"contoso/Payments/acme-payments-sdk-dotnet","state":"toInitialize","address":null,"pullRequest":null,"contract":null,"regeneration":null,"initializable":false}]}""";
         Assert.Equal(Expected, given.GetRawText());
         Assert.Equal(Expected.Replace("\"address\":null", "\"address\":\"https://dev.azure.com/contoso/Payments/_git/acme-payments-sdk-dotnet\"", StringComparison.Ordinal), tab.GetRawText());
     }
@@ -242,7 +242,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
         var (status, initialised) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Post, Initialisation));
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (given, status));
-        Assert.Equal("""{"repositories":[{"api":"acme-payments","language":"csharp","forge":"github","repository":"payments-team/acme-payments-sdk-e2e","state":"initializing","address":"https://github.com/payments-team/acme-payments-sdk-e2e","pullRequest":"https://github.com/payments-team/acme-payments-sdk-e2e/pull/1","contract":null,"initializable":false}]}""",
+        Assert.Equal("""{"repositories":[{"api":"acme-payments","language":"csharp","forge":"github","repository":"payments-team/acme-payments-sdk-e2e","state":"initializing","address":"https://github.com/payments-team/acme-payments-sdk-e2e","pullRequest":"https://github.com/payments-team/acme-payments-sdk-e2e/pull/1","contract":null,"regeneration":null,"initializable":false}]}""",
             initialised.GetRawText());
     }
 
@@ -259,7 +259,7 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
         var (status, initialised) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Post, Initialisation));
 
         Assert.Equal(HttpStatusCode.OK, status);
-        Assert.Equal("""{"repositories":[{"api":"acme-payments","language":"csharp","forge":"github","repository":"payments-team/acme-payments-sdk-empty","state":"initializing","address":"https://github.com/payments-team/acme-payments-sdk-empty","pullRequest":"https://github.com/payments-team/acme-payments-sdk-empty/pull/1","contract":null,"initializable":false}]}""",
+        Assert.Equal("""{"repositories":[{"api":"acme-payments","language":"csharp","forge":"github","repository":"payments-team/acme-payments-sdk-empty","state":"initializing","address":"https://github.com/payments-team/acme-payments-sdk-empty","pullRequest":"https://github.com/payments-team/acme-payments-sdk-empty/pull/1","contract":null,"regeneration":null,"initializable":false}]}""",
             initialised.GetRawText());
     }
 

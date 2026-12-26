@@ -41,7 +41,7 @@ public sealed class ForgeSdkInitialisationsTests
     /// <summary>A forge where Foundry's application is not installed on the repository.</summary>
     private sealed class Unreadable : ISdkRepositoryForge
     {
-        public Task<SdkRepositoryReading?> ReadAsync(RepositoryName repository, string manifest, BranchName branch, CancellationToken cancellationToken) =>
+        public Task<SdkRepositoryReading?> ReadAsync(RepositoryName repository, string manifest, SdkBranches branches, CancellationToken cancellationToken) =>
             Task.FromResult<SdkRepositoryReading?>(null);
 
         public Task OpenAsync(RepositoryName repository, SdkPullRequest pullRequest, CancellationToken cancellationToken) => throw new NotSupportedException();

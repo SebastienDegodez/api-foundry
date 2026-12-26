@@ -25,28 +25,32 @@ public sealed class GitHubSdkInitialisationsTests(SharedInfrastructure infrastru
     private const string Manifest = ".foundry/manifest.json";
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
     private static readonly BranchName Branch = new("foundry/init-sdk-dotnet");
+    private static readonly SdkBranches Branches = new(Branch, new BranchName("foundry/regenerate-sdk-dotnet"));
 
     [Fact]
-    public async Task The_manifest_of_a_repository_whose_initialisation_is_merged_is_read_on_its_default_branch()
+    public async Task The_manifest_of_a_repository_whose_initialisation_is_merged_is_read_on_its_default_branch_with_the_regeneration_in_review()
     {
-        var reading = await Forge().ReadAsync(Named("acme-payments-sdk-filled"), Manifest, Branch, TestContext.Current.CancellationToken);
+        var reading = await Forge().ReadAsync(Named("acme-payments-sdk-filled"), Manifest, Branches, TestContext.Current.CancellationToken);
 
         Assert.Contains("\"contract\": \"2.3.0\"", reading!.Manifest, StringComparison.Ordinal);
         Assert.Null(reading.OpenPullRequest);
+        // Its regeneration in review: the pull request open from its branch, and the manifest of that branch.
+        Assert.Equal(new Uri("https://github.com/payments-team/acme-payments-sdk-filled/pull/7"), reading.Regeneration!.PullRequest);
+        Assert.Contains("\"contract\": \"2.4.0\"", reading.Regeneration.Manifest, StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task A_repository_not_initialised_has_no_manifest_and_no_pull_request_open() =>
-        Assert.Equal(new SdkRepositoryReading(null, null), await Forge().ReadAsync(Named("acme-payments-sdk-dotnet"), Manifest, Branch, TestContext.Current.CancellationToken));
+        Assert.Equal(new SdkRepositoryReading(null, null), await Forge().ReadAsync(Named("acme-payments-sdk-dotnet"), Manifest, Branches, TestContext.Current.CancellationToken));
 
     [Fact]
     public async Task The_pull_request_open_from_the_branch_of_the_initialisation_is_found() =>
         Assert.Equal(new SdkRepositoryReading(null, new Uri("https://github.com/payments-team/acme-payments-sdk-empty/pull/1")),
-            await Forge().ReadAsync(Named("acme-payments-sdk-empty"), Manifest, Branch, TestContext.Current.CancellationToken));
+            await Forge().ReadAsync(Named("acme-payments-sdk-empty"), Manifest, Branches, TestContext.Current.CancellationToken));
 
     [Fact]
     public async Task A_repository_the_App_is_not_installed_on_is_not_read() =>
-        Assert.Null(await Forge().ReadAsync(new RepositoryName(Domain.SharedKernel.Forge.GitHub, "payments/unknown-api"), Manifest, Branch, TestContext.Current.CancellationToken));
+        Assert.Null(await Forge().ReadAsync(new RepositoryName(Domain.SharedKernel.Forge.GitHub, "payments/unknown-api"), Manifest, Branches, TestContext.Current.CancellationToken));
 
     [Fact]
     public async Task The_pull_request_of_the_first_code_is_opened_on_the_head_of_the_default_branch() =>
@@ -74,7 +78,7 @@ public sealed class GitHubSdkInitialisationsTests(SharedInfrastructure infrastru
         var refused = await Assert.ThrowsAsync<SdkRepositoryForgeUnavailableException>(
             () => unreachable.OpenAsync(Named("acme-payments-sdk-dotnet"), PullRequest(), TestContext.Current.CancellationToken));
         var unread = await Assert.ThrowsAsync<SdkRepositoryForgeUnavailableException>(
-            () => unreachable.ReadAsync(Named("acme-payments-sdk-dotnet"), Manifest, Branch, TestContext.Current.CancellationToken));
+            () => unreachable.ReadAsync(Named("acme-payments-sdk-dotnet"), Manifest, Branches, TestContext.Current.CancellationToken));
 
         Assert.Equal((Domain.SharedKernel.Forge.GitHub, Domain.SharedKernel.Forge.GitHub), (refused.Forge, unread.Forge));
     }

@@ -21,14 +21,18 @@ public sealed class AzureDevOpsSdkInitialisationsTests(SharedInfrastructure infr
     private const string Manifest = ".foundry/manifest.json";
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
     private static readonly BranchName Branch = new("foundry/init-sdk-dotnet");
+    private static readonly SdkBranches Branches = new(Branch, new BranchName("foundry/regenerate-sdk-dotnet"));
 
     [Fact]
-    public async Task The_manifest_of_a_repository_whose_initialisation_is_merged_is_read_on_its_default_branch()
+    public async Task The_manifest_of_a_repository_whose_initialisation_is_merged_is_read_on_its_default_branch_with_the_regeneration_in_review()
     {
         var reading = await Read("acme-payments-sdk-filled");
 
         Assert.Contains("\"contract\": \"2.3.0\"", reading!.Manifest, StringComparison.Ordinal);
         Assert.Null(reading.OpenPullRequest);
+        // Its regeneration in review: the pull request open from its branch, and the manifest of that branch.
+        Assert.Equal(new Uri("https://dev.azure.com/contoso/Payments/_git/acme-payments-sdk-filled/pullrequest/8"), reading.Regeneration!.PullRequest);
+        Assert.Contains("\"contract\": \"2.4.0\"", reading.Regeneration.Manifest, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -43,7 +47,7 @@ public sealed class AzureDevOpsSdkInitialisationsTests(SharedInfrastructure infr
     public async Task A_repository_the_identity_does_not_see_or_may_not_read_is_not_read()
     {
         Assert.Null(await Read("unknown-api"));
-        Assert.Null(await Forge(AzureDevOpsSimulation.ExpiredToken).ReadAsync(Named("acme-payments-sdk-dotnet"), Manifest, Branch, TestContext.Current.CancellationToken));
+        Assert.Null(await Forge(AzureDevOpsSimulation.ExpiredToken).ReadAsync(Named("acme-payments-sdk-dotnet"), Manifest, Branches, TestContext.Current.CancellationToken));
     }
 
     // repository, branch absent, main, branch created, files held, push, pipeline absent, pipeline created, run, pull request
@@ -131,7 +135,7 @@ public sealed class AzureDevOpsSdkInitialisationsTests(SharedInfrastructure infr
         var refused = await Assert.ThrowsAsync<SdkRepositoryForgeUnavailableException>(
             () => unreachable.OpenAsync(Named("acme-payments-sdk-dotnet"), PullRequest(), TestContext.Current.CancellationToken));
         var unread = await Assert.ThrowsAsync<SdkRepositoryForgeUnavailableException>(
-            () => unreachable.ReadAsync(Named("acme-payments-sdk-dotnet"), Manifest, Branch, TestContext.Current.CancellationToken));
+            () => unreachable.ReadAsync(Named("acme-payments-sdk-dotnet"), Manifest, Branches, TestContext.Current.CancellationToken));
 
         Assert.Equal((Domain.SharedKernel.Forge.AzureDevOps, Domain.SharedKernel.Forge.AzureDevOps), (refused.Forge, unread.Forge));
     }
@@ -148,7 +152,7 @@ public sealed class AzureDevOpsSdkInitialisationsTests(SharedInfrastructure infr
     private async Task<IReadOnlyList<string>> MissingAsync(string repository) =>
         (await Assert.ThrowsAsync<SdkRepositoryRightMissingException>(() => Open(repository))).Missing;
 
-    private Task<SdkRepositoryReading?> Read(string repository) => Forge().ReadAsync(Named(repository), Manifest, Branch, TestContext.Current.CancellationToken);
+    private Task<SdkRepositoryReading?> Read(string repository) => Forge().ReadAsync(Named(repository), Manifest, Branches, TestContext.Current.CancellationToken);
 
     private static SdkPullRequest PullRequest() => new(Branch, Title, "Premier code du SDK .NET.",
     [

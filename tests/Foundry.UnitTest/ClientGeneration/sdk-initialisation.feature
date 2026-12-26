@@ -35,7 +35,7 @@ Feature: Initialiser le dépôt SDK .NET d'une API par un bouton
   Scenario: S3_Le dépôt devient autonome après le merge de la PR
     Given la PR d'initialisation mergée
     When Inès, membre de payments-team, ouvre l'onglet « SDK » d'acme-payments
-    Then l'onglet montre .NET autonome sur le contrat 2.3.0 dans payments-team/acme-payments-sdk-dotnet
+    Then l'onglet montre .NET à jour du contrat 2.3.0 dans payments-team/acme-payments-sdk-dotnet
     And l'initialisation ne lui est plus proposée
 
   @AC-04 @error-case
