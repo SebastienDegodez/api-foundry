@@ -21,6 +21,9 @@
     margin: 0 0 0.75em;
     font-size: 1em;
   }
+  .card > p:last-child {
+    margin-bottom: 0;
+  }
   .hint {
     margin: 0.75em 0 0;
     font-size: 0.85em;

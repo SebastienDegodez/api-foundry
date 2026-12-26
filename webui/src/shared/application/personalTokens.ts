@@ -1,8 +1,15 @@
-import type { IssuedTokens, PersonalToken } from '../kernel/foundry';
+import type { IssuedTokens, PersonalToken, TokenPermission } from '../kernel/foundry';
 import type { Label } from '../kernel/labels';
 import { dayAndTime } from '../kernel/written';
 // The personal tokens as « Mes jetons », the rights of a team space and the Administration write them (A6.1, A6.4). Whether a token
 // is over, who may revoke it and how long it stays listed are Foundry's rules: the pages show its answers.
+
+// From the least to the most that a token allows: each includes the one before.
+export const TOKEN_PERMISSIONS: TokenPermission[] = ['reading', 'generation', 'proposal'];
+
+// « Lecture, Génération ».
+export const permissionsText = (label: Label, permissions: TokenPermission[]): string =>
+  permissions.map(permission => label(`ui.tokens.permission.${permission}`)).join(', ');
 
 export type TokenRow = {
   id: string;

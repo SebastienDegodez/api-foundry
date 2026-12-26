@@ -22,6 +22,7 @@ timeline
     Initialise : the owner team, the pinned Kiota in the image, the .NET model, its CI, its manifest : one pull request from foundry/init-sdk-dotnet
     Merged : the repository is the team's, autonomous on the contract it was initialised on
     Regenerate : a new version in force, one event to the CI of the repository, or its nightly check : one pull request from foundry/regenerate-sdk-dotnet, the CI started on it
+    Up to date or late : the contract of the default branch against the one in force, the pull request of regeneration if open
 ```
 
 ## Read the contract of a client
@@ -282,7 +283,7 @@ Context: ClientGeneration, Catalogue (the owner team of the API and its contract
 | Trigger | Command | `InitialiseSdkRepository` (`POST /api/portal/apis/{name}/sdk-repositories/{language}/initialisation`) | its id, the API, the language (`csharp`) |
 | Reads | Query | the owner team of the API, the repository given for the API and the language, its state on the forge (the manifest `.foundry/manifest.json` of its default branch, the pull request open from `foundry/init-sdk-dotnet`), the Kiota installed, the contract in force | the team, the repository, its state, the version of Kiota, the contract aimed at the mock |
 | Outcome | Event | an initialisation pull request opened | the repository, the branch `foundry/init-sdk-dotnet`, the title « Initialiser le SDK .NET d'acme-payments 2.3.0 », the files: the code Kiota wrote in `src/AcmePayments.Client/Generated/` with its `kiota-lock.json`, the files created once (`Custom/`, the project, its tests, `contract/acme-payments.yaml`, `.github/workflows/ci.yml`, `.github/workflows/regenerate.yml`, or `azure-pipelines.yml` and `azure-pipelines-regenerate.yml` on Azure DevOps, `global.json`, `.config/dotnet-tools.json`, README, CHANGELOG) and the manifest |
-| Reads | Query | `ReadApiSdkRepositories` (`GET /api/portal/apis/{name}/sdk-repositories`) | each repository with its state and its address on the forge: « to initialise » (initialisable by the owner team), « initialising » with the link to the pull request, « autonomous » with the contract it was initialised on, « unknown » when the forge does not answer |
+| Reads | Query | `ReadApiSdkRepositories` (`GET /api/portal/apis/{name}/sdk-repositories`) | each repository with its state and its address on the forge: « to initialise » (initialisable by the owner team), « initialising » with the link to the pull request, then [whether its code is up to date](#tell-whether-an-sdk-is-up-to-date), « unknown » when the forge tells nothing of it |
 
 Rules:
 
@@ -297,7 +298,7 @@ Rules:
 - **The generated code stays Kiota's.** The CI of the repository holds the check « Code généré intact »: the Kiota it pins generates the client again from `contract/acme-payments.yaml` of the commit, without asking Foundry, and a file of `Generated/` changed, added or removed fails the pull request, named, with `Custom/` as the place of the team's code. The options are the ones Foundry gave Kiota, written in the workflow and never read from `kiota-lock.json`: a lock changed by hand is refused, even with a code generated again from it. What Kiota reads of the contract, or the version of Kiota, changed alone is refused too, naming the lock. A regeneration by Foundry changes the contract, the code and the lock together and passes. The check does not see a pull request that changes the workflow itself or brings its own tool named `kiota` (`nuget.config`, `.config/dotnet-tools.json`), nor one that regenerates everything by hand with the same options. On Azure DevOps the same check is the job « Code généré intact » of `azure-pipelines.yml`. A repository keeps the CI it was initialised with: one initialised without this check does not get it.
 - **Only a regeneration by Foundry changes Kiota.** The Dependabot of the repository never proposes a version of the Kiota tool. It proposes the packages the generated code runs on (`Microsoft.Kiota.*`), which the project created once names, in one pull request and never to a new major version.
 - **A call the mock answers.** The test gives each parameter of the path as the type Kiota generates for it (a UUID as `Guid.Parse("…")`, a date, a number…). An example that is not a value of that type, or that the client would send as another text than the example, gives no nominal call: the test then only checks that the client is aimed at the mock.
-- **Autonomous once merged.** The manifest on the default branch holds the contract; the tab shows « .NET · autonome · contrat 2.3.0 » and no longer offers the button; a new initialisation is refused (`SdkRepositoryAlreadyInitialised`, 409).
+- **Autonomous once merged.** The manifest on the default branch holds the contract; the tab tells [whether its code is up to date](#tell-whether-an-sdk-is-up-to-date) and no longer offers the button; a new initialisation is refused (`SdkRepositoryAlreadyInitialised`, 409).
 - **The link is always there.** The tab links each repository on its forge in a new window, announced as such; a forge that does not answer, or an App not installed, shows the repository « état inconnu » with its link, the other repositories unaffected, and refuses the initialisation (`SdkRepositoryStateUnknown`, 503). After a refusal the tab reads the repositories again.
 - **A repository given first.** An API without a repository in the language is refused naming it (`SdkRepositoryNotGiven`, 404).
 
@@ -359,6 +360,24 @@ On Azure DevOps, the team adds `azure-pipelines-regenerate.yml`, copied from a r
 
 A repository whose `regenerate.yml` is older than the version of the SDK keeps opening its pull requests, without a version nor an entry: that workflow commits the generated code, the contract and the manifest alone. Its team copies the workflow again, with its own `PROJECT`, and sets `FOUNDRY_CLI_VERSION`, when that variable is set, to the version of its Foundry at least. The first regeneration then starts from the `<Version>` of the project, or from 1.0.0 without one.
 
+## Tell whether an SDK is up to date
+
+Context: ClientGeneration, Catalogue (the version in force, through its published `IContractsInForce`), entry point (the « SDK » tab). Trigger: a person opens the tab « SDK » of the page of an API that has an SDK repository already initialised. PRD: P4.10.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Reads | Port | `ISdkRepositoryStatesGateway` | the contract the manifest of the default branch names; the pull request open from `foundry/regenerate-sdk-dotnet` and the contract the manifest of that branch names |
+| Reads | Port | `ISdkApiSightingsGateway` | the version in force |
+| Outcome | Query | `ReadApiSdkRepositories` (`GET /api/portal/apis/{name}/sdk-repositories`) | `contract`, and `state`: `upToDate`; `regenerationInReview` with `regeneration`, the version proposed, and `pullRequest`; `regenerationExpected` with `regeneration`, the version in force; `autonomous`; `unknown` |
+
+Rules:
+
+- **Four answers.** « .NET · à jour · contrat 2.4.0 »; « .NET · contrat 2.4.0 · régénération 2.5.0 en relecture », with the link to the pull request; « .NET · contrat 2.4.0 · régénération 2.5.0 attendue » while none is open; « .NET · état inconnu ». Without a version in force there is nothing to compare: « .NET · autonome · contrat 2.4.0 ».
+- **A version only proposed makes no SDK late.** While Microcks serves 2.5.0 for a contract pull request nobody merged, the SDK is still compared with 2.4.0, the last version that was in force.
+- **The version the pull request really proposes.** It is read in the manifest of its branch, never in its title: a pull request still on 2.5.0 while 2.6.0 is in force is told on 2.5.0.
+- **Foundry reads, the repository decides.** Nothing is started or written from the tab. On Azure DevOps, whose pipeline does not regenerate the client yet, a late SDK is told as expected too.
+- **Kept five minutes.** The state a forge told is kept in memory for the tab, on each replica; « état inconnu » is not kept, and an initialisation has the tab read the forge again. The commands and the start of a regeneration always ask the forge. The start of a regeneration does not read the pull request open: a failure of that read cannot stop it, whereas the tab then says « état inconnu ».
+
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
@@ -376,3 +395,4 @@ A repository whose `regenerate.yml` is older than the version of the SDK keeps o
 | Initialise an SDK repository | #790 AC-01 (one pull request, the code Kiota wrote, the files created once, the manifest, the link in the tab), AC-02 (the CI of the model: Native AOT, the tests on a Microcks started by Testcontainers), AC-03 (a second click opens none), AC-04 (autonomous once merged, on its contract), AC-05 (the owner team alone; 403 for anyone else), Q1 (Kiota in the image), Q2 (no Microcks of the instance, no token), Q3 (.NET and Kiota pinned at Foundry's versions), Q4 (`foundry/init-sdk-dotnet`); #791 AC-01 (a generated file changed, added or removed is named, `Custom/` proposed), AC-02 (the code of `Custom/` passes), AC-03 (the lock changed is named), Q1 (the contract of the repository, no call to Foundry); #795 AC-02 (the pull request with `azure-pipelines.yml`, its pipeline created and run on the branch before any merge) |
 | Regenerate an SDK repository of Azure DevOps | #904 AC-01 (one pull request, the generated code, the contract, the manifest, the version and its entry alone), AC-02 (a contract kept on Azure Repos, at the commit that declares the version), AC-03 (the nightly check catches a lost start up), AC-04 (the token of another repository refused), AC-05 (the organisation withdrawn, refused at the next call) |
 | Regenerate an SDK repository | #792 AC-01 (a new version in force starts the CI, one pull request, the generated code, and the contract it is generated from), AC-02 (`Custom/` and the files created once untouched), AC-03 (the nightly check catches a lost event up, opens nothing when up to date), AC-04 (a pull request still open is updated, the commits of the team kept), AC-05 (the CI runs on the pull request and names the file the contract breaks), Q3 (the token of another repository, of another branch or event, or an expired one, refused); #793 AC-01 (an operation added: the minor number, its entry at the head), AC-02 (a breaking change: the major number, the change quoted, the link to its published guide), AC-03 (descriptions alone: the patch), AC-04 (a guide not published yet: « guide de migration à venir ») |
+| Tell whether an SDK is up to date | #794 AC-01 (up to date on the contract in force), AC-02 (the regeneration in review, linked), AC-03 (a repository Foundry cannot read: « état inconnu », the rest of the page shown), AC-04 and Q1 (late without a pull request: the regeneration expected) |

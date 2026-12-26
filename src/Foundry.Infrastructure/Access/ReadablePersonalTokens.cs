@@ -14,7 +14,7 @@ namespace Foundry.Infrastructure.Access;
 /// an older reading, on any replica.
 /// </summary>
 internal sealed class ReadablePersonalTokens(IPersonalTokenRepository tokens, IPersonReadingsGateway readings, Action<string>? tell = null)
-    : IPersonalTokenRepository, IPersonReadingsGateway
+    : IPersonalTokenRepository, IPersonReadingsGateway, ICreatedTokens
 {
     private const string OfTokens = "the storage of the personal tokens";
     private const string OfReadings = "the storage of the last readings of their people";

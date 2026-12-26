@@ -106,6 +106,36 @@ test.describe('My tokens', () => {
     await expect(duration.getByRole('option')).toHaveText(['7 days', '30 days', '60 days', '90 days']);
   });
 
+  // What an administrator decided for every token of the instance (A6.2).
+  const underPolicy = (page: Page, changes: object) => page.route('**/api/my-tokens', async route => {
+    const answer = await route.fetch();
+    const body = await answer.json();
+    await route.fulfill({ response: answer, json: { ...body, policy: { ...body.policy, ...changes } } });
+  });
+
+  test('#925 AC-01, AC-02: Karim is offered no more than the administrator allows', async ({ page }) => {
+    await underPolicy(page, { longestDays: 30, permissions: ['reading', 'generation'] });
+    await page.goto('/#tokens');
+    await expect(page.getByText('The administrator limits personal tokens to: Reading, Generation.', { exact: false })).toBeVisible();
+    const duration = form(page).getByRole('combobox', { name: 'Duration' });
+    await expect(duration).toHaveAccessibleDescription(/^30 days at most/);
+    await expect(duration.getByRole('option')).toHaveText(['7 days', '30 days']);
+    await expect(form(page).getByRole('combobox', { name: 'Permission' }).getByRole('option')).toHaveText(['Reading', 'Generation']);
+    await page.screenshot({ path: 'e2e-captures/tokens-limited-light.png', fullPage: true });
+  });
+
+  for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const) {
+    test(`#925 AC-03: Karim reads that the administrator disabled the tokens, and keeps those he has (${name})`, async ({ page }) => {
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+      await underPolicy(page, { open: false });
+      await page.goto('/#tokens');
+      await expect(page.getByRole('heading', { name: 'Disabled by the administrator' })).toBeVisible();
+      await expect(form(page)).toHaveCount(0);
+      await expect(list(page).getByRole('row', { name: /^intégration de nuit/ })).toBeVisible();
+      await page.screenshot({ path: `e2e-captures/tokens-disabled-${name}.png`, fullPage: true });
+    });
+  }
+
   test('the page of the command line leads there', async ({ page }) => {
     await page.goto('/#cli');
     await page.getByRole('region', { name: 'Your token' }).getByRole('button', { name: 'Open My tokens' }).click();

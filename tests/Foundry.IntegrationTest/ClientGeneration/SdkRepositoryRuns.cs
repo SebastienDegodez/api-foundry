@@ -189,6 +189,8 @@ internal abstract partial class SdkRepositoryRuns
         public Task<SdkRepositoryReading?> ReadAsync(RepositoryName repository, string manifest, BranchName branch, CancellationToken cancellationToken) =>
             Task.FromResult<SdkRepositoryReading?>(null);
 
+        public Task<SdkRegenerationReading?> RegenerationAsync(RepositoryName repository, string manifest, BranchName branch, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task OpenAsync(RepositoryName repository, SdkPullRequest pullRequest, CancellationToken cancellationToken)
         {
             Files = pullRequest.Files;

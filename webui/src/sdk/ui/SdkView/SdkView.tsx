@@ -8,7 +8,7 @@
 // « D'où vient ce client » (the contract, its dated audit and divergences, Kiota and its last proof) and « Vérifié avant
 // publication » (how many verified examples were replayed against the mock, « non vérifié » when none). Above them, the SDK
 // repositories of the API (EP-007): to its owner team, « Initialiser le dépôt » with the logo of .NET; while the pull request
-// of the initialisation is open, its link. The repository links its page on its forge, whatever its state; both links open
+// of the initialisation, or of a regeneration, is open, its link. The repository links its page on its forge, whatever its state; both links open
 // a new window, which their name says (RGAA 13.2). Every expression is a row of the ViewModel.
 import type { SdkViewModel } from '../useSdkViewModel/useSdkViewModel';
 import { SdkCallCard } from '../SdkCallCard/SdkCallCard';

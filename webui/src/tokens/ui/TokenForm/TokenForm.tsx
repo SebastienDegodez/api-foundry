@@ -37,7 +37,7 @@ export const TokenForm = ({ label, form }: TokenFormProps) => (
       <button type="submit" className="primary" disabled={!form.ready}>{label('ui.tokens.submit')}</button>
     </div>
     <p id="token-permission-hint" className="hint">{form.permissionHint}</p>
-    <p id="token-duration-hint" className="hint">{label('ui.tokens.duration.hint')}</p>
+    <p id="token-duration-hint" className="hint">{form.durationHint}</p>
     {form.refusal ? <p className="refusal" role="alert">{form.refusal}</p> : null}
   </form>
 );

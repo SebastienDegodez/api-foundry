@@ -21,6 +21,7 @@ public sealed class AzureDevOpsSdkInitialisationsTests(SharedInfrastructure infr
     private const string Manifest = ".foundry/manifest.json";
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
     private static readonly BranchName Branch = new("foundry/init-sdk-dotnet");
+    private static readonly BranchName Regeneration = new("foundry/regenerate-sdk-dotnet");
 
     [Fact]
     public async Task The_manifest_of_a_repository_whose_initialisation_is_merged_is_read_on_its_default_branch()
@@ -30,6 +31,19 @@ public sealed class AzureDevOpsSdkInitialisationsTests(SharedInfrastructure infr
         Assert.Contains("\"contract\": \"2.3.0\"", reading!.Manifest, StringComparison.Ordinal);
         Assert.Null(reading.OpenPullRequest);
     }
+
+    [Fact]
+    public async Task The_regeneration_in_review_is_the_pull_request_open_from_its_branch_with_the_manifest_of_that_branch()
+    {
+        var regeneration = await Forge().RegenerationAsync(Named("acme-payments-sdk-filled"), Manifest, Regeneration, TestContext.Current.CancellationToken);
+
+        Assert.Equal(new Uri("https://dev.azure.com/contoso/Payments/_git/acme-payments-sdk-filled/pullrequest/8"), regeneration!.PullRequest);
+        Assert.Contains("\"contract\": \"2.4.0\"", regeneration.Manifest, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task No_regeneration_is_in_review_while_no_pull_request_is_open_from_its_branch() =>
+        Assert.Null(await Forge().RegenerationAsync(Named("acme-payments-sdk-dotnet"), Manifest, Regeneration, TestContext.Current.CancellationToken));
 
     [Fact]
     public async Task A_repository_not_initialised_has_no_manifest_and_no_pull_request_open() =>

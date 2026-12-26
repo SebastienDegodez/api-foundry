@@ -119,6 +119,9 @@ POST /api/my-tokens
 GET /api/admin/team-spaces/{space}/personal-tokens
 GET /api/admin/personal-tokens
 DELETE /api/personal-tokens/{id}
+# A6.2: what the instance allows its personal tokens, for an administrator, and a change refused.
+GET /api/admin/personal-token-policy
+PATCH /api/admin/personal-token-policy
 # EP-007: the organisations of Azure DevOps Foundry trusts, for an administrator: none, one refused, one nobody declared.
 GET /api/admin/trusted-forges
 POST /api/admin/trusted-forges

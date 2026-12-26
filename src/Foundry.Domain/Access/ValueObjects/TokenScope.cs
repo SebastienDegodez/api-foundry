@@ -13,4 +13,7 @@ public sealed record TokenScope(TeamSpaceId Space, TokenAbility Permission)
 
     /// <summary>Whether the token has this permission, by itself or by a stronger one.</summary>
     public bool Holds(TokenAbility needed) => Permission >= needed;
+
+    /// <summary>This scope once no token has more than this permission: a weaker one stays as it is.</summary>
+    internal TokenScope AtMost(TokenAbility strongest) => Holds(strongest) ? this with { Permission = strongest } : this;
 }
