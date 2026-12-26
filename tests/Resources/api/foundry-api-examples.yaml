@@ -1546,6 +1546,7 @@ operations:
               permission: reading
               expiresOn: "2027-02-11"
               expired: false
+              asleep: false
               lastUsedAt: null
               lastUseUnknown: false
               revoked: null
@@ -1574,6 +1575,7 @@ operations:
                 permission: reading
                 expiresOn: "2027-02-11"
                 expired: false
+                asleep: false
                 lastUsedAt: "2027-01-14T10:15:00+00:00"
                 lastUseUnknown: false
                 revoked: null
@@ -1598,6 +1600,7 @@ operations:
                 permission: reading
                 expiresOn: "2027-02-11"
                 expired: false
+                asleep: false
                 lastUsedAt: "2027-01-14T10:15:00+00:00"
                 lastUseUnknown: false
                 revoked:

@@ -10,7 +10,7 @@ Everything a screen does, the CLI does too (E5.4, « L'IHM ne fait rien que la C
 
 Each command calls the HTTP endpoint the screen calls, so it runs the same use case, with the same isolation and the same journal. No new command, event or read model is added. Every command's exit code can be used in a pipeline, and `--lang fr` (or `--language`, else `LANG`) puts its messages and Foundry's refusals in French.
 
-Contexts: those of the features below, unchanged. Entry point: `Foundry.Cli`. Instance: `--foundry-url`, else `FOUNDRY_URL`. Token: `FOUNDRY_TOKEN`, sent over HTTPS only, except on the loopback interface; one of the identity provider, or a [personal token](../personal-tokens/README.md), whose refusal says « Token revoked » or « Token expired » when it is so. Team space: `--team-space-id`, else `FOUNDRY_TEAM_SPACE`.
+Contexts: those of the features below, unchanged. Entry point: `Foundry.Cli`. Instance: `--foundry-url`, else `FOUNDRY_URL`. Token: `FOUNDRY_TOKEN`, sent over HTTPS only, except on the loopback interface; one of the identity provider, or a [personal token](../personal-tokens/README.md), whose refusal says « Token revoked », « Token expired », « Sign in to Foundry again to reactivate this token » or « Too many calls, try again in a minute » when it is so. Team space: `--team-space-id`, else `FOUNDRY_TEAM_SPACE`.
 
 ## Create the token of the CLI
 
@@ -19,7 +19,7 @@ Contexts: those of the features below, unchanged. Entry point: `Foundry.Cli`. In
 3. Copy the token: it is shown once. A lost token is replaced by another one.
 4. Give it to the CLI without writing it in a file of the repository nor in the history of the shell, for example `read -rs FOUNDRY_TOKEN && export FOUNDRY_TOKEN`, with the address of Foundry in `FOUNDRY_URL`.
 
-The token names its team space: `--team-space-id` is not needed. The CLI says « This token does not allow proposing » when its permission is too low, and « Token expired » once its last day is over.
+The token names its team space: `--team-space-id` is not needed. The CLI says « This token does not allow proposing » when its permission is too low, and « Token expired » once its last day is over, 90 days after its creation at most.
 
 ## Run a screen's action from the CLI
 

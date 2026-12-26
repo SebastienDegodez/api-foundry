@@ -59,6 +59,9 @@ public static class AccessModule
         services.TryAddSingleton<IPersonReadingsGateway>(provider => provider.GetRequiredService<ReadablePersonalTokens>());
         services.TryAddSingleton<CreatePersonalTokenUseCase>();
         services.TryAddSingleton<ListPersonalTokensUseCase>();
+        services.TryAddSingleton<ITokenCallsGateway, TokenCallsOfTheMinute>();
+        services.TryAddSingleton<CountTokenCallUseCase>();
+        services.TryAddSingleton<GiveBackTokenCallUseCase>();
         services.TryAddSingleton<IdentifyTokenBearerUseCase>();
         services.TryAddSingleton<RevokePersonalTokenUseCase>();
         services.TryAddSingleton<IIssuedTokenSources, IssuedTokenSources>();

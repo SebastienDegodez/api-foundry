@@ -48,14 +48,14 @@ public sealed class PersonalTokenTextTest
 
     [Theory]
     [InlineData(1)]
-    [InlineData(365)]
-    public void A_token_lasts_from_a_day_to_a_year(int days) => Assert.Equal(days, TokenDuration.OfDays(days).Days);
+    [InlineData(90)]
+    public void A_token_lasts_from_a_day_to_ninety(int days) => Assert.Equal(days, TokenDuration.OfDays(days).Days);
 
     [Theory]
     [InlineData(null)]
     [InlineData(-1)]
     [InlineData(0)]
-    [InlineData(366)]
+    [InlineData(91)]
     public void It_never_lasts_without_an_end_nor_longer(int? days) => Assert.Throws<TokenDurationRefusedException>(() => TokenDuration.OfDays(days));
 
     [Theory]

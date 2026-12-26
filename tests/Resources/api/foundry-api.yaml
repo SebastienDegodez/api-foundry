@@ -1289,7 +1289,7 @@ paths:
         - "access"
     post:
       operationId: "PersonalTokenResource_create"
-      description: "A6.1, A6.3: the person signed in to the web page creates a token for one team space where they have a role, with the most it allows (reading, generation, which includes reading, or proposal, which includes both) and its days: it always expires, at the end of its last day in UTC. The token, foundry_pat_ and 64 hexadecimal digits, is answered this once; Foundry keeps only its SHA-256 fingerprint. Never kept by a cache (Cache-Control: no-store). It is then sent as a bearer token: at each call it gives what it allows, within what the person may do in that space at that moment."
+      description: "A6.1, A6.3: the person signed in to the web page creates a token for one team space where they have a role, with the most it allows (reading, generation, which includes reading, or proposal, which includes both) and its days: it always expires, at the end of its last day in UTC. The token, foundry_pat_ and 64 hexadecimal digits, is answered this once; Foundry keeps only its SHA-256 fingerprint. Never kept by a cache (Cache-Control: no-store). It is then sent as a bearer token: at each call it gives what it allows, within what the person may do in that space at that moment. It lasts 90 days at most (422 TokenDurationRefused). A call made with it is refused with 401 PersonalTokenAsleep when its person has not signed in to Foundry for more than 30 days, and with 429 TooManyTokenCalls, Retry-After telling the seconds left, past 600 calls in a minute of the clock on one replica."
       requestBody:
         required: true
         content:
@@ -1310,7 +1310,7 @@ paths:
                 days:
                   type: "integer"
                   minimum: 1
-                  maximum: 365
+                  maximum: 90
                   example: 30
       responses:
         "201":
@@ -9343,8 +9343,8 @@ components:
                 type: "boolean"
     PersonalToken:
       type: "object"
-      description: "A6.1, A6.4: a personal token: the last day it serves, in UTC, and whether it is over; its last use, kept at most once an hour, so up to an hour late, null when none was kept, or when lastUseUnknown says that Foundry cannot read what was kept; who revoked it and when, null while nobody did."
-      required: ["id", "name", "space", "permission", "expiresOn", "expired", "lastUsedAt", "lastUseUnknown", "revoked"]
+      description: "A6.1, A6.4: a personal token: the last day it serves, in UTC, 90 days after its creation at most, and whether it is over; whether it sleeps, refused until its person signs in to Foundry again after more than 30 days; its last use, kept at most once an hour, so up to an hour late, null when none was kept, or when lastUseUnknown says that Foundry cannot read what was kept; who revoked it and when, null while nobody did."
+      required: ["id", "name", "space", "permission", "expiresOn", "expired", "asleep", "lastUsedAt", "lastUseUnknown", "revoked"]
       properties:
         id:
           type: "string"
@@ -9360,6 +9360,9 @@ components:
           format: "date"
         expired:
           type: "boolean"
+        asleep:
+          type: "boolean"
+          description: "Its person has not signed in for more than 30 days: it serves again once they do. False too when what the provider last said of them is missing or damaged: Foundry then refuses the token without knowing whether it sleeps."
         lastUsedAt:
           type: "string"
           format: "date-time"

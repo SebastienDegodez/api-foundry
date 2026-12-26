@@ -90,6 +90,11 @@ internal static class Refusals
             return Answer(StatusCodes.Status429TooManyRequests, TooManyRequestsException.Reason, [], language) with { RetryAfterSeconds = tooMany.RetryAfterSeconds };
         }
 
+        if (exception is TooManyTokenCallsException full)
+        {
+            return Answer(StatusCodes.Status429TooManyRequests, TooManyTokenCallsException.Reason, [], language) with { RetryAfterSeconds = full.RetryAfterSeconds };
+        }
+
         if (exception is PartnerCompaniesUnavailableException)
         {
             return Answer(StatusCodes.Status503ServiceUnavailable, PartnerCompaniesUnavailableException.Reason, [], language) with { RetryAfterSeconds = 1 };
@@ -195,6 +200,7 @@ internal static class Refusals
         PersonalTokenRevokedException => (401, PersonalTokenRevokedException.Reason, []),
         PersonalTokenNotFoundException => (404, PersonalTokenNotFoundException.Reason, []),
         PersonalTokenExpiredException => (401, PersonalTokenExpiredException.Reason, []),
+        PersonalTokenAsleepException => (401, PersonalTokenAsleepException.Reason, []),
         PersonalTokenNotAcceptedException => (403, PersonalTokenNotAcceptedException.Reason, []),
         TokenPermissionMissingException missing => (403, missing.Message, []),
         // The requests to join a team space (A2.10, A2.11).

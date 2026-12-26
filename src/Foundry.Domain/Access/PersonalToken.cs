@@ -29,24 +29,33 @@ public sealed class PersonalToken
     /// <summary>Who revoked it and when; none while nobody did.</summary>
     public TokenRevocation? Revocation { get; }
 
-    /// <summary>The caller this token makes of its person, at this instant.</summary>
+    /// <summary>The caller this token makes of its person, as they were last read, at this instant.</summary>
     /// <exception cref="PersonalTokenRevokedException">It was revoked, whether its last day is over or not.</exception>
     /// <exception cref="PersonalTokenExpiredException">Its last day is over.</exception>
-    public TokenBearer CarriedBy(IdentifiedPerson person, DateTimeOffset now)
+    /// <exception cref="PersonalTokenAsleepException">Its person has not signed in for too long.</exception>
+    public TokenBearer CarriedBy(PersonReading reading, DateTimeOffset now)
     {
         if (Revocation is not null)
         {
             throw new PersonalTokenRevokedException();
         }
 
-        return Grant.Terms.Validity.IsOverAt(now) ? throw new PersonalTokenExpiredException() : new TokenBearer(person, Grant.Terms.Scope);
+        if (Grant.Terms.Validity.IsOverAt(now))
+        {
+            throw new PersonalTokenExpiredException();
+        }
+
+        return reading.IsTooOldAt(now) ? throw new PersonalTokenAsleepException() : new TokenBearer(reading.Person, Grant.Terms.Scope);
     }
 
     /// <summary>This token once revoked: the first revocation stays, whoever revokes it again.</summary>
     public PersonalToken Revoked(TokenRevocation revocation) => new(creation, Revocation ?? revocation);
 
-    /// <summary>Whether it still serves at this instant: neither revoked nor expired.</summary>
+    /// <summary>Whether it may still serve at this instant: neither revoked nor expired. One that sleeps may: its person wakes it by signing in.</summary>
     public bool ServesAt(DateTimeOffset now) => Revocation is null && !Grant.Terms.Validity.IsOverAt(now);
+
+    /// <summary>Whether it only waits for its person to sign in again (A6.2): it is neither revoked nor expired, and what was last read of them is too old.</summary>
+    public bool SleepsAt(DateTimeOffset now, PersonReading reading) => ServesAt(now) && reading.IsTooOldAt(now);
 
     /// <summary>Whether the lists tell it at this instant: while it serves, then for 90 days.</summary>
     public bool IsToldAt(DateTimeOffset now) => now < (Revocation?.At ?? Grant.Terms.Validity.End) + ToldOnceEnded;

@@ -360,7 +360,7 @@ describe('the rights on one API (#877)', () => {
   });
 
   it('A6.4: lists the tokens of the space chosen to who administers it, and drops those of the space left', async () => {
-    const token = (space: string) => ({ person: 'karim', token: { id: space, name: `poste ${space}`, space, permission: 'reading' as const, expiresOn: '2027-02-11', expired: false, lastUsedAt: null, lastUseUnknown: false, revoked: null } });
+    const token = (space: string) => ({ person: 'karim', token: { id: space, name: `poste ${space}`, space, permission: 'reading' as const, expiresOn: '2027-02-11', expired: false, asleep: false, lastUsedAt: null, lastUseUnknown: false, revoked: null } });
     const spaceTokens = vi.fn(async (space: string) => ({ tokens: [token(space)] }));
     mount({ ...foundry('checkout-team', 'payments-team'), spaceTokens });
     const tokens = within(await screen.findByRole('table', { name: 'Jetons de l\'espace' }));
