@@ -229,7 +229,7 @@ jobs:
             jq -n --arg title "$title" --rawfile body "$AGENT_TEMPDIRECTORY/body.md" '{title: $title, description: $body}' > "$AGENT_TEMPDIRECTORY/pull.json"
           # In a description the team wrote in, only the line of the version is made true again.
           elif [ "$OUTCOME" = regenerated ]; then
-            jq -r '.description // ""' "$held" > "$AGENT_TEMPDIRECTORY/held.md"
+            jq -j '.description // ""' "$held" > "$AGENT_TEMPDIRECTORY/held.md"
             sed "s|^- Version du SDK : [^\r]*|$line|" "$AGENT_TEMPDIRECTORY/held.md" > "$AGENT_TEMPDIRECTORY/body.md"
             if cmp --silent "$AGENT_TEMPDIRECTORY/held.md" "$AGENT_TEMPDIRECTORY/body.md"; then
               exit 0
