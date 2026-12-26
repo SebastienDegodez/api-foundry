@@ -32,6 +32,9 @@ public sealed class InternalNames
     internal static IEnumerable<string> LettersOf(IEnumerable<string> names) =>
         names.Select(name => NameLetters.Of(Unaccented.Of(name))).Where(letters => letters.Length > 0).Distinct();
 
+    /// <summary>The letters of each of them; none when they cannot be told.</summary>
+    internal IEnumerable<string>? Letters => words?.Letters;
+
     /// <summary>How a text may name this repository: whole, or by its last segment.</summary>
     public static IEnumerable<string> NamesOf(RepositoryName repository) => [repository.Value, repository.Value[(repository.Value.LastIndexOf('/') + 1)..]];
 

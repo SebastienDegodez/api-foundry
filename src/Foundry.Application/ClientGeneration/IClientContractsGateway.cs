@@ -5,7 +5,8 @@ namespace Foundry.Application.ClientGeneration;
 /// <summary>
 /// Port: the contract of an API as the catalogue of the Foundry instance serves it to the person, with their identity
 /// (EP-004-S02 Q6): the command sees no more than the page. An API the catalogue does not serve to them is refused by the
-/// instance as an API it does not hold.
+/// instance as an API it does not hold. Or the contract the person holds, without an instance: it is the one in force,
+/// whatever the version asked, under the name asked.
 /// </summary>
 public interface IClientContractsGateway
 {

@@ -52,6 +52,9 @@ internal sealed class OptionModel
     /// <summary>Whether the flag allows what is refused without it: an empty value (<c>--allow-write=$ALLOW</c>, the variable not set) is then refused, where picocli reads it as true.</summary>
     public bool Allows { get; init; }
 
+    /// <summary>Whether the option says by itself what the parameters of the command name (<c>--contract</c>, the API): they are then not asked for.</summary>
+    public bool NamesParameters { get; init; }
+
     /// <summary>Whether the option may be given several times, each time one more value.</summary>
     public bool Repeatable { get; }
 
@@ -239,13 +242,15 @@ internal sealed class CommandModel
         // EP-004-S04: the operations to generate, by their operationId, and the move of the lock of Kiota to the contract in force.
         ClientOperations = new OptionModel(["--ops"], "<operations>", "option.client-ops", OptionKind.Text, false, repeatable: true);
         ClientUpdate = new OptionModel(["--update"], null, "option.client-update", OptionKind.Flag, false);
+        // FR-401: the client from a contract file, without a Foundry instance; the title of the contract names the API, so that <api> is not asked for.
+        ClientContract = new OptionModel(["--contract"], FileParameter, "option.client-contract", OptionKind.Text, false) { NamesParameters = true };
         // EP-007: the code of an SDK repository generated again, by its CI or a person; its manifest names the language, so that --lang is not asked for.
         ClientProject = new OptionModel(["--project"], null, "option.client-project", OptionKind.Flag, false) { Alone = true };
         ClientContractRepository = Text(["--contract-repository"], "<name>", "option.client-contract-repository");
         ClientCommit = Text(["--commit"], "<commit>", "option.client-commit");
         ClientProposed = Text(["--proposed"], "<folder>", "option.client-proposed");
         ClientJson = new OptionModel(["--json"], null, "option.client-json", OptionKind.Flag, false);
-        ClientGenerate = Add("generate", Client, "foundry.client.generate.usage.description", [ClientLanguage, ClientOperations, ClientUpdate, ClientProject, ClientContractRepository, ClientCommit, ClientProposed, ClientJson, FoundryUrl, TeamSpaceId])
+        ClientGenerate = Add("generate", Client, "foundry.client.generate.usage.description", [ClientLanguage, ClientOperations, ClientUpdate, ClientContract, ClientProject, ClientContractRepository, ClientCommit, ClientProposed, ClientJson, FoundryUrl, TeamSpaceId])
             .WithParameter("<api>", "parameter.api");
         // FR-501: the APIs of the catalogue the person may see, in one scope.
         MineApis = new OptionModel(["--mine"], null, "option.apis-mine", OptionKind.Flag, false);
@@ -351,6 +356,9 @@ internal sealed class CommandModel
 
     /// <summary><c>client generate</c>: generate the operations of the lock of Kiota from the contract in force (EP-004-S04).</summary>
     public OptionModel ClientUpdate { get; }
+
+    /// <summary><c>client generate</c>: the file of the contract to generate from, without a Foundry instance.</summary>
+    public OptionModel ClientContract { get; }
 
     /// <summary><c>client generate</c>: the SDK repository it runs in is generated again from the contract Foundry imported (EP-007).</summary>
     public OptionModel ClientProject { get; }

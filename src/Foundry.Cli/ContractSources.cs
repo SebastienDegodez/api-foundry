@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Foundry.Application.ImportedApis;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.ClientGeneration;
 using Foundry.Infrastructure.ContractAudits;
 
 namespace Foundry.Cli;
@@ -17,6 +18,13 @@ internal interface IContractSource
 internal sealed class FileContractSource(string workingDirectory, string file) : IContractSource
 {
     public ValueTask<ContractDocument> ReadAsync(CancellationToken cancellationToken) => new(ContractAuditsModule.ReadContractAsync(workingDirectory, file, cancellationToken));
+}
+
+/// <summary>A contract published at an address anyone may read, named after its host.</summary>
+internal sealed class PublishedContractSource(Uri address) : IContractSource
+{
+    public async ValueTask<ContractDocument> ReadAsync(CancellationToken cancellationToken) =>
+        new(address.Host, await ClientGenerationModule.DownloadContractAsync(address, cancellationToken));
 }
 
 /// <summary>The contract of an API Microcks already imported, read with the same query as the web page (<c>microcks:&lt;API name&gt;:&lt;version&gt;</c>).</summary>
@@ -47,6 +55,21 @@ internal static partial class ContractSources
         }
         var api = Api(scheme.Groups[2].Value);
         return new MicrocksContractSource(api, microcks());
+    }
+
+    /// <summary>
+    /// The contract a person holds: a file, or an address nobody on the way can change (https, or this very machine) and that
+    /// holds no user nor password; anything else is refused.
+    /// </summary>
+    public static IContractSource Held(string value, string workingDirectory)
+    {
+        if (!Scheme().IsMatch(value))
+        {
+            return new FileContractSource(workingDirectory, value);
+        }
+        return Uri.TryCreate(value, UriKind.Absolute, out var address) && ClientGenerationModule.IsContractAddress(address)
+            ? new PublishedContractSource(address)
+            : throw new UsageRefusedException("usage.client-contract-source");
     }
 
     private static ApiIdentity Api(string nameAndVersion)

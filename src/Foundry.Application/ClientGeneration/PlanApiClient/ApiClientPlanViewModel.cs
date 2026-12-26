@@ -28,6 +28,9 @@ public sealed record ApiClientPlanViewModel(
     /// <summary>The version of Kiota that wrote the lock, when it is not <see cref="GeneratorVersion"/>; none otherwise.</summary>
     public string? LockedGeneratorVersion { get; init; }
 
+    /// <summary>The address the code calls by itself, for a contract the person holds; none when it gives none that can be called.</summary>
+    public string? Address { get; init; }
+
     /// <summary>The packages the code of the client needs, as Kiota lists them for its language.</summary>
     public IReadOnlyList<ClientPackage> Packages { get; init; } = [];
 
@@ -38,5 +41,6 @@ public sealed record ApiClientPlanViewModel(
             ContractFile = new ContractFile(name, contract.Api.Version).RepositoryPath,
             IncludePaths = filters.Included.Patterns(),
             ExcludePaths = filters.Excluded.Patterns(),
+            Address = contract.Address?.Value,
         };
 }
