@@ -3,7 +3,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.ClientGeneration.Published;
 
 /// <summary>
-/// Published query interface of the SDK repositories (EP-007): those the administrators gave whose CI reads the contract of its API, with who gave each
+/// What the SDK repositories publish to the other contexts (EP-007): those the administrators gave whose CI reads the contract of its API, with who gave each
 /// and when, so that another context tells whose pipelines Foundry trusts. Implemented by <c>GivenSdkRepositories</c>.
 /// </summary>
 public interface IGivenSdkRepositories
