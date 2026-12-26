@@ -148,8 +148,9 @@ public sealed class SdkRepositorySteps : IDisposable
     public async Task TrustedFrom(string repository, string api) =>
         Assert.Equal([new GivenSdkRepository(new ApiName(api), Named(repository), "Thomas", clock.Now)], await new GivenSdkRepositories(Store).ReadAsync(TestContext.Current.CancellationToken));
 
-    [Then(@"^les pipelines de confiance n'en montrent aucun$")]
-    public async Task NoneTrusted() => Assert.Empty(await new GivenSdkRepositories(Store).ReadAsync(TestContext.Current.CancellationToken));
+    [Then(@"^les pipelines de confiance montrent le dépôt Azure Repos ([\w/.-]+) pour ([\w-]+), ajouté par Thomas à l'instant$")]
+    public async Task AzureRepositoryTrusted(string repository, string api) => Assert.Equal([new GivenSdkRepository(new ApiName(api), new RepositoryName(Forge.AzureDevOps, repository), "Thomas", clock.Now)],
+        await new GivenSdkRepositories(Store).ReadAsync(TestContext.Current.CancellationToken));
 
     [Then(@"^aucun dépôt n'a été créé par Foundry$")]
     public void NoRepositoryWasCreated() => Assert.All(forge.Calls, call => Assert.StartsWith("read ", call, StringComparison.Ordinal));

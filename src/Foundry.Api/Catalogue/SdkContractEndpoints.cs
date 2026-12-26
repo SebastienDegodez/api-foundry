@@ -27,7 +27,6 @@ internal static class SdkContractEndpoints
 
     private static SdkTarget TargetOf(string name, string language) => new(new ApiName(name), ClientLanguage.OfSdk(language));
 
-    /// <summary>Contracts are followed on GitHub alone for now, so that a repository named here is one of it.</summary>
     private static ContractReference ReferenceOf(string? repository, string? commit) =>
-        new(new RepositoryName(Forge.GitHub, repository ?? string.Empty), new ContractCommit(commit ?? string.Empty));
+        new(RepositoryName.Written(repository), new ContractCommit(commit ?? string.Empty));
 }

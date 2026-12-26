@@ -10,7 +10,7 @@ namespace Foundry.Api.Access;
 /// <summary>
 /// The pipelines trusted to read the contract of an API (EP-007, principle 7). <c>GET /api/portal/apis/{name}/trusted-pipelines</c>: those of one API, for
 /// its page. <c>POST</c> of the same path, body <c>{ "repository": "payments-team/acme-payments-docs" }</c>, authorises the one of a repository of
-/// GitHub; <c>DELETE …/{owner}/{repository}</c> revokes it; both answer the list of the API as it now is. <c>GET /api/admin/trusted-pipelines</c>:
+/// GitHub; <c>DELETE …/{owner}/{repository}</c> revokes it, <c>DELETE …/{organization}/{project}/{repository}</c> that of an SDK repository of Azure DevOps; both answer the list of the API as it now is. <c>GET /api/admin/trusted-pipelines</c>:
 /// those of every API, for an administrator of the instance.
 /// </summary>
 internal static class TrustedPipelineEndpoints
@@ -27,14 +27,18 @@ internal static class TrustedPipelineEndpoints
             await authorise.HandleAsync(new AuthorisePipelineCommand(NewId(), access), lifetime.ApplicationStopping);
             return await read.HandleAsync(new ReadApiPipelinesQuery(access.Api), context.RequestAborted);
         });
-        api.MapDelete(Pipelines + "/{owner}/{repository}", async (string name, string owner, string repository, HttpContext context, RevokePipelineUseCase revoke, ReadApiPipelinesUseCase read,
-            IHostApplicationLifetime lifetime) =>
-        {
-            var access = AccessOf(name, owner + "/" + repository);
-            await revoke.HandleAsync(new RevokePipelineCommand(NewId(), access), lifetime.ApplicationStopping);
-            return await read.HandleAsync(new ReadApiPipelinesQuery(access.Api), context.RequestAborted);
-        });
+        api.MapDelete(Pipelines + "/{owner}/{repository}", (string name, string owner, string repository, HttpContext context, RevokePipelineUseCase revoke, ReadApiPipelinesUseCase read,
+            IHostApplicationLifetime lifetime) => RevokedAsync(AccessOf(name, owner + "/" + repository), revoke, read, lifetime, context.RequestAborted));
+        api.MapDelete(Pipelines + "/{organization}/{project}/{repository}", (string name, string organization, string project, string repository, HttpContext context, RevokePipelineUseCase revoke,
+            ReadApiPipelinesUseCase read, IHostApplicationLifetime lifetime) =>
+            RevokedAsync(new PipelineAccess(new ApiName(name), new RepositoryName(Forge.AzureDevOps, organization + "/" + project + "/" + repository)), revoke, read, lifetime, context.RequestAborted));
         return api;
+    }
+
+    private static async Task<TrustedPipelinesViewModel> RevokedAsync(PipelineAccess access, RevokePipelineUseCase revoke, ReadApiPipelinesUseCase read, IHostApplicationLifetime lifetime, CancellationToken cancellationToken)
+    {
+        await revoke.HandleAsync(new RevokePipelineCommand(NewId(), access), lifetime.ApplicationStopping);
+        return await read.HandleAsync(new ReadApiPipelinesQuery(access.Api), cancellationToken);
     }
 
     /// <summary>
@@ -53,7 +57,7 @@ internal static class TrustedPipelineEndpoints
         return api;
     }
 
-    /// <summary>Pipelines are trusted on GitHub alone for now, so that a repository named here is one of it.</summary>
+    /// <summary>A pipeline is authorised by its name on GitHub alone, so that a repository named here is one of it; one of Azure DevOps is trusted by its gift as an SDK repository.</summary>
     private static PipelineAccess AccessOf(string api, string? repository) => new(new ApiName(api), new RepositoryName(Forge.GitHub, repository ?? string.Empty));
 
     private static RoleDecisionId NewId() => new(Guid.NewGuid());

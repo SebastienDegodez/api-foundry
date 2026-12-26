@@ -16,7 +16,7 @@ namespace Foundry.Infrastructure.AzureDevOps;
 /// (<see cref="PublicNetworkChannel"/>), through the outgoing proxy when there is one, no redirection followed, each answer bounded in time and
 /// in size. A simulated issuer on this very machine is reached by <c>http</c>.
 /// </summary>
-internal sealed class AzureDevOpsIssuers : IForgeIssuersGateway, IDisposable
+internal sealed class AzureDevOpsIssuers : IForgeIssuersGateway, IForgeKeysGateway, IDisposable
 {
     /// <summary>The setting of the address every issuer begins with.</summary>
     public const string Setting = "foundry.azure-devops.pipelines-issuer";
@@ -51,7 +51,9 @@ internal sealed class AzureDevOpsIssuers : IForgeIssuersGateway, IDisposable
 
     public string AddressOf(ForgeOrganisationId organisation) => platform + "/" + organisation.Text;
 
-    public async Task RequireAsync(ForgeOrganisationId organisation, CancellationToken cancellationToken)
+    public Task RequireAsync(ForgeOrganisationId organisation, CancellationToken cancellationToken) => KeysOfAsync(organisation, cancellationToken);
+
+    public async Task<string> KeysOfAsync(ForgeOrganisationId organisation, CancellationToken cancellationToken)
     {
         var issuer = AddressOf(organisation);
         using var published = await ReadAsync(issuer + "/.well-known/openid-configuration", cancellationToken).ConfigureAwait(false) ?? throw new ForgeOrganisationNotFoundException();
@@ -62,6 +64,8 @@ internal sealed class AzureDevOpsIssuers : IForgeIssuersGateway, IDisposable
         {
             throw new ForgeIssuerMismatchException();
         }
+
+        return keys.RootElement.GetRawText();
     }
 
     public void Dispose() => channel.Dispose();

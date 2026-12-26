@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Foundry.Application.Design.Published;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Infrastructure.Microcks;
@@ -22,6 +23,9 @@ internal sealed partial class AzureDevOpsImporterRepositories(ImporterUrl server
     private const string DefaultCollection = "DefaultCollection";
     private const string Git = "_git";
 
+    /// <summary>What the reference of a tag begins with.</summary>
+    internal const string Tags = "refs/tags/";
+
     private static readonly string[] Api = ["_apis", "git", "repositories"];
 
     /// <summary>The repository of this importer URL; none for any other URL.</summary>
@@ -39,6 +43,37 @@ internal sealed partial class AzureDevOpsImporterRepositories(ImporterUrl server
         }
         return OnServer(url) && ImporterUrl.Under(segments, server.Segments()) is { } under ? Repository(under) : null;
     }
+
+    /// <summary>
+    /// The file this importer URL reads in this repository of Azure DevOps (EP-007), its <c>path</c>, and the revision it names: a branch by its
+    /// name, a tag as <c>refs/tags/…</c>, a commit by its identifier; no revision for the default branch. The REST API names it by
+    /// <c>versionDescriptor.version</c> and its kind apart, a page by one text, <c>GBmain</c>, <c>GTv2</c> or <c>GC3f9c…</c>. None for a URL whose
+    /// path is no path of a file.
+    /// </summary>
+    public static PublishedContractFile? FileOf(ImporterUrl url, RepositoryName repository) =>
+        url.Parameter("path")?.TrimStart('/') is { } path && path.Split('/').All(IsName) ? new PublishedContractFile(repository, path, RevisionOf(url)) : null;
+
+    /// <summary>Whether this segment of a path names a folder or a file, and no step out of its place.</summary>
+    private static bool IsName(string segment) => segment.Length > 0 && segment is not ("." or "..") && !segment.Contains('\\', StringComparison.Ordinal);
+
+    private static string? RevisionOf(ImporterUrl url)
+    {
+        if (Descriptor(url, "version") is { } version)
+        {
+            return string.Equals(Descriptor(url, "versionType"), "tag", StringComparison.OrdinalIgnoreCase) ? Tags + version : version;
+        }
+
+        return url.Parameter("version") switch
+        {
+            { Length: > 2 } page when page.StartsWith("GT", StringComparison.Ordinal) => Tags + page[2..],
+            { Length: > 2 } page when page.StartsWith("GB", StringComparison.Ordinal) || page.StartsWith("GC", StringComparison.Ordinal) => page[2..],
+            var name => name,
+        };
+    }
+
+    /// <summary>This field of the version the REST API is asked for, in one of the ways a URL writes it.</summary>
+    private static string? Descriptor(ImporterUrl url, string field) =>
+        url.Parameter("versionDescriptor." + field) ?? url.Parameter("versionDescriptor%5B" + field + "%5D") ?? url.Parameter("versionDescriptor[" + field + "]");
 
     /// <summary>Whether this URL is on a host of Azure DevOps Foundry reads.</summary>
     public bool Hosts(ImporterUrl url)

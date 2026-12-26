@@ -17,7 +17,7 @@ public sealed record PipelineTrigger(string Reference, string? Event)
 
     /// <summary>
     /// Whether it is the regeneration of this branch that runs: neither another branch, nor a tag of the same name, nor any
-    /// other event, which someone who merges nothing may cause on that branch (<c>pull_request_target</c>, <c>issue_comment</c>).
+    /// other event, which someone who merges nothing may cause on that branch (<c>pull_request_target</c>, <c>issue_comment</c>). A forge that tells no event is believed on its reference alone.
     /// </summary>
-    internal bool RegeneratesOn(string branch) => Reference == "refs/heads/" + branch && Regenerations.Contains(Event);
+    internal bool RegeneratesOn(string branch) => Reference == "refs/heads/" + branch && (Event is null || Regenerations.Contains(Event));
 }

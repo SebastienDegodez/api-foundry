@@ -62,6 +62,19 @@ internal sealed class ForgeHttp
     /// </summary>
     public async Task<(int Status, string Text, Uri? Location)> SendAsync(HttpRequestMessage request, CancellationToken cancellation)
     {
+        var (status, bytes, type, location) = await ExchangedAsync(request, cancellation).ConfigureAwait(false);
+        return (status, await TextOfAsync(bytes, type, cancellation).ConfigureAwait(false), location);
+    }
+
+    /// <summary>The status and the very bytes of the answer, as no charset reads them: what a file holds. Bounded and refused as <see cref="SendAsync"/> says.</summary>
+    public async Task<(int Status, byte[] Bytes)> SendForBytesAsync(HttpRequestMessage request, CancellationToken cancellation)
+    {
+        var (status, bytes, _, _) = await ExchangedAsync(request, cancellation).ConfigureAwait(false);
+        return (status, bytes);
+    }
+
+    private async Task<(int Status, byte[] Bytes, MediaTypeHeaderValue? Type, Uri? Location)> ExchangedAsync(HttpRequestMessage request, CancellationToken cancellation)
+    {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         deadline.CancelAfter(timeout);
         using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseContentRead, deadline.Token).ConfigureAwait(false);
@@ -71,11 +84,16 @@ internal sealed class ForgeHttp
         }
 
         var bytes = await response.Content.ReadAsByteArrayAsync(deadline.Token).ConfigureAwait(false);
-        using var reader = new StreamReader(new MemoryStream(bytes), Charset(response.Content.Headers.ContentType));
-        var text = await reader.ReadToEndAsync(deadline.Token).ConfigureAwait(false);
-        return response.StatusCode == HttpStatusCode.Forbidden && text.Contains("rate limit", StringComparison.OrdinalIgnoreCase)
+        var type = response.Content.Headers.ContentType;
+        return response.StatusCode == HttpStatusCode.Forbidden && (await TextOfAsync(bytes, type, deadline.Token).ConfigureAwait(false)).Contains("rate limit", StringComparison.OrdinalIgnoreCase)
             ? throw Later(response)
-            : ((int)response.StatusCode, text, response.Headers.Location);
+            : ((int)response.StatusCode, bytes, type, response.Headers.Location);
+    }
+
+    private static async Task<string> TextOfAsync(byte[] bytes, MediaTypeHeaderValue? type, CancellationToken cancellation)
+    {
+        using var reader = new StreamReader(new MemoryStream(bytes), Charset(type));
+        return await reader.ReadToEndAsync(cancellation).ConfigureAwait(false);
     }
 
     private static bool SaysLater(HttpResponseMessage response) =>

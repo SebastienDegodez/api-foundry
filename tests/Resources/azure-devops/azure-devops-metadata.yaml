@@ -415,7 +415,10 @@ operations:
       const onPayments = mockRequest.getURIParameter("organization") === "contoso" && mockRequest.getURIParameter("project") === "Payments";
       const query = mockRequest.getRequest().parameters || {};
       const one = (name) => (query[name] || [])[0];
-      if (!onPayments || one("repositoryType") !== "TfsGit" || one("yamlFilename") !== "azure-pipelines.yml" || one("includeAllProperties") !== "true") { return "unexpected"; }
+      if (!onPayments || one("repositoryType") !== "TfsGit" || one("includeAllProperties") !== "true") { return "unexpected"; }
+      // The pipeline that regenerates the client: absent of -dotnet, there already in every other repository.
+      if (one("yamlFilename") === "azure-pipelines-regenerate.yml") { return one("repositoryId") === "79500000-0000-4000-8000-000000000001" ? "none" : "found"; }
+      if (one("yamlFilename") !== "azure-pipelines.yml") { return "unexpected"; }
       const known = {"79500000-0000-4000-8000-000000000001": "none", "79500000-0000-4000-8000-000000000008": "none", "79500000-0000-4000-8000-000000000002": "found", "79500000-0000-4000-8000-000000000005": "found", "79500000-0000-4000-8000-000000000006": "found", "79500000-0000-4000-8000-000000000007": "found", "79500000-0000-4000-8000-000000000012": "found", "79500000-0000-4000-8000-000000000013": "disabled", "79500000-0000-4000-8000-000000000011": "unrunnable", "79500000-0000-4000-8000-000000000014": "down", "79500000-0000-4000-8000-000000000015": "paused", "79500000-0000-4000-8000-000000000018": "gone"};
       // Another click creates the pipeline of -twin between the first look and the creation.
       if (one("repositoryId") === "79500000-0000-4000-8000-000000000016") { return store.get("sdk-twin") === "created" ? "found" : "none"; }
@@ -431,7 +434,9 @@ operations:
       const request = JSON.parse(mockRequest.getRequestContent());
       const configuration = request.configuration || {};
       const repository = configuration.repository || {};
-      if (!onPayments || request.folder !== "\\" || configuration.type !== "yaml" || configuration.path !== "azure-pipelines.yml" || repository.type !== "azureReposGit") { return "unexpected"; }
+      if (!onPayments || request.folder !== "\\" || configuration.type !== "yaml" || repository.type !== "azureReposGit") { return "unexpected"; }
+      if (configuration.path === "azure-pipelines-regenerate.yml") { return repository.id === "79500000-0000-4000-8000-000000000001" && request.name === "acme-payments-sdk-dotnet-regenerate" ? "created" : "unexpected"; }
+      if (configuration.path !== "azure-pipelines.yml") { return "unexpected"; }
       if (repository.id === "79500000-0000-4000-8000-000000000001" && request.name === "acme-payments-sdk-dotnet") { return "created"; }
       if (repository.id === "79500000-0000-4000-8000-000000000016") { store.put("sdk-twin", "created", 600); return "name-taken"; }
       return repository.id === "79500000-0000-4000-8000-000000000008" ? "name-taken" : "unexpected";

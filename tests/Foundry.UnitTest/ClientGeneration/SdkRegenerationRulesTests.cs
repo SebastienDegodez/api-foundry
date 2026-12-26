@@ -72,6 +72,36 @@ public sealed class SdkRegenerationRulesTests : IDisposable
     public void A_repository_admits_its_own_runs_on_its_default_branch(string repository, string reference, string started, bool admitted) =>
         Assert.Equal(admitted, new SdkRepositoryIdentity("812734", "main").Admits(new PipelineRun(repository, new PipelineTrigger(reference, started))));
 
+    // The token of Azure DevOps names no event: its repository and its branch decide alone.
+    [Theory]
+    [InlineData("812734", "refs/heads/main", true)]
+    [InlineData("812735", "refs/heads/main", false)]
+    [InlineData("812734", "refs/heads/other", false)]
+    [InlineData("812734", "refs/pull/1/merge", false)]
+    [InlineData("812734", "refs/tags/main", false)]
+    [InlineData("812734", "main", false)]
+    public void A_run_that_names_no_event_is_admitted_on_the_default_branch_alone(string repository, string reference, bool admitted) =>
+        Assert.Equal(admitted, new SdkRepositoryIdentity("812734", "main").Admits(new PipelineRun(repository, PipelineTrigger.OnReference(reference))));
+
+    [Theory]
+    [InlineData("payments/acme-payments-sdk-dotnet", false)]
+    [InlineData("contoso/payments/acme-payments-sdk-dotnet", true)]
+    public void A_repository_as_a_person_writes_it_tells_its_forge(string text, bool azure)
+    {
+        var repository = RepositoryName.Written(text);
+
+        Assert.Equal((azure ? Forge.AzureDevOps : Forge.GitHub, text), (repository.Forge, repository.Value));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("acme-payments-sdk-dotnet")]
+    [InlineData("contoso//acme-payments-sdk-dotnet")]
+    [InlineData("a/b/c/d")]
+    public void A_text_that_names_no_repository_of_either_forge_is_refused(string? text) =>
+        Assert.Throws<RepositoryLocationInvalidException>(() => RepositoryName.Written(text));
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -179,21 +209,6 @@ public sealed class SdkRegenerationRulesTests : IDisposable
 
         Assert.Equal("payments-team/payments-sdk", Assert.IsType<SdkRepositoryNotReachableException>(Assert.Single(failed.InnerExceptions)).Repository.Value);
         Assert.Null((await Journal(false).ReadAsync(Token)).LastOf(Payments));
-    }
-
-    // Azure DevOps does not regenerate an SDK yet: its repositories make no pass fail.
-    [Fact]
-    public async Task A_repository_whose_CI_does_not_regenerate_it_is_not_followed()
-    {
-        var repositories = new FileSdkRepositories(folder);
-        await repositories.RecordAsync(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(Payments, new RepositoryName(Forge.AzureDevOps, "contoso/payments/payments-sdk")), Token);
-        var (origins, events) = (new Searched(), new Told());
-        var sources = new SdkContractSourcesOfAPass(new InForce(), origins, new RepositoriesKnownBy("gone"), new SdkContractSearches(TimeProvider.System));
-
-        await new FollowSdkContractsUseCase(repositories, sources, Journal(false), events).HandleAsync(new FollowSdkContractsCommand(PassId.New()), Token);
-
-        Assert.Empty(origins.Asked);
-        Assert.Empty(events.Imported);
     }
 
     [Fact]

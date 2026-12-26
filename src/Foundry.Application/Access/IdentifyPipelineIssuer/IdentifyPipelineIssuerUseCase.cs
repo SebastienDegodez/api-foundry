@@ -10,10 +10,9 @@ namespace Foundry.Application.Access;
 /// </summary>
 public sealed class IdentifyPipelineIssuerUseCase(IForgeTrustJournalGateway journal, IForgeIssuersGateway issuers)
 {
-    public async Task<ForgeOrganisationId> HandleAsync(IdentifyPipelineIssuerQuery query, CancellationToken cancellationToken)
-    {
-        var held = await journal.ReadAsync(cancellationToken);
-        return held.Journal().Select(decision => decision.Change.Organisation.Id).FirstOrDefault(organisation => issuers.AddressOf(organisation).Length > 0)
-            ?? throw new PipelineIssuerNotTrustedException();
-    }
+    public async Task<ForgeOrganisationId> HandleAsync(IdentifyPipelineIssuerQuery query, CancellationToken cancellationToken) =>
+        (await journal.ReadAsync(cancellationToken)).InForce()
+            .Select(declaration => declaration.Change.Organisation.Id)
+            .FirstOrDefault(organisation => issuers.AddressOf(organisation) == query.Issuer)
+        ?? throw new PipelineIssuerNotTrustedException();
 }

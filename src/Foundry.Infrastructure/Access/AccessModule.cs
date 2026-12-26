@@ -136,6 +136,7 @@ public static class AccessModule
         services.TryAddSingleton<DeclareForgeOrganisationUseCase>();
         services.TryAddSingleton<WithdrawForgeOrganisationUseCase>();
         services.TryAddSingleton<ListTrustedForgesUseCase>();
+        services.TryAddSingleton<IdentifyPipelineIssuerUseCase>();
     }
 
     /// <summary>

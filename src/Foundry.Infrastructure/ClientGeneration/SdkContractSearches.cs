@@ -28,7 +28,7 @@ internal sealed class SdkContractSearches(TimeProvider clock, Action<string>? to
         if (origin is null && !alreadyTold)
         {
             told(Escaped.Line($"SDK of {api.Name.Value}: version {api.Version.Value} is in force but its contract was not found in git, so that its SDK repository does not follow it. "
-                + "Microcks must import it from a file of a GitHub repository bound to a team, and one of the last ten commits of that file declare this title and this version. "
+                + "Microcks must import it from a file of a repository of GitHub or Azure DevOps bound to a team, and one of the last ten commits of that file declare this title and this version. "
                 + $"Looked for again in {Rest.TotalHours} hours, or when Foundry starts."));
         }
     }

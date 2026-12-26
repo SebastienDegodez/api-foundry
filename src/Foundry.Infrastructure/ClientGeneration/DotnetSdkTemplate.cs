@@ -21,14 +21,14 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// the Microcks of the instance. The CI is the one of the forge of the repository, GitHub or Azure DevOps. It also has
 /// the pinned Kiota generate the client again from that contract, with the options
 /// of <see cref="KiotaOnPath"/> written in the workflow, and refuses a generated file or a lock that differs: both change
-/// together. On GitHub, another workflow regenerates the client when a new contract is in force, with the command line of the Foundry that
-/// initialised the repository, at its public address (<see cref="SdkRegenerationSettings"/>), both of which a variable of the
-/// repository replaces. What the contract declares (its title, its version, the name of an operation or of an
+/// together. Another workflow or pipeline regenerates the client when a new contract is in force, with the command line of the Foundry that
+/// initialised the repository, at its public address (<see cref="SdkRegenerationSettings"/>), both of which the team may change:
+/// by a variable of the repository on GitHub, in the file on Azure DevOps. What the contract declares (its title, its version, the name of an operation or of an
 /// example) is written escaped for where it lands (<c>{{Api|xml}}</c> in XML, <c>{{Api|xmlComment}}</c> in an XML comment,
 /// <c>{{Api|cs}}</c> in a C# string, <c>{{Api|doc}}</c> in a C# documentation comment, <c>{{Api|line}}</c> in a comment or a
 /// text of one line, <c>{{Api|code}}</c> in a Markdown code span), never as it is; each value is put in once, so that no value fills in another.
 /// </summary>
-internal static class DotnetSdkTemplate
+internal static partial class DotnetSdkTemplate
 {
     /// <summary>The Microcks the tests of the SDK start, the one Foundry's own tests run.</summary>
     public const string MicrocksImage = "microcks/microcks-uber:1.16.0";
@@ -43,7 +43,7 @@ internal static class DotnetSdkTemplate
     public static SdkFiles CreatedOnce(SdkProject project, SdkContract contract, Forge forge, IPinnedClientGenerator pinned, SdkRegenerationSettings foundry)
     {
         ArgumentNullException.ThrowIfNull(foundry);
-        var values = ValuesOf(project, contract, pinned, foundry);
+        var values = ValuesOf(project, contract, pinned, foundry).And(StepsOf(forge));
         var tests = project.Tests;
         var aot = "tests/" + project.Value + ".AotCheck";
         return new SdkFiles(
@@ -64,17 +64,22 @@ internal static class DotnetSdkTemplate
     }
 
     /// <summary>
-    /// The CI on the forge of the repository: the workflows and Dependabot on GitHub; one pipeline on Azure DevOps, which checks
-    /// the same and does not regenerate the client yet.
+    /// The CI on the forge of the repository, which checks the same on both, and what regenerates the client: the workflows and Dependabot on GitHub, two
+    /// pipelines on Azure DevOps. What both regenerations do alike is written once, in <c>sdk/dotnet/regenerate/</c>.
     /// </summary>
     private static IEnumerable<SdkFile> PipelinesOf(Forge forge, TemplateValues values) => forge == Forge.AzureDevOps
-        ? [new SdkFile(AzureDevOpsSdkPipelines.File, Render("azure-pipelines.yml", values))]
+        ? [.. new[] { SdkPipelineFile.Checks, SdkPipelineFile.Regeneration }.Select(pipeline => new SdkFile(pipeline.Path, Render(pipeline.Path, values)))]
         :
         [
             new SdkFile(".github/workflows/ci.yml", Render("ci.yml", values)),
             new SdkFile(".github/workflows/regenerate.yml", Render("regenerate.yml", values)),
             new SdkFile(".github/dependabot.yml", Render("dependabot.yml", values)),
         ];
+
+    /// <summary>How the steps of a job of this forge name the folder emptied after it, and where they write what the next one reads.</summary>
+    private static Dictionary<string, string> StepsOf(Forge forge) => forge == Forge.AzureDevOps
+        ? new() { ["WorkFolder"] = "$AGENT_TEMPDIRECTORY", ["StepOutput"] = "$AGENT_TEMPDIRECTORY/contract" }
+        : new() { ["WorkFolder"] = "$RUNNER_TEMP", ["StepOutput"] = "$GITHUB_OUTPUT" };
 
     private static TemplateValues ValuesOf(SdkProject project, SdkContract contract, IPinnedClientGenerator pinned, SdkRegenerationSettings foundry)
     {
@@ -94,7 +99,7 @@ internal static class DotnetSdkTemplate
             ["XunitVersion"] = packages["xunit.v3"],
             ["MicrocksTestcontainersVersion"] = packages["Microcks.Testcontainers"],
             ["MicrocksImage"] = MicrocksImage,
-            // Written between the quotes of an expression of the workflow.
+            // Written between the quotes of an expression of the workflow, or of a variable of the pipeline.
             ["FoundryUrl"] = (foundry.Address ?? string.Empty).Replace("'", "%27", StringComparison.Ordinal),
             ["FoundryVersion"] = foundry.Version,
         };
@@ -191,7 +196,14 @@ internal static class DotnetSdkTemplate
             .ToDictionary(package => package.Attribute("Include")!.Value, package => package.Attribute("Version")!.Value, StringComparer.Ordinal);
 
     /// <summary>The template of the model of this name, its values filled in.</summary>
-    private static string Render(string template, TemplateValues values) => values.Fill(Resource("sdk/dotnet/" + template), template);
+    private static string Render(string template, TemplateValues values) => values.Fill(Whole(Resource("sdk/dotnet/" + template)), template);
+
+    /// <summary>A template with each line <c>{{> name}}</c> replaced by the part of this name, every line of it as far from the margin as that one.</summary>
+    private static string Whole(string template) => Part().Replace(template, found =>
+        string.Concat(Resource("sdk/dotnet/" + found.Groups["name"].Value).Split('\n')[..^1].Select(line => (line.Length > 0 ? found.Groups["margin"].Value + line : line) + "\n")));
+
+    [GeneratedRegex(@"^(?<margin> *)\{\{> (?<name>[\w/.-]+)\}\}\n", RegexOptions.CultureInvariant | RegexOptions.Multiline)]
+    private static partial Regex Part();
 
     private static string Resource(string name)
     {
@@ -220,6 +232,9 @@ internal sealed record SdkRegenerationSettings(string? Address, string Version)
 /// </summary>
 internal sealed partial record TemplateValues(IReadOnlyDictionary<string, string> Trusted, IReadOnlyDictionary<string, string> Declared)
 {
+    /// <summary>The same, with these values of Foundry's own.</summary>
+    public TemplateValues And(IEnumerable<KeyValuePair<string, string>> trusted) => this with { Trusted = Trusted.Concat(trusted).ToDictionary(StringComparer.Ordinal) };
+
     public string Fill(string text, string template) => Placeholder().Replace(text, found =>
     {
         var (name, escape) = (found.Groups["name"].Value, found.Groups["escape"].Value);

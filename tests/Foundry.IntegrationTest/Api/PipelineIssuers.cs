@@ -1,9 +1,11 @@
 using System.Security.Cryptography;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Foundry.IntegrationTest.Api;
@@ -14,7 +16,7 @@ namespace Foundry.IntegrationTest.Api;
 /// </summary>
 internal sealed class PipelineIssuers : IAsyncDisposable
 {
-    private readonly RSA key = RSA.Create(2048);
+    private RSA key = RSA.Create(2048);
     private readonly WebApplication server;
     private int asked;
 
@@ -27,7 +29,8 @@ internal sealed class PipelineIssuers : IAsyncDisposable
         server.MapGet("/{organisation}/.well-known/openid-configuration", (string organisation) =>
         {
             Interlocked.Increment(ref asked);
-            return !Organisations.Contains(organisation) ? Results.NotFound()
+            return Down ? Results.StatusCode(503)
+                : !Organisations.Contains(organisation) ? Results.NotFound()
                 : Moved ? Results.Redirect($"/{organisation}/moved")
                 : Described(organisation);
         });
@@ -42,6 +45,9 @@ internal sealed class PipelineIssuers : IAsyncDisposable
     /// <summary>Whether every issuer sends whoever asks to another of its addresses.</summary>
     public bool Moved { get; set; }
 
+    /// <summary>Whether no issuer answers any more.</summary>
+    public bool Down { get; set; }
+
     /// <summary>How many times an issuer was asked who it is.</summary>
     public int Asked => asked;
 
@@ -51,6 +57,47 @@ internal sealed class PipelineIssuers : IAsyncDisposable
         issuers.Organisations.UnionWith(organisations);
         await issuers.server.StartAsync(TestContext.Current.CancellationToken);
         return issuers;
+    }
+
+    /// <summary>
+    /// The token of a run of a pipeline of this organisation, as the ones seen in public: its audience is the fixed one, whatever it is asked for. Each claim is
+    /// replaced by the ones given (removed when null), and it is signed by <paramref name="credentials"/> when given.
+    /// </summary>
+    public string TokenOf(string organisation, string repository, DateTimeOffset at, IReadOnlyDictionary<string, object?>? claims = null, SigningCredentials? credentials = null)
+    {
+        var all = new Dictionary<string, object?>
+        {
+            ["iss"] = $"{Address}/{organisation}",
+            ["aud"] = "api://AzureADTokenExchange",
+            ["sub"] = "p://contoso/Payments/acme-payments-sdk-dotnet-regenerate",
+            ["iat"] = at.ToUnixTimeSeconds(),
+            ["nbf"] = at.ToUnixTimeSeconds(),
+            ["exp"] = at.AddHours(1).ToUnixTimeSeconds(),
+            ["org_id"] = organisation,
+            ["rpo_id"] = repository,
+            ["rpo_ref"] = "refs/heads/main",
+        };
+        foreach (var (name, value) in claims ?? new Dictionary<string, object?>())
+        {
+            all[name] = value;
+        }
+
+        return new JsonWebTokenHandler { SetDefaultTimesOnTokenCreation = false }
+            .CreateToken(JsonSerializer.Serialize(all.Where(claim => claim.Value is not null).ToDictionary()), credentials ?? Signed(key));
+    }
+
+    /// <summary>The signature of this key, under the identifier of the one published.</summary>
+    public SigningCredentials Signed(RSA by) => new(new RsaSecurityKey(by) { KeyId = KeyId }, SecurityAlgorithms.RsaSha256);
+
+    /// <summary>A signature by the shared secret made of the public key, the confusion of algorithms of RFC 8725.</summary>
+    public SigningCredentials PublicKeyAsSecret() =>
+        new(new SymmetricSecurityKey(key.ExportSubjectPublicKeyInfo()) { KeyId = KeyId }, SecurityAlgorithms.HmacSha256);
+
+    /// <summary>Signs with another key from now on, the only one published.</summary>
+    public void RotateKey()
+    {
+        key.Dispose();
+        key = RSA.Create(2048);
     }
 
     public async ValueTask DisposeAsync()
@@ -67,9 +114,11 @@ internal sealed class PipelineIssuers : IAsyncDisposable
         ["jwks_uri"] = $"{Address}/{organisation}/.well-known/jwks",
     });
 
+    private string KeyId => Base64UrlEncoder.Encode(SHA256.HashData(key.ExportSubjectPublicKeyInfo()));
+
     private JsonObject PublicKey()
     {
         var parameters = key.ExportParameters(false);
-        return new() { ["kty"] = "RSA", ["use"] = "sig", ["kid"] = "1", ["n"] = Base64UrlEncoder.Encode(parameters.Modulus), ["e"] = Base64UrlEncoder.Encode(parameters.Exponent) };
+        return new() { ["kty"] = "RSA", ["use"] = "sig", ["kid"] = KeyId, ["n"] = Base64UrlEncoder.Encode(parameters.Modulus), ["e"] = Base64UrlEncoder.Encode(parameters.Exponent) };
     }
 }
