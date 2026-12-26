@@ -4,44 +4,53 @@ using Foundry.Domain.Access;
 namespace Foundry.Infrastructure.Access;
 
 /// <summary>
-/// The calls of the personal tokens this replica accepted in the current minute of the clock (NFR-A04), in memory: another replica counts its own,
-/// and a restart forgets them. A new minute drops the former one whole, so that it never holds more than the tokens Foundry recognised
-/// within one minute.
+/// The calls of the personal tokens on this replica in the current minute of the clock (NFR-A04), in memory: another replica counts its own, and
+/// a restart forgets them. A new minute drops the former one whole, and a call given back leaves nothing, so that it never holds more than
+/// the tokens Foundry accepted within one minute and those it is reading.
 /// </summary>
-internal sealed class TokenCallsOfTheMinute(TimeProvider clock) : ITokenCallsGateway
+internal sealed class TokenCallsOfTheMinute : ITokenCallsGateway
 {
     private readonly Lock counting = new();
     private ClockMinute minute = ClockMinute.At(DateTimeOffset.MinValue);
-    private Dictionary<TokenFingerprint, int> accepted = [];
+    private Dictionary<TokenFingerprint, int> made = [];
 
-    public TokenCalls Of(TokenFingerprint token)
+    public void Count(TokenCall call)
     {
         lock (counting)
         {
-            return new TokenCalls(InTheMinute().GetValueOrDefault(token));
+            TurnTo(ClockMinute.At(call.At));
+            made[call.Token] = new TokenCalls(minute, made.GetValueOrDefault(call.Token)).WithOneMoreAt(call.At).Made;
         }
     }
 
-    public TokenCalls Count(TokenFingerprint token)
+    public void GiveBack(TokenCall call)
     {
         lock (counting)
         {
-            var calls = InTheMinute();
-            var before = calls.GetValueOrDefault(token);
-            calls[token] = before + 1;
-            return new TokenCalls(before);
+            if (minute != ClockMinute.At(call.At))
+            {
+                return;
+            }
+
+            var left = made.GetValueOrDefault(call.Token) - 1;
+            if (left > 0)
+            {
+                made[call.Token] = left;
+                return;
+            }
+
+            made.Remove(call.Token);
         }
     }
 
-    /// <summary>The counts of the minute it is; the clock is read under the lock, so that no late call brings a former minute back.</summary>
-    private Dictionary<TokenFingerprint, int> InTheMinute()
+    /// <summary>Only a later minute forgets the calls: a clock that steps back gives none back.</summary>
+    private void TurnTo(ClockMinute now)
     {
-        var now = ClockMinute.At(clock.GetUtcNow());
-        if (now != minute)
+        if (now.Follows(minute))
         {
-            (minute, accepted) = (now, []);
+            made = [];
         }
 
-        return accepted;
+        minute = minute.OnceTheClockSays(now);
     }
 }

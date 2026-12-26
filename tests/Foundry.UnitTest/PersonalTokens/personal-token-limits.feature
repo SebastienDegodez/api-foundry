@@ -7,7 +7,6 @@ Fonctionnalité: Borner un jeton personnel en durée, en débit et par la derni�
   Contexte:
     Étant donné que nous sommes le 2027-01-01 à 09:00:00
     Et que Karim est Contributeur de checkout
-    Et que Nadia administre l'instance
 
   Scénario: AC-01 Un jeton dure 90 jours au plus
     Quand Karim demande un jeton de 120 jours pour checkout
@@ -128,3 +127,14 @@ Fonctionnalité: Borner un jeton personnel en durée, en débit et par la derni�
     Étant donné que Karim a créé, connecté à Foundry pour la dernière fois, un jeton de 90 jours pour checkout
     Quand 700 appels arrivent ensemble avec ce jeton
     Alors 600 sont acceptés
+
+  Scénario: L'horloge qui recule d'un instant ne rend pas les appels déjà faits
+    Étant donné que Karim a créé, connecté à Foundry pour la dernière fois, un jeton de 90 jours pour checkout
+    Et que ce jeton a servi à 600 appels, tous le 2027-01-02 à 10:16:00
+    Quand il utilise son jeton le 2027-01-02 à 10:15:59
+    Alors l'appel est refusé avec « Trop d'appels, réessayez dans une minute »
+    Et il peut recommencer dans 61 secondes
+    Quand il utilise son jeton le 2027-01-02 à 10:16:01
+    Alors l'appel est refusé avec « Trop d'appels, réessayez dans une minute »
+    Quand il utilise son jeton le 2027-01-02 à 10:17:00
+    Alors l'appel est accepté

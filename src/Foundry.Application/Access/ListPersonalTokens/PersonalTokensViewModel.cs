@@ -6,7 +6,7 @@ namespace Foundry.Application.Access;
 public sealed record PersonalTokensViewModel(IReadOnlyList<PersonalTokenViewModel> Tokens, DateTimeOffset? GroupsReadAt);
 
 /// <summary>
-/// One personal token: its identifier, its name, its team space, its permission (<c>reading</c>, <c>generation</c>, <c>proposal</c>), the last day it serves and whether that day is over, whether it sleeps until its person signs in again (A6.2),
+/// One personal token: its identifier, its name, its team space, its permission (<c>reading</c>, <c>generation</c>, <c>proposal</c>), the last day it serves and whether that day is over, whether it sleeps until its person signs in again (A6.2), not told when what was last read of them is missing or damaged,
 /// its last use, at most <see cref="TokenUse.Precision"/> late, none when none was kept or when it is unknown, as what was kept cannot be read, and who revoked it, none while nobody did.
 /// </summary>
 public sealed record PersonalTokenViewModel(

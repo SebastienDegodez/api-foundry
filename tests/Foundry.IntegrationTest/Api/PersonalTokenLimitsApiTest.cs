@@ -2,8 +2,14 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using Foundry.Api.Traffic;
 using Foundry.Domain.Access;
+using Foundry.Infrastructure.Access;
 using Foundry.IntegrationTest.Cli;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Foundry.IntegrationTest.Api;
@@ -135,6 +141,62 @@ public sealed class PersonalTokenLimitsApiTest : IDisposable
         Assert.Equal((HttpStatusCode.TooManyRequests, HttpStatusCode.ServiceUnavailable), (full, next));
     }
 
+    // 700 calls wait for the storage at once: only the 600 the minute has room for reached it, the others are answered without it.
+    [Fact]
+    public async Task Calls_made_at_once_read_the_storage_no_more_than_the_limit()
+    {
+        var (host, reads) = await StartedWithHeldReadsAsync();
+        var token = await CreatedFor90DaysAsync(host);
+        using var replica = Holding(host, reads);
+
+        var calls = Enumerable.Range(0, 700).Select(_ => StatusAsync(replica, token)).ToList();
+        await UntilAsync(() => reads.Asked + calls.Count(call => call.IsCompleted) >= 700);
+        var asked = reads.Asked;
+        reads.Release();
+        var answers = await Task.WhenAll(calls);
+
+        Assert.Equal(600, asked);
+        Assert.Equal(600, answers.Count(answer => answer.Status == HttpStatusCode.OK));
+    }
+
+    // A script that leaves before the answer has cost its reading all the same.
+    [Fact]
+    public async Task Calls_left_while_the_storage_is_read_count()
+    {
+        var (host, reads) = await StartedWithHeldReadsAsync();
+        var token = await CreatedFor90DaysAsync(host);
+        using var replica = Holding(host, reads);
+        using var leaving = CancellationTokenSource.CreateLinkedTokenSource(Stop);
+
+        var calls = Enumerable.Range(0, 600).Select(_ => StatusAsync(replica, token, leaving.Token)).ToList();
+        await UntilAsync(() => reads.Asked >= 600);
+        await leaving.CancelAsync();
+        reads.Release();
+        await Task.WhenAll(calls.Select(call => Record.ExceptionAsync(() => call).AsTask()));
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await StatusAsync(replica, token)).Status);
+        Assert.Equal(600, reads.Asked);
+    }
+
+    [Fact]
+    public async Task A_call_answered_429_by_the_busy_import_of_HAR_files_is_no_use_either()
+    {
+        var host = await StartedAsync("file");
+        var token = await host.CreateAsync("generation");
+        var imports = host.Services.GetRequiredService<HarImports>();
+        while (imports.TryEnter())
+        {
+            // Every place is taken.
+        }
+
+        var (busy, _, _) = await host.WithAsync(token, HttpMethod.Post, "/api/traffic/har", new { });
+        await host.DisposeAsync();
+        var (_, list, _) = await (await StartedAsync("file")).AsKarimAsync(HttpMethod.Get, Mine);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, busy);
+        Assert.Equal(JsonValueKind.Null, Assert.Single(Tokens(list)).GetProperty("lastUsedAt").ValueKind);
+    }
+
     // Neither a sleeping token nor one that calls too often has served: its last use stays that of the last call it opened.
     [Fact]
     public async Task A_call_refused_by_a_bound_is_no_use()
@@ -206,13 +268,30 @@ public sealed class PersonalTokenLimitsApiTest : IDisposable
         }
     }
 
-    private static async Task<(HttpStatusCode Status, string? RetryAfter, string? Reason)> StatusAsync(PersonalTokenHost host, string token)
+    private static async Task<(HttpStatusCode Status, string? RetryAfter, string? Reason)> StatusAsync(
+        WebApplicationFactory<Program> host, string token, CancellationToken? leaving = null)
     {
         using var client = host.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        using var response = await client.GetAsync(new Uri(Catalogue, UriKind.Relative), Stop);
+        using var response = await client.GetAsync(new Uri(Catalogue, UriKind.Relative), leaving ?? Stop);
         return (response.StatusCode, response.Headers.RetryAfter?.ToString(),
             response.IsSuccessStatusCode ? null : Proposals.Refusal(JsonDocument.Parse(await response.Content.ReadAsStringAsync(Stop)).RootElement));
+    }
+
+    private async Task<(PersonalTokenHost Host, HeldReads Reads)> StartedWithHeldReadsAsync() => (await StartedAsync("file"), new HeldReads());
+
+    /// <summary>Another replica, whose reads of the tokens wait until they are released.</summary>
+    private static WebApplicationFactory<Program> Holding(PersonalTokenHost host, HeldReads reads) => host.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        services.Replace(ServiceDescriptor.Singleton<IPersonalTokenRepository>(provider => reads.Over(provider.GetRequiredService<ReadablePersonalTokens>())))));
+
+    private static async Task UntilAsync(Func<bool> reached)
+    {
+        using var late = CancellationTokenSource.CreateLinkedTokenSource(Stop);
+        late.CancelAfter(TimeSpan.FromSeconds(60));
+        while (!reached())
+        {
+            await Task.Delay(20, late.Token);
+        }
     }
 
     /// <summary>Gives the token kept the last day an older Foundry wrote.</summary>
@@ -249,5 +328,40 @@ public sealed class PersonalTokenLimitsApiTest : IDisposable
         await host.GiveAsync(SpaceRole.Contributor);
         await host.HoldCatalogueAsync();
         return host;
+    }
+
+    /// <summary>The tokens as the storage gives them, each search by fingerprint counted and held until the test releases them.</summary>
+    private sealed class HeldReads : IPersonalTokenRepository
+    {
+        private readonly TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private IPersonalTokenRepository tokens = null!;
+        private int asked;
+
+        public int Asked => Volatile.Read(ref asked);
+
+        public HeldReads Over(IPersonalTokenRepository kept)
+        {
+            tokens = kept;
+            return this;
+        }
+
+        public void Release() => released.TrySetResult();
+
+        public async Task<PersonalToken?> FindAsync(TokenFingerprint fingerprint, CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref asked);
+            await released.Task.WaitAsync(cancellationToken);
+            return await tokens.FindAsync(fingerprint, cancellationToken);
+        }
+
+        public Task AddAsync(PersonalToken token, CancellationToken cancellationToken) => tokens.AddAsync(token, cancellationToken);
+
+        public Task<PersonalToken?> FindAsync(PersonalTokenId id, CancellationToken cancellationToken) => tokens.FindAsync(id, cancellationToken);
+
+        public Task<IReadOnlyList<PersonalToken>> OfAsync(PersonId person, CancellationToken cancellationToken) => tokens.OfAsync(person, cancellationToken);
+
+        public Task<IReadOnlyList<PersonalToken>> AllAsync(CancellationToken cancellationToken) => tokens.AllAsync(cancellationToken);
+
+        public Task SaveAsync(PersonalToken revoked, CancellationToken cancellationToken) => tokens.SaveAsync(revoked, cancellationToken);
     }
 }

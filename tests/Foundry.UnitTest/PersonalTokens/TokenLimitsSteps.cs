@@ -14,7 +14,8 @@ using Foundry.UnitTest.Authorization;
 using Reqnroll;
 
 // Bindings of personal-token-limits.feature (A6.1, A6.2, NFR-A04): two replicas on the same files, each counting its own calls. A call is
-// recognised then counted, as the entry point does; what a person reads is the message of the refusal, in French.
+// counted, recognised, then given back when it is refused, with the use cases the entry point calls; that the entry point calls them in this order, whatever the
+// calls at once or left halfway, is proved by PersonalTokenLimitsApiTest. What a person reads is the message of the refusal, in French.
 namespace Foundry.UnitTest.PersonalTokens;
 
 [Binding]
@@ -49,12 +50,6 @@ public sealed class TokenLimitsSteps : IDisposable
     [Given(@"^(?:que )?Karim est Contributeur de checkout$")]
     public Task Contributes() => new DecideSpaceRoleUseCase(roles, clock, SignedInUser.Administrator()).HandleAsync(
         new DecideSpaceRoleCommand(new RoleDecisionId(Guid.NewGuid()), Checkout, new RoleChoice(PersonEmail.Named(AddressOf(Karim))!, SpaceRole.Contributor), "Nadia"), Token);
-
-    [Given(@"^(?:que )?Nadia administre l'instance$")]
-    public static void NadiaAdministers()
-    {
-        // The rights of the administrator are given to her where she asks: OfTheInstanceAsync, NadiaRevokes.
-    }
 
     [When(@"^Karim demande un jeton de (\d+) jours pour checkout$")]
     public async Task Asks(int days)
@@ -244,19 +239,26 @@ public sealed class TokenLimitsSteps : IDisposable
     /// <summary>What one replica holds: its own stores, on the files both share, and the calls it counted.</summary>
     private sealed class Replica(string directory, TimeProvider clock)
     {
-        private readonly TokenCallsOfTheMinute calls = new(clock);
+        private readonly TokenCallsOfTheMinute calls = new();
 
         public ReadablePersonalTokens Tokens { get; } = new(new FilePersonalTokens(directory), new FilePersonReadings(directory), _ => { });
 
         public RememberedTokenUses Uses { get; } = new(new FileTokenUses(directory), _ => { });
 
-        /// <summary>A call as the entry point takes it: its bearer recognised, then the call counted.</summary>
+        /// <summary>A call as the entry point takes it.</summary>
         public async Task<TokenBearer> AcceptAsync(TokenFingerprint token, CancellationToken cancellationToken)
         {
-            calls.Of(token).RequireRoomAt(clock.GetUtcNow());
-            var bearer = await new IdentifyTokenBearerUseCase(Tokens, Tokens, clock).HandleAsync(new IdentifyTokenBearerQuery(token), cancellationToken);
-            calls.Count(token).RequireRoomAt(clock.GetUtcNow());
-            return bearer;
+            var (pass, call) = (PassId.New(), new TokenCall(token, clock.GetUtcNow()));
+            new CountTokenCallUseCase(calls).Handle(new CountTokenCallCommand(pass, call));
+            try
+            {
+                return await new IdentifyTokenBearerUseCase(Tokens, Tokens, clock).HandleAsync(new IdentifyTokenBearerQuery(token), cancellationToken);
+            }
+            catch
+            {
+                new GiveBackTokenCallUseCase(calls).Handle(new GiveBackTokenCallCommand(pass, call));
+                throw;
+            }
         }
     }
 }

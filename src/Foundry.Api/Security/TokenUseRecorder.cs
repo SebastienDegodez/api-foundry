@@ -24,7 +24,7 @@ internal sealed partial class TokenUseRecorder(RecordTokenUseUseCase record, Tim
     /// <summary>Notes the use of this token once the call is answered, unless the answer refuses it: a token that opens nothing has not served.</summary>
     public void NoteOnceAnswered(HttpContext context, TokenFingerprint token) => context.Response.OnCompleted(() =>
     {
-        if (context.Response.StatusCode is not (StatusCodes.Status401Unauthorized or StatusCodes.Status403Forbidden))
+        if (context.Response.StatusCode is not (StatusCodes.Status401Unauthorized or StatusCodes.Status403Forbidden or StatusCodes.Status429TooManyRequests))
         {
             noted.Writer.TryWrite(new TokenUse(token, clock.GetUtcNow()));
         }

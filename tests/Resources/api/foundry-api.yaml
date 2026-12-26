@@ -9236,6 +9236,7 @@ components:
           type: "boolean"
         asleep:
           type: "boolean"
+          description: "Its person has not signed in for more than 30 days: it serves again once they do. False too when what the provider last said of them is missing or damaged: Foundry then refuses the token without knowing whether it sleeps."
         lastUsedAt:
           type: "string"
           format: "date-time"
