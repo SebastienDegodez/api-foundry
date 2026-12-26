@@ -39,8 +39,8 @@ internal sealed class PortalClientContracts(FoundryInstance foundry, IContractOp
     }
 
     /// <summary>
-    /// The contract the portal of the platform serves, or, when it refuses the person, the one open to their partner company:
-    /// the instance alone knows by their token who they are. Refused by both, a person is answered what the platform said.
+    /// The contract the portal of the platform serves, or, when it refuses the person, without a reason, as it does a person of another company, the one open to
+    /// their partner company: the instance alone knows by their token who they are. A refusal with its reason is for a person it knows.
     /// </summary>
     private async Task<JsonTree> ContractAsync(string api, string? version, CancellationToken cancellationToken)
     {
@@ -48,16 +48,9 @@ internal sealed class PortalClientContracts(FoundryInstance foundry, IContractOp
         {
             return await foundry.ClientContractAsync(api, version, cancellationToken);
         }
-        catch (FoundryRefusedException refused) when (refused.Status == Forbidden)
+        catch (FoundryRefusedException refused) when (refused is { Status: Forbidden, Reason: "" })
         {
-            try
-            {
-                return await foundry.PartnerClientContractAsync(api, version, cancellationToken);
-            }
-            catch (FoundryRefusedException again) when (again.Status == Forbidden)
-            {
-                throw refused;
-            }
+            return await foundry.PartnerClientContractAsync(api, version, cancellationToken);
         }
     }
 

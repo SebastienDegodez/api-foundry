@@ -10,9 +10,10 @@ namespace Foundry.Application.Catalogue;
 /// so that nothing masked and no name of a team, of a repository or of another company can be in it. Its only server is the
 /// mock of the company, at the address the partners reach (<c>mocks</c>).
 /// Refused with <see cref="NotAPartnerException"/> for anyone else; with <see cref="ApiNotInCatalogueException"/> for an API not
-/// open to the company, or closed since the pass, as for one that does not exist; with
+/// open to the company, or closed or made private since the pass, as for one that does not exist; with
 /// <see cref="PartnerContractNotReadyException"/> while the contract is older than the last decision of the owner team, so that
-/// what it has just masked is never served; with <see cref="ContractVersionNotServedException"/> for any other version than the
+/// what it has just masked is never served; with <see cref="PartnerContractUnavailableException"/> when no pass will write one
+/// without someone acting, no sandbox repository being declared or no operation being open; with <see cref="ContractVersionNotServedException"/> for any other version than the
 /// one the company reads, whether it ever existed or not; with <see cref="MockAddressUnknownException"/> without an address.
 /// </summary>
 public sealed class ReadPartnerClientContractUseCase(IPartnerClientContractSources sources, IMockServedContracts served, Uri? mocks, IUserAuthorization authorization)
@@ -22,16 +23,22 @@ public sealed class ReadPartnerClientContractUseCase(IPartnerClientContractSourc
         var company = authorization.PartnerCompany() ?? throw new NotAPartnerException();
         var opening = new PartnerOpening(query.Api, company);
         var decisions = await sources.ReadAsync(cancellationToken);
-        if ((await sources.ReadAsync(company, cancellationToken))?.Catalogue.Find(query.Api) is null || !decisions.IsOpen(opening))
+        if ((await sources.ReadAsync(company, cancellationToken))?.Catalogue.Find(query.Api) is null || !decisions.IsOpen(opening)
+            || (await sources.PrivateApisAsync(cancellationToken)).Hold(query.Api))
         {
             throw new ApiNotInCatalogueException(query.Api);
         }
 
         var decidedAt = PartnerMockDecisions.LastAbout(opening, decisions, await sources.ReadMasksAsync(cancellationToken));
         var mock = (await sources.MocksOfAsync(company, cancellationToken))?.Of(query.Api);
-        if (mock is not { Files.Counts.Operations: > 0 } || mock.Dates.DecidedAt != decidedAt)
+        if (mock is null || mock.Dates.DecidedAt != decidedAt)
         {
-            throw new PartnerContractNotReadyException(query.Api);
+            throw await sources.HasSandboxAsync(cancellationToken) ? new PartnerContractNotReadyException(query.Api) : new PartnerContractUnavailableException(query.Api);
+        }
+
+        if (mock.Files.Counts.Operations == 0)
+        {
+            throw new PartnerContractUnavailableException(query.Api);
         }
 
         var version = mock.Files.Version;

@@ -73,18 +73,21 @@ public sealed class PortalClientContractsTests : IDisposable
     }
 
     [Fact]
-    public async Task A_person_both_refuse_is_told_what_the_platform_said()
+    public async Task A_person_the_platform_tells_why_it_refuses_is_told_it_and_nothing_more_is_asked()
     {
         answers[Platform] = (403, """{"reason":"NotATeamSpaceMember","detail":"you belong to no team space"}""");
-        answers[Partner] = (403, """{"reason":"NotAPartner","detail":"reserved to the partners"}""");
+        answers[Partner] = (200, Contract);
 
         var refused = await Assert.ThrowsAsync<FoundryRefusedException>(() => ServedAsync(null));
 
         Assert.Equal("NotATeamSpaceMember", refused.Reason);
+        Assert.Equal([Platform], asked);
     }
 
     [Theory]
+    [InlineData(403, "NotAPartner")]
     [InlineData(404, "ApiNotInCatalogue")]
+    [InlineData(404, "PartnerContractUnavailable")]
     [InlineData(503, "PartnerContractNotReady")]
     public async Task What_the_partner_portal_refuses_is_told_as_it_is(int status, string reason)
     {

@@ -43,7 +43,7 @@ export const PartnerToolsView = ({ viewModel: vm }: PartnerToolsViewProps) => {
           )}
         </section>
       ))}
-      {vm.copied ? <p className="copied" role="status">{vm.label('ui.sdk.copied')}</p> : null}
+      <p className="copied" role="status">{vm.copied ? vm.label('ui.sdk.copied') : null}</p>
       {vm.page.license ? (
         <p className="license">
           {vm.page.license.href ? <a href={vm.page.license.href} rel="noopener noreferrer">{vm.page.license.text}</a> : vm.page.license.text}

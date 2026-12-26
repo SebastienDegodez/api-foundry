@@ -219,6 +219,7 @@ public sealed class PartnerClientGenerationTest(SharedInfrastructure infrastruct
             builder.UseSetting("foundry:decisions:directory", decisions);
             builder.UseSetting("foundry:catalogue:projection-interval", "PT0S");
             builder.UseSetting("foundry:microcks:url", microcks);
+            builder.UseSetting("foundry:microcks:console-url", microcks);
             builder.UseSetting("foundry:microcks:partners-url", partnersReach);
             builder.UseSetting("foundry:partner-issuers:test-network", "true");
             builder.UseSetting("FOUNDRY_OIDC_AUTH_SERVER_URL", realm);

@@ -19,7 +19,7 @@ export const SdkCallCard = ({ call, viewModel: { label, copy, copied } }: { call
         <p id="sdk-ops-hint" className="hint">{call.operations.hint}</p>
       </>
     ) : null}
-    {copied ? <p className="copied" role="status">{label('ui.sdk.copied')}</p> : null}
+    <p className="copied" role="status">{copied ? label('ui.sdk.copied') : null}</p>
     <h5 id="sdk-packages-title">{call.packages.title}</h5>
     {call.packages.install ? (
       <CopyCommand command={call.packages.install} copyLabel={label('ui.sdk.copyInstall')} onCopy={copy} namedBy="sdk-packages-title" />

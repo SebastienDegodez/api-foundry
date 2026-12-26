@@ -5220,7 +5220,7 @@ paths:
   /api/partner/apis/{name}/client-contract:
     get:
       operationId: "PartnerResource_clientContract"
-      description: "EP-006-S10 (FR-601, FR-607, FR-401): the contract of an API open to the company of the caller, as foundry client generate hands it to Kiota: the open part alone, as the pass of the partner views wrote it, whose only server is the mock of the company at the address the partners reach (foundry.microcks.partners-url). With version, the one a lock of Kiota fixes. 404 ApiNotInCatalogue for an API not open to it exactly as for one that exists nowhere, 404 ContractVersionNotServed for any other version than the one the company reads, 404 MockAddressUnknown when Foundry knows no Microcks, 503 PartnerContractNotReady until the pass wrote the contract after the last decision of the owner team. 403 NotAPartner for anyone else."
+      description: "EP-006-S10 (FR-601, FR-607, FR-401): the contract of an API open to the company of the caller, as foundry client generate hands it to Kiota: the open part alone, as the pass of the partner views wrote it, whose only server is the mock of the company at the address the partners reach (foundry.microcks.partners-url). With version, the one a lock of Kiota fixes. 404 ApiNotInCatalogue for an API not open to it exactly as for one that exists nowhere, 404 ContractVersionNotServed for any other version than the one the company reads, 404 MockAddressUnknown when Foundry knows no address of Microcks to give a partner, 404 PartnerContractUnavailable when no contract will be written without someone acting, 503 PartnerContractNotReady until the pass wrote the contract after the last decision of the owner team. 403 NotAPartner for anyone else."
       parameters:
         - name: "name"
           in: "path"
@@ -5260,7 +5260,7 @@ paths:
                       reason:
                         enum: ["NotAPartner"]
         "404":
-          description: "ApiNotInCatalogue, ContractVersionNotServed or MockAddressUnknown"
+          description: "ApiNotInCatalogue, ContractVersionNotServed, MockAddressUnknown or PartnerContractUnavailable"
           content:
             application/problem+json:
               schema:
@@ -5269,7 +5269,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ApiNotInCatalogue", "ContractVersionNotServed", "MockAddressUnknown"]
+                        enum: ["ApiNotInCatalogue", "ContractVersionNotServed", "MockAddressUnknown", "PartnerContractUnavailable"]
         "503":
           description: "PartnerContractNotReady"
           content:

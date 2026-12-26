@@ -31,7 +31,7 @@ namespace Foundry.Api.Catalogue;
 /// describe; <c>GET …/operations/{operation}.md</c>, that page in Markdown (<c>text/markdown</c>); <c>GET /api/partner/llms.txt</c>,
 /// the index of the portal for an agent (<c>text/plain</c>); <c>GET /api/partner/apis/{name}/client-contract?version=</c>, the
 /// contract open to the company for the typed client its people generate (EP-006-S10), refused with <c>ApiNotInCatalogue</c> (404)
-/// for an API not open as for one that does not exist, and with <c>PartnerContractNotReady</c> (503) until the pass wrote it;
+/// for an API not open as for one that does not exist, with <c>PartnerContractNotReady</c> (503) until the pass wrote it, and with <c>PartnerContractUnavailable</c> (404) when none will;
 /// <c>GET /api/partner/client-generator</c>, the languages of these clients and their commands. Nothing of a team in any of them (FR-607, NFR-02).
 /// <c>GET /api/partner-decisions</c>, for a member of the team space of the request: the
 /// openings, the closings and the masks of the APIs it owns, for its decision journal.

@@ -11,13 +11,16 @@ namespace Foundry.Infrastructure.Catalogue;
 /// <summary>
 /// Adapter of <see cref="IMockServedContracts"/>: reads the contract as a YAML tree within the reading limits of the other
 /// readers (a JSON contract is YAML too), puts one server, the address of the mock, at its root, removes the
-/// <c>servers</c> of its paths and operations, which would win over it, and writes the tree again as YAML. Nothing else is
-/// changed in meaning; comments and layout are not kept, Kiota reads the meaning only. A text it cannot read is refused with
+/// <c>servers</c> of its paths and operations, which would win over it, and the print of the examples of a mock
+/// (<see cref="YamlPartnerMockContracts"/>), without which the lock of a client stays the same when only an example changes, and
+/// writes the tree again as YAML. Nothing else is changed in meaning; comments and layout are not kept, Kiota reads the meaning only. A text it cannot read is refused with
 /// <see cref="CatalogueContractUnavailableException"/>.
 /// </summary>
 internal sealed class YamlMockServedContracts : IMockServedContracts
 {
     private static readonly YamlScalarNode Servers = new("servers");
+
+    private static readonly YamlScalarNode ExamplesPrint = new(YamlPartnerMockContracts.ExamplesPrint);
 
     private static readonly EmitterSettings Settings = EmitterSettings.Default.WithBestWidth(int.MaxValue);
 
@@ -34,6 +37,7 @@ internal sealed class YamlMockServedContracts : IMockServedContracts
             item.Children.Remove(Servers);
             Mappings(item).ToList().ForEach(operation => operation.Children.Remove(Servers));
         }
+        (Member(root, "info") as YamlMappingNode)?.Children.Remove(ExamplesPrint);
         root.Children[Servers] = new YamlSequenceNode(new YamlMappingNode { { new YamlScalarNode("url"), JsonAsYaml.Text(mock.Value) } });
         using var writer = new StringWriter();
         stream.Save(new Emitter(writer, Settings), false);

@@ -298,7 +298,8 @@ microcks:
   consoleUrl: ""
   # Microcks as the partner companies reach it, http or https, without user, query
   # nor fragment: the default address of the typed clients their people generate.
-  # Empty: the address of consoleUrl, else of url.
+  # Empty: the address of consoleUrl. With url alone, which names an internal host,
+  # a partner is refused the generation.
   partnersUrl: ""
 
 otlp:

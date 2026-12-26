@@ -249,6 +249,7 @@ internal static class Refusals
         ContractOnlyProposedException refusal => (409, ContractOnlyProposedException.Reason, [refusal.Api.Value]),
         CatalogueContractUnavailableException => (503, CatalogueContractUnavailableException.Reason, []),
         PartnerContractNotReadyException refusal => (503, PartnerContractNotReadyException.Reason, [refusal.Api.Value]),
+        PartnerContractUnavailableException refusal => (404, PartnerContractUnavailableException.Reason, [refusal.Api.Value]),
         ContractVersionNotServedException refusal => (404, ContractVersionNotServedException.Reason, [refusal.Api.Value, refusal.Version.Value]),
 
         // SDK repositories (EP-007): the language, then the gift of a repository.

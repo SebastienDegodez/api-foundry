@@ -40,6 +40,7 @@ Feature: Un développeur d'une entreprise partenaire génère le client des opé
       | cas                                                                          | api              |
       | payments-team a refermé acme-payments à Lumen Bank et la passe est repassée   | acme-payments    |
       | payments-team vient de refermer acme-payments à Lumen Bank                    | acme-payments    |
+      | payments-team vient de rendre acme-payments privée                            | acme-payments    |
       | payments-team a rendu acme-payments privée et la passe est repassée           | acme-payments    |
       | aucune passe n'a encore écrit le document de Lumen Bank                       | acme-payments    |
       | acme-payments est ouverte à Lumen Bank, et la passe a écrit le document de Lumen Bank | acme-inexistante |
@@ -53,8 +54,8 @@ Feature: Un développeur d'une entreprise partenaire génère le client des opé
     Examples:
       | cas                                                                         |
       | payments-team vient de masquer refunds.create, et la passe n'est pas repassée |
-      | aucun dépôt bac à sable n'est déclaré                                       |
-      | payments-team masque toutes les opérations d'acme-payments                  |
+      | le contrat ouvert à Lumen Bank n'a pas encore été écrit                     |
+      | le contrat ouvert à Lumen Bank n'est pas écrit et la déclaration du dépôt bac à sable ne se lit plus |
 
   @AC-01 @error
   Scenario: S5_Une personne interne n'a pas de contrat partenaire
@@ -70,13 +71,22 @@ Feature: Un développeur d'une entreprise partenaire génère le client des opé
     Examples:
       | réglage                                                              | adresse                                                                  |
       | pour les partenaires est réglée à « https://sandbox.acme.example »   | https://sandbox.acme.example/rest/acme-payments--lumen-bank/2.3.0        |
-      | n'est réglée que pour le portail, à « https://microcks.acme.test »   | https://microcks.acme.test/rest/acme-payments--lumen-bank/2.3.0          |
+      | n'est réglée que pour le portail, à « https://microcks.acme.test/ »  | https://microcks.acme.test/rest/acme-payments--lumen-bank/2.3.0          |
 
   @AC-03 @error
-  Scenario: S7_Sans adresse de Microcks, le client n'est pas généré
-    Given l'adresse des mocks n'est pas réglée
+  Scenario Outline: S7_Sans adresse de Microcks à donner à un partenaire, le client n'est pas généré
+    Given l'adresse des mocks <réglage>
     When Léa prépare le client « acme-payments » avec les opérations « refunds.create »
     Then la préparation est refusée car Foundry ne connaît aucune adresse de Microcks
+
+    Examples:
+      | réglage                                                                            |
+      | n'est pas réglée                                                                   |
+      | n'est réglée que pour Foundry, à « http://microcks.payments-team.svc:8080 »        |
+      | n'est réglée que pour le portail, à « https://lea:secret@microcks.acme.test »      |
+      | n'est réglée que pour le portail, à « https://microcks.acme.test?q=1 »             |
+      | n'est réglée que pour le portail, à « https://microcks.acme.test#mocks »           |
+      | n'est réglée que pour le portail, à « ftp://microcks.acme.test »                   |
 
   @AC-01 @happy-path
   Scenario: S8_Le verrou redonne le même contrat à Lumen Bank
@@ -158,3 +168,20 @@ Feature: Un développeur d'une entreprise partenaire génère le client des opé
       | ftp://sandbox.acme.example             |
       | https://lea:secret@sandbox.acme.example |
       | https://sandbox.acme.example?q=1       |
+
+  @AC-01 @error
+  Scenario Outline: S16_Quand aucun contrat ne sera écrit, Léa n'est pas invitée à attendre
+    Given <cas>
+    When Léa prépare le client « acme-payments » avec les opérations « payments.get »
+    Then la préparation est refusée car aucun contrat ouvert à Lumen Bank ne viendra, et rien n'est confié à Kiota
+
+    Examples:
+      | cas                                                        |
+      | aucun dépôt bac à sable n'est déclaré                      |
+      | payments-team masque toutes les opérations d'acme-payments |
+
+  @AC-02 @error
+  Scenario: S17_Sans pouvoir relire les visibilités, le contrat n'est pas servi
+    Given le journal des visibilités ne se lit plus
+    When Léa prépare le client « acme-payments » avec les opérations « payments.get »
+    Then la préparation échoue faute de lire les visibilités, et rien n'est confié à Kiota

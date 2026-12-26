@@ -502,7 +502,7 @@ public static class CatalogueModule
     /// The Microcks whose mocks the browser reaches: <c>foundry.microcks.console-url</c>, else <c>foundry.microcks.url</c>;
     /// none when neither is an absolute address, and the page of an operation then shows no address of mock.
     /// </summary>
-    internal static Uri? MocksOf(IConfiguration configuration) =>
+    private static Uri? MocksOf(IConfiguration configuration) =>
         MockSettings.Select(name => FoundrySettings.Text(configuration, name)?.Trim())
             .Select(written => Uri.TryCreate(written, UriKind.Absolute, out var address) ? address : null)
             .FirstOrDefault(address => address is not null);

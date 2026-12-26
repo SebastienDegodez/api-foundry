@@ -51,7 +51,7 @@ describe('SdkView', () => {
     expect(within(snippet).getByText('var client = new AcmePaymentsClient(adapter);')).toBeTruthy();
     fireEvent.click(within(command).getByRole('button', { name: '[ui.sdk.copy]' }));
     expect(vm.copy).toHaveBeenCalledWith('foundry client generate acme-payments --lang csharp');
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('status').textContent).toBe('');
   });
 
   it('shows beside it the command of the operations used, with its own button and what to replace (EP-004-S04 AC-05)', () => {

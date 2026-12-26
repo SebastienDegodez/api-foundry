@@ -42,7 +42,7 @@ public sealed class PartnerClientGenerationSteps : IDisposable
     private readonly PassTime clock = new() { Now = new DateTimeOffset(2026, 12, 9, 14, 0, 0, TimeSpan.Zero) };
     private readonly TeamsKnown teams = new(Team) { Repositories = [new RepositoryName(Forge.GitHub, "acme/" + Platform)] };
     private readonly PartnersOf companies = new(LumenBank);
-    private readonly Sources sources;
+    private readonly PartnerClientContractSources sources;
     private readonly FileApiOperationsStore operations;
     private readonly FileCatalogueStore catalogue;
     private readonly FilePartnerDecisionJournal journal;
@@ -60,7 +60,8 @@ public sealed class PartnerClientGenerationSteps : IDisposable
         catalogue = new FileCatalogueStore(decisions.FullName);
         journal = new FilePartnerDecisionJournal(decisions.FullName);
         visibilities = new FileVisibilityJournal(decisions.FullName);
-        sources = new Sources(new FilePartnerCatalogueStore(decisions.FullName), new FilePartnerMockStore(decisions.FullName), journal);
+        sources = new PartnerClientContractSources(
+            new FilePartnerCatalogueStore(decisions.FullName), new FilePartnerMockStore(decisions.FullName), journal, visibilities, new FileSandboxRepositoryJournal(decisions.FullName));
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -133,19 +134,39 @@ public sealed class PartnerClientGenerationSteps : IDisposable
     [Given(@"^payments-team a rendu acme-payments privée et la passe est repassée$")]
     public async Task TheApiIsPrivate()
     {
-        await visibilities.RecordAsync(Payments.Name, new VisibilityDecisionId(Guid.NewGuid()), new VisibilityDecision(
-            new VisibilityChange(ApiVisibility.Internal, ApiVisibility.Private), new VisibilityTrace(new VisibilityDecider("Inès", new TeamSpaceId(Team)), clock.Now)), Token);
+        await TheApiHasJustBeenMadePrivate();
         await PassAsync();
     }
 
+    [Given(@"^payments-team vient de rendre acme-payments privée$")]
+    public Task TheApiHasJustBeenMadePrivate() => visibilities.RecordAsync(Payments.Name, new VisibilityDecisionId(Guid.NewGuid()), new VisibilityDecision(
+        new VisibilityChange(ApiVisibility.Internal, ApiVisibility.Private), new VisibilityTrace(new VisibilityDecider("Inès", new TeamSpaceId(Team)), clock.Now)), Token);
+
+    [Given(@"^le journal des visibilités ne se lit plus$")]
+    public void TheVisibilitiesAreUnreadable() => File.CreateSymbolicLink(StatePath("visibilities.jsonl"), StatePath("elsewhere.jsonl")).Refresh();
+
     [Given(@"^aucune passe n'a encore écrit le document de Lumen Bank$")]
-    public void NoPassWroteTheDocument() => sources.Written = false;
+    public void NoPassWroteTheDocument() => File.Delete(StatePath("partners", "lumen-bank.json"));
 
     [Given(@"^payments-team vient de masquer refunds\.create, et la passe n'est pas repassée$")]
     public Task AMaskSinceThePass() => MaskAsync(new MaskedOperation(RefundsCreate));
 
     [Given(@"^aucun dépôt bac à sable n'est déclaré$")]
-    public void NoSandboxIsDeclared() => sources.MocksWritten = false;
+    public void NoSandboxIsDeclared()
+    {
+        File.Delete(StatePath("sandbox-repository.jsonl"));
+        NoContractIsWritten();
+    }
+
+    [Given(@"^le contrat ouvert à Lumen Bank n'a pas encore été écrit$")]
+    public void NoContractIsWritten() => File.Delete(StatePath("partner-mocks", "lumen-bank.json"));
+
+    [Given(@"^le contrat ouvert à Lumen Bank n'est pas écrit et la déclaration du dépôt bac à sable ne se lit plus$")]
+    public async Task TheSandboxIsUnreadable()
+    {
+        NoContractIsWritten();
+        await File.WriteAllTextAsync(StatePath("sandbox-repository.jsonl"), "{}\n", Token);
+    }
 
     [Given(@"^payments-team masque toutes les opérations d'acme-payments$")]
     public async Task EveryOperationIsMasked()
@@ -165,6 +186,9 @@ public sealed class PartnerClientGenerationSteps : IDisposable
 
     [Given(@"^l'adresse des mocks n'est pas réglée$")]
     public void NoAddressOfTheMocks() => mocks = PartnerMockSettings.AddressOf(Settings());
+
+    [Given(@"^l'adresse des mocks n'est réglée que pour Foundry, à « ([^»]+) »$")]
+    public void OnlyFoundryReachesTheMocksAt(string address) => mocks = PartnerMockSettings.AddressOf(Settings(("foundry.microcks.url", address)));
 
     [Given(@"^le verrou de Léa désigne « ([^»]+) » avec le filtre « ([^»]+) »$")]
     public async Task TheLockNames(string location, string filter)
@@ -253,7 +277,7 @@ public sealed class PartnerClientGenerationSteps : IDisposable
 
     [Then(@"^rien de ce que Kiota reçoit ne contient « ([^»]+) », « ([^»]+) », « ([^»]+) » ni « ([^»]+) »$")]
     public void NothingInternalIsHandedToKiota(string field, string operation, string team, string platform) =>
-        Assert.All([field, operation, team, platform, "acme.example"], hidden => Assert.DoesNotContain(hidden, Plan().Contract, StringComparison.OrdinalIgnoreCase));
+        Assert.All([field, operation, team, platform, "acme.example", "x-foundry-examples"], hidden => Assert.DoesNotContain(hidden, Plan().Contract, StringComparison.OrdinalIgnoreCase));
 
     [Then(@"^la seule adresse du contrat est « ([^»]+) »$")]
     public void TheOnlyServerIs(string address)
@@ -270,6 +294,12 @@ public sealed class PartnerClientGenerationSteps : IDisposable
 
     [Then(@"^la préparation est refusée car le contrat ouvert à Lumen Bank est en préparation, et rien n'est confié à Kiota$")]
     public void RefusedUntilWritten() => Refused<PartnerContractNotReadyException>();
+
+    [Then(@"^la préparation est refusée car aucun contrat ouvert à Lumen Bank ne viendra, et rien n'est confié à Kiota$")]
+    public void RefusedForGood() => Refused<PartnerContractUnavailableException>();
+
+    [Then(@"^la préparation échoue faute de lire les visibilités, et rien n'est confié à Kiota$")]
+    public void RefusedWithoutTheVisibilities() => Refused<IOException>();
 
     [Then(@"^la préparation est refusée car Foundry ne connaît aucune adresse de Microcks$")]
     public void RefusedWithoutMocks() => Refused<MockAddressUnknownException>();
@@ -300,6 +330,9 @@ public sealed class PartnerClientGenerationSteps : IDisposable
         var described = await new PublishedContractTexts(null!, new ContractOperationsDescriptions(new YamlContractDescriptions()), NoEventOperations.Instance).OperationsAsync(contract, Token);
         await operations.WriteAsync(Payments, described! with { Text = contract }, new OperationsTraffic(clock.Now, []), [], Token);
     }
+
+    /// <summary>A file of the state the replicas share.</summary>
+    private string StatePath(params string[] path) => Path.Combine([decisions.FullName, ".catalogue", .. path]);
 
     private T Refused<T>()
         where T : Exception
@@ -372,22 +405,5 @@ public sealed class PartnerClientGenerationSteps : IDisposable
                 return null;
             }
         }
-    }
-
-    /// <summary>The documents of the company as the pass wrote them, or as before any pass wrote them.</summary>
-    private sealed class Sources(FilePartnerCatalogueStore views, FilePartnerMockStore mocks, FilePartnerDecisionJournal journal) : IPartnerClientContractSources
-    {
-        internal bool Written { get; set; } = true;
-
-        internal bool MocksWritten { get; set; } = true;
-
-        public async Task<PartnerView?> ReadAsync(PartnerCompanyId company, CancellationToken cancellationToken) => Written ? await views.ReadAsync(company, cancellationToken) : null;
-
-        public async Task<Application.Catalogue.PartnerMocks?> MocksOfAsync(PartnerCompanyId company, CancellationToken cancellationToken) =>
-            MocksWritten ? await mocks.MocksOfAsync(company, cancellationToken) : null;
-
-        public Task<PartnerDecisions> ReadAsync(CancellationToken cancellationToken) => journal.ReadAsync(cancellationToken);
-
-        public Task<PartnerMaskDecisions> ReadMasksAsync(CancellationToken cancellationToken) => journal.ReadMasksAsync(cancellationToken);
     }
 }

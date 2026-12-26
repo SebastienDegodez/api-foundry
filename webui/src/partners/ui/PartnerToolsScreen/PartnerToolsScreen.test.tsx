@@ -34,9 +34,9 @@ describe('PartnerToolsScreen', () => {
     expect(within(dotnet.getByRole('list', { name: 'Paquets Kiota à ajouter au projet .NET' })).getByRole('listitem').textContent).toBe('Microsoft.Kiota.Bundle 2.2.0');
     expect(screen.getByRole('link', { name: 'Licence : Conditions partenaires Acme' }).getAttribute('href')).toBe('https://acme.example/conditions-partenaires');
     expect(screen.getByRole('link', { name: 'Retour à refunds.create' }).getAttribute('href')).toBe('#partners/acme-payments/refunds.create');
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('status').textContent).toBe('');
     fireEvent.click(dotnet.getByRole('button', { name: 'Copier la commande (.NET)' }));
-    expect((await screen.findByRole('status')).textContent).toBe('Commande copiée');
+    await vi.waitFor(() => expect(screen.getByRole('status').textContent).toBe('Commande copiée'));
     expect(copyText).toHaveBeenCalledWith(command);
   });
 
@@ -57,7 +57,7 @@ describe('PartnerToolsScreen', () => {
 
       expect(await screen.findByText('foundry client generate acme-payments --lang csharp')).not.toBeNull();
       expect(screen.getByRole('heading', { level: 2, name: title })).not.toBeNull();
-      expect(screen.getByText('Générez dans votre dépôt le client typé des opérations de acme-payments ouvertes à votre entreprise.')).not.toBeNull();
+      expect(screen.getByText('Générez dans votre dépôt le client typé des opérations de l\'API acme-payments ouvertes à votre entreprise.')).not.toBeNull();
       expect(screen.getByRole('link', { name: back })).not.toBeNull();
     });
 
@@ -96,7 +96,7 @@ describe('PartnerToolsScreen', () => {
     render(<PartnerToolsScreen api={api()} name="acme-payments" operation={null} labels={labels} onRefusal={onRefusal} copyText={async () => { throw new Error('denied'); }} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Copier la commande (.NET)' }));
     await vi.waitFor(() => expect(onRefusal).toHaveBeenCalledOnce());
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('status').textContent).toBe('');
   });
 
   it('opens from the portal, by the link of the page of the API or of the operation', async () => {

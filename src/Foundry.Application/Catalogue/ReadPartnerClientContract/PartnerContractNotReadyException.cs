@@ -4,7 +4,7 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// Refusal: the API is open to the company, but the pass has not yet written the contract open to it since the last decision of
-/// the owner team, or nothing of it is open (EP-006-S10). It says nothing of what was decided.
+/// the owner team (EP-006-S10). It says nothing of what was decided.
 /// </summary>
 public sealed class PartnerContractNotReadyException(ApiName api) : Exception(Reason)
 {
