@@ -37,7 +37,7 @@ Context: Test design. Trigger: the person opens the Contract vs traffic screen (
 | --- | --- | --- | --- |
 | Trigger | Query | `MeasureContractCoverage` (`Foundry.Application.Design`) | `TeamSpaceId: TeamSpaceId` |
 | Reads | Query | `IObservedTraffic.List`, `IObservedTraffic.Window` (Traffic observation) | the exchanges kept, each with its service; the window |
-| Reads | Query | `ListTeamContracts` and the binding of each flow (`TrafficFlows`, [Flow binding](../flow-binding/README.md)) | the team's own and common contracts; the API a rule binds each flow to |
+| Reads | Query | `ListTeamContracts` and the binding of each flow (`TrafficFlows`, [Flow binding](../flow-binding/README.md)) | the team's own contracts; the API a rule binds each flow to |
 | Reads | Query | `PathPatternCatalog` through `IPathPatternSources` ([Path patterns](../path-patterns/README.md)), `IPathDecisionJournalGateway` | the pattern each path takes in the Sources screen, the paths a person kept fixed |
 | Then | Domain service | `TrafficCoverage` | one contract, the calls it may take |
 | Reads | Port | `IContractServers` | the query parameters each contract declares as `apiKey` (`queryKeysOf`, E2.17) |

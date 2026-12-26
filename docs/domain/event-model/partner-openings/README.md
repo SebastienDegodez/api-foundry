@@ -163,7 +163,7 @@ Rules:
   there, so the tab of the API and the journal of the team never disagree. Nothing is written in the journal of the
   proposals' decisions, whose entries are about an item of a proposal.
 - **The owner as the catalogue now keeps it.** The decisions shown are those about the APIs the team owns at the last
-  pass: an API handed to another team takes its journal of openings with it. A common API, or one of an unknown owner,
+  pass: an API handed to another team takes its journal of openings with it. An API without owner, or one of an unknown owner,
   is in no team's journal (its decisions remain in its tab).
 - **Isolation (§11).** A team reads only its own journal: the openings of an API of another team, private or not, never
   show in it.

@@ -52,7 +52,7 @@ Context: Catalogue. Trigger: a signed-in person opens the « Changements » page
 
 Rules:
 
-- **Owner team only.** The guides proposed are read by a member of a team that owns the API; any other caller, a common API or one of an unknown owner gets none (`Team` none, no guide): another team's review is indistinguishable from none.
+- **Owner team only.** The guides proposed are read by a member of a team that owns the API; any other caller, an API without owner or one of an unknown owner gets none (`Team` none, no guide): another team's review is indistinguishable from none.
 - An accepted guide shows what was accepted (explanation and calls), « relu par payments-team le 2026-12-10 »; a rejected one « guide de migration non publié », like a guide still proposed.
 
 ## Accept or reject a guide
