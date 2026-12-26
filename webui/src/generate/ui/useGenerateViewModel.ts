@@ -112,7 +112,7 @@ export type GenerateViewModel = {
     chosenIndex: string;
     chooseApi: (index: string) => void;
     noneShown: boolean;
-    // The note under the list: « common » for a common API, « other » for another team's or an unknown owner's.
+    // The note under the list: « common » for an API without owner, « other » for another team's or an unknown owner's.
     ownership: { tone: 'common' | 'other'; title: string } | null;
     microcksStatus: string;
     overview: string;

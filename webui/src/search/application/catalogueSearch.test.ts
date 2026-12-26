@@ -26,7 +26,7 @@ describe('catalogueSearch', () => {
     expect(foundText(label, { ...api, kind: 'field', operation: 'refunds.get', field: 'refundId' })).toBe('refundId dans refunds.get · acme-payments');
   });
 
-  it('names the owner of a common API and of an API of no known team as the catalogue does', () => {
+  it('names the owner of an API without one and of an API of no known team as the catalogue does', () => {
     expect(foundText(label, { ...api, owner: { kind: 'common', teams: [] } })).toBe('acme-payments · Sans propriétaire · version 2.1.0');
     expect(foundText(label, { ...api, owner: { kind: 'unknown', teams: [] } })).toBe('acme-payments · propriétaire inconnu · version 2.1.0');
   });
