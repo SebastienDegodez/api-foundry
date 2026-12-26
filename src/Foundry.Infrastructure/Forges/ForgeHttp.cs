@@ -55,12 +55,12 @@ internal sealed class ForgeHttp
     }
 
     /// <summary>
-    /// The status and the text of the answer: the timeout bounds the exchange, the caller's token cancels it too, and the body
+    /// The status, the text and the redirection of the answer, which is never followed here: the timeout bounds the exchange, the caller's token cancels it too, and the body
     /// is read in the charset it names. <see cref="HttpRequestException"/>, <see cref="OperationCanceledException"/> (no answer
     /// within the timeout) or <see cref="IOException"/> when there is none. An answer that says to ask again later (a server
     /// error, a quota spent) is no answer either: it decides nothing, least of all that a permission is missing.
     /// </summary>
-    public async Task<(int Status, string Text)> SendAsync(HttpRequestMessage request, CancellationToken cancellation)
+    public async Task<(int Status, string Text, Uri? Location)> SendAsync(HttpRequestMessage request, CancellationToken cancellation)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         deadline.CancelAfter(timeout);
@@ -75,7 +75,7 @@ internal sealed class ForgeHttp
         var text = await reader.ReadToEndAsync(deadline.Token).ConfigureAwait(false);
         return response.StatusCode == HttpStatusCode.Forbidden && text.Contains("rate limit", StringComparison.OrdinalIgnoreCase)
             ? throw Later(response)
-            : ((int)response.StatusCode, text);
+            : ((int)response.StatusCode, text, response.Headers.Location);
     }
 
     private static bool SaysLater(HttpResponseMessage response) =>

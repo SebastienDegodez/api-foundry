@@ -1,13 +1,16 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
+using Foundry.Application.Access;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ClientGeneration;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Design.Published;
 using Foundry.Application.Shared;
+using Foundry.Domain.Access;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Access;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ClientGeneration;
 using Foundry.Infrastructure.ContractCompatibility;
@@ -87,7 +90,9 @@ public sealed class SdkRegenerationSteps : IDisposable
 
     private ForgeSdkRegenerations Regenerations => new(Forges);
 
-    private ForgeSdkRepositoryIdentities Identities => new(Repositories, Forges);
+    private SdkRepositoriesNotRevoked Identities => new(new ForgeSdkRepositoryIdentities(Repositories, Forges), Repositories, new AccessSdkPipelineRevocations(new RevokedSdkPipelines(Trust)));
+
+    private PipelineTrustJournal Trust => new(new FilePipelineTrustLines(folder));
 
     private ForgeSdkContractOrigins Origins => new(Forges, apis, new ContractIdentities(new YamlContractShapes()));
 
@@ -174,6 +179,17 @@ public sealed class SdkRegenerationSteps : IDisposable
 
     [Given(@"^payments-team/acme-payments-sdk-dotnet est supprimé, puis recréé sous le même nom$")]
     public void TheSdkRepositoryIsAnother() => forge.SdkId = "990001";
+
+    [Given(@"^Inès a révoqué le pipeline de payments-team/acme-payments-sdk-dotnet pour acme-payments$")]
+    public Task RevokedPipeline() => Trust.RecordAsync(new RoleDecisionId(Guid.NewGuid()), held => held.With([new SdkPipeline(SdkAccess, null)]).Revoke(SdkAccess, ByInes), Token);
+
+    [Given(@"^Inès a autorisé de nouveau le pipeline de payments-team/acme-payments-sdk-dotnet pour acme-payments$")]
+    public Task AuthorisedPipeline() => Trust.RecordAsync(
+        new RoleDecisionId(Guid.NewGuid()), held => held.Authorise(SdkAccess, new PipelineGrant(new ForgeRepositoryId(forge.SdkId, "7"), new TeamSpaceId("payments-team")), ByInes), Token);
+
+    private static PipelineAccess SdkAccess => new(new ApiName("acme-payments"), new RepositoryName(Forge.GitHub, Sdk));
+
+    private RoleTrace ByInes => new("Inès", clock.Now);
 
     [Given(@"^Foundry s'arrête dès qu'il a noté une version$")]
     public void ItStopsOnceJournaled() => stopsOnceJournaled = true;

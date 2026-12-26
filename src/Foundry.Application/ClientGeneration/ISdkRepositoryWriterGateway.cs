@@ -10,4 +10,10 @@ namespace Foundry.Application.ClientGeneration;
 public interface ISdkRepositoryWriterGateway : ISdkRepositoriesGateway
 {
     Task RecordAsync(SdkRepositoryId id, SdkRepository repository, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Keeps who gave this repository again and when, in place of who gave it before; refused as a new gift is when it is not the repository kept for
+    /// that API and that language.
+    /// </summary>
+    Task GiveAgainAsync(SdkRepositoryId id, SdkRepository repository, CancellationToken cancellationToken);
 }

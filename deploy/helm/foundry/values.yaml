@@ -187,10 +187,11 @@ adminGroup: foundry-admins
 # IPv6 literal. Empty: no other origin may call Foundry.
 hostOrigins: []
 
-# Address of Foundry as the CI of the SDK repositories calls it (EP-007), for
-# instance https://foundry.example.com: the audience their OIDC tokens must name,
-# written in the workflow of the repositories Foundry initialises. Empty: no CI
-# reads a contract, so no SDK repository regenerates itself.
+# Address of Foundry as the CI of the SDK repositories and the trusted pipelines
+# call it (EP-007), for instance https://foundry.example.com: the audience their
+# OIDC tokens must name, written in the workflow of the repositories Foundry
+# initialises. Empty: no CI reads a contract, so no SDK repository regenerates
+# itself.
 publicUrl: ""
 
 # Address of the web page that reviews a breaking change (E1.20); a pull request

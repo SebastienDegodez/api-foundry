@@ -14,6 +14,8 @@ import { OperationPageScreen } from '../../operations/ui/OperationPageScreen/Ope
 import type { OperationPageViewModelInput } from '../../operations/ui/useOperationPageViewModel/useOperationPageViewModel';
 import { PartnerOpeningsScreen } from '../../partners/ui/PartnerOpeningsScreen/PartnerOpeningsScreen';
 import type { PartnerOpeningsViewModelInput } from '../../partners/ui/usePartnerOpeningsViewModel/usePartnerOpeningsViewModel';
+import type { PipelinesGateway } from '../../pipelines/application/PipelinesGateway';
+import { ApiPipelinesScreen } from '../../pipelines/ui/ApiPipelinesScreen/ApiPipelinesScreen';
 import { ProposedContractScreen } from '../../proposedContract/ui/ProposedContractScreen/ProposedContractScreen';
 import type { ProposedContractViewModelInput } from '../../proposedContract/ui/useProposedContractViewModel/useProposedContractViewModel';
 import { ApiRecetteScreen } from '../../recette/ui/ApiRecetteScreen/ApiRecetteScreen';
@@ -26,7 +28,7 @@ import type { ApiVisibilityViewModelInput } from '../../visibility/ui/useApiVisi
 export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onChanges' | 'onOperations' | 'onProposed' | 'api'> & {
   api: CatalogueViewModelInput['api'] & ApiChangesViewModelInput['api'] & MigrationGuidesViewModelInput['api'] & OperationPageViewModelInput['api']
     & ProposedContractViewModelInput['api'] & ApiCalendarViewModelInput['api'] & SdkViewModelInput['api'] & PartnerOpeningsViewModelInput['api']
-    & ApiVisibilityViewModelInput['api'] & ApiRecetteViewModelInput['api'] & ApiClaimViewModelInput['api'];
+    & ApiVisibilityViewModelInput['api'] & ApiRecetteViewModelInput['api'] & ApiClaimViewModelInput['api'] & PipelinesGateway;
   // The team space the person works in, as it is written; none for who has a role in no space: only a space claims an API (A4.4).
   teamSpace?: string | undefined;
   // The page of an API, or of one of its operations, the search of the top bar found (EP-001-S05): the catalogue opens on it;
@@ -81,7 +83,12 @@ export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, h
   return (
     <OperationPageScreen key={opened.name} api={api} name={opened.name} operation={opened.operation ?? null} labels={labels} onRefusal={onRefusal}
       onBack={back} tab={opened.page} changesPanel={changes}
-      sdkPanel={<SdkScreen key={`sdk-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />}
+      sdkPanel={(
+        <>
+          <SdkScreen key={`sdk-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />
+          <ApiPipelinesScreen key={`pipelines-${opened.name}`} api={api} name={opened.name} labels={labels} />
+        </>
+      )}
       partnersPanel={<PartnerOpeningsScreen key={`partners-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />}
       claimPanels={teamSpace ? {
         ownerless: <ApiClaimScreen key={`claim-${opened.name}`} api={api} name={opened.name} ownerless labels={labels} teamSpace={teamSpace} />,
