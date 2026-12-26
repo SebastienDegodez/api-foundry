@@ -12,11 +12,13 @@ public sealed record JoinableSpacesViewModel(string? Address, IReadOnlyList<Join
 /// <summary>One team space: its identifier, the name it is shown under, none when it was given none, and the last request of the person for it. Nothing of what it holds.</summary>
 public sealed record JoinableSpaceViewModel(string Space, string? DisplayName, MyJoinRequestViewModel? Request)
 {
-    internal static JoinableSpaceViewModel Of(TeamSpaceId space, SpaceName? name, JoinEntry? last) => new(space.Value, name?.Value, MyJoinRequestViewModel.Of(last));
+    internal static JoinableSpaceViewModel Of(TeamSpaceId space, SpaceName? name, MyJoinRequestViewModel? last) => new(space.Value, name?.Value, last);
 }
 
-/// <summary>The last request of the person for a team space: the one that waits, by the identifier that takes it back, or the one refused.</summary>
+/// <summary>The last request of the person for a team space: the one that waits, by the identifier that takes it back, the one refused, or the one that closed when the space was archived.</summary>
 public sealed record MyJoinRequestViewModel(Guid Id, JoinStanding Standing)
 {
     internal static MyJoinRequestViewModel? Of(JoinEntry? last) => last?.Standing is { } standing ? new(last.Change.Request.Id.Value, standing) : null;
+
+    internal static MyJoinRequestViewModel ClosedOf(JoinEntry last) => new(last.Change.Request.Id.Value, JoinStanding.Closed);
 }

@@ -7,7 +7,7 @@
 -- The version of this schema, one per dialect: the default of its only column, so that the schema alone carries it, no
 -- row needed. Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version bigint NOT NULL DEFAULT 34
+  version bigint NOT NULL DEFAULT 36
 );
 
 -- One proposal per row (EP-008-S06): the JSON document the file mode writes, as text (jsonb would rewrite it), and the
@@ -481,6 +481,15 @@ CREATE TABLE api_deletion_decisions (
 -- permission, who decided it and when), never rewritten. The last one holds. All are read at each call made with a
 -- personal token: one damaged row closes every token.
 CREATE TABLE personal_token_policy_decisions (
+  position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  id text NOT NULL UNIQUE,
+  line text NOT NULL
+);
+
+-- The archiving of the team spaces (A2.2): one row per decision, archived or restored, in the order they were recorded, the JSON line the
+-- file mode appends (the identifier, the step, the space, who decided it and when), never rewritten. Nothing of the space is deleted: its
+-- roles, its repositories, its journals and its proposals stay in their own tables.
+CREATE TABLE space_archive_decisions (
   position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   id text NOT NULL UNIQUE,
   line text NOT NULL

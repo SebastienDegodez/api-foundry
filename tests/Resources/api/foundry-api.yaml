@@ -1536,6 +1536,39 @@ paths:
           description: "Error answered by the host"
       tags:
         - "access"
+  /api/my-api-claims/closed:
+    get:
+      operationId: "ApiClaimResource_closed"
+      description: "A2.2: the claims on this API that waited when their team space was archived, for whoever had a role in it: the space, who claimed and when. Empty once the space is restored, and for an API the person is not told of, as for one nobody claimed. 503 while the journals cannot be read."
+      parameters:
+        - name: "api"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            example: "api-stock"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClosedApiClaims"
+        "503":
+          description: "ApiClaimsUnreadable, ArchivedSpacesUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiClaimsUnreadable", "ArchivedSpacesUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
   /api/my-api-claims/{id}:
     delete:
       operationId: "ApiClaimResource_withdraw"
@@ -2320,6 +2353,188 @@ paths:
                     properties:
                       reason:
                         enum: ["NotAnInternalUser"]
+      tags:
+        - "access"
+  /api/admin/archived-team-spaces:
+    get:
+      operationId: "SpaceArchiveResource_list"
+      description: "A2.2: the team spaces archived now, the most recent first, each with the name it was given (null when none was), who archived it and when; and the journal of the archivings and the restorations, the most recent first. 403 NotAnAdministrator for anyone who does not administer the instance; 503 while the journal cannot be read."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArchivedSpaces"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "503":
+          description: "ArchivedSpacesUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ArchivedSpacesUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+    post:
+      operationId: "SpaceArchiveResource_archive"
+      description: "A2.2 (principle 7): an administrator of the instance archives a team space that owns no API any more, by a decision traced with their name and when. From the next request on its members no longer enter it, its traffic is refused, its tokens and its repositories have no effect, and Foundry opens no pull request for it; the requests to join it and its claims that wait close for good. Nothing is erased, and its identifier is never given to another space. Answers the list as it now is. 409 while the space owns APIs: the first parameter counts those the caller may read, the second names them, separated by a comma and a space, the third counts the private ones; 409 SpaceAlreadyArchived; 404 SpaceUnknown; 503 while the journal cannot be read or written."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["space"]
+              properties:
+                space:
+                  type: "string"
+                  example: "livraison"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArchivedSpaces"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "404":
+          description: "SpaceUnknown"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["SpaceUnknown"]
+        "409":
+          description: "SpaceAlreadyArchived, SpaceOwnsOneApi, SpaceOwnsApis, SpaceOwnsPrivateApis, SpaceOwnsPrivateApisToo"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["SpaceAlreadyArchived", "SpaceOwnsOneApi", "SpaceOwnsApis", "SpaceOwnsPrivateApis", "SpaceOwnsPrivateApisToo"]
+        "422":
+          description: "SpaceIdentifierUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["SpaceIdentifierUnreadable"]
+        "503":
+          description: "ArchivedSpacesUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ArchivedSpacesUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+    delete:
+      operationId: "SpaceArchiveResource_restore"
+      description: "A2.2 (principle 7): an administrator of the instance restores an archived team space: from the next request on its roles, its rights and its repositories take effect again; what its archiving closed stays closed. Answers the list as it now is. 404 SpaceNotArchived; 503 while the journal cannot be read or written."
+      parameters:
+        - name: "space"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            example: "livraison"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArchivedSpaces"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "404":
+          description: "SpaceNotArchived"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["SpaceNotArchived"]
+        "422":
+          description: "SpaceIdentifierUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["SpaceIdentifierUnreadable"]
+        "503":
+          description: "ArchivedSpacesUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ArchivedSpacesUnreadable"]
+        default:
+          description: "Error answered by the host"
       tags:
         - "access"
   /api/admin/team-spaces:
@@ -10605,6 +10820,60 @@ components:
                 type: "string"
               deleted:
                 type: "boolean"
+    ArchivedSpaces:
+      type: "object"
+      description: "A2.2: the team spaces archived now, and the journal of the archivings and the restorations."
+      required: ["spaces", "decisions"]
+      properties:
+        spaces:
+          type: "array"
+          items:
+            type: "object"
+            required: ["space", "name", "person", "at"]
+            properties:
+              space:
+                type: "string"
+              name:
+                type: "string"
+                nullable: true
+              person:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+        decisions:
+          type: "array"
+          items:
+            type: "object"
+            required: ["person", "at", "space", "archived"]
+            properties:
+              person:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              space:
+                type: "string"
+              archived:
+                type: "boolean"
+    ClosedApiClaims:
+      type: "object"
+      description: "A2.2: the claims that closed with an archived team space."
+      required: ["claims"]
+      properties:
+        claims:
+          type: "array"
+          items:
+            type: "object"
+            required: ["space", "person", "at"]
+            properties:
+              space:
+                type: "string"
+              person:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
     ApiClaimStanding:
       type: "object"
       description: "A4.9: the last claim of the team space on the API: waiting, by who claimed it; refused or validated, by the administrator who answered; closedAsYours or closedElsewhere once the API received an owner otherwise."
@@ -10662,7 +10931,7 @@ components:
                       type: "string"
     JoinableSpaces:
       type: "object"
-      description: "A2.10: the team spaces a person may ask to join, by identifier, with the name each is shown under, null when it was given none, and the last request of the person for it: waiting, refused, or null."
+      description: "A2.10: the team spaces a person may ask to join, by identifier, with the name each is shown under, null when it was given none, and the last request of the person for it: waiting, refused, closed by the archiving of the space (A2.2), which is listed for this while it is archived, or null."
       required: ["address", "spaces"]
       properties:
         address:
@@ -10688,7 +10957,7 @@ components:
                     type: "string"
                   standing:
                     type: "string"
-                    enum: ["waiting", "refused"]
+                    enum: ["waiting", "refused", "closed"]
     JoinRequests:
       type: "object"
       description: "A2.11: the requests that wait for an answer of the caller, each with the name and the verified address of the person, the role proposed, and whether the space has no administrator of its own, no group and no person."

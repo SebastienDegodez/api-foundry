@@ -8,9 +8,15 @@ namespace Foundry.Domain.TeamContext;
 /// </summary>
 public sealed record OwnershipJournals(ApiAssignments Assignments, SpaceRepositories Repositories)
 {
-    /// <summary>Where both are now, for an API imported from these repositories.</summary>
-    internal OwnershipPoint Now(ValueList<RepositoryName> importedFrom) =>
-        new(new OwnershipDecisionCount(Assignments.Count, Repositories.DecisionCount), importedFrom);
+    /// <summary>The same journals, which know the spaces archived.</summary>
+    internal OwnershipJournals Archiving(ArchivedSpaces archived) => new(Assignments.Archiving(archived), Repositories.Archiving(archived));
+
+    /// <summary>Where all are now, for a claim of this space on an API imported from these repositories.</summary>
+    internal ApiClaimPoint Now(TeamSpaceId space, ValueList<RepositoryName> importedFrom) =>
+        new(new OwnershipPoint(new OwnershipDecisionCount(Assignments.Count, Repositories.DecisionCount), importedFrom), Assignments.Archived.TimesArchived(space));
+
+    /// <summary>Whether this space was archived since then, restored or not.</summary>
+    internal bool ArchivedSince(TeamSpaceId space, ApiClaimPoint since) => since.Archivings < Assignments.Archived.TimesArchived(space);
 
     /// <summary>
     /// Whether this API, imported from these repositories, was given or taken from a space since then: whatever was decided of it, it had

@@ -13,7 +13,7 @@ public sealed class RepositoryOwners
     private readonly RepositoryBindings bindings;
 
     public RepositoryOwners(IEnumerable<TeamBinding> bindings)
-        : this(new RepositoryBindings(bindings), AssignedApis.None)
+        : this(new RepositoryBindings(bindings, ArchivedSpaces.None), AssignedApis.None)
     {
     }
 
@@ -45,16 +45,22 @@ public sealed class RepositoryOwners
     public RepositoryOwners Assigning(AssignedApis assigned) => new(bindings, assigned);
 
     /// <summary>The same bindings with these.</summary>
-    internal RepositoryOwners And(IEnumerable<TeamBinding> others) => new(new RepositoryBindings(bindings.All.Concat(others)), Assigned);
+    internal RepositoryOwners And(IEnumerable<TeamBinding> others) => new(bindings.And(others), Assigned);
 
-    /// <summary>What is bound to this team space, in the order it was bound.</summary>
-    public IReadOnlyList<RepositoryScope> ScopesOf(TeamSpaceId space) => [.. bindings.All.Where(binding => binding.TeamSpace == space).Select(binding => binding.Scope)];
+    /// <summary>The same bindings, those of these spaces telling no owner until they are restored (A2.2): a broader one, or that of another space, then applies.</summary>
+    internal RepositoryOwners Archiving(ArchivedSpaces archived) => new(bindings.Archiving(archived), Assigned);
+
+    /// <summary>What is bound to this team space, in the order it was bound; nothing while it is archived.</summary>
+    public IReadOnlyList<RepositoryScope> ScopesOf(TeamSpaceId space) => bindings.ScopesOf(space);
+
+    /// <summary>What is bound to this team space, archived or not, in the order it was bound.</summary>
+    internal IReadOnlyList<RepositoryScope> NotedOf(TeamSpaceId space) => bindings.NotedOf(space);
 
     /// <summary>Whether a binding of this team space names this very repository, not only its owner.</summary>
     internal bool Name(SpaceRepository subject) => bindings.All.Any(binding => binding.TeamSpace == subject.Space && binding.Names(subject.Repository));
 
-    /// <summary>Whether a binding of any team space names this very repository.</summary>
-    internal bool Name(RepositoryName repository) => bindings.All.Any(binding => binding.Names(repository));
+    /// <summary>Whether a binding of any team space that is not archived names this very repository.</summary>
+    internal bool Name(RepositoryName repository) => bindings.Covering(repository).Any(binding => binding.Names(repository));
 
     private static bool Narrowest(TeamBinding binding, IReadOnlyList<TeamBinding> covering) =>
         !covering.Any(other => other.NarrowerThan(binding));

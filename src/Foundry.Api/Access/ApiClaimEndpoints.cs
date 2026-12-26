@@ -8,7 +8,8 @@ namespace Foundry.Api.Access;
 /// <summary>
 /// Claiming an API without owner (A4.4, A4.5). <c>GET /api/my-api-claims?api=api-stock</c>: how the last claim of the working team space on this
 /// API stands, and whether the caller may claim it or take the claim back; <c>POST</c> of the same path, body <c>{ "api": "api-stock" }</c>,
-/// claims it, and <c>DELETE …/{id}?api=api-stock</c> takes the claim back. <c>GET /api/admin/api-claims</c>: the claims that wait for an
+/// claims it, and <c>DELETE …/{id}?api=api-stock</c> takes the claim back;
+/// <c>GET …/closed?api=api-stock</c>: the claims on it that closed with an archived team space of the caller (A2.2). <c>GET /api/admin/api-claims</c>: the claims that wait for an
 /// administrator of the instance; <c>POST …/{id}/validation</c>, body <c>{ "confirmed": ["lumen-bank"] }</c> or none, gives the API to the space,
 /// and is refused (409) with the names of the partner companies it is open to until <c>confirmed</c> gives the slug of each;
 /// <c>POST …/{id}/refusal</c> refuses. Each command answers what the reading of its side now is. A claim that waits for no answer of the
@@ -27,6 +28,8 @@ internal static class ApiClaimEndpoints
     {
         mine.MapGet("", async (string? api, HttpContext context, CallerTeamSpace spaces, RetrieveApiClaimUseCase retrieve, CancellationToken cancellationToken) =>
             await retrieve.HandleAsync(new RetrieveApiClaimQuery(spaces.Of(context), Named(api)), cancellationToken));
+        mine.MapGet("/closed", async (string? api, ListClosedApiClaimsUseCase list, CancellationToken cancellationToken) =>
+            await list.HandleAsync(new ListClosedApiClaimsQuery(Named(api)), cancellationToken));
         mine.MapPost("", async (ApiClaimBody? body, HttpContext context, CallerTeamSpace spaces, ClaimApiUseCase claim, RetrieveApiClaimUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             var (space, api) = (spaces.Of(context), Named(body?.Api));

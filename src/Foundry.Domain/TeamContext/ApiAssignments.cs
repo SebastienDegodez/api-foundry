@@ -11,20 +11,27 @@ public sealed class ApiAssignments
 {
     private readonly ValueList<ApiAssignmentDecision> decisions;
 
-    private ApiAssignments(IEnumerable<ApiAssignmentDecision> decisions)
+    private ApiAssignments(IEnumerable<ApiAssignmentDecision> decisions, ArchivedSpaces archived)
     {
         this.decisions = new ValueList<ApiAssignmentDecision>(decisions);
+        Archived = archived;
     }
 
     /// <summary>What these decisions assign, in the order they were recorded.</summary>
-    public static ApiAssignments Of(IEnumerable<ApiAssignmentDecision> decisions) => new(decisions);
+    public static ApiAssignments Of(IEnumerable<ApiAssignmentDecision> decisions) => new(decisions, ArchivedSpaces.None);
+
+    /// <summary>The same assignments, those to a space archived giving the API no owner until it is restored (A2.2).</summary>
+    public ApiAssignments Archiving(ArchivedSpaces archived) => new(decisions, archived);
+
+    /// <summary>The spaces archived.</summary>
+    internal ArchivedSpaces Archived { get; }
 
     /// <summary>What is assigned now.</summary>
     public AssignedApis InForce() => new(decisions
         .GroupBy(decision => decision.Change.Subject.Api)
         .Select(about => about.Last().Change)
         .Where(last => last.Step == ApiAssignmentStep.Assignment)
-        .ToDictionary(last => last.Subject.Api, last => last.Subject.Space));
+        .ToDictionary(last => last.Subject.Api, last => last.Subject.Space), Archived);
 
     /// <summary>Every decision, the most recent first.</summary>
     public IReadOnlyList<ApiAssignmentDecision> Journal() => [.. decisions.Reverse()];

@@ -21,6 +21,9 @@ public sealed class SpaceRepositories
     /// <summary>What the settings bind and what the decisions attach.</summary>
     public static SpaceRepositories Of(RepositoryOwners configured, RepositoryDecisions decisions) => new(configured, decisions);
 
+    /// <summary>The same repositories, those of the spaces archived still noted but without effect until they are restored (A2.2).</summary>
+    public SpaceRepositories Archiving(ArchivedSpaces archived) => new(configured.Archiving(archived), decisions);
+
     /// <summary>Every binding in force.</summary>
     public RepositoryOwners Owners() => configured.And(decisions.InForce.Select(attached => attached.Binding()));
 
@@ -28,10 +31,10 @@ public sealed class SpaceRepositories
     public RepositoryOwners OwnersWithout(SpaceRepository detached) =>
         configured.And(decisions.InForce.Where(attached => !detached.IsThatOf(attached)).Select(attached => attached.Binding()));
 
-    /// <summary>What this team space holds: first what the settings bind, in their order, then what was attached, by name.</summary>
+    /// <summary>What this team space holds, or holds again once it is restored: first what the settings bind, in their order, then what was attached, by name.</summary>
     public IReadOnlyList<HeldRepository> HeldBy(TeamSpaceId space) =>
     [
-        .. configured.ScopesOf(space).Select(scope => new HeldRepository(scope, Configured: true)),
+        .. configured.NotedOf(space).Select(scope => new HeldRepository(scope, Configured: true)),
         .. decisions.InForce
             .Where(attached => attached.Space == space && !configured.Name(attached))
             .OrderBy(attached => attached.Repository.Compared, StringComparer.Ordinal)

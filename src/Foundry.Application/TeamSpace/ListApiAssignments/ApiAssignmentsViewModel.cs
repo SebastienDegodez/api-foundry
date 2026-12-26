@@ -20,7 +20,7 @@ public sealed record ApiAssignmentsViewModel(IReadOnlyList<AssignableApiViewMode
 
 /// <summary>
 /// An API: its version in the catalogue, none when it is assigned but the catalogue holds it no more; the team spaces that own it, none
-/// for one without owner (<paramref name="Ownerless"/>) or whose owner cannot be told; the space it is assigned to, none when its
+/// for one without owner (<paramref name="Ownerless"/>) or whose owner cannot be told; the space it is assigned to, none when that space is archived or when its
 /// repositories tell its owner; whether its partners read it no more once its assignment, which alone gives it an owner, is withdrawn
 /// (<paramref name="LostOnceWithdrawn"/>, A4.2), never for a private one; and the partner companies it is open to.
 /// </summary>
@@ -28,8 +28,8 @@ public sealed record AssignableApiViewModel(
     string Api, string? Version, IReadOnlyList<string> Teams, bool Ownerless, string? AssignedTo, bool LostOnceWithdrawn, IReadOnlyList<ApiPartnerViewModel> Partners)
 {
     internal static AssignableApiViewModel Of(AssignableApi one, AssignedApis assigned, IReadOnlySet<ApiName> lost) => new(
-        one.Api.Name.Value, one.Api.Version.Value, [.. one.Owner.Teams.Select(team => team.Value)], one.Owner.IsCommon(), assigned.SpaceOf(one.Api.Name)?.Value,
-        assigned.SpaceOf(one.Api.Name) is not null && lost.Contains(one.Api.Name), Told(one.Partners));
+        one.Api.Name.Value, one.Api.Version.Value, [.. one.Owner.Teams.Select(team => team.Value)], one.Owner.IsCommon(), assigned.HolderOf(one.Api.Name)?.Value,
+        assigned.HolderOf(one.Api.Name) is not null && lost.Contains(one.Api.Name), Told(one.Partners));
 
     internal static AssignableApiViewModel Of(GoneApi one, TeamSpaceId space) => new(one.Api.Value, null, [space.Value], false, space.Value, false, Told(one.Partners));
 

@@ -5,30 +5,34 @@ namespace Foundry.Domain.Access;
 /// <summary>
 /// The team spaces of the instance (A2.2): what the entries of their journal, in the order they were recorded, created and
 /// named, and those born elsewhere: from a group, a role, a folder, the settings or the work kept under them. An identifier names
-/// one space for ever; its name changes.
+/// one space for ever, archived or not; its name changes.
 /// </summary>
 public sealed class SpaceRegister
 {
     private readonly SpaceEntries entries;
-    private readonly IReadOnlyList<TeamSpaceId> bornElsewhere;
+    private readonly OtherSpaces others;
 
-    private SpaceRegister(SpaceEntries entries, IEnumerable<TeamSpaceId> bornElsewhere)
+    private SpaceRegister(SpaceEntries entries, OtherSpaces others)
     {
         this.entries = entries;
-        this.bornElsewhere = [.. bornElsewhere];
+        this.others = others;
     }
 
-    /// <summary>Every space known, each once, by identifier.</summary>
-    public IReadOnlyList<TeamSpaceId> Spaces => [.. entries.Spaces.Concat(bornElsewhere).Distinct().OrderBy(space => space.Value, StringComparer.Ordinal)];
+    /// <summary>Every space known and not archived, each once, by identifier.</summary>
+    public IReadOnlyList<TeamSpaceId> Spaces =>
+        [.. entries.Spaces.Concat(others.BornElsewhere).Distinct().Where(space => !others.Archived.Contain(space)).OrderBy(space => space.Value, StringComparer.Ordinal)];
 
     /// <summary>The entries of the journal this Foundry does not apply.</summary>
     public IReadOnlyList<UnappliedSpaceEntry> Unapplied => entries.Unapplied;
 
     /// <summary>The spaces the entries of the journal name.</summary>
-    public static SpaceRegister Of(SpaceEntries entries) => new(entries, []);
+    public static SpaceRegister Of(SpaceEntries entries) => new(entries, OtherSpaces.None);
 
     /// <summary>The same register, which knows these spaces too.</summary>
-    public SpaceRegister And(IEnumerable<TeamSpaceId> spaces) => new(entries, bornElsewhere.Concat(spaces));
+    public SpaceRegister And(IEnumerable<TeamSpaceId> spaces) => new(entries, others.And(spaces));
+
+    /// <summary>The same register, which knows what was archived.</summary>
+    public SpaceRegister Archiving(ArchivedSpaces archived) => new(entries, others with { Archived = archived });
 
     /// <summary>The name this space is shown under; none before one was given.</summary>
     public SpaceName? NameOf(TeamSpaceId space) => NameAfter(entries.Decisions, space);
@@ -55,7 +59,7 @@ public sealed class SpaceRegister
 
     /// <summary>
     /// The decision that gives this space its name, no decision when it has it already; refused with
-    /// <see cref="SpaceUnknownException"/> when no space has its identifier.
+    /// <see cref="SpaceUnknownException"/> when no space has its identifier, or when it is archived.
     /// </summary>
     public SpaceDecision? Rename(NamedSpace space, RoleTrace trace)
     {
@@ -82,7 +86,7 @@ public sealed class SpaceRegister
 
     private void RequireFree(TeamSpaceId space)
     {
-        if (Spaces.Contains(space))
+        if (Spaces.Concat(others.Archived.EverArchived).Contains(space))
         {
             throw new SpaceIdentifierTakenException();
         }

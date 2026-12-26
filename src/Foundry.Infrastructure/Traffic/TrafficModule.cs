@@ -1,8 +1,10 @@
+using Foundry.Application.Shared;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Traffic;
 using Foundry.Application.Traffic.Published;
 using Foundry.Domain.Traffic;
+using Foundry.Infrastructure.Access;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.TeamContext;
 using Microsoft.Extensions.Configuration;
@@ -26,7 +28,10 @@ public static class TrafficModule
     public static IServiceCollection AddTrafficModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<ITrafficTokensGateway>(_ => ConfiguredTrafficTokens.Read(FoundrySettings.Text(configuration, "foundry.traffic.tokens-path")));
+        // A2.2: the token of a team space archived designates none.
+        services.AddSpaceArchives(configuration);
+        services.TryAddSingleton<ITrafficTokensGateway>(provider => new TokensOfOpenSpaces(
+            ConfiguredTrafficTokens.Read(FoundrySettings.Text(configuration, "foundry.traffic.tokens-path")), provider.GetRequiredService<IArchivedSpaces>()));
         services.AddTeamFolder(configuration);
         services.TryAddSingleton<ITeamSpaceTrafficSettings, TeamSpaceTrafficSettings>();
         services.TryAddSingleton<ITrafficSettings, TrafficSettingsOfTeam>();

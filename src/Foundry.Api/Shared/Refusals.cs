@@ -243,6 +243,10 @@ internal static class Refusals
         SpaceIdentifierUnreadableException => (422, SpaceIdentifierUnreadableException.Reason, []),
         SpaceNameUnreadableException => (422, SpaceNameUnreadableException.Reason, []),
         SpaceUnknownException refusal => (404, SpaceUnknownException.Reason, [refusal.Space.Value]),
+        SpaceOwnsApisException { Apis: var apis } refusal => (409, refusal.Message, [apis.Told.Count, string.Join(", ", apis.Told.Select(api => api.Value)), apis.Untold]),
+        SpaceAlreadyArchivedException refusal => (409, SpaceAlreadyArchivedException.Reason, [refusal.Space.Value]),
+        SpaceNotArchivedException refusal => (404, SpaceNotArchivedException.Reason, [refusal.Space.Value]),
+        ArchivedSpacesUnreadableException => (503, ArchivedSpacesUnreadableException.Reason, []),
         // The repositories an administrator attaches to a team space (A2.8).
         AttachedSpaceUnknownException refusal => (404, AttachedSpaceUnknownException.Reason, [refusal.Space]),
         RepositoryNameUnreadableException => (422, RepositoryNameUnreadableException.Reason, []),
