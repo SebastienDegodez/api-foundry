@@ -1382,6 +1382,15 @@ export type AssignableApi = {
   partners: { company: string; name: string }[];
 };
 export type ApiAssignmentDecision = { person: string; at: string; api: string; space: string; assigned: boolean };
+// Where the last claim of a team space on an API stands (A4.9): it waits, an administrator answered it, or the API received an owner otherwise.
+export type ApiClaimOutcome = 'waiting' | 'refused' | 'validated' | 'closedAsYours' | 'closedElsewhere';
+// « person » and « at »: who answered it and when; who claimed, for one that waits or closed by itself.
+export type LastApiClaim = { id: string; outcome: ApiClaimOutcome; person: string; at: string };
+// Whether the person may claim the API, or take back the claim that waits; « claim » is null when there is none to tell.
+export type ApiClaimStanding = { claimable: boolean; withdrawable: boolean; claim: LastApiClaim | null };
+// The claims that wait for an administrator of the instance (A4.5), the oldest first, each with the partners its API is open to.
+export type WaitingApiClaim = { id: string; api: string; space: string; person: string; at: string; partners: { company: string; name: string }[] };
+export type ApiClaims = { claims: WaitingApiClaim[] };
 // The organisations of Azure DevOps whose pipelines Foundry trusts (EP-007), by name, each with its identifier and the address of its
 // issuer, and the decisions about them, the most recent first.
 export type TrustedForges = { forges: TrustedForge[]; decisions: ForgeTrustDecision[] };

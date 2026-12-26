@@ -111,6 +111,8 @@ import type {
   TrustedForges,
   RoleHolder,
   ApiAssignments,
+  ApiClaims,
+  ApiClaimStanding,
   SpaceRepositories,
   SpaceRole,
   ApiRight,
@@ -320,6 +322,15 @@ export interface FoundryApi {
   apiAssignments(): Promise<ApiAssignments>;
   assignApi(api: string, space: string, confirmed: string[]): Promise<ApiAssignments>;
   withdrawApiAssignment(api: string, confirmed: string[]): Promise<ApiAssignments>;
+  // The claims of the team spaces on the APIs without owner (A4.5), one validated, which gives the API to its space, and one refused: each
+  // answers those left. An API open to partner companies is refused with their names until « confirmed » gives the slug of each.
+  apiClaims(): Promise<ApiClaims>;
+  validateApiClaim(id: string, confirmed: string[]): Promise<ApiClaims>;
+  refuseApiClaim(id: string): Promise<ApiClaims>;
+  // The last claim of the team space of the person on an API (A4.4), one made and one taken back, each answered with where it now stands.
+  apiClaim(api: string): Promise<ApiClaimStanding>;
+  claimApi(api: string): Promise<ApiClaimStanding>;
+  withdrawApiClaim(id: string, api: string): Promise<ApiClaimStanding>;
   // The organisations of Azure DevOps whose pipelines Foundry trusts (EP-007), one declared by its name and its identifier, once its
   // issuer answered, and one withdrawn, by an administrator of the instance: each answers them as they now are.
   trustedForges(): Promise<TrustedForges>;

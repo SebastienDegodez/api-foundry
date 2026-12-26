@@ -1,0 +1,41 @@
+/* The claim of an API by a team space: in the card of an API without owner, or in a line of its own under the header of one that has one. */
+@scope (.api-claim) {
+  :scope {
+    margin: 1.2em 0 0;
+    padding-top: 1em;
+    border-top: 1px solid var(--line);
+  }
+  h3 {
+    margin: 0 0 0.4em;
+    font-size: 1em;
+  }
+  p {
+    margin: 0 0 0.8em;
+    max-width: 70ch;
+    overflow-wrap: anywhere;
+  }
+  .state {
+    font-weight: 600;
+  }
+  .detail {
+    display: block;
+    font-size: 0.9em;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .hint {
+    font-size: 0.9em;
+    color: var(--muted);
+  }
+  output:not(:empty) {
+    display: block;
+    margin-top: 0.75em;
+    font-size: 0.9em;
+  }
+  .refusal {
+    margin: 0.75em 0 0;
+    font-size: 0.9em;
+    border-left: 3px solid var(--rejected);
+    padding-left: 0.6em;
+  }
+}

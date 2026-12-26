@@ -1,4 +1,4 @@
-import type { AiProviders, AiUsage, ApiAssignments, BuiltFile, Catalogue, CatalogueFilter, IssuedTokens, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SandboxRepository, SdkRepositories, SpaceRepositories, TeamSpaces, TrustedForges } from '../../shared/kernel/foundry';
+import type { AiProviders, AiUsage, ApiAssignments, ApiClaims, BuiltFile, Catalogue, CatalogueFilter, IssuedTokens, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SandboxRepository, SdkRepositories, SpaceRepositories, TeamSpaces, TrustedForges } from '../../shared/kernel/foundry';
 
 // What the Administration screen asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface AdminGateway {
@@ -37,6 +37,11 @@ export interface AdminGateway {
   apiAssignments(): Promise<ApiAssignments>;
   assignApi(api: string, space: string, confirmed: string[]): Promise<ApiAssignments>;
   withdrawApiAssignment(api: string, confirmed: string[]): Promise<ApiAssignments>;
+  // The claims of the team spaces on the APIs without owner (A4.5), one validated, which gives the API to its space, and one refused: each
+  // answers those left. An API open to partner companies is refused with their names until « confirmed » gives the slug of each.
+  apiClaims(): Promise<ApiClaims>;
+  validateApiClaim(id: string, confirmed: string[]): Promise<ApiClaims>;
+  refuseApiClaim(id: string): Promise<ApiClaims>;
   // The organisations of Azure DevOps whose pipelines Foundry trusts (EP-007), one declared by its name and its identifier, once its
   // issuer answered, and one withdrawn, by an administrator of the instance: each answers them as they now are.
   trustedForges(): Promise<TrustedForges>;
