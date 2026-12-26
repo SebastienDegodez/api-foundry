@@ -1,4 +1,5 @@
 using Foundry.Application.Catalogue;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
@@ -10,7 +11,7 @@ namespace Foundry.UnitTest.ApiAssignments;
 /// The APIs of the catalogue an administrator may assign (A4.1): those with a contract, but the private ones they must not be told of;
 /// and the companies each is open to, those the platform knows still.
 /// </summary>
-public sealed class CatalogueAssignableApisTest : IKeptCatalogueGateway, IKeptPartnerDecisionsGateway
+public sealed class CatalogueAssignableApisTest : IKeptCatalogueGateway, IKeptPartnerDecisionsGateway, ITeamSpaceRepositoryOwners
 {
     private static readonly PartnerCompany Lumen = PartnerCompany.Named("Lumen Bank");
     private static readonly PartnerCompany Gone = PartnerCompany.Named("Withdrawn Bank");
@@ -18,6 +19,7 @@ public sealed class CatalogueAssignableApisTest : IKeptCatalogueGateway, IKeptPa
 
     private readonly List<CatalogueEntry> entries = [];
     private readonly HashSet<string> privates = [];
+    private Dictionary<RepositoryName, ApiOwner>? repositories = [];
 
     [Fact]
     public async Task Before_the_first_pass_there_is_none_and_a_private_API_is_named_apart()
@@ -58,6 +60,20 @@ public sealed class CatalogueAssignableApisTest : IKeptCatalogueGateway, IKeptPa
         Assert.Equal(["api-facture", "api-orpheline"], toCheckout.Apis.Select(one => one.Api.Name.Value));
     }
 
+    [Theory]
+    [InlineData(true, "api-facture")]
+    [InlineData(false, "")]
+    public async Task An_API_that_its_assignment_alone_gives_a_team_is_told_apart_while_the_repositories_can_be_read(bool read, string expected)
+    {
+        repositories = read ? new() { [Of("acme/checkout-api")] = Checkout, [Of("acme/facture-api")] = ApiOwner.Common() } : null;
+        entries.AddRange([Entry("api-facture", Checkout, "acme/facture-api"), Entry("api-devis", Checkout, "acme/checkout-api"), Entry("api-paiement", ApiOwner.Common(), "acme/facture-api")]);
+
+        var known = await Apis().ReadAsync([], Token);
+
+        Assert.Equal(expected, string.Join(", ", known.Apis.Where(one => one.OwnerlessOnceWithdrawn).Select(one => one.Api.Name.Value)));
+        Assert.Equal(3, known.Apis.Count);
+    }
+
     [Fact]
     public async Task The_partners_of_an_API_are_told_even_when_the_catalogue_holds_it_no_more() =>
         Assert.Equal([new NamedPartner(Lumen.Id, "Lumen Bank")], await Apis().PartnersOfAsync(new ApiName("api-paiement"), Token));
@@ -75,11 +91,23 @@ public sealed class CatalogueAssignableApisTest : IKeptCatalogueGateway, IKeptPa
 
     public Task<PartnerMaskDecisions> ReadMasksAsync(CancellationToken cancellationToken) => Task.FromResult(PartnerMaskDecisions.None);
 
+    ValueTask<ApiOwner> ITeamSpaceRepositoryOwners.OwnerOfAsync(RepositoryName? repository, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    ValueTask<IReadOnlyDictionary<RepositoryName, ApiOwner>> ITeamSpaceRepositoryOwners.OwnersOfAsync(IReadOnlyCollection<RepositoryName> asked, CancellationToken cancellationToken) =>
+        new(repositories ?? throw new TeamRepositoriesUnreadableException(new IOException("the journal")));
+
+    ValueTask<AssignedApis> ITeamSpaceRepositoryOwners.AssignedAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    private CatalogueAssignableApis Apis() => new(this, this, new PartnersOf(Lumen));
+    private CatalogueAssignableApis Apis() => new(this, this, new PartnersOf(Lumen), this);
 
     private static ServedApi Served(string api) => new(ApiIdentity.Of(api, "1.0"), ApiProtocol.Rest);
 
     private static CatalogueEntry Entry(string api, ApiOwner owner) => new(Served(api), new ApiImport(owner, new ImportDate(null)));
+
+    private static CatalogueEntry Entry(string api, ApiOwner owner, string repository) => new(Served(api),
+        new ApiImport(owner, new ImportOrigin(new ImportDate(null), new ImportRepositories(null, new ImportingRepositories([Of(repository)], [])))));
+
+    private static RepositoryName Of(string repository) => new(Forge.GitHub, repository);
 }

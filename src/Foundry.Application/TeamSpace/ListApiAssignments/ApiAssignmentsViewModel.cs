@@ -25,9 +25,15 @@ public sealed record ApiAssignmentsViewModel(IReadOnlyList<AssignableApiViewMode
 public sealed record AssignableApiViewModel(
     string Api, string? Version, IReadOnlyList<string> Teams, bool Ownerless, string? AssignedTo, IReadOnlyList<ApiPartnerViewModel> Partners)
 {
+    /// <summary>Whether its assignment alone gives it an owner: withdrawn, no partner reads it any more (A4.2).</summary>
+    public bool OwnerlessOnceWithdrawn { get; init; }
+
     internal static AssignableApiViewModel Of(AssignableApi one, AssignedApis assigned) => new(
         one.Api.Name.Value, one.Api.Version.Value, [.. one.Owner.Teams.Select(team => team.Value)], one.Owner.IsCommon(), assigned.SpaceOf(one.Api.Name)?.Value,
-        Told(one.Partners));
+        Told(one.Partners))
+    {
+        OwnerlessOnceWithdrawn = one.OwnerlessOnceWithdrawn,
+    };
 
     internal static AssignableApiViewModel Of(GoneApi one, TeamSpaceId space) => new(one.Api.Value, null, [space.Value], false, space.Value, Told(one.Partners));
 

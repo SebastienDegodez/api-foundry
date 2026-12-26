@@ -435,6 +435,31 @@ public sealed class PartnerMocksSteps : IDisposable
     [When(@"^Thomas, administrateur, affecte acme-payments à (\S+)$")]
     public async Task ThomasAssignsTheApi(string space) => await AssignAsync((held, trace) => held.Assign(new ApiAssignment(Payments, new TeamSpaceId(space)), [], PartnersRead.None, trace));
 
+    [Given(@"^acme-payments, importée sans dépôt rattaché, est affectée à payments-team$")]
+    public async Task OwnedByItsAssignmentAlone()
+    {
+        await catalogue.WriteAsync((await catalogue.ReadAsync(Token))!.WithEach(entry => entry with
+        {
+            Facts = entry.Facts with { Import = new ApiImport(ApiOwner.Common(), new ImportOrigin(entry.Import.Date, new ImportRepositories(null, new ImportingRepositories([], [])))) },
+        }), Token);
+        await ThomasAssignsTheApi(Team);
+    }
+
+    [Then(@"^acme-payments n'a plus de propriétaire, et 15 minutes après, Microcks sert encore son mock, où Foundry n'a rien écrit$")]
+    public async Task ItsMockStays()
+    {
+        Assert.True((await kept.ReadAsync(Token))!.Entries.Named(Payments)!.Import.Owner.IsCommon());
+        var (files, merged) = (sandbox.Main.ToDictionary(), sandbox.Merged.Count);
+        for (var minute = 0; minute < Promised; minute++)
+        {
+            await PassAsync();
+        }
+
+        Assert.Equal(files, sandbox.Main);
+        Assert.Equal(merged, sandbox.Merged.Count);
+        Assert.Contains(sandbox.Served!, served => served.Name.Value == "acme-payments--lumen-bank");
+    }
+
     [When(@"^Thomas, administrateur, retire l'affectation d'acme-payments$")]
     public async Task ThomasWithdrawsTheAssignment() => await AssignAsync((held, trace) => held.Withdraw(Payments, [], PartnersRead.None, trace));
 

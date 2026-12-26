@@ -167,6 +167,24 @@ public sealed class ApiAssignmentsSteps : IDisposable, IMicrocksContractsGateway
         await TryAsync(async () => await WithdrawAsync(await NadiaAsync(), api, "Nadia"));
     }
 
+    [When(@"^Nadia confirme le retrait de l'affectation d'(\S+), ayant lu « (.+) »$")]
+    public Task ConfirmWithdrawal(string api, string read) => TryAsync(async () => await WithdrawAsync(await NadiaAsync(), api, "Nadia",
+        new PartnersRead([.. read.Split(", ").Select(name => PartnerCompany.Named(name).Id.Value)])));
+
+    /// <summary>What the zone writes from the list, before anything is decided.</summary>
+    [Then(@"^avant de retirer l'affectation d'(\S+), Nadia lit « (.+) »$")]
+    public async Task ReadsBefore(string api, string expected)
+    {
+        var one = Assert.Single((await ListAsync(await NadiaAsync())).Apis, listed => listed.Api == api);
+        var names = one.Partners.Select(partner => partner.Name).ToList();
+        Assert.Equal(expected, one.OwnerlessOnceWithdrawn
+            ? string.Join(". ", names.Select(name => French.Text("ui.admin.apis.confirm.withdraw.lost", name)))
+            : French.Text("ui.refusal.ApiOpenToPartners", string.Join(", ", names)));
+    }
+
+    [Then(@"^aucun refus$")]
+    public void NotRefused() => Assert.Null(refusal);
+
     [When(@"^Inès, administratrice de paiements seulement, tente de affecter (\S+) à (\S+)$")]
     public Task InesAssigns(string api, string space) => TryAsync(async () => await AssignAsync(await InesAsync(), api, space, PartnersRead.None, "Inès"));
 
@@ -184,6 +202,7 @@ public sealed class ApiAssignmentsSteps : IDisposable, IMicrocksContractsGateway
     {
         AttachedSpaceUnknownException unknown => French.Text("ui.refusal." + unknown.Message, unknown.Space),
         AssignedApiUnknownException unknown => French.Text("ui.refusal." + unknown.Message, unknown.Api),
+        PartnersLoseAccessException { Lost: [var lost] } => French.Text("ui.refusal." + PartnersLoseAccessException.Reason, $"{lost.Api.Value} ({string.Join(", ", lost.Partners.Select(partner => partner.Name))})"),
         ApiOpenToPartnersException open => French.Text("ui.refusal." + open.Message, string.Join(", ", open.Partners.Select(partner => partner.Name))),
         { } other => French.Text("ui.refusal." + other.Message),
         null => "(aucun refus)",
@@ -361,13 +380,13 @@ public sealed class ApiAssignmentsSteps : IDisposable, IMicrocksContractsGateway
     private AssignmentSources Sources(IUserAuthorization user) => new(
         new KnownTeamSpaces(new FileSpaceJournal(directory), new ExistingSpaces(new FileRoleJournal(directory), new FileApiRightJournal(directory),
             new DeclaredTeamSpaces(Repositories(), new FileSystemTeamSpaceFolders(directory)), new FileStateSpaces(directory), AdministratorsGroup, told.Add), user),
-        new CatalogueAssignableApis(Catalogue(), new FilePartnerDecisionJournal(directory), this));
+        new CatalogueAssignableApis(Catalogue(), new FilePartnerDecisionJournal(directory), this, new TeamSpaceRepositoryOwners(Repositories())));
 
     private Task AssignAsync(IUserAuthorization user, string api, string space, PartnersRead read, string by) =>
         new AssignApiUseCase(this, Sources(user), clock, user, this).HandleAsync(new AssignApiCommand(NewId(), api, space, read, by), Token);
 
-    private Task WithdrawAsync(IUserAuthorization user, string api, string by) =>
-        new WithdrawApiAssignmentUseCase(this, Sources(user), clock, user, this).HandleAsync(new WithdrawApiAssignmentCommand(NewId(), api, PartnersRead.None, by), Token);
+    private Task WithdrawAsync(IUserAuthorization user, string api, string by, PartnersRead? read = null) =>
+        new WithdrawApiAssignmentUseCase(this, Sources(user), clock, user, this).HandleAsync(new WithdrawApiAssignmentCommand(NewId(), api, read ?? PartnersRead.None, by), Token);
 
     private Task<ApiAssignmentsViewModel> ListAsync(IUserAuthorization user) => new ListApiAssignmentsUseCase(Journal(), Sources(user), user).HandleAsync(new ListApiAssignmentsQuery(), Token);
 

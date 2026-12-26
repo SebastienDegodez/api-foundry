@@ -11,7 +11,8 @@ namespace Foundry.Api.Access;
 /// settings of the instance told apart, and the journal, the most recent first. <c>PUT</c> of the same path, body
 /// <c>{ "forge": "github", "repository": "acme/payments-api", "confirmed": ["checkout"] }</c>, attaches one: one that other spaces
 /// own is refused (409) with their names until <c>confirmed</c> gives them all. <c>DELETE</c>, with <c>forge</c> and
-/// <c>repository</c> in the query, detaches one. Both answer the repositories as they now are.
+/// <c>repository</c> in the query, detaches one: one that would leave without owner an API partner companies read is refused (409) until
+/// <c>confirmed</c>, repeated in the query, gives each <c>company:api</c> of the refusal (A4.2). Both answer the repositories as they now are.
 /// </summary>
 internal static class SpaceRepositoryEndpoints
 {
@@ -28,10 +29,12 @@ internal static class SpaceRepositoryEndpoints
                 lifetime.ApplicationStopping);
             return await list.HandleAsync(new ListSpaceRepositoriesQuery(space), context.RequestAborted);
         });
-        repositories.MapDelete("", async (string space, string? forge, string? repository, HttpContext context, DetachRepositoryUseCase detach, ListSpaceRepositoriesUseCase list,
+        repositories.MapDelete("", async (string space, string? forge, string? repository, string[]? confirmed, HttpContext context, DetachRepositoryUseCase detach, ListSpaceRepositoriesUseCase list,
             IHostApplicationLifetime lifetime) =>
         {
-            await detach.HandleAsync(new DetachRepositoryCommand(NewId(), new TypedRepository(space, forge, repository), CallerName.Of(context).Name), lifetime.ApplicationStopping);
+            await detach.HandleAsync(
+                new DetachRepositoryCommand(NewId(), new TypedRepository(space, forge, repository), new LossesRead(confirmed ?? []), CallerName.Of(context).Name),
+                lifetime.ApplicationStopping);
             return await list.HandleAsync(new ListSpaceRepositoriesQuery(space), context.RequestAborted);
         });
         return api;

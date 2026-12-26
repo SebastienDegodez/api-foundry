@@ -30,4 +30,8 @@ public interface IAssignableApis
 public sealed record AssignableApis(IReadOnlyList<AssignableApi> Apis, IReadOnlySet<ApiName> Hidden, IReadOnlySet<ApiName> Gone);
 
 /// <summary>An API with a contract, who owns it now, and the companies it is open to.</summary>
-public sealed record AssignableApi(ApiIdentity Api, ApiOwner Owner, IReadOnlyList<NamedPartner> Partners);
+public sealed record AssignableApi(ApiIdentity Api, ApiOwner Owner, IReadOnlyList<NamedPartner> Partners)
+{
+    /// <summary>Whether it would have no owner once its assignment is withdrawn, so that no partner would read it any more (A4.2).</summary>
+    public bool OwnerlessOnceWithdrawn { get; init; }
+}

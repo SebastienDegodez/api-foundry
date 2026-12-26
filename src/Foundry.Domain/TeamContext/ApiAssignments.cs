@@ -63,8 +63,25 @@ public sealed class ApiAssignments
     /// </summary>
     public ApiAssignmentDecision Withdraw(ApiName api, IReadOnlyList<NamedPartner> partners, PartnersRead read, ApiAssignmentTrace trace)
     {
-        var space = InForce().SpaceOf(api) ?? throw new ApiNotAssignedException(api);
+        var withdrawn = Withdrawn(api, trace);
         read.RequireAll(api, partners);
+        return withdrawn;
+    }
+
+    /// <summary>
+    /// The same decision for an API that its assignment alone gives an owner (A4.2): it is refused with
+    /// <see cref="PartnersLoseAccessException"/> instead, since the partners do not follow the API to another team but no longer read it.
+    /// </summary>
+    public ApiAssignmentDecision WithdrawFromItsLastTeam(ApiName api, IReadOnlyList<NamedPartner> partners, PartnersRead read, ApiAssignmentTrace trace)
+    {
+        var withdrawn = Withdrawn(api, trace);
+        read.RequireAllLost(api, partners);
+        return withdrawn;
+    }
+
+    private ApiAssignmentDecision Withdrawn(ApiName api, ApiAssignmentTrace trace)
+    {
+        var space = InForce().SpaceOf(api) ?? throw new ApiNotAssignedException(api);
         return new ApiAssignmentDecision(new ApiAssignmentChange(ApiAssignmentStep.Withdrawal, new ApiAssignment(api, space)), trace);
     }
 }

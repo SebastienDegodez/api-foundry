@@ -17,9 +17,20 @@ public sealed record PartnersRead(IReadOnlyCollection<string> Companies)
     /// </summary>
     internal void RequireAll(ApiName api, IReadOnlyList<NamedPartner> partners)
     {
-        if (partners.Any(partner => !Companies.Contains(partner.Company.Value)))
+        if (Miss(partners))
         {
             throw new ApiOpenToPartnersException(api, partners);
         }
     }
+
+    /// <summary>The same for an API that is about to have no owner: refuses with <see cref="PartnersLoseAccessException"/> (A4.2).</summary>
+    internal void RequireAllLost(ApiName api, IReadOnlyList<NamedPartner> partners)
+    {
+        if (Miss(partners))
+        {
+            throw new PartnersLoseAccessException([new LostPartnerAccess(api, partners)]);
+        }
+    }
+
+    private bool Miss(IReadOnlyList<NamedPartner> partners) => partners.Any(partner => !Companies.Contains(partner.Company.Value));
 }
