@@ -71,7 +71,7 @@ public sealed class PartnerMockContractsTest
         Assert.Equal(["/payments/{id}"], contract["paths"]!.AsObject().Select(path => path.Key));
         Assert.Equal(["get"], contract["paths"]!["/payments/{id}"]!.AsObject().Select(operation => operation.Key));
         Assert.Equal(["id", "X-Trace"], contract["paths"]!["/payments/{id}"]!["get"]!["parameters"]!.AsArray().Select(parameter => parameter!["name"]!.GetValue<string>()));
-        Assert.Equal(["id", "risk", "owner", "parent", "file", "web"], contract["components"]!["schemas"]!["S1"]!["properties"]!.AsObject().Select(property => property.Key));
+        Assert.Equal(["id", "risk", "owner", "parent", "file", "web"], contract["components"]!["schemas"]!["Schema_PaymentsGetResponse200"]!["properties"]!.AsObject().Select(property => property.Key));
         Assert.Equal((1, 1), (files.Counts.Operations, files.Counts.Examples));
     }
 

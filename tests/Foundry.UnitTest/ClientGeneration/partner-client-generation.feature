@@ -185,3 +185,12 @@ Feature: Un développeur d'une entreprise partenaire génère le client des opé
     Given le journal des visibilités ne se lit plus
     When Léa prépare le client « acme-payments » avec les opérations « payments.get »
     Then la préparation échoue faute de lire les visibilités, et rien n'est confié à Kiota
+
+  @AC-01 @type-names @happy-path
+  Scenario: S18_Le client garde les vrais noms des types, qu'un masque soit posé ou levé sur une autre opération
+    When Léa prépare le client « acme-payments » avec les opérations « refunds.create »
+    Then refunds.create reçoit un « RefundRequest » et répond un « Refund »
+    When payments-team rend internalRiskScore aux partenaires, et la passe est repassée
+    And Léa prépare le client « acme-payments » avec les opérations « refunds.create »
+    Then refunds.create reçoit un « RefundRequest » et répond un « Refund »
+    And payments.get répond un « Payment »

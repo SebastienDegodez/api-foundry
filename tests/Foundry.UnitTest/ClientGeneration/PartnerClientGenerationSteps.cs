@@ -21,6 +21,7 @@ using Foundry.UnitTest.Catalogue;
 using Foundry.UnitTest.PartnerChanges;
 using Microsoft.Extensions.Configuration;
 using Reqnroll;
+using YamlDotNet.RepresentationModel;
 
 namespace Foundry.UnitTest.ClientGeneration;
 
@@ -108,6 +109,13 @@ public sealed class PartnerClientGenerationSteps : IDisposable
     {
         await MaskAsync(new MaskedField(PaymentsGet, new FieldSpot(MaskableField.PlaceOf("200"), "internalRiskScore")));
         await MaskAsync(new MaskedOperation(MethodsDelete));
+    }
+
+    [When(@"^payments-team rend internalRiskScore aux partenaires, et la passe est repassée$")]
+    public async Task TheTeamUnmasks()
+    {
+        await MaskAsync(new MaskedField(PaymentsGet, new FieldSpot(MaskableField.PlaceOf("200"), "internalRiskScore")), PartnerMaskKind.Lifting);
+        await PassAsync();
     }
 
     [Given(@"^acme-payments est ouverte à Lumen Bank, et la passe a écrit le document de Lumen Bank$")]
@@ -275,6 +283,16 @@ public sealed class PartnerClientGenerationSteps : IDisposable
         Assert.Equal(fields.Split(", "), described!.Answers.Single(answer => (answer.Operation, answer.Status) == (PaymentsGet.Value, "200")).Fields);
     }
 
+    [Then(@"^refunds\.create reçoit un « ([^»]+) » et répond un « ([^»]+) »$")]
+    public void TheRefundTypesAre(string request, string answer)
+    {
+        Assert.Equal(request, TypeAt(RefundsCreate, "requestBody"));
+        Assert.Equal(answer, TypeAt(RefundsCreate, "responses", "201"));
+    }
+
+    [Then(@"^payments\.get répond un « ([^»]+) »$")]
+    public void ThePaymentTypeIs(string answer) => Assert.Equal(answer, TypeAt(PaymentsGet, "responses", "200"));
+
     [Then(@"^rien de ce que Kiota reçoit ne contient « ([^»]+) », « ([^»]+) », « ([^»]+) » ni « ([^»]+) »$")]
     public void NothingInternalIsHandedToKiota(string field, string operation, string team, string platform) =>
         Assert.All([field, operation, team, platform, "acme.example", "x-foundry-examples"], hidden => Assert.DoesNotContain(hidden, Plan().Contract, StringComparison.OrdinalIgnoreCase));
@@ -316,6 +334,16 @@ public sealed class PartnerClientGenerationSteps : IDisposable
 
     [Then(@"^la demande est refusée car Karim n'est d'aucune entreprise partenaire$")]
     public void RefusedToAnInternalPerson() => Refused<NotAPartnerException>();
+
+    /// <summary>The name of the component Kiota reads at this place of an operation.</summary>
+    private string? TypeAt(OperationKey operation, params string[] place)
+    {
+        var stream = new YamlStream();
+        stream.Load(new StringReader(Plan().Contract));
+        var key = operation.Value.Split(' ');
+        string[] path = ["paths", key[1], key[0].ToLowerInvariant(), .. place, "content", "application/json", "schema", "$ref"];
+        return path.Aggregate(stream.Documents[0].RootNode, (node, name) => node[name]).ToString().Split('/')[^1];
+    }
 
     private async Task PublishAsync(string written, string by)
     {
@@ -365,11 +393,11 @@ public sealed class PartnerClientGenerationSteps : IDisposable
             new PartnerDecisionId(Guid.NewGuid()), new PartnerMove(new PartnerOpening(Payments.Name, LumenBank.Id), kind), new PartnerDecider("Inès")), Token);
     }
 
-    private async Task MaskAsync(MaskedPart part)
+    private async Task MaskAsync(MaskedPart part, PartnerMaskKind kind = PartnerMaskKind.Masking)
     {
         clock.Now = clock.Now.AddMinutes(1);
         await new DecidePartnerMaskUseCase(Kept, operations, journal, clock, SignedInUser.ManagerOf(Team))
-            .HandleAsync(new DecidePartnerMaskCommand(new PartnerDecisionId(Guid.NewGuid()), Payments.Name, part, PartnerMaskKind.Masking, new PartnerDecider("Inès")), Token);
+            .HandleAsync(new DecidePartnerMaskCommand(new PartnerDecisionId(Guid.NewGuid()), Payments.Name, part, kind, new PartnerDecider("Inès")), Token);
     }
 
     /// <summary>The pass of the host: the views of the companies, then their mocks.</summary>

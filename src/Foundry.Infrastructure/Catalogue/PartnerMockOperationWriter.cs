@@ -134,9 +134,12 @@ internal sealed class PartnerMockOperationWriter
             kept[RequiredKey] = true;
         }
 
-        kept[SchemaKey] = schemas.Written(schema, PartnerMasks.None, place);
+        kept[SchemaKey] = schemas.Written(schema, PartnerMasks.None, place, Holder(place + " " + name));
         return kept;
     }
+
+    /// <summary>This place in words, for what is named by it: <c>refunds.create response 201</c>.</summary>
+    private string Holder(string place) => (declared!.Text("operationId") ?? Method + " " + Path) + " " + place;
 
     private JsonObject ResponsesOf()
     {
@@ -165,7 +168,7 @@ internal sealed class PartnerMockOperationWriter
             // A media type under its own name takes the place of one that was given it.
             if (schemas.NameOf(type) is { } name && (name == type || !content.ContainsKey(name)))
             {
-                content[name] = media.Child(SchemaKey) is { } schema ? new JsonObject { [SchemaKey] = schemas.Written(schema, Operation.Masks, place) } : new JsonObject();
+                content[name] = media.Child(SchemaKey) is { } schema ? new JsonObject { [SchemaKey] = schemas.Written(schema, Operation.Masks, place, Holder(place)) } : new JsonObject();
             }
         }
 
