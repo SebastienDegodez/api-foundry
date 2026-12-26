@@ -13,26 +13,22 @@ namespace Foundry.Application.ClientGeneration;
 /// </summary>
 internal static class SdkContractReaders
 {
-    /// <summary>Lets the CI of this run read the contract of this SDK.</summary>
+    /// <summary>Lets the CI of this run read the contract of this SDK; one whose pipeline is revoked is refused as any other, so that it is not told why.</summary>
     public static async Task RequireAsync(PipelineRun run, SdkTarget target, ISdkRepositoryIdentitiesGateway identities, SdkContractImports imports, CancellationToken cancellationToken)
-    {
-        if (await ServingAsync(target, identities, cancellationToken) is not { } identity || !identity.Admits(run) || !imports.Recognises(target, identity))
-        {
-            throw new SdkContractReservedException(target.Api);
-        }
-    }
-
-    /// <summary>The repository given for this SDK; none too once its pipeline is revoked, so that the refusal does not tell it was.</summary>
-    private static async Task<SdkRepositoryIdentity?> ServingAsync(SdkTarget target, ISdkRepositoryIdentitiesGateway identities, CancellationToken cancellationToken)
     {
         try
         {
-            return await identities.ServingAsync(target, cancellationToken);
+            if (await identities.ServingAsync(target, cancellationToken) is { } identity && identity.Admits(run) && imports.Recognises(target, identity))
+            {
+                return;
+            }
         }
         catch (SdkPipelineRevokedException)
         {
-            return null;
+            // Refused below.
         }
+
+        throw new SdkContractReservedException(target.Api);
     }
 
     /// <summary>Lets the signed-in person read the contract of this SDK.</summary>

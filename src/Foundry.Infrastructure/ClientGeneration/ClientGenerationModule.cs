@@ -97,9 +97,9 @@ public static class ClientGenerationModule
         services.TryAddSingleton<ISdkContractsInForce>(provider => new CatalogueSdkContractsInForce(provider.GetRequiredService<IContractsInForce>()));
         services.TryAddSingleton<ISdkContractOriginsGateway>(OriginsOf);
         services.TryAddSingleton<ISdkRegenerationsGateway>(provider => new ForgeSdkRegenerations(ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>())));
-        services.TryAddSingleton<ISdkRepositoryIdentitiesGateway>(provider => new SdkRepositoriesOfOwnedApis(new ForgeSdkRepositoryIdentities(
-            provider.GetRequiredService<ISdkRepositoriesGateway>(), ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>()),
-            provider.GetRequiredService<ISdkPipelineRevocations>()), provider.GetRequiredService<IUnownedApis>()));
+        services.TryAddSingleton<ISdkRepositoryIdentitiesGateway>(provider => new SdkRepositoriesOfOwnedApis(new SdkRepositoriesNotRevoked(new ForgeSdkRepositoryIdentities(
+            provider.GetRequiredService<ISdkRepositoriesGateway>(), ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>())),
+            provider.GetRequiredService<ISdkRepositoriesGateway>(), provider.GetRequiredService<ISdkPipelineRevocations>()), provider.GetRequiredService<IUnownedApis>()));
         services.AddRevokedSdkPipelines(configuration);
         services.TryAddSingleton<ISdkPipelineRevocations>(provider => new AccessSdkPipelineRevocations(provider.GetRequiredService<IRevokedSdkPipelines>()));
         services.AddDomainEventsModule();

@@ -11,5 +11,5 @@ namespace Foundry.Application.Access;
 public sealed class RevokedSdkPipelines(ITrustedPipelinesGateway journal) : IRevokedSdkPipelines
 {
     public async Task<bool> IsRevokedAsync(ApiName api, RepositoryName repository, DateTimeOffset? givenAt, CancellationToken cancellationToken) =>
-        (await journal.ReadAsync(cancellationToken)).Revokes(new SdkPipeline(new PipelineAccess(api, repository), givenAt is { } at ? new RoleTrace(string.Empty, at) : null));
+        (await journal.ReadAsync(cancellationToken)).Revokes(new PipelineAccess(api, repository), givenAt);
 }

@@ -26,7 +26,6 @@ public sealed class FollowSdkContractsUseCase(
 {
     public async Task HandleAsync(FollowSdkContractsCommand command, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(command);
         var imports = await journal.ReadAsync(cancellationToken);
         var failures = new List<Exception>();
         foreach (var repository in (await repositories.ReadAsync(cancellationToken)).InTurnFor(command.Pass).Where(given => given.RegeneratesItself))

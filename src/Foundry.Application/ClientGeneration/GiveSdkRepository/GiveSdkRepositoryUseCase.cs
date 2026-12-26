@@ -19,7 +19,6 @@ public sealed class GiveSdkRepositoryUseCase(IUserAuthorization authorization, I
 {
     public async Task HandleAsync(GiveSdkRepositoryCommand command, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(command);
         authorization.RequireAdministrator();
         var written = command.Repository.Repository;
         var named = await forges.NameOfAsync(written, cancellationToken) ?? throw new SdkRepositoryNotReachableException(written);

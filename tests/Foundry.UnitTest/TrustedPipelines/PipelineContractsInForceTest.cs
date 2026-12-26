@@ -4,6 +4,7 @@ using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Access;
 using Foundry.Infrastructure.Catalogue;
+using Foundry.UnitTest.Authorization;
 
 namespace Foundry.UnitTest.TrustedPipelines;
 
@@ -50,6 +51,15 @@ public sealed class PipelineContractsInForceTest
         Assert.Equal(Payments, (await Assert.ThrowsAsync<PipelineContractUnreadableException>(() => contracts.InForceAsync(Payments, Team, Stop))).Api);
     }
 
+    // A person who names no version asks for the one in force: « cannot be read now », never « no longer served ».
+    [Fact]
+    public async Task A_person_who_asks_for_the_contract_in_force_reads_that_it_cannot_be_read_now()
+    {
+        var read = new ReadClientContractUseCase(new Kept(Catalogue("2.4.0", VersionsInForce.None)), new Texts(["2.3.0"]), new YamlMockServedContracts(), new Uri("http://microcks:8080"), SignedInUser.MemberOf("payments-team"));
+
+        await Assert.ThrowsAsync<CatalogueContractUnavailableException>(() => read.HandleAsync(new ReadClientContractQuery(Payments), Stop));
+    }
+
     [Fact]
     public async Task The_private_APIs_a_person_is_not_told_of_are_those_of_other_teams_and_those_the_catalogue_holds_no_more()
     {
@@ -57,6 +67,13 @@ public sealed class PipelineContractsInForceTest
 
         Assert.Equal(["acme-gone"], await HiddenAsync(catalogue, Team));
         Assert.Equal(["acme-gone", "acme-payments"], await HiddenAsync(catalogue, new TeamSpaceId("checkout-team")));
+    }
+
+    // Before the first pass nobody knows whose API is whose: no pipeline is authorised, and the private ones stay untold.
+    [Fact]
+    public async Task Before_the_first_pass_no_team_owns_an_API_and_every_private_one_is_hidden()
+    {
+        Assert.Empty(await new TeamSpaceApis(new Kept(null)).OwnedByAsync(Team, [Team], Stop));
         Assert.Equal(["acme-gone", "acme-payments"], await HiddenAsync(null, Team));
     }
 

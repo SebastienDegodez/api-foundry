@@ -90,7 +90,7 @@ public sealed class SdkRegenerationSteps : IDisposable
 
     private ForgeSdkRegenerations Regenerations => new(Forges);
 
-    private ForgeSdkRepositoryIdentities Identities => new(Repositories, Forges, new AccessSdkPipelineRevocations(new RevokedSdkPipelines(Trust)));
+    private SdkRepositoriesNotRevoked Identities => new(new ForgeSdkRepositoryIdentities(Repositories, Forges), Repositories, new AccessSdkPipelineRevocations(new RevokedSdkPipelines(Trust)));
 
     private PipelineTrustJournal Trust => new(new FilePipelineTrustLines(folder));
 
