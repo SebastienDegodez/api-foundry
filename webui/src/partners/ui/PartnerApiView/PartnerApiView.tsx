@@ -23,7 +23,10 @@ export const PartnerApiView = ({ viewModel: vm }: PartnerApiViewProps) => {
             <span className="verified">{vm.line.verified}</span>
           </p>
           {vm.description ? <p className="description">{vm.description}</p> : null}
-          <p><a href={vm.changes}>{vm.label('ui.partnerPortal.changes')}</a></p>
+          <p className="facts">
+            <a href={vm.changes}>{vm.label('ui.partnerPortal.changes')}</a>
+            <a href={vm.tools}>{vm.label('ui.partnerPortal.tools')}</a>
+          </p>
           <h3 id="partner-operations-title">{vm.label('ui.partnerPortal.operations')}</h3>
           {vm.operations.length === 0 ? <p className="empty">{vm.label('ui.partnerPortal.operations.none')}</p> : (
             <ul aria-labelledby="partner-operations-title">

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import type { PartnerApiPage } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { PartnerPortalGateway } from '../../application/PartnersGateway';
-import { changesHash, pageNotFound, partnerApiLine, partnerOperationLinks, readPartnerApi, type PartnerApiLine, type PartnerOperationLink } from '../../application/partners';
+import { changesHash, pageNotFound, partnerApiLine, partnerOperationLinks, readPartnerApi, toolsHash, type PartnerApiLine, type PartnerOperationLink } from '../../application/partners';
 
 export type PartnerApiViewModelInput = {
   api: PartnerPortalGateway;
@@ -24,6 +24,8 @@ export type PartnerApiViewModel = {
   operations: PartnerOperationLink[];
   // The address of its breaking changes, for an API open to the company.
   changes: string;
+  // The address of « Vos outils » for this API.
+  tools: string;
   notFound: boolean;
   // The address of the portal, to go back to it.
   back: string;
@@ -66,6 +68,7 @@ export function usePartnerApiViewModel({ api, name, labels, onRefusal }: Partner
     description: found?.description ?? null,
     operations: found ? partnerOperationLinks(found) : [],
     changes: changesHash(name),
+    tools: toolsHash(name, null),
     notFound: shown !== null && found === null,
     back: '#partners'
   };

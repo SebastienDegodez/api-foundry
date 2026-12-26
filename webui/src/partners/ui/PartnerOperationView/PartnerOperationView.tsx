@@ -29,6 +29,7 @@ export const PartnerOperationView = ({ viewModel: vm }: PartnerOperationViewProp
             {vm.page.group ? <span className="group">{vm.page.group}</span> : null}
           </p>
           {vm.page.description ? <p className="description">{vm.page.description}</p> : null}
+          <p><a href={vm.tools}>{vm.label('ui.partnerPortal.tools')}</a></p>
           <h3 id="partner-fields-title">{vm.label('ui.partnerPortal.fields')}</h3>
           {vm.page.fields.length === 0 ? <p className="empty">{vm.label('ui.operations.noField')}</p> : (
             <table aria-labelledby="partner-fields-title">

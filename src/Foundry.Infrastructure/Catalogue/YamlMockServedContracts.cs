@@ -3,6 +3,7 @@ using Foundry.Domain.Catalogue;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Yaml;
 using YamlDotNet.Core;
+using YamlDotNet.Core.Events;
 using YamlDotNet.RepresentationModel;
 
 namespace Foundry.Infrastructure.Catalogue;
@@ -25,6 +26,9 @@ internal sealed class YamlMockServedContracts : IMockServedContracts
         ArgumentNullException.ThrowIfNull(mock);
         var stream = Read(content);
         var root = (YamlMappingNode)stream.Documents[0].RootNode;
+        // A contract written in JSON would be written again as « { openapi: … », which Kiota takes for JSON, cannot read, and
+        // generates nothing from.
+        root.Style = MappingStyle.Block;
         foreach (var item in Mappings(Member(root, "paths")))
         {
             item.Children.Remove(Servers);

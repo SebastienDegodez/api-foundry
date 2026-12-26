@@ -1,7 +1,7 @@
 // « Appeler acme-payments en C# », what the person copies in the language chosen: the command of the whole client, the one of the
 // operations used with what to replace in it, the packages of Kiota, then in .NET a call of the client.
 import type { SdkCall } from '../../application/sdk';
-import { CopyCommand } from '../CopyCommand/CopyCommand';
+import { CopyCommand } from '../../../shared/CopyCommand/CopyCommand';
 import type { SdkViewModel } from '../useSdkViewModel/useSdkViewModel';
 import './SdkCallCard.css';
 

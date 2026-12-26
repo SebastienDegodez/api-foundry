@@ -31,6 +31,7 @@ The settings an operator sets first, by system. What to create on GitHub and Azu
 | | `microcks.clientId` | `FOUNDRY_MICROCKS_CLIENT_ID` | Read-only client (`foundry-reader`) |
 | | `microcks.existingSecret` | `FOUNDRY_MICROCKS_CLIENT_SECRET_PATH` | Its client secret |
 | | `microcks.consoleUrl` | `FOUNDRY_MICROCKS_CONSOLE_URL` | Microcks as the browser reaches it: the links to its test launcher and the address of the mock of an API on the page of an operation; empty: `microcks.url` gives the address of the mock |
+| | `microcks.partnersUrl` | `FOUNDRY_MICROCKS_PARTNERS_URL` | Microcks as the partner companies reach it: the default address of the typed clients their people generate, `<address>/rest/<api>--<company>/<version>`. An http or https address without user, query nor fragment; anything else stops the start. Empty: the address the portal shows, `microcks.consoleUrl`, else `microcks.url` |
 | API Foundry MCP | `catalogue.mcpAddress` | `FOUNDRY_MCP_ADDRESS` | Public address of API Foundry MCP shown on the page « Pour les agents » with the command that connects an agent; empty: none published |
 | GitHub App | `githubApp.appId` | `FOUNDRY_GITHUB_APP_ID` | App ID; empty: no GitHub repository |
 | | `githubApp.existingSecret` | `FOUNDRY_GITHUB_APP_PRIVATE_KEY_PATH` | The App's PEM private key |
@@ -122,6 +123,8 @@ Set up once:
 - without Keycloak, everything is open, imports and removals included.
 
 Give a partner one path only, `/rest/<api>--<company>/`, through the gateway or the ingress of the platform, which authenticates the partner; refuse every other path, `/api/**` first. The name of a mock is easy to guess: it protects nothing by itself. Keep Microcks itself on the internal network, and with Keycloak on.
+
+`microcks.partnersUrl` tells Foundry the address of that gateway: the typed clients a partner generates then call it by default. Without it they call the address the portal shows, which a partner outside the internal network may not reach.
 
 **One replica at a time** writes the mocks and works on the sandbox repository, under a lock of its own (`.catalogue/partner-mocks.lock`, or an advisory lock of PostgreSQL and a row of `catalogue_passes`); a replica that finds it held passes its turn. When nothing changed, a pass opens no contract; it still reads the decisions, the mocks last written and the repository, by a few requests, then three for each pull request of the mocks open. A limit of requests of GitHub is told as GitHub not answering, never as a missing right, and the next pass tries again.
 

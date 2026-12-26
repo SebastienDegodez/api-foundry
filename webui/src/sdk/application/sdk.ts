@@ -4,11 +4,12 @@
 // repository, as Foundry answers it, copied as it is; the packages of Kiota to add to the project, the same for every API;
 // in .NET, a call of the generated client, aimed at the mock by default; where the client comes from and what is checked
 // before release. No package of an API is published: the code is generated in the person's repository and reviewed there.
-import type { ApiPage, CatalogueApi, ClientCommands, ClientGenerator, ClientLanguage, ClientPackage, GeneratorProof, SdkRepository } from '../../shared/kernel/foundry';
+import type { ApiPage, CatalogueApi, ClientCommands, ClientGenerator, ClientLanguage, GeneratorProof, SdkRepository } from '../../shared/kernel/foundry';
 import { auditText, countText, divergencesText } from '../../shared/kernel/apiFacts';
 import { dayAndTime } from '../../shared/kernel/written';
 import type { Label } from '../../shared/kernel/labels';
-import { DOTNET, shellWord } from '../../shared/kernel/shell';
+import { commandOf, packagesOf, type ClientPackages } from '../../shared/kernel/clientCommands';
+import { DOTNET } from '../../shared/kernel/shell';
 import type { SdkGateway } from './SdkGateway';
 
 // What the panel reads: the generator and the page of the API, each on its own, so that one failing leaves the other.
@@ -25,12 +26,6 @@ export async function readCatalogueEntry(gateway: Pick<SdkGateway, 'catalogue'>,
 
 export async function readApiPage(gateway: Pick<SdkGateway, 'apiPage'>, name: string): Promise<ApiPage> {
   return gateway.apiPage(name);
-}
-
-// The command Foundry answers, with the words of the person in it as a shell reads them, so that the command copied is the
-// command typed: the name of the API and, for the operations called alone (EP-004-S04), an operationId.
-export function commandOf(template: string, words: { api: string; operation?: string }): string {
-  return template.replace(/\{(api|operation)\}/g, (kept, word: 'api' | 'operation') => (words[word] === undefined ? kept : shellWord(words[word])));
 }
 
 // The name of the client of an API, as Foundry derives it for Kiota (EP-004-S02 Q5): each run of letters and digits starts
@@ -51,7 +46,7 @@ export type SdkCall = {
   // names no operation by an operationId.
   operations: { command: string; hint: string } | null;
   // The packages of Kiota: what to do with them, and the command that installs them or the list of what to declare.
-  packages: { title: string; install: string | null; list: string[] };
+  packages: ClientPackages;
   // The call of the generated .NET client, its comments in the person's language; none in the other languages.
   snippet: string | null;
 };
@@ -78,19 +73,6 @@ function isReady(language: ClientLanguage): language is ReadyLanguage {
 export function chosenLanguage(generator: ClientGenerator, asked: string | null): ReadyLanguage | null {
   const ready = generator.languages.filter(isReady);
   return ready.find(found => found.language === asked) ?? ready[0] ?? null;
-}
-
-// How each package manager writes a package at its version; as Kiota names it when Foundry knows no other way.
-const PACKAGE_LINES: Record<string, (found: ClientPackage) => string> = {
-  python: found => `${found.name}==${found.version}`,
-  java: found => `${found.name}:${found.version}`,
-};
-
-function packagesOf(label: Label, { language, packages }: ClientLanguage): SdkCall['packages'] {
-  const lineOf = PACKAGE_LINES[language] ?? (found => `${found.name} ${found.version}`);
-  const list = packages.map(found => lineOf(found));
-  const title = label(`ui.sdk.packages.${language}`);
-  return language === 'python' ? { title, install: ['pip install', ...list.map(shellWord)].join(' '), list: [] } : { title, install: null, list };
 }
 
 function dotnetCall(label: Label, api: string, mockUrl: string | null): string {

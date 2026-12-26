@@ -1,0 +1,24 @@
+@scope (#partner-portal) {
+  .license {
+    margin: 1.2em 0 0;
+  }
+  .copied {
+    margin: 0.6em 0 0;
+    color: var(--muted);
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  li {
+    overflow-wrap: anywhere;
+  }
+  h4 {
+    margin: 0.8em 0 0.2em;
+    font-size: 0.95em;
+  }
+}

@@ -1,0 +1,20 @@
+/* A command and its button on one line, the button below when the command would have no room, on a soft ground; two in a row stand apart. Shared, hence scoped to the page. */
+@scope (.foundry) {
+  .copy-command {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8em;
+    align-items: center;
+    margin: 0;
+    padding: 0.6em 0.8em;
+    background: var(--soft);
+    border-radius: 8px;
+  }
+  .copy-command code {
+    flex: 1 1 min(18em, 100%);
+    overflow-wrap: anywhere;
+  }
+  .copy-command + .copy-command {
+    margin-top: 0.6em;
+  }
+}

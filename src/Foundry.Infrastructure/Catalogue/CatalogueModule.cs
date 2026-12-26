@@ -352,6 +352,12 @@ public static class CatalogueModule
         services.TryAddSingleton(provider => new ReadClientContractUseCase(
             provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IApiContractTextsGateway>(),
             provider.GetRequiredService<IMockServedContracts>(), MocksOf(configuration), provider.GetRequiredService<IUserAuthorization>()));
+        // EP-006-S10: the contract open to a partner company, for the client its people generate, at the address they reach.
+        var partnerMocks = PartnerMockSettings.AddressOf(configuration);
+        services.TryAddSingleton<IPartnerClientContractSources, PartnerClientContractSources>();
+        services.TryAddSingleton(provider => new ReadPartnerClientContractUseCase(
+            provider.GetRequiredService<IPartnerClientContractSources>(), provider.GetRequiredService<IMockServedContracts>(), partnerMocks,
+            provider.GetRequiredService<IUserAuthorization>()));
         // EP-001-S07: the examples reviewed and delivered of each API, through the delivered examples journal of every team space;
         // EP-001-S13: each with its last test, in the last reading of Microcks kept (AddMicrocksReading below).
         services.TryAddSingleton<IProposedApis, ProposedApiList>();
@@ -496,7 +502,7 @@ public static class CatalogueModule
     /// The Microcks whose mocks the browser reaches: <c>foundry.microcks.console-url</c>, else <c>foundry.microcks.url</c>;
     /// none when neither is an absolute address, and the page of an operation then shows no address of mock.
     /// </summary>
-    private static Uri? MocksOf(IConfiguration configuration) =>
+    internal static Uri? MocksOf(IConfiguration configuration) =>
         MockSettings.Select(name => FoundrySettings.Text(configuration, name)?.Trim())
             .Select(written => Uri.TryCreate(written, UriKind.Absolute, out var address) ? address : null)
             .FirstOrDefault(address => address is not null);

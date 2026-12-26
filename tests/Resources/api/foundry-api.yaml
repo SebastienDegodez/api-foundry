@@ -5111,6 +5111,123 @@ paths:
           description: "Error answered by the host"
       tags:
         - "partner"
+  /api/partner/apis/{name}/client-contract:
+    get:
+      operationId: "PartnerResource_clientContract"
+      description: "EP-006-S10 (FR-601, FR-607, FR-401): the contract of an API open to the company of the caller, as foundry client generate hands it to Kiota: the open part alone, as the pass of the partner views wrote it, whose only server is the mock of the company at the address the partners reach (foundry.microcks.partners-url). With version, the one a lock of Kiota fixes. 404 ApiNotInCatalogue for an API not open to it exactly as for one that exists nowhere, 404 ContractVersionNotServed for any other version than the one the company reads, 404 MockAddressUnknown when Foundry knows no Microcks, 503 PartnerContractNotReady until the pass wrote the contract after the last decision of the owner team. 403 NotAPartner for anyone else."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "version"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["name", "version", "content"]
+                additionalProperties: false
+                properties:
+                  name:
+                    type: "string"
+                  version:
+                    type: "string"
+                  content:
+                    type: "string"
+        "403":
+          description: "NotAPartner"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAPartner"]
+        "404":
+          description: "ApiNotInCatalogue, ContractVersionNotServed or MockAddressUnknown"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiNotInCatalogue", "ContractVersionNotServed", "MockAddressUnknown"]
+        "503":
+          description: "PartnerContractNotReady"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PartnerContractNotReady"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "partner"
+  /api/partner/client-generator:
+    get:
+      operationId: "PartnerResource_clientGenerator"
+      description: "EP-006-S10 (FR-411): the client generator Foundry pins and, for each language proved, the packages its client needs and the commands to copy, where {api} and {operation} stand for the name of the API and the operationId. A language not proved is left out, and no proof is told. The same for everyone signed in."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["generator", "version", "languages"]
+                additionalProperties: false
+                properties:
+                  generator:
+                    type: "string"
+                  version:
+                    type: "string"
+                  languages:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["language", "packages", "commands"]
+                      additionalProperties: false
+                      properties:
+                        language:
+                          type: "string"
+                        packages:
+                          type: "array"
+                          items:
+                            type: "object"
+                            required: ["name", "version"]
+                            properties:
+                              name:
+                                type: "string"
+                              version:
+                                type: "string"
+                        commands:
+                          type: "object"
+                          required: ["client", "operations"]
+                          properties:
+                            client:
+                              type: "string"
+                            operations:
+                              type: "string"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "partner"
   /api/partner/search:
     get:
       operationId: "PartnerResource_search"
@@ -8079,6 +8196,15 @@ components:
         description:
           type: "string"
           nullable: true
+        license:
+          description: "EP-006-S10: the licence its contract gives it, null when it gives none, its address https alone (no type: the validator of Microcks refuses null for a nullable object)."
+          nullable: true
+          properties:
+            name:
+              type: "string"
+            url:
+              type: "string"
+              nullable: true
         operations:
           type: "array"
           items:

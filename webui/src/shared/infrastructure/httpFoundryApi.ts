@@ -321,6 +321,7 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     partnerChanges: name => ask<PartnerChanges>(`/api/partner/apis/${encodeURIComponent(name)}/changes`),
     partnerOperation: (name, operation) => ask<PartnerOperation>(partnerOperationPath(name, operation)),
     partnerOperationContext: (name, operation) => askText(`${partnerOperationPath(name, operation)}.md`),
+    partnerClientGenerator: () => ask<ClientGenerator>('/api/partner/client-generator'),
     clientGenerator: () => ask<ClientGenerator>('/api/portal/client-generator'),
     apiSdkRepositories: name => ask<SdkRepositories>(`/api/portal/apis/${encodeURIComponent(name)}/sdk-repositories`),
     initialiseSdkRepository: (name, language) =>

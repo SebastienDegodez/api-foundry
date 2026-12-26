@@ -76,6 +76,9 @@ GET /api/partner/portals/{company}
 GET /api/partner/apis/{name}
 # FR-609: the breaking changes of an API open to a partner company whose migration guide is published.
 GET /api/partner/apis/{name}/changes
+# EP-006-S10 (FR-601, FR-607, FR-401): the contract open to a partner company, for its typed client, and the generator of these clients.
+GET /api/partner/apis/{name}/client-contract
+GET /api/partner/client-generator
 GET /api/partner/search
 # EP-006-S02 (FR-607): the page of an operation open to a partner company, its Markdown and the index of the partner portal.
 GET /api/partner/apis/{name}/operations/{operation}

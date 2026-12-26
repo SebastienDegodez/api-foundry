@@ -226,8 +226,9 @@ export function pageNotFound(refusal: Refusal): boolean {
 
 // The page a hash of the portal opens: an API, « #partners/acme-payments », or one of its operations,
 // « #partners/acme-payments/refunds.create », or its breaking changes, « #partner-changes/acme-payments », an address no
-// operation of an API can take; none on the portal itself.
-export type PartnerPage = { api: string; operation: string | null; changes?: true };
+// operation of an API can take, or « Vos outils » of an API or of one of its operations, « #partner-tools/acme-payments/refunds.create »;
+// none on the portal itself.
+export type PartnerPage = { api: string; operation: string | null; changes?: true; tools?: true };
 
 function decoded(part: string): string {
   try {
@@ -242,11 +243,12 @@ export function openedPage(hash: string): PartnerPage | null {
   if (changes) {
     return { api: decoded(changes), operation: null, changes: true };
   }
-  const parts = /^#partners\/([^/]+)(?:\/(.+))?$/.exec(hash);
-  if (!parts?.[1]) {
+  const parts = /^#(partners|partner-tools)\/([^/]+)(?:\/(.+))?$/.exec(hash);
+  if (!parts?.[2]) {
     return null;
   }
-  return { api: decoded(parts[1]), operation: parts[2] ? decoded(parts[2]) : null };
+  const page = { api: decoded(parts[2]), operation: parts[3] ? decoded(parts[3]) : null };
+  return parts[1] === 'partner-tools' ? { ...page, tools: true } : page;
 }
 
 // The company whose portal an address names, « #portal/lumen-bank » (FR-603), as the address writes it; none for any other hash.
@@ -263,6 +265,11 @@ export function apiHash(name: string): string {
 // The hash of the page of its breaking changes.
 export function changesHash(name: string): string {
   return `#partner-changes/${encodeURIComponent(name)}`;
+}
+
+// The hash of « Vos outils » of an API, or of one of its operations.
+export function toolsHash(name: string, operation: string | null): string {
+  return `#partner-tools/${encodeURIComponent(name)}${operation === null ? '' : `/${encodeURIComponent(operation)}`}`;
 }
 
 // The hash of the page of one of its operations.
