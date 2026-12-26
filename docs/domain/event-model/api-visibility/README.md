@@ -87,6 +87,7 @@ Rules:
 
 - **One document per audience.** The public view is written, never the internal one filtered at reading time; what the
   owner team masks from its partners is not written in it either ([Masks on an API for its partners](../partner-masks/README.md)).
+- **Only what a team owns.** An API without owner is left out when the view is read, not when it is written ([API ownership](../api-ownership/README.md#an-api-without-owner)): public again as soon as a team owns it.
 - **Nothing of a team.** No owner, no traffic, no divergence, no audit, no example, no mock address.
 - **Internal and private never.** Only an API whose visibility in force is public is written.
 
