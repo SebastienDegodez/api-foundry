@@ -222,6 +222,8 @@ else
   fail "azureDevOps.pipelinesIssuer does not give Foundry the address of the issuers of the pipelines"
 fi
 refuses "an azureDevOps.pipelinesIssuer without TLS" "pipelinesIssuer" "${oidc[@]}" --set replicaCount=1 --set azureDevOps.pipelinesIssuer=http://issuers.example.com
+refuses "an azureDevOps.pipelinesIssuer with a query, which Foundry would refuse at its start" "pipelinesIssuer" "${oidc[@]}" --set replicaCount=1 --set 'azureDevOps.pipelinesIssuer=https://issuers.example.com/?a=b'
+refuses "an azureDevOps.pipelinesIssuer with a password, which Foundry would refuse at its start" "pipelinesIssuer" "${oidc[@]}" --set replicaCount=1 --set azureDevOps.pipelinesIssuer=https://foundry:secret@issuers.example.com
 refuses "a publicUrl without TLS" "publicUrl" "${oidc[@]}" --set replicaCount=1 --set publicUrl=http://foundry.example.com
 
 # The client an ingress names (FR-603, NFR-07): believed only when the platform says that nothing but the ingress reaches the pod.

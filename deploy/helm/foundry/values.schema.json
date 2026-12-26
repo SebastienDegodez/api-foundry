@@ -125,7 +125,7 @@
         },
         "pipelinesIssuer": {
           "type": "string",
-          "pattern": "^(https://.+)?$"
+          "pattern": "^(https://[^/?#@\\s]+(/[^?#\\s]*)?)?$"
         },
         "tokenKind": {
           "enum": [
