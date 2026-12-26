@@ -54,13 +54,13 @@ test('AC-02: Nadia reads which partner an API is open to, confirms, and transfer
 
 test('A4.2 AC-01: Nadia reads that Lumen Bank loses the API that its assignment alone gives to a space, then withdraws it', async ({ page }) => {
   const facture = {
-    api: 'api-facture', version: '2.0.0', teams: ['checkout-team'], ownerless: false, assignedTo: 'checkout-team', ownerlessOnceWithdrawn: true,
+    api: 'api-facture', version: '2.0.0', teams: ['checkout-team'], ownerless: false, assignedTo: 'checkout-team', lostOnceWithdrawn: true,
     partners: [{ company: 'lumen-bank', name: 'Lumen Bank' }]
   };
   await page.route('**/api/admin/api-assignments**', route => route.fulfill({
     json: route.request().method() === 'DELETE'
       ? {
-        apis: [{ ...facture, teams: [], ownerless: true, assignedTo: null, ownerlessOnceWithdrawn: false }],
+        apis: [{ ...facture, teams: [], ownerless: true, assignedTo: null, lostOnceWithdrawn: false }],
         decisions: [{ person: 'Nadia', at: '2026-12-26T09:00:00Z', api: 'api-facture', space: 'checkout-team', assigned: false }]
       }
       : { apis: [facture], decisions: [] }
@@ -77,7 +77,8 @@ test('A4.2 AC-01: Nadia reads that Lumen Bank loses the API that its assignment 
   await withdraw.click();
   const sent = page.waitForRequest(request => request.method() === 'DELETE');
   await asked.getByRole('button', { name: 'Withdraw anyway' }).click();
-  expect(new URL((await sent).url()).search).toBe('?api=api-facture&confirmed=lumen-bank');
+  expect(new URL((await sent).url()).search).toBe('?api=api-facture');
+  expect((await sent).postDataJSON()).toEqual({ confirmed: ['lumen-bank:api-facture'] });
   await expect(ownerless(page)).toHaveText([/^api-facture/]);
   await expect(zone(page).getByRole('status')).toHaveText('api-facture is no longer assigned: it has no owner.');
 });

@@ -62,13 +62,13 @@ Rules:
 ## Detach a repository
 
 Context: Team context. Trigger:
-`DELETE /api/admin/team-spaces/{space}/repositories?forge=github&repository=acme/payments-api&confirmed=lumen-bank:api-facture`,
-`confirmed` repeated.
+`DELETE /api/admin/team-spaces/{space}/repositories?forge=github&repository=acme/payments-api`, body
+`{ "confirmed": ["lumen-bank:api-facture"] }`, none the first time. In the body, since an address is bounded in length.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `DetachRepository` (new) | `Id`, `Typed`, `Person`, as above; `Read: LossesRead` (new: the APIs the person read that partner companies lose, each with its company) |
-| Reads | Port | `IPartnerAccess.LostUnder` (new, served by Catalogue) | the APIs the detachment would leave without owner, and the companies each is open to |
+| Reads | Port | `IPartnerAccess.Read` (new, served by Catalogue) | the APIs the detachment would leave without owner, and the companies each is open to |
 | Reads | Port, Gateway | `IUserAuthorization.RequireAdministrator`, `IRepositoryJournalGateway` | as above |
 | State change | Journal | `IRepositoryJournalGateway.Record` | `RepositoryDecision`, as above |
 | Refusal | Exception | `RepositoryBoundByConfiguration` (409, new) | the settings of the instance bind it by name to this space |
@@ -93,8 +93,9 @@ as a repository can be detached:
 Attaching the repository again gives all of it back, the openings and the masks included.
 
 Rule: **the partners are named before they lose an API** (A4.2). The detachment is refused with the APIs and their companies until each
-is confirmed; one opened since the person read them is asked about in turn. They are read just before the lock of the journal: an
-opening recorded at that very instant is not asked about. A detachment that takes an API from no partner asks nothing.
+is confirmed; one opened since the person read them is asked about in turn. Who holds a repository is told under the lock
+of the journal: of two repositories of one API detached at once, the second asks. What is open and assigned is read just before it: an
+opening, or the withdrawal of an assignment, recorded at that very instant is not asked about. A detachment that takes an API from no partner asks nothing.
 
 ## Read the repositories of a space
 

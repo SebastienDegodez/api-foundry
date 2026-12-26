@@ -167,9 +167,25 @@ public sealed class ApiAssignmentsSteps : IDisposable, IMicrocksContractsGateway
         await TryAsync(async () => await WithdrawAsync(await NadiaAsync(), api, "Nadia"));
     }
 
-    [When(@"^Nadia confirme le retrait de l'affectation d'(\S+), ayant lu « (.+) »$")]
-    public Task ConfirmWithdrawal(string api, string read) => TryAsync(async () => await WithdrawAsync(await NadiaAsync(), api, "Nadia",
-        new PartnersRead([.. read.Split(", ").Select(name => PartnerCompany.Named(name).Id.Value)])));
+    [When(@"^Nadia confirme le retrait de l'affectation d'(\S+), ayant lu « Ouverte à (.+) : cet accès suit l'API »$")]
+    public Task ConfirmFollowed(string api, string company) => ConfirmWithdrawalAsync(api, PartnerCompany.Named(company).Id.Value);
+
+    [When(@"^Nadia confirme le retrait de l'affectation d'(\S+), ayant lu « (.+) n'y aura plus accès »$")]
+    public Task ConfirmLost(string api, string company) => ConfirmWithdrawalAsync(api, $"{PartnerCompany.Named(company).Id.Value}:{api}");
+
+    [Given(@"^(?:que )?(\S+) est rattaché à (\S+) par un administrateur$")]
+    public Task AttachedByAnother(string repository, string space) =>
+        Repositories().RecordAsync(new RepositoryDecisionId(Guid.NewGuid()), held => held.Attach(Held(repository, space), new ConfirmedSpaces([]), Karim()), Token);
+
+    [When(@"^un autre administrateur détache (\S+) de (\S+)$")]
+    public Task DetachedByAnother(string repository, string space) =>
+        Repositories().RecordAsync(new RepositoryDecisionId(Guid.NewGuid()), held => held.Detach(Held(repository, space), Karim()), Token);
+
+    [Given(@"^(?:que )?(\S+) est détaché de (\S+) pendant que la décision s'enregistre$")]
+    public void DetachedWhileRecording(string repository, string space) => meanwhile = () => DetachedByAnother(repository, space);
+
+    [When(@"^une ligne du journal des dépôts ne se lit plus$")]
+    public Task RepositoriesDamaged() => File.AppendAllTextAsync(Path.Combine(directory, ".access", "repositories.jsonl"), """{"id":"7","step":"moved","space":"paiements"}""" + "\n", Token);
 
     /// <summary>What the zone writes from the list, before anything is decided.</summary>
     [Then(@"^avant de retirer l'affectation d'(\S+), Nadia lit « (.+) »$")]
@@ -177,7 +193,7 @@ public sealed class ApiAssignmentsSteps : IDisposable, IMicrocksContractsGateway
     {
         var one = Assert.Single((await ListAsync(await NadiaAsync())).Apis, listed => listed.Api == api);
         var names = one.Partners.Select(partner => partner.Name).ToList();
-        Assert.Equal(expected, one.OwnerlessOnceWithdrawn
+        Assert.Equal(expected, one.LostOnceWithdrawn
             ? string.Join(". ", names.Select(name => French.Text("ui.admin.apis.confirm.withdraw.lost", name)))
             : French.Text("ui.refusal.ApiOpenToPartners", string.Join(", ", names)));
     }
@@ -286,6 +302,9 @@ public sealed class ApiAssignmentsSteps : IDisposable, IMicrocksContractsGateway
         Assert.Equal((api, space), (listed.Decisions[0].Api, listed.Decisions[0].Space));
     }
 
+    [Then(@"^(\S+) reste affectée à (\S+)$")]
+    public async Task StillAssigned(string api, string space) => Assert.Equal(new TeamSpaceId(space), (await Journal().ReadAsync(Token)).InForce().SpaceOf(new ApiName(api)));
+
     [Then(@"^(\S+) n'est plus affectée à aucun espace$")]
     public async Task AssignedNoMore(string api) => Assert.Null((await Journal().ReadAsync(Token)).InForce().SpaceOf(new ApiName(api)));
 
@@ -370,6 +389,12 @@ public sealed class ApiAssignmentsSteps : IDisposable, IMicrocksContractsGateway
 
     private void At(string day) => clock.Now = new DateTimeOffset(DateOnly.ParseExact(day, Day, CultureInfo.InvariantCulture), new TimeOnly(9, 0), TimeSpan.Zero);
 
+    private static SpaceRepository Held(string repository, string space) => new TypedRepository(space, "github", repository).Read();
+
+    private RepositoryTrace Karim() => new("Karim", clock.Now);
+
+    private Task ConfirmWithdrawalAsync(string api, string read) => TryAsync(async () => await WithdrawAsync(await NadiaAsync(), api, "Nadia", new PartnersRead([read])));
+
     private async Task TryAsync(Func<Task> decision) => refusal = await Record.ExceptionAsync(decision);
 
     /// <summary>What the spaces hold, the settings of the instance told by the first steps.</summary>
@@ -380,7 +405,7 @@ public sealed class ApiAssignmentsSteps : IDisposable, IMicrocksContractsGateway
     private AssignmentSources Sources(IUserAuthorization user) => new(
         new KnownTeamSpaces(new FileSpaceJournal(directory), new ExistingSpaces(new FileRoleJournal(directory), new FileApiRightJournal(directory),
             new DeclaredTeamSpaces(Repositories(), new FileSystemTeamSpaceFolders(directory)), new FileStateSpaces(directory), AdministratorsGroup, told.Add), user),
-        new CatalogueAssignableApis(Catalogue(), new FilePartnerDecisionJournal(directory), this, new TeamSpaceRepositoryOwners(Repositories())));
+        new CatalogueAssignableApis(Catalogue(), new FilePartnerDecisionJournal(directory), this), Repositories());
 
     private Task AssignAsync(IUserAuthorization user, string api, string space, PartnersRead read, string by) =>
         new AssignApiUseCase(this, Sources(user), clock, user, this).HandleAsync(new AssignApiCommand(NewId(), api, space, read, by), Token);

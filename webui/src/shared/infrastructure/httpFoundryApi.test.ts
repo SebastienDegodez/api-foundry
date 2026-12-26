@@ -450,8 +450,9 @@ describe('the Review resources of the HTTP adapter', () => {
     const attached = await asked(api => api.attachRepository('paiements', { forge, repository }, ['checkout']));
     expect(attached).toMatchObject({ url: repositories, method: 'PUT' });
     expect(attached.json).toEqual({ forge, repository, confirmed: ['checkout'] });
-    expect(await asked(api => api.detachRepository('paiements', { forge, repository }, ['lumen-bank:api-facture', 'nordia:api-facture'])))
-      .toMatchObject({ url: `${repositories}?forge=azure-devops&repository=contoso%2FPayments%2Forder+api&confirmed=lumen-bank%3Aapi-facture&confirmed=nordia%3Aapi-facture`, method: 'DELETE', body: undefined });
+    const detached = await asked(api => api.detachRepository('paiements', { forge, repository }, ['lumen-bank:api-facture', 'nordia:api-facture']));
+    expect(detached).toMatchObject({ url: `${repositories}?forge=azure-devops&repository=contoso%2FPayments%2Forder%20api`, method: 'DELETE' });
+    expect(detached.json).toEqual({ confirmed: ['lumen-bank:api-facture', 'nordia:api-facture'] });
   });
 
   it('reads the assignments of the APIs with a GET, makes one with a PUT, withdraws it with a DELETE, each with the partners confirmed (A4.1)', async () => {
@@ -460,8 +461,9 @@ describe('the Review resources of the HTTP adapter', () => {
     const assigned = await asked(api => api.assignApi('Payments & Refunds', 'paiements', ['lumen-bank']));
     expect(assigned).toMatchObject({ url: assignments, method: 'PUT' });
     expect(assigned.json).toEqual({ api: 'Payments & Refunds', space: 'paiements', confirmed: ['lumen-bank'] });
-    expect(await asked(api => api.withdrawApiAssignment('Payments & Refunds', ['lumen-bank', 'nordia'])))
-      .toMatchObject({ url: `${assignments}?api=Payments+%26+Refunds&confirmed=lumen-bank&confirmed=nordia`, method: 'DELETE', body: undefined });
+    const withdrawn = await asked(api => api.withdrawApiAssignment('Payments & Refunds', ['lumen-bank', 'nordia']));
+    expect(withdrawn).toMatchObject({ url: `${assignments}?api=Payments%20%26%20Refunds`, method: 'DELETE' });
+    expect(withdrawn.json).toEqual({ confirmed: ['lumen-bank', 'nordia'] });
   });
 
   it('reads the personal tokens with a GET, creates one with a POST, nothing of it in the address (A6.1)', async () => {

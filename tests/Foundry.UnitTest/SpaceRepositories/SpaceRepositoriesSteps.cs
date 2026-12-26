@@ -43,6 +43,7 @@ public sealed class SpaceRepositoriesSteps : IDisposable
     private readonly Dictionary<string, CatalogueEntry> imported = [];
     private readonly Dictionary<string, PartnerCompany> companies = [];
     private RepositoryJournal? journal;
+    private Func<Task> meanwhile = () => Task.CompletedTask;
     private Exception? refusal;
 
     public void Dispose()
@@ -89,6 +90,13 @@ public sealed class SpaceRepositoriesSteps : IDisposable
 
     [When(@"^Nadia confirme le détachement de (\S+) de (\S+), ayant lu « (.+) »$")]
     public Task ConfirmDetachment(string repository, string space, string read) => TryAsync(() => DetachAsync(Nadia(), repository, space, "Nadia", new LossesRead(read.Split(", "))));
+
+    [Given(@"^(?:que )?Karim, administrateur de l'instance, détache (\S+) de (\S+) au même instant$")]
+    public void DetachedMeanwhile(string repository, string space) => meanwhile = async () =>
+    {
+        meanwhile = () => Task.CompletedTask;
+        await DetachAsync(Nadia(), repository, space, "Karim");
+    };
 
     [Given(@"^(\S+), rattaché à (\S+) par les réglages de l'instance$")]
     public void Configured(string repository, string space)
@@ -259,7 +267,7 @@ public sealed class SpaceRepositoriesSteps : IDisposable
         new AttachRepositoryUseCase(Journal(), new KnownTeamSpaces(new FileSpaceJournal(directory), Existing(), user), clock, user)
             .HandleAsync(new AttachRepositoryCommand(new RepositoryDecisionId(Guid.NewGuid()), typed, new ConfirmedSpaces([.. read.Select(space => new TeamSpaceId(space))]), by), Token);
 
-    private Task DetachAsync(IUserAuthorization user, string repository, string space, string by, LossesRead? read = null) => new DetachRepositoryUseCase(Journal(), Partners(), clock, user)
+    private Task DetachAsync(IUserAuthorization user, string repository, string space, string by, LossesRead? read = null) => new DetachRepositoryUseCase(new BusyJournal(this), Partners(), clock, user)
         .HandleAsync(new DetachRepositoryCommand(new RepositoryDecisionId(Guid.NewGuid()), new TypedRepository(space, OnGitHub, repository), read ?? LossesRead.None, by), Token);
 
     private CataloguePartnerAccess Partners() => new(new VisibleKeptCatalogue(Catalogue(), new FileVisibilityJournal(directory)),
@@ -293,5 +301,19 @@ public sealed class SpaceRepositoriesSteps : IDisposable
     private sealed class OneContract : IBranchFiles
     {
         public ValueTask<BranchFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken) => new(new BranchFiles(["payments.yaml"], false));
+    }
+
+    /// <summary>The real journal, whose lock another administrator took first: what the decision read before is no longer so.</summary>
+    private sealed class BusyJournal(SpaceRepositoriesSteps steps) : IRepositoryJournalGateway
+    {
+        public Task<Domain.TeamContext.SpaceRepositories> ReadAsync(CancellationToken cancellationToken) => steps.Journal().ReadAsync(cancellationToken);
+
+        public Task<Domain.TeamContext.ApiAssignments> AssignmentsAsync(CancellationToken cancellationToken) => steps.Journal().AssignmentsAsync(cancellationToken);
+
+        public async Task RecordAsync(RepositoryDecisionId id, Func<Domain.TeamContext.SpaceRepositories, RepositoryDecision> decide, CancellationToken cancellationToken)
+        {
+            await steps.meanwhile();
+            await steps.Journal().RecordAsync(id, decide, cancellationToken);
+        }
     }
 }

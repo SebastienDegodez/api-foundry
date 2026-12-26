@@ -60,7 +60,7 @@ public sealed class OutsideWithoutOwnerSteps : IDisposable
 
     [Given(@"^Nadia retire l'affectation d'(\S+)$")]
     [When(@"^Nadia retire l'affectation d'(\S+)$")]
-    public Task Withdraws(string api) => DecideAsync((held, trace) => held.Withdraw(new ApiName(api), [], PartnersRead.None, trace));
+    public Task Withdraws(string api) => DecideAsync((held, trace) => held.Withdraw(new ApiName(api), new PartnersOnceWithdrawn([], LoseIt: true), PartnersRead.None, trace));
 
     [Given(@"^Nadia rattache (\S+) à (\S+)$")]
     [When(@"^Nadia rattache (\S+) à (\S+)$")]

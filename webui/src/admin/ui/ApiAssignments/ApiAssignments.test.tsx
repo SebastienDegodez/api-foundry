@@ -28,8 +28,8 @@ const labels = {
 const LUMEN = { company: 'lumen-bank', name: 'Lumen Bank' };
 const NORDIA = { company: 'nordia', name: 'Nordia' };
 
-const paiement: AssignableApi = { api: 'api-paiement', version: '1.0.0', teams: [], ownerless: true, assignedTo: null, ownerlessOnceWithdrawn: false, partners: [] };
-const facture: AssignableApi = { api: 'api-facture', version: '2.0.0', teams: ['checkout'], ownerless: false, assignedTo: null, ownerlessOnceWithdrawn: false, partners: [] };
+const paiement: AssignableApi = { api: 'api-paiement', version: '1.0.0', teams: [], ownerless: true, assignedTo: null, lostOnceWithdrawn: false, partners: [] };
+const facture: AssignableApi = { api: 'api-facture', version: '2.0.0', teams: ['checkout'], ownerless: false, assignedTo: null, lostOnceWithdrawn: false, partners: [] };
 const given = (one: AssignableApi, space: string): AssignableApi => ({ ...one, teams: [space], ownerless: false, assignedTo: space });
 
 // Foundry as far as the zone goes: the APIs it answers after each decision of Nadia, on 2026-12-25; « home » tells the owners by repository.
@@ -191,25 +191,25 @@ describe('the assignments of the APIs in the Administration (A4.1)', () => {
   });
 
   it('A4.2 AC-01: Nadia reads which partners lose an API that no repository gives to a space, then withdraws it', async () => {
-    const api = foundry([{ ...given(facture, 'paiements'), ownerlessOnceWithdrawn: true, partners: [LUMEN, NORDIA] }], {});
+    const api = foundry([{ ...given(facture, 'paiements'), lostOnceWithdrawn: true, partners: [LUMEN, NORDIA] }], {});
     await mount(api);
     await press('Retirer l\'affectation', 'api-facture');
     const asked = zone().getByRole('group', { name: 'Lumen Bank n\'y aura plus accès. Nordia n\'y aura plus accès', description: 'api-facture n\'est plus à Équipe Paiements · paiements, ni à personne' });
     expect(document.activeElement).toBe(asked);
     expect(api.withdrawApiAssignment).not.toHaveBeenCalled();
     await press('Retirer quand même');
-    expect(api.withdrawApiAssignment).toHaveBeenCalledExactlyOnceWith('api-facture', ['lumen-bank', 'nordia']);
+    expect(api.withdrawApiAssignment).toHaveBeenCalledExactlyOnceWith('api-facture', ['lumen-bank:api-facture', 'nordia:api-facture']);
     expect(said()).toBe('api-facture est sans propriétaire');
   });
 
   it('A4.2: a transfer still says that the access of the partners follows an API that only its assignment gives to a space', async () => {
-    await mount(foundry([{ ...given(facture, 'paiements'), ownerlessOnceWithdrawn: true, partners: [LUMEN] }]));
+    await mount(foundry([{ ...given(facture, 'paiements'), lostOnceWithdrawn: true, partners: [LUMEN] }]));
     await send('api-facture', 'checkout', 'Transférer');
     expect(zone().getByRole('group', { name: 'Ouverte à Lumen Bank : cet accès suit l\'API', description: 'api-facture appartiendra à checkout' })).not.toBeNull();
   });
 
   it('A4.2: a partner about to lose the API, come since Nadia read it, is asked about before the withdrawal', async () => {
-    const api = foundry([{ ...given(facture, 'paiements'), ownerlessOnceWithdrawn: true }], {});
+    const api = foundry([{ ...given(facture, 'paiements'), lostOnceWithdrawn: true }], {});
     await mount(api);
     api.opens('api-facture', LUMEN);
     api.withdrawApiAssignment.mockImplementationOnce(async () => refuse('PartnersLoseAccess', 'api-facture (Lumen Bank)', 'lumen-bank:api-facture'));

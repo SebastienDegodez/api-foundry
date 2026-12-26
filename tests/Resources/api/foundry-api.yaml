@@ -164,21 +164,26 @@ paths:
         - "access"
     delete:
       operationId: "ApiAssignmentResource_withdraw"
-      description: "A4.1 (principle 7): an administrator of the instance withdraws the assignment of an API, by a decision traced as the one that made it; answered with the assignments as they now are. From the next request on the API belongs to the spaces of its repositories, or to none: neither the partner companies it is open to nor anyone signed out then reads it. 409 PartnersLoseAccess when it would have no owner and confirmed does not give the slug of every one of these companies: its first parameter names the API and them, the next ones give the company and the API of each loss, separated by a colon; 409 ApiOpenToPartners as for an assignment when a space keeps it, 404 ApiNotAssigned, 403 NotAnAdministrator, 503 ApiAssignmentsUnreadable while the journal cannot be read or written."
+      description: "A4.1 (principle 7): an administrator of the instance withdraws the assignment of an API, by a decision traced as the one that made it; answered with the assignments as they now are. From the next request on the API belongs to the spaces of its repositories, or to none: neither the partner companies it is open to nor anyone signed out then reads it. 409 PartnersLoseAccess when it would have no owner and confirmed does not give each of these losses: its first parameter names the API and the companies, the next ones give what to confirm, which the slug of a company alone does not; 409 ApiOpenToPartners as for an assignment when a space keeps it, 404 ApiNotAssigned, 403 NotAnAdministrator, 503 ApiAssignmentsUnreadable while the journal cannot be read or written, and TeamRepositoriesUnreadable while Foundry cannot tell whether a repository keeps it an owner."
       parameters:
         - name: "api"
           in: "query"
           required: true
           schema:
             type: "string"
-        - name: "confirmed"
-          in: "query"
-          required: false
-          description: "The slug of each partner company the person read it is open to, repeated."
-          schema:
-            type: "array"
-            items:
-              type: "string"
+      requestBody:
+        required: false
+        description: "What the person read and confirms, none the first time. In the body, since an address is bounded in length."
+        content:
+          application/json:
+            schema:
+              type: "object"
+              properties:
+                confirmed:
+                  type: "array"
+                  description: "The slug of each partner company whose access the person read follows the API, or, when it is about to have no owner, each loss they read: that slug and the name of the API, separated by a colon."
+                  items:
+                    type: "string"
       responses:
         "200":
           description: "OK"
@@ -220,7 +225,7 @@ paths:
                       reason:
                         enum: ["ApiOpenToPartners", "PartnersLoseAccess"]
         "503":
-          description: "ApiAssignmentsUnreadable"
+          description: "ApiAssignmentsUnreadable, TeamRepositoriesUnreadable"
           content:
             application/problem+json:
               schema:
@@ -229,7 +234,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["ApiAssignmentsUnreadable"]
+                        enum: ["ApiAssignmentsUnreadable", "TeamRepositoriesUnreadable"]
         default:
           description: "Error answered by the host"
       tags:
@@ -1787,14 +1792,19 @@ paths:
           required: true
           schema:
             type: "string"
-        - name: "confirmed"
-          in: "query"
-          required: false
-          description: "Each loss the person read, repeated: the slug of the partner company and the name of the API, separated by a colon."
-          schema:
-            type: "array"
-            items:
-              type: "string"
+      requestBody:
+        required: false
+        description: "What the person read and confirms, none the first time. In the body, since an address is bounded in length."
+        content:
+          application/json:
+            schema:
+              type: "object"
+              properties:
+                confirmed:
+                  type: "array"
+                  description: "Each loss the person read: the slug of the partner company and the name of the API, separated by a colon."
+                  items:
+                    type: "string"
       responses:
         "200":
           description: "OK"
@@ -9252,14 +9262,14 @@ components:
                 type: "string"
     ApiAssignments:
       type: "object"
-      description: "A4.1: the APIs an administrator may assign, those without owner first, then by name, and the decisions, the most recent first. teams is empty for an API without owner (ownerless) or whose owner cannot be told; assignedTo is null when its repositories tell its owner; ownerlessOnceWithdrawn is true when none of them would, its assignment withdrawn."
+      description: "A4.1: the APIs an administrator may assign, those without owner first, then by name, and the decisions, the most recent first. teams is empty for an API without owner (ownerless) or whose owner cannot be told; assignedTo is null when its repositories tell its owner; lostOnceWithdrawn is true when it is assigned and none of them would, so that its partners would no longer read it, never for a private one; also while the repositories of the team spaces cannot be read, when a withdrawal is refused."
       required: ["apis", "decisions"]
       properties:
         apis:
           type: "array"
           items:
             type: "object"
-            required: ["api", "version", "teams", "ownerless", "assignedTo", "ownerlessOnceWithdrawn", "partners"]
+            required: ["api", "version", "teams", "ownerless", "assignedTo", "lostOnceWithdrawn", "partners"]
             properties:
               api:
                 type: "string"
@@ -9275,7 +9285,7 @@ components:
               assignedTo:
                 type: "string"
                 nullable: true
-              ownerlessOnceWithdrawn:
+              lostOnceWithdrawn:
                 type: "boolean"
               partners:
                 type: "array"

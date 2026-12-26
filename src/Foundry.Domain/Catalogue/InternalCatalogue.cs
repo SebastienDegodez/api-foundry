@@ -226,6 +226,9 @@ public sealed class InternalCatalogue
     public IReadOnlyList<ApiName> LeftUnownedUnder(Func<RepositoryName, ApiOwner> ownerOf, AssignedApis assigned) =>
         [.. OwnedAs(ownerOf, assigned).Entries.Unowned().Except(Entries.Unowned()).OrderBy(api => api.Value, StringComparer.Ordinal)];
 
+    /// <summary>The names of the APIs that would have no owner if their repositories, owned so, told it alone, none being assigned (A4.2).</summary>
+    public IReadOnlySet<ApiName> UnownedWithoutAssignment(Func<RepositoryName, ApiOwner> ownerOf) => OwnedAs(ownerOf, AssignedApis.None).Entries.Unowned();
+
     /// <summary>The same catalogue while nobody can tell which team a repository belongs to: no API imported admits a team.</summary>
     public InternalCatalogue OwnedByNobodyKnown() => WithEach(entry => entry.OwnedByNobodyKnown());
 

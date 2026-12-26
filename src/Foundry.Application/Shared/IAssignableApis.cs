@@ -25,13 +25,17 @@ public interface IAssignableApis
 
 /// <summary>
 /// The APIs an administrator may assign, the names of those they must not be told of, and those of the private APIs the catalogue holds no
-/// more, <paramref name="Gone"/>: whether they may be told of one depends on the space it is assigned to.
+/// more, <paramref name="Gone"/>: whether they may be told of one depends on the space it is assigned to. <paramref name="Lost"/> tells
+/// those the partners would no longer read, their assignment withdrawn.
 /// </summary>
-public sealed record AssignableApis(IReadOnlyList<AssignableApi> Apis, IReadOnlySet<ApiName> Hidden, IReadOnlySet<ApiName> Gone);
+public sealed record AssignableApis(IReadOnlyList<AssignableApi> Apis, IReadOnlySet<ApiName> Hidden, IReadOnlySet<ApiName> Gone, LostOnceWithdrawn Lost);
+
+/// <summary>
+/// The APIs that no partner company would read any more, for want of an owner, once the assignment of each is withdrawn (A4.2), if
+/// <paramref name="ownerOf"/> told the owner of a repository. Never a private one, which no partner reads already. It reads nothing itself:
+/// it may be asked while an assignment is being recorded.
+/// </summary>
+public delegate IReadOnlySet<ApiName> LostOnceWithdrawn(Func<RepositoryName, ApiOwner> ownerOf);
 
 /// <summary>An API with a contract, who owns it now, and the companies it is open to.</summary>
-public sealed record AssignableApi(ApiIdentity Api, ApiOwner Owner, IReadOnlyList<NamedPartner> Partners)
-{
-    /// <summary>Whether it would have no owner once its assignment is withdrawn, so that no partner would read it any more (A4.2).</summary>
-    public bool OwnerlessOnceWithdrawn { get; init; }
-}
+public sealed record AssignableApi(ApiIdentity Api, ApiOwner Owner, IReadOnlyList<NamedPartner> Partners);

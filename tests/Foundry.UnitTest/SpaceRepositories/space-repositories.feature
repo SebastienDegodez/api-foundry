@@ -177,3 +177,13 @@ Fonctionnalité: Rattacher un dépôt à un espace d'équipe
     Quand Nadia détache acme/facture-api de paiements le 2026-12-26
     Alors api-partagee appartient à checkout
     Et paiements n'a aucun dépôt
+
+  Scénario: Deux dépôts d'une même API ouverte, détachés au même instant : le second demande de lire la perte
+    Étant donné api-partagee, importée de acme/facture-api et de acme/devis-api
+    Et api-partagee est ouverte à Lumen Bank
+    Et que Nadia a rattaché acme/facture-api à paiements le 2026-12-25
+    Et que Nadia a rattaché acme/devis-api à checkout le 2026-12-25
+    Et que Karim, administrateur de l'instance, détache acme/devis-api de checkout au même instant
+    Quand Nadia tente de détacher acme/facture-api de paiements le 2026-12-26
+    Alors elle lit « Accès perdu pour des partenaires : api-partagee (Lumen Bank) »
+    Et api-partagee appartient à paiements

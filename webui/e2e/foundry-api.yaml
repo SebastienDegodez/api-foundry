@@ -6195,7 +6195,7 @@ paths:
                 $ref: '#/components/schemas/ApiAssignments'
               examples:
                 listed:
-                  value: {"apis": [{"api": "api-paiement", "version": "1.0.0", "teams": [], "ownerless": true, "assignedTo": null, "ownerlessOnceWithdrawn": false, "partners": []}, {"api": "api-facture", "version": "2.0.0", "teams": ["checkout-team"], "ownerless": false, "assignedTo": null, "ownerlessOnceWithdrawn": false, "partners": [{"company": "lumen-bank", "name": "Lumen Bank"}]}], "decisions": []}
+                  value: {"apis": [{"api": "api-paiement", "version": "1.0.0", "teams": [], "ownerless": true, "assignedTo": null, "lostOnceWithdrawn": false, "partners": []}, {"api": "api-facture", "version": "2.0.0", "teams": ["checkout-team"], "ownerless": false, "assignedTo": null, "lostOnceWithdrawn": false, "partners": [{"company": "lumen-bank", "name": "Lumen Bank"}]}], "decisions": []}
     put:
       operationId: assignApi
       x-microcks-operation:
@@ -6220,9 +6220,9 @@ paths:
                 $ref: '#/components/schemas/ApiAssignments'
               examples:
                 transferred:
-                  value: {"apis": [{"api": "api-paiement", "version": "1.0.0", "teams": [], "ownerless": true, "assignedTo": null, "ownerlessOnceWithdrawn": false, "partners": []}, {"api": "api-facture", "version": "2.0.0", "teams": ["payments-team"], "ownerless": false, "assignedTo": "payments-team", "ownerlessOnceWithdrawn": false, "partners": [{"company": "lumen-bank", "name": "Lumen Bank"}]}], "decisions": [{"person": "Nadia", "at": "2026-12-25T09:00:00Z", "api": "api-facture", "space": "payments-team", "assigned": true}]}
+                  value: {"apis": [{"api": "api-paiement", "version": "1.0.0", "teams": [], "ownerless": true, "assignedTo": null, "lostOnceWithdrawn": false, "partners": []}, {"api": "api-facture", "version": "2.0.0", "teams": ["payments-team"], "ownerless": false, "assignedTo": "payments-team", "lostOnceWithdrawn": false, "partners": [{"company": "lumen-bank", "name": "Lumen Bank"}]}], "decisions": [{"person": "Nadia", "at": "2026-12-25T09:00:00Z", "api": "api-facture", "space": "payments-team", "assigned": true}]}
                 assigned:
-                  value: {"apis": [{"api": "api-facture", "version": "2.0.0", "teams": ["checkout-team"], "ownerless": false, "assignedTo": null, "ownerlessOnceWithdrawn": false, "partners": [{"company": "lumen-bank", "name": "Lumen Bank"}]}, {"api": "api-paiement", "version": "1.0.0", "teams": ["payments-team"], "ownerless": false, "assignedTo": "payments-team", "ownerlessOnceWithdrawn": true, "partners": []}], "decisions": [{"person": "Nadia", "at": "2026-12-25T09:00:00Z", "api": "api-paiement", "space": "payments-team", "assigned": true}]}
+                  value: {"apis": [{"api": "api-facture", "version": "2.0.0", "teams": ["checkout-team"], "ownerless": false, "assignedTo": null, "lostOnceWithdrawn": false, "partners": [{"company": "lumen-bank", "name": "Lumen Bank"}]}, {"api": "api-paiement", "version": "1.0.0", "teams": ["payments-team"], "ownerless": false, "assignedTo": "payments-team", "lostOnceWithdrawn": true, "partners": []}], "decisions": [{"person": "Nadia", "at": "2026-12-25T09:00:00Z", "api": "api-paiement", "space": "payments-team", "assigned": true}]}
     delete:
       operationId: withdrawApiAssignment
       summary: 'Withdraws the assignment of an API (A4.1). One example: that of api-paiement.'
@@ -6242,7 +6242,7 @@ paths:
                 $ref: '#/components/schemas/ApiAssignments'
               examples:
                 withdrawn:
-                  value: {"apis": [{"api": "api-paiement", "version": "1.0.0", "teams": [], "ownerless": true, "assignedTo": null, "ownerlessOnceWithdrawn": false, "partners": []}, {"api": "api-facture", "version": "2.0.0", "teams": ["checkout-team"], "ownerless": false, "assignedTo": null, "ownerlessOnceWithdrawn": false, "partners": [{"company": "lumen-bank", "name": "Lumen Bank"}]}], "decisions": [{"person": "Nadia", "at": "2026-12-26T09:00:00Z", "api": "api-paiement", "space": "payments-team", "assigned": false}, {"person": "Nadia", "at": "2026-12-25T09:00:00Z", "api": "api-paiement", "space": "payments-team", "assigned": true}]}
+                  value: {"apis": [{"api": "api-paiement", "version": "1.0.0", "teams": [], "ownerless": true, "assignedTo": null, "lostOnceWithdrawn": false, "partners": []}, {"api": "api-facture", "version": "2.0.0", "teams": ["checkout-team"], "ownerless": false, "assignedTo": null, "lostOnceWithdrawn": false, "partners": [{"company": "lumen-bank", "name": "Lumen Bank"}]}], "decisions": [{"person": "Nadia", "at": "2026-12-26T09:00:00Z", "api": "api-paiement", "space": "payments-team", "assigned": false}, {"person": "Nadia", "at": "2026-12-25T09:00:00Z", "api": "api-paiement", "space": "payments-team", "assigned": true}]}
   /api/my-join-requests:
     get:
       operationId: joinableSpaces
@@ -10082,13 +10082,13 @@ components:
           type: array
           items:
             type: object
-            required: [api, version, teams, ownerless, assignedTo, ownerlessOnceWithdrawn, partners]
+            required: [api, version, teams, ownerless, assignedTo, lostOnceWithdrawn, partners]
             properties:
               api: {type: string}
               version: {type: string, nullable: true}
               teams: {type: array, items: {type: string}}
               ownerless: {type: boolean}
-              ownerlessOnceWithdrawn: {type: boolean}
+              lostOnceWithdrawn: {type: boolean}
               assignedTo: {type: string, nullable: true}
               partners: {type: array, items: {type: object, required: [company, name]}}
         decisions:

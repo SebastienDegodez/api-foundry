@@ -461,7 +461,7 @@ public sealed class PartnerMocksSteps : IDisposable
     }
 
     [When(@"^Thomas, administrateur, retire l'affectation d'acme-payments$")]
-    public async Task ThomasWithdrawsTheAssignment() => await AssignAsync((held, trace) => held.Withdraw(Payments, [], PartnersRead.None, trace));
+    public async Task ThomasWithdrawsTheAssignment() => await AssignAsync((held, trace) => held.Withdraw(Payments, new PartnersOnceWithdrawn([], LoseIt: true), PartnersRead.None, trace));
 
     [Then(@"^(\S+) ne peut plus ouvrir acme-payments à Norda Bank$")]
     public async Task MayNotOpen(string space) => await Assert.ThrowsAsync<PartnerOpeningReservedToOwnerTeamException>(() => OpenToNordaAsync(space));

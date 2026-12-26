@@ -97,7 +97,7 @@ test('A4.2: a detachment that takes an API away from Lumen Bank is done once Nad
     if (route.request().method() !== 'DELETE') {
       return route.fulfill({ json: attached });
     }
-    return new URL(route.request().url()).searchParams.has('confirmed') ? route.fulfill({ json: { ...attached, repositories: [] } }) : route.fulfill({
+    return route.request().postDataJSON().confirmed.length > 0 ? route.fulfill({ json: { ...attached, repositories: [] } }) : route.fulfill({
       status: 409, contentType: 'application/problem+json',
       json: { title: 'Refused', status: 409, detail: 'asked', reason: 'PartnersLoseAccess', parameters: ['api-facture (Lumen Bank)', 'lumen-bank:api-facture'] }
     });
@@ -107,9 +107,9 @@ test('A4.2: a detachment that takes an API away from Lumen Bank is done once Nad
   const asked = repositories.getByRole('group', { name: 'Partners lose access: api-facture (Lumen Bank)' });
   await expect(asked).toBeFocused();
   await expect(asked).toContainText('Once acme/invoices is detached, no space owns these APIs');
-  const sent = page.waitForRequest(request => request.method() === 'DELETE' && request.url().includes('confirmed='));
+  const sent = page.waitForRequest(request => request.method() === 'DELETE');
   await asked.getByRole('button', { name: 'Detach anyway' }).click();
-  expect(new URL((await sent).url()).searchParams.getAll('confirmed')).toEqual(['lumen-bank:api-facture']);
+  expect((await sent).postDataJSON()).toEqual({ confirmed: ['lumen-bank:api-facture'] });
   await expect(asked).toHaveCount(0);
   await expect(repositories.getByText('No repository yet')).toBeVisible();
 });

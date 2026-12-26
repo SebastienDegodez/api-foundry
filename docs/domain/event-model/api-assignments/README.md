@@ -77,7 +77,8 @@ Rules:
 
 ## Withdraw an assignment
 
-Context: Team context. Trigger: `DELETE /api/admin/api-assignments?api=api-paiement&confirmed=lumen-bank`, `confirmed` repeated.
+Context: Team context. Trigger: `DELETE /api/admin/api-assignments?api=api-paiement`, body
+`{ "confirmed": ["lumen-bank:api-paiement"] }`, none the first time.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -86,16 +87,20 @@ Context: Team context. Trigger: `DELETE /api/admin/api-assignments?api=api-paiem
 | State change | Journal | `IAssignmentJournalGateway.Record` | `ApiAssignmentDecision`, as above |
 | Outcome | Domain Event | `ApiAssignmentDecided` | as above |
 | Refusal | Exception | `ApiNotAssigned` (404, new) | the API is assigned to no space, or it is private to a team the person is not in |
-| Refusal | Exception | `PartnersLoseAccess` (409, new) | the API would have no owner and is open to a company that was not confirmed; its first parameter names the API and every company it is open to, the next ones what to confirm |
+| Reads | Port | `IAssignmentSources.RepositoryOwners` | the repositories of the team spaces, under the lock of the journal |
+| Refusal | Exception | `PartnersLoseAccess` (409, new) | the API would have no owner and the loss of a company it is open to was not confirmed; its first parameter names the API and every company it is open to, the next ones what to confirm |
 | Refusal | Exception | `NotAnAdministrator`, `ApiOpenToPartners`, `ApiAssignmentsUnreadable` | as above; the second one when a space keeps the API |
+| Refusal | Exception | `TeamRepositoriesUnreadable` (503) | nobody can tell whether a repository keeps the API an owner |
 
 Rule: **the repository tells the owner again.** The API belongs to the spaces its repository is attached to, or is without owner:
 nobody then changes it, a private one is seen by an administrator of the instance here alone, and nobody manages its partners. The
 screen says which of the two happened.
 
 Rule: **the partners are named before they lose the API** (A4.2). An API no repository gives to a space is told so in the list
-(`OwnerlessOnceWithdrawn`): the screen says « Lumen Bank n'y aura plus accès » for each company before the withdrawal, and the
-server asks again under the lock of the journal. The openings, the masks and the visibility are kept: assigned to any space, the API is
+(`LostOnceWithdrawn`): the screen says « Lumen Bank n'y aura plus accès » for each company before the withdrawal, and the server decides
+again under the lock of the journal. A loss is confirmed by its own key, `lumen-bank:api-paiement`: having read that the access follows the
+API (`lumen-bank`) does not confirm it, so a repository detached since is asked about. While the repositories cannot be read, the list
+announces the loss and the withdrawal is refused. A private API, which no partner reads, announces none. The openings, the masks and the visibility are kept: assigned to any space, the API is
 shown to the same companies from the next request on, without a new opening.
 
 ## Withdraw the rights given on the API alone
@@ -126,7 +131,7 @@ Context: Team context. Trigger: `GET /api/admin/api-assignments`, for an adminis
 | --- | --- | --- | --- |
 | Trigger | Query | `ListApiAssignments` (new) | — |
 | Reads | Gateway, Port | `IKeptAssignmentsGateway.Read` (new), `IAssignmentSources` | `ApiAssignments`, the APIs of the catalogue |
-| Outcome | Read Model | `ApiAssignmentsViewModel` | `Apis` (`Api`, `Version`, `Teams`, `Ownerless`, `AssignedTo`, `OwnerlessOnceWithdrawn`, `Partners`), those without owner first; `Decisions` (`Person`, `At`, `Api`, `Space`, `Assigned`), the most recent first |
+| Outcome | Read Model | `ApiAssignmentsViewModel` | `Apis` (`Api`, `Version`, `Teams`, `Ownerless`, `AssignedTo`, `LostOnceWithdrawn`, `Partners`), those without owner first; `Decisions` (`Person`, `At`, `Api`, `Space`, `Assigned`), the most recent first |
 
 Rules:
 

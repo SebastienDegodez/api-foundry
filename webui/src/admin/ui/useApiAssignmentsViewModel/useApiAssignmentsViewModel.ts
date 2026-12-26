@@ -118,6 +118,8 @@ export function useApiAssignmentsViewModel({ api, labels, spaces }: ApiAssignmen
   const named = (name: string) => apis.find(one => one.api === name);
   const written = (space: string) => spaces.find(({ id }) => id === space)?.text ?? space;
   const teams = (one: AssignableApi) => one.teams.map(written).join(', ');
+  // Whether what is decided takes the API away from its partners: a withdrawal that leaves it without owner, never an assignment.
+  const losesIt = (from: From, name: string) => from === 'list' && Boolean(named(name)?.lostOnceWithdrawn);
   const partnersOf = (name: string) => named(name)?.partners ?? [];
 
   // What Foundry now answers of the API whose assignment was withdrawn: its repositories may give it to a space, or to none.
@@ -146,7 +148,9 @@ export function useApiAssignmentsViewModel({ api, labels, spaces }: ApiAssignmen
   // One decision at a time; its answer replaces what is shown.
   const decide = ({ from, api: name, space }: Asked) => {
     const mine = ++scope.current;
-    const confirmed = partnersOf(name).map(({ company }) => company);
+    // What the person read: a company whose access follows the API, or one that loses it, which Foundry tells apart.
+    const read = ({ company }: { company: string }) => (losesIt(from, name) ? `${company}:${name}` : company);
+    const confirmed = partnersOf(name).map(read);
     setDeciding(true);
     setRefused(null);
     setSaid('');
@@ -205,7 +209,7 @@ export function useApiAssignmentsViewModel({ api, labels, spaces }: ApiAssignmen
     if (asked?.from !== from) {
       return null;
     }
-    const lost = from === 'list' && Boolean(named(asked.api)?.ownerlessOnceWithdrawn);
+    const lost = losesIt(from, asked.api);
     const key = from === 'form' ? 'assign' : 'withdraw';
     const transferred = from === 'form' && !named(asked.api)?.ownerless;
     return {

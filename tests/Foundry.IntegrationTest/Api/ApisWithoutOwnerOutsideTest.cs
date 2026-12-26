@@ -82,7 +82,7 @@ public sealed class ApisWithoutOwnerOutsideTest : IAsyncLifetime
         Assert.Contains("Lumen Bank", refusal.GetProperty("parameters")[0].GetString(), StringComparison.Ordinal);
         Assert.Equal(open, await AnswersAsync(marc, PartnerRoutes, Invoices));
 
-        var (withdrawn, _) = await WithdrawAsync(nadia, Invoices, "&confirmed=lumen-bank");
+        var (withdrawn, _) = await WithdrawAsync(nadia, Invoices, "lumen-bank:" + Invoices);
         var (unpublished, _) = await WithdrawAsync(nadia, Weather);
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (withdrawn, unpublished));
@@ -132,7 +132,7 @@ public sealed class ApisWithoutOwnerOutsideTest : IAsyncLifetime
 
         using var asked = await nadia.DeleteAsync(Detachment, Token);
         var refusal = await asked.Content.ReadFromJsonAsync<JsonElement>(Token);
-        using var detached = await nadia.DeleteAsync(Detachment + "&confirmed=" + Uri.EscapeDataString(refusal.GetProperty("parameters")[1].GetString()!), Token);
+        using var detached = await DeleteAsync(nadia, Detachment, refusal.GetProperty("parameters")[1].GetString()!);
 
         Assert.Equal((HttpStatusCode.Conflict, "PartnersLoseAccess", """["api-facture (Lumen Bank)","lumen-bank:api-facture"]"""),
             (asked.StatusCode, refusal.GetProperty("reason").GetString(), refusal.GetProperty("parameters").GetRawText()));
@@ -197,10 +197,16 @@ public sealed class ApisWithoutOwnerOutsideTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, assigned.StatusCode);
     }
 
-    private static async Task<(HttpStatusCode Status, JsonElement Body)> WithdrawAsync(HttpClient nadia, string api, string confirmed = "")
+    private static async Task<(HttpStatusCode Status, JsonElement Body)> WithdrawAsync(HttpClient nadia, string api, params string[] confirmed)
     {
-        using var answer = await nadia.DeleteAsync($"{Assignments}?api={api}{confirmed}", Token);
+        using var answer = await DeleteAsync(nadia, $"{Assignments}?api={api}", confirmed);
         return (answer.StatusCode, await answer.Content.ReadFromJsonAsync<JsonElement>(Token));
+    }
+
+    private static async Task<HttpResponseMessage> DeleteAsync(HttpClient nadia, string route, params string[] confirmed)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Delete, route) { Content = JsonContent.Create(new { confirmed }) };
+        return await nadia.SendAsync(request, Token);
     }
 
     /// <summary>What each route answers about this API: its status, its headers but the date, and its body, the name asked for left out.</summary>

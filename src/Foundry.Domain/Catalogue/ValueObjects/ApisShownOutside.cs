@@ -7,13 +7,13 @@ namespace Foundry.Domain.Catalogue;
 /// whose owner alone is unknown, their importer having failed. It names what is shown, never what is hidden: whatever it does not name
 /// answers as an API that does not exist. Being opened, or public, is decided apart.
 /// </summary>
-public sealed record ApisShownOutside
+public sealed class ApisShownOutside
 {
-    private readonly ValueList<ApiName> names;
+    private readonly HashSet<ApiName> names;
 
     private ApisShownOutside(IEnumerable<ApiName> names)
     {
-        this.names = new ValueList<ApiName>(names);
+        this.names = names.ToHashSet();
     }
 
     /// <summary>Nothing: before the first pass, and while nobody can tell which API lost its owner.</summary>

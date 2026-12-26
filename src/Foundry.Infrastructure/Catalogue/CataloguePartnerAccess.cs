@@ -11,16 +11,16 @@ namespace Foundry.Infrastructure.Catalogue;
 /// </summary>
 internal sealed class CataloguePartnerAccess(IKeptCatalogueGateway catalogue, IKeptPartnerDecisionsGateway decisions, IPartnerCompaniesGateway companies) : IPartnerAccess
 {
-    public async Task<IReadOnlyList<LostPartnerAccess>> LostUnderAsync(Func<RepositoryName, ApiOwner> ownerOf, AssignedApis assigned, CancellationToken cancellationToken)
+    public async Task<PartnerLosses> ReadAsync(CancellationToken cancellationToken)
     {
         if (await catalogue.ReadAsync(cancellationToken) is not { } kept)
         {
-            return [];
+            return (_, _) => [];
         }
 
         // A partner belongs to no team: an API private to its owner team (A5.2) is read by none.
         var told = kept.SeenBy([], await catalogue.PrivateApisAsync(cancellationToken));
         var opened = await PartnerOpeningsNow.ReadAsync(decisions, companies, cancellationToken);
-        return [.. told.LeftUnownedUnder(ownerOf, assigned).Select(api => new LostPartnerAccess(api, opened(api))).Where(lost => lost.Partners.Count > 0)];
+        return (ownerOf, assigned) => [.. told.LeftUnownedUnder(ownerOf, assigned).Select(api => new LostPartnerAccess(api, opened(api))).Where(lost => lost.Partners.Count > 0)];
     }
 }
