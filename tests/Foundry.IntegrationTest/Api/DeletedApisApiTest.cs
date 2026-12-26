@@ -129,7 +129,11 @@ public sealed partial class DeletedApisApiTest : IDisposable
         Assert.All([catalogue, restored, listed], answer => Assert.Equal((HttpStatusCode.ServiceUnavailable, "DeletedApisUnreadable"), (answer.Status, Proposals.Refusal(answer.Body))));
     }
 
-    private AssignmentsReplica Replica(string storage) => new(folder.CreateSubdirectory(storage).FullName, PersonalTokenHost.StorageIn(folder.FullName, storage));
+    /// <summary>A replica whose team spaces are in the folder of this test: a subscription is asked for, which writes in one.</summary>
+    private AssignmentsReplica Replica(string storage) => new(folder.CreateSubdirectory(storage).FullName, new Dictionary<string, string>(PersonalTokenHost.StorageIn(folder.FullName, storage))
+    {
+        ["foundry.team-spaces.directory"] = folder.CreateSubdirectory("spaces").FullName,
+    });
 
     private async Task<AssignmentsReplica> StartedAsync(string storage)
     {

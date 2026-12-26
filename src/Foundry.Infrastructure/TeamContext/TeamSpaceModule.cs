@@ -207,6 +207,7 @@ public static class TeamSpaceModule
 
         services.TryAddSingleton<IRepositoryLines>(_ => new FileRepositoryLines(StoresModule.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IApiClaimLines>(provider => new FileApiClaimLines(StoresModule.DecisionsDirectoryOf(configuration), provider.GetRequiredService<IRepositoryLines>().Assignments));
+        services.AddApiDeletions(configuration);
         services.TryAddSingleton<IApiClaimJournalGateway>(provider => new ClaimsWithoutDeletedApis(
             new ApiClaimJournal(provider.GetRequiredService<IApiClaimLines>(), provider.GetRequiredService<IKeptRepositoriesGateway>()), provider.GetRequiredService<IDeletedApis>()));
         services.TryAddSingleton<IKeptApiClaimsGateway>(provider => provider.GetRequiredService<IApiClaimJournalGateway>());

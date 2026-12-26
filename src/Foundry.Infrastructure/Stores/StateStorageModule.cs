@@ -102,7 +102,7 @@ public static class StateStorageModule
     }
 
     /// <summary>The journal of the deletions of the APIs (A2.9), where the state is kept, and the one rule « is this API deleted » every reading of an API asks.</summary>
-    private static void AddApiDeletions(this IServiceCollection services, IConfiguration configuration)
+    internal static void AddApiDeletions(this IServiceCollection services, IConfiguration configuration)
     {
         if (services.TryAddDatabaseOfState(configuration))
         {
