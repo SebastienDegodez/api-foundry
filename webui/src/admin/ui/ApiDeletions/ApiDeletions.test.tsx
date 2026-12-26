@@ -11,7 +11,8 @@ const labels = {
   'ui.admin.deletions.option': '{0} · {1}', 'ui.admin.deletions.delete': 'Supprimer', 'ui.admin.deletions.confirm.lost': '{0} n\'y aura plus accès.', 'ui.admin.deletions.confirm.closed': 'Aucun partenaire ne la lit.',
   'ui.admin.deletions.confirm.mock': 'Microcks continue de servir son mock.', 'ui.admin.deletions.confirm.consequence': '{0} quitte le catalogue.', 'ui.admin.deletions.confirm.sdk': 'Ses dépôts de SDK restent.',
   'ui.admin.deletions.confirm.go': 'Supprimer {0}', 'ui.admin.deletions.none': 'Aucune API supprimée', 'ui.admin.deletions.what': '{0} · {1}', 'ui.admin.deletions.gone': 'absente de Microcks',
-  'ui.admin.deletions.trace': 'supprimée par {0} le {1}', 'ui.admin.deletions.back': '{0} la verra de nouveau.', 'ui.admin.deletions.back.none': 'Aucun partenaire ne la verra.', 'ui.admin.deletions.restore': 'Restaurer',
+  'ui.admin.deletions.trace': 'supprimée par {0} le {1}', 'ui.admin.deletions.back': '{0} la verra de nouveau.', 'ui.admin.deletions.back.none': 'Aucun partenaire ne la verra.', 'ui.admin.deletions.back.onceImported': '{0} la verra une fois réimportée.',
+  'ui.admin.deletions.said.restoredGone': '{0} n\'est plus supprimée, mais Microcks ne la garde plus', 'ui.admin.deletions.restore': 'Restaurer',
   'ui.admin.deletions.restoreFor': 'Restaurer {0}', 'ui.admin.deletions.said.deleted': '{0} est supprimée', 'ui.admin.deletions.said.restored': '{0} est de retour', 'ui.admin.deletions.journal': 'Journal des suppressions',
   'ui.admin.deletions.journal.deleted': '{0} supprimée', 'ui.admin.deletions.journal.restored': '{0} restaurée', 'ui.admin.spaces.journal.trace': '· {0}, {1}', 'ui.admin.spaces.cancel': 'Annuler',
   'ui.admin.claims.title': 'Revendications', 'ui.admin.claims.validate': 'Valider', 'ui.admin.claims.validateFor': 'Valider {0}',
@@ -133,9 +134,16 @@ describe('the deleted APIs in the Administration (A2.9)', () => {
     expect(within(zone().getByRole('list', { name: 'Journal des suppressions' })).getByRole('listitem').textContent).toBe('api-legacy restaurée · Nadia, one day');
   });
 
-  it('says of an API Microcks lost that it is gone, and that no partner sees it again', async () => {
-    await mount(foundry(holding([], [{ ...gone, version: null, teams: [], partners: [] }])));
-    expect(lines()).toEqual(['api-legacy · absente de Microcks · supprimée par Nadia le 2027-02-03Aucun partenaire ne la verra.Restaurer']);
+  it.each([
+    [[], 'Aucun partenaire ne la verra.'],
+    [[LUMEN], 'Lumen Bank la verra une fois réimportée.']
+  ])('says of an API Microcks holds no more that it is gone, and once restored that it is not back yet (%#)', async (partners, back) => {
+    const api = foundry(holding([], [{ ...gone, version: null, teams: [], partners }]));
+    await mount(api);
+    expect(lines()).toEqual([`api-legacy · absente de Microcks · supprimée par Nadia le 2027-02-03${back}Restaurer`]);
+    api.restoreApi.mockImplementationOnce(async () => holding([]));
+    await press('Restaurer api-legacy');
+    expect(said()).toBe('api-legacy n\'est plus supprimée, mais Microcks ne la garde plus');
   });
 
   it('asks again when a partner came meanwhile, and says so on the line of an API to restore', async () => {

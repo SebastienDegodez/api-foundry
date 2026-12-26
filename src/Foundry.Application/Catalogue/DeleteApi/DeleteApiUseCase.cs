@@ -23,12 +23,12 @@ public sealed class DeleteApiUseCase(IApiDeletionJournalGateway journal, IDeleta
         await journal.RecordAsync(command.Id, async (held, token) =>
         {
             var known = await apis.ReadAsync(token);
-            if (known.HiddenFrom(teams).Contains(api) || known.WithContract(api) is null)
+            if (known.HiddenFrom(teams, held).Contains(api) || known.OwnerOf(api) is not { } owner)
             {
                 throw new ApiNotInCatalogueException(api);
             }
 
-            return held.Delete(api, new OutsideReaders(known.ReadersOf(api), command.Told), trace);
+            return held.Delete(api, owner, new OutsideReaders(known.ReadersOf(api), command.Told), trace);
         }, budget.Token);
     }
 }

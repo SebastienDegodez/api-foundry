@@ -297,8 +297,7 @@ public static class CatalogueModule
         services.TryAddSingleton(provider => (IKeptConsumersGateway)provider.GetRequiredService<IApiOperationsStoreGateway>());
         services.AddGivenSpaceNames(configuration);
         services.TryAddSingleton<IPartnerContentSources, PartnerContentSources>();
-        services.TryAddSingleton(provider => new ProjectPartnerCataloguesUseCase(
-            new CatalogueWrittenForPartners(WholeCatalogueOf(provider), provider.GetRequiredService<IDeletedApis>()), provider.GetRequiredService<IPartnerContentSources>(),
+        services.TryAddSingleton(provider => new ProjectPartnerCataloguesUseCase(WrittenForPartnersOf(provider), provider.GetRequiredService<IPartnerContentSources>(),
             provider.GetRequiredService<IKeptPartnerDecisionsGateway>(), provider.GetRequiredService<IPartnerCompaniesGateway>(), provider.GetRequiredService<IPartnerCatalogueStoreGateway>()));
         // EP-006-S04 (FR-604): the mock of each partner company, written from the open part alone, proposed to the sandbox
         // repository an administrator declares, whose CI imports it into Microcks.
@@ -312,8 +311,8 @@ public static class CatalogueModule
         services.TryAddSingleton<IPartnerMockProjectionSources, PartnerMockProjectionSources>();
         services.TryAddSingleton<IPartnerMockPublicationSources, PartnerMockPublicationSources>();
         services.TryAddSingleton<IPartnerMockStandingSources, PartnerMockStandingSources>();
-        // The mock of an API deleted stays the one written (A2.9): Foundry proposes nothing to the sandbox repository for a deletion.
-        services.TryAddSingleton(provider => new ProjectPartnerMocksUseCase(WholeCatalogueOf(provider), provider.GetRequiredService<IPartnerMockProjectionSources>(),
+        // The mock of an API deleted stays the one written (A2.9), even when a new version is imported: nothing of it is proposed to the sandbox repository.
+        services.TryAddSingleton(provider => new ProjectPartnerMocksUseCase(WrittenForPartnersOf(provider), provider.GetRequiredService<IPartnerMockProjectionSources>(),
             provider.GetRequiredService<IKeptPartnerDecisionsGateway>(), provider.GetRequiredService<IPartnerCompaniesGateway>(), provider.GetRequiredService<IPartnerMockStoreGateway>()));
         services.TryAddSingleton<PublishPartnerMocksUseCase>();
         services.TryAddSingleton<ReadPartnerMocksUseCase>();
@@ -440,6 +439,8 @@ public static class CatalogueModule
     /// <summary>The catalogue the last pass kept, the APIs deleted from it included (A2.9), with the private APIs of the journal of the visibility (A5.2).</summary>
     private static VisibleKeptCatalogue WholeCatalogueOf(IServiceProvider provider) =>
         new(provider.GetRequiredService<ICatalogueStoreGateway>(), provider.GetRequiredService<IKeptVisibilitiesGateway>());
+
+    private static CatalogueWrittenForPartners WrittenForPartnersOf(IServiceProvider provider) => new(WholeCatalogueOf(provider), provider.GetRequiredService<IDeletedApis>());
 
     private static IMicrocksContractsGateway WholeMicrocksOf(IServiceProvider provider) => ContractsWithoutDeleted.WholeOf(provider.GetRequiredService<IMicrocksContractsGateway>());
 

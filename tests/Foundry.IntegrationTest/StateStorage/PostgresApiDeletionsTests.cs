@@ -28,12 +28,12 @@ public sealed class PostgresApiDeletionsTests(PostgresServer postgres) : IClassF
         {
             var api = new ApiName($"api-{round}");
 
-            var deletions = await AtOnceAsync(first, second, held => held.Delete(api, Nobody, ByNadia));
+            var deletions = await AtOnceAsync(first, second, held => held.Delete(api, ApiOwner.Common(), Nobody, ByNadia));
             Assert.Single(deletions, refusal => refusal is null);
             Assert.Single(deletions, refusal => refusal is ApiAlreadyDeletedException);
             Assert.Equal([api], await second.GetRequiredService<IDeletedApis>().DeletedAsync(Stop));
 
-            var restorations = await AtOnceAsync(first, second, held => held.Restore(api, Nobody, ByNadia));
+            var restorations = await AtOnceAsync(first, second, held => held.Restore(api, null, Nobody, ByNadia));
             Assert.Single(restorations, refusal => refusal is null);
             Assert.Single(restorations, refusal => refusal is ApiNotDeletedException);
             Assert.Empty(await first.GetRequiredService<IDeletedApis>().DeletedAsync(Stop));

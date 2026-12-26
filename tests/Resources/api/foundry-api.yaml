@@ -1216,7 +1216,7 @@ paths:
   /api/admin/deleted-apis:
     get:
       operationId: "ApiDeletionResource_list"
-      description: "A2.9: the APIs of the catalogue that may be deleted, each with the partner companies that read it; those deleted, the most recent first, each with the version Microcks holds now (null once it holds none), its team spaces, and the partner companies that will see it again; and the journal of the decisions, the most recent first. An API private to a team the caller is not in is named nowhere. 403 NotAnAdministrator for anyone who does not administer the instance; 503 while the journal cannot be read."
+      description: "A2.9: the APIs of the catalogue that may be deleted, each with the partner companies that read it; those deleted, the most recent first, each with the version Microcks holds now (null once it holds none), its team spaces (those that owned it when it was deleted, once Microcks holds it no more), and the partner companies that will see it again; and the journal of the decisions, the most recent first. An API private to a team the caller is not in is named nowhere. 403 NotAnAdministrator for anyone who does not administer the instance; 503 while the journal cannot be read."
       responses:
         "200":
           description: "OK"

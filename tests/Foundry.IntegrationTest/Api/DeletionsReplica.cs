@@ -1,15 +1,18 @@
 using System.Net;
 using System.Text.Json;
 using Foundry.Application.Catalogue;
+using Foundry.Application.ClientGeneration;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
+using Foundry.IntegrationTest.Forges;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
 /// The deletions of the APIs from the catalogue (A2.9) on one <see cref="AssignmentsReplica"/>, whose api-paiement belongs to paiements and
-/// is open to Lumen Bank. The journey below reads the same in every storage mode.
+/// is open to Lumen Bank, with an SDK repository of its own. The journey below reads the same in every storage mode.
 /// </summary>
 internal static class DeletionsReplica
 {
@@ -27,6 +30,8 @@ internal static class DeletionsReplica
         await replica.GiveInesAsync();
         var (opened, _) = await replica.SendAsync(HttpMethod.Put, $"/api/portal/apis/{Api}/partners/lumen-bank", "GRP-INES");
         Assert.Equal(HttpStatusCode.OK, opened);
+        await replica.Services.GetRequiredService<ISdkRepositoryWriterGateway>().RecordAsync(new SdkRepositoryId(Guid.NewGuid()),
+            new SdkRepository(new SdkTarget(new ApiName(Api), ClientLanguage.CSharp), new RepositoryName(Forge.GitHub, EnterpriseServer.SdkRepository)), TestContext.Current.CancellationToken);
     }
 
     internal static Task<(HttpStatusCode Status, JsonElement Body)> DeleteAsync(this AssignmentsReplica replica, string person = "nadia") =>

@@ -23,6 +23,7 @@ using Foundry.Infrastructure.TeamContext;
 using Foundry.Infrastructure.Traffic;
 using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.PartnerChanges;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Reqnroll;
@@ -85,6 +86,40 @@ public sealed class ApiDeletionsSteps : IDisposable
             new PartnerMove(new PartnerOpening(new ApiName(api), host.Companies[company].Id), PartnerDecisionKind.Opening), new PartnerDecisionTrace(new PartnerDecider("Claire"), host.Clock.Now)), Token);
     }
 
+    [Given(@"^(?:que )?l'API (\S+) est refermée à (.+)$")]
+    public Task Close(string api, string company) => Port<IPartnerDecisionJournalGateway>().RecordAsync(new PartnerDecisionId(Guid.NewGuid()), new PartnerDecision(
+        new PartnerMove(new PartnerOpening(new ApiName(api), host.Companies[company].Id), PartnerDecisionKind.Closing), new PartnerDecisionTrace(new PartnerDecider("Claire"), host.Clock.Now)), Token);
+
+    [Given(@"^un dépôt bac à sable déclaré$")]
+    public Task Sandbox() => Port<ISandboxRepositoryJournalGateway>().RecordAsync(new SandboxDeclarationId(Guid.NewGuid()),
+        new SandboxRepository(new RepositoryName(Forge.GitHub, "acme/sandbox"), new PartnerDecisionTrace(new PartnerDecider("Nadia"), host.Clock.Now)), Token);
+
+    [Given(@"^(?:que )?la passe des mocks tourne$")]
+    [When(@"^la passe des mocks tourne$")]
+    public Task WritesMocks()
+    {
+        // What is decided after a pass is decided later than what it wrote.
+        host.Clock.Now = host.Clock.Now.AddMinutes(1);
+        return Port<ProjectPartnerMocksUseCase>().HandleAsync(new ProjectPartnerMocksCommand(PassId.New()), Token);
+    }
+
+    [Given(@"^(?:que )?paiements a publié un guide de (\S+) qui dit « (.+) »$")]
+    public async Task Guide(string api, string explanation)
+    {
+        var (key, at) = (new PullRequestKey(new RepositoryName(Forge.GitHub, "acme/paiements-api"), new PullRequestNumber(42)), host.Clock.Now);
+        var changed = new ChangedOperation(new OperationName(new OperationKey("GET /soldes"), new OperationId("solde.lire")),
+            new OperationChanges([PaymentsProposal.Change("request", "body.reason", "required", string.Empty, "added", "breaking")]));
+        var proposal = PaymentsProposal.Of(key, "3.0.0", at, [changed]);
+        proposal = proposal with { Subject = proposal.Subject with { Api = new ApiName(api) } };
+        var store = Port<ICatalogueStoreGateway>();
+        await store.WriteAsync(InternalCatalogue.Of((await store.ReadAsync(Token))!.Entries, new CataloguePass(at, VersionComparisons.Of([proposal]))), Token);
+        await Port<IMigrationGuideJournalGateway>().RecordAsync(new ApiName(api), new MigrationGuideReview(MigrationGuideId.Of(proposal, new NamedChange(changed.Name, changed.Changes.First())),
+            new GuideVerdict(new GuideReviewer(new TeamSpaceId(Payments), at), new PublishedGuide(new GuideExplanation(explanation), null))), Token);
+    }
+
+    [Given(@"^(?:que )?Nadia n'est plus de paiements$")]
+    public void NoLongerOfTheTeam() => nadia = SignedInUser.Administrator();
+
     [Given(@"^(?:que )?Nadia est administratrice de l'instance et Claire Contributrice de paiements$")]
     public void People() => Assert.True(nadia.AdministersTheInstance() && !Claire.AdministersTheInstance());
 
@@ -124,7 +159,7 @@ public sealed class ApiDeletionsSteps : IDisposable
         return DeleteAsync(Of(person), api, SlugsOf(read));
     }
 
-    [When(@"^(Nadia|Claire) restaure (\S+)(?: le )?(\S*)(?:, )?(n'ayant lu aucun partenaire|ayant lu .+|)$")]
+    [When(@"^(Nadia|Claire) rétablit (\S+)(?: le )?(\S*)(?:, )?(n'ayant lu aucun partenaire|ayant lu .+|)$")]
     public async Task Restores(string person, string api, string day, string read)
     {
         host.Clock.Now = day.Length > 0 ? At(day) : host.Clock.Now;
@@ -172,7 +207,7 @@ public sealed class ApiDeletionsSteps : IDisposable
             French.Text(last.Deleted ? "ui.admin.deletions.journal.deleted" : "ui.admin.deletions.journal.restored", last.Api), last.Person, last.At.ToString(Day, CultureInfo.InvariantCulture)));
     }
 
-    [Then(@"^(la suppression|la restauration) est refusée en nommant (.+)$")]
+    [Then(@"^(la suppression|le rétablissement) est refusée? en nommant (.+)$")]
     public void RefusedNaming(string decision, string names)
     {
         var unread = Assert.IsType<ApiReadByPartnersException>(refusal);
@@ -186,7 +221,7 @@ public sealed class ApiDeletionsSteps : IDisposable
     [Then(@"^la suppression est refusée, l'API étant déjà supprimée$")]
     public void RefusedTwice() => Assert.IsType<ApiAlreadyDeletedException>(refusal);
 
-    [Then(@"^la restauration est refusée, l'API n'étant pas supprimée$")]
+    [Then(@"^le rétablissement est refusé, l'API n'étant pas supprimée$")]
     public void RefusedNotDeleted() => Assert.IsType<ApiNotDeletedException>(refusal);
 
     [Then(@"^elle est refusée, faute d'administrer l'instance$")]
@@ -203,6 +238,19 @@ public sealed class ApiDeletionsSteps : IDisposable
         Assert.Equal(expected.Trim(), French.Text("ui.admin.deletions.what", api.Api, api.Version ?? string.Empty).Trim());
         Assert.DoesNotContain(listed.Apis, one => one.Api == api.Api);
     }
+
+    [Then(@"^l'administration dit que (\S+) était à (\S+)$")]
+    public async Task OwnedBefore(string api, string space) => Assert.Equal([space], Assert.Single((await ListAsync(nadia)).Deleted, one => one.Api == api).Teams);
+
+    [Then(@"^le mock de (\S+) pour (.+) est en version (\S+)$")]
+    public async Task MockIn(string api, string company, string version) => Assert.Equal(version, (await MockOfAsync(api, company))?.Files.Version.Value);
+
+    [Then(@"^(.+) n'a aucun mock de (\S+)$")]
+    public async Task NoMock(string company, string api) => Assert.Null(await MockOfAsync(api, company));
+
+    [Then(@"^Lumen Bank (lit « .+ »|ne lit aucun texte) dans le guide de (\S+)$")]
+    public async Task ReadsGuide(string what, string api) => Assert.Equal(what == "ne lit aucun texte" ? null : what["lit « ".Length..^" »".Length],
+        Assert.Single((await PartnerViewAsync(Port<IKeptPartnerCataloguesGateway>())).Content(new ApiName(api))!.Changes.SelectMany(version => version.Changes)).Guide.Text.Explanation);
 
     [Then(@"^l'administration annonce que (.+) reverra api-legacy$")]
     public async Task Announces(string company) =>
@@ -355,6 +403,9 @@ public sealed class ApiDeletionsSteps : IDisposable
         new ListDeletedApisUseCase(Port<IKeptApiDeletionsGateway>(), Port<IDeletableApisGateway>(), person).HandleAsync(new ListDeletedApisQuery(), Token);
 
     private Task<CatalogueSearchViewModel> FoundAsync(string text) => search.HandleAsync(new SearchCatalogueQuery(text), Token);
+
+    private async Task<PartnerMock?> MockOfAsync(string api, string company) =>
+        (await Port<IPartnerMockStoreGateway>().MocksOfAsync(host.Companies[company].Id, Token))?.Of(new ApiName(api));
 
     private async Task<PartnerView> PartnerViewAsync(IKeptPartnerCataloguesGateway views) => (await views.ReadAsync(host.Companies["Lumen Bank"].Id, Token))!;
 

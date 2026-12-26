@@ -12,7 +12,7 @@ public sealed record DeletableApiViewModel(string Api, string Version, IReadOnly
 
 /// <summary>
 /// An API deleted: the version Microcks holds now, that of the last import, none once it holds the API no more; the team spaces that own it,
-/// none without owner; who deleted it and when; and the partner companies that will read it again once it is restored.
+/// or did when it was deleted once Microcks lost it, none without owner; who deleted it and when; and the partner companies that will read it again once it is restored.
 /// </summary>
 public sealed record DeletedApiViewModel(
     string Api, string? Version, IReadOnlyList<string> Teams, string Person, DateTimeOffset At, IReadOnlyList<OutsideReaderViewModel> Partners);
@@ -29,7 +29,7 @@ public sealed record ApiDeletionDecisionViewModel(string Person, DateTimeOffset 
 {
     internal static ApiDeletionDecisionViewModel Of(ApiDeletionDecision decision)
     {
-        var ((step, api), (person, at)) = decision;
+        var ((step, (api, _)), (person, at)) = decision;
         return new(person, at, api.Value, step == ApiDeletionStep.Deletion);
     }
 }

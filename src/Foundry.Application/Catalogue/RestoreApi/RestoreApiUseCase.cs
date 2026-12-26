@@ -23,12 +23,12 @@ public sealed class RestoreApiUseCase(IApiDeletionJournalGateway journal, IDelet
         await journal.RecordAsync(command.Id, async (held, token) =>
         {
             var known = await apis.ReadAsync(token);
-            if (known.HiddenFrom(teams).Contains(api))
+            if (known.HiddenFrom(teams, held).Contains(api))
             {
                 throw new ApiNotDeletedException(api);
             }
 
-            return held.Restore(api, new OutsideReaders(known.ReadersOf(api), command.Told), trace);
+            return held.Restore(api, known.OwnerOf(api), new OutsideReaders(known.ReadersOf(api), command.Told), trace);
         }, budget.Token);
     }
 }

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using Foundry.Api.Security;
+using Foundry.IntegrationTest.Forges;
 using Microsoft.Data.Sqlite;
 
 namespace Foundry.IntegrationTest.Api;
@@ -86,7 +87,7 @@ public sealed partial class DeletedApisApiTest : IDisposable
         await using var replica = await StartedAsync("file");
         await replica.SendAsync(HttpMethod.Put, "/api/admin/team-spaces/paiements/api-rights", AssignmentsReplica.Administrator, new { kind = "person", name = "karim@acme.example", api = Api, right = "modify" });
         var before = await AnswersAsync(replica, [.. Lists.Select(list => "GET " + list)], Unknown);
-        Assert.InRange(before.Count(answer => answer.Contains(Api, StringComparison.Ordinal)), 6, Lists.Length);
+        Assert.InRange(before.Count(answer => answer.Contains(Api, StringComparison.Ordinal)), 7, Lists.Length);
 
         await replica.DeleteAsync();
         var after = await AnswersAsync(replica, [.. Lists.Select(list => "GET " + list)], Unknown);
@@ -95,6 +96,24 @@ public sealed partial class DeletedApisApiTest : IDisposable
         await replica.RestoreAsync();
         Assert.Equal(before.Select(answer => answer.Contains(Api, StringComparison.Ordinal)),
             (await AnswersAsync(replica, [.. Lists.Select(list => "GET " + list)], Unknown)).Select(answer => answer.Contains(Api, StringComparison.Ordinal)));
+    }
+
+    // The tab of the SDK tells whether it is up to date (EP-007), the Administration which repository serves the API.
+    [Theory]
+    [InlineData("/api/admin/sdk-repositories")]
+    [InlineData($"/api/portal/apis/{Api}/sdk-repositories")]
+    public async Task The_SDK_repository_of_a_deleted_API_is_named_nowhere_and_comes_back_with_it(string route)
+    {
+        await using var replica = await StartedAsync("file");
+        async Task<string> ReadAsync() => (await replica.AsAsync("nadia", HttpMethod.Get, route)).Body.GetProperty("repositories").GetRawText();
+        var before = await ReadAsync();
+
+        await replica.DeleteAsync();
+        var deleted = await ReadAsync();
+        await replica.RestoreAsync();
+
+        Assert.Contains(EnterpriseServer.SdkRepository, before, StringComparison.Ordinal);
+        Assert.Equal(("[]", before), (deleted, await ReadAsync()));
     }
 
     [Theory]

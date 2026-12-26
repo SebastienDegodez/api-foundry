@@ -11,10 +11,10 @@ namespace Foundry.Application.Catalogue;
 /// operations and fields of the catalogue the last pass of the projection kept (<see cref="IKeptCatalogueGateway"/>,
 /// <see cref="IKeptApiOperationsGateway"/>), never Microcks nor a team space, found in the inverted index of the internal
 /// view (<see cref="CatalogueIndex"/>), each with the contract / traffic divergences of its API as the pass dated them. The index is
-/// kept in memory with the pass it was built from, and built again, without a restart, at the first search after a new
-/// pass of the projector, which reads every import into Microcks (Q3); or once an API deleted then is restored (A2.9); or once an API whose operations the pass had not
-/// described yet when the index was built has them (a search between the write of the catalogue and that of its
-/// operations). An API without contract is found by its name alone: no operation is described for it; so is one no team owns, whose
+/// kept in memory with the pass it was built from, and built again, without a restart, at the first search after one of
+/// these: a new pass of the projector, which reads every import into Microcks (Q3); the restoration of an API that was
+/// deleted when the index was built (A2.9); the description of the operations of an API that had none then (a search
+/// between the write of the catalogue and that of its operations). An API without contract is found by its name alone: no operation is described for it; so is one no team owns, whose
 /// operations and fields nobody reads (A4.2). Two searches at the
 /// very moment a pass changes may both build the index of that pass: they build the same, and the last one is kept. The
 /// internal catalogue is searched by an internal person alone: an identity of a partner company is refused

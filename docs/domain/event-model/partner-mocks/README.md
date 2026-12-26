@@ -49,6 +49,8 @@ Rules:
   from `mocks/` what is no mock.
 - **An API that loses its owner keeps its mocks.** They stay served as they are, and the loss writes nothing in the repository; the
   portal of the partner no longer shows the API.
+- **An API deleted from the catalogue keeps its mocks as they are** ([deletion](../api-deletion/README.md)). A version imported meanwhile
+  writes nothing and proposes nothing; the first pass after a restoration catches up.
 - **The workflow is merged by a person.** Foundry proposes it, with the script it runs, in a pull request of its own that
   Foundry never merges; nothing else is proposed before. A newer version of it is proposed the same way, while the one in
   place keeps serving. Closed without a merge, a version is not proposed again.

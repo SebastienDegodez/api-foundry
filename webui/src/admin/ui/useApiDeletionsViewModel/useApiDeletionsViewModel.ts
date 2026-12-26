@@ -115,7 +115,7 @@ export function useApiDeletionsViewModel({ api, labels, spaces, onDecided }: Api
     focusOn('title');
   };
   // One decision at a time; its answer replaces what is shown.
-  const decide = (name: string, key: string, decision: () => Promise<ApiDeletions>) => {
+  const decide = (name: string, keyFor: (answer: ApiDeletions) => string, decision: () => Promise<ApiDeletions>) => {
     if (deciding) {
       return;
     }
@@ -129,7 +129,7 @@ export function useApiDeletionsViewModel({ api, labels, spaces, onDecided }: Api
         setRead(answer);
         setAsked(false);
         setChosen('');
-        setSaid({ key, api: name });
+        setSaid({ key: keyFor(answer), api: name });
         setDeciding(false);
         focusOn('title');
       }
@@ -146,13 +146,17 @@ export function useApiDeletionsViewModel({ api, labels, spaces, onDecided }: Api
   const day = (at: string) => dayAndTime(at)?.[0] ?? at;
   const lost = (partners: ApiReader[]) =>
     partners.length === 0 ? [label('ui.admin.deletions.confirm.closed')] : partners.map(({ name }) => label('ui.admin.deletions.confirm.lost', name));
+  // An API Microcks holds no more is no longer deleted, but is not in the catalogue either.
+  const restoredIn = (name: string) => ({ apis: known }: ApiDeletions) =>
+    known.some(one => one.api === name) ? 'ui.admin.deletions.said.restored' : 'ui.admin.deletions.said.restoredGone';
   const rowOf = (one: DeletedApi) => ({
     api: one.api,
     what: label('ui.admin.deletions.what', one.api, one.version ?? label('ui.admin.deletions.gone')),
     trace: [...one.teams.map(written), label('ui.admin.deletions.trace', one.person, day(one.at))].join(' · '),
-    back: one.partners.length === 0 ? label('ui.admin.deletions.back.none') : label('ui.admin.deletions.back', names(one.partners)),
+    back: one.partners.length === 0 ? label('ui.admin.deletions.back.none')
+      : label(one.version === null ? 'ui.admin.deletions.back.onceImported' : 'ui.admin.deletions.back', names(one.partners)),
     restoreLabel: label('ui.admin.deletions.restoreFor', one.api),
-    restore: () => decide(one.api, 'ui.admin.deletions.said.restored', () => api.restoreApi(one.api, slugs(one.partners)))
+    restore: () => decide(one.api, restoredIn(one.api), () => api.restoreApi(one.api, slugs(one.partners)))
   });
   return {
     reload: again,
@@ -184,7 +188,7 @@ export function useApiDeletionsViewModel({ api, labels, spaces, onDecided }: Api
         asked: [...lost(picked.partners), label('ui.admin.deletions.confirm.mock')].join(' '),
         consequences: [label('ui.admin.deletions.confirm.consequence', picked.api), label('ui.admin.deletions.confirm.sdk')],
         go: label('ui.admin.deletions.confirm.go', picked.api),
-        confirm: () => decide(picked.api, 'ui.admin.deletions.said.deleted', () => api.deleteApi(picked.api, slugs(picked.partners))),
+        confirm: () => decide(picked.api, () => 'ui.admin.deletions.said.deleted', () => api.deleteApi(picked.api, slugs(picked.partners))),
         cancel: () => {
           setAsked(false);
           focusOn('api');

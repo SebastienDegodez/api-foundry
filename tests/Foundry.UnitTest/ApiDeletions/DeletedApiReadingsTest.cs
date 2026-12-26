@@ -47,6 +47,7 @@ public sealed class DeletedApiReadingsTest : IAsyncLifetime
         ["its service in Microcks"] = async host => await ((IMicrocksServicesGateway)Contracts(host)).ServiceOfAsync(Legacy, Stop) is not null,
         ["its audits"] = async host => (await host.Port<IOwnedAuditSources>().KeptAsync(Payments, Stop)).Audits.Count == 1,
         ["its notices"] = async host => (await host.Port<IKeptConsumerNoticesGateway>().NoticesOfAsync(Checkout, Stop)).Any(),
+        ["its SDK repository"] = async host => (await new SdkRepositoriesWithoutDeleted(new Known(), host.Port<IDeletedApis>()).ReadAsync(Stop)).Of(Legacy.Name).Count == 1,
         ["the CI of its SDK"] = async host => await new SdkRepositoriesOfOwnedApis(new Known(),
             new UnownedOrDeletedApis(host.Port<IUnownedApis>(), host.Port<IDeletedApis>())).ServingAsync(Sdk, Stop) is not null,
     };
@@ -82,7 +83,7 @@ public sealed class DeletedApiReadingsTest : IAsyncLifetime
         await DeleteAsync();
         Assert.False(await Readings[reading](host));
 
-        await RecordAsync(held => held.Restore(Legacy.Name, new OutsideReaders([], []), ByNadia));
+        await RecordAsync(held => held.Restore(Legacy.Name, null, new OutsideReaders([], []), ByNadia));
         Assert.True(await Readings[reading](host));
     }
 
@@ -142,13 +143,16 @@ public sealed class DeletedApiReadingsTest : IAsyncLifetime
 
     private static IMicrocksContractsGateway Contracts(CatalogueOfTheModules host) => host.Port<IMicrocksContractsGateway>();
 
-    private Task DeleteAsync() => RecordAsync(held => held.Delete(Legacy.Name, new OutsideReaders([], []), ByNadia));
+    private Task DeleteAsync() => RecordAsync(held => held.Delete(Legacy.Name, ApiOwner.Of([Payments]), new OutsideReaders([], []), ByNadia));
 
     private Task RecordAsync(Func<Domain.Catalogue.ApiDeletions, ApiDeletionDecision> decide) =>
         host.Port<IApiDeletionJournalGateway>().RecordAsync(new ApiDeletionDecisionId(Guid.NewGuid()), (held, _) => Task.FromResult(decide(held)), Stop);
 
-    private sealed class Known : ISdkRepositoryIdentitiesGateway
+    private sealed class Known : ISdkRepositoryIdentitiesGateway, ISdkRepositoriesGateway
     {
+        public Task<SdkRepositories> ReadAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(new SdkRepositories([new SdkRepository(Sdk, new RepositoryName(Forge.GitHub, "acme/paiements-sdk"))]));
+
         public Task<SdkRepositoryIdentity?> ServingAsync(SdkTarget target, CancellationToken cancellationToken) => Task.FromResult<SdkRepositoryIdentity?>(new SdkRepositoryIdentity("812734", "main"));
     }
 

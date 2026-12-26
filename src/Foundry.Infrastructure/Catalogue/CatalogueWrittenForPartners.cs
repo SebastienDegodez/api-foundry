@@ -6,8 +6,8 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
-/// The catalogue the document of each partner company is written from (A2.9): the APIs deleted are in it, so that a restoration gives them
-/// back at once, and are named apart, so that no text of another API names one. What a partner reads of this document holds none of them
+/// The catalogue the document and the mocks of each partner company are written from (A2.9): the APIs deleted are in it, so that a restoration
+/// gives them back at once, and are named apart, so that no text of another API names one and that their mocks stay as they are. What a partner reads of this document holds none of them
 /// (<see cref="ShownOutsideWithoutDeleted"/>).
 /// </summary>
 internal sealed class CatalogueWrittenForPartners(IKeptCatalogueGateway whole, IDeletedApis deletions) : IKeptCatalogueGateway

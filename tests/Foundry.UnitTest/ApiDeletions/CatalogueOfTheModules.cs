@@ -33,9 +33,10 @@ using Reqnroll;
 namespace Foundry.UnitTest.ApiDeletions;
 
 /// <summary>
-/// The catalogue as the modules of the host compose it, over the real files in a temporary directory, so that a test also fails when a
-/// reading is wired without the rule of the deletions (A2.9). Microcks and GitHub alone are doubles, which hold the versions the test imports and
-/// one repository of paiements, given as the SDK of the APIs it names; a pass of the catalogue is the real one.
+/// The catalogue as the modules of the host compose it, over the real files in a temporary directory, so that a test also fails when what
+/// Foundry keeps is read without the rule of the deletions (A2.9). Microcks and GitHub alone are doubles, which hold the versions the test imports
+/// and one repository of paiements, given as the SDK of the APIs it names; a pass of the catalogue is the real one. The rule on what is read in
+/// Microcks is therefore put here by hand: that the modules put it is a test of the integration project, <c>DeletedApiWiringTest</c>.
 /// </summary>
 internal sealed class CatalogueOfTheModules : IDisposable, IMicrocksContractsGateway, IMicrocksServicesGateway, IPartnerCompaniesGateway, IPipelineRepositories, IGivenSdkRepositories
 {
@@ -44,6 +45,8 @@ internal sealed class CatalogueOfTheModules : IDisposable, IMicrocksContractsGat
 
     internal CatalogueOfTheModules(IUserAuthorization reader)
     {
+        // Without it, the names of the team spaces cannot be read, and no text nor mock is written for a partner.
+        Directory.CreateDirectory(Path.Combine(directory, "teams"));
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["foundry:team-spaces:directory"] = Path.Combine(directory, "teams"),

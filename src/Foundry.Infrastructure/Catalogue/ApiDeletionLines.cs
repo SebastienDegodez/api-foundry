@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
 /// A decision on the deletion of an API as one JSON line (A2.9), the same in the file and in the database of the state: its identifier, what
-/// was done (<c>deleted</c>, <c>restored</c>), the API, who decided it and when.
+/// was done (<c>deleted</c>, <c>restored</c>), the API, the team spaces that owned it then, who decided it and when.
 /// </summary>
 internal static class ApiDeletionLines
 {
@@ -18,9 +18,9 @@ internal static class ApiDeletionLines
     /// <summary>The line of this decision.</summary>
     internal static string LineOf(ApiDeletionDecisionId id, ApiDeletionDecision decision)
     {
-        var ((step, api), (person, at)) = decision;
+        var ((step, (api, owner)), (person, at)) = decision;
         return JsonSerializer.Serialize(
-            new ApiDeletionLine(id.Text, step == ApiDeletionStep.Deletion ? Deleted : Restored, api.Value, person, StoreFiles.InstantText(at)), ApiDeletionLineJson.Default.ApiDeletionLine);
+            new ApiDeletionLine(id.Text, step == ApiDeletionStep.Deletion ? Deleted : Restored, api.Value, OwnerOf(owner), person, StoreFiles.InstantText(at)), ApiDeletionLineJson.Default.ApiDeletionLine);
     }
 
     /// <summary>
@@ -38,7 +38,7 @@ internal static class ApiDeletionLines
     {
         try
         {
-            return JsonSerializer.Deserialize(line, ApiDeletionLineJson.Default.ApiDeletionLine) is { Id: not null, Api: not null, Person: not null, At: not null } read
+            return JsonSerializer.Deserialize(line, ApiDeletionLineJson.Default.ApiDeletionLine) is { Id: not null, Api: not null, Owner: not null, Person: not null, At: not null } read
                 ? read
                 : throw Unreadable(null);
         }
@@ -52,13 +52,22 @@ internal static class ApiDeletionLines
     {
         try
         {
-            return new ApiDeletionDecision(new ApiDeletionChange(StepOf(line.Step), new ApiName(line.Api!)), new ApiDeletionTrace(line.Person!, StoreFiles.Instant(line.At!)));
+            return new ApiDeletionDecision(new ApiDeletionChange(StepOf(line.Step), new DecidedApi(new ApiName(line.Api!), OwnerOf(line.Owner!))), new ApiDeletionTrace(line.Person!, StoreFiles.Instant(line.At!)));
         }
         catch (FormatException error)
         {
             throw Unreadable(error);
         }
     }
+
+    private static ApiDeletionOwnerLine OwnerOf(ApiOwner owner) => new([.. owner.Teams.Select(team => team.Value)], !owner.IsUnknown());
+
+    private static ApiOwner OwnerOf(ApiDeletionOwnerLine owner) => (owner.Known, owner.Teams) switch
+    {
+        (true, { } teams) when teams.All(TeamSpaceId.IsTeamSpace) => ApiOwner.Of(teams.Select(team => new TeamSpaceId(team))),
+        (false, { Count: 0 }) => ApiOwner.Unknown(),
+        _ => throw Unreadable(null),
+    };
 
     private static ApiDeletionStep StepOf(string? step) => step switch
     {
@@ -71,7 +80,10 @@ internal static class ApiDeletionLines
 }
 
 /// <summary>One decision as a line. Additions only.</summary>
-internal sealed record ApiDeletionLine(string? Id, string? Step, string? Api, string? Person, string? At);
+internal sealed record ApiDeletionLine(string? Id, string? Step, string? Api, ApiDeletionOwnerLine? Owner, string? Person, string? At);
+
+/// <summary>Who owned the API: its team spaces, none without owner, and whether Foundry could tell.</summary>
+internal sealed record ApiDeletionOwnerLine(IReadOnlyList<string>? Teams, bool? Known);
 
 /// <summary>The JSON of a line, generated at build time (Native AOT, no reflection): camel-case names.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
