@@ -40,7 +40,10 @@ public sealed class SpaceRepositoriesSteps : IDisposable
     private readonly PassTime clock = new();
     private readonly List<string> settings = [];
     private readonly List<string> told = [];
+    private readonly Dictionary<string, CatalogueEntry> imported = [];
+    private readonly Dictionary<string, PartnerCompany> companies = [];
     private RepositoryJournal? journal;
+    private Func<Task> meanwhile = () => Task.CompletedTask;
     private Exception? refusal;
 
     public void Dispose()
@@ -65,6 +68,35 @@ public sealed class SpaceRepositoriesSteps : IDisposable
 
     [Given(@"^(\S+), importée de (\S+) sur Azure DevOps$")]
     public Task ImportedFromAzure(string api, string repository) => PassAsync(api, new RepositoryName(Forge.AzureDevOps, repository));
+
+    [Given(@"^(\S+), importée de (\S+) et de (\S+)$")]
+    public Task ImportedFromTwo(string api, string first, string second) => PassAsync(api, new RepositoryName(Forge.GitHub, first), new RepositoryName(Forge.GitHub, second));
+
+    [Given(@"^(\S+) est ouverte à (.+)$")]
+    public async Task Open(string api, string company)
+    {
+        companies.TryAdd(company, PartnerCompany.Named(company));
+        await new FilePartnerDecisionJournal(directory).RecordAsync(new PartnerDecisionId(Guid.NewGuid()), new PartnerDecision(
+            new PartnerMove(new PartnerOpening(new ApiName(api), companies[company].Id), PartnerDecisionKind.Opening), new PartnerDecisionTrace(new PartnerDecider("Claire"), clock.Now)), Token);
+    }
+
+    [Given(@"^(\S+) est privée$")]
+    public Task Private(string api) => new FileVisibilityJournal(directory).RecordAsync(new ApiName(api), new VisibilityDecisionId(Guid.NewGuid()), new VisibilityDecision(
+        new VisibilityChange(ApiVisibility.Internal, ApiVisibility.Private), new VisibilityTrace(new VisibilityDecider("Claire", new TeamSpaceId("paiements")), clock.Now)), Token);
+
+    [Given(@"^(?:que )?Nadia a affecté (\S+) à (\S+)$")]
+    public Task Assigned(string api, string space) => Journal().Assignments.RecordAsync(new ApiAssignmentDecisionId(Guid.NewGuid()), (held, _) => Task.FromResult(
+        held.Assign(new ApiAssignment(new ApiName(api), new TeamSpaceId(space)), [], PartnersRead.None, new ApiAssignmentTrace("Nadia", clock.Now))), Token);
+
+    [When(@"^Nadia confirme le détachement de (\S+) de (\S+), ayant lu « (.+) »$")]
+    public Task ConfirmDetachment(string repository, string space, string read) => TryAsync(() => DetachAsync(Nadia(), repository, space, "Nadia", new LossesRead(read.Split(", "))));
+
+    [Given(@"^(?:que )?Karim, administrateur de l'instance, détache (\S+) de (\S+) au même instant$")]
+    public void DetachedMeanwhile(string repository, string space) => meanwhile = async () =>
+    {
+        meanwhile = () => Task.CompletedTask;
+        await DetachAsync(Nadia(), repository, space, "Karim");
+    };
 
     [Given(@"^(\S+), rattaché à (\S+) par les réglages de l'instance$")]
     public void Configured(string repository, string space)
@@ -143,12 +175,17 @@ public sealed class SpaceRepositoriesSteps : IDisposable
         AttachedSpaceUnknownException unknown => French.Text("ui.refusal." + unknown.Message, unknown.Space),
         RepositoryAttachedElsewhereException shared => French.Text("ui.refusal." + shared.Message, Text(shared.Owners)),
         RepositoryCoveredElsewhereException covered => French.Text("ui.refusal." + covered.Message, Text(covered.Owners)),
+        PartnersLoseAccessException losing => French.Text("ui.refusal." + losing.Message,
+            string.Join(", ", losing.Lost.Select(one => $"{one.Api.Value} ({string.Join(", ", one.Partners.Select(partner => partner.Name))})"))),
         { } other => French.Text("ui.refusal." + other.Message),
         null => "(aucun refus)",
     });
 
     [Then(@"^(\S+) appartient à (.+)$")]
     public async Task BelongsTo(string api, string spaces) => Assert.Equal(spaces, Text((await OwnerAsync(api)).Teams));
+
+    [Then(@"^aucun refus$")]
+    public void NotRefused() => Assert.Null(refusal);
 
     [Then(@"^(\S+) n'appartient plus à (\S+)$")]
     public async Task BelongsNoMore(string api, string space)
@@ -230,8 +267,11 @@ public sealed class SpaceRepositoriesSteps : IDisposable
         new AttachRepositoryUseCase(Journal(), new KnownTeamSpaces(new FileSpaceJournal(directory), Existing(), user), clock, user)
             .HandleAsync(new AttachRepositoryCommand(new RepositoryDecisionId(Guid.NewGuid()), typed, new ConfirmedSpaces([.. read.Select(space => new TeamSpaceId(space))]), by), Token);
 
-    private Task DetachAsync(IUserAuthorization user, string repository, string space, string by) => new DetachRepositoryUseCase(Journal(), clock, user)
-        .HandleAsync(new DetachRepositoryCommand(new RepositoryDecisionId(Guid.NewGuid()), new TypedRepository(space, OnGitHub, repository), by), Token);
+    private Task DetachAsync(IUserAuthorization user, string repository, string space, string by, LossesRead? read = null) => new DetachRepositoryUseCase(new BusyJournal(this), Partners(), clock, user)
+        .HandleAsync(new DetachRepositoryCommand(new RepositoryDecisionId(Guid.NewGuid()), new TypedRepository(space, OnGitHub, repository), read ?? LossesRead.None, by), Token);
+
+    private CataloguePartnerAccess Partners() => new(new VisibleKeptCatalogue(Catalogue(), new FileVisibilityJournal(directory)),
+        new FilePartnerDecisionJournal(directory), new PartnersOf([.. companies.Values]));
 
     private Task<SpaceRepositoriesViewModel> ListAsync(IUserAuthorization user, string space) => new ListSpaceRepositoriesUseCase(Journal(), user).HandleAsync(new ListSpaceRepositoriesQuery(space), Token);
 
@@ -247,9 +287,12 @@ public sealed class SpaceRepositoriesSteps : IDisposable
 
     private async Task<ApiOwner> OwnerAsync(string api) => (await Catalogue().ReadAsync(Token))!.Entries.Named(new ApiName(api))!.Import.Owner;
 
-    private Task PassAsync(string api, RepositoryName repository) => new FileCatalogueStore(directory).WriteAsync(InternalCatalogue.Of(
-        [new CatalogueEntry(new ServedApi(ApiIdentity.Of(api, "1.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Common(),
-            new ImportOrigin(new ImportDate(clock.Now), new ImportRepositories(null, new ImportingRepositories([repository], [])))))], clock.Now), Token);
+    private Task PassAsync(string api, params RepositoryName[] read)
+    {
+        imported[api] = new CatalogueEntry(new ServedApi(ApiIdentity.Of(api, "1.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Common(),
+            new ImportOrigin(new ImportDate(clock.Now), new ImportRepositories(null, new ImportingRepositories([.. read], [])))));
+        return new FileCatalogueStore(directory).WriteAsync(InternalCatalogue.Of(imported.Values, clock.Now), Token);
+    }
 
     private ExistingSpaces Existing() => new(new FileRoleJournal(directory), new FileApiRightJournal(directory),
         new DeclaredTeamSpaces(Journal(), new FileSystemTeamSpaceFolders(folders)), new FileStateSpaces(directory), AdministratorsGroup, told.Add);
@@ -258,5 +301,19 @@ public sealed class SpaceRepositoriesSteps : IDisposable
     private sealed class OneContract : IBranchFiles
     {
         public ValueTask<BranchFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken) => new(new BranchFiles(["payments.yaml"], false));
+    }
+
+    /// <summary>The real journal, whose lock another administrator took first: what the decision read before is no longer so.</summary>
+    private sealed class BusyJournal(SpaceRepositoriesSteps steps) : IRepositoryJournalGateway
+    {
+        public Task<Domain.TeamContext.SpaceRepositories> ReadAsync(CancellationToken cancellationToken) => steps.Journal().ReadAsync(cancellationToken);
+
+        public Task<Domain.TeamContext.ApiAssignments> AssignmentsAsync(CancellationToken cancellationToken) => steps.Journal().AssignmentsAsync(cancellationToken);
+
+        public async Task RecordAsync(RepositoryDecisionId id, Func<Domain.TeamContext.SpaceRepositories, RepositoryDecision> decide, CancellationToken cancellationToken)
+        {
+            await steps.meanwhile();
+            await steps.Journal().RecordAsync(id, decide, cancellationToken);
+        }
     }
 }

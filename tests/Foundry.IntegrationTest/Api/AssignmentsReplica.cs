@@ -16,6 +16,9 @@ internal sealed class AssignmentsReplica(string decisions, IReadOnlyDictionary<s
     internal const string Administrator = "foundry-admins";
     internal const string Route = "/api/admin/api-assignments";
 
+    private static readonly string?[] Followed = ["lumen-bank"];
+    private static readonly string?[] Lost = [null, "nordia", "lumen-bank:api-paiement"];
+
     protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>(state ?? new Dictionary<string, string>())
     {
         ["foundry.decisions.directory"] = decisions,
@@ -32,7 +35,8 @@ internal sealed class AssignmentsReplica(string decisions, IReadOnlyDictionary<s
     }
 
     /// <summary>
-    /// An API open to a partner is transferred, then withdrawn, once the slug of the partner is confirmed, and not before (A4.3).
+    /// An API open to a partner is transferred, then withdrawn, once the slug of the partner is confirmed, and not before (A4.3): for the
+    /// withdrawal, which leaves it without owner, the loss itself. It is then no longer shown outside (A4.2).
     /// </summary>
     internal async Task AskAboutThePartnersAsync()
     {
@@ -46,11 +50,16 @@ internal sealed class AssignmentsReplica(string decisions, IReadOnlyDictionary<s
         var (wrong, _) = await AssignAsync("api-paiement", ["nordia", null], "checkout");
         var (confirmed, held) = await AssignAsync("api-paiement", ["lumen-bank"], "checkout");
         var (unread, _) = await SendAsync(HttpMethod.Delete, Route + "?api=api-paiement", Administrator);
-        var (withdrawn, _) = await SendAsync(HttpMethod.Delete, Route + "?api=api-paiement&confirmed=nordia&confirmed=lumen-bank", Administrator);
+        var (follows, lost) = await SendAsync(HttpMethod.Delete, Route + "?api=api-paiement", Administrator, new { confirmed = Followed });
+        var before = await ShownOutsideAsync("api-paiement");
+        var (withdrawn, _) = await SendAsync(HttpMethod.Delete, Route + "?api=api-paiement", Administrator, new { confirmed = Lost });
 
         Assert.Equal(HttpStatusCode.OK, opened);
         Assert.Equal((HttpStatusCode.Conflict, "ApiOpenToPartners", """["Lumen Bank"]"""), (asked, Proposals.Refusal(refusal), refusal.GetProperty("parameters").GetRawText()));
         Assert.Equal((HttpStatusCode.Conflict, HttpStatusCode.OK, HttpStatusCode.Conflict, HttpStatusCode.OK), (wrong, confirmed, unread, withdrawn));
+        Assert.Equal((HttpStatusCode.Conflict, "PartnersLoseAccess", """["api-paiement (Lumen Bank)","lumen-bank:api-paiement"]"""),
+            (follows, Proposals.Refusal(lost), lost.GetProperty("parameters").GetRawText()));
+        Assert.Equal((true, false), (before, await ShownOutsideAsync("api-paiement")));
         Assert.Contains("""[{"company":"lumen-bank","name":"Lumen Bank"}]""", held.GetProperty("apis").EnumerateArray().Select(api => api.GetProperty("partners").GetRawText()));
     }
 
@@ -66,6 +75,8 @@ internal sealed class AssignmentsReplica(string decisions, IReadOnlyDictionary<s
         Assert.Equal((HttpStatusCode.OK, 1, 0), (given, before.GetProperty("given").GetArrayLength(), after.GetProperty("given").GetArrayLength()));
         Assert.Equal((1, 2), (before.GetProperty("decisions").GetArrayLength(), after.GetProperty("decisions").GetArrayLength()));
     }
+
+    private async Task<bool> ShownOutsideAsync(string api) => (await Services.GetRequiredService<IApisShownOutsideGateway>().ShownOutsideAsync(Token)).Hold(new ApiName(api));
 
     /// <summary>The group of Inès administers paiements, and nothing else.</summary>
     internal Task GiveInesAsync() => SendAsync(HttpMethod.Put, "/api/admin/team-spaces/paiements/roles", Administrator, new { kind = "group", name = "GRP-INES", role = "administrator" });

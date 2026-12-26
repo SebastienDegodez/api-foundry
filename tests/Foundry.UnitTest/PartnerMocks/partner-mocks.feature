@@ -247,3 +247,10 @@ Feature: Chaque entreprise partenaire a un mock qui ne montre que ce qui lui est
     When Thomas, administrateur, retire l'affectation d'acme-payments
     Then 15 minutes après, le mock « acme-payments--lumen-bank » ne contient toujours pas « ledger-team »
     And ledger-team ne peut plus ouvrir acme-payments à Norda Bank
+
+  @edge-case
+  Scenario: S29_Une API qui perd son propriétaire garde ses mocks : Microcks les sert, Foundry n'y écrit rien
+    Given acme-payments, importée sans dépôt rattaché, est affectée à payments-team
+    And le mock de Lumen Bank est importé
+    When Thomas, administrateur, retire l'affectation d'acme-payments
+    Then acme-payments n'a plus de propriétaire, et 15 minutes après, Microcks sert encore son mock, où Foundry n'a rien écrit

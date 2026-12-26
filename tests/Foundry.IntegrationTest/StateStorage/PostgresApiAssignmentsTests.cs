@@ -32,7 +32,7 @@ public sealed class PostgresApiAssignmentsTests(PostgresServer postgres) : IClas
         await RecordAsync(first, id, held => held.Assign(new ApiAssignment(Facture, Paiements), [], Read, Trace));
         await RecordAsync(second, id, held => held.Assign(new ApiAssignment(Facture, Paiements), [], Read, Trace));
         var assigned = await OwnerAsync(second);
-        await RecordAsync(second, NewId(), held => held.Withdraw(Facture, [], Read, Trace));
+        await RecordAsync(second, NewId(), held => held.Withdraw(Facture, new PartnersOnceWithdrawn([], LoseIt: false), Read, Trace));
 
         Assert.Equal((ApiOwner.Of([Paiements]), Checkout), (assigned, await OwnerAsync(first)));
         Assert.Equal([ApiAssignmentStep.Withdrawal, ApiAssignmentStep.Assignment],

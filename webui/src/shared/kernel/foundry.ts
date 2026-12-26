@@ -1375,9 +1375,11 @@ export type RepositoryDecision = { person: string; at: string; forge: string; re
 // The APIs an administrator may assign to a team space (A4.1), those without owner first, and the decisions, the most recent first.
 export type ApiAssignments = { apis: AssignableApi[]; decisions: ApiAssignmentDecision[] };
 // Its version is null once the catalogue holds it no more, though it is still assigned; « teams » is empty for one without owner
-// (« ownerless ») or whose owner Foundry cannot tell; « assignedTo » is null when its repositories tell its owner.
+// (« ownerless ») or whose owner Foundry cannot tell; « assignedTo » is null when its repositories tell its owner;
+// « lostOnceWithdrawn » when none of them would, its assignment withdrawn, so that its partners lose it; never for a private one.
 export type AssignableApi = {
-  api: string; version: string | null; teams: string[]; ownerless: boolean; assignedTo: string | null; partners: { company: string; name: string }[];
+  api: string; version: string | null; teams: string[]; ownerless: boolean; assignedTo: string | null; lostOnceWithdrawn: boolean;
+  partners: { company: string; name: string }[];
 };
 export type ApiAssignmentDecision = { person: string; at: string; api: string; space: string; assigned: boolean };
 // The organisations of Azure DevOps whose pipelines Foundry trusts (EP-007), by name, each with its identifier and the address of its

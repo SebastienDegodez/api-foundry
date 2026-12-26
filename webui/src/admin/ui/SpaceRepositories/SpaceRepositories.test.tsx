@@ -15,6 +15,8 @@ const labels = {
   'ui.admin.spaces.repositories.hint': 'propriétaire/dépôt', 'ui.admin.spaces.repositories.shared': 'Les API de {0} seront à {1} et à {2}',
   'ui.admin.spaces.repositories.taken': 'Les API de {0} seront à {2} seul, plus à {1}', 'ui.admin.spaces.repositories.confirm': 'Rattacher quand même',
   'ui.admin.spaces.repositories.orphans': 'Une API sans espace n’a plus de propriétaire',
+  'ui.admin.spaces.repositories.detach.confirm': 'Détacher quand même', 'ui.admin.spaces.repositories.detach.lost': 'Plus aucun espace n’a les API de {0}',
+  'ui.refusal.PartnersLoseAccess': 'Accès perdu : {0}',
   'ui.admin.spaces.repositories.close': 'Fermer', 'ui.admin.spaces.repositories.journal': 'Journal des dépôts', 'ui.admin.spaces.repositories.journal.attached': '{0} rattaché',
   'ui.admin.spaces.repositories.journal.detached': '{0} détaché', 'ui.refusal.RepositoryAttachedElsewhere': 'Déjà rattaché à {0}', 'ui.refusal.RepositoryCoveredElsewhere': 'Déjà rattaché à {0}',
   'ui.refusal.RepositoryNameUnreadable': 'Ce nom ne se lit pas', 'ui.refusal.RepositoryNotAttached': 'Cet espace n\'a pas ce dépôt'
@@ -33,7 +35,7 @@ function foundry(held: SpaceRepositories['repositories'] = []) {
     teamSpaces: async () => ({ spaces: ['checkout', 'paiements'], manageable: true, names: [], decisions: [] }),
     spaceRepositories: vi.fn(async (space: string) => (space === 'paiements' ? kept : { space, repositories: [], decisions: [] })),
     attachRepository: vi.fn(async (_space: string, repository: Named, _confirmed: string[]) => decide([...kept.repositories, { ...repository, configured: false }], repository, true)),
-    detachRepository: vi.fn(async (_space: string, repository: Named) => decide(kept.repositories.filter(one => one.repository !== repository.repository), repository, false))
+    detachRepository: vi.fn(async (_space: string, repository: Named, _confirmed: string[]) => decide(kept.repositories.filter(one => one.repository !== repository.repository), repository, false))
   };
 }
 
@@ -88,7 +90,7 @@ describe('the repositories of a team space in the Administration (A2.8)', () => 
     await press('Détacher', 'acme/payments-api');
     expect(panel().queryByText('Une API sans espace n’a plus de propriétaire')).toBeNull();
     expect(panel().getByRole('status').textContent).toBe('acme/payments-api est détaché');
-    expect(api.detachRepository).toHaveBeenCalledWith('paiements', { forge: 'github', repository: 'acme/payments-api' });
+    expect(api.detachRepository).toHaveBeenCalledWith('paiements', { forge: 'github', repository: 'acme/payments-api' }, []);
     expect(panel().getByText('Aucun dépôt')).not.toBeNull();
     expect(items('Journal des dépôts')).toEqual(['acme/payments-api détaché Nadia, 2026-12-25']);
     expect(document.activeElement).toBe(panel().getByRole('heading', { name: 'Dépôts de paiements' }));
@@ -154,6 +156,45 @@ describe('the repositories of a team space in the Administration (A2.8)', () => 
     await open();
     expect(panel().getByRole('alert').textContent).toBe('unreachable');
     expect(panel().queryByRole('form')).toBeNull();
+  });
+
+  const losing = async () => {
+    const api = foundry([{ forge: 'github', repository: 'acme/factures', configured: false }, { forge: 'github', repository: 'acme/payments-api', configured: false }]);
+    api.detachRepository.mockImplementationOnce(async () => refuse('PartnersLoseAccess', 'api-facture (Lumen Bank, Nova Pay)', 'lumen-bank:api-facture', 'nova-pay:api-facture'));
+    mount(api);
+    await open();
+    await press('Détacher', 'acme/factures');
+    return api;
+  };
+
+  it('a detachment that takes an API away from its partners names them, and is done once Nadia confirmed what she read', async () => {
+    const api = await losing();
+    const asked = panel().getByRole('group', { name: 'Accès perdu : api-facture (Lumen Bank, Nova Pay)', description: 'Plus aucun espace n’a les API de acme/factures' });
+    expect(document.activeElement).toBe(asked);
+    expect(panel().queryByRole('alert')).toBeNull();
+    expect(items('Dépôts de paiements')).toHaveLength(2);
+    await press('Détacher quand même');
+    expect(api.detachRepository).toHaveBeenLastCalledWith('paiements', { forge: 'github', repository: 'acme/factures' }, ['lumen-bank:api-facture', 'nova-pay:api-facture']);
+    expect(items('Dépôts de paiements')).toEqual(['acme/payments-apiDétacher']);
+    expect(panel().queryByRole('group')).toBeNull();
+    expect(panel().getByRole('status').textContent).toBe('acme/factures est détaché');
+  });
+
+  it('« Annuler » detaches nothing and gives the focus back to the button of the repository', async () => {
+    const api = await losing();
+    await press('Annuler');
+    expect(panel().queryByRole('group')).toBeNull();
+    expect(document.activeElement).toBe(panel().getByRole('button', { name: 'Détacher', description: 'acme/factures' }));
+    expect(api.detachRepository).toHaveBeenCalledOnce();
+  });
+
+  it('a partner that came since Nadia read them is asked about in turn', async () => {
+    const api = await losing();
+    api.detachRepository.mockImplementationOnce(async () => refuse('PartnersLoseAccess', 'api-facture (Nordia)', 'nordia:api-facture'));
+    await press('Détacher quand même');
+    expect(document.activeElement).toBe(panel().getByRole('group', { name: 'Accès perdu : api-facture (Nordia)' }));
+    await press('Détacher quand même');
+    expect(api.detachRepository).toHaveBeenLastCalledWith('paiements', { forge: 'github', repository: 'acme/factures' }, ['nordia:api-facture']);
   });
 
   it('sends one decision while the first one is on its way', async () => {
