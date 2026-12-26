@@ -1,4 +1,4 @@
-import type { MaskableParts, PartnerApiPage, PartnerChanges, PartnerMaskMove, PartnerMocks, PartnerOpenings, PartnerOperation, PartnerPortalAddress, PartnerSearch } from '../../shared/kernel/foundry';
+import type { ClientGenerator, MaskableParts, PartnerApiPage, PartnerChanges, PartnerMaskMove, PartnerMocks, PartnerOpenings, PartnerOperation, PartnerPortalAddress, PartnerSearch } from '../../shared/kernel/foundry';
 
 // What the « Partenaires » tab of an API and the « Portail partenaires » ask of Foundry, and nothing more: app/ hands them
 // the HTTP adapter.
@@ -32,6 +32,8 @@ export interface PartnerPortalGateway {
   partnerApi(name: string): Promise<PartnerApiPage>;
   // The breaking changes of such an API whose migration guide is published; PageNotFound in the same cases.
   partnerChanges(name: string): Promise<PartnerChanges>;
+  // The generator of the typed clients and the languages a partner is offered (EP-006-S10).
+  partnerClientGenerator(): Promise<ClientGenerator>;
   // One operation of such an API, its fields and its verified examples; PageNotFound for an operation unknown or of an API
   // not open, exactly as for one that exists nowhere.
   partnerOperation(name: string, operation: string): Promise<PartnerOperation>;

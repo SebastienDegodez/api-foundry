@@ -1,6 +1,7 @@
 using Foundry.Api.Security;
 using Foundry.Api.Shared;
 using Foundry.Application.Catalogue;
+using Foundry.Application.ClientGeneration;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
@@ -28,7 +29,10 @@ namespace Foundry.Api.Catalogue;
 /// and fields of that view of whose name each word typed starts a word; <c>GET /api/partner/apis/{name}/operations/{operation}</c>, the page of an operation of an API
 /// open to it, its fields and its verified examples, <c>PageNotFound</c> as above for an operation its contract does not
 /// describe; <c>GET …/operations/{operation}.md</c>, that page in Markdown (<c>text/markdown</c>); <c>GET /api/partner/llms.txt</c>,
-/// the index of the portal for an agent (<c>text/plain</c>). Nothing of a team in any of them (FR-607, NFR-02).
+/// the index of the portal for an agent (<c>text/plain</c>); <c>GET /api/partner/apis/{name}/client-contract?version=</c>, the
+/// contract open to the company for the typed client its people generate (EP-006-S10), refused with <c>ApiNotInCatalogue</c> (404)
+/// for an API not open as for one that does not exist, with <c>PartnerContractNotReady</c> (503) until the pass wrote it, and with <c>PartnerContractUnavailable</c> (404) when none will;
+/// <c>GET /api/partner/client-generator</c>, the languages of these clients and their commands. Nothing of a team in any of them (FR-607, NFR-02).
 /// <c>GET /api/partner-decisions</c>, for a member of the team space of the request: the
 /// openings, the closings and the masks of the APIs it owns, for its decision journal.
 /// </summary>
@@ -63,6 +67,12 @@ internal static class PartnerEndpoints
             await read.HandleAsync(new ReadPartnerCatalogueQuery(), cancellationToken));
         partner.MapGet("/apis/{name}", async (string name, ReadPartnerApiUseCase read, CancellationToken cancellationToken) =>
             await read.HandleAsync(new ReadPartnerApiQuery(name), cancellationToken));
+        // EP-006-S10 (FR-601, FR-607, FR-401): the contract open to the company, as foundry client generate hands it to Kiota, and
+        // what « Vos outils » shows of the generator.
+        partner.MapGet("/apis/{name}/client-contract", async (string name, string? version, ReadPartnerClientContractUseCase read, CancellationToken cancellationToken) =>
+            ClientContractView.Of(await read.HandleAsync(
+                new ReadPartnerClientContractQuery(new ApiName(name)) { Version = string.IsNullOrWhiteSpace(version) ? null : new ApiVersion(version) }, cancellationToken)));
+        partner.MapGet("/client-generator", (ReadClientGeneratorUseCase read) => PartnerClientGeneratorView.Of(read.Handle(new ReadClientGeneratorQuery())));
         // EP-006-S13 (FR-609, FR-607): the breaking changes of an API open to the company whose migration guide is published.
         partner.MapGet("/apis/{name}/changes", async (string name, ReadPartnerChangesUseCase read, CancellationToken cancellationToken) =>
             await read.HandleAsync(new ReadPartnerChangesQuery(name), cancellationToken));

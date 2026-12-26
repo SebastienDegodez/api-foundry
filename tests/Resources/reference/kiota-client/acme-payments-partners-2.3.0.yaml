@@ -1,0 +1,80 @@
+# acme-payments 2.3.0 as a partner company generates its client (EP-006-S10): internalRiskScore and methods.delete are masked
+# from the partners, the licence is shown to them, and the team and its repository are named where they must never be read.
+openapi: 3.0.3
+info:
+  title: acme-payments
+  version: "2.3.0"
+  description: Les paiements d'Acme, tenus par payments-team dans payments-platform.
+  contact:
+    name: payments-team
+  license:
+    name: Conditions partenaires Acme
+    url: https://acme.example/conditions-partenaires
+servers:
+  - url: https://payments-platform.internal.acme.example
+tags:
+  - name: Paiements
+  - name: Remboursements
+  - name: Moyens de paiement
+paths:
+  /payments/{paymentId}:
+    parameters:
+      - $ref: "#/components/parameters/PaymentId"
+    get:
+      operationId: payments.get
+      tags: [Paiements]
+      description: Lit un paiement, tenu par payments-team.
+      responses:
+        "200":
+          description: Le paiement.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+  /payments/{paymentId}/refunds:
+    parameters:
+      - $ref: "#/components/parameters/PaymentId"
+    post:
+      operationId: refunds.create
+      tags: [Remboursements]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RefundRequest" }
+      responses:
+        "201":
+          description: Le remboursement.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Refund" }
+  /methods/{methodId}:
+    delete:
+      operationId: methods.delete
+      tags: [Moyens de paiement]
+      parameters:
+        - { name: methodId, in: path, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: Le moyen de paiement est retiré.
+components:
+  parameters:
+    PaymentId: { name: paymentId, in: path, required: true, schema: { type: string } }
+  schemas:
+    Payment:
+      type: object
+      required: [paymentId, amount]
+      properties:
+        paymentId: { type: string }
+        amount: { type: integer, format: int64, x-unit: centimes }
+        internalRiskScore: { type: integer, description: Le score de payments-team. }
+    RefundRequest:
+      type: object
+      required: [amount]
+      properties:
+        amount: { type: integer, format: int64, minimum: 1, x-unit: centimes }
+    Refund:
+      type: object
+      required: [refundId, status]
+      properties:
+        refundId: { type: string }
+        status: { type: string, enum: [ACCEPTED, REFUSED] }

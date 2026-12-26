@@ -1,7 +1,7 @@
 // « Appeler acme-payments en C# », what the person copies in the language chosen: the command of the whole client, the one of the
 // operations used with what to replace in it, the packages of Kiota, then in .NET a call of the client.
 import type { SdkCall } from '../../application/sdk';
-import { CopyCommand } from '../CopyCommand/CopyCommand';
+import { CopyCommand } from '../../../shared/CopyCommand/CopyCommand';
 import type { SdkViewModel } from '../useSdkViewModel/useSdkViewModel';
 import './SdkCallCard.css';
 
@@ -19,7 +19,7 @@ export const SdkCallCard = ({ call, viewModel: { label, copy, copied } }: { call
         <p id="sdk-ops-hint" className="hint">{call.operations.hint}</p>
       </>
     ) : null}
-    {copied ? <p className="copied" role="status">{label('ui.sdk.copied')}</p> : null}
+    <p className="copied" role="status">{copied ? label('ui.sdk.copied') : null}</p>
     <h5 id="sdk-packages-title">{call.packages.title}</h5>
     {call.packages.install ? (
       <CopyCommand command={call.packages.install} copyLabel={label('ui.sdk.copyInstall')} onCopy={copy} namedBy="sdk-packages-title" />

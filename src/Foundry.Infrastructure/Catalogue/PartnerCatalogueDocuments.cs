@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.Catalogue;
 /// <summary>
 /// The document of a partner company as one JSON document (FR-601, FR-607, NFR-02), the same in the file and in the database
 /// of the state: the company and, for each API open to it, its name, its version, the instant of the pass that verified it,
-/// and its open part: what its contract says of it, its operations with the fields of their requests, and its verified
+/// and its open part: what its contract says of it, its licence, its operations with the fields of their requests, and its verified
 /// examples, each by its name, its technique, the status of its response and the instant the owner team last reviewed it,
 /// and the breaking changes of that open part whose migration guide is published (FR-609).
 /// Nothing else is written: these records are the white list of what a partner may read. A document that cannot be read
@@ -61,6 +61,7 @@ internal static class PartnerCatalogueDocuments
         new(api.Api.Name.Value, api.Api.Version.Value, StoreFiles.InstantText(api.VerifiedAt))
         {
             Description = content?.Contract.Description,
+            License = content?.Contract.License,
             Operations = content is null ? null : [.. content.Contract.Operations.Select(operation => StoredOperation(operation, content.Examples))],
             Changes = content is { Changes.Count: > 0 } ? [.. content.Changes.Select(StoredVersion)] : null,
         };
@@ -100,6 +101,7 @@ internal static class PartnerCatalogueDocuments
         })])
         {
             Description = api.Description,
+            License = api.License,
         },
         PartnerExamples.Of(api.Operations!.SelectMany(operation => operation.Examples.Select(example => new PartnerExample(
             new ExampleOfOperation(new OperationKey(operation.Key), example.Name),
@@ -136,6 +138,10 @@ internal sealed record StoredPartnerApi(string Name, string Version, string Veri
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Description { get; init; }
+
+    /// <summary>The licence its contract gives it (EP-006-S10); none when it gives none, or in a document written before it was.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CatalogueLicense? License { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<StoredPartnerOperation>? Operations { get; init; }

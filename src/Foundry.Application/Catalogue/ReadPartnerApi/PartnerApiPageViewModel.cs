@@ -8,4 +8,7 @@ public sealed record PartnerApiPageViewModel(string Name, string Version, DateTi
 {
     /// <summary>What the contract says of the API, as written; none when it says nothing.</summary>
     public string? Description { get; init; }
+
+    /// <summary>The licence its contract gives it; none when it gives none, or when it may not be read (EP-006-S10).</summary>
+    public CatalogueLicense? License { get; init; }
 }

@@ -27,6 +27,7 @@ public sealed class ReadPartnerApiUseCase(IKeptPartnerCataloguesGateway catalogu
             [.. (contract?.Operations ?? []).Select(operation => new OperationSummaryViewModel(operation.Name, operation.Key, operation.Group))])
         {
             Description = contract?.Description,
+            License = contract?.License,
         };
     }
 }

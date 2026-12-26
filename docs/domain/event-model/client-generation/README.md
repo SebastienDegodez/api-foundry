@@ -156,6 +156,34 @@ Rules:
 
 Observed: `foundry client generate acme-payments --ops refunds.create --lang java` writes one operation, `client.payments().byPaymentId("…").refunds().post(…)`, and a program that gives no address receives `rf_7Hk2Qa ACCEPTED` from the mock; with 2.4.0 in force and the code removed, the lock gives the same files back, byte for byte; `--update` moves the lock to 2.4.0 and leaves what is written beside the client.
 
+## Generate the client of the operations open to a partner company
+
+Context: Catalogue, ClientGeneration, entry points. Trigger: a person of a partner company runs `foundry client generate <api> [--ops <operations>] --lang <language>`, or opens « Vos outils » from the page of an API or of an operation of the « Portail partenaires ».
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ReadPartnerClientContract` (`GET /api/partner/apis/{name}/client-contract`) | the API, the version a lock fixes, if any |
+| Reads | Read model | `PartnerView`, `PartnerMocks` | the documents the pass wrote for the company: the APIs open to it, and the contract of the open part of each |
+| Reads | Domain | `PartnerDecisions`, `PartnerMaskDecisions`, `PrivateApis` | the last decision about the API and the company, and whether the API is private now |
+| Reads | Read model | the sandbox repository | whether one is declared |
+| Reads | Setting | the address the partners reach Microcks at | `foundry.microcks.partners-url`, else `foundry.microcks.console-url`; never `foundry.microcks.url` |
+| Answers | Read model | `ClientContractViewModel` | the name and version of the API, the contract whose only server is the mock of the company |
+
+Rules:
+
+- **One source.** The contract comes from the document the pass of the partner views wrote for the company (the one its mock is published from), never from the internal contract filtered at the reading. It holds no description, tag, contact nor component name of the owner team.
+- **Not open is not there.** An API not open, closed or made private since the pass, or nonexistent: `ApiNotInCatalogue`. An operation masked or nonexistent: `OperationsNotInContract`. Each time the same words and the same exit code, before Kiota runs, nothing written.
+- **Never what was just masked.** While the contract written is older than the last decision about the API, or while there is none yet, the refusal is `PartnerContractNotReady` (503): the next pass writes it. A contract Foundry cannot write (too large, not OpenAPI 3.x) keeps that answer, which sends the person to their contact if it lasts.
+- **No waiting in vain.** Without a sandbox repository, or with every operation masked, no pass writes a contract to generate from: `PartnerContractUnavailable` (404), the same words for both, which do not tell what is missing.
+- **No internal address.** The address given is http or https, without user, query nor fragment. Written otherwise in `foundry.microcks.partners-url`, it stops the start; in `foundry.microcks.console-url`, it is not given. Without one, `MockAddressUnknown` (404): `foundry.microcks.url`, which only Foundry calls, never leaves with the code.
+- **Names of the types.** The contract hides the names of the schemas behind numbers (`S1`, `S2`…) given in the order they are met: a new version, or a mask put or lifted on another operation, may renumber them.
+- **Regeneration.** The lock works as for anyone. The company reads one version alone: a lock on any other is refused as a version no longer served, whether it ever existed or not, and `--update` moves to the one it reads. An operation of the lock masked since is refused as one withdrawn.
+- **Sign-in.** `FOUNDRY_TOKEN` holds a token of the federated issuer of the company, for the audience of Foundry. The command line asks the internal portal first and, refused with 403 without a reason, the partner portal: the instance alone tells who the person is. A partner receives no personal token.
+- **Licence.** `info.license` of the contract is shown on « Vos outils », as a text; its address is kept only when it is `https` without a user. A licence that names something masked or internal is not shown.
+- **Proven languages alone.** « Vos outils » lists the languages of `ReadClientGenerator` whose command is offered; the others are left out, and no proof is told.
+
+Observed: Léa of Lumen Bank runs `foundry client generate acme-payments --ops refunds.create --lang csharp`; a program using that client, without an address, receives `201 rf_7Hk2Qa` from the mock `acme-payments--lumen-bank`.
+
 ## Prove the pinned Kiota on the reference contract
 
 Context: ClientGeneration, CI of API Foundry (job « Kiota proof »). Trigger: a pull request that changes the version pinned, the generation of clients, the reference contract or the proof; every push on main.
@@ -335,6 +363,7 @@ A repository whose `regenerate.yml` is older than the version of the SDK keeps o
 | Generate only the operations used, fixed by the lock | #567 AC-01 (only the operations asked, the lock of Kiota), AC-02 (the lock gives the same code again), AC-03 (`--update`), AC-04 (an operation not in the contract refused, nothing written), Q1 (a version no longer served, or only proposed, refused), Q2 (`--ops` replaces the operations of the lock), Q3 (`operationId` names), Q4 (Foundry reads the lock, never writes it; its filters never read as options; another Kiota warned of) |
 | Generate the Python client | #579 AC-01 (only the operations asked, the lock), AC-02 (the mock answers without an address), AC-03 (`--update`, what is beside the client untouched), AC-04 (the lock gives the same code again), Q1 (the folder and the package), Q2 (the oldest Python supported), Q3 (one lock per language) |
 | Generate the Java client | #583 AC-01 (only the operations asked, the lock), AC-02 (the mock answers without an address), AC-03 (`--update`, what is beside the client untouched), AC-04 (the lock gives the same code again), Q1 (the folder and the package), Q2 (the oldest Java supported, Maven), Q3 (one lock per language) |
+| Generate the client of the operations open to a partner company | #606 AC-01 (the open part alone, no internal name), AC-02 (masked refused as nonexistent), AC-03 (the mock of the company, `foundry.microcks.partners-url`), AC-04 (« Vos outils », the licence), Q1 (the token of the issuer), Q4 (no licence header in the code) |
 | Prove the pinned Kiota on the hostile contract | #573 AC-01 (the description stays a comment, Native AOT, nothing runs), AC-02 (the hostile value a string, the call answers, exit code 0), AC-04 (a case let through fails naming it), Q1 (a second category in the job « Kiota proof »), Q2 (the witness file), Q3 (`hostile/codegen/`); #580 AC-04 (Python: the description of a value of an enumeration let out fails naming it); #584 AC-04 (Java: the end of a documentation comment let out fails naming it) |
 | Prove the pinned Kiota on the reference contract | #566 AC-01 (12 verified examples answered on the mock), AC-02 (a changed answer fails naming the example; no record), Q1, Q3; #580 AC-01, #584 AC-01 (a verified example that fails: no record, the language not proved) |
 | Show the SDK panel | #565 AC-05; #567 AC-05 (the command of the operations used); #566 AC-01, AC-02 (the proof of the version pinned only), AC-03 (audit, divergences, proof, dated), AC-04, AC-05 (verified examples, « non vérifié »), Q2; #580 AC-01, #584 AC-01 (« non éprouvé », no command), AC-02 (« prêt », the packages, the command to copy), AC-03 (the command copied writes the code of refunds.create) |
