@@ -438,6 +438,15 @@ CREATE TABLE trusted_forge_decisions (
   line TEXT NOT NULL
 );
 
+-- The decisions on the pipelines trusted to read the contract of an API (EP-007): one per row, in the order they were recorded, the JSON line
+-- the file mode appends (the identifier of the decision, authorised or revoked, the API, the forge and the repository, the identifiers of the
+-- repository and of its account and the team space for an authorisation, who decided it and when), never rewritten.
+CREATE TABLE trusted_pipeline_decisions (
+  position INTEGER NOT NULL PRIMARY KEY,
+  id TEXT NOT NULL UNIQUE,
+  line TEXT NOT NULL
+);
+
 -- The decisions of the administrators on what the instance allows its personal tokens (A6.2): one per row, in the order they were recorded,
 -- the JSON line the file mode appends (the identifier of the decision, whether they are open, the days of the longest one, the strongest
 -- permission, who decided it and when), never rewritten. The last one holds. All are read at each call made with a

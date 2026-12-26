@@ -50,7 +50,7 @@ internal sealed class AzureDevOpsApi
         using var request = Request(method, path, body);
         try
         {
-            var (status, text) = await http.SendAsync(request, cancellation).ConfigureAwait(false);
+            var (status, text, _) = await http.SendAsync(request, cancellation).ConfigureAwait(false);
             return new AzureDevOpsAnswer(status, Body(text));
         }
         catch (Exception unreachable) when (ForgeHttp.Unanswered(unreachable) && !cancellation.IsCancellationRequested)

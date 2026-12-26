@@ -23,7 +23,7 @@ describe('pageTour', () => {
     expect(pageTour('agents')?.steps.map(step => step.key)).toEqual(['about', 'server', 'connect', 'access', 'also', 'tools', 'cli']);
     expect(pageTour('cli')?.steps.map(step => step.key)).toEqual(['about', 'choices', 'terminal', 'brings', 'output', 'exit', 'origin', 'token']);
     expect(pageTour('api')?.steps.map(step => step.key)).toEqual(['about', 'header', 'visibility', 'tabs', 'menu', 'fields', 'consumers',
-      'examples', 'card', 'mock', 'recette', 'agent', 'examplesTab', 'allExamples', 'sdkTab', 'sdk', 'sdkOrigin', 'sdkChecked', 'changesTab',
+      'examples', 'card', 'mock', 'recette', 'agent', 'examplesTab', 'allExamples', 'sdkTab', 'sdk', 'sdkOrigin', 'sdkChecked', 'pipelines', 'changesTab',
       'subscription', 'comparison', 'impact', 'migrate', 'calendar', 'migrations', 'guides', 'qualityTab', 'audit', 'divergences', 'partnersTab',
       'partners', 'mocks', 'masks', 'journal']);
   });
@@ -39,7 +39,7 @@ describe('pageTour', () => {
   });
 
   it('explains the team spaces and the assignments of the APIs of the Administration', () => {
-    expect(pageTour('admin')?.steps.map(step => step.target)).toEqual([null, 'team-spaces-title', 'api-assignments-title', 'trusted-forges-title', 'instance-tokens-title']);
+    expect(pageTour('admin')?.steps.map(step => step.target)).toEqual([null, 'team-spaces-title', 'api-assignments-title', 'trusted-forges-title', 'instance-pipelines-title', 'instance-tokens-title']);
   });
 
   it('explains how to join a space, and where its administrator answers', () => {

@@ -6,9 +6,9 @@ namespace Foundry.IntegrationTest.Forges;
 
 /// <summary>
 /// A forge simulated by the shared Microcks of the run (PRD §11 Tests): its description imported once, as the main
-/// artifact, with the JS dispatchers and the answers of the simulation as secondary artifacts, all linked from
+/// artifact, with its dispatchers and the answers of the simulation as secondary artifacts, all linked from
 /// tests/Resources. No hand-made HTTP server: every answer is Microcks', and the dispatchers check every write Foundry
-/// sends. The part GitHub and Azure DevOps share.
+/// sends. The part GitHub, Azure DevOps and the issuers of its pipelines share.
 /// </summary>
 internal sealed class ForgeSimulation(string service, string version, params string[] artifacts)
 {

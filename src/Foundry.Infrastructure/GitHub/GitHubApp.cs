@@ -22,6 +22,8 @@ internal sealed class GitHubApp(GitHubApi api, GitHubAppKey key, TimeProvider cl
     /// <summary>What opening a pull request needs: <c>contents: write</c>, <c>pull_requests: write</c>.</summary>
     public static readonly IReadOnlyList<KeyValuePair<string, string>> WritePullRequest = [new("contents", "write"), new("pull_requests", "write")];
 
+    private const string InstallationRoute = "/installation";
+
     public GitHubApi Api => api;
 
     /// <summary>
@@ -29,33 +31,60 @@ internal sealed class GitHubApp(GitHubApi api, GitHubAppKey key, TimeProvider cl
     /// <see cref="GitHubUnreachableException"/> when GitHub answers anything else than a success.
     /// </summary>
     public async Task<Installation?> InstallationOnAsync(RepositoryName repository, CancellationToken cancellation) =>
-        InstallationOf(await api.GetAsync(InstallationPath(repository), AppToken(), cancellation).ConfigureAwait(false));
+        InstallationOf(await InstallationAtAsync(new RepositoryAddress(repository, null), cancellation).ConfigureAwait(false));
+
+    /// <summary>
+    /// The App's installation on this repository, and where GitHub answers of it: at its identifier when it was renamed, which GitHub says (301) and which
+    /// is followed once, on this very API alone (<see cref="GitHubApi.RenamedTo"/>). None when the App is not installed on it, or when GitHub leads elsewhere.
+    /// </summary>
+    public async Task<(Installation Installation, RepositoryAddress Address)?> LocateAsync(RepositoryName repository, CancellationToken cancellation)
+    {
+        var address = new RepositoryAddress(repository, null);
+        var answer = await InstallationAtAsync(address, cancellation).ConfigureAwait(false);
+        if (answer.Is(301))
+        {
+            if (api.RenamedTo(answer, InstallationRoute) is not { } renamed)
+            {
+                return null;
+            }
+
+            address = address with { Id = renamed };
+            answer = await InstallationAtAsync(address, cancellation).ConfigureAwait(false);
+        }
+
+        return InstallationOf(answer) is { } installation ? (installation, address) : null;
+    }
 
     /// <summary>A token of this installation, limited to this repository and to these permissions.</summary>
-    public async Task<InstallationToken> TokenForAsync(
+    public Task<InstallationToken> TokenForAsync(
         Installation installation,
         RepositoryName repository,
         IReadOnlyList<KeyValuePair<string, string>> permissions,
         CancellationToken cancellation) =>
+        TokenForAsync(installation, new RepositoryAddress(repository, null), permissions, cancellation);
+
+    /// <summary>The same, for a repository that may have been renamed.</summary>
+    public async Task<InstallationToken> TokenForAsync(
+        Installation installation,
+        RepositoryAddress repository,
+        IReadOnlyList<KeyValuePair<string, string>> permissions,
+        CancellationToken cancellation) =>
         TokenOf(await api.PostAsync(TokenPath(installation), AppToken(), TokenRequest(repository, permissions), cancellation).ConfigureAwait(false));
 
-    private static string InstallationPath(RepositoryName repository) => "/repos/" + repository.Value + "/installation";
+    private Task<GitHubAnswer> InstallationAtAsync(RepositoryAddress repository, CancellationToken cancellation) =>
+        api.GetAsync(repository.Path + InstallationRoute, AppToken(), cancellation);
 
     private static string TokenPath(Installation installation) =>
         "/app/installations/" + installation.Id.ToString(CultureInfo.InvariantCulture) + "/access_tokens";
 
-    private static JsonObject TokenRequest(RepositoryName repository, IReadOnlyList<KeyValuePair<string, string>> permissions)
+    private static JsonObject TokenRequest(RepositoryAddress repository, IReadOnlyList<KeyValuePair<string, string>> permissions)
     {
         var granted = new JsonObject();
         foreach (var permission in permissions)
         {
             granted[permission.Key] = permission.Value;
         }
-        return new JsonObject
-        {
-            ["repositories"] = new JsonArray(Name(repository)),
-            ["permissions"] = granted,
-        };
+        return new JsonObject([repository.Limit(), new("permissions", granted)]);
     }
 
     /// <summary>The installation an answer names; none when GitHub answers 404.</summary>
@@ -76,10 +105,4 @@ internal sealed class GitHubApp(GitHubApi api, GitHubAppKey key, TimeProvider cl
         answer.Succeeded() ? answer.Body : throw new GitHubUnreachableException("GitHub answered " + answer.Status);
 
     private string AppToken() => key.Token(clock.GetUtcNow());
-
-    private static string Name(RepositoryName repository)
-    {
-        var value = repository.Value;
-        return value[(value.LastIndexOf('/') + 1)..];
-    }
 }

@@ -1,4 +1,4 @@
-import type { AiProviders, AiUsage, ApiAssignments, BuiltFile, Catalogue, CatalogueFilter, IssuedTokens, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SandboxRepository, SdkRepositories, SpaceRepositories, TeamSpaces, TokenPolicyChange, TokenPolicyJournal, TrustedForges } from '../../shared/kernel/foundry';
+import type { AiProviders, AiUsage, ApiAssignments, BuiltFile, Catalogue, CatalogueFilter, IssuedTokens, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SandboxRepository, SdkRepositories, SpaceRepositories, TeamSpaces, TokenPolicyChange, TokenPolicyJournal, TrustedForges, TrustedPipelines } from '../../shared/kernel/foundry';
 
 // What the Administration screen asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface AdminGateway {
@@ -42,6 +42,10 @@ export interface AdminGateway {
   trustedForges(): Promise<TrustedForges>;
   declareForge(name: string, organisation: string): Promise<TrustedForges>;
   withdrawForge(organisation: string): Promise<TrustedForges>;
+  // The pipelines trusted with the contract of every API (EP-007), and that of a repository of GitHub authorised for an API or revoked.
+  trustedPipelines(): Promise<TrustedPipelines>;
+  authorisePipeline(name: string, repository: string): Promise<TrustedPipelines>;
+  revokePipeline(name: string, repository: string): Promise<TrustedPipelines>;
   // What the instance allows its personal tokens (A6.2), and a change of what it names alone: each answers the policy and its journal.
   tokenPolicy(): Promise<TokenPolicyJournal>;
   changeTokenPolicy(change: TokenPolicyChange): Promise<TokenPolicyJournal>;

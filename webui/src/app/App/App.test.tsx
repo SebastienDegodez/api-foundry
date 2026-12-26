@@ -63,6 +63,7 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   if (url.endsWith('/api/admin/personal-token-policy')) return { status: 200, body: { policy: { open: true, longestDays: 90, permissions: ['reading', 'generation', 'proposal'] }, decisions: [] } };
   if (url.endsWith('/personal-tokens')) return { status: 200, body: { tokens: [] } };
   if (url.endsWith('/api/admin/partner-companies')) return { status: 200, body: { companies: [], decisions: [] } };
+  if (url.endsWith('/trusted-pipelines')) return { status: 200, body: { readable: true, manageable: true, pipelines: [], decisions: [] } };
   if (url.endsWith('/api/admin/trusted-forges')) return { status: 200, body: { forges: [], decisions: [] } };
   if (url.endsWith('/api/partner/apis/acme-payments')) {
     return { status: 200, body: { name: 'acme-payments', version: '2.3.0', verifiedAt: '2026-12-10T09:00:00Z', description: null, operations: [{ operation: 'refunds.create', key: 'POST /refunds', group: null }] } };
