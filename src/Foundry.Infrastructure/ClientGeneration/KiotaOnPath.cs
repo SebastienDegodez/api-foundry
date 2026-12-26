@@ -22,8 +22,19 @@ internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGatew
     /// <summary>What Kiota logs of its run in the folder of the client, a newer version of itself or an unreachable network: no part of the code.</summary>
     private const string RunLog = ".kiota.log";
 
+    /// <summary>The lock Kiota writes beside the code, or alone when it wrote none.</summary>
+    private const string Lock = "kiota-lock.json";
+
     /// <summary>Only Linux tells two paths apart by their case alone; elsewhere <c>src/generated</c> may be a <c>src/Generated</c> already there.</summary>
     private static readonly StringComparison Paths = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+
+    /// <summary>The invariant culture, and no network: Kiota neither looks for a newer version of itself nor sends telemetry, as in the image.</summary>
+    private static readonly Dictionary<string, string> Variables = new()
+    {
+        ["DOTNET_SYSTEM_GLOBALIZATION_INVARIANT"] = "1",
+        ["KIOTA_OFFLINE_ENABLED"] = "true",
+        ["KIOTA_CLI_TELEMETRY_OPTOUT"] = "true",
+    };
 
     private static readonly TimeSpan VersionTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan GenerationTimeout = TimeSpan.FromMinutes(5);
@@ -122,10 +133,24 @@ internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGatew
                 throw new ClientGenerationFailedException(run.ExitCode, run.Output);
             }
             File.Delete(Path.Combine(repository, plan.Folder, RunLog));
+            RequireCode(plan, repository, run);
         }
         finally
         {
             File.Delete(contract);
+        }
+    }
+
+    /// <summary>
+    /// Refuses a run that wrote no code: Kiota says that it cannot read a contract, yet succeeds, writes its lock alone and
+    /// removes the code that was there.
+    /// </summary>
+    private static void RequireCode(ApiClientPlanViewModel plan, string repository, BoundedProcess.Ended run)
+    {
+        var folder = Path.Combine(repository, plan.Folder);
+        if (!Directory.Exists(folder) || Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).All(file => Path.GetFileName(file) == Lock))
+        {
+            throw new ClientGenerationFailedException(run.ExitCode, run.Output);
         }
     }
 
@@ -182,7 +207,7 @@ internal sealed class KiotaOnPath(string? path) : IInstalledClientGeneratorGatew
     /// </summary>
     private static async Task<BoundedProcess.Ended> RunAsync(string kiota, string[] arguments, string directory, TimeSpan timeout, CancellationToken cancellationToken)
     {
-        var run = await BoundedProcess.RunAsync(kiota, arguments, directory, new Dictionary<string, string> { ["DOTNET_SYSTEM_GLOBALIZATION_INVARIANT"] = "1" }, timeout, cancellationToken);
+        var run = await BoundedProcess.RunAsync(kiota, arguments, directory, Variables, timeout, cancellationToken);
         return run.ExitCode == BoundedProcess.NotEnded ? throw new ClientGenerationFailedException(run.ExitCode, run.Output) : run;
     }
 }

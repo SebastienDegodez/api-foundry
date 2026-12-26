@@ -23,6 +23,9 @@ internal sealed class HiddenOperations
             HiddenWords.Of(NameLetters.But(hidden.SelectMany(WordsOf), words), words));
     }
 
+    /// <summary>The letters of the names of these operations, in words.</summary>
+    internal IEnumerable<string> Letters => names.Letters;
+
     internal bool ToldBy(WrittenText written) => names.ToldBy(written.Words) || paths.Any(path => path.ToldBy(written));
 
     private static IEnumerable<OperationKey> PathsOf(IEnumerable<NamedOperation> operations) => operations.Select(operation => operation.Key).Where(PathTemplate.IsPath);

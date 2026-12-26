@@ -18,6 +18,8 @@ namespace Foundry.Cli;
 /// one. In Python and in Java, it then gives the packages to install, those of .NET being on the « SDK » tab. Nothing is written when a check refuses. Distinct from
 /// <c>foundry generate --contract</c>, the generation of examples, which it leaves as it is, and from <c>--project</c>
 /// (<see cref="ClientProjectCommand"/>), the code of an SDK repository.
+/// With <c>--contract &lt;file or https address&gt;</c> (FR-401), the contract is read there, without a Foundry instance nor a token: its title
+/// names the client unless the API is given, its version is the one generated, and the command says which address the code calls.
 /// </summary>
 internal sealed class ClientGenerateCommand(TextWriter output, CliEnvironment environment, CommandFiles files, CommandModel model, ArgumentScan scan, string workingDirectory) : ICommandRun
 {
@@ -28,15 +30,25 @@ internal sealed class ClientGenerateCommand(TextWriter output, CliEnvironment en
 
     public async Task<int> RunAsync(CancellationToken cancellation)
     {
+        var held = scan.Value(model.ClientContract);
+        if (held is not null && AsksAnInstance())
+        {
+            throw new UsageRefusedException("usage.client-contract");
+        }
         if (scan.Value(model.ClientContractRepository) is not null || scan.Value(model.ClientCommit) is not null || scan.Value(model.ClientProposed) is not null || scan.Flag(model.ClientJson))
         {
             throw new UsageRefusedException("usage.client-project-only");
         }
         var language = ClientLanguage.Of(scan.Value(model.ClientLanguage)!); // a language not delivered is refused before the instance is even named
         var path = environment.Value(null, "PATH");
-        using var foundry = FoundryConnection.Of(environment, model, scan, environment.Language(null), files);
-        var query = new PlanApiClientQuery(new ApiName(scan.Argument!), language.Value) { Operations = scan.Values(model.ClientOperations), Update = scan.Flag(model.ClientUpdate) };
-        var plan = await ClientGenerationModule.Planning(foundry, path, workingDirectory).HandleAsync(query, cancellation);
+        using var foundry = held is null ? FoundryConnection.Of(environment, model, scan, environment.Language(null), files) : null;
+        var (planning, name) = foundry is not null
+            ? (ClientGenerationModule.Planning(foundry, path, workingDirectory), new ApiName(scan.Argument!))
+            : ClientGenerationModule.PlanningHeld((await ContractSources.Held(held!, workingDirectory).ReadAsync(cancellation)).Content, path, workingDirectory);
+        var api = scan.Argument is { } given ? new ApiName(given) : name;
+        // The contract the person holds is the one in force: the lock fixes its operations alone.
+        var query = new PlanApiClientQuery(api, language.Value) { Operations = scan.Values(model.ClientOperations), Update = scan.Flag(model.ClientUpdate) || held is not null };
+        var plan = await planning.HandleAsync(query, cancellation);
         if (plan.LockedGeneratorVersion is { } locked)
         {
             await output.WriteAsync(Messages.Text("client.lockedByOtherKiota", locked, plan.GeneratorVersion) + "\n");
@@ -47,6 +59,22 @@ internal sealed class ClientGenerateCommand(TextWriter output, CliEnvironment en
         {
             await output.WriteAsync(Messages.Text("client.packages." + language.Value, string.Join(' ', plan.Packages.Select(package => package.Name + mark + package.Version))) + "\n");
         }
+        if (held is not null)
+        {
+            await output.WriteAsync(OfHeldContract(plan, language));
+        }
         return ExitCode.Valid;
     }
+
+    /// <summary>What the « SDK » tab says for an API of the catalogue: the packages of .NET; and the address the code calls, no mock being there.</summary>
+    private string OfHeldContract(ApiClientPlanViewModel plan, ClientLanguage language)
+    {
+        var packages = language == ClientLanguage.CSharp
+            ? Messages.Text("client.packages.csharp", string.Join(", ", plan.Packages.Select(package => package.Name + " " + package.Version))) + "\n"
+            : string.Empty;
+        return packages + (plan.Address is { } address ? Messages.Text("client.calls", address) : Messages.Text("client.callsNothing")) + "\n";
+    }
+
+    private bool AsksAnInstance() =>
+        scan.Flag(model.ClientUpdate) || scan.Flag(model.ClientProject) || scan.Value(model.FoundryUrl) is not null || scan.Value(model.TeamSpaceId) is not null;
 }
