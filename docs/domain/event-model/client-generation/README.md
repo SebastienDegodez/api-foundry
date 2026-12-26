@@ -368,9 +368,10 @@ Context: ClientGeneration, Catalogue (the version in force, through its publishe
 Rules:
 
 - **Four answers.** « .NET · à jour · contrat 2.4.0 »; « .NET · contrat 2.4.0 · régénération 2.5.0 en relecture », with the link to the pull request; « .NET · contrat 2.4.0 · régénération 2.5.0 attendue » while none is open; « .NET · état inconnu ». Without a version in force there is nothing to compare: « .NET · autonome · contrat 2.4.0 ».
+- **A version only proposed makes no SDK late.** While Microcks serves 2.5.0 for a contract pull request nobody merged, the SDK is still compared with 2.4.0, the last version that was in force.
 - **The version the pull request really proposes.** It is read in the manifest of its branch, never in its title: a pull request still on 2.5.0 while 2.6.0 is in force is told on 2.5.0.
 - **Foundry reads, the repository decides.** Nothing is started or written from the tab. On Azure DevOps, whose pipeline does not regenerate the client yet, a late SDK is told as expected too.
-- **Kept five minutes.** The state a forge told is kept in memory for the tab, on each replica; « état inconnu » is not kept, and an initialisation has the tab read the forge again. The commands and the start of a regeneration always ask the forge.
+- **Kept five minutes.** The state a forge told is kept in memory for the tab, on each replica; « état inconnu » is not kept, and an initialisation has the tab read the forge again. The commands and the start of a regeneration always ask the forge. The start of a regeneration does not read the pull request open: a failure of that read cannot stop it, whereas the tab then says « état inconnu ».
 
 ## Traceability
 

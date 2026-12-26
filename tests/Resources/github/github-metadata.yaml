@@ -298,6 +298,7 @@ operations:
       if (onSdk && state === "open" && head === "payments-team:foundry/init-sdk-dotnet") { return sdkOpen[mockRequest.getURIParameter("repo")]; }
       const regenerated = mockRequest.getURIParameter("owner") === "payments-team" && mockRequest.getURIParameter("repo") === "acme-payments-sdk-filled";
       if (regenerated && state === "open" && head === "payments-team:foundry/regenerate-sdk-dotnet") { return "sdk-regeneration-open"; }
+      if (onSdk && state === "open" && head === "payments-team:foundry/regenerate-sdk-dotnet") { return "sdk-init-none"; }
       return onPaymentsContracts && state === "open" ? "payments-contracts-open" : "unexpected-pull-request-list";
   GET /repos/{owner}/{repo}/pulls/{pull_number}/files:
     dispatcher: JS

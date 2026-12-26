@@ -68,7 +68,9 @@ public static class ClientGenerationModule
             ForgesModule.SdkForgesOf(provider.GetRequiredService<GitHubAccess>(), provider.GetRequiredService<AzureDevOpsAccess>()), provider.GetRequiredService<ITeamSpaceSettings>(),
             provider.GetRequiredService<GitHubAccess>().Web));
         services.TryAddSingleton<ISdkRepositoryStatesGateway>(provider => provider.GetRequiredService<ForgeSdkInitialisations>());
-        services.TryAddSingleton(provider => new KeptSdkRepositoryStates(provider.GetRequiredService<ISdkRepositoryStatesGateway>(), provider.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton(provider => new KeptSdkRepositoryStates(
+            new RegeneratedSdkRepositoryStates(provider.GetRequiredService<ISdkRepositoryStatesGateway>(),
+                ForgesModule.SdkForgesOf(provider.GetRequiredService<GitHubAccess>(), provider.GetRequiredService<AzureDevOpsAccess>())), provider.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<ISdkInitialisationsGateway>(provider => new ToldSdkInitialisations(
             provider.GetRequiredService<ForgeSdkInitialisations>(), provider.GetRequiredService<KeptSdkRepositoryStates>()));
         services.TryAddSingleton<InitialiseSdkRepositoryUseCase>();

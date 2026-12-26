@@ -63,6 +63,12 @@ public sealed class InternalCatalogue
         Entries.Named(api) is { Proposal: null } entry && IsMoreThanProposed(entry.Api.Identity) ? entry.Version() : null;
 
     /// <summary>
+    /// The last version of this API that was in force, the one its SDK is compared with (EP-007): the version in force, still while
+    /// Microcks serves a version a pull request proposes; none for an API without history (<see cref="HistoryOf"/>).
+    /// </summary>
+    public ApiVersion? LastVersionInForceOf(ApiName api) => HistoryOf(api)?.Versions.InForce;
+
+    /// <summary>
     /// What Foundry knows of the past of this API (FR-301): each version that was in force, seen by a pass or compared; none for an API it
     /// does not hold, whose contract is only proposed, or no version of which was in force.
     /// </summary>

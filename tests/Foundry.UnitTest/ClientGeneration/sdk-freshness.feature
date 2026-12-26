@@ -72,3 +72,19 @@ Feature: Voir dans l'onglet « SDK » si le SDK est à jour du contrat en vigueu
     And l'application Foundry de nouveau installée sur le dépôt SDK
     When Karim ouvre l'onglet « SDK » d'acme-payments
     Then il lit « .NET · à jour · contrat 2.4.0 »
+
+  @AC-01 @edge-case
+  Scenario: S9_Une version seulement proposée, déjà servie par le mock, ne met pas le SDK en retard
+    Given acme-payments 2.4.0 en vigueur
+    And le mock d'acme-payments sert 2.5.0, qu'une PR de contrat propose encore
+    When Karim ouvre l'onglet « SDK » d'acme-payments
+    Then il lit « .NET · à jour · contrat 2.4.0 »
+
+  @AC-02 @edge-case
+  Scenario: S10_Un SDK en retard garde le lien de sa régénération pendant qu'une autre version est proposée
+    Given acme-payments 2.5.0 en vigueur
+    And le mock d'acme-payments sert 2.6.0, qu'une PR de contrat propose encore
+    And la PR de régénération 2.5.0 ouverte dans le dépôt SDK
+    When Karim ouvre l'onglet « SDK » d'acme-payments
+    Then il lit « .NET · contrat 2.4.0 · régénération 2.5.0 en relecture »
+    And le lien mène à la PR de régénération

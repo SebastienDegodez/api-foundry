@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.AzureDevOps;
 /// <summary>
 /// The initialisation of an SDK repository on Azure DevOps, as Foundry's identity (EP-007). It reads a file of the default branch
 /// (<c>GET …/items?path=…&amp;includeContent=true</c>; none when Azure DevOps answers 404, a repository without a commit included)
-/// and, when it holds none, the pull request active from a branch (<c>GET …/pullrequests</c>); when it holds one, the pull
+/// and, when it holds none, the pull request active from a branch (<c>GET …/pullrequests</c>); apart, the pull
 /// request active from the branch of the regeneration, with the same file read on that branch; nothing of a repository its
 /// identity does not see or read. It writes in an order that never leaves a pull request open without its check: the first
 /// commit of a repository that has none (a README of one line on its default branch, which the pull request rewrites); the
@@ -25,22 +25,19 @@ namespace Foundry.Infrastructure.AzureDevOps;
 /// </summary>
 internal sealed class AzureDevOpsSdkInitialisations(AzureDevOpsApi api) : ISdkRepositoryForge
 {
-    public Task<SdkRepositoryReading?> ReadAsync(RepositoryName repository, string manifest, SdkBranches branches, CancellationToken cancellationToken) =>
-        AzureDevOpsSdkRepository.AnsweredAsync(async () =>
-        {
-            try
-            {
-                return await AzureDevOpsSdkRepository.FindAsync(api, repository, cancellationToken).ConfigureAwait(false) is { } found
-                    ? await FileAsync(found, manifest, found.DefaultBranch, cancellationToken).ConfigureAwait(false) is { } text
-                        ? new SdkRepositoryReading(text, null, await RegenerationAsync(found, manifest, branches.Regeneration, cancellationToken).ConfigureAwait(false))
-                        : new SdkRepositoryReading(null, await OpenFromAsync(api, found, branches.Initialisation, cancellationToken).ConfigureAwait(false))
-                    : null;
-            }
-            catch (Exception refused) when (refused is SdkRepositoryRightMissingException or SdkForgeTokenRefusedException)
-            {
-                return null;
-            }
-        });
+    public Task<SdkRepositoryReading?> ReadAsync(RepositoryName repository, string manifest, BranchName branch, CancellationToken cancellationToken) =>
+        ReadAsync(repository, async found =>
+            await FileAsync(found, manifest, found.DefaultBranch, cancellationToken).ConfigureAwait(false) is { } text
+                ? new SdkRepositoryReading(text, null)
+                : new SdkRepositoryReading(null, await OpenFromAsync(api, found, branch, cancellationToken).ConfigureAwait(false)),
+            cancellationToken);
+
+    public Task<SdkRegenerationReading?> RegenerationAsync(RepositoryName repository, string manifest, BranchName branch, CancellationToken cancellationToken) =>
+        ReadAsync(repository, async found =>
+            await OpenFromAsync(api, found, branch, cancellationToken).ConfigureAwait(false) is { } open
+                ? new SdkRegenerationReading(open, await FileAsync(found, manifest, AzureDevOpsSdkRepository.Heads + branch.Value, cancellationToken).ConfigureAwait(false))
+                : null,
+            cancellationToken);
 
     public Task OpenAsync(RepositoryName repository, SdkPullRequest pullRequest, CancellationToken cancellationToken) =>
         AzureDevOpsSdkRepository.AnsweredAsync(async () =>
@@ -51,10 +48,22 @@ internal sealed class AzureDevOpsSdkInitialisations(AzureDevOpsApi api) : ISdkRe
             return true;
         });
 
-    private async Task<SdkRegenerationReading?> RegenerationAsync(AzureDevOpsSdkRepository repository, string manifest, BranchName branch, CancellationToken cancellation) =>
-        await OpenFromAsync(api, repository, branch, cancellation).ConfigureAwait(false) is { } open
-            ? new SdkRegenerationReading(open, await FileAsync(repository, manifest, AzureDevOpsSdkRepository.Heads + branch.Value, cancellation).ConfigureAwait(false))
-            : null;
+    /// <summary>A read of a repository its identity sees and may read; none otherwise.</summary>
+    private Task<T?> ReadAsync<T>(RepositoryName repository, Func<AzureDevOpsSdkRepository, Task<T?>> read, CancellationToken cancellation)
+        where T : class =>
+        AzureDevOpsSdkRepository.AnsweredAsync(async () =>
+        {
+            try
+            {
+                return await AzureDevOpsSdkRepository.FindAsync(api, repository, cancellation).ConfigureAwait(false) is { } found
+                    ? await read(found).ConfigureAwait(false)
+                    : null;
+            }
+            catch (Exception refused) when (refused is SdkRepositoryRightMissingException or SdkForgeTokenRefusedException)
+            {
+                return null;
+            }
+        });
 
     /// <summary>The text of a file at the head of this branch, <c>refs/heads/main</c>; none when Azure DevOps answers 404.</summary>
     private async Task<string?> FileAsync(AzureDevOpsSdkRepository repository, string path, string branch, CancellationToken cancellation)

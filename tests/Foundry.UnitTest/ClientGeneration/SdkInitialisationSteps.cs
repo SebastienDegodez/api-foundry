@@ -447,10 +447,12 @@ public sealed class SdkInitialisationSteps : IDisposable
 
         public bool RefusesPipelines { get; set; }
 
-        public Task<SdkRepositoryReading?> ReadAsync(RepositoryName repository, string manifest, SdkBranches branches, CancellationToken cancellationToken) =>
+        public Task<SdkRepositoryReading?> ReadAsync(RepositoryName repository, string manifest, BranchName branch, CancellationToken cancellationToken) =>
             Silent
                 ? throw new SdkRepositoryForgeUnavailableException(Forge.GitHub)
-                : Task.FromResult<SdkRepositoryReading?>(new SdkRepositoryReading(files.GetValueOrDefault((repository, manifest)), open.GetValueOrDefault((repository, branches.Initialisation))));
+                : Task.FromResult<SdkRepositoryReading?>(new SdkRepositoryReading(files.GetValueOrDefault((repository, manifest)), open.GetValueOrDefault((repository, branch))));
+
+        public Task<SdkRegenerationReading?> RegenerationAsync(RepositoryName repository, string manifest, BranchName branch, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task OpenAsync(RepositoryName repository, SdkPullRequest pullRequest, CancellationToken cancellationToken)
         {

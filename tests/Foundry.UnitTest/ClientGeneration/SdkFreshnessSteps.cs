@@ -32,11 +32,14 @@ public sealed class SdkFreshnessSteps : IDisposable
     private readonly Clock clock = new();
     private readonly SdkForge forge = new();
     private readonly KeptSdkRepositoryStates states;
-    private CatalogueEntry[] entries = [];
+    private InternalCatalogue served = InternalCatalogue.Of([], default);
     private IReadOnlyList<SdkRepositoryViewModel> tab = [];
 
-    public SdkFreshnessSteps() => states = new KeptSdkRepositoryStates(
-        new ForgeSdkInitialisations(new Dictionary<Forge, ISdkRepositoryForge> { [Forge.GitHub] = forge }, null!, new Uri("https://github.com/")), clock);
+    public SdkFreshnessSteps()
+    {
+        var forges = new Dictionary<Forge, ISdkRepositoryForge> { [Forge.GitHub] = forge };
+        states = new KeptSdkRepositoryStates(new RegeneratedSdkRepositoryStates(new ForgeSdkInitialisations(forges, null!, new Uri("https://github.com/")), forges), clock);
+    }
 
     public void Dispose() => Directory.Delete(folder, recursive: true);
 
@@ -50,10 +53,21 @@ public sealed class SdkFreshnessSteps : IDisposable
 
     [Given(@"^acme-payments ([\d.]+) en vigueur$")]
     public void InForce(string version) =>
-        entries = [new(new ServedApi(ApiIdentity.Of("acme-payments", version), ApiProtocol.Rest), new ApiImport(ApiOwner.Of([Owner]), new ImportDate(clock.Now)))];
+        served = Pass(version, VersionComparisons.None);
+
+    [Given(@"^le mock d'acme-payments sert ([\d.]+), qu'une PR de contrat propose encore$")]
+    public void TheMockServesAProposal(string version)
+    {
+        var pullRequest = new ProposingPullRequest(new PullRequestKey(new RepositoryName(Forge.GitHub, "acme/payments-contracts"), new PullRequestNumber(42)),
+            new PullRequestHead(new Uri("https://github.com/acme/payments-contracts/pull/42"), new CommitId("a1b2c3d")));
+        var versions = new ComparedVersions(Assert.Single(served.Entries).Version(), new ApiVersion(version));
+        served = Pass(version, VersionComparisons.Of([new VersionComparison(new ComparisonSubject(Dotnet.Api, pullRequest),
+            new ComparisonOutcome(new ComparisonBasis(versions, new ComparisonPrint(new OperationsPrint("before"), new OperationsPrint("after"))),
+                new ComparisonFindings(ComparisonState.ProposedAt(clock.Now), ChangedOperations.Of([]))))]));
+    }
 
     [Given("^acme-payments sans contrat en vigueur$")]
-    public void NothingInForce() => entries = [];
+    public void NothingInForce() => served = InternalCatalogue.Of([], clock.Now);
 
     [Given(@"^la PR de régénération ([\d.]+) ouverte dans le dépôt SDK$")]
     public void ARegenerationIsOpen(string version) => forge.Proposed = version;
@@ -68,7 +82,7 @@ public sealed class SdkFreshnessSteps : IDisposable
     [When("^Karim ouvre l'onglet « SDK » d'acme-payments$")]
     public async Task OpensTheTab()
     {
-        var catalogue = new Kept(InternalCatalogue.Of(entries, clock.Now));
+        var catalogue = new Kept(served);
         tab = await new ReadApiSdkRepositoriesUseCase(new FileSdkRepositories(folder),
                 new CatalogueSdkApiSightings(new SeenApis(catalogue), new ContractsInForce(catalogue, null!, null)), SignedInUser.MemberOf("checkout-team"), states, NeverInitialised.Repositories)
             .HandleAsync(new ReadApiSdkRepositoriesQuery(Dotnet.Api), TestContext.Current.CancellationToken);
@@ -101,6 +115,12 @@ public sealed class SdkFreshnessSteps : IDisposable
     [Then("^la forge n'a été lue qu'une fois$")]
     public void TheForgeWasReadOnce() => Assert.Equal(1, forge.Reads);
 
+    /// <summary>The catalogue of a pass that finds this version on the mock, after the one before.</summary>
+    private InternalCatalogue Pass(string version, VersionComparisons comparisons) =>
+        InternalCatalogue.Of(
+            CatalogueEntries.Of([new(new ServedApi(ApiIdentity.Of("acme-payments", version), ApiProtocol.Rest), new ApiImport(ApiOwner.Of([Owner]), new ImportDate(clock.Now)))], []),
+            new CataloguePass(clock.Now, comparisons)).RememberingInForce(served);
+
     /// <summary>GitHub as Foundry's application sees the SDK repository: the contract of its default branch, and of the pull request open from the branch of the regeneration.</summary>
     private sealed class SdkForge : ISdkRepositoryForge
     {
@@ -112,11 +132,16 @@ public sealed class SdkFreshnessSteps : IDisposable
 
         public int Reads { get; private set; }
 
-        public Task<SdkRepositoryReading?> ReadAsync(RepositoryName repository, string manifest, SdkBranches branches, CancellationToken cancellationToken)
+        public Task<SdkRepositoryReading?> ReadAsync(RepositoryName repository, string manifest, BranchName branch, CancellationToken cancellationToken)
         {
             Reads++;
-            Assert.Equal("foundry/regenerate-sdk-dotnet", branches.Regeneration.Value);
-            return Task.FromResult(Installed ? new SdkRepositoryReading(ManifestOf(Main), null, Proposed is null ? null : new SdkRegenerationReading(PullRequest, ManifestOf(Proposed))) : null);
+            return Task.FromResult(Installed ? new SdkRepositoryReading(ManifestOf(Main), null) : null);
+        }
+
+        public Task<SdkRegenerationReading?> RegenerationAsync(RepositoryName repository, string manifest, BranchName branch, CancellationToken cancellationToken)
+        {
+            Assert.Equal("foundry/regenerate-sdk-dotnet", branch.Value);
+            return Task.FromResult(Proposed is null ? null : new SdkRegenerationReading(PullRequest, ManifestOf(Proposed)));
         }
 
         public Task OpenAsync(RepositoryName repository, SdkPullRequest pullRequest, CancellationToken cancellationToken) => throw new NotSupportedException();

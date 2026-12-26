@@ -1,8 +1,10 @@
 using System.Net;
 using System.Text.Json;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.ClientGeneration;
 using Foundry.IntegrationTest.Containers;
 using Foundry.IntegrationTest.Forges;
 
@@ -263,6 +265,23 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
             initialised.GetRawText());
     }
 
+    // EP-007-S06 AC-01, AC-02: the manifest on 2.3.0 on the default branch, the pull request #7 of the regeneration on 2.4.0.
+    [Theory]
+    [InlineData("2.3.0", """"state":"upToDate","address":"https://github.com/payments-team/acme-payments-sdk-filled","pullRequest":null,"contract":"2.3.0","regeneration":null"""")]
+    [InlineData("2.4.0", """"state":"regenerationInReview","address":"https://github.com/payments-team/acme-payments-sdk-filled","pullRequest":"https://github.com/payments-team/acme-payments-sdk-filled/pull/7","contract":"2.3.0","regeneration":"2.4.0"""")]
+    public async Task The_tab_tells_whether_the_SDK_is_up_to_date_with_the_contract_in_force(string inForce, string expected)
+    {
+        using var host = new SdkHost(infrastructure);
+        await host.SeedAsync(TestContext.Current.CancellationToken, inForce);
+        await host.GiveAsync("payments-team/acme-payments-sdk-filled", TestContext.Current.CancellationToken);
+        using var client = host.CreateClient();
+
+        var (status, tab) = await Get(client, "/api/portal/apis/acme-payments/sdk-repositories", Proposals.TeamSpace);
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Contains(expected, tab.GetRawText(), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task An_API_without_an_SDK_repository_in_the_language_is_refused_naming_it()
     {
@@ -303,10 +322,15 @@ public sealed class SdkRepositoryApiTest(SharedInfrastructure infrastructure) : 
     {
         private readonly DirectoryInfo decisions = Directory.CreateTempSubdirectory("foundry-sdk-repositories-");
 
-        public Task SeedAsync(CancellationToken cancellationToken) =>
+        /// <summary>An SDK repository given and initialised already, which no request gives.</summary>
+        public Task GiveAsync(string repository, CancellationToken cancellationToken) =>
+            new FileSdkRepositories(decisions.FullName).RecordAsync(new SdkRepositoryId(Guid.NewGuid()),
+                new SdkRepository(new SdkTarget(new ApiName("acme-payments"), ClientLanguage.CSharp), new RepositoryName(Forge.GitHub, repository)), cancellationToken);
+
+        public Task SeedAsync(CancellationToken cancellationToken, string version = "2.3.0") =>
             new FileCatalogueStore(decisions.FullName).WriteAsync(InternalCatalogue.Of(
             [
-                new CatalogueEntry(new ServedApi(ApiIdentity.Of("acme-payments", "2.3.0"), ApiProtocol.Rest),
+                new CatalogueEntry(new ServedApi(ApiIdentity.Of("acme-payments", version), ApiProtocol.Rest),
                     new ApiImport(ApiOwner.Of([new TeamSpaceId(Proposals.TeamSpace)]), new ImportDate(null))),
             ], new DateTimeOffset(2026, 12, 10, 9, 0, 0, TimeSpan.Zero)), cancellationToken);
 
