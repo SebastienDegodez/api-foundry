@@ -5,7 +5,6 @@ using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ClientGeneration;
 using Foundry.Infrastructure.ContractAudits;
-using Foundry.Infrastructure.FoundryInstances;
 
 namespace Foundry.Cli;
 
@@ -68,7 +67,7 @@ internal static partial class ContractSources
         {
             return new FileContractSource(workingDirectory, value);
         }
-        return FoundryInstance.IsSecure(value) && Uri.TryCreate(value, UriKind.Absolute, out var address) && address.UserInfo.Length == 0
+        return Uri.TryCreate(value, UriKind.Absolute, out var address) && ClientGenerationModule.IsContractAddress(address)
             ? new PublishedContractSource(address)
             : throw new UsageRefusedException("usage.client-contract-source");
     }

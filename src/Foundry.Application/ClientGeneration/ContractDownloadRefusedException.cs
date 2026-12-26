@@ -11,6 +11,12 @@ public sealed class ContractDownloadRefusedException(string host, string reason,
     /// <summary>An answer that is not a success.</summary>
     public const string Refused = "ContractDownload.refused";
 
+    /// <summary>A redirection to an address where a contract is not read: http on another machine.</summary>
+    public const string Redirected = "ContractDownload.redirected";
+
+    /// <summary>A web page, often the one to sign in, answered as a success.</summary>
+    public const string WebPage = "ContractDownload.webPage";
+
     /// <summary>An answer larger than a contract may be.</summary>
     public const string TooLarge = "ContractDownload.tooLarge";
 

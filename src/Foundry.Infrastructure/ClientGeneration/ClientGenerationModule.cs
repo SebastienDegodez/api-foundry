@@ -172,6 +172,9 @@ public static class ClientGenerationModule
         return (Planning(held, path, repository), held.Name);
     }
 
+    /// <summary>Whether <see cref="DownloadContractAsync"/> reads a contract at this address.</summary>
+    public static bool IsContractAddress(Uri address) => ContractDownload.Accepts(address);
+
     /// <summary>The text of the contract published at this address, read without signing in (<see cref="ContractDownload"/>), for <see cref="PlanningHeld"/>.</summary>
     public static async Task<string> DownloadContractAsync(Uri address, CancellationToken cancellationToken)
     {
