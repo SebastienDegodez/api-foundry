@@ -96,24 +96,26 @@ export function useTrustedPipelines({ label, labels, read: readAll, authorise, r
 
   // One decision; the list is then read again, whatever the answer: in the Administration it holds more than the API decided on, and once
   // refused, someone else may have decided. The window and the form wait for it, so that the focus lands on what is there.
-  const decide = (decision: Promise<TrustedPipelines>, done: () => void, notDone: (refusal: Refusal) => void) => {
+  const decide = async (decision: Promise<TrustedPipelines>, done: () => void, notDone: (refusal: Refusal) => void) => {
     const mine = ++scope.current;
     setSaid('');
-    decision.then(() => {
-      if (mine === scope.current) {
-        void reload().then(() => {
-          if (mine + 1 === scope.current) {
-            done();
-            focusOn(TITLE);
-          }
-        });
-      }
-    }, (error: unknown) => {
+    try {
+      await decision;
+    } catch (error) {
       if (mine === scope.current) {
         notDone(refusalOf(error));
         void reload();
       }
-    });
+      return;
+    }
+    if (mine !== scope.current) {
+      return;
+    }
+    await reload();
+    if (mine + 1 === scope.current) {
+      done();
+      focusOn(TITLE);
+    }
   };
   const api = chosen || apis[0] || '';
   const ready = api !== '' && typed.trim() !== '';
@@ -125,7 +127,7 @@ export function useTrustedPipelines({ label, labels, read: readAll, authorise, r
     const repository = typed.trim();
     setAdding(true);
     setRefused(null);
-    decide(authorise(api, repository), () => {
+    void decide(authorise(api, repository), () => {
       setTyped('');
       setAdding(false);
       setSaid(label('ui.pipelines.said.added', repository, api));
@@ -146,7 +148,7 @@ export function useTrustedPipelines({ label, labels, read: readAll, authorise, r
     }
     setRevoking(true);
     setKept(null);
-    decide(revoke(pipeline.api, pipeline.repository), () => {
+    void decide(revoke(pipeline.api, pipeline.repository), () => {
       setOpen(null);
       setSaid(label('ui.pipelines.said.revoked', pipeline.repository, pipeline.api));
     }, refusal => {
@@ -171,10 +173,10 @@ export function useTrustedPipelines({ label, labels, read: readAll, authorise, r
   return {
     label,
     nodeOf,
-    rows: read && read.pipelines.map(pipeline => ({
+    rows: read?.pipelines.map(pipeline => ({
       id: idOf(pipeline), text: lineOf(pipeline), suspended: pipeline.suspended, revoke: read.manageable ? () => ask(pipeline) : null,
       revokeName: label('ui.pipelines.revoke.of', pipeline.repository, pipeline.api)
-    })),
+    })) ?? null,
     refusal: unread && refusalText(labels, unread),
     said: adding ? label('ui.pipelines.adding') : said,
     form: read?.manageable ? {

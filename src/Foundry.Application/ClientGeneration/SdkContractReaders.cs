@@ -23,6 +23,16 @@ internal static class SdkContractReaders
         }
     }
 
+    /// <summary>Lets the signed-in person read the contract of this SDK.</summary>
+    public static async Task RequireAsync(IUserAuthorization authorization, SdkTarget target, ISdkApiOwners owners, CancellationToken cancellationToken)
+    {
+        authorization.RequireInternalUser();
+        if (await owners.OwnerTeamOfAsync(target.Api, authorization.TeamSpaces(), cancellationToken) is null)
+        {
+            throw new SdkContractReservedException(target.Api);
+        }
+    }
+
     /// <summary>The repository given for this SDK; none too once its pipeline is revoked, so that the refusal does not tell it was.</summary>
     private static async Task<SdkRepositoryIdentity?> ServingAsync(SdkTarget target, ISdkRepositoryIdentitiesGateway identities, CancellationToken cancellationToken)
     {
@@ -33,16 +43,6 @@ internal static class SdkContractReaders
         catch (SdkPipelineRevokedException)
         {
             return null;
-        }
-    }
-
-    /// <summary>Lets the signed-in person read the contract of this SDK.</summary>
-    public static async Task RequireAsync(IUserAuthorization authorization, SdkTarget target, ISdkApiOwners owners, CancellationToken cancellationToken)
-    {
-        authorization.RequireInternalUser();
-        if (await owners.OwnerTeamOfAsync(target.Api, authorization.TeamSpaces(), cancellationToken) is null)
-        {
-            throw new SdkContractReservedException(target.Api);
         }
     }
 }
