@@ -1073,6 +1073,380 @@ paths:
           description: "Error answered by the host"
       tags:
         - "access"
+  /api/my-api-claims:
+    get:
+      operationId: "ApiClaimResource_mine"
+      description: "A4.9: where the last claim of the working team space on this API stands, and whether the person may claim it or take the claim back. claim is null when there is none to tell, and for an API the person is not told of, as for one nobody claimed. 403 NotATeamSpaceMember for who is not in the space; 503 while the journals cannot be read."
+      parameters:
+        - name: "api"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            example: "api-stock"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiClaimStanding"
+        "400":
+          description: "TeamSpaceNotChosen"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TeamSpaceNotChosen"]
+        "403":
+          description: "NotATeamSpaceMember, NotAnInternalUser"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotATeamSpaceMember", "NotAnInternalUser"]
+        "503":
+          description: "ApiClaimsUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiClaimsUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+    post:
+      operationId: "ApiClaimResource_claim"
+      description: "A4.4: a contributor or an administrator of the working team space claims an API without owner; answers how the claim stands. The API stays without owner until an administrator of the instance answers. One claim of a space on an API at a time; a claim refused or withdrawn can be made again. 403 ClaimNeedsAPerson for a personal token, an agent, a pipeline or an identity without a verified address; 404 ClaimedApiUnknown for an API the person is not told of, as for one the catalogue does not hold; 403 ApiOwnerUnknown while Foundry cannot tell its owner; 503 while the journals cannot be read."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["api"]
+              properties:
+                api:
+                  type: "string"
+                  example: "api-stock"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiClaimStanding"
+        "400":
+          description: "TeamSpaceNotChosen"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TeamSpaceNotChosen"]
+        "403":
+          description: "ApiOwnerUnknown, ClaimNeedsAPerson, NotATeamSpaceMember, NotAnInternalUser, ReaderMayNotChange"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiOwnerUnknown", "ClaimNeedsAPerson", "NotATeamSpaceMember", "NotAnInternalUser", "ReaderMayNotChange"]
+        "404":
+          description: "ClaimedApiUnknown"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ClaimedApiUnknown"]
+        "409":
+          description: "ApiClaimAlreadyWaiting, ClaimedApiOwned"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiClaimAlreadyWaiting", "ClaimedApiOwned"]
+        "503":
+          description: "ApiClaimsUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiClaimsUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/my-api-claims/{id}:
+    delete:
+      operationId: "ApiClaimResource_withdraw"
+      description: "A4.4: any contributor or administrator of the team space takes back a claim of it that waits; answers how the last claim of the working team space on this API stands. 404 ApiClaimNotWaiting, the same answer for a claim answered, taken back, closed, unknown, or of a space the person may not change."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "api"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            example: "api-stock"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiClaimStanding"
+        "400":
+          description: "TeamSpaceNotChosen"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TeamSpaceNotChosen"]
+        "403":
+          description: "ClaimNeedsAPerson, NotATeamSpaceMember, NotAnInternalUser"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ClaimNeedsAPerson", "NotATeamSpaceMember", "NotAnInternalUser"]
+        "404":
+          description: "ApiClaimNotWaiting"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiClaimNotWaiting"]
+        "503":
+          description: "ApiClaimsUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiClaimsUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/admin/api-claims:
+    get:
+      operationId: "ApiClaimResource_waiting"
+      description: "A4.5: the claims that wait for an administrator of the instance, the oldest first, each with the partner companies its API is open to, who read it again once it is validated."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiClaims"
+        "403":
+          description: "NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator"]
+        "503":
+          description: "ApiClaimsUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiClaimsUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/admin/api-claims/{id}/validation:
+    post:
+      operationId: "ApiClaimResource_validate"
+      description: "A4.5 (principle 7): an administrator of the instance gives the API to the team space of the claim, by an assignment traced with their name; every claim on this API is closed at once. Answers the claims that still wait. 409 ApiOpenToPartners while confirmed does not give the slug of every partner company the API is open to; 404 ApiClaimNotWaiting for a claim that no longer waits; 404 ClaimedApiUnknown when the catalogue holds the API no more; 403 ApiOwnerUnknown while Foundry cannot tell its owner; 503 while the journals cannot be read."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: "object"
+              properties:
+                confirmed:
+                  type: "array"
+                  description: "The slugs of the partner companies the person read it is open to."
+                  items:
+                    type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiClaims"
+        "403":
+          description: "ApiOwnerUnknown, ClaimNeedsAPerson, NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiOwnerUnknown", "ClaimNeedsAPerson", "NotAnAdministrator"]
+        "404":
+          description: "ApiClaimNotWaiting, ClaimedApiUnknown, SpaceUnknown"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiClaimNotWaiting", "ClaimedApiUnknown", "SpaceUnknown"]
+        "409":
+          description: "ApiOpenToPartners"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiOpenToPartners"]
+        "503":
+          description: "ApiClaimsUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiClaimsUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/admin/api-claims/{id}/refusal:
+    post:
+      operationId: "ApiClaimResource_refuse"
+      description: "A4.5 (principle 7): an administrator of the instance refuses a claim; the API stays without owner and the team space reads who refused. Answers the claims that still wait. 404 ApiClaimNotWaiting for a claim that no longer waits."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiClaims"
+        "403":
+          description: "ClaimNeedsAPerson, NotAnAdministrator"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ClaimNeedsAPerson", "NotAnAdministrator"]
+        "404":
+          description: "ApiClaimNotWaiting"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiClaimNotWaiting"]
+        "503":
+          description: "ApiClaimsUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiClaimsUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
   /api/my-join-requests:
     get:
       operationId: "JoinRequestResource_mine"
@@ -9521,6 +9895,61 @@ components:
                 type: "string"
               declared:
                 type: "boolean"
+    ApiClaimStanding:
+      type: "object"
+      description: "A4.9: the last claim of the team space on the API: waiting, by who claimed it; refused or validated, by the administrator who answered; closedAsYours or closedElsewhere once the API received an owner otherwise."
+      required: ["claimable", "withdrawable", "claim"]
+      properties:
+        claimable:
+          type: "boolean"
+        withdrawable:
+          type: "boolean"
+        claim:
+          description: "null when there is none to tell; no type here, which would refuse the null."
+          required: ["id", "outcome", "person", "at"]
+          properties:
+            id:
+              type: "string"
+            outcome:
+              type: "string"
+              enum: ["waiting", "refused", "validated", "closedAsYours", "closedElsewhere"]
+            person:
+              type: "string"
+            at:
+              type: "string"
+              format: "date-time"
+    ApiClaims:
+      type: "object"
+      description: "A4.5: the claims that wait for an administrator of the instance."
+      required: ["claims"]
+      properties:
+        claims:
+          type: "array"
+          items:
+            type: "object"
+            required: ["id", "api", "space", "person", "at", "partners"]
+            properties:
+              id:
+                type: "string"
+              api:
+                type: "string"
+              space:
+                type: "string"
+              person:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              partners:
+                type: "array"
+                items:
+                  type: "object"
+                  required: ["company", "name"]
+                  properties:
+                    company:
+                      type: "string"
+                    name:
+                      type: "string"
     JoinableSpaces:
       type: "object"
       description: "A2.10: the team spaces a person may ask to join, by identifier, with the name each is shown under, null when it was given none, and the last request of the person for it: waiting, refused, or null."

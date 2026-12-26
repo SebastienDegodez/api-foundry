@@ -34,7 +34,7 @@ const tab = (key: string, name: string): Zone => ({ key, target: `api-tab-${name
 
 // The zones of each screen, in the order of its mock-up (PRD §19).
 const ZONES: Record<string, Zone[]> = {
-  admin: [ABOUT, { key: 'spaces', target: 'team-spaces-title' }, { key: 'apis', target: 'api-assignments-title' }, { key: 'forges', target: 'trusted-forges-title' },
+  admin: [ABOUT, { key: 'spaces', target: 'team-spaces-title' }, { key: 'claims', target: 'api-claims-title' }, { key: 'apis', target: 'api-assignments-title' }, { key: 'forges', target: 'trusted-forges-title' },
     { key: 'tokens', target: 'instance-tokens-title' }],
   overview: [ABOUT, { key: 'proposedContracts', target: 'proposed-contracts-title' },
     { key: 'coverage', target: 'coverage-title' }, { key: 'operationsCoverage', target: 'operations-coverage-title' },
@@ -51,7 +51,7 @@ const ZONES: Record<string, Zone[]> = {
   cli: [ABOUT, { key: 'choices', target: 'cli-choices' }, { key: 'terminal', target: 'cli-terminal' }, { key: 'brings', target: 'cli-brings' },
     { key: 'output', target: 'cli-output' }, { key: 'exit', target: 'cli-exit' }, { key: 'origin', target: 'cli-origin' }, { key: 'token', target: 'cli-token' }],
   // The page of an API, opened from the catalogue: its header, then its tabs in their order, each zone in its tab.
-  api: [ABOUT, { key: 'header', target: 'api-header' }, { key: 'visibility', target: 'api-visibility' },
+  api: [ABOUT, { key: 'header', target: 'api-header' }, { key: 'visibility', target: 'api-visibility' }, { key: 'claim', target: 'api-claim-title' },
     { key: 'tabs', target: 'api-tabs' }, { key: 'menu', target: 'api-operations-menu', action: 'click', reveal: 'api-tab-operations' },
     inTab('operations', 'fields', 'fields-title'), inTab('operations', 'consumers', 'consumers-title'),
     inTab('operations', 'examples', 'examples-title'), inTab('operations', 'card', 'api-card-title'),

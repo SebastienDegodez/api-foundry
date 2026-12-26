@@ -15,6 +15,8 @@ export type ApiAssignmentsViewModelInput = {
   labels: Labels;
   // The team spaces Foundry knows, as they are written; null for a person who does not administer the instance.
   spaces: SpaceChoice[] | null;
+  // An API was assigned or withdrawn: the claims shown beside may have closed.
+  onDecided?: () => void;
 };
 
 // The partners an API is open to, and what becomes of it once the person goes on.
@@ -60,9 +62,9 @@ type From = 'form' | 'list';
 // A decision the person is asked to confirm: a withdrawal has no space.
 type Asked = { from: From; api: string; space: string };
 // The refusals that ask the person to read the partners again.
-const ASKS_AGAIN = ['ApiOpenToPartners', 'PartnersLoseAccess'];
+const ASKS_AGAIN = new Set(['ApiOpenToPartners', 'PartnersLoseAccess']);
 
-export function useApiAssignmentsViewModel({ api, labels, spaces }: ApiAssignmentsViewModelInput): ApiAssignmentsViewModel {
+export function useApiAssignmentsViewModel({ api, labels, spaces, onDecided }: ApiAssignmentsViewModelInput): ApiAssignmentsViewModel {
   const label: Label = (key, ...parameters) => labelOf(labels, key, ...parameters);
   const administers = spaces !== null;
   const [read, setRead] = useState<ApiAssignments | null>(null);
@@ -156,6 +158,7 @@ export function useApiAssignmentsViewModel({ api, labels, spaces }: ApiAssignmen
     setSaid('');
     const decision = from === 'form' ? api.assignApi(name, space, confirmed) : api.withdrawApiAssignment(name, confirmed);
     decision.then(answer => {
+      onDecided?.();
       if (mine !== scope.current) {
         return;
       }
@@ -175,7 +178,7 @@ export function useApiAssignmentsViewModel({ api, labels, spaces }: ApiAssignmen
         return;
       }
       const refusal = refusalOf(error);
-      if (ASKS_AGAIN.includes(refusal.reason ?? '')) {
+      if (ASKS_AGAIN.has(refusal.reason ?? '')) {
         void askAgain({ from, api: name, space });
         return;
       }

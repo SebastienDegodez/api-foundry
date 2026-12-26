@@ -1444,6 +1444,127 @@ operations:
           detail: "this organisation is not declared, or no longer is"
           reason: ForgeOrganisationNotDeclared
           parameters: []
+  # A4.4: what payments-team claims; the API of this contract is already its own.
+  GET /api/my-api-claims:
+    none:
+      request:
+        parameters:
+          api: Foundry HTTP API
+        headers:
+          Accept: application/json
+          Test-Groups: payments-team
+          Test-Subject: ines
+          Test-Email: ines@acme.example
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          claimable: false
+          withdrawable: false
+          claim: null
+  POST /api/my-api-claims:
+    owned:
+      request:
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+          Test-Groups: payments-team
+          Test-Subject: ines
+          Test-Email: ines@acme.example
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+        body:
+          api: Foundry HTTP API
+      response:
+        status: 409
+        mediaType: application/problem+json
+        body:
+          title: Conflict
+          status: 409
+          detail: Foundry HTTP API already belongs to a team
+          reason: ClaimedApiOwned
+          parameters: [Foundry HTTP API]
+  DELETE /api/my-api-claims/{id}:
+    gone:
+      request:
+        parameters:
+          id: 00000000-0000-0000-0000-000000000000
+          api: Foundry HTTP API
+        headers:
+          Accept: application/json
+          Test-Groups: payments-team
+          Test-Subject: ines
+          Test-Email: ines@acme.example
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: "this claim no longer waits for an answer: it was answered or withdrawn, or the API received an owner"
+          reason: ApiClaimNotWaiting
+          parameters: []
+  # A4.5: what an administrator of the instance answers.
+  GET /api/admin/api-claims:
+    none:
+      request:
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          claims: []
+  POST /api/admin/api-claims/{id}/validation:
+    gone:
+      request:
+        parameters:
+          id: 00000000-0000-0000-0000-000000000000
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+          Test-Groups: foundry-admins
+          Test-Subject: ines
+          Test-Email: ines@acme.example
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+        body:
+          confirmed: []
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: "this claim no longer waits for an answer: it was answered or withdrawn, or the API received an owner"
+          reason: ApiClaimNotWaiting
+          parameters: []
+  POST /api/admin/api-claims/{id}/refusal:
+    gone:
+      request:
+        parameters:
+          id: 00000000-0000-0000-0000-000000000000
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+          Test-Subject: ines
+          Test-Email: ines@acme.example
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: "this claim no longer waits for an answer: it was answered or withdrawn, or the API received an owner"
+          reason: ApiClaimNotWaiting
+          parameters: []
   # A2.10: the only space of this instance, for a person with no role; then their request, and one that no longer waits.
   GET /api/my-join-requests:
     outside:

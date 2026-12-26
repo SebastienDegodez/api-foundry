@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Foundry.Infrastructure.Stores;
 
 namespace Foundry.Infrastructure.TeamContext;
@@ -15,21 +16,29 @@ internal sealed class DatabaseAssignmentLines(IStateDatabase database) : IAssign
     public async Task<IReadOnlyList<string>> ReadAsync(CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-        return await StateCommands.TextsAsync(connection, null, Select, cancellationToken).ConfigureAwait(false);
+        return await LinesAsync(connection, null, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>Every line, read on this connection, inside this transaction if any.</summary>
+    internal static Task<List<string>> LinesAsync(DbConnection connection, DbTransaction? transaction, CancellationToken cancellationToken) =>
+        StateCommands.TextsAsync(connection, transaction, Select, cancellationToken);
+
+    /// <summary>Appends this line inside a transaction that already holds the journal.</summary>
+    internal static Task InsertAsync(DbTransaction transaction, string id, string line, CancellationToken cancellationToken) =>
+        StateCommands.ExecuteAsync(transaction.Connection!, transaction, Insert, cancellationToken, ("@id", id), ("@line", line));
 
     public async Task AppendAsync(string id, Func<IReadOnlyList<string>, CancellationToken, Task<string?>> next, CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         await database.HoldAsync(transaction, PostgresLockKinds.ApiAssignments, string.Empty, cancellationToken).ConfigureAwait(false);
-        var kept = await StateCommands.TextsAsync(connection, transaction, Select, cancellationToken).ConfigureAwait(false);
+        var kept = await LinesAsync(connection, transaction, cancellationToken).ConfigureAwait(false);
         if (await next(kept, cancellationToken).ConfigureAwait(false) is not { } line)
         {
             return;
         }
 
-        await StateCommands.ExecuteAsync(connection, transaction, Insert, cancellationToken, ("@id", id), ("@line", line)).ConfigureAwait(false);
+        await InsertAsync(transaction, id, line, cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 }

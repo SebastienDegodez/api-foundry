@@ -242,6 +242,13 @@ internal static class Refusals
         ApiOpenToPartnersException refusal => (409, ApiOpenToPartnersException.Reason, [string.Join(", ", refusal.Partners.Select(partner => partner.Name))]),
         PartnersLoseAccessException refusal => (409, PartnersLoseAccessException.Reason, [LostText(refusal.Lost), .. refusal.Lost.SelectMany(lost => lost.Keys())]),
         ApiAssignmentsUnreadableException => (503, ApiAssignmentsUnreadableException.Reason, []),
+        // The claims on the APIs without owner (A4.4, A4.5).
+        ClaimNeedsAPersonException => (403, ClaimNeedsAPersonException.Reason, []),
+        ClaimedApiUnknownException refusal => (404, ClaimedApiUnknownException.Reason, [refusal.Api.Value]),
+        ClaimedApiOwnedException refusal => (409, ClaimedApiOwnedException.Reason, [refusal.Api.Value]),
+        ApiClaimAlreadyWaitingException => (409, ApiClaimAlreadyWaitingException.Reason, []),
+        ApiClaimNotWaitingException => (404, ApiClaimNotWaitingException.Reason, []),
+        ApiClaimsUnreadableException => (503, ApiClaimsUnreadableException.Reason, []),
         ApiNotOwnedBySpaceException refusal => (404, ApiNotOwnedBySpaceException.Reason, [refusal.Api.Value, refusal.Space.Value]),
         PartnersManagementMissingException refusal => (403, PartnersManagementMissingException.Reason, [refusal.TeamSpace]),
         ApiManagementMissingException refusal => (403, ApiManagementMissingException.Reason, [refusal.TeamSpace]),

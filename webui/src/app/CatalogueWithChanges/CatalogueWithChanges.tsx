@@ -6,6 +6,8 @@ import type { ApiChangesViewModelInput } from '../../changes/ui/useApiChangesVie
 import { CatalogueScreen } from '../../catalogue/ui/CatalogueScreen/CatalogueScreen';
 import { RecentChangesPageScreen } from '../../catalogue/ui/RecentChangesPageScreen/RecentChangesPageScreen';
 import type { CatalogueViewModelInput } from '../../catalogue/ui/useCatalogueViewModel/useCatalogueViewModel';
+import { ApiClaimScreen } from '../../claims/ui/ApiClaimScreen/ApiClaimScreen';
+import type { ApiClaimViewModelInput } from '../../claims/ui/useApiClaimViewModel/useApiClaimViewModel';
 import { MigrationGuidesScreen } from '../../migrationGuides/ui/MigrationGuidesScreen/MigrationGuidesScreen';
 import type { MigrationGuidesViewModelInput } from '../../migrationGuides/ui/useMigrationGuidesViewModel/useMigrationGuidesViewModel';
 import { OperationPageScreen } from '../../operations/ui/OperationPageScreen/OperationPageScreen';
@@ -24,7 +26,9 @@ import type { ApiVisibilityViewModelInput } from '../../visibility/ui/useApiVisi
 export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onChanges' | 'onOperations' | 'onProposed' | 'api'> & {
   api: CatalogueViewModelInput['api'] & ApiChangesViewModelInput['api'] & MigrationGuidesViewModelInput['api'] & OperationPageViewModelInput['api']
     & ProposedContractViewModelInput['api'] & ApiCalendarViewModelInput['api'] & SdkViewModelInput['api'] & PartnerOpeningsViewModelInput['api']
-    & ApiVisibilityViewModelInput['api'] & ApiRecetteViewModelInput['api'];
+    & ApiVisibilityViewModelInput['api'] & ApiRecetteViewModelInput['api'] & ApiClaimViewModelInput['api'];
+  // The team space the person works in, as it is written; none for who has a role in no space: only a space claims an API (A4.4).
+  teamSpace?: string | undefined;
   // The page of an API, or of one of its operations, the search of the top bar found (EP-001-S05): the catalogue opens on it;
   // or the « Changements » page of an API a notice to the consumers points to (FR-303).
   opening?: { page?: 'operations' | 'changes'; name: string; operation: string | null } | null;
@@ -44,7 +48,7 @@ type Opened = { page: 'changes' | 'operations' | 'proposed'; name: string; opera
 
 // The catalogue of the portal, or its recent changes, and the page of an API that replaces it while it is open, a new
 // screen for each API.
-export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, home = 'catalogue', onApiPage }: CatalogueWithChangesProps) => {
+export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, home = 'catalogue', teamSpace, onApiPage }: CatalogueWithChangesProps) => {
   const [opened, setOpened] = useState<Opened | null>(() => opening && { ...opening, page: opening.page ?? 'operations' });
   const apiPage = opened !== null && opened.page !== 'proposed';
   useEffect(() => {
@@ -79,6 +83,10 @@ export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, h
       onBack={back} tab={opened.page} changesPanel={changes}
       sdkPanel={<SdkScreen key={`sdk-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />}
       partnersPanel={<PartnerOpeningsScreen key={`partners-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />}
+      claimPanels={teamSpace ? {
+        ownerless: <ApiClaimScreen key={`claim-${opened.name}`} api={api} name={opened.name} ownerless labels={labels} teamSpace={teamSpace} />,
+        owned: <ApiClaimScreen key={`claim-${opened.name}`} api={api} name={opened.name} ownerless={false} labels={labels} teamSpace={teamSpace} />
+      } : null}
       recettePanel={<ApiRecetteScreen key={`recette-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />}
       visibilityPanel={<ApiVisibilityScreen key={`visibility-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />} />
   );
