@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ClientGenerator } from '../../shared/kernel/foundry';
 import type { CatalogueApi } from '../../shared/kernel/foundry';
+import { commandOf } from '../../shared/kernel/clientCommands';
 import { clientCommands } from '../../testing/fakeFoundryApi';
-import { checkedLines, clientName, commandOf, initialiseSdkRepository, originRows, readApiPage, readCatalogueEntry, readClientGenerator, readSdkRepositories, sdkLines, sdkRepositoryLines, verifiedLine, type SdkApi } from './sdk';
+import { checkedLines, clientName, initialiseSdkRepository, originRows, readApiPage, readCatalogueEntry, readClientGenerator, readSdkRepositories, sdkLines, sdkRepositoryLines, verifiedLine, type SdkApi } from './sdk';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
 

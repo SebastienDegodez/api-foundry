@@ -8,7 +8,13 @@ public sealed record ContractDescription(IReadOnlyList<DescribedOperation> Opera
 {
     /// <summary>What the contract says of the API (<c>info.description</c>), as written; none when it gives none (EP-001-S18).</summary>
     public string? Description { get; init; }
+
+    /// <summary>The licence it gives the API (<c>info.license</c>), as written; none when it gives none (EP-006-S10).</summary>
+    public DescribedLicense? License { get; init; }
 }
+
+/// <summary>The licence of a contract as written, not checked: its name, and the address of its terms, each none when it gives none.</summary>
+public sealed record DescribedLicense(string? Name, string? Url);
 
 /// <summary>
 /// An operation of a contract: its verb and path (<c>POST /refunds</c>), its <c>operationId</c> and its group, its first

@@ -4,7 +4,7 @@ import { fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import {
   apiHash, changesHash, decidePartnerOpening, decisionLines, openedPage, operationHash, pageNotFound, partnerApiLine, partnerApiLines, partnerContextFile,
   partnerFindings, partnerOperationLinks, partnerOperationPage, partnerRows, portalCompany, readPartnerApi, readPartnerOpenings, readPartnerOperation,
-  readPartnerOperationContext, searchPartnerCatalogue
+  readPartnerOperationContext, searchPartnerCatalogue, toolsHash
 } from './partners';
 
 const labels = {
@@ -124,6 +124,11 @@ describe('the « Portail partenaires »', () => {
     expect(openedPage('#partners/%E0%A4%A/%E0%A4%A')).toEqual({ api: '%E0%A4%A', operation: '%E0%A4%A' });
     expect(openedPage('#partner-changes/acme%20payments')).toEqual({ api: 'acme payments', operation: null, changes: true });
     expect(openedPage('#partner-changes/')).toBeNull();
+    expect(openedPage('#partner-tools/acme%20payments')).toEqual({ api: 'acme payments', operation: null, tools: true });
+    expect(openedPage('#partner-tools/acme-payments/refunds%2Fcreate')).toEqual({ api: 'acme-payments', operation: 'refunds/create', tools: true });
+    expect(openedPage('#partner-tools/')).toBeNull();
+    expect(toolsHash('acme payments', null)).toBe('#partner-tools/acme%20payments');
+    expect(toolsHash('acme payments', 'refunds/create')).toBe('#partner-tools/acme%20payments/refunds%2Fcreate');
     expect(openedPage('#partners/partner-changes/acme-payments')).toEqual({ api: 'partner-changes', operation: 'acme-payments' });
     expect(changesHash('acme payments')).toBe('#partner-changes/acme%20payments');
     expect(openedPage('#partners/')).toBeNull();

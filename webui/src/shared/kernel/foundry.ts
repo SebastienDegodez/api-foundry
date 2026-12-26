@@ -1331,7 +1331,9 @@ export type PartnerCompanyForm = PartnerCompanyDeclaration & { address: string; 
 // The page of an API of the portal (FR-607), GET /api/partner/apis/{name}: what the contract says of it and its operations,
 // each by the name the page gives it, its key and its group; nothing of a team.
 export type PartnerOperationEntry = { operation: string; key: string; group: string | null };
-export type PartnerApiPage = PartnerApi & { description: string | null; operations: PartnerOperationEntry[] };
+// The licence its contract gives it (EP-006-S10), an untrusted text, its address https alone; absent when it gives none, and from an older Foundry.
+export type PartnerLicense = { name: string; url: string | null };
+export type PartnerApiPage = PartnerApi & { description: string | null; operations: PartnerOperationEntry[]; license?: PartnerLicense | null };
 
 // The « Changements » page of an API of the portal (FR-609, FR-607), GET /api/partner/apis/{name}/changes: version by version, the
 // most recent first, the breaking changes whose migration guide is published, and the date until which the version in force

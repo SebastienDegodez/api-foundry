@@ -781,6 +781,42 @@ operations:
           detail: "reserved to the people of a partner company: the partner portal shows the APIs open to their company"
           reason: NotAPartner
           parameters: []
+  # EP-006-S10: the contract for a partner's client is refused to Karim; the generator, which names nothing, is not.
+  GET /api/partner/apis/{name}/client-contract:
+    internal:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 403
+        mediaType: application/problem+json
+        body:
+          title: Forbidden
+          status: 403
+          detail: "reserved to the people of a partner company: the partner portal shows the APIs open to their company"
+          reason: NotAPartner
+          parameters: []
+  GET /api/partner/client-generator:
+    kiota:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          generator: Kiota
+          version: 1.40.0
+          languages:
+            - language: csharp
+              packages:
+                - name: Microsoft.Kiota.Bundle
+                  version: 2.2.0
+              commands:
+                client: "foundry client generate {api} --lang csharp"
+                operations: "foundry client generate {api} --ops {operation} --lang csharp"
   GET /api/partner/apis/{name}/changes:
     internal:
       request:

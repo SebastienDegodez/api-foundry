@@ -55,6 +55,7 @@ internal sealed class PublishedContractTexts(IDesignImportedContractTexts texts,
         new([.. described.Operations.Select(Operation)])
         {
             Description = described.Description,
+            License = ApiLicense.Of(described.License?.Name, described.License?.Url) is { } license ? new CatalogueLicense(license.Name, license.Url) : null,
             Answers = [.. described.Operations.SelectMany(AnswersOf)],
         };
 

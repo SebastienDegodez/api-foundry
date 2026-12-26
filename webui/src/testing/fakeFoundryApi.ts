@@ -353,6 +353,8 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     partnerOperation: async () => { throw new FoundryRefusal('Page introuvable', 'PageNotFound'); },
     partnerOperationContext: async () => { throw new FoundryRefusal('Page introuvable', 'PageNotFound'); },
     teamMigrations: async () => ({ oldVersion: null, newVersion: null, migrated: 0, total: 0, verifiedAt: null, silent: 0, remaining: null, silentTeams: null }),
+    partnerClientGenerator: async () => ({ generator: 'Kiota', version: '1.40.0', languages: [
+      { language: 'csharp', packages: [{ name: 'Microsoft.Kiota.Bundle', version: '2.2.0' }], commands: clientCommands('csharp') }] }),
     clientGenerator: async () => ({ generator: 'Kiota', version: '1.40.0', languages: [
       { language: 'csharp', packages: [{ name: 'Microsoft.Kiota.Bundle', version: '2.2.0' }], commands: clientCommands('csharp') },
       { language: 'python', packages: [{ name: 'microsoft-kiota-bundle', version: '1.19.1' }], commands: clientCommands('python') },

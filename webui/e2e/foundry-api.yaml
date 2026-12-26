@@ -1607,6 +1607,13 @@ paths:
                       "ui.partnerPortal.technique.nominal": "nominal",
                       "ui.partnerPortal.technique.state-transitions": "state transitions",
                       "ui.partnerPortal.title": "Partner portal",
+                      "ui.partnerPortal.tools": "Your tools",
+                      "ui.partnerPortal.tools.api": "Generate in your repository the typed client of the operations of {0} open to your company.",
+                      "ui.partnerPortal.tools.license": "Licence: {0}",
+                      "ui.partnerPortal.tools.of": "{0} ({1})",
+                      "ui.partnerPortal.tools.operation": "Generate in your repository the typed client of {0}, an operation of {1} open to your company.",
+                      "ui.partnerPortal.tools.signIn": "Before the command, set FOUNDRY_URL to the address of this portal and FOUNDRY_TOKEN to the token of your identity provider.",
+                      "ui.partnerPortal.tools.title": "Your tools · {0}",
                       "ui.partnerPortal.verified": "verified on {0}",
                       "ui.partnerPortal.version": "version {0}",
                       "ui.partners.answered.confirmed": "{0}: opening confirmed",
@@ -8001,7 +8008,7 @@ paths:
                 $ref: '#/components/schemas/PartnerApiPage'
               examples:
                 payments:
-                  value: {"name": "acme-payments", "version": "2.3.0", "verifiedAt": "2026-12-10T10:01:00Z", "description": "Payments and refunds of the cards of Acme.", "operations": [{"operation": "refunds.create", "key": "POST /refunds", "group": "refunds"}]}
+                  value: {"name": "acme-payments", "version": "2.3.0", "verifiedAt": "2026-12-10T10:01:00Z", "description": "Payments and refunds of the cards of Acme.", "operations": [{"operation": "refunds.create", "key": "POST /refunds", "group": "refunds"}], "license": {"name": "Conditions partenaires Acme", "url": "https://acme.example/conditions-partenaires"}}
   /api/partner/apis/{name}/changes:
     get:
       operationId: partnerChanges
@@ -8023,6 +8030,45 @@ paths:
               examples:
                 payments:
                   value: {"api": "acme-payments", "versions": [{"currentVersion": "2.3.0", "proposedVersion": "3.0.0", "proposed": true, "servedUntil": "2027-03-31", "changes": [{"operation": "refunds.create", "change": {"part": "request", "location": ["body", "reason"], "kind": "required", "value": "", "sign": "added", "verdict": "breaking"}, "guide": {"reviewedOn": "2026-12-15", "explanation": "Send the reason of every refund: it tells a customer request from a duplicate payment.", "before": "await client.Refunds.PostAsync(new RefundRequest\n{\n    Amount = 1250,\n    Currency = Currency.EUR\n});", "after": "await client.Refunds.PostAsync(new RefundRequest\n{\n    Amount = 1250,\n    Currency = Currency.EUR,\n    Reason = RefundReason.CustomerRequest\n});"}}]}]}
+  /api/partner/client-generator:
+    get:
+      operationId: partnerClientGenerator
+      summary: 'The generator of the typed clients as « Your tools » of the partner portal shows it (EP-006-S10): the languages proved alone, their packages and their commands. One example: .NET and Python, Java not proved yet.'
+      responses:
+        '200':
+          description: The generator
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [generator, version, languages]
+                properties:
+                  generator: {type: string}
+                  version: {type: string}
+                  languages:
+                    type: array
+                    items:
+                      type: object
+                      required: [language, packages]
+                      properties:
+                        language: {type: string}
+                        packages:
+                          type: array
+                          items:
+                            type: object
+                            required: [name, version]
+                            properties:
+                              name: {type: string}
+                              version: {type: string}
+                        commands:
+                          type: object
+                          required: [client, operations]
+                          properties:
+                            client: {type: string}
+                            operations: {type: string}
+              examples:
+                kiota:
+                  value: {"generator": "Kiota", "version": "1.40.0", "languages": [{"language": "csharp", "packages": [{"name": "Microsoft.Kiota.Abstractions", "version": "2.2.0"}, {"name": "Microsoft.Kiota.Http.HttpClientLibrary", "version": "2.2.0"}, {"name": "Microsoft.Kiota.Serialization.Form", "version": "2.2.0"}, {"name": "Microsoft.Kiota.Serialization.Json", "version": "2.2.0"}, {"name": "Microsoft.Kiota.Authentication.Azure", "version": "2.2.0"}, {"name": "Microsoft.Kiota.Serialization.Text", "version": "2.2.0"}, {"name": "Microsoft.Kiota.Serialization.Multipart", "version": "2.2.0"}, {"name": "Microsoft.Kiota.Bundle", "version": "2.2.0"}], "commands": {"client": "foundry client generate {api} --lang csharp", "operations": "foundry client generate {api} --ops {operation} --lang csharp"}}, {"language": "python", "packages": [{"name": "microsoft-kiota-abstractions", "version": "1.19.1"}, {"name": "microsoft-kiota-http", "version": "1.19.1"}, {"name": "microsoft-kiota-serialization-json", "version": "1.19.1"}, {"name": "microsoft-kiota-authentication-azure", "version": "1.19.1"}, {"name": "microsoft-kiota-serialization-text", "version": "1.19.1"}, {"name": "microsoft-kiota-serialization-form", "version": "1.19.1"}, {"name": "microsoft-kiota-serialization-multipart", "version": "1.19.1"}, {"name": "microsoft-kiota-bundle", "version": "1.19.1"}], "commands": {"client": "foundry client generate {api} --lang python", "operations": "foundry client generate {api} --ops {operation} --lang python"}}]}
   /api/partner/apis/{name}/operations/{operation}:
     get:
       operationId: partnerOperation
@@ -10307,6 +10353,12 @@ components:
         version: {type: string}
         verifiedAt: {type: string, format: date-time}
         description: {type: [string, "null"]}
+        license:
+          type: [object, "null"]
+          required: [name, url]
+          properties:
+            name: {type: string}
+            url: {type: [string, "null"]}
         operations:
           type: array
           items:
