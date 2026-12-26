@@ -1,6 +1,6 @@
 // The paths of the resources are tested with the HTTP adapter.
 import { describe, expect, it } from 'vitest';
-import { auditCount, commonNote, disabledText, explanation, fixSummary, lastAudit, messageParts, sourceFile, sourceText,
+import { auditCount, disabledText, explanation, fixSummary, lastAudit, messageParts, sourceFile, sourceText,
   tally, where } from './audit';
 import { labelOf } from '../../shared/kernel/labels';
 
@@ -11,8 +11,6 @@ const labels = {
   'ui.audit.role.secondary': 'secondary',
   'ui.audit.role.no-microcks-copy': 'no Microcks copy',
   'ui.audit.source.kind.file': 'file',
-  'ui.ownership.commonWarning': '{0} is a common API',
-  'ui.audit.commonMany': '{0} are common APIs',
   'ui.audit.today': 'today {0}',
   'ui.audit.yesterday': 'yesterday',
   'ui.audit.where.operations': '{0} operations',
@@ -44,17 +42,6 @@ describe('the Audit screen', () => {
       .toBe('file · contracts/order-api.yaml');
     expect(sourceFile({ source: 'git', artifact: 'openapi.yaml' })).toBe('openapi.yaml');
     expect(sourceFile({ source: 'microcks', artifact: 'Order API-1.3.yaml' })).toBe('');
-  });
-
-  it('writes one note for every common API of the list', () => {
-    const payment = { apiName: 'Payment API', apiVersion: '2.1', common: true };
-    const shipping = { apiName: 'Shipping API', apiVersion: '1.0', common: true };
-    const own = { apiName: 'Order API', apiVersion: '1.3', common: false };
-
-    expect(commonNote(label, [own, payment])).toBe('Payment API 2.1 is a common API');
-    expect(commonNote(label, [payment, own, shipping])).toBe('Payment API 2.1, Shipping API 1.0 are common APIs');
-    expect(commonNote(label, [own])).toBeNull();
-    expect(commonNote(label, null)).toBeNull();
   });
 
   it('marks errors with ✕, warnings with ! and none with ✓', () => {

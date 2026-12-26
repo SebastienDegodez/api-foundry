@@ -25,7 +25,7 @@ const viewModel = (overrides: Partial<CatalogueViewModel> = {}): CatalogueViewMo
   scopes: [
     { value: 'all', label: 'Toutes', chosen: true },
     { value: 'mine', label: 'Mes API', chosen: false },
-    { value: 'common', label: 'Communes', chosen: false }],
+    { value: 'common', label: 'Sans propriétaire', chosen: false }],
   chooseScope: vi.fn(),
   protocol: '',
   protocols: [{ value: 'REST', label: 'REST', chosen: false }, { value: 'EVENT', label: 'Événements', chosen: false }, { value: 'GRAPHQL', label: 'GraphQL', chosen: false }],

@@ -74,7 +74,7 @@ test('signs in on Keycloak with PKCE and sends the bearer token to the API', asy
   expect(back.searchParams.has('code')).toBe(false);
   expect(back.searchParams.has('state')).toBe(false);
   await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeVisible();
-  await expect(page.getByText('3 from Microcks')).toBeVisible();
+  await expect(page.getByText('4 from Microcks')).toBeVisible();
 
   const signedIn = calls.filter(call => call.authorization);
   expect(signedIn.map(call => call.path)).toContain('/api/messages');

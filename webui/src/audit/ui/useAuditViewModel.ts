@@ -12,7 +12,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { AuditOverview, ContractAudit, CorrectionPreview } from '../../shared/kernel/foundry';
 import type { AuditGateway } from '../application/AuditGateway';
 import {
-  commonNote, disabledText, explanation, lastAudit, messageParts, sourceFile, sourceText, tally, where, type MessagePart
+  disabledText, explanation, lastAudit, messageParts, sourceFile, sourceText, tally, where, type MessagePart
 } from '../application/audit';
 import { fixSummary } from '../application/audit';
 import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
@@ -29,7 +29,6 @@ export type ContractRow = {
   key: string;
   selected: boolean;
   api: string;
-  common: { title: string } | null;
   source: { text: string; title: string | undefined };
   errors: { kind: string; text: string };
   warnings: { kind: string; text: string };
@@ -49,7 +48,6 @@ export type AuditViewModel = {
   unreached: { key: string; text: string }[];
   unreadable: string | null;
   contracts: ContractRow[];
-  commonNote: string | null;
   findings: {
     title: string;
     sarif: string;
@@ -248,7 +246,6 @@ export const useAuditViewModel = ({ api, labels, onAudited, onRefusal }: AuditVi
       key: contract.key,
       selected: contract.key === selected,
       api: name,
-      common: contract.common ? { title: label('ui.ownership.commonWarning', name) } : null,
       source: { text: sourceText(label, contract), title: file ? label('ui.audit.sourceFile', file) : undefined },
       errors: { kind: errors.kind, text: `${errors.mark} ${errors.count}` },
       warnings: { kind: warnings.kind, text: `${warnings.mark} ${warnings.count}` },
@@ -279,7 +276,6 @@ export const useAuditViewModel = ({ api, labels, onAudited, onRefusal }: AuditVi
     unreached: (overview?.unreached ?? []).map(source => ({ key: source, text: label(`ui.audit.unreached.${source}`) })),
     unreadable: overview?.unreadable.length ? label('ui.audit.unreadable', overview.unreadable.join(', ')) : null,
     contracts: rows,
-    commonNote: commonNote(label, overview?.contracts),
     findings: audit
       ? {
           title: label('ui.audit.findings', `${audit.apiName} ${audit.apiVersion}`),

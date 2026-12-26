@@ -436,4 +436,23 @@ describe('useOperationPageViewModel', () => {
       .toEqual([['refunds.create', ['remboursement-total'], ['remboursement-partiel']]]);
     hook.unmount();
   });
+
+  // A4.2 (AC-02): its page says when it was imported; an operation of it, which Foundry refuses, opens the same page.
+  it('reads the four facts of an API without owner, from its page or from one of its operations', async () => {
+    const stock: ApiPage = { name: 'acme-payments', version: '1.4.0', owner: { kind: 'common', teams: [] }, mockUrl: null, verifiedAt: null, stale: false, operations: [], operation: null,
+      protocol: 'REST', importedAt: null };
+    const operationPage = vi.fn(async () => { throw new FoundryRefusal('acme-payments has no owner', 'ApiWithoutOwner', ['acme-payments']); });
+    for (const operation of [null, 'refunds.create']) {
+      const hook = setup({ apiPage: async () => stock, operationPage }, { operation });
+      await waitFor(() => expect(hook.result.current.unowned).toBe(hook.result.current.label('ui.catalogue.importedUnknown')));
+      expect(hook.result.current.header?.version).toBe('v1.4.0');
+      expect(hook.result.current.notFound).toBeNull();
+      expect(hook.onRefusal).not.toHaveBeenCalled();
+      hook.unmount();
+    }
+    const owned = setup();
+    await waitFor(() => expect(owned.result.current.header).not.toBeNull());
+    expect(owned.result.current.unowned).toBeNull();
+    owned.unmount();
+  });
 });

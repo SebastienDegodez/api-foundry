@@ -76,10 +76,22 @@ describe('catalogue', () => {
     expect([row?.protocolKey, row?.auditTone, row?.divergencesTone]).toEqual([protocol.toLowerCase(), null, null]);
   });
 
+  // A4.2 (AC-01): of an API no team owns, its name, its protocol, its version and its import date alone, whatever Foundry answers.
+  it.each(['REST', 'EVENT'])('writes the four facts alone of an API served as %s that no team owns', protocol => {
+    const [row] = catalogueRows(label, [{ name: 'api-stock', version: '1.4.0', protocol, owner: { kind: 'common', teams: [] }, importedAt: null,
+      audit: { errors: 2, warnings: 5, auditedAt: '2026-12-09T10:20:00Z', failedAt: '2026-12-09T10:20:00Z' },
+      divergences: { breaking: 1, nonBreaking: 0, accepted: 0, checkedAt: null, ageMinutes: 5 } }]);
+    expect(row).toEqual({
+      key: 'api-stock 1.4.0', name: 'api-stock', protocol: `ui.catalogue.protocol.${protocol}`, protocolKey: protocol.toLowerCase(), owner: 'ui.catalogue.owner.common',
+      kind: 'common', version: 'v1.4.0', description: null, imported: 'ui.catalogue.importedUnknown', audit: null, auditFailed: false, proposal: null,
+      divergences: null, operations: false, examples: null, divergencesTone: null, auditTone: null, examplesTone: 'none', breaking: null
+    });
+  });
+
   // Q1: the audit reads OpenAPI contracts only, so an Events or GraphQL API is never marked as a failed audit, even when a
   // failure date reaches the page.
   it.each(['EVENT', 'GRAPHQL'])('never marks an API served as %s as a failed audit', protocol => {
-    const [row] = catalogueRows(label, [{ name: 'orders-events', version: '1.2.0', protocol, owner: { kind: 'common', teams: [] },
+    const [row] = catalogueRows(label, [{ name: 'orders-events', version: '1.2.0', protocol, owner: { kind: 'team', teams: ['orders-team'] },
       importedAt: null, audit: { errors: null, warnings: null, auditedAt: null, failedAt: '2026-12-09T10:20:00Z' } }]);
     expect(row?.auditFailed).toBe(false);
   });
@@ -87,7 +99,7 @@ describe('catalogue', () => {
   // EP-001-S24 (AC-04): the page of an Events API lists its operations by their direction, so its card opens it; a GraphQL
   // API has no page of its operations yet.
   it.each([['EVENT', true], ['GRAPHQL', false]])('opens the page of the operations of an API served as %s: %s', (protocol, operations) => {
-    const [row] = catalogueRows(label, [{ name: 'orders-events', version: '1.2.0', protocol: protocol as string, owner: { kind: 'common', teams: [] }, importedAt: null }]);
+    const [row] = catalogueRows(label, [{ name: 'orders-events', version: '1.2.0', protocol: protocol as string, owner: { kind: 'team', teams: ['orders-team'] }, importedAt: null }]);
     expect(row?.operations).toBe(operations);
   });
 
@@ -289,7 +301,7 @@ describe('catalogue', () => {
 
   // EP-001-S21 (Q2): « changement cassant » on the card of an API a version proposed of breaks; nothing otherwise.
   it.each([[true, 'ui.catalogue.breaking'], [false, null], [undefined, null]])('writes the badge of an API whose breaking is %s as %s', (breaking, badge) => {
-    const [row] = catalogueRows(label, [{ name: 'a', version: '1', protocol: 'REST', owner: { kind: 'common', teams: [] }, breaking }]);
+    const [row] = catalogueRows(label, [{ name: 'a', version: '1', protocol: 'REST', owner: { kind: 'team', teams: ['orders-team'] }, breaking }]);
     expect(row?.breaking).toBe(badge);
   });
 
@@ -305,7 +317,7 @@ describe('catalogue', () => {
     [{ breaking: null, nonBreaking: null, accepted: null, checkedAt: null, ageMinutes: null }, 'none'],
     [null, 'none']
   ])('tones the divergences %j %s, the accepted ones left out', (divergences, tone) => {
-    const [row] = catalogueRows(label, [{ name: 'a', version: '1', protocol: 'REST', owner: { kind: 'common', teams: [] }, divergences }]);
+    const [row] = catalogueRows(label, [{ name: 'a', version: '1', protocol: 'REST', owner: { kind: 'team', teams: ['orders-team'] }, divergences }]);
     expect(row?.divergencesTone).toBe(tone);
   });
 
@@ -318,7 +330,7 @@ describe('catalogue', () => {
     [{ errors: 0, warnings: 0, auditedAt: 'not a date', failedAt: null }, 'none'],
     [null, 'none']
   ])('tones the audit %j %s', (audit, tone) => {
-    const [row] = catalogueRows(label, [{ name: 'a', version: '1', protocol: 'REST', owner: { kind: 'common', teams: [] }, audit }]);
+    const [row] = catalogueRows(label, [{ name: 'a', version: '1', protocol: 'REST', owner: { kind: 'team', teams: ['orders-team'] }, audit }]);
     expect(row?.auditTone).toBe(tone);
   });
 
@@ -329,7 +341,7 @@ describe('catalogue', () => {
     [{ reviewed: 0, deliveredAt: null, verified: 0, verifiedAt: null }, 'none'],
     [null, 'none']
   ])('tones the examples %j %s', (examples, tone) => {
-    const [row] = catalogueRows(label, [{ name: 'a', version: '1', protocol: 'EVENT', owner: { kind: 'common', teams: [] }, examples }]);
+    const [row] = catalogueRows(label, [{ name: 'a', version: '1', protocol: 'EVENT', owner: { kind: 'team', teams: ['orders-team'] }, examples }]);
     expect(row?.examplesTone).toBe(tone);
   });
 

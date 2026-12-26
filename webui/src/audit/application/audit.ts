@@ -16,17 +16,6 @@ export function sourceText(label: Label, contract: Pick<AuditSummary, 'source' |
   return contract.role ? `${kind} · ${label(`ui.audit.role.${contract.role}`)}` : `${kind} · ${contract.artifact}`;
 }
 
-type Named = Pick<AuditSummary, 'apiName' | 'apiVersion' | 'common'>;
-
-// Zone 2: the note under the list for its common APIs, one line for all of them, none without.
-export function commonNote(label: Label, contracts: Named[] | null | undefined): string | null {
-  const common = (contracts ?? []).filter(contract => contract.common).map(contract => `${contract.apiName} ${contract.apiVersion}`);
-  if (common.length === 0) {
-    return null;
-  }
-  return common.length === 1 ? label('ui.ownership.commonWarning', common[0]) : label('ui.audit.commonMany', common.join(', '));
-}
-
 // Zone 2: the file a contract was read from, for its tooltip: none for Microcks.
 export function sourceFile(contract: Pick<AuditSummary, 'source' | 'artifact'>): string {
   return contract.source === 'microcks' ? '' : contract.artifact;

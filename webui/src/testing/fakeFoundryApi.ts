@@ -158,9 +158,9 @@ export function anAuditOverview(overrides: Partial<AuditOverview> = {}): AuditOv
     ruleset: 'acme-payments v2', disabledRules: [],
     contracts: [
       { key: 'microcks:Payments API-1.0.0.yaml', apiName: 'Payments API', apiVersion: '1.0.0', source: 'microcks', artifact: 'Payments API-1.0.0.yaml',
-        ruleset: 'acme-payments v2', errors: 1, warnings: 2, auditedAt: '2026-04-02T09:30:00Z', common: false, role: 'primary' },
+        ruleset: 'acme-payments v2', errors: 1, warnings: 2, auditedAt: '2026-04-02T09:30:00Z', role: 'primary' },
       { key: 'git:contracts/refunds.yaml', apiName: 'Refunds API', apiVersion: '2.0.0', source: 'git', artifact: 'contracts/refunds.yaml',
-        ruleset: 'acme-payments v2', errors: 0, warnings: 0, auditedAt: '2026-04-02T09:30:00Z', common: false, role: 'primary' }],
+        ruleset: 'acme-payments v2', errors: 0, warnings: 0, auditedAt: '2026-04-02T09:30:00Z', role: 'primary' }],
     unreached: [], unreadable: [], ...overrides
   };
 }

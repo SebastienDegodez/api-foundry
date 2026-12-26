@@ -10,6 +10,7 @@ const viewModel = (overrides: Partial<OperationPageViewModel> = {}): OperationPa
   label: (key, ...parameters) => `[${[key, ...parameters].join(' ')}]`,
   name: 'acme-payments',
   header: { protocol: 'REST', protocolKey: 'rest', owner: 'payments-team', version: 'v2.3.0' },
+  unowned: null,
   tabs: [{ key: 'operations', label: 'Opérations' }, { key: 'examples', label: 'Exemples' }, { key: 'quality', label: 'Qualité' }],
   tab: 'operations',
   chooseTab: vi.fn(),
@@ -470,5 +471,25 @@ describe('OperationPageView', () => {
     expect(screen.queryByText('[ui.api.quality.noOperation]')).toBeNull();
     rerender(<OperationPageView viewModel={viewModel({ tab: 'quality' })} />);
     expect(screen.getByRole('tabpanel').textContent).toBe('');
+  });
+
+  // A4.2 (AC-02): the header, that it has no owner and when it was imported; neither tab, panel nor visibility.
+  it('shows neither tab nor action on the page of an API without owner, only when it was imported', () => {
+    const { container } = render(<OperationPageView viewModel={viewModel({ name: 'api-stock', unowned: 'importée le 2026-12-10 à 10:00',
+      header: { protocol: 'REST', protocolKey: 'rest', owner: 'Sans propriétaire', version: 'v1.4.0' } })} visibilityPanel={<p>visibilité</p>} changesPanel={<p>changements</p>} />);
+    expect(screen.getByRole('heading', { level: 3, name: '[ui.operations.unowned]' })).toBeTruthy();
+    expect([...container.querySelectorAll('.identity > *')].map(shown => shown.textContent)).toEqual(['api-stock', 'REST', 'Sans propriétaire', 'v1.4.0']);
+    expect([...container.querySelectorAll('.unowned-api p')].map(shown => shown.textContent)).toEqual(['[ui.operations.unowned.hint]', 'importée le 2026-12-10 à 10:00']);
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.queryByRole('tabpanel')).toBeNull();
+    expect(screen.queryByText(/visibilité|changements/)).toBeNull();
+    expect(screen.getAllByRole('button').map(button => button.textContent)).toEqual(['[ui.operations.catalogue]']);
+  });
+
+  it('shows the visibility of an API once its owner is known', () => {
+    const { rerender } = render(<OperationPageView viewModel={viewModel({ header: null })} visibilityPanel={<p>visibilité</p>} />);
+    expect(screen.queryByText('visibilité')).toBeNull();
+    rerender(<OperationPageView viewModel={viewModel()} visibilityPanel={<p>visibilité</p>} />);
+    expect(screen.getByText('visibilité')).toBeTruthy();
   });
 });

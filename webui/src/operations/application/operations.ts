@@ -2,10 +2,10 @@
 // fields of a request, of their types and of the rules of the contract. Every fact (which fields, which type, which
 // bound) is Foundry's, read in the contract of the version in force: the page only writes them in the person's language,
 // never as the contract writes them (« entier », not « integer »).
-import type { AddedFields, ApiOperationExamples, ApiPage, ApiTraffic, CatalogueOwner, OperationEntry, OperationExample, OperationExamples, OperationField, OperationPage, OperationTraffic } from '../../shared/kernel/foundry';
+import type { AddedFields, ApiOperationExamples, ApiPage, ApiTraffic, OperationEntry, OperationExample, OperationExamples, OperationField, OperationPage, OperationTraffic } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import { ageText, dayAndTime, versionText } from '../../shared/kernel/written';
-import { auditText, divergencesText } from '../../shared/kernel/apiFacts';
+import { auditText, divergencesText, importText, ownerText } from '../../shared/kernel/apiFacts';
 import { fieldTypeText, numberText, ruleText } from '../../shared/kernel/fields';
 
 // A field the version in force added carries that version, « v3.0.0 » (EP-001-S23, FR-301); none otherwise.
@@ -138,11 +138,10 @@ export function operationGroups(label: Label, operations: OperationEntry[]): Ope
   ];
 }
 
-function ownerText(label: Label, owner: CatalogueOwner): string {
-  if (owner.kind === 'unknown') {
-    return label('ui.catalogue.owner.unknown');
-  }
-  return owner.kind === 'team' ? owner.teams.join(', ') : label('ui.catalogue.owner.common');
+// What the page of an API no team owns says under its header, its name, its protocol and its version (A4.2): when it was imported,
+// nothing else; none for an API a team owns, or of an unknown owner, whose page shows its detail.
+export function unownedText(label: Label, page: Pick<ApiPage, 'owner' | 'importedAt'>): string | null {
+  return page.owner.kind === 'common' ? importText(label, page.importedAt) : null;
 }
 
 // The card of the API: its owner as the catalogue names it, and its version in force (« payments-team · version 2.3.0 »).
