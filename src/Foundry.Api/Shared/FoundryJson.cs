@@ -77,6 +77,8 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(JoinRequestsViewModel))]
 [JsonSerializable(typeof(JoinRequestBody))]
 [JsonSerializable(typeof(JoinAcceptanceBody))]
+[JsonSerializable(typeof(TrustedForgesViewModel))]
+[JsonSerializable(typeof(ForgeOrganisationBody))]
 [JsonSerializable(typeof(TeamSpaceBody))]
 [JsonSerializable(typeof(TeamSpaceNameBody))]
 [JsonSerializable(typeof(SpaceRepositoriesViewModel))]

@@ -106,7 +106,8 @@ import {
   type TrafficCoverage,
   type TrafficListener,
   type TrafficWorkflowSources,
-  type TrafficWorkflowsPreview
+  type TrafficWorkflowsPreview,
+  type TrustedForges
 } from '../kernel/foundry';
 import type { FoundryApi } from './FoundryApi';
 import { fileName } from './download';
@@ -374,6 +375,9 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     assignApi: (api, space, confirmed) => ask<ApiAssignments>('/api/admin/api-assignments', { json: { api, space, confirmed }, method: 'PUT' }),
     withdrawApiAssignment: (api, confirmed) =>
       ask<ApiAssignments>(`/api/admin/api-assignments?${new URLSearchParams([['api', api], ...confirmed.map(company => ['confirmed', company])])}`, 'delete'),
+    trustedForges: () => ask<TrustedForges>('/api/admin/trusted-forges'),
+    declareForge: (name, organisation) => ask<TrustedForges>('/api/admin/trusted-forges', { json: { name, organisation } }),
+    withdrawForge: organisation => ask<TrustedForges>(`/api/admin/trusted-forges/${encodeURIComponent(organisation)}`, 'delete'),
     spaceRoles: space => ask<SpaceRoles>(`/api/admin/team-spaces/${encodeURIComponent(space)}/roles`),
     giveRole: (space, holder, role) => ask<SpaceRoles>(`/api/admin/team-spaces/${encodeURIComponent(space)}/roles`, { json: { ...holder, role }, method: 'PUT' }),
     withdrawRole: (space, { kind, name }) =>

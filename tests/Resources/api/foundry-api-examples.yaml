@@ -1374,6 +1374,67 @@ operations:
           reason: PartnerFileVersionUnknown
           parameters:
             - 7
+  # EP-007: no organisation of Azure DevOps is trusted here; a name typed in place of the identifier, and one nobody declared.
+  GET /api/admin/trusted-forges:
+    none:
+      request:
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+          Test-Subject: thomas
+          Test-Email: thomas@acme.example
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          forges: []
+          decisions: []
+  POST /api/admin/trusted-forges:
+    unreadable:
+      request:
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+          Test-Groups: foundry-admins
+          Test-Subject: thomas
+          Test-Email: thomas@acme.example
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+        body:
+          name: contoso
+          organisation: contoso
+      response:
+        status: 422
+        mediaType: application/problem+json
+        body:
+          title: Unprocessable Entity
+          status: 422
+          detail: "the identifier of an organisation is written as 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913: neither its name nor its address"
+          reason: ForgeOrganisationIdUnreadable
+          parameters: []
+  DELETE /api/admin/trusted-forges/{organisation}:
+    unknown:
+      request:
+        parameters:
+          organisation: 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+          Test-Subject: thomas
+          Test-Email: thomas@acme.example
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: "this organisation is not declared, or no longer is"
+          reason: ForgeOrganisationNotDeclared
+          parameters: []
   # A2.10: the only space of this instance, for a person with no role; then their request, and one that no longer waits.
   GET /api/my-join-requests:
     outside:

@@ -70,6 +70,29 @@ paths:
                       "ui.admin.calls.space": "Space",
                       "ui.admin.calls.when": "When",
                       "ui.admin.crumbs": "Administration / Foundry",
+                      "ui.admin.forges.cancel": "Cancel",
+                      "ui.admin.forges.declare": "Declare",
+                      "ui.admin.forges.declared": "Declared organisations",
+                      "ui.admin.forges.declaring": "Foundry is asking Azure DevOps…",
+                      "ui.admin.forges.field.identifier": "Identifier of the organisation",
+                      "ui.admin.forges.field.identifier.hint": "For example 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913. For an organisation connected to Microsoft Entra ID, it is in the list to download at Azure DevOps, from « Organization settings », « Microsoft Entra ID ». For any other, open https://dev.azure.com/contoso/_apis/connectionData with its name: it is the value of instanceId.",
+                      "ui.admin.forges.field.name": "Name of the organisation",
+                      "ui.admin.forges.field.name.hint": "Its name at Azure DevOps, for example contoso. It only helps people recognise it: Foundry does not check that it is the one of this identifier.",
+                      "ui.admin.forges.form.title": "Declare an Azure DevOps organisation",
+                      "ui.admin.forges.intro": "Declare the Azure DevOps organisation of your company by its identifier. Foundry checks that Azure DevOps publishes the keys that sign the tokens of its pipelines, then trusts it. GitHub has a single issuer, which Foundry already knows: there is nothing to declare for it.",
+                      "ui.admin.forges.journal": "Journal of the trusted forges",
+                      "ui.admin.forges.journal.declared": "{0} ({1}) declared",
+                      "ui.admin.forges.journal.withdrawn": "{0} ({1}) withdrawn",
+                      "ui.admin.forges.line": "{0} · {1} · {2} · declared by {3}",
+                      "ui.admin.forges.none": "No organisation is declared.",
+                      "ui.admin.forges.notYet": "For now, declaring an organisation opens nothing: Foundry does not accept the tokens of Azure DevOps pipelines yet.",
+                      "ui.admin.forges.said.declared": "{0} is declared.",
+                      "ui.admin.forges.said.withdrawn": "{0} is withdrawn.",
+                      "ui.admin.forges.title": "Trusted forges",
+                      "ui.admin.forges.withdraw": "Withdraw",
+                      "ui.admin.forges.withdraw.consequence": "To trust them again, declare the organisation again. The journal keeps this withdrawal.",
+                      "ui.admin.forges.withdraw.loss": "Foundry no longer trusts the pipelines of {0} ({1}).",
+                      "ui.admin.forges.withdraw.title": "Withdraw {0}",
                       "ui.admin.intro": "AI providers, spaces of the teams and partner companies. The administrator of the instance enables the AI providers in the settings of Foundry; each space chooses among those enabled for it, or none.",
                       "ui.admin.partners.actions": "Actions",
                       "ui.admin.partners.administrator": "Administrator",
@@ -1780,6 +1803,14 @@ paths:
                       "ui.refusal.ClientGeneratorMissing": "Kiota {0} is not installed beside Foundry: nothing was written",
                       "ui.refusal.ContextManagementMissing": "You do not manage the settings of {0}: the right « Team context: Manage » is missing, an administrator of the space or of the instance can give it to you",
                       "ui.refusal.ExampleNotTryable": "The operation {1} of {0} offers no trial of the example {2}",
+                      "ui.refusal.ForgeIssuerMismatch": "Organisation not confirmed: what answers for this identifier is not the issuer of this organisation. Nothing was saved. Check the identifier",
+                      "ui.refusal.ForgeIssuerUnreachable": "Azure DevOps gave Foundry no answer: nobody knows yet whether this organisation exists. Nothing was saved. Try again; if it lasts, an operator must let Foundry reach the issuers of Azure DevOps",
+                      "ui.refusal.ForgeOrganisationAlreadyDeclared": "This organisation is already declared, under the name {0}",
+                      "ui.refusal.ForgeOrganisationIdUnreadable": "The identifier of an organisation is written as 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913: neither its name nor its address",
+                      "ui.refusal.ForgeOrganisationNameTaken": "Another organisation is declared under the name {0}: {1}. Check the identifier, or withdraw it first",
+                      "ui.refusal.ForgeOrganisationNameUnreadable": "The name of an organisation is the one it has at Azure DevOps: unaccented letters, digits and hyphens, a letter or a digit at both ends, 49 characters at most",
+                      "ui.refusal.ForgeOrganisationNotDeclared": "This organisation is not declared, or no longer is",
+                      "ui.refusal.ForgeOrganisationNotFound": "Organisation not found: Azure DevOps publishes no issuer for this identifier. Nothing was saved. Check the identifier",
                       "ui.refusal.IdentityProviderUnavailable": "The identity provider does not answer for now: try again in a moment",
                       "ui.refusal.JoinRequestAlreadyWaiting": "A request of yours already waits for this space: take it back to make another one",
                       "ui.refusal.JoinRequestNotWaiting": "This request no longer waits for an answer: it was answered or taken back",
@@ -1857,6 +1888,7 @@ paths:
                       "ui.refusal.TooManyJoinRequests": "At most {0} requests a day, those taken back included: try again tomorrow",
                       "ui.refusal.TooManyRequests": "Too many requests: try again in a moment",
                       "ui.refusal.TrafficChangeMissing": "You are a reader of {0}: the right « Traffic: Modify » is missing, an administrator can give it to you",
+                      "ui.refusal.TrustedForgesUnreadable": "Foundry cannot read which forges it trusts: it trusts none, and none is declared nor withdrawn. Try again; if it lasts, an operator must restore their storage",
                       "ui.refusal.VisibilityReservedToOwnerTeam": "Reserved to the owner team: only the team that owns {0} chooses who may read it",
                       "ui.refusal.WebSignInRequired": "This is done by a person signed in to the web page of Foundry: not with a token, nor by an agent. Sign in to Foundry again if you are on its page",
                       "ui.reject": "Reject",
@@ -2485,6 +2517,8 @@ paths:
                       "ui.tutorial.step.admin.about.title": "Administration",
                       "ui.tutorial.step.admin.apis.text": "An API belongs to the space of the repository it is imported from. When no space has that repository, the API has no owner, and it comes first here: give it one.\n\nChoose the API, then the space. For example, assign api-paiement to payments: its members may change it at once. When the API is open to partners, their names are shown before you confirm, because their access follows it.\n\nWithdraw the assignment to give the API back to the space of its repository.",
                       "ui.tutorial.step.admin.apis.title": "API assignments",
+                      "ui.tutorial.step.admin.forges.text": "Foundry only trusts the pipelines of the Azure DevOps organisations declared here. You type the identifier, never an address: Foundry works out the address of the issuer and asks it for its keys. « Organisation not found » means that Azure DevOps publishes nothing for this identifier.\n\nFor example, declare contoso with 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913, and withdraw it when your company leaves it. The journal keeps who did it and when.\n\nFor now this opens nothing: Foundry does not accept the tokens of these pipelines yet.",
+                      "ui.tutorial.step.admin.forges.title": "Trusted forges",
                       "ui.tutorial.step.admin.spaces.text": "Each team works in its own space, whatever its groups are called at the identity provider. The identifier is chosen once, because the APIs and the addresses rely on it; the name can change at any time.\n\nCreate the space, then open Members to name a group or a person. For example, payments, shown as Payments Team, open to GRP-SEC-PAY-0042.\n\nOpen Repositories to attach the repositories of the team: the APIs imported from them belong to its space at once. Those the settings of the instance attach are only detached there.",
                       "ui.tutorial.step.admin.spaces.title": "Spaces",
                       "ui.tutorial.step.admin.tokens.text": "You read here every personal token, whose it is, its space and its last use, never the token itself.\n\nRevoke one that leaked, or that nobody uses any more: every call it makes afterwards is refused, and its person reads your name beside it. For example, revoke the token of a laptop that was lost.",
@@ -6229,6 +6263,74 @@ paths:
               examples:
                 withdrawn:
                   value: {"apis": [{"api": "api-paiement", "version": "1.0.0", "teams": [], "ownerless": true, "assignedTo": null, "partners": []}, {"api": "api-facture", "version": "2.0.0", "teams": ["checkout-team"], "ownerless": false, "assignedTo": null, "partners": [{"company": "lumen-bank", "name": "Lumen Bank"}]}], "decisions": [{"person": "Nadia", "at": "2026-12-26T09:00:00Z", "api": "api-paiement", "space": "payments-team", "assigned": false}, {"person": "Nadia", "at": "2026-12-25T09:00:00Z", "api": "api-paiement", "space": "payments-team", "assigned": true}]}
+  /api/admin/trusted-forges:
+    get:
+      operationId: trustedForges
+      summary: The organisations of Azure DevOps Foundry trusts (EP-007). One example, none declared.
+      responses:
+        '200':
+          description: The organisations as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrustedForges'
+              examples:
+                none:
+                  value: {"forges": [], "decisions": []}
+    post:
+      operationId: declareForge
+      x-microcks-operation:
+        dispatcher: JSON_BODY
+        dispatcherRules: '{"exp": "/organisation", "operator": "equals", "cases": {"7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b914": "unknown", "default": "declared"}}'
+      summary: 'Declares an organisation (EP-007). Two examples, dispatched on the identifier: contoso, and one no issuer answers for.'
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object}
+            examples:
+              declared:
+                value: {"name": "contoso", "organisation": "7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913"}
+              unknown:
+                value: {"name": "contoso", "organisation": "7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b914"}
+      responses:
+        '200':
+          description: The organisations as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrustedForges'
+              examples:
+                declared:
+                  value: {"forges": [{"forge": "Azure DevOps", "name": "contoso", "organisation": "7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913", "issuer": "https://vstoken.dev.azure.com/7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913", "person": "Thomas", "at": "2026-12-25T09:00:00Z"}], "decisions": [{"person": "Thomas", "at": "2026-12-25T09:00:00Z", "name": "contoso", "organisation": "7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913", "declared": true}]}
+        '422':
+          description: No issuer answers for this organisation
+          content:
+            application/problem+json:
+              schema: {type: object}
+              examples:
+                unknown:
+                  value: {"title": "Unprocessable Entity", "status": 422, "detail": "organisation not found: Azure DevOps publishes no issuer for this identifier. Nothing was saved. Check the identifier", "reason": "ForgeOrganisationNotFound", "parameters": []}
+  /api/admin/trusted-forges/{organisation}:
+    delete:
+      operationId: withdrawForge
+      summary: Withdraws an organisation (EP-007). One example, contoso.
+      parameters:
+        - name: organisation
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            withdrawn: {value: 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913}
+      responses:
+        '200':
+          description: The organisations as they now are
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrustedForges'
+              examples:
+                withdrawn:
+                  value: {"forges": [], "decisions": [{"person": "Thomas", "at": "2027-01-15T09:00:00Z", "name": "contoso", "organisation": "7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913", "declared": false}, {"person": "Thomas", "at": "2026-12-25T09:00:00Z", "name": "contoso", "organisation": "7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913", "declared": true}]}
   /api/my-join-requests:
     get:
       operationId: joinableSpaces
@@ -10077,6 +10179,12 @@ components:
               api: {type: string}
               space: {type: string}
               assigned: {type: boolean}
+    TrustedForges:
+      type: object
+      required: [forges, decisions]
+      properties:
+        forges: {type: array, items: {type: object, required: [forge, name, organisation, issuer, person, at]}}
+        decisions: {type: array, items: {type: object, required: [person, at, name, organisation, declared]}}
     JoinableSpaces:
       type: object
       required: [address, spaces]
