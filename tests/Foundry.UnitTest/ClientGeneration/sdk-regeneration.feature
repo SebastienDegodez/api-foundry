@@ -178,3 +178,20 @@ Feature: Régénérer le SDK par une PR de la CI du dépôt quand un nouveau con
     And payments-team a publié le guide de migration du retrait de refundId, pas celui de status
     When la CI du dépôt SDK, sur sa branche par défaut, demande la dernière version importée d'acme-payments
     Then elle lit que seul le retrait de refundId a un guide publié
+
+  @Q3 @error-case
+  Scenario: S20_Le pipeline révoqué du dépôt SDK ne lit rien et n'est pas déclenché, jusqu'à ce qu'il soit autorisé de nouveau
+    Given Foundry a suivi le contrat 2.4.0 de payments-team/acme-payments-api au commit 3f9c2a1
+    And Inès a révoqué le pipeline de payments-team/acme-payments-sdk-dotnet pour acme-payments
+    When la CI du dépôt SDK, sur sa branche par défaut, demande la dernière version importée d'acme-payments
+    Then Foundry refuse : le contrat d'acme-payments est réservé à la CI de son dépôt SDK et à son équipe
+    When la CI du dépôt SDK, sur sa branche par défaut, demande le contrat de payments-team/acme-payments-api au commit 3f9c2a1
+    Then Foundry refuse : le contrat d'acme-payments est réservé à la CI de son dépôt SDK et à son équipe
+    And elle ne reçoit aucun octet du contrat
+    Given le contrat 2.5.0 mergé dans payments-team/acme-payments-api au commit 4a0d3b2
+    When Foundry importe acme-payments 2.5.0
+    Then l'import n'échoue pas
+    And Foundry n'a déclenché la CI de payments-team/acme-payments-sdk-dotnet qu'une fois
+    Given Inès a autorisé de nouveau le pipeline de payments-team/acme-payments-sdk-dotnet pour acme-payments
+    When Foundry relit les APIs importées
+    Then la CI du dépôt SDK, sur sa branche par défaut, lit que la dernière version importée est 2.5.0, de payments-team/acme-payments-api @ 4a0d3b2

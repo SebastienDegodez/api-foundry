@@ -14,6 +14,7 @@ Feature: Donner à Foundry le dépôt SDK .NET d'une API, créé par l'administr
     When Thomas donne payments-team/acme-payments-sdk-dotnet comme dépôt SDK .NET d'acme-payments
     Then le dépôt payments-team/acme-payments-sdk-dotnet est enregistré pour acme-payments et .NET
     And l'onglet « SDK » d'acme-payments montre .NET à initialiser dans payments-team/acme-payments-sdk-dotnet
+    And les pipelines de confiance montrent payments-team/acme-payments-sdk-dotnet pour acme-payments, ajouté par Thomas à l'instant
     And aucun dépôt n'a été créé par Foundry
 
   @AC-02 @error-case
@@ -70,6 +71,7 @@ Feature: Donner à Foundry le dépôt SDK .NET d'une API, créé par l'administr
     And l'API acme-payments sans dépôt SDK
     When Thomas donne le dépôt Azure Repos contoso/payments/acme-payments-sdk-dotnet comme dépôt SDK .NET d'acme-payments
     Then le dépôt Azure Repos contoso/payments/acme-payments-sdk-dotnet est enregistré pour acme-payments et .NET, à initialiser
+    And les pipelines de confiance n'en montrent aucun
     And aucun dépôt n'a été créé par Foundry
 
   @AC-03 @azure-devops @error-case

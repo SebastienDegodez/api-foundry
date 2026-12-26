@@ -1,4 +1,5 @@
 using Foundry.Application.Shared;
+using Foundry.Domain.ClientGeneration;
 
 namespace Foundry.Application.ClientGeneration;
 
@@ -10,9 +11,10 @@ namespace Foundry.Application.ClientGeneration;
 /// Then the forge, as Foundry's application: refused when the application is not installed on the repository
 /// (<see cref="SdkRepositoryNotReachableException"/>), when it lacks a right the initialisation needs, each one named
 /// (<c>ForgeRights.RequireSdkRights</c>), when the repository holds more than a README, a LICENSE and a <c>.gitignore</c>
-/// (<c>RepositoryRoot.RequireOnlyStarterFiles</c>). Nothing is recorded on a refusal. Foundry never creates a repository.
+/// (<c>RepositoryRoot.RequireOnlyStarterFiles</c>). Nothing is recorded on a refusal; the gift is recorded
+/// with who made it and when. Foundry never creates a repository.
 /// </summary>
-public sealed class GiveSdkRepositoryUseCase(IUserAuthorization authorization, ISdkRepositoryForgesGateway forges, ISdkRepositoryWriterGateway repositories)
+public sealed class GiveSdkRepositoryUseCase(IUserAuthorization authorization, ISdkRepositoryForgesGateway forges, ISdkRepositoryWriterGateway repositories, TimeProvider clock)
 {
     public async Task HandleAsync(GiveSdkRepositoryCommand command, CancellationToken cancellationToken)
     {
@@ -20,7 +22,7 @@ public sealed class GiveSdkRepositoryUseCase(IUserAuthorization authorization, I
         authorization.RequireAdministrator();
         var written = command.Repository.Repository;
         var named = await forges.NameOfAsync(written, cancellationToken) ?? throw new SdkRepositoryNotReachableException(written);
-        var gift = command.Repository with { Repository = named };
+        var gift = new SdkRepository(command.Repository.Target, named).GivenBy(new SdkGift(command.Person, clock.GetUtcNow()));
         if (!(await repositories.ReadAsync(cancellationToken)).Admits(gift))
         {
             return;

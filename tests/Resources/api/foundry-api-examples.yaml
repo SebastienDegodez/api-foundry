@@ -1435,6 +1435,115 @@ operations:
           detail: "this organisation is not declared, or no longer is"
           reason: ForgeOrganisationNotDeclared
           parameters: []
+  # EP-007: no pipeline is trusted here; a repository of no team, one nobody authorised, and a person where only a pipeline reads.
+  GET /api/admin/trusted-pipelines:
+    none:
+      request:
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+          Test-Subject: thomas
+          Test-Email: thomas@acme.example
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          readable: true
+          manageable: true
+          pipelines: []
+          decisions: []
+  GET /api/portal/apis/{name}/trusted-pipelines:
+    none:
+      request:
+        parameters:
+          name: unknown-api
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+          Test-Subject: thomas
+          Test-Email: thomas@acme.example
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          readable: true
+          manageable: true
+          pipelines: []
+          decisions: []
+  POST /api/portal/apis/{name}/trusted-pipelines:
+    unbound:
+      request:
+        parameters:
+          name: unknown-api
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+          Test-Groups: foundry-admins
+          Test-Subject: thomas
+          Test-Email: thomas@acme.example
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+        body:
+          repository: nobody/nothing
+      response:
+        status: 422
+        mediaType: application/problem+json
+        body:
+          title: Unprocessable Entity
+          status: 422
+          detail: "nobody/nothing is not a repository of the space that owns the API: only a repository attached to that space can be authorised"
+          reason: PipelineRepositoryNotBound
+          parameters:
+            - nobody/nothing
+  DELETE /api/portal/apis/{name}/trusted-pipelines/{owner}/{repository}:
+    unknown:
+      request:
+        parameters:
+          name: unknown-api
+          owner: nobody
+          repository: nothing
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+          Test-Subject: thomas
+          Test-Email: thomas@acme.example
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 404
+        mediaType: application/problem+json
+        body:
+          title: Not Found
+          status: 404
+          detail: "this repository is not authorised for this API, or no longer is"
+          reason: PipelineNotAuthorised
+          parameters: []
+  GET /api/portal/apis/{name}/pipeline-contract:
+    person:
+      request:
+        parameters:
+          name: unknown-api
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+          Test-Subject: thomas
+          Test-Email: thomas@acme.example
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 403
+        mediaType: application/problem+json
+        body:
+          title: Forbidden
+          status: 403
+          detail: "this pipeline may not read the contract of unknown-api: the repository of the workflow must be authorised for unknown-api by the people who manage it, and the workflow must run on its default branch, on a push, a schedule or a start by hand, never on a pull request"
+          reason: PipelineNotTrusted
+          parameters:
+            - unknown-api
   # A2.10: the only space of this instance, for a person with no role; then their request, and one that no longer waits.
   GET /api/my-join-requests:
     outside:

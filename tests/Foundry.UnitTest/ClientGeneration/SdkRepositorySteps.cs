@@ -1,11 +1,13 @@
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ClientGeneration;
+using Foundry.Application.ClientGeneration.Published;
 using Foundry.Application.Shared;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ClientGeneration;
 using Foundry.Infrastructure.Messages;
+using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
 using Reqnroll;
@@ -24,6 +26,7 @@ public sealed class SdkRepositorySteps : IDisposable
 {
     private readonly string folder = Directory.CreateTempSubdirectory("foundry-sdk-repositories-").FullName;
     private readonly ReadingForge forge = new();
+    private readonly PassTime clock = new();
     private Exception? refusal;
     private Exception? listing;
 
@@ -104,6 +107,13 @@ public sealed class SdkRepositorySteps : IDisposable
         Assert.Equal(("azure-devops", repository, SdkRepositoryViewModel.ToInitialize), (shown.Forge, shown.Repository, shown.State));
     }
 
+    [Then(@"^les pipelines de confiance montrent ([\w/.-]+) pour ([\w-]+), ajouté par Thomas à l'instant$")]
+    public async Task TrustedFrom(string repository, string api) =>
+        Assert.Equal([new GivenSdkRepository(new ApiName(api), Named(repository), "Thomas", clock.Now)], await new GivenSdkRepositories(Store).ReadAsync(TestContext.Current.CancellationToken));
+
+    [Then(@"^les pipelines de confiance n'en montrent aucun$")]
+    public async Task NoneTrusted() => Assert.Empty(await new GivenSdkRepositories(Store).ReadAsync(TestContext.Current.CancellationToken));
+
     [Then(@"^aucun dépôt n'a été créé par Foundry$")]
     public void NoRepositoryWasCreated() => Assert.All(forge.Calls, call => Assert.StartsWith("read ", call, StringComparison.Ordinal));
 
@@ -132,8 +142,8 @@ public sealed class SdkRepositorySteps : IDisposable
     private Task GiveAsync(IUserAuthorization user, string repository, string api) => GiveAsync(user, Named(repository), api);
 
     private Task GiveAsync(IUserAuthorization user, RepositoryName repository, string api) =>
-        new GiveSdkRepositoryUseCase(user, forge, Store).HandleAsync(
-            new GiveSdkRepositoryCommand(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(new SdkTarget(new ApiName(api), ClientLanguage.CSharp), repository)),
+        new GiveSdkRepositoryUseCase(user, forge, Store, clock).HandleAsync(
+            new GiveSdkRepositoryCommand(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(new SdkTarget(new ApiName(api), ClientLanguage.CSharp), repository), "Thomas"),
             TestContext.Current.CancellationToken);
 
     private Task<IReadOnlyList<SdkRepositoryViewModel>> ReadAsync(string api) =>

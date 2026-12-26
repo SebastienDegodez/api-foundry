@@ -64,7 +64,7 @@ internal sealed class EnterpriseServer : IAsyncDisposable
             return Results.StatusCode(204);
         });
         server.MapGet("/api/v3/repos/{owner}/{name}", (string owner, string name) => Ids.TryGetValue(owner + "/" + name, out var id)
-            ? Json(new JsonObject { ["id"] = id, ["default_branch"] = "main" })
+            ? Json(new JsonObject { ["id"] = id, ["owner"] = new JsonObject { ["id"] = Accounts.GetValueOrDefault(owner, 4199) }, ["default_branch"] = "main" })
             : Results.StatusCode(404));
         server.MapGet("/api/v3/repos/{owner}/{name}/contents/{**path}", (string owner, string name, string path, string? @ref) =>
             Files.TryGetValue((owner + "/" + name, @ref ?? string.Empty, path), out var file)
@@ -97,6 +97,9 @@ internal sealed class EnterpriseServer : IAsyncDisposable
 
     /// <summary>The identifier of each repository it holds.</summary>
     public ConcurrentDictionary<string, long> Ids { get; } = new() { [SdkRepository] = 812734, [ContractRepository] = 812735 };
+
+    /// <summary>The identifier of the account that holds the repositories of each owner.</summary>
+    public ConcurrentDictionary<string, long> Accounts { get; } = new() { ["payments-team"] = 4101, ["checkout-team"] = 4102 };
 
     /// <summary>The bytes of each file it holds, by repository, commit (empty for the default branch) and path.</summary>
     public ConcurrentDictionary<(string Repository, string Commit, string Path), byte[]> Files { get; } = new();

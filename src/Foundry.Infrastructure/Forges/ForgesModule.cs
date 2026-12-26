@@ -43,6 +43,8 @@ public static class ForgesModule
         services.TryAddSingleton<ISdkRepositoryForgesGateway>(provider => SdkRepositoriesOf(provider.GetRequiredService<GitHubAccess>(), provider.GetRequiredService<AzureDevOpsAccess>()));
         // FR-604: the sandbox repository of the mocks of the partners, on GitHub alone for now.
         services.TryAddSingleton<ISandboxRepositoryForgeGateway>(provider => provider.GetRequiredService<GitHubAccess>().Sandbox ?? new NoSandboxForge());
+        // EP-007: the repositories whose pipeline reads a contract, on GitHub alone for now.
+        services.TryAddSingleton(provider => provider.GetRequiredService<GitHubAccess>().Pipelines ?? new NoPipelineRepositories());
         services.TryAddSingleton<ISandboxRepositoryStateGateway>(provider => provider.GetRequiredService<ISandboxRepositoryForgeGateway>());
         return services;
     }

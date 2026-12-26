@@ -2,11 +2,14 @@ using Foundry.Domain.Catalogue;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Catalogue.Published;
 using Foundry.Application.ClientGeneration;
+using Foundry.Application.ClientGeneration.Published;
+using Foundry.Application.Access.Published;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design.Published;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Access;
 using Foundry.Infrastructure.AzureDevOps;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractCompatibility;
@@ -52,6 +55,7 @@ public static class ClientGenerationModule
 
         services.TryAddSingleton<ISdkRepositoryWriterGateway>(_ => new FileSdkRepositories(StoresModule.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<ISdkRepositoriesGateway>(provider => provider.GetRequiredService<ISdkRepositoryWriterGateway>());
+        services.TryAddSingleton<IGivenSdkRepositories>(provider => new GivenSdkRepositories(provider.GetRequiredService<ISdkRepositoriesGateway>()));
         // A5.2: the SDK repositories of an API private to other teams are not read; the catalogue says who sees it.
         services.TryAddSingleton<ISdkApiSightingsGateway>(provider => new CatalogueSdkApiSightings(provider.GetRequiredService<ISeenApis>()));
         // EP-007: the initialisation of an SDK repository by its owner team: the Kiota the instance runs, found in its PATH (the
@@ -94,7 +98,10 @@ public static class ClientGenerationModule
         services.TryAddSingleton<ISdkContractOriginsGateway>(OriginsOf);
         services.TryAddSingleton<ISdkRegenerationsGateway>(provider => new ForgeSdkRegenerations(ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>())));
         services.TryAddSingleton<ISdkRepositoryIdentitiesGateway>(provider => new ForgeSdkRepositoryIdentities(
-            provider.GetRequiredService<ISdkRepositoriesGateway>(), ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>())));
+            provider.GetRequiredService<ISdkRepositoriesGateway>(), ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>()),
+            provider.GetRequiredService<ISdkPipelineRevocations>()));
+        services.AddRevokedSdkPipelines(configuration);
+        services.TryAddSingleton<ISdkPipelineRevocations>(provider => new AccessSdkPipelineRevocations(provider.GetRequiredService<IRevokedSdkPipelines>()));
         services.AddDomainEventsModule();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IDomainEventHandler<SdkContractImported>, RequestSdkRegenerationHandler>());
         // One scope is one pass: what it reads of Microcks and the commits it looks for are counted there, what it found kept.

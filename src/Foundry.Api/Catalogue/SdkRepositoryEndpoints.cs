@@ -28,7 +28,7 @@ internal static class SdkRepositoryEndpoints
         {
             var target = new SdkTarget(new ApiName(name), ClientLanguage.OfSdk(language));
             var repository = new RepositoryName(Forge.Named(gift?.Forge ?? Forge.GitHub.Identifier), gift?.Repository!);
-            await give.HandleAsync(new GiveSdkRepositoryCommand(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(target, repository)), lifetime.ApplicationStopping);
+            await give.HandleAsync(new GiveSdkRepositoryCommand(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(target, repository), CallerName.Of(context).Name), lifetime.ApplicationStopping);
             return new SdkRepositoriesView(await list.HandleAsync(new ListSdkRepositoriesQuery(), context.RequestAborted));
         });
         api.MapGet("/portal/apis/{name}/sdk-repositories", async (string name, ReadApiSdkRepositoriesUseCase read, CancellationToken cancellationToken) =>

@@ -7,8 +7,22 @@ namespace Foundry.Domain.ClientGeneration;
 /// (PRD of the portal P4, P4.10, EP-007): Foundry never creates it. Until the owner team initialises it, it is « to
 /// initialise ».
 /// </summary>
-public sealed record SdkRepository(SdkTarget Target, RepositoryName Repository)
+public sealed record SdkRepository(SdkTarget Target, GivenRepository Given)
 {
+    /// <summary>That repository, by whoever gave it.</summary>
+    public SdkRepository(SdkTarget target, RepositoryName repository)
+        : this(target, new GivenRepository(repository, null))
+    {
+    }
+
+    public RepositoryName Repository => Given.Name;
+
+    /// <summary>Who gave it and when; none for one given before Foundry kept it.</summary>
+    public SdkGift? Gift => Given.Gift;
+
+    /// <summary>The same repository, given by them.</summary>
+    public SdkRepository GivenBy(SdkGift? gift) => this with { Given = Given with { Gift = gift } };
+
     /// <summary>
     /// Whether its own CI regenerates its client when a new contract is in force: on GitHub alone for now, so that Foundry
     /// follows no contract for the others.

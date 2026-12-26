@@ -1,11 +1,13 @@
 using System.Text;
+using Foundry.Application.Access;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ClientGeneration;
 using Foundry.Application.ContractAudits;
-using Foundry.Application.Design;
 using Foundry.Application.Design.Published;
+using Foundry.Application.Design;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Access;
 using Foundry.Infrastructure.ClientGeneration;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Forges;
@@ -294,7 +296,7 @@ public sealed class SdkRegenerationRulesTests : IDisposable
     {
         var repositories = new FileSdkRepositories(folder);
         await repositories.RecordAsync(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(Payments, new RepositoryName(Forge.GitHub, "payments-team/payments-sdk")), Token);
-        var identities = new ForgeSdkRepositoryIdentities(repositories, new Dictionary<Forge, ISdkContractForge>());
+        var identities = new ForgeSdkRepositoryIdentities(repositories, new Dictionary<Forge, ISdkContractForge>(), new AccessSdkPipelineRevocations(new RevokedSdkPipelines(new PipelineTrustJournal(new FilePipelineTrustLines(folder)))));
         var run = new PipelineRun("812734", new PipelineTrigger("refs/heads/main", "schedule"));
         var read = new ReadSdkContractUseCase(identities, SignedInUser.MemberOf("payments-team"), new EveryTeam(), Journal(false), new InForce());
 

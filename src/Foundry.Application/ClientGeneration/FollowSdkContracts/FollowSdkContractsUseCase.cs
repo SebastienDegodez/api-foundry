@@ -14,6 +14,7 @@ namespace Foundry.Application.ClientGeneration;
 /// them. It is journaled first, so that a version is told once, whatever becomes of what it starts: the scheduled check of the SDK
 /// repository catches the rest up. An API whose contract comes from no bound repository is left. A repository that is no longer
 /// the one of the first import (<c>SdkContractImports.Recognises</c>) is refused with <see cref="SdkRepositoryReplacedException"/>.
+/// One whose pipeline was revoked (<see cref="SdkPipelineRevokedException"/>) is left: nothing is imported nor started for it.
 /// A forge that does not answer for one API keeps nothing of it, so that the next pass tries again, and does not stop the others:
 /// the failures are thrown at the end, together.
 /// </summary>
@@ -38,6 +39,10 @@ public sealed class FollowSdkContractsUseCase(
                 or SdkRepositoryNotReachableException or SdkRepositoryReplacedException)
             {
                 failures.Add(unfollowed);
+            }
+            catch (SdkPipelineRevokedException)
+            {
+                // Its CI would read nothing: the version is imported, and the CI started, once the pipeline is authorised again.
             }
         }
 

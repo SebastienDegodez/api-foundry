@@ -300,7 +300,7 @@ public sealed partial class SdkContractApiTest : IAsyncLifetime
         Assert.Equal((HttpStatusCode.ServiceUnavailable, "SdkRepositoryForgeUnavailable"), (status, Proposals.Refusal(refusal)));
     }
 
-    // Q3: this identity opens these two reads and nothing else.
+    // Q3: this identity opens the contracts a pipeline reads and nothing else.
     [Fact]
     public async Task The_token_of_the_CI_opens_no_other_route()
     {
@@ -322,7 +322,7 @@ public sealed partial class SdkContractApiTest : IAsyncLifetime
         }
 
         Assert.True(endpoints.Count > 100, "only " + endpoints.Count + " routes");
-        Assert.Equal(["GET /api/portal/apis/{name}/sdk-repositories/{language}/contract", "GET /api/portal/apis/{name}/sdk-repositories/{language}/contract/{commit}"], opened.Order(StringComparer.Ordinal));
+        Assert.Equal(["GET /api/portal/apis/{name}/pipeline-contract", "GET /api/portal/apis/{name}/sdk-repositories/{language}/contract", "GET /api/portal/apis/{name}/sdk-repositories/{language}/contract/{commit}"], opened.Order(StringComparer.Ordinal));
     }
 
     // AC-01: the command line of a person of the owner team reads it too, another team does not.

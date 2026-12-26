@@ -8,7 +8,7 @@ namespace Foundry.Application.ClientGeneration;
 /// repository given for that API, by the token its forge signed, on its default branch alone (<c>SdkRepositoryIdentity.Admits</c>,
 /// the identifier and the branch asked of the forge now, so that a repository taken back reads nothing more), as long as it is the
 /// repository the first contract was imported for (<c>SdkContractImports.Recognises</c>), so that a repository created again under
-/// its name reads nothing; or a member of the owner team of the API, whatever their role in it: they read, they change nothing.
+/// its name reads nothing, and as long as its pipeline is not revoked; or a member of the owner team of the API, whatever their role in it: they read, they change nothing.
 /// Anyone else is refused with <see cref="SdkContractReservedException"/>, whatever the API. A run is never read as a person.
 /// </summary>
 internal static class SdkContractReaders
@@ -16,9 +16,22 @@ internal static class SdkContractReaders
     /// <summary>Lets the CI of this run read the contract of this SDK.</summary>
     public static async Task RequireAsync(PipelineRun run, SdkTarget target, ISdkRepositoryIdentitiesGateway identities, SdkContractImports imports, CancellationToken cancellationToken)
     {
-        if (await identities.ServingAsync(target, cancellationToken) is not { } identity || !identity.Admits(run) || !imports.Recognises(target, identity))
+        if (await ServingAsync(target, identities, cancellationToken) is not { } identity || !identity.Admits(run) || !imports.Recognises(target, identity))
         {
             throw new SdkContractReservedException(target.Api);
+        }
+    }
+
+    /// <summary>The repository given for this SDK; none too once its pipeline is revoked, so that the refusal does not tell it was.</summary>
+    private static async Task<SdkRepositoryIdentity?> ServingAsync(SdkTarget target, ISdkRepositoryIdentitiesGateway identities, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await identities.ServingAsync(target, cancellationToken);
+        }
+        catch (SdkPipelineRevokedException)
+        {
+            return null;
         }
     }
 
