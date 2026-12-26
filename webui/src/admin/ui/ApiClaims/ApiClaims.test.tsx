@@ -172,4 +172,37 @@ describe('the claims on the APIs in the Administration (A4.5)', () => {
     expect(screen.queryByRole('region', { name: 'Revendications' })).toBeNull();
     expect(api.apiClaims).not.toHaveBeenCalled();
   });
+
+  it('reads the trusted pipelines again once an API is given to a space: those of the former one are suspended (EP-007)', async () => {
+    const docs = { api: 'api-stock', forge: 'GitHub', repository: 'acme/docs', person: 'Inès', at: '2027-01-02T09:00:00Z', sdk: false };
+    let suspended = false;
+    const trustedPipelines = vi.fn(async () => ({ readable: true, manageable: true, pipelines: [{ ...docs, suspended }], decisions: [] }));
+    await mount({ ...foundry(stock), trustedPipelines });
+    expect(screen.queryByText('ui.pipelines.suspended')).toBeNull();
+    suspended = true;
+    await press('Valider api-stock pour Équipe Paiements · paiements');
+    expect(screen.getByText('ui.pipelines.suspended')).toBeTruthy();
+    expect(trustedPipelines).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves a pipeline being added its own reading of the list', async () => {
+    let added: () => void = () => undefined;
+    const list = { readable: true, manageable: true, pipelines: [], decisions: [] };
+    const trustedPipelines = vi.fn(async () => list);
+    await mount({
+      ...foundry(stock), trustedPipelines, authorisePipeline: () => new Promise(resolve => { added = () => resolve(list); }),
+      sdkRepositories: async () => ({ repositories: [] }),
+      catalogue: async () => ({
+        apis: [{ name: 'api-stock', version: '1.4.0', protocol: 'REST', owner: { kind: 'team' as const, teams: ['paiements'] } }], verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'], recentChanges: []
+      })
+    });
+    const pipelines = within(screen.getByRole('region', { name: 'ui.pipelines.title' }));
+    fireEvent.change(pipelines.getByRole('textbox'), { target: { value: 'acme/docs' } });
+    await act(async () => fireEvent.click(pipelines.getByRole('button', { name: 'ui.pipelines.add' })));
+    await press('Valider api-stock pour Équipe Paiements · paiements');
+    expect(trustedPipelines).toHaveBeenCalledTimes(1);
+    await act(async () => added());
+    expect(trustedPipelines).toHaveBeenCalledTimes(2);
+    expect(pipelines.getByRole<HTMLInputElement>('textbox').value).toBe('');
+  });
 });

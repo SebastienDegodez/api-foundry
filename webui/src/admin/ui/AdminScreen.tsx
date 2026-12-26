@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { IssuedTokens } from '../../shared/IssuedTokens/IssuedTokens';
 import { labelOf } from '../../shared/kernel/labels';
 import { TrustedPipelines } from '../../shared/TrustedPipelines/TrustedPipelines';
@@ -28,11 +28,23 @@ export const AdminScreen = ({ saveFile, onNamed, onMembers, ...input }: AdminScr
   const sandbox = useSandboxRepositoryViewModel({ api: input.api, labels: input.labels });
   const spaces = useTeamSpacesViewModel({ api: input.api, labels: input.labels, onNamed, onMembers, onRefusal: input.onRefusal });
   const known = spaces?.rows ?? null;
-  // Who owns an API is told by both zones: what one changes, the other reads again.
-  const claims = useApiClaimsViewModel({ api: input.api, labels: input.labels, spaces: known, onValidated: () => assignments.reload() });
-  const assignments = useApiAssignmentsViewModel({ api: input.api, labels: input.labels, spaces: known, onDecided: claims.reload });
+  // Who owns an API is told by both zones, and decides which pipelines still read it: what one changes, the others read again.
+  const [owners, setOwners] = useState(0);
+  const claims = useApiClaimsViewModel({
+    api: input.api, labels: input.labels, spaces: known, onValidated: () => {
+      setOwners(count => count + 1);
+      assignments.reload();
+    }
+  });
+  const assignments = useApiAssignmentsViewModel({
+    api: input.api, labels: input.labels, spaces: known, onDecided: () => {
+      setOwners(count => count + 1);
+      claims.reload();
+    }
+  });
   const repositories = useSpaceRepositoriesViewModel({
     api: input.api, labels: input.labels, onChanged: () => {
+      setOwners(count => count + 1);
       claims.reload();
       assignments.reload();
     }
@@ -46,7 +58,7 @@ export const AdminScreen = ({ saveFile, onNamed, onMembers, ...input }: AdminScr
   const apis = admin.sdk?.apis ?? [];
   const readPipelines = useCallback(() => api.trustedPipelines(), [api]);
   const pipelines = useTrustedPipelines({
-    label, labels, read: readPipelines, apis,
+    label, labels, read: readPipelines, apis, changes: owners,
     authorise: (name, repository) => api.authorisePipeline(name, repository), revoke: (name, repository) => api.revokePipeline(name, repository)
   });
   return (
