@@ -90,6 +90,8 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(ApiClaimsViewModel))]
 [JsonSerializable(typeof(ApiClaimViewModel))]
 [JsonSerializable(typeof(ApiClaimBody))]
+[JsonSerializable(typeof(DeletedApisViewModel))]
+[JsonSerializable(typeof(ApiDeletionBody))]
 [JsonSerializable(typeof(ApiRightsViewModel))]
 [JsonSerializable(typeof(ExplainedApiRightsViewModel))]
 [JsonSerializable(typeof(ApiRightBody))]

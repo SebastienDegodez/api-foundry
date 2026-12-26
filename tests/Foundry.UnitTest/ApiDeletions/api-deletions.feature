@@ -1,0 +1,152 @@
+#language: fr
+@api-deletions
+Fonctionnalité: Supprimer une API du catalogue de Foundry, puis la restaurer (A2.9)
+  Un administrateur de l'instance retire une API de tout ce que Foundry montre. Foundry n'écrit rien dans Microcks : l'API y reste, et
+  aucune relecture ni aucun import ne la ramène. Restaurée, elle revient avec son équipe, ses ouvertures, ses masques et sa visibilité.
+
+  Contexte:
+    Étant donné l'API api-legacy en version 2.0.0, propriété de paiements
+    Et l'API api-paiement en version 2.3.0, propriété de paiements
+    Et que l'API api-legacy est ouverte à Lumen Bank
+    Et que Nadia est administratrice de l'instance et Claire Contributrice de paiements
+
+  Règle: Une API supprimée n'est plus dans ce que Foundry montre
+    Scénario: L'API supprimée quitte le catalogue et la recherche, le journal dit qui et quand (AC-01)
+      Quand Nadia supprime api-legacy le 2027-02-03, ayant lu Lumen Bank
+      Alors le catalogue montre seulement api-paiement
+      Et la recherche de « legacy » ne trouve rien
+      Et le journal des suppressions montre « api-legacy supprimée, Nadia, 2027-02-03 »
+
+    Scénario: Les partenaires ne la voient plus, et Nadia avait lu leur nom (AC-05)
+      Quand la passe des partenaires tourne
+      Alors Lumen Bank voit api-legacy
+      Quand Nadia supprime api-legacy le 2027-02-03, n'ayant lu aucun partenaire
+      Alors la suppression est refusée en nommant Lumen Bank
+      Et le catalogue montre api-legacy et api-paiement
+      Quand Nadia supprime api-legacy le 2027-02-03, ayant lu Lumen Bank
+      Alors Lumen Bank ne voit plus api-legacy
+
+    Scénario: Un partenaire arrivé depuis la lecture est annoncé avant la suppression
+      Étant donné que Nadia a lu les partenaires de api-legacy
+      Et que l'API api-legacy est ouverte à Orfeo
+      Quand Nadia supprime api-legacy le 2027-02-03, ayant lu Lumen Bank
+      Alors la suppression est refusée en nommant Lumen Bank, Orfeo
+
+    Plan du scénario: Une API qu'aucun partenaire ne lit se supprime sans rien confirmer
+      Étant donné que l'API api-legacy <état>
+      Quand Nadia supprime api-legacy le 2027-02-03, n'ayant lu aucun partenaire
+      Alors le catalogue montre seulement api-paiement
+      Exemples:
+        | état                                  |
+        | est privée, Nadia étant de paiements  |
+        | n'a plus de propriétaire              |
+
+  Règle: Rien de ce que Microcks fait ne ramène une API supprimée
+    Scénario: Foundry relit Microcks (AC-02)
+      Étant donné api-legacy supprimée par Nadia
+      Quand Foundry relit Microcks trois fois
+      Alors le catalogue montre seulement api-paiement
+      Et Foundry garde api-legacy en version 2.0.0
+
+    Scénario: Une nouvelle version est importée (exemple 6)
+      Étant donné api-legacy supprimée par Nadia
+      Quand Microcks importe api-legacy en version 2.1.0
+      Et que Foundry relit Microcks une fois
+      Alors le catalogue montre seulement api-paiement
+      Et l'administration montre « api-legacy · 2.1.0 » parmi les API supprimées
+
+    Scénario: Ce que la passe écrit pour les partenaires ne change pas, sauf ce qu'aucun ne lit
+      Étant donné api-legacy supprimée par Nadia
+      Quand la passe des partenaires tourne
+      Alors le document gardé de Lumen Bank contient toujours api-legacy
+      Et Lumen Bank ne voit plus api-legacy
+
+    Scénario: Une API supprimée que Microcks ne garde plus reste supprimée
+      Étant donné api-legacy supprimée par Nadia
+      Quand Microcks perd api-legacy
+      Et que Foundry relit Microcks une fois
+      Alors l'administration montre « api-legacy · » parmi les API supprimées
+
+  Règle: Une API restaurée revient telle qu'elle était
+    Scénario: Elle revient avec son équipe et ses partenaires (AC-03)
+      Étant donné api-legacy supprimée par Nadia
+      Quand Nadia restaure api-legacy le 2027-02-05, ayant lu Lumen Bank
+      Alors le catalogue montre api-legacy et api-paiement
+      Et api-legacy appartient à paiements
+      Et la recherche de « legacy » trouve api-legacy
+      Et Lumen Bank voit api-legacy
+      Et le journal des suppressions montre « api-legacy restaurée, Nadia, 2027-02-05 »
+
+    Scénario: Ses masques et sa visibilité n'ont pas bougé
+      Étant donné que l'opération « GET /soldes » de api-legacy est masquée aux partenaires
+      Et que l'API api-legacy est publique
+      Et api-legacy supprimée par Nadia
+      Alors personne ne la lit sans se connecter
+      Quand Nadia restaure api-legacy le 2027-02-05, ayant lu Lumen Bank
+      Alors l'opération « GET /soldes » de api-legacy est toujours masquée aux partenaires
+      Et chacun la lit sans se connecter
+
+    Scénario: Les partenaires qui la reverront sont annoncés avant la restauration
+      Étant donné api-legacy supprimée par Nadia
+      Alors l'administration annonce que Lumen Bank reverra api-legacy
+      Quand Nadia restaure api-legacy le 2027-02-05, n'ayant lu aucun partenaire
+      Alors la restauration est refusée en nommant Lumen Bank
+      Et le catalogue montre seulement api-paiement
+
+    Scénario: Elle se supprime de nouveau
+      Étant donné api-legacy supprimée par Nadia
+      Quand Nadia restaure api-legacy le 2027-02-05, ayant lu Lumen Bank
+      Et que Nadia supprime api-legacy le 2027-02-06, ayant lu Lumen Bank
+      Alors le catalogue montre seulement api-paiement
+
+  Règle: Seul un administrateur de l'instance supprime ou restaure
+    Scénario: Claire est refusée (AC-04)
+      Quand Claire supprime api-legacy
+      Alors elle est refusée, faute d'administrer l'instance
+      Et le catalogue montre api-legacy et api-paiement
+
+    Scénario: Claire ne restaure pas, et ne lit pas la liste
+      Étant donné api-legacy supprimée par Nadia
+      Quand Claire restaure api-legacy
+      Alors elle est refusée, faute d'administrer l'instance
+      Quand Claire lit les API supprimées
+      Alors elle est refusée, faute d'administrer l'instance
+
+    Scénario: Une API privée d'une autre équipe n'est nommée à aucun administrateur
+      Étant donné que l'API api-legacy est privée
+      Alors l'administration ne nomme pas api-legacy
+      Quand Nadia supprime api-legacy le 2027-02-03, n'ayant lu aucun partenaire
+      Alors la suppression est refusée, l'API étant inconnue
+
+    Scénario: Une API supprimée, privée d'une autre équipe, n'est nommée à aucun administrateur
+      Étant donné api-legacy supprimée par Nadia
+      Et que l'API api-legacy est privée
+      Alors l'administration ne nomme pas api-legacy
+      Quand Nadia restaure api-legacy le 2027-02-05, n'ayant lu aucun partenaire
+      Alors la restauration est refusée, l'API n'étant pas supprimée
+
+    Scénario: Un nom que le catalogue ne connaît pas n'est pas supprimé
+      Quand Nadia supprime api-inconnue le 2027-02-03, n'ayant lu aucun partenaire
+      Alors la suppression est refusée, l'API étant inconnue
+
+    Scénario: Une API sans contrat n'est pas supprimée
+      Étant donné l'API api-devis, sans contrat, proposée par paiements
+      Quand Nadia supprime api-devis le 2027-02-03, n'ayant lu aucun partenaire
+      Alors la suppression est refusée, l'API étant inconnue
+
+    Scénario: Une API déjà supprimée ne l'est pas deux fois
+      Étant donné api-legacy supprimée par Nadia
+      Quand Nadia supprime api-legacy le 2027-02-04, ayant lu Lumen Bank
+      Alors la suppression est refusée, l'API étant déjà supprimée
+
+    Scénario: Une API qui n'est pas supprimée ne se restaure pas
+      Quand Nadia restaure api-paiement le 2027-02-05, n'ayant lu aucun partenaire
+      Alors la restauration est refusée, l'API n'étant pas supprimée
+
+  Règle: Un journal illisible ne montre rien
+    Scénario: Personne ne lit le catalogue tant que le journal est illisible
+      Étant donné api-legacy supprimée par Nadia
+      Quand le journal des suppressions devient illisible
+      Alors le catalogue répond qu'il ne peut pas savoir ce qui est supprimé
+      Et Lumen Bank ne voit aucune API
+      Et personne ne lit d'API sans se connecter

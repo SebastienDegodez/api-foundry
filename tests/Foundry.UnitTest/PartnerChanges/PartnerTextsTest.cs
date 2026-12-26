@@ -1,4 +1,5 @@
 using Foundry.Application.Catalogue;
+using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
@@ -53,8 +54,19 @@ public sealed class PartnerTextsTest : IDisposable
         Assert.Equal(shown ? explanation : null, text);
     }
 
+    // An API open to the company, which it reads no more once it is deleted from the catalogue (A2.9).
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("acme-orders", false)]
+    public async Task A_text_that_names_a_deleted_API_is_withheld(string? deleted, bool shown)
+    {
+        var text = await ReadAsync("Voir acme-orders.", published: true, deleted);
+
+        Assert.Equal(shown ? "Voir acme-orders." : null, text);
+    }
+
     /// <summary>What Lumen Bank reads of the guide of acme-payments, open to it and to Norda Bank as acme-orders is.</summary>
-    private async Task<string?> ReadAsync(string explanation, bool published)
+    private async Task<string?> ReadAsync(string explanation, bool published, string? deleted = null)
     {
         var (payments, orders) = (new ApiName("acme-payments"), new ApiName("acme-orders"));
         var catalogue = new FileCatalogueStore(folder);
@@ -80,7 +92,7 @@ public sealed class PartnerTextsTest : IDisposable
                 new GuideVerdict(new GuideReviewer(new TeamSpaceId("payments-team"), Pass), new PublishedGuide(new GuideExplanation(explanation), null))), Token);
         }
 
-        await new ProjectPartnerCataloguesUseCase(new VisibleKeptCatalogue(catalogue, new FileVisibilityJournal(folder)),
+        await new ProjectPartnerCataloguesUseCase(new CatalogueWrittenForPartners(new VisibleKeptCatalogue(catalogue, new FileVisibilityJournal(folder)), new Deleted(deleted)),
                 PartnerContentOf.Of(new NoKeptOperations(), reviews, teams: teams), journal, new PartnersOf(Lumen, Norda), views)
             .HandleAsync(new ProjectPartnerCataloguesCommand(PassId.New()), Token);
         return (await views.ReadAsync(Lumen.Id, Token))!.Content(payments)!.Changes.SelectMany(version => version.Changes).SingleOrDefault()?.Guide.Text.Explanation;
@@ -90,4 +102,9 @@ public sealed class PartnerTextsTest : IDisposable
         new(new ServedApi(ApiIdentity.Of(api.Value, "2.3.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportOrigin(new ImportDate(null), repository)));
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private sealed class Deleted(string? api) : IDeletedApis
+    {
+        public Task<IReadOnlySet<ApiName>> DeletedAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlySet<ApiName>>(api is null ? new HashSet<ApiName>() : new HashSet<ApiName> { new(api) });
+    }
 }

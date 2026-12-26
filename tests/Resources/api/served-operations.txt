@@ -112,6 +112,10 @@ POST /api/admin/partner-companies/import
 GET /api/admin/api-assignments
 PUT /api/admin/api-assignments
 DELETE /api/admin/api-assignments
+# A2.9: the APIs deleted from the catalogue, for an administrator: one that does not exist is neither deleted nor restored.
+GET /api/admin/deleted-apis
+POST /api/admin/deleted-apis
+DELETE /api/admin/deleted-apis
 # A4.4, A4.5: the claims on the APIs without owner, of a team space, then for an administrator: the API of the parity host has an owner.
 GET /api/my-api-claims
 POST /api/my-api-claims

@@ -1,4 +1,5 @@
 using Foundry.Domain.Catalogue;
+using Foundry.Application.Shared;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Catalogue.Published;
 using Foundry.Application.ClientGeneration;
@@ -94,7 +95,8 @@ public static class ClientGenerationModule
         services.TryAddSingleton<ISdkContractOriginsGateway>(OriginsOf);
         services.TryAddSingleton<ISdkRegenerationsGateway>(provider => new ForgeSdkRegenerations(ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>())));
         services.TryAddSingleton<ISdkRepositoryIdentitiesGateway>(provider => new SdkRepositoriesOfOwnedApis(new ForgeSdkRepositoryIdentities(
-            provider.GetRequiredService<ISdkRepositoriesGateway>(), ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>())), provider.GetRequiredService<IUnownedApis>()));
+            provider.GetRequiredService<ISdkRepositoriesGateway>(), ForgesModule.SdkContractForgesOf(provider.GetRequiredService<GitHubAccess>())),
+            new UnownedOrDeletedApis(provider.GetRequiredService<IUnownedApis>(), provider.GetRequiredService<IDeletedApis>())));
         services.AddDomainEventsModule();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IDomainEventHandler<SdkContractImported>, RequestSdkRegenerationHandler>());
         // One scope is one pass: what it reads of Microcks and the commits it looks for are counted there, what it found kept.

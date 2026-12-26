@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.TeamSpace;
@@ -120,7 +121,7 @@ public static class DesignModule
     private static void AddContracts(IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton<IContractReaderGateway, OpenApiContractReader>();
-        services.TryAddSingleton(_ => MicrocksContracts(configuration));
+        services.TryAddSingleton<IMicrocksContractsGateway>(provider => new ContractsWithoutDeleted(MicrocksContracts(configuration), provider.GetRequiredService<IDeletedApis>()));
         services.TryAddSingleton<InspectContractUseCase>();
         services.TryAddSingleton<RetrieveImportedContractUseCase>();
         services.TryAddSingleton<IAlgorithmDeclarationsGateway>(provider => new RegisteredAlgorithmDeclarations(provider.GetServices<IDesignAlgorithm>()));

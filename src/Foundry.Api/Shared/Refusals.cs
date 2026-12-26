@@ -7,6 +7,7 @@ using Foundry.Api.Security;
 using Foundry.Api.Traffic;
 using Foundry.Api.Workflows;
 using Foundry.Application.Catalogue;
+using Foundry.Application.Catalogue.Published;
 using Foundry.Application.ClientGeneration;
 using Foundry.Application.Shared;
 using Foundry.Application.Design;
@@ -241,6 +242,10 @@ internal static class Refusals
         ApiNotAssignedException => (404, ApiNotAssignedException.Reason, []),
         ApiOpenToPartnersException refusal => (409, ApiOpenToPartnersException.Reason, [string.Join(", ", refusal.Partners.Select(partner => partner.Name))]),
         PartnersLoseAccessException refusal => (409, PartnersLoseAccessException.Reason, [LostText(refusal.Lost), .. refusal.Lost.SelectMany(lost => lost.Keys())]),
+        ApiReadByPartnersException refusal => (409, refusal.Message, [string.Join(", ", refusal.Partners.Select(partner => partner.Name))]),
+        ApiAlreadyDeletedException => (409, ApiAlreadyDeletedException.Reason, []),
+        ApiNotDeletedException => (404, ApiNotDeletedException.Reason, []),
+        DeletedApisUnreadableException => (503, DeletedApisUnreadableException.Reason, []),
         ApiAssignmentsUnreadableException => (503, ApiAssignmentsUnreadableException.Reason, []),
         // The claims on the APIs without owner (A4.4, A4.5).
         ClaimNeedsAPersonException => (403, ClaimNeedsAPersonException.Reason, []),

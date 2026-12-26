@@ -137,14 +137,16 @@ public static class CatalogueModule
         services.TryAddSingleton(_ => StalenessThresholdOf(configuration));
         // EP-001-S03: the dated summary of the audit of each contract that changed.
         services.TryAddSingleton<IImportedContractTexts, DesignImportedContractTexts>();
-        services.TryAddSingleton<IImportedContractAudits, ImportedContractAudits>();
+        // The passes read what Microcks holds of every API, those deleted from the catalogue included (A2.9): one restored is up to date at once.
+        services.TryAddSingleton<IImportedContractAudits>(provider => new ImportedContractAudits(new DesignImportedContractTexts(WholeTextsOf(provider)),
+            provider.GetRequiredService<IContractOutlines>(), provider.GetRequiredService<IAuditRuleChoices>()));
         services.TryAddSingleton<ICatalogueAudits, ContractGovernanceAudits>();
         // EP-003-S02: the versions the pull requests of the bound repositories propose, compared with the version in force.
         services.AddForgesModule(configuration);
         services.TryAddSingleton<RetrieveImportedContractUseCase>();
         services.TryAddSingleton<IContractIdentities, ContractIdentities>();
         services.TryAddSingleton<IContractVersions, ContractGovernanceVersions>();
-        services.TryAddSingleton<IImportedContracts, TestDesignImportedContracts>();
+        services.TryAddSingleton<IImportedContracts>(provider => new TestDesignImportedContracts(WholeTextsOf(provider)));
         services.TryAddSingleton<IContractCompatibilities, ContractCompatibilities>();
         services.TryAddSingleton<IContractCompatibility, ContractGovernanceCompatibility>();
         services.TryAddSingleton<IProposedVersionSources, ProposedVersionSourcesReader>();
@@ -158,26 +160,32 @@ public static class CatalogueModule
         services.TryAddSingleton<IOwnedApis>(provider => provider.GetRequiredService<IContractOwners>());
         services.TryAddSingleton<IDesignContractOwners, OwnedApisOfDesign>();
         services.TryAddSingleton<IDesignOwnedApis>(provider => provider.GetRequiredService<IDesignContractOwners>());
-        services.TryAddSingleton<IServedApiOwnerships, DesignServedApiOwnerships>();
+        services.TryAddSingleton<IServedApiOwnerships>(provider => new DesignServedApiOwnerships(new OwnedApisOfDesign(new OwnedApis(
+            WholeMicrocksOf(provider), provider.GetRequiredService<ITeamHoldings>(), provider.GetRequiredService<IContractReaderGateway>()))));
         services.TryAddSingleton<ProjectCatalogueUseCase>();
         // One store, one instance and one gate per process: the read ports are the same instance as the gateways.
         // A5.2: the portal reads the kept catalogue with the private APIs of the journal of the visibility; each use case hides them.
-        services.TryAddSingleton<IKeptCatalogueGateway>(provider =>
-            new VisibleKeptCatalogue(provider.GetRequiredService<ICatalogueStoreGateway>(), provider.GetRequiredService<IKeptVisibilitiesGateway>()));
+        // A2.9: without the APIs deleted, whatever reads it. The passes and the administration of the deletions alone read the whole of it.
+        services.TryAddSingleton<IKeptCatalogueGateway>(provider => new CatalogueWithoutDeleted(WholeCatalogueOf(provider), provider.GetRequiredService<IDeletedApis>()));
+        services.TryAddSingleton<IDeletableApisGateway>(provider => new DeletableApisOfCatalogue(
+            WholeCatalogueOf(provider), provider.GetRequiredService<IKeptPartnerDecisionsGateway>(), provider.GetRequiredService<IPartnerCompaniesGateway>()));
+        services.TryAddSingleton<DeleteApiUseCase>();
+        services.TryAddSingleton<RestoreApiUseCase>();
+        services.TryAddSingleton<ListDeletedApisUseCase>();
         services.TryAddSingleton<IKeptApiOperationsGateway>(provider => provider.GetRequiredService<IApiOperationsStoreGateway>());
         // A5.2: whether a person of some teams sees an API, published for the other contexts (the SDK repositories, EP-007).
-        services.TryAddSingleton<ISeenApis>(provider => new SeenApis(provider.GetRequiredService<IKeptCatalogueGateway>()));
+        services.TryAddSingleton<ISeenApis>(provider => new SeenApisWithoutDeleted(new SeenApis(provider.GetRequiredService<IKeptCatalogueGateway>()), provider.GetRequiredService<IDeletedApis>()));
         // EP-007: the version in force of an API and its published guides, for the SDK repositories, which follow it.
         services.TryAddSingleton<IContractsInForce>(provider => new ContractsInForce(
             provider.GetRequiredService<IKeptCatalogueGateway>(), provider.GetRequiredService<IKeptMigrationGuideReviewsGateway>(), MocksOf(configuration)));
         // The APIs an administrator assigns to a team space, and the partners they are open to (Team context, A4.1).
-        services.TryAddSingleton<IAssignableApis>(provider => new CatalogueAssignableApis(provider.GetRequiredService<IKeptCatalogueGateway>(),
-            provider.GetRequiredService<IKeptPartnerDecisionsGateway>(), provider.GetRequiredService<IPartnerCompaniesGateway>()));
+        services.TryAddSingleton<IAssignableApis>(provider => new AssignableApisWithoutDeleted(new CatalogueAssignableApis(provider.GetRequiredService<IKeptCatalogueGateway>(),
+            provider.GetRequiredService<IKeptPartnerDecisionsGateway>(), provider.GetRequiredService<IPartnerCompaniesGateway>()), provider.GetRequiredService<IDeletedApis>()));
         services.TryAddSingleton<IApiProvenances>(provider => new CatalogueApiProvenances(provider.GetRequiredService<IKeptCatalogueGateway>()));
         services.TryAddSingleton<IPartnerAccess>(provider => new CataloguePartnerAccess(provider.GetRequiredService<IKeptCatalogueGateway>(),
             provider.GetRequiredService<IKeptPartnerDecisionsGateway>(), provider.GetRequiredService<IPartnerCompaniesGateway>()));
         // The APIs of a team space, among which a right on a single API is given (Access, A2.2).
-        services.TryAddSingleton<ITeamSpaceApis>(provider => new TeamSpaceApis(provider.GetRequiredService<IKeptCatalogueGateway>()));
+        services.TryAddSingleton<ITeamSpaceApis>(provider => new TeamSpaceApisWithoutDeleted(new TeamSpaceApis(provider.GetRequiredService<IKeptCatalogueGateway>()), provider.GetRequiredService<IDeletedApis>()));
         services.TryAddSingleton(provider => new CatalogueFreshness(provider.GetRequiredService<StalenessThreshold>(), provider.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<ReadCatalogueUseCase>();
         services.TryAddSingleton<ReadApiChangesUseCase>();
@@ -233,7 +241,8 @@ public static class CatalogueModule
         // Read without the APIs no team owns now (A4.2), whatever the last projection wrote.
         services.TryAddSingleton<IKeptPublicCatalogueGateway>(provider => new PublicViewOfOwnedApis(
             (IKeptPublicCatalogueGateway)provider.GetRequiredService<IPublicCatalogueStoreGateway>(), provider.GetRequiredService<IApisShownOutsideGateway>()));
-        services.TryAddSingleton<ProjectPublicCatalogueUseCase>();
+        services.TryAddSingleton(provider => new ProjectPublicCatalogueUseCase(WholeCatalogueOf(provider), provider.GetRequiredService<IKeptApiOperationsGateway>(),
+            provider.GetRequiredService<IKeptVisibilitiesGateway>(), provider.GetRequiredService<IKeptPartnerDecisionsGateway>(), provider.GetRequiredService<IPublicCatalogueStoreGateway>()));
         services.TryAddSingleton<ReadPublicCatalogueUseCase>();
         services.TryAddSingleton<ReadPublicApiUseCase>();
         services.TryAddSingleton<WritePublicCatalogueIndexUseCase>();
@@ -288,7 +297,9 @@ public static class CatalogueModule
         services.TryAddSingleton(provider => (IKeptConsumersGateway)provider.GetRequiredService<IApiOperationsStoreGateway>());
         services.AddGivenSpaceNames(configuration);
         services.TryAddSingleton<IPartnerContentSources, PartnerContentSources>();
-        services.TryAddSingleton<ProjectPartnerCataloguesUseCase>();
+        services.TryAddSingleton(provider => new ProjectPartnerCataloguesUseCase(
+            new CatalogueWrittenForPartners(WholeCatalogueOf(provider), provider.GetRequiredService<IDeletedApis>()), provider.GetRequiredService<IPartnerContentSources>(),
+            provider.GetRequiredService<IKeptPartnerDecisionsGateway>(), provider.GetRequiredService<IPartnerCompaniesGateway>(), provider.GetRequiredService<IPartnerCatalogueStoreGateway>()));
         // EP-006-S04 (FR-604): the mock of each partner company, written from the open part alone, proposed to the sandbox
         // repository an administrator declares, whose CI imports it into Microcks.
         services.TryAddSingleton<IPartnerMockStoreGateway>(_ => new FilePartnerMockStore(StoresModule.DecisionsDirectoryOf(configuration)));
@@ -301,7 +312,9 @@ public static class CatalogueModule
         services.TryAddSingleton<IPartnerMockProjectionSources, PartnerMockProjectionSources>();
         services.TryAddSingleton<IPartnerMockPublicationSources, PartnerMockPublicationSources>();
         services.TryAddSingleton<IPartnerMockStandingSources, PartnerMockStandingSources>();
-        services.TryAddSingleton<ProjectPartnerMocksUseCase>();
+        // The mock of an API deleted stays the one written (A2.9): Foundry proposes nothing to the sandbox repository for a deletion.
+        services.TryAddSingleton(provider => new ProjectPartnerMocksUseCase(WholeCatalogueOf(provider), provider.GetRequiredService<IPartnerMockProjectionSources>(),
+            provider.GetRequiredService<IKeptPartnerDecisionsGateway>(), provider.GetRequiredService<IPartnerCompaniesGateway>(), provider.GetRequiredService<IPartnerMockStoreGateway>()));
         services.TryAddSingleton<PublishPartnerMocksUseCase>();
         services.TryAddSingleton<ReadPartnerMocksUseCase>();
         services.TryAddSingleton<DeclareSandboxRepositoryUseCase>();
@@ -323,7 +336,8 @@ public static class CatalogueModule
         // EP-001-S24: the operations Microcks serves for an Events API, read by Test design, listed on the page of the API.
         services.TryAddSingleton(_ => MicrocksEventOperationsOf(configuration));
         services.TryAddSingleton<IDesignEventOperations, EventOperationsOfDesign>();
-        services.TryAddSingleton<IApiContractTextsGateway, PublishedContractTexts>();
+        services.TryAddSingleton<IApiContractTextsGateway>(provider => new PublishedContractTexts(
+            WholeTextsOf(provider), provider.GetRequiredService<IContractOperations>(), provider.GetRequiredService<IDesignEventOperations>()));
         // EP-001-S11: the calls of each operation and of each field of its request, counted by Test design from the counts
         // of every replica, as AddDesignModule keeps them.
         services.TryAddSingleton<IDesignOperationTraffic, OperationTrafficOfDesign>();
@@ -375,7 +389,8 @@ public static class CatalogueModule
         ProposalModule.AddMicrocksReading(services, configuration);
         // EP-003-S03: the replay of each version proposed, its examples read in Microcks, its pull request opened by the forges
         // that deliver the proposals, in the language of the owner team.
-        services.TryAddSingleton<IReplayExamplesGateway>(_ => new MicrocksReplayExamples(MicrocksReadsOf(configuration)));
+        // Nothing is proposed to the repository of an API deleted from the catalogue (A2.9).
+        services.TryAddSingleton<IReplayExamplesGateway>(provider => new ReplayExamplesWithoutDeleted(new MicrocksReplayExamples(MicrocksReadsOf(configuration)), provider.GetRequiredService<IDeletedApis>()));
         services.TryAddSingleton<IReplayPullRequestsGateway>(provider =>
         {
             var forge = provider.GetRequiredService<IPullRequestForgeGateway>();
@@ -413,13 +428,22 @@ public static class CatalogueModule
         }
 
         services.TryAddSingleton<IConsumerNoticesGateway>(_ => new FileConsumerNotices(StoresModule.DecisionsDirectoryOf(configuration)));
-        services.TryAddSingleton<IKeptConsumerNoticesGateway>(provider => new NoticesOfOwnedApis(provider.GetRequiredService<IConsumerNoticesGateway>(), provider.GetRequiredService<IUnownedApis>()));
+        services.TryAddSingleton<IKeptConsumerNoticesGateway>(provider => new NoticesOfOwnedApis(
+            provider.GetRequiredService<IConsumerNoticesGateway>(), new UnownedOrDeletedApis(provider.GetRequiredService<IUnownedApis>(), provider.GetRequiredService<IDeletedApis>())));
         services.TryAddSingleton<NotifyConsumerTeamsUseCase>();
         services.TryAddSingleton<ReadConsumerNoticesUseCase>();
         // EP-001-S05: the search of the catalogue, on the index of the internal view kept in memory.
         services.TryAddSingleton<SearchCatalogueUseCase>();
         return services;
     }
+
+    /// <summary>The catalogue the last pass kept, the APIs deleted from it included (A2.9), with the private APIs of the journal of the visibility (A5.2).</summary>
+    private static VisibleKeptCatalogue WholeCatalogueOf(IServiceProvider provider) =>
+        new(provider.GetRequiredService<ICatalogueStoreGateway>(), provider.GetRequiredService<IKeptVisibilitiesGateway>());
+
+    private static IMicrocksContractsGateway WholeMicrocksOf(IServiceProvider provider) => ContractsWithoutDeleted.WholeOf(provider.GetRequiredService<IMicrocksContractsGateway>());
+
+    private static ImportedContractTextsOfDesign WholeTextsOf(IServiceProvider provider) => new(WholeMicrocksOf(provider));
 
     /// <summary>
     /// The pass of the projection the host runs: the examples read in Microcks first (FR-104, EP-001-S12), so that the

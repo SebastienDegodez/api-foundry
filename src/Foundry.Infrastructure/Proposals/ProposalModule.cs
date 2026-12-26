@@ -113,7 +113,7 @@ public static class ProposalModule
             [Forge.GitHub] = provider.GetRequiredService<GitHubAccess>().Merges,
             [Forge.AzureDevOps] = provider.GetRequiredService<AzureDevOpsAccess>().Merges,
         }));
-        services.TryAddSingleton(_ => MicrocksOf(configuration));
+        services.TryAddSingleton<IMicrocksContractsGateway>(provider => new ContractsWithoutDeleted(MicrocksOf(configuration), provider.GetRequiredService<IDeletedApis>()));
         services.TryAddSingleton<IContractReaderGateway, OpenApiContractReader>();
         // The APIExamples file and the seeded draws, as the command line writes and draws them.
         services.TryAddSingleton<IApiExamplesWriterGateway, YamlApiExamplesWriter>();
