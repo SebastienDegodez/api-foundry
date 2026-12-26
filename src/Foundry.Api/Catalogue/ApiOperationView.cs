@@ -16,6 +16,8 @@ namespace Foundry.Api.Catalogue;
 /// dated summary of its last audit, never its detail; <c>divergences</c>, its contract / traffic divergences, dated, and
 /// those of each operation; <c>examples</c>, the examples delivered of each operation that has one. Its card
 /// (EP-001-S23): <c>repository</c>, the bound repository that carries its contract, <c>null</c> when Foundry knows none.
+/// <c>importedAt</c>, when Microcks imported it. An API no team owns gives its name, its version, its protocol and that date, and
+/// nothing else (A4.2).
 /// </summary>
 internal sealed record ApiOperationView(
     string Name,
@@ -30,6 +32,8 @@ internal sealed record ApiOperationView(
 {
     public string Protocol { get; init; } = string.Empty;
 
+    public DateTimeOffset? ImportedAt { get; init; }
+
     public CatalogueAuditViewModel? Audit { get; init; }
 
     public ApiDivergencesView? Divergences { get; init; }
@@ -43,6 +47,7 @@ internal sealed record ApiOperationView(
             page.Operations, page.Operation is { } operation ? OperationPageView.Of(operation) : null, page.Traffic is { } traffic ? ApiTrafficView.Of(traffic) : null)
         {
             Protocol = page.Protocol,
+            ImportedAt = page.ImportedAt,
             Audit = page.Audit,
             Divergences = ApiDivergencesView.Of(page.Divergences),
             Examples = page.Examples,

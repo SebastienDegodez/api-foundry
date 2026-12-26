@@ -1769,7 +1769,7 @@ paths:
         - "access"
     delete:
       operationId: "SpaceRepositoryResource_detach"
-      description: "A2.8 (principle 7): an administrator of the instance detaches a repository attached to the team space, by a decision traced as the one that attached it; answered with the repositories as they now are. From the next request on, it gives the space neither its contracts nor its APIs, unless a wider setting still does; an API that no space owns any more is common. The repository is in the query, since its name holds a slash. 409 RepositoryBoundByConfiguration for one the settings of the instance bind, 404 RepositoryNotAttached or SpaceUnknown, 422 RepositoryNameUnreadable, 403 NotAnAdministrator, 503 TeamRepositoriesUnreadable while the journal cannot be read or written."
+      description: "A2.8 (principle 7): an administrator of the instance detaches a repository attached to the team space, by a decision traced as the one that attached it; answered with the repositories as they now are. From the next request on, it gives the space neither its contracts nor its APIs, unless a wider setting still does; an API that no space owns any more has no owner. The repository is in the query, since its name holds a slash. 409 RepositoryBoundByConfiguration for one the settings of the instance bind, 404 RepositoryNotAttached or SpaceUnknown, 422 RepositoryNameUnreadable, 403 NotAnAdministrator, 503 TeamRepositoriesUnreadable while the journal cannot be read or written."
       parameters:
         - name: "space"
           in: "path"
@@ -2380,7 +2380,7 @@ paths:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["key", "apiName", "apiVersion", "source", "artifact", "ruleset", "errors", "warnings", "auditedAt", "common", "role"]
+                      required: ["key", "apiName", "apiVersion", "source", "artifact", "ruleset", "errors", "warnings", "auditedAt", "role"]
                       properties:
                         key:
                           type: "string"
@@ -2400,8 +2400,6 @@ paths:
                           type: "integer"
                         auditedAt:
                           type: "string"
-                        common:
-                          type: "boolean"
                         role:
                           type: "string"
                   unreached:
@@ -2437,7 +2435,7 @@ paths:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["key", "apiName", "apiVersion", "source", "artifact", "ruleset", "errors", "warnings", "auditedAt", "common", "role"]
+                      required: ["key", "apiName", "apiVersion", "source", "artifact", "ruleset", "errors", "warnings", "auditedAt", "role"]
                       properties:
                         key:
                           type: "string"
@@ -2457,8 +2455,6 @@ paths:
                           type: "integer"
                         auditedAt:
                           type: "string"
-                        common:
-                          type: "boolean"
                         role:
                           type: "string"
                   unreached:
@@ -3352,7 +3348,7 @@ paths:
                           type: "string"
                           format: "date-time"
                   counts:
-                    description: "EP-001-S19 (FR-101): the APIs listed and the teams that own them (an API of two teams counts for each, a common API or one of an unknown owner for none), and how many APIs each scope keeps under the other filters chosen."
+                    description: "EP-001-S19 (FR-101): the APIs listed and the teams that own them (an API of two teams counts for each, an API without owner or one of an unknown owner for none), and how many APIs each scope keeps under the other filters chosen."
                     type: "object"
                     required: ["apis", "teams", "scopes"]
                     properties:
@@ -3376,7 +3372,7 @@ paths:
                             type: "integer"
                             format: "int32"
                   reliability:
-                    description: "EP-001-S20 (FR-102, FR-104): the « Fiabilité du catalogue » panel over the whole catalogue, whatever the filters: the REST contracts confronted with the recette traffic of the window among every REST API with a contract, the examples verified in Microcks, the APIs with an owner (a team or common) among every API; null before the first pass."
+                    description: "EP-001-S20 (FR-102, FR-104): the « Fiabilité du catalogue » panel over the whole catalogue, whatever the filters: the REST contracts confronted with the recette traffic of the window among every REST API with a contract, the examples verified in Microcks, the APIs a team owns among every API; null before the first pass."
                     type: "object"
                     nullable: true
                     required: ["trafficConfronted", "replayedExamples", "owned"]
@@ -3963,8 +3959,16 @@ paths:
                     maxItems: 50
                     items:
                       type: "object"
-                      required: ["kind", "api", "version", "owner", "operation", "field", "divergences"]
+                      required: ["kind", "api", "version", "owner", "operation", "field", "divergences", "protocol", "importedAt"]
                       properties:
+                        protocol:
+                          type: "string"
+                          description: "How Microcks serves the API: REST, EVENT or GRAPHQL"
+                        importedAt:
+                          type: "string"
+                          format: "date-time"
+                          nullable: true
+                          description: "When Microcks imported the API; null when it gives no date"
                         kind:
                           type: "string"
                           enum: ["api", "operation", "field"]
@@ -4801,7 +4805,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiVisibility"
         "403":
-          description: "VisibilityReservedToOwnerTeam, ApiManagementMissing, NotAnAdministrator"
+          description: "VisibilityReservedToOwnerTeam, ApiWithoutOwner, ApiManagementMissing, NotAnAdministrator"
           content:
             application/problem+json:
               schema:
@@ -4810,7 +4814,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["VisibilityReservedToOwnerTeam", "ApiManagementMissing", "NotAnAdministrator"]
+                        enum: ["VisibilityReservedToOwnerTeam", "ApiWithoutOwner", "ApiManagementMissing", "NotAnAdministrator"]
         default:
           description: "Error answered by the host"
       tags:
@@ -4896,7 +4900,7 @@ paths:
                       reason:
                         enum: ["MalformedRequest"]
         "403":
-          description: "RecetteReservedToOwnerTeam, ApiManagementMissing"
+          description: "RecetteReservedToOwnerTeam, ApiWithoutOwner, ApiManagementMissing"
           content:
             application/problem+json:
               schema:
@@ -4905,7 +4909,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["RecetteReservedToOwnerTeam", "ApiManagementMissing"]
+                        enum: ["RecetteReservedToOwnerTeam", "ApiWithoutOwner", "ApiManagementMissing"]
         "422":
           description: "RecetteAddressRefused"
           content:
@@ -4938,7 +4942,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiRecette"
         "403":
-          description: "RecetteReservedToOwnerTeam, ApiManagementMissing"
+          description: "RecetteReservedToOwnerTeam, ApiWithoutOwner, ApiManagementMissing"
           content:
             application/problem+json:
               schema:
@@ -4947,7 +4951,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["RecetteReservedToOwnerTeam", "ApiManagementMissing"]
+                        enum: ["RecetteReservedToOwnerTeam", "ApiWithoutOwner", "ApiManagementMissing"]
         default:
           description: "Error answered by the host"
       tags:
@@ -5007,7 +5011,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/PartnerOpenings"
         "403":
-          description: "PartnerOpeningReservedToOwnerTeam, PartnersManagementMissing"
+          description: "PartnerOpeningReservedToOwnerTeam, ApiWithoutOwner, PartnersManagementMissing"
           content:
             application/problem+json:
               schema:
@@ -5016,7 +5020,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerOpeningReservedToOwnerTeam", "PartnersManagementMissing"]
+                        enum: ["PartnerOpeningReservedToOwnerTeam", "ApiWithoutOwner", "PartnersManagementMissing"]
         "404":
           description: "PartnerCompanyUnknown"
           content:
@@ -5054,7 +5058,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/PartnerOpenings"
         "403":
-          description: "PartnerOpeningReservedToOwnerTeam, PartnersManagementMissing"
+          description: "PartnerOpeningReservedToOwnerTeam, ApiWithoutOwner, PartnersManagementMissing"
           content:
             application/problem+json:
               schema:
@@ -5063,7 +5067,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerOpeningReservedToOwnerTeam", "PartnersManagementMissing"]
+                        enum: ["PartnerOpeningReservedToOwnerTeam", "ApiWithoutOwner", "PartnersManagementMissing"]
         "404":
           description: "PartnerCompanyUnknown"
           content:
@@ -5102,7 +5106,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/PartnerOpenings"
         "403":
-          description: "PartnerOpeningReservedToOwnerTeam, PartnersManagementMissing"
+          description: "PartnerOpeningReservedToOwnerTeam, ApiWithoutOwner, PartnersManagementMissing"
           content:
             application/problem+json:
               schema:
@@ -5111,7 +5115,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerOpeningReservedToOwnerTeam", "PartnersManagementMissing"]
+                        enum: ["PartnerOpeningReservedToOwnerTeam", "ApiWithoutOwner", "PartnersManagementMissing"]
         "404":
           description: "PartnerCompanyUnknown"
           content:
@@ -5160,7 +5164,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/PartnerOpenings"
         "403":
-          description: "PartnerOpeningReservedToOwnerTeam, PartnersManagementMissing"
+          description: "PartnerOpeningReservedToOwnerTeam, ApiWithoutOwner, PartnersManagementMissing"
           content:
             application/problem+json:
               schema:
@@ -5169,7 +5173,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerOpeningReservedToOwnerTeam", "PartnersManagementMissing"]
+                        enum: ["PartnerOpeningReservedToOwnerTeam", "ApiWithoutOwner", "PartnersManagementMissing"]
         "404":
           description: "PartnerCompanyUnknown"
           content:
@@ -5286,7 +5290,7 @@ paths:
                       reason:
                         enum: ["MalformedRequest"]
         "403":
-          description: "PartnerOpeningReservedToOwnerTeam, PartnersManagementMissing"
+          description: "PartnerOpeningReservedToOwnerTeam, ApiWithoutOwner, PartnersManagementMissing"
           content:
             application/problem+json:
               schema:
@@ -5295,7 +5299,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerOpeningReservedToOwnerTeam", "PartnersManagementMissing"]
+                        enum: ["PartnerOpeningReservedToOwnerTeam", "ApiWithoutOwner", "PartnersManagementMissing"]
         "404":
           description: "PartnerMaskTargetUnknown"
           content:
@@ -5345,7 +5349,7 @@ paths:
                       reason:
                         enum: ["MalformedRequest"]
         "403":
-          description: "PartnerOpeningReservedToOwnerTeam, PartnersManagementMissing"
+          description: "PartnerOpeningReservedToOwnerTeam, ApiWithoutOwner, PartnersManagementMissing"
           content:
             application/problem+json:
               schema:
@@ -5354,7 +5358,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["PartnerOpeningReservedToOwnerTeam", "PartnersManagementMissing"]
+                        enum: ["PartnerOpeningReservedToOwnerTeam", "ApiWithoutOwner", "PartnersManagementMissing"]
         "404":
           description: "PartnerMaskTargetUnknown"
           content:
@@ -5778,6 +5782,11 @@ paths:
                     type: "string"
                     format: "date-time"
                     nullable: true
+                  importedAt:
+                    type: "string"
+                    format: "date-time"
+                    nullable: true
+                    description: "When Microcks imported the API. An API without owner says its name, protocol, version and this date alone (A4.2)"
                   stale:
                     type: "boolean"
                   traffic:
@@ -5891,6 +5900,11 @@ paths:
                     type: "string"
                     format: "date-time"
                     nullable: true
+                  importedAt:
+                    type: "string"
+                    format: "date-time"
+                    nullable: true
+                    description: "When Microcks imported the API. An API without owner says its name, protocol, version and this date alone (A4.2)"
                   stale:
                     type: "boolean"
                   traffic:

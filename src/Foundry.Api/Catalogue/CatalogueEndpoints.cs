@@ -10,7 +10,7 @@ namespace Foundry.Api.Catalogue;
 /// <summary>
 /// The catalogue of the portal (FR-101, FR-102, NFR-03): <c>GET /api/portal/catalogue?scope=all|mine|common&amp;protocol=&amp;state=</c>,
 /// signed in, no team space asked. <c>scope</c> is « Toutes » (<c>all</c>, the default), « Mes API » (<c>mine</c>: every
-/// team of the caller's identity, never the administrators' group) or « Communes » (<c>common</c>); any other value is a
+/// team of the caller's identity, never the administrators' group) or « Sans propriétaire » (<c>common</c>); any other value is a
 /// bare 400. <c>protocol</c> keeps the APIs served with it; none, every protocol. It reads what the last pass of the
 /// projection kept, never Microcks. <c>GET /api/portal/apis/{name}/changes</c>, signed in, no team space asked: the
 /// « Changements » page of an API, its versions proposed before their merge compared with the version in force (FR-301),

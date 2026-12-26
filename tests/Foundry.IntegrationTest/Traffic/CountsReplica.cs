@@ -24,6 +24,8 @@ namespace Foundry.IntegrationTest.Traffic;
 /// </summary>
 internal sealed class CountsReplica : FoundryHost
 {
+    protected override IReadOnlyDictionary<string, string> Assigned => new Dictionary<string, string> { ["acme-payments"] = "payments-team" };
+
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
     private static int traces;
 

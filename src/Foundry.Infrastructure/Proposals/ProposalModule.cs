@@ -163,6 +163,7 @@ public static class ProposalModule
         services.TryAddSingleton<ITeamSpaceLinks, TeamSpaceLinks>();
         services.TryAddSingleton<ITeamSpaceTransitions, TeamSpaceTransitions>();
         services.TryAddSingleton<RetrieveImportedContractUseCase>();
+        services.TryAddSingleton<RetrieveOwnedImportedContractUseCase>();
         services.TryAddSingleton<RetrieveChangeableImportedContractUseCase>();
         services.TryAddSingleton<RetrieveRepositoryContractUseCase>();
     }

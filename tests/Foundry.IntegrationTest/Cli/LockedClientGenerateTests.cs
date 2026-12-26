@@ -83,7 +83,7 @@ public sealed class LockedClientGenerateTests(SharedInfrastructure infrastructur
 
         // The contract in force moves to 2.4.0, which adds refundReference to refunds.create.
         ImportLocked("2.4.0");
-        await host.Services.GetRequiredService<ProjectCatalogueUseCase>().HandleAsync(new ProjectCatalogueCommand(PassId.New()), token);
+        await host.ServeAsync(token);
 
         // AC-02: Sofia's clone holds the lock alone; without --update the code of 2.3.0 comes back, byte for byte. Her lock
         // says it was written by an older Kiota: she is warned, and the pinned Kiota writes it again as Karim's.
@@ -170,7 +170,7 @@ public sealed class LockedClientGenerateTests(SharedInfrastructure infrastructur
         var host = new ClientGenerateTests.ClientHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'));
         host.UseKestrel(0);
         host.StartServer();
-        await host.Services.GetRequiredService<ProjectCatalogueUseCase>().HandleAsync(new ProjectCatalogueCommand(PassId.New()), token);
+        await host.ServeAsync(token);
         return host;
     }
 

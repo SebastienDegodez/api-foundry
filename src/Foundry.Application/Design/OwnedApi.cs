@@ -28,7 +28,7 @@ public sealed record OwnedApi
 
     /// <summary>
     /// Its bound repositories (FR-301): the repositories of its Microcks importers that an administrator bound to a team
-    /// space, each once; none for a common API or one of an unknown owner (access to repositories denied by default).
+    /// space, each once; none for one without owner or of an unknown owner (access to repositories denied by default).
     /// </summary>
     public IReadOnlyList<RepositoryName> BoundRepositories { get; init; } = [];
 

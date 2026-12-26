@@ -258,6 +258,8 @@ public sealed class VersionReplayApiTest(SharedInfrastructure infrastructure) : 
     /// </summary>
     private sealed class VersionReplayHost(Uri microcks, SharedInfrastructure infrastructure, string directory, RecordedReplays forge, string? interval = null) : FoundryHost
     {
+        protected override IReadOnlyDictionary<string, string> Assigned => new Dictionary<string, string> { ["acme-payments"] = "payments-team" };
+
         private static readonly DateTimeOffset Now = new(2026, 12, 10, 9, 15, 0, TimeSpan.Zero);
 
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>

@@ -141,20 +141,20 @@ public sealed class CatalogueAuditSummarySteps
         Hold(api, $"{name}-{version}.yaml");
     }
 
-    [Given(@"^(\S+) v(\S+), de (\S+), et (\S+) v(\S+), API commune, importées dans Microcks$")]
-    public void AnApiOfATeamAndACommonApiImported(string name, string version, string team, string commonName, string commonVersion)
-    {
-        ImportOfTeam(name, version, team, $"{name}-{version}.yaml");
-        ImportCommon(commonName, commonVersion);
-    }
-
-    [Given(@"^(\S+) v(\S+), de (\S+), (\S+) v(\S+), de (\S+), et (\S+) v(\S+), API commune, importées dans Microcks$")]
-    public void TwoApisOfTwoTeamsAndACommonApiImported(
-        string name, string version, string team, string otherName, string otherVersion, string otherTeam, string commonName, string commonVersion)
+    [Given(@"^(\S+) v(\S+), de (\S+), et (\S+) v(\S+), de (\S+), sans jeu de règles à elle, importées dans Microcks$")]
+    public void TwoApisOfTwoTeamsImported(string name, string version, string team, string otherName, string otherVersion, string otherTeam)
     {
         ImportOfTeam(name, version, team, $"{name}-{version}.yaml");
         ImportOfTeam(otherName, otherVersion, otherTeam, $"{otherName}-{otherVersion}.yaml");
-        ImportCommon(commonName, commonVersion);
+    }
+
+    [Given(@"^(\S+) v(\S+), de (\S+), (\S+) v(\S+), de (\S+), et (\S+) v(\S+), sans propriétaire, importées dans Microcks$")]
+    public void TwoApisOfTwoTeamsAndOneWithoutOwnerImported(
+        string name, string version, string team, string otherName, string otherVersion, string otherTeam, string unownedName, string unownedVersion)
+    {
+        ImportOfTeam(name, version, team, $"{name}-{version}.yaml");
+        ImportOfTeam(otherName, otherVersion, otherTeam, $"{otherName}-{otherVersion}.yaml");
+        ImportWithoutOwner(unownedName, unownedVersion);
     }
 
     [Given(@"^le contrat (?:modifié )?d'(\S+), audité avec le jeu de règles de (\S+), compte (\d+) erreurs? et (\d+) avertissements?$")]
@@ -294,13 +294,13 @@ public sealed class CatalogueAuditSummarySteps
 
     /// <summary>
     /// The whole answer of the catalogue, every text it carries. An absence proves something only on an answer that lists
-    /// cards carrying the summary of their audit: each card listed must carry the one of the pass.
+    /// cards carrying the summary of their audit: each card listed must carry the one of the pass, but that of an API without owner.
     /// </summary>
     [Then(@"^aucune de ces quatre chaînes n'apparaît dans ce que le catalogue renvoie à (\S+)$")]
     public void NoPrivateStringReachesTheTeam(string team)
     {
         Assert.NotEmpty(Opened().Apis);
-        Assert.All(Opened().Apis, api => Assert.Equal(lastPass, api.Audit?.AuditedAt));
+        Assert.All(Opened().Apis, api => Assert.Equal(api.Owner.IsCommon() ? null : lastPass, api.Audit?.AuditedAt));
         var answer = Texts(JsonSerializer.SerializeToNode(Opened()));
         Assert.Equal(4, privateStrings.Count);
         Assert.All(privateStrings, text => Assert.DoesNotContain(answer, found => found.Contains(text, StringComparison.Ordinal)));
@@ -322,8 +322,8 @@ public sealed class CatalogueAuditSummarySteps
         Hold(api, contract);
     }
 
-    /// <summary>Imports an API whose importer reads no bound repository: a common API.</summary>
-    private void ImportCommon(string name, string version)
+    /// <summary>Imports an API whose importer reads no bound repository: no team owns it.</summary>
+    private void ImportWithoutOwner(string name, string version)
     {
         var api = ApiIdentity.Of(name, version);
         sources.ImportApi(new ImportedApi(api, [new RepositoryName(Forge.GitHub, "acme/" + name)], []));
@@ -356,7 +356,7 @@ public sealed class CatalogueAuditSummarySteps
     {
         "Toutes" => CatalogueScopeChoice.All,
         "Mes API" => CatalogueScopeChoice.Mine,
-        "Communes" => CatalogueScopeChoice.Common,
+        "Sans propriétaire" => CatalogueScopeChoice.Common,
         _ => throw new ArgumentException("no such filter of the catalogue: " + filter, nameof(filter)),
     };
 

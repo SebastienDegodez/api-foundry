@@ -193,6 +193,8 @@ public sealed class TrafficCountsWalkingSkeletonTest(SharedInfrastructure infras
     /// </summary>
     private sealed class CountsHost(string microcks, string volume, SetClock clock) : FoundryHost
     {
+        protected override IReadOnlyDictionary<string, string> Assigned => new Dictionary<string, string> { ["acme-payments"] = "payments-team" };
+
         protected override string? Groups => "payments-team";
 
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>

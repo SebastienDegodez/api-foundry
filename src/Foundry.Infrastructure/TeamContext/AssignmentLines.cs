@@ -26,7 +26,7 @@ internal static class AssignmentLines
 
     /// <summary>
     /// The decisions the lines hold, in their order. A line that cannot be read, or of a step this version does not know, is never
-    /// skipped: skipping an assignment would give the API back to the space of its repository, or make it a common one.
+    /// skipped: skipping an assignment would give the API back to the space of its repository, or leave it without owner.
     /// </summary>
     /// <exception cref="InvalidDataException">A line cannot be read.</exception>
     internal static ApiAssignments DecisionsOf(IEnumerable<string> lines) => ApiAssignments.Of(lines.Select(Read).Select(DecisionOf));

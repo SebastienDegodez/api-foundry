@@ -16,7 +16,7 @@ public sealed record CataloguedApi(ApiOwner Owner, ApiProtocol Protocol)
     {
         if (!ShowsItsDetail())
         {
-            throw new ApiWithoutOwnerException(api);
+            throw new ApiWithoutOwnerException(api, Owner.Knowledge);
         }
         if (Protocol != ApiProtocol.Rest)
         {

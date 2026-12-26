@@ -5,7 +5,7 @@ namespace Foundry.Domain.Contract;
 /// <summary>
 /// Which saved audits a team space may see (API ownership rule, §11 Isolation): a git audit while the repository it was read
 /// from is still the team's declared one and its owner admits the team; a Microcks audit while the owner of its API admits
-/// the team, common ones included; never another team's. Decides from plain values that the caller has read.
+/// the team; never another team's nor that of an API no team owns (A4.2). Decides from plain values that the caller has read.
 /// </summary>
 public sealed class AuditVisibility(TeamSpaceId teamSpaceId)
 {

@@ -10,7 +10,7 @@ Feature: Karim voit, avant sa fusion, ce qu'une version proposée d'une API chan
   Une PR fermée sans fusion retire sa comparaison de la page et du panneau « Changements récents » ; une PR fusionnée la
   garde sur les deux, « fusionnée le » avec sa date, jusqu'à la version suivante (Q2). Une API sans autre version montre
   « première version, rien à comparer », datée de son import, et le panneau « Changements récents » ne l'annonce pas
-  (Q3). Seuls les dépôts qu'un administrateur a liés à une équipe sont lus : une API commune n'a pas de comparaison
+  (Q3). Seuls les dépôts qu'un administrateur a liés à une équipe sont lus : une API sans propriétaire n'a pas de comparaison
   (accès aux dépôts refusé par défaut).
 
   Background:
@@ -104,13 +104,13 @@ Feature: Karim voit, avant sa fusion, ce qu'une version proposée d'une API chan
     And le panneau « Changements récents » n'annonce pas acme-payments
 
   @AC-09 @error-case
-  Scenario: S9_Karim ne voit aucune comparaison de version proposée pour une API commune, dont le dépôt n'est lié à aucune équipe, quand celle d'une API liée l'est
+  Scenario: S9_Karim ne lit pas la page « Changements » d'une API sans propriétaire, dont le dépôt n'est lié à aucune équipe, quand celle d'une API liée l'est
     Given la PR n°42 ouverte sur le dépôt « acme/payments-contracts », de tête « a1b2c3d », modifie le fichier de contrat « acme-payments.yaml » pour proposer acme-payments v3.0.0
     And geo-referential v1.3.0 importée dans Microcks le 2026-12-09 à 09:40 par l'importeur du dépôt « acme/geo-contracts », lié à aucune équipe
     And la PR n°7 ouverte sur le dépôt « acme/geo-contracts », de tête « b2c3d4e », modifie le fichier de contrat « geo-referential.yaml » pour proposer geo-referential v1.4.0
     When une passe du catalogue est faite le 2026-12-09 à 09:50
     Then la page « Changements » d'acme-payments montre la comparaison « v2.4.1 → v3.0.0 »
-    And la page « Changements » de geo-referential ne montre aucune comparaison
+    And la page « Changements » de geo-referential est refusée car elle n'a pas de propriétaire
 
   @AC-01 @edge-case
   Scenario: S10_Karim ne voit aucune comparaison pour l'API d'un même dépôt lié que la PR ne propose pas

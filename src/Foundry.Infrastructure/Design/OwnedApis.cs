@@ -13,8 +13,7 @@ internal sealed class OwnedApis(IMicrocksContractsGateway microcks, ITeamHolding
     public async ValueTask RequireChangeOfAsync(TeamSpaceId teamSpaceId, ContractDocument contract, CancellationToken cancellationToken)
     {
         var api = (await reader.ReadAsync(contract, cancellationToken)).Api;
-        var assigned = await owners.AssignedAsync(cancellationToken);
-        assigned.OwnerOf(api.Name, ApiOwner.Common()).RequireChangeBy(teamSpaceId, api);
+        (await owners.AssignedAsync(cancellationToken)).RequireLeftTo(teamSpaceId, api);
         await OwnedApi.RequireChangeOfAsync(teamSpaceId, api, known => OfImportedAsync(known, cancellationToken));
     }
 

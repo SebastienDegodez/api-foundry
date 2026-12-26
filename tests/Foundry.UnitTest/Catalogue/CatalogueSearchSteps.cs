@@ -273,22 +273,19 @@ public sealed class CatalogueSearchSteps
         Assert.DoesNotContain(Found().Results, result => result.Operation == operation);
     }
 
-    /// <summary>An API Microcks imported with its contract: of the team named, bound to the repository of its importer, else common.</summary>
-    private void ImportWithContract(string name, string version, string? team = null, DateTimeOffset? importedAt = null)
+    /// <summary>An API Microcks imported with its contract: of the team named, bound to the repository of its importer.</summary>
+    private void ImportWithContract(string name, string version, string team = "acme-team", DateTimeOffset? importedAt = null)
     {
         var api = ApiIdentity.Of(name, version);
-        RepositoryName[] importers = team is null ? [] : [new RepositoryName(Forge.GitHub, team + "/" + name)];
-        if (team is not null)
-        {
-            sources.Bind(new TeamBinding(new TeamSpaceId(team), new RepositoryScope(Forge.GitHub, team + "/" + name)));
-        }
+        RepositoryName[] importers = [new RepositoryName(Forge.GitHub, team + "/" + name)];
+        sources.Bind(new TeamBinding(new TeamSpaceId(team), new RepositoryScope(Forge.GitHub, team + "/" + name)));
 
         sources.ImportApi(new ImportedApi(api, importers, []) { ImportedAt = importedAt });
         var contract = $"{name}-{version}.yaml";
         sources.Hold(api, new ContractDocument(contract, File.ReadAllText(Path.Combine(Contracts, contract))));
     }
 
-    /// <summary>An API Microcks imported without a contract the projection can describe: a common API, its name alone.</summary>
+    /// <summary>An API Microcks imported without a contract the projection can describe: no team owns it, its name alone.</summary>
     private void ImportWithoutContract(string name, string version) => sources.ImportApi(new ImportedApi(ApiIdentity.Of(name, version), [], []));
 
     private async Task Pass()

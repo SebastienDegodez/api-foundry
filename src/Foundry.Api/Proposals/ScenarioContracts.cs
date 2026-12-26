@@ -13,7 +13,7 @@ namespace Foundry.Api.Proposals;
 internal static class ScenarioContracts
 {
     /// <summary>The contract a team space reads: the check of a feature file.</summary>
-    public static async Task<ContractDocument> ToReadAsync(IFormCollection form, RetrieveImportedContractUseCase imported, CancellationToken cancellation) =>
+    public static async Task<ContractDocument> ToReadAsync(IFormCollection form, RetrieveOwnedImportedContractUseCase imported, CancellationToken cancellation) =>
         Imported(form) is { } api ? await imported.RetrieveAsync(api, cancellation) : await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), cancellation);
 
     /// <summary>The contract a team space proposes to change: a generation, once the API's owner admits the team.</summary>

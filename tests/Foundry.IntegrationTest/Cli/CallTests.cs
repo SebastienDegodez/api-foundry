@@ -110,8 +110,14 @@ public sealed class CallTests(SharedInfrastructure infrastructure) : IClassFixtu
         var common = await CliRun.In(Variables(host), ["call", "acme-payments", "refunds.create", .. Refund]);
         var absent = await CliRun.In(Variables(host), ["call", "acme-inexistante", "refunds.create", .. Refund]);
 
-        Assert.Equal((1, string.Empty, "acme-payments has no known owner: it is not called until a team owns it\n"), (common.ExitCode, common.Output, common.Errors));
+        Assert.Equal((1, string.Empty, "acme-payments has no owner\n"), (common.ExitCode, common.Output, common.Errors));
         Assert.Equal((1, string.Empty, "unknown API: foundry apis lists those you may see\n"), (absent.ExitCode, absent.Output, absent.Errors));
+
+        // A4.2: nor is its contract read by its direct address, that Microcks would give.
+        using var client = new HttpClient();
+        using var request = ContractApiTest.Request(HttpMethod.Get, host.Address + "api/microcks/apis/acme-payments/2.3.0", "checkout-team");
+        using var contract = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        await contract.AssertRefusedAsync(System.Net.HttpStatusCode.Forbidden, "ApiWithoutOwner");
     }
 
     // FR-502, AC-01 of the recette: Inès declares the address on the real host, Karim calls it with his secret, sent as the contract asks.

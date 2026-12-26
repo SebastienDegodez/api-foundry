@@ -19,22 +19,21 @@ public sealed record AuditOverviewViewModel(
         IReadOnlyList<ContractAudited> audits,
         IReadOnlyList<string> unreached,
         IReadOnlyList<string> unreadable,
-        IReadOnlySet<ApiIdentity> common,
         PrimarySource primary)
     {
         var latest = audits.MaxBy(audited => audited.AuditedAt)?.Audit.Report.Ruleset;
         return new AuditOverviewViewModel(
             latest?.Text() ?? string.Empty,
             [.. latest?.Disabled.Values.Select(rule => rule.Text()) ?? []],
-            Summaries(audits, common, primary),
+            Summaries(audits, primary),
             unreached,
             unreadable);
     }
 
-    private static List<AuditSummaryViewModel> Summaries(IReadOnlyList<ContractAudited> audits, IReadOnlySet<ApiIdentity> common, PrimarySource primary)
+    private static List<AuditSummaryViewModel> Summaries(IReadOnlyList<ContractAudited> audits, PrimarySource primary)
     {
         var roles = SourceRoles.Of(audits, primary);
-        return [.. audits.Select(audited => AuditSummaryViewModel.Of(audited, common, roles.Of(audited)))];
+        return [.. audits.Select(audited => AuditSummaryViewModel.Of(audited, roles.Of(audited)))];
     }
 }
 
@@ -49,10 +48,9 @@ public sealed record AuditSummaryViewModel(
     long Errors,
     long Warnings,
     DateTimeOffset AuditedAt,
-    bool Common,
     string Role)
 {
-    internal static AuditSummaryViewModel Of(ContractAudited audited, IReadOnlySet<ApiIdentity> common, string role)
+    internal static AuditSummaryViewModel Of(ContractAudited audited, string role)
     {
         var findings = audited.Audit.Report.Findings;
         var contract = audited.Audit.Contract;
@@ -66,7 +64,6 @@ public sealed record AuditSummaryViewModel(
             findings.Errors(),
             findings.Warnings(),
             audited.AuditedAt,
-            audited.Source() == SourceKind.Microcks && common.Contains(contract.Api),
             role);
     }
 }

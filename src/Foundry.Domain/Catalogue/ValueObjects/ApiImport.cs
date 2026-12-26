@@ -3,7 +3,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Domain.Catalogue;
 
 /// <summary>
-/// Who owns an API, as the API ownership rule tells it from its importer (its teams, common or unknown), and when and from
+/// Who owns an API, as the API ownership rule tells it from its importer (its teams, none, or unknown), and when and from
 /// where Microcks imported it: the import dates the owner and the version (FR-102), and names the repository bound to a
 /// team that carries its contract (EP-001-S23).
 /// </summary>

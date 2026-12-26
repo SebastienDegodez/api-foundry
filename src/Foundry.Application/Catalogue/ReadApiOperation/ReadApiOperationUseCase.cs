@@ -21,7 +21,8 @@ namespace Foundry.Application.Catalogue;
 /// (EP-001-S24) reads beside them how Microcks serves the API, the dated summary of its last audit, never its detail, its
 /// contract / traffic divergences, dated, and those of each operation, and the examples delivered of each operation. Its
 /// card names the bound repository that carries its contract, and the page of an operation the fields the version in force
-/// added to its request, read in the merged comparison that delivered it (EP-001-S23).
+/// added to its request, read in the merged comparison that delivered it (EP-001-S23). The page of an API no team owns gives its
+/// four facts alone, and that of an operation of it is refused with <see cref="ApiWithoutOwnerException"/> (A4.2).
 /// </summary>
 public sealed class ReadApiOperationUseCase(
     IKeptCatalogueGateway catalogue,
@@ -38,6 +39,13 @@ public sealed class ReadApiOperationUseCase(
         var entry = last?.Entries.Named(query.Api) is { } named && (query.Operation is null || named.Proposal is null)
             ? named
             : throw new ApiNotInCatalogueException(query.Api);
+        if (query.Operation is null && entry.Import.Owner.IsCommon())
+        {
+            return FactsOf(entry);
+        }
+
+        last.RequireOwned(query.Api);
+
         var described = (await operations.ReadAsync(entry.Api.Identity, cancellationToken))?.Operations ?? [];
         var traffic = await operations.TrafficOfAsync(entry.Api.Identity, cancellationToken);
         var now = freshness.Clock.GetUtcNow();
@@ -58,12 +66,20 @@ public sealed class ReadApiOperationUseCase(
         {
             Traffic = traffic is null ? null : ApiTrafficViewModel.Of(traffic, now, threshold),
             Protocol = entry.Api.Protocol.Name,
+            ImportedAt = entry.Import.Date.At,
             Audit = CatalogueAuditViewModel.Of(entry.Audit),
             Divergences = ApiDivergencesViewModel.Of(entry.Divergences, described, now),
             Examples = [.. described.Select(operation => ApiOperationExamplesViewModel.Of(operation, entry.Examples)).Where(examples => examples.Any())],
             Repository = entry.Import.Repository?.Value,
         };
     }
+
+    /// <summary>The page of an API no team owns: its name, its protocol, its version and its import date, nothing else (A4.2).</summary>
+    private static ApiOperationViewModel FactsOf(CatalogueEntry entry) => new(entry.Api.Identity, entry.Import.Owner, null, null, false, [], null)
+    {
+        Protocol = entry.Api.Protocol.Name,
+        ImportedAt = entry.Import.Date.At,
+    };
 
     /// <summary>The fields of the request of an operation of the list: no type nor rule, which the page of the operation serves (FR-501).</summary>
     private static List<OperationFieldViewModel> Signature(CatalogueOperation operation) =>

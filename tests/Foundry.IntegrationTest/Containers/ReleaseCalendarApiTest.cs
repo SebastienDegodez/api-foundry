@@ -166,6 +166,8 @@ public sealed class ReleaseCalendarApiTest(SharedInfrastructure infrastructure) 
     /// </summary>
     private sealed class ReleaseCalendarHost(SharedInfrastructure infrastructure, PassClock clock, MergeablePullRequest pullRequest, string projectionInterval = "PT10M") : FoundryHost
     {
+        protected override IReadOnlyDictionary<string, string> Assigned => new Dictionary<string, string> { ["acme-payments"] = "payments-team" };
+
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
         {
             ["foundry.microcks.url"] = infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'),

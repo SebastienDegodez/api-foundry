@@ -298,14 +298,14 @@ public sealed class TrafficReceptionSteps
         refusedOpening = () => proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesQuery("traffic-api-pastry", PaymentsTeam, ApiPastry), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
     }
 
-    [Then(@"^seule Order API 1\.3, commune, a des candidats$")]
-    public void OnlyTheCommonApiHasCandidates() =>
+    [Then(@"^seule Order API 1\.3 a des candidats$")]
+    public void OnlyTheTeamsApiHasCandidates() =>
         Assert.Equal(
-            [(OrderApi, ApiOwner.Common())],
-            OpenedCandidates.Select(candidates => (candidates.Api, candidates.Owner)));
+            [(OrderApi, true)],
+            OpenedCandidates.Select(candidates => (candidates.Api, candidates.Owner.Admits(PaymentsTeam))));
 
-    [Then(@"^Karim ouvre les candidats d'Order API 1\.3, une API commune$")]
-    public async Task KarimOpensTheCommonApiCandidates()
+    [Then(@"^Karim ouvre les candidats d'Order API 1\.3$")]
+    public async Task KarimOpensTheTeamsApiCandidates()
     {
         await proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesQuery("traffic-order-api", PaymentsTeam, OrderApi), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
         Assert.Equal(OrderApi, (await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId("traffic-order-api"), PaymentsTeam), TestContext.Current.CancellationToken)).Subject.Api);

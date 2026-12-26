@@ -10,7 +10,7 @@ public interface ITeamSpaceApis
 {
     /// <summary>
     /// The names of the APIs this team space owns that a person of these teams sees, in alphabetical order: never one private to
-    /// teams of which they are none, nor a common API; none before the first pass.
+    /// teams of which they are none, nor one without owner; none before the first pass.
     /// </summary>
     Task<IReadOnlyList<ApiName>> OwnedByAsync(TeamSpaceId space, IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken);
 

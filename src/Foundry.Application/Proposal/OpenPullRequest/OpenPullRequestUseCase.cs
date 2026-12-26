@@ -56,9 +56,8 @@ public sealed class OpenPullRequestUseCase
         }
 
         var repository = command.Base.Repository;
-        var owner = await sources.OwnerOfAsync(repository, cancellationToken);
-        owner.RequireChangeBy(command.TeamSpaceId, repository);
-        (await sources.AssignedAsync(cancellationToken)).OwnerOf(proposal.Api().Name, owner).RequireChangeBy(command.TeamSpaceId, proposal.Api());
+        (await sources.OwnerOfAsync(repository, cancellationToken)).RequireChangeBy(command.TeamSpaceId, repository);
+        (await sources.AssignedAsync(cancellationToken)).RequireLeftTo(command.TeamSpaceId, proposal.Api());
         var writer = await sources.WriterAsync(command.TeamSpaceId, cancellationToken);
         if (!proposal.IsApproved())
         {

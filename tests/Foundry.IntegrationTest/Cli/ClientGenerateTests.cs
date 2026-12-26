@@ -4,8 +4,10 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using Foundry.Application.Catalogue;
+using Foundry.Application.TeamSpace;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.ClientGeneration;
 using Foundry.IntegrationTest.Api;
 using Foundry.IntegrationTest.ClientGeneration;
@@ -205,7 +207,7 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
         var host = new ClientHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'));
         host.UseKestrel(0);
         host.StartServer();
-        await host.Services.GetRequiredService<ProjectCatalogueUseCase>().HandleAsync(new ProjectCatalogueCommand(PassId.New()), token);
+        await host.ServeAsync(token);
         return host;
     }
 
@@ -316,6 +318,20 @@ public sealed class ClientGenerateTests(SharedInfrastructure infrastructure) : I
             ["foundry.microcks.timeout"] = "5s",
             ["foundry.catalogue.projection-interval"] = "PT0S",
         };
+
+        /// <summary>One pass of the catalogue, then each API of it no team owns assigned to payments-team: a client is written for an owned API only.</summary>
+        internal async Task ServeAsync(CancellationToken token)
+        {
+            await Services.GetRequiredService<ProjectCatalogueUseCase>().HandleAsync(new ProjectCatalogueCommand(PassId.New()), token);
+            var kept = await Services.GetRequiredService<IKeptCatalogueGateway>().ReadAsync(token);
+            foreach (var api in kept!.Entries.Unowned())
+            {
+                await Services.GetRequiredService<IAssignmentJournalGateway>().RecordAsync(
+                    new ApiAssignmentDecisionId(Guid.NewGuid()),
+                    (held, _) => Task.FromResult(held.Assign(new ApiAssignment(api, new TeamSpaceId("payments-team")), [], PartnersRead.None, new ApiAssignmentTrace("Nadia", DateTimeOffset.UnixEpoch))),
+                    token);
+            }
+        }
     }
 }
 

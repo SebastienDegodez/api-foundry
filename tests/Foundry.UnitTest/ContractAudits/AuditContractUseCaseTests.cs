@@ -49,10 +49,10 @@ public sealed class AuditContractUseCaseTests
     {
         var audit = new AuditContractUseCase(new FixedOutline(PaymentApi), Ruleset.Foundry())
             .Audit(new ContractOrigin(SourceKind.Microcks, "Payment API-2.1.yaml"), "payment");
-        var microcks = new MicrocksWith(ImportedApi.Of(PaymentApi.Api));
+        var microcks = new MicrocksWith(new ImportedApi(PaymentApi.Api, [PaymentRepository], []));
         var retrieve = new RetrieveContractAuditUseCase(new OwnedAuditSourceReader(
             new KeptAudits([new ContractAudited(audit, DateTimeOffset.UnixEpoch)], null),
-            new OwnedApisOfDesign(new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new Bindings())), new InMemoryContractReader())),
+            new OwnedApisOfDesign(new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new Bindings(Binding(Payments, "payments/*")))), new InMemoryContractReader())),
             new TeamDeclaredRepositories(new TeamSpaceContracts(new Setups(null))),
             new TeamPrimarySources(new TeamSpacePrimarySources(new GitSource()))));
 

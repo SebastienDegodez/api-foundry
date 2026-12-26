@@ -30,9 +30,9 @@ public sealed class AuditViewsTests
         var older = Audited(new RuleIdentity("older", 1), DateTimeOffset.UnixEpoch);
         var newer = Audited(new RuleIdentity("newer", 2), DateTimeOffset.UnixEpoch.AddDays(1));
 
-        Assert.Equal("newer v2", AuditOverviewViewModel.Of([older, newer], [], [], new HashSet<ApiIdentity>(), PrimarySource.Git).Ruleset);
-        Assert.Equal("newer v2", AuditOverviewViewModel.Of([newer, older], [], [], new HashSet<ApiIdentity>(), PrimarySource.Git).Ruleset);
-        Assert.Equal(string.Empty, AuditOverviewViewModel.Of([], [], [], new HashSet<ApiIdentity>(), PrimarySource.Git).Ruleset);
+        Assert.Equal("newer v2", AuditOverviewViewModel.Of([older, newer], [], [], PrimarySource.Git).Ruleset);
+        Assert.Equal("newer v2", AuditOverviewViewModel.Of([newer, older], [], [], PrimarySource.Git).Ruleset);
+        Assert.Equal(string.Empty, AuditOverviewViewModel.Of([], [], [], PrimarySource.Git).Ruleset);
     }
 
     [Fact]
@@ -76,6 +76,7 @@ public sealed class AuditViewsTests
     {
         var supported = ApiIdentity.Of("Order API", "1.3");
         var unsupported = ApiIdentity.Of("Soap API", "1.0");
+        sources.Bind(Payments, new RepositoryScope(Forge.GitHub, "payments/*"));
 
         var listed = await Listing(new TwoApis(supported, unsupported), new Files(unavailable: false)).TeamContractsOfAsync(Payments, TestContext.Current.CancellationToken);
 
@@ -131,7 +132,7 @@ public sealed class AuditViewsTests
 
         /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
 
-        public IReadOnlyList<ImportedApi> ImportedApis() => [new ImportedApi(unsupported, [], []), new ImportedApi(supported, [], [])];
+        public IReadOnlyList<ImportedApi> ImportedApis() => [new ImportedApi(unsupported, [PaymentRepository], []), new ImportedApi(supported, [PaymentRepository], [])];
 
         public ContractDocument? ContractOf(ApiIdentity api) =>
             api == supported ? new ContractDocument("Order API-1.3.yaml", "order") : throw new ContractNotSupportedException(api.Name.Value);

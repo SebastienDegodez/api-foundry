@@ -244,6 +244,10 @@ public sealed class ApiChangesSteps
         Assert.Contains(versions, Compared((await PageOf(name))));
     }
 
+    [Then(@"^la page « Changements » de (\S+) est refusée car elle n'a pas de propriétaire$")]
+    public async Task TheChangesPageIsRefused(string name) =>
+        Assert.Equal(new ApiName(name), (await Assert.ThrowsAsync<ApiWithoutOwnerException>(() => PageOf(name))).Api);
+
     [Then(@"^la page « Changements » (?:d'|de )(\S+) ne montre aucune comparaison$")]
     public async Task TheChangesPageOfShowsNoComparison(string name)
     {

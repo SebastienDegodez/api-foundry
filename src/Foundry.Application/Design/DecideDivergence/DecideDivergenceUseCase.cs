@@ -8,8 +8,8 @@ namespace Foundry.Application.Design;
 /// <summary>
 /// Handles <see cref="DecideDivergenceCommand"/> (E2.10, E2.6, principle 1), for a user who may change the traffic of the
 /// team space (<see cref="TrafficChangeMissingException"/> otherwise, A2.2): the choice must be one of the three
-/// (<see cref="DivergenceChoiceUnknownException"/> otherwise) and the divergence one the team space sees now, its own or a
-/// common API's (<see cref="DivergenceNotFoundException"/> otherwise, §11 Isolation: another team's divergence answers the
+/// (<see cref="DivergenceChoiceUnknownException"/> otherwise) and the divergence one the team space sees now, of one of
+/// its own APIs (<see cref="DivergenceNotFoundException"/> otherwise, §11 Isolation: another team's divergence answers the
 /// same as one that no longer shows). A choice that repeats the one standing changes nothing and is not journaled; once
 /// the journal holds as many decisions as its <see cref="DivergenceDecisionsBound"/>, the next one is refused with
 /// <see cref="DivergenceDecisionsFullException"/>; both are checked on the journal as it holds when the decision is

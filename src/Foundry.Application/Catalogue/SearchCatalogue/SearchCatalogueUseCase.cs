@@ -14,7 +14,8 @@ namespace Foundry.Application.Catalogue;
 /// kept in memory with the pass it was built from, and built again, without a restart, at the first search after a new
 /// pass of the projector, which reads every import into Microcks (Q3); or once an API whose operations the pass had not
 /// described yet when the index was built has them (a search between the write of the catalogue and that of its
-/// operations). An API without contract is found by its name alone: no operation is described for it. Two searches at the
+/// operations). An API without contract is found by its name alone: no operation is described for it; so is one no team owns, whose
+/// operations and fields nobody reads (A4.2). Two searches at the
 /// very moment a pass changes may both build the index of that pass: they build the same, and the last one is kept. The
 /// internal catalogue is searched by an internal person alone: an identity of a partner company is refused
 /// (<see cref="IUserAuthorization.RequireInternalUser"/>, FR-603, NFR-07); it searches the view of its company instead.
@@ -33,7 +34,7 @@ public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, IKep
             return CatalogueSearchViewModel.None;
         }
 
-        var seen = last.SeenBy(authorization.TeamSpaces(), await catalogue.PrivateApisAsync(cancellationToken));
+        var seen = await SeenCatalogue.SeenAsync(last, catalogue, authorization.TeamSpaces(), cancellationToken);
         var found = (await IndexOfAsync(last, cancellationToken)).Find(typed, seen.Entries);
         return new([.. found.Shown.Select(hit => ResultOf(hit, seen.Entries.Named(hit.Api.Name)!))], found.Total);
     }
@@ -76,6 +77,8 @@ public sealed class SearchCatalogueUseCase(IKeptCatalogueGateway catalogue, IKep
     private static CatalogueSearchResultViewModel ResultOf(SearchHit hit, CatalogueEntry api) =>
         new(hit.Spot.Kind(), hit.Api, api.Import.Owner, hit.Spot.Operation, hit.Spot.Field)
         {
+            Protocol = api.Api.Protocol.Name,
+            ImportedAt = api.Import.Date.At,
             Divergences = api.Divergences.Check is { } check
                 ? new CatalogueSearchDivergencesViewModel(check.Counts.Breaking, check.Counts.NonBreaking, check.Counts.Accepted, check.CheckedAt)
                 : null,

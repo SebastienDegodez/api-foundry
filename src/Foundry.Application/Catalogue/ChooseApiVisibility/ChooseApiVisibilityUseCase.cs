@@ -16,7 +16,7 @@ public sealed class ChooseApiVisibilityUseCase(IKeptCatalogueGateway catalogue, 
     public async Task HandleAsync(ChooseApiVisibilityCommand command, CancellationToken cancellationToken)
     {
         var (id, api, visibility, person) = command;
-        var kept = await catalogue.ReadAsync(cancellationToken);
+        var kept = await SeenCatalogue.ReadAsync(catalogue, authorization.TeamSpaces(), cancellationToken);
         var team = OwnerTeamRight.ToManage(api, kept, authorization).DecidingTeam() ?? throw new VisibilityReservedToOwnerTeamException(api);
         if (visibility == ApiVisibility.Public)
         {

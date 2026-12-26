@@ -34,7 +34,7 @@ public sealed class RepositoryOwners
     /// <summary>The repositories the bindings name: none for a binding to every repository of an owner.</summary>
     public IReadOnlyList<RepositoryName> Repositories => [.. bindings.All.Select(binding => binding.Scope.Repository()).OfType<RepositoryName>()];
 
-    /// <summary>The owner of this repository: common when no binding covers it.</summary>
+    /// <summary>The owner of this repository: none when no binding covers it.</summary>
     public ApiOwner OwnerOf(RepositoryName repository)
     {
         var covering = bindings.Covering(repository);

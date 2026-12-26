@@ -25,6 +25,7 @@ public sealed class ReadApiChangesUseCase(IKeptCatalogueGateway store, IKeptApiO
     {
         var now = freshness.Clock.GetUtcNow();
         var catalogue = await SeenCatalogue.ReadAsync(store, authorization, cancellationToken);
+        catalogue.RequireOwned(query.Api);
         var since = query.Since is { } asked ? SinceOf(catalogue, query.Api, asked) : null;
         IReadOnlyList<VersionComparison> comparisons = since?.Steps() ?? [.. (catalogue?.Comparisons ?? VersionComparisons.None).Of(query.Api)];
         var entries = catalogue?.Entries ?? CatalogueEntries.None;

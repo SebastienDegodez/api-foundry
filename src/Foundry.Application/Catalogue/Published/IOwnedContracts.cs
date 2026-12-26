@@ -10,7 +10,7 @@ namespace Foundry.Application.Catalogue.Published;
 /// </summary>
 public interface IOwnedContracts
 {
-    /// <summary>The first team owning the API that is among <paramref name="teams"/>; none for an API the catalogue does not hold, a common API, an unknown owner, or no team among them.</summary>
+    /// <summary>The first team owning the API that is among <paramref name="teams"/>; none for an API the catalogue does not hold, one without owner, an unknown owner, or no team among them.</summary>
     Task<TeamSpaceId?> OwnerTeamOfAsync(ApiName api, IReadOnlyCollection<TeamSpaceId> teams, CancellationToken cancellationToken);
 
     /// <summary>

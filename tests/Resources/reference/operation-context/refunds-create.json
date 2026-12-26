@@ -236,6 +236,7 @@
     "stale": false
   },
   "protocol": "",
+  "importedAt": null,
   "audit": null,
   "divergences": {
     "api": {

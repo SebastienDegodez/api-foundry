@@ -33,14 +33,14 @@ Feature: Karim voit jusqu'où le catalogue est confronté au réel
     Then le panneau montre « Exemples rejoués dans Microcks 1312 »
 
   @AC-03 @edge-case
-  Scenario: S3_Karim voit que 19 des 24 API ont un propriétaire
+  Scenario: S3_Karim voit que 14 des 24 API ont un propriétaire, celles qu'une équipe possède
     Given le catalogue vérifié compte ces API :
       | propriétaire         | API |
       | payments-team        | 14  |
       | API commune          | 5   |
       | propriétaire inconnu | 5   |
     When Karim ouvre le catalogue sous « Mes API »
-    Then le panneau montre « API avec propriétaire 19 / 24 »
+    Then le panneau montre « API avec propriétaire 14 / 24 »
 
   @AC-05 @edge-case
   Scenario: S5_Karim ne voit aucun compte avant la première vérification du catalogue

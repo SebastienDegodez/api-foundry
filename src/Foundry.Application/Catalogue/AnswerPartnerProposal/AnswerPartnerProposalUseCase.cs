@@ -18,7 +18,7 @@ public sealed class AnswerPartnerProposalUseCase(
     public async Task HandleAsync(AnswerPartnerProposalCommand command, CancellationToken cancellationToken)
     {
         var (id, (api, named), confirmed, by) = command;
-        var kept = await catalogue.ReadAsync(cancellationToken);
+        var kept = await SeenCatalogue.ReadAsync(catalogue, authorization.TeamSpaces(), cancellationToken);
         _ = OwnerTeamRight.ToManagePartners(api, kept, authorization).DecidingTeam() ?? throw new PartnerOpeningReservedToOwnerTeamException(api);
         var known = await companies.ReadAsync(cancellationToken);
         var company = known.WithSlugOf(named.Value)?.Declared.Id ?? throw new PartnerCompanyUnknownException(named.Value);
