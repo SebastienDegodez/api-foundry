@@ -238,6 +238,10 @@ spec:
             - name: FOUNDRY_MICROCKS_CONSOLE_URL
               value: {{ . | quote }}
             {{- end }}
+            {{- with .Values.microcks.partnersUrl }}
+            - name: FOUNDRY_MICROCKS_PARTNERS_URL
+              value: {{ . | quote }}
+            {{- end }}
             {{- if .Values.microcks.existingSecret }}
             {{- if not .Values.microcks.tokenUrl }}
             {{- fail "microcks.tokenUrl is required when microcks.existingSecret is set: Foundry sends the client secret only to the configured Keycloak token endpoint" }}

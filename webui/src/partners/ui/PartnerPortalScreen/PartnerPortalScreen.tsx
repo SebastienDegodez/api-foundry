@@ -5,6 +5,7 @@ import type { PartnerPage } from '../../application/partners';
 import { PartnerApiScreen } from '../PartnerApiScreen/PartnerApiScreen';
 import { PartnerChangesScreen } from '../PartnerChangesScreen/PartnerChangesScreen';
 import { PartnerCatalogueScreen } from '../PartnerCatalogueScreen/PartnerCatalogueScreen';
+import { PartnerToolsScreen } from '../PartnerToolsScreen/PartnerToolsScreen';
 import { PartnerOperationScreen } from '../PartnerOperationScreen/PartnerOperationScreen';
 
 export type PartnerPortalScreenProps = {
@@ -12,7 +13,7 @@ export type PartnerPortalScreenProps = {
   catalogue: PartnerCatalogue;
   labels: Labels;
   // The page open, an API « #partners/<name> », one of its operations « #partners/<name>/<operation> » or its breaking changes
-  // « #partner-changes/<name> »; none on the portal itself.
+  // « #partner-changes/<name> », or « Vos outils » « #partner-tools/<name>/<operation> »; none on the portal itself.
   opened: PartnerPage | null;
   onRefusal: (refusal: Refusal | null) => void;
 };
@@ -25,6 +26,9 @@ export const PartnerPortalScreen = ({ api, catalogue, labels, opened, onRefusal 
   }
   if (opened.changes) {
     return <PartnerChangesScreen key={opened.api} api={api} name={opened.api} labels={labels} onRefusal={onRefusal} />;
+  }
+  if (opened.tools) {
+    return <PartnerToolsScreen key={`${opened.api}/${opened.operation}`} api={api} name={opened.api} operation={opened.operation} labels={labels} onRefusal={onRefusal} />;
   }
   return opened.operation === null
     ? <PartnerApiScreen key={opened.api} api={api} name={opened.api} labels={labels} onRefusal={onRefusal} />

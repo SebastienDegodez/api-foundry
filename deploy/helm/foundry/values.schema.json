@@ -485,6 +485,10 @@
         },
         "consoleUrl": {
           "type": "string"
+        },
+        "partnersUrl": {
+          "type": "string",
+          "pattern": "^$|^https?://[^\\s/?#@]+(/[^\\s?#]*)?$"
         }
       }
     },

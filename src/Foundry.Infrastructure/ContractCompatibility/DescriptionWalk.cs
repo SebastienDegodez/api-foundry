@@ -39,7 +39,10 @@ internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budg
             .Where(path => !path.Key.StartsWith("x-", StringComparison.Ordinal))
             .SelectMany(path => Methods.Where(method => nodes.Child(path.Value, method) is not null)
                 .Select(method => Operation(method, path.Key, path.Value, nodes.Child(path.Value, method)!)))])
-        { Description = Written(nodes.Path(root, "info", "description")) };
+        {
+            Description = Written(nodes.Path(root, "info", "description")),
+            License = nodes.Path(root, "info", "license") is null ? null : new DescribedLicense(Written(nodes.Path(root, "info", "license", "name")), Written(nodes.Path(root, "info", "license", "url"))),
+        };
 
     private DescribedOperation Operation(string method, string path, YamlNode item, YamlNode operation) =>
         new(method.ToUpperInvariant() + " " + path,

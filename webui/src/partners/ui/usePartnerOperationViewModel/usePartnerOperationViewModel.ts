@@ -8,7 +8,7 @@ import type { PartnerOperation } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { PartnerPortalGateway } from '../../application/PartnersGateway';
 import {
-  apiHash, pageNotFound, partnerContextFile, partnerOperationPage, readPartnerOperation, readPartnerOperationContext, type PartnerContextFile, type PartnerOperationPage
+  apiHash, pageNotFound, partnerContextFile, partnerOperationPage, readPartnerOperation, readPartnerOperationContext, toolsHash, type PartnerContextFile, type PartnerOperationPage
 } from '../../application/partners';
 
 export type PartnerOperationViewModelInput = {
@@ -22,6 +22,8 @@ export type PartnerOperationViewModelInput = {
 export type PartnerOperationViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
   page: PartnerOperationPage | null;
+  // The address of « Vos outils » for this operation.
+  tools: string;
   notFound: boolean;
   // Back to the page of the API, « Retour à acme-payments »; to the portal for a page that does not exist.
   back: { href: string; text: string };
@@ -68,6 +70,7 @@ export function usePartnerOperationViewModel({ api, name, operation, labels, onR
   return {
     label,
     page: found ? partnerOperationPage(labels, found) : null,
+    tools: toolsHash(name, operation),
     notFound,
     back: found ? { href: apiHash(found.api), text: label('ui.partnerPortal.backToApi', found.api) } : { href: '#partners', text: label('ui.partnerPortal.back') },
     context: found && shown !== null ? { title: label('ui.partnerPortal.markdown'), text: shown, file: partnerContextFile(labels, found.operation, shown) } : null,

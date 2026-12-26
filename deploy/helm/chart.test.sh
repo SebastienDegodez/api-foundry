@@ -240,6 +240,18 @@ fi
 refuses "ingress.trustForwardedHeaders that is no boolean" "ingress/trustForwardedHeaders" "${oidc[@]}" --set replicaCount=1 \
   --set-string ingress.trustForwardedHeaders=yes
 
+# The address the partner companies reach Microcks at (EP-006-S10)
+partners=("${oidc[@]}" --set replicaCount=1 --set decisions.volume.persistentVolumeClaim.claimName=foundry-decisions)
+output="$(render "${partners[@]}" --set microcks.partnersUrl=https://sandbox.acme.example)" || fail "microcks.partnersUrl: $output"
+if grep -A1 'FOUNDRY_MICROCKS_PARTNERS_URL' <<<"$output" | grep -q 'value: "https://sandbox.acme.example"'; then
+  pass "microcks.partnersUrl is given to Foundry"
+else
+  fail "microcks.partnersUrl is not given to Foundry"
+fi
+for address in sandbox.acme.example ftp://sandbox.acme.example 'https://lea:secret@sandbox.acme.example' 'https://sandbox.acme.example?q=1'; do
+  refuses "microcks.partnersUrl $address" "microcks/partnersUrl" "${partners[@]}" --set-string "microcks.partnersUrl=$address"
+done
+
 if (( failures > 0 )); then
   echo "$failures chart test(s) failed"; exit 1
 fi

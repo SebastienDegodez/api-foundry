@@ -227,7 +227,7 @@ public sealed class PartnerPortalEntryTest(SharedInfrastructure infrastructure) 
 
         using var api = await lea.GetAsync("/api/partner/apis/acme-payments", Token);
         Assert.Equal(
-            """{"name":"acme-payments","version":"2.3.0","verifiedAt":"2026-12-10T09:00:00+00:00","operations":[{"operation":"refunds.create","key":"POST /refunds","group":"remboursements"},{"operation":"GET /refunds","key":"GET /refunds","group":"remboursements"},{"operation":"methods.delete","key":"DELETE /methods/{id}","group":null}],"description":null}""",
+            """{"name":"acme-payments","version":"2.3.0","verifiedAt":"2026-12-10T09:00:00+00:00","operations":[{"operation":"refunds.create","key":"POST /refunds","group":"remboursements"},{"operation":"GET /refunds","key":"GET /refunds","group":"remboursements"},{"operation":"methods.delete","key":"DELETE /methods/{id}","group":null}],"description":null,"license":null}""",
             await api.Content.ReadAsStringAsync(Token));
         using var page = await lea.GetAsync("/api/partner/apis/acme-payments/operations/refunds.create", Token);
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);

@@ -25,6 +25,9 @@ namespace Foundry.Infrastructure.Catalogue;
 /// </summary>
 internal sealed partial class YamlPartnerMockContracts : IPartnerMockContracts
 {
+    /// <summary>The print of the examples, in <c>info</c>.</summary>
+    internal const string ExamplesPrint = "x-foundry-examples";
+
     /// <summary>The dispatchers whose rules name nothing but parameters, or what a rule that is copied may be searched for.</summary>
     private static readonly string[] Dispatchers = ["URI_PARTS", "URI_PARAMS", "URI_ELEMENTS", "QUERY_ARGS", "JSON_BODY"];
 
@@ -81,7 +84,7 @@ internal sealed partial class YamlPartnerMockContracts : IPartnerMockContracts
             {
                 ["title"] = source.Name.Value,
                 ["version"] = source.Version.Value,
-                ["x-foundry-examples"] = "sha256:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(served))),
+                [ExamplesPrint] = "sha256:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(served))),
                 ["x-microcks"] = new JsonObject { ["labels"] = new JsonObject { [MicrocksPartnerMocks.LabelKey] = MicrocksPartnerMocks.Label } },
             },
             ["paths"] = paths,
