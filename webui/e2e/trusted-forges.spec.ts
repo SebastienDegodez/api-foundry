@@ -31,6 +31,7 @@ test('AC-01, AC-04: Thomas declares contoso, reads its issuer and the journal, t
   await declared(page).getByRole('button', { name: 'Withdraw' }).click();
   const asked = page.getByRole('dialog', { name: 'Withdraw contoso' });
   await expect(asked.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await expect(asked).toContainText(`the pipelines of contoso (${CONTOSO})`);
   await asked.getByRole('button', { name: 'Withdraw contoso' }).click();
   await expect(declared(page)).toHaveCount(0);
   await expect(journal(page).first()).toHaveText(`contoso (${CONTOSO}) withdrawn Thomas, 2027-01-15`);

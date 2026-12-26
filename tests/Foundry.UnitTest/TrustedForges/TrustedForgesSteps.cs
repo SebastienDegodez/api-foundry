@@ -41,6 +41,13 @@ public sealed class TrustedForgesSteps
     [Given(@"^(?:que )?Nadia déclare contoso pendant que Foundry interroge l'émetteur pour Thomas$")]
     public void DeclaredMeanwhile() => issuers.Meanwhile = () => DeclareAsync("Nadia", "contoso", Contoso);
 
+    [Given(@"^(?:que )?l'émetteur met (\d+) secondes à répondre$")]
+    public void IssuerIsSlow(int seconds) => issuers.Meanwhile = () =>
+    {
+        clock.Now = clock.Now.AddSeconds(seconds);
+        return Task.CompletedTask;
+    };
+
     [Given(@"^(?:que )?le journal ne se lit plus$")]
     public void Unreadable() => journal.Damaged = true;
 

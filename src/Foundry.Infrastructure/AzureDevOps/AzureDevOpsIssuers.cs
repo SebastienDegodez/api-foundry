@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Foundry.Application.Access;
+using Foundry.Application.Shared;
 using Foundry.Domain.Access;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Security;
@@ -54,10 +55,10 @@ internal sealed class AzureDevOpsIssuers : IForgeIssuersGateway, IDisposable
     {
         var issuer = AddressOf(organisation);
         using var published = await ReadAsync(issuer + "/.well-known/openid-configuration", cancellationToken).ConfigureAwait(false) ?? throw new ForgeOrganisationNotFoundException();
-        using var keys = TextIn(published.RootElement, "issuer") == issuer && TextIn(published.RootElement, "jwks_uri") is { } address && IsSecure(address)
+        using var keys = Legible(() => KeysOf(published.RootElement, issuer)) is { } address
             ? await ReadAsync(address, cancellationToken).ConfigureAwait(false)
             : null;
-        if (keys is null || !HoldsAKey(keys.RootElement))
+        if (keys is null || !Legible(() => HoldsAKey(keys.RootElement)))
         {
             throw new ForgeIssuerMismatchException();
         }
@@ -65,11 +66,31 @@ internal sealed class AzureDevOpsIssuers : IForgeIssuersGateway, IDisposable
 
     public void Dispose() => channel.Dispose();
 
-    private static HttpMessageHandler ChannelOf(string platform) => platform.StartsWith("https:", StringComparison.OrdinalIgnoreCase)
+    private static bool IsPublic(string platform) => platform.StartsWith("https:", StringComparison.OrdinalIgnoreCase);
+
+    private static HttpMessageHandler ChannelOf(string platform) => IsPublic(platform)
         ? PublicNetworkChannel.Create()
         : new SocketsHttpHandler { AllowAutoRedirect = false };
 
-    private static bool IsSecure(string address) => Uri.TryCreate(address, UriKind.Absolute, out var keys) && ForgeHttp.Secure(keys);
+    /// <summary>What <paramref name="read"/> reads of a document; a text of it that is no Unicode is not what an issuer publishes.</summary>
+    private static T Legible<T>(Func<T> read)
+    {
+        try
+        {
+            return read();
+        }
+        catch (InvalidOperationException)
+        {
+            throw new ForgeIssuerMismatchException();
+        }
+    }
+
+    /// <summary>Where the keys are, when this document describes this issuer and names an address Foundry may ask.</summary>
+    private string? KeysOf(JsonElement published, string issuer) =>
+        TextIn(published, "issuer") == issuer && TextIn(published, "jwks_uri") is { } address && MayAsk(address) ? address : null;
+
+    private bool MayAsk(string address) =>
+        Uri.TryCreate(address, UriKind.Absolute, out var keys) && (IsPublic(platform) ? PublicNetworkChannel.MayAsk(keys) : ForgeHttp.Secure(keys));
 
     /// <summary>What is published at this address; none when the server says that nothing is there.</summary>
     private async Task<JsonDocument?> ReadAsync(string address, CancellationToken cancellationToken)
@@ -95,7 +116,7 @@ internal sealed class AzureDevOpsIssuers : IForgeIssuersGateway, IDisposable
         }
         catch (Exception unanswered) when (ForgeHttp.Unanswered(unanswered) && !cancellationToken.IsCancellationRequested)
         {
-            log.Warn($"the issuer of the pipelines of Azure DevOps at {address} gave no answer: {unanswered.Message}");
+            log.Warn(Printable.Of($"the issuer of the pipelines of Azure DevOps at {address} gave no answer: {unanswered.Message}"));
             throw new ForgeIssuerUnreachableException(unanswered);
         }
     }
@@ -121,8 +142,11 @@ internal sealed class AzureDevOpsIssuers : IForgeIssuersGateway, IDisposable
     private static string? TextIn(JsonElement published, string name) =>
         published.ValueKind == JsonValueKind.Object && published.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
-    /// <summary>Whether these keys hold one that may sign a token: an RSA one, not reserved to encryption.</summary>
+    /// <summary>Whether these keys hold one that may sign a token: an RSA one, whole, not reserved to encryption.</summary>
     private static bool HoldsAKey(JsonElement published) =>
         published.ValueKind == JsonValueKind.Object && published.TryGetProperty("keys", out var keys) && keys.ValueKind == JsonValueKind.Array
-        && keys.EnumerateArray().Any(key => TextIn(key, "kty") == "RSA" && TextIn(key, "use") is null or "sig");
+        && keys.EnumerateArray().Any(Signs);
+
+    private static bool Signs(JsonElement key) =>
+        TextIn(key, "kty") == "RSA" && TextIn(key, "use") is null or "sig" && !string.IsNullOrEmpty(TextIn(key, "n")) && !string.IsNullOrEmpty(TextIn(key, "e"));
 }

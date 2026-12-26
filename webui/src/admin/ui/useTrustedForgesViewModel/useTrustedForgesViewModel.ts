@@ -29,7 +29,7 @@ export type TrustedForgesViewModel = {
     typeName: (name: string) => void;
     identifier: string;
     typeIdentifier: (identifier: string) => void;
-    // While Foundry asks the issuer, the button does nothing more but keeps the focus.
+    // While Foundry asks the issuer, the fields keep what was asked, and the button does nothing more but keeps the focus.
     declaring: boolean;
     ready: boolean;
     declare: (event: FormEvent) => void;
@@ -179,7 +179,7 @@ export function useTrustedForgesViewModel({ api, labels }: TrustedForgesViewMode
     },
     confirmation: open && {
       title: label('ui.admin.forges.withdraw.title', open.name),
-      loss: label('ui.admin.forges.withdraw.loss', open.name),
+      loss: label('ui.admin.forges.withdraw.loss', open.name, open.organisation),
       consequence: label('ui.admin.forges.withdraw.consequence'),
       cancelLabel: label('ui.admin.forges.cancel'),
       deciding: withdrawing,

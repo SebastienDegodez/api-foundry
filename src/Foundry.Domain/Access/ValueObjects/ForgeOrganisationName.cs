@@ -1,16 +1,14 @@
-using System.Text;
-using Foundry.Domain.SharedKernel;
-
 namespace Foundry.Domain.Access;
 
 /// <summary>
 /// The name an administrator gives an organisation they declare (<c>contoso</c>), so that people recognise it. Foundry does not check it at
-/// the forge: the identifier alone is trusted. A text without letter nor digit, too long or holding a character nobody sees is no name.
+/// the forge: the identifier alone is trusted. It only takes what Azure DevOps takes for the name of an organisation: letters of the English
+/// alphabet, digits and hyphens, a letter or a digit at both ends, so that two names people cannot tell apart are never two names.
 /// </summary>
 public sealed record ForgeOrganisationName
 {
-    /// <summary>The longest name: it is read in a line of a list.</summary>
-    private const int Longest = 100;
+    /// <summary>The longest name of an organisation of Azure DevOps.</summary>
+    private const int Longest = 49;
 
     private ForgeOrganisationName(string value)
     {
@@ -19,12 +17,13 @@ public sealed record ForgeOrganisationName
 
     public string Value { get; }
 
-    /// <summary>The name this text writes, without the spaces around it; none when it cannot be read.</summary>
-    public static ForgeOrganisationName? Named(string? text) => IsLegible(text?.Trim()) ? new ForgeOrganisationName(text!.Trim()) : null;
+    /// <summary>The name this text writes, without the spaces around it; none when Azure DevOps would refuse it.</summary>
+    public static ForgeOrganisationName? Named(string? text) => IsAllowed(text?.Trim()) ? new ForgeOrganisationName(text!.Trim()) : null;
 
     /// <summary>Whether both write one name: Azure DevOps does not tell them apart by their case.</summary>
     public bool IsSameAs(ForgeOrganisationName other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
 
-    private static bool IsLegible(string? text) =>
-        text is { Length: <= Longest } && text.EnumerateRunes().Any(Rune.IsLetterOrDigit) && !UnseenCharacters.IsIn(text);
+    private static bool IsAllowed(string? text) =>
+        text is { Length: > 0 and <= Longest } && char.IsAsciiLetterOrDigit(text[0]) && char.IsAsciiLetterOrDigit(text[^1])
+        && text.All(character => char.IsAsciiLetterOrDigit(character) || character == '-');
 }

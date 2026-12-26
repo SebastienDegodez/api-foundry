@@ -16,7 +16,9 @@ public sealed record ForgeOrganisationId
     /// <summary>The identifier in its one writing: lower case, with its hyphens.</summary>
     public string Text => Value.ToString("D");
 
-    /// <summary>The identifier this text writes, whatever its case and the spaces around it; none for any other text, one with only zeros included.</summary>
+    /// <summary>The identifier this text writes, whatever its case and the spaces around it; none for any other text, one with only zeros included, nor one .NET would read as another identifier (<c>0x8e</c>).</summary>
     public static ForgeOrganisationId? Read(string? text) =>
-        Guid.TryParseExact(text?.Trim(), "D", out var value) && value != Guid.Empty ? new ForgeOrganisationId(value) : null;
+        Guid.TryParseExact(text?.Trim(), "D", out var value) && value != Guid.Empty ? new ForgeOrganisationId(value).WhenWritten(text!.Trim()) : null;
+
+    private ForgeOrganisationId? WhenWritten(string text) => string.Equals(Text, text, StringComparison.OrdinalIgnoreCase) ? this : null;
 }

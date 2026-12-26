@@ -24,8 +24,9 @@ timeline
 
 The issuer of an organisation is an address: the one of the setting `foundry.azure-devops.pipelines-issuer`, `https://vstoken.dev.azure.com`
 by default, then the identifier of the organisation. An administrator gives the identifier alone, a GUID; nobody types an address, and
-Foundry never reads one in a token. The identifier is in the list of organisations that Azure DevOps lets an administrator download, from
-« Organization settings », « Microsoft Entra ID ».
+Foundry never reads one in a token. For an organisation connected to Microsoft Entra ID, the identifier is in the list Azure DevOps lets
+download, from « Organization settings », « Microsoft Entra ID ». For any other, it is the `instanceId` that
+`https://dev.azure.com/{organisation}/_apis/connectionData` answers.
 
 Foundry asks the issuer once, when the organisation is declared: its OpenID Connect discovery document, then the keys this document names.
 It follows no redirection, waits five seconds for each answer and reads one mebibyte of it at most. It reaches the public network only, by
@@ -34,7 +35,7 @@ It follows no redirection, waits five seconds for each answer and reads one mebi
 | What answers | Refusal | What the administrator reads |
 | --- | --- | --- |
 | nothing is published there (404, 410) | `ForgeOrganisationNotFound` (422) | « Organisation not found » |
-| a document whose `issuer` is another address, no key that signs, a redirection, a page | `ForgeIssuerMismatch` (422) | what answers is not the issuer of this organisation |
+| a document whose `issuer` is another address, that names its keys out of the public network or cannot be read, no key that signs, a redirection, a page, any other answer (400) | `ForgeIssuerMismatch` (422) | what answers is not the issuer of this organisation |
 | no answer in time, no network, a proxy that refuses, a failure of the server | `ForgeIssuerUnreachable` (503) | nobody knows yet whether this organisation exists |
 
 A refusal keeps nothing.
@@ -53,7 +54,7 @@ Trigger: `POST /api/admin/trusted-forges`, body `{ "name": "contoso", "organisat
 | State change | Journal | `IForgeTrustJournalGateway.Record` (new) | `ForgeTrustDecision` (new): the declaration, the organisation, who and when |
 | Refusal | Exception | `NotAnAdministrator` (403) | anyone who does not administer the instance, a person of a partner company included |
 | Refusal | Exception | `WebSignInRequired` (403) | an agent, or an identity that does not come from the web page; a personal token is refused before (`PersonalTokenNotAccepted`) |
-| Refusal | Exception | `ForgeOrganisationIdUnreadable`, `ForgeOrganisationNameUnreadable` (422, new) | the identifier is no GUID; the name holds no letter nor digit, is too long, or hides a character |
+| Refusal | Exception | `ForgeOrganisationIdUnreadable`, `ForgeOrganisationNameUnreadable` (422, new) | the identifier is no GUID; the name is none Azure DevOps takes for an organisation |
 | Refusal | Exception | `ForgeOrganisationAlreadyDeclared` (409, new) | this identifier is declared, whatever the name; the refusal gives the one it has |
 | Refusal | Exception | `ForgeOrganisationNameTaken` (409, new) | another identifier has this name |
 | Refusal | Exception | `ForgeOrganisationNotFound`, `ForgeIssuerMismatch` (422), `ForgeIssuerUnreachable` (503) (new) | see [the issuer](#the-issuer) |
@@ -61,10 +62,13 @@ Trigger: `POST /api/admin/trusted-forges`, body `{ "name": "contoso", "organisat
 
 Rules:
 
-- **The identifier is what Foundry trusts; the name only helps people.** Foundry cannot check the name. Two organisations never have the
-  same one, whatever its case, so that nobody withdraws the wrong one.
+- **The identifier is what Foundry trusts; the name only helps people.** Foundry cannot check that a name is the one of an identifier. It
+  only takes a name Azure DevOps takes: letters of the English alphabet, digits and hyphens, a letter or a digit at both ends, 49 characters
+  at most. Two organisations never have the same one, whatever its case, and two names never look alike by a space or an accent. The
+  window that confirms a withdrawal also shows the identifier, so that nobody withdraws the wrong one.
 - **One decision at a time.** The issuer is asked while the journal is free, and the organisation is checked again when the decision is
-  written. Of two administrators who declare the same one at once, one declares it, and the other reads that it is declared.
+  written. Of two administrators who declare the same one at once, one declares it, and the other reads that it is declared. The decision has
+  the time it is written at, not the time it was asked.
 - **To change a name, withdraw then declare again.** Both stay in the journal.
 
 ## Withdraw
@@ -94,6 +98,10 @@ its organisation again. The log says it once.
 - Foundry asks the issuer when the organisation is declared, not after. One deleted later stays in the list until an administrator
   withdraws it.
 - The address of the issuer is built when the list is read: changing the setting changes it for every organisation declared.
+- Microsoft retires these issuers on 1 July 2027 for the service connections (public cloud, applications of a single tenant or managed
+  identities). It does not say what becomes of the tokens a pipeline asks for without a service connection, those Foundry will accept. The
+  issuer that replaces them, `https://login.microsoftonline.com/<tenant>/v2.0`, is one for the whole tenant: Foundry does not know it, and
+  the setting cannot name it, since the identifier of the organisation is always added.
 - Azure DevOps Server is not covered: only the organisations of Azure DevOps have the identifiers and issuers above.
 
 ## Traceability

@@ -98,6 +98,11 @@ Fonctionnalité: Déclarer l'organisation Azure DevOps dont les pipelines peuven
     Alors c'est refusé : déjà déclarée sous le nom contoso
     Et il lit « Azure DevOps · contoso · https://vstoken.dev.azure.com/7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913 · déclarée par Nadia »
 
+  Scénario: Une décision porte l'heure où elle est enregistrée, pas celle où elle est demandée
+    Étant donné que l'émetteur met 8 secondes à répondre
+    Quand Thomas déclare contoso avec l'identifiant 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913 le 2026-12-26
+    Alors il lit « Azure DevOps · contoso · https://vstoken.dev.azure.com/7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913 · déclarée par Thomas »
+
   Scénario: Les organisations se lisent par nom, et le journal du plus récent au plus ancien
     Quand Thomas déclare fabrikam avec l'identifiant 11111111-0b8e-4d7a-9c55-2e61d0a4b913 le 2026-12-26
     Et Thomas déclare Contoso avec l'identifiant 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913 le 2026-12-27
@@ -118,8 +123,35 @@ Fonctionnalité: Déclarer l'organisation Azure DevOps dont les pipelines peuven
       | contoso | 7f3c1a520b8e4d7a9c552e61d0a4b913                             | identifiant illisible |
       | contoso | https://evil.example/7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913    | identifiant illisible |
       | contoso | 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913/../evil                 | identifiant illisible |
-      |         | 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913                         | nom illisible        |
-      | ---     | 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913                         | nom illisible        |
+      | contoso | 7f3c1a52-0x8e-4d7a-9c55-2e61d0a4b913                         | identifiant illisible |
+      | contoso | 7f3c1a52-+b8e-4d7a-9c55-2e61d0a4b913                         | identifiant illisible |
+
+  Plan du scénario: Le nom suit la règle d'Azure DevOps, si bien que deux organisations ne se confondent jamais
+    Quand Thomas tente de déclarer « <nom> » avec l'identifiant « 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913 »
+    Alors c'est refusé : nom illisible
+    Et aucun émetteur n'a été interrogé
+
+    Exemples: vide, un tiret au bord, une espace, une lettre accentuée, un « с » cyrillique, une adresse, 50 caractères
+      | nom                                                |
+      |                                                    |
+      | ---                                                |
+      | -contoso                                           |
+      | contoso-                                           |
+      | contoso corp                                       |
+      | contosé                                            |
+      | сontoso                                            |
+      | contoso · https://evil.example                     |
+      | a123456789b123456789c123456789d123456789e123456789 |
+
+  Plan du scénario: Un nom qu'Azure DevOps admet se déclare
+    Quand Thomas déclare <nom> avec l'identifiant 7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913 le 2026-12-26
+    Alors la liste montre dans l'ordre « <nom> »
+
+    Exemples: d'un caractère à 49
+      | nom                                               |
+      | 7                                                 |
+      | Contoso--France-2                                 |
+      | a123456789b123456789c123456789d123456789e12345678 |
 
   Scénario: Les espaces autour de ce qui est saisi ne comptent pas
     Quand Thomas déclare « contoso » avec l'identifiant, des espaces autour des deux

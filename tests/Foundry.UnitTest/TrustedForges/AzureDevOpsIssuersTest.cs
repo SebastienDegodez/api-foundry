@@ -28,7 +28,7 @@ public sealed class AzureDevOpsIssuersTest : IDisposable
 
     [Theory]
     [InlineData(OneKey)]
-    [InlineData("""{"keys":[{"kty":"EC","use":"sig"},{"kty":"RSA"}]}""")]
+    [InlineData("""{"keys":[{"kty":"EC","use":"sig"},{"kty":"RSA","n":"AQAB","e":"AQAB"}]}""")]
     public async Task An_issuer_that_names_itself_and_publishes_a_key_is_accepted_at_the_address_built_from_the_identifier(string keys)
     {
         played.Answers[Discovery] = () => Json(Described(Issuer, Keys));
@@ -103,7 +103,29 @@ public sealed class AzureDevOpsIssuersTest : IDisposable
         Assert.Empty(told.Warnings);
     }
 
-    // Another organisation, its own address closed by a slash, no issuer, no keys, keys on a plain channel or at no address, then no description at all.
+    // The channel of the product itself, whose platform is no address of the public network: nothing is asked of it.
+    [Fact]
+    public async Task Foundry_only_reaches_the_issuers_on_the_public_network()
+    {
+        using var issuers = new AzureDevOpsIssuers("https://127.0.0.1:1", told);
+
+        await Assert.ThrowsAsync<ForgeIssuerUnreachableException>(() => issuers.RequireAsync(Contoso, Stop));
+        Assert.Contains("127.0.0.1 is no address of the public network", Assert.Single(told.Warnings), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task What_an_issuer_writes_never_forges_a_line_of_the_log()
+    {
+        played.Answers[Discovery] = () => Json(Described(Issuer, Keys + "?a\\nb"));
+        played.Failure = new HttpRequestException("cut\nshort");
+        using var issuers = Issuers();
+
+        await Assert.ThrowsAsync<ForgeIssuerUnreachableException>(() => issuers.RequireAsync(Contoso, Stop));
+        Assert.Equal($"the issuer of the pipelines of Azure DevOps at {Keys}?a\\u000ab gave no answer: cut\\u000ashort", Assert.Single(told.Warnings));
+    }
+
+    // Another organisation, its own address closed by a slash, no issuer, no keys, keys on a plain channel, at no address or on a private network, a
+    // text or a name that is no Unicode, then no description at all.
     [Theory]
     [InlineData("""{"issuer":"https://vstoken.dev.azure.com/7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b914","jwks_uri":"https://vstoken.dev.azure.com/keys"}""")]
     [InlineData("""{"issuer":"https://vstoken.dev.azure.com/7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913/","jwks_uri":"https://vstoken.dev.azure.com/keys"}""")]
@@ -111,6 +133,11 @@ public sealed class AzureDevOpsIssuersTest : IDisposable
     [InlineData("""{"issuer":"https://vstoken.dev.azure.com/7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913"}""")]
     [InlineData("""{"issuer":"https://vstoken.dev.azure.com/7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913","jwks_uri":"http://vstoken.dev.azure.com/keys"}""")]
     [InlineData("""{"issuer":"https://vstoken.dev.azure.com/7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913","jwks_uri":"keys"}""")]
+    [InlineData("""{"issuer":"https://vstoken.dev.azure.com/7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913","jwks_uri":"http://127.0.0.1/keys"}""")]
+    [InlineData("""{"issuer":"https://vstoken.dev.azure.com/7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913","jwks_uri":"https://169.254.169.254/keys"}""")]
+    [InlineData("""{"issuer":"https://vstoken.dev.azure.com/7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913","jwks_uri":"https://[::1]/keys"}""")]
+    [InlineData("""{"issuer":"\ud800"}""")]
+    [InlineData("""{"\ud800":"","issuer":"https://vstoken.dev.azure.com/7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913"}""")]
     [InlineData("[]")]
     [InlineData("<html>Sign in</html>")]
     public async Task What_describes_no_issuer_of_this_organisation_is_refused_without_reading_any_key(string document)
@@ -152,7 +179,11 @@ public sealed class AzureDevOpsIssuersTest : IDisposable
     [InlineData("{}")]
     [InlineData("[]")]
     [InlineData("""{"keys":[{"kty":"EC","use":"sig"}]}""")]
-    [InlineData("""{"keys":[{"kty":"RSA","use":"enc"}]}""")]
+    [InlineData("""{"keys":[{"kty":"RSA","use":"enc","n":"AQAB","e":"AQAB"}]}""")]
+    [InlineData("""{"keys":[{"kty":"RSA","use":"sig","e":"AQAB"}]}""")]
+    [InlineData("""{"keys":[{"kty":"RSA","use":"sig","n":"AQAB"}]}""")]
+    [InlineData("""{"keys":[{"kty":"RSA","use":"sig","n":"","e":"AQAB"}]}""")]
+    [InlineData("""{"keys":[{"kty":"RSA","use":"\ud800","n":"AQAB","e":"AQAB"}]}""")]
     public async Task An_issuer_without_a_key_that_signs_is_refused(string keys)
     {
         played.Answers[Discovery] = () => Json(Described(Issuer, Keys));
@@ -214,6 +245,9 @@ public sealed class AzureDevOpsIssuersTest : IDisposable
 
         public bool Silent { get; set; }
 
+        /// <summary>What stops whoever asks for an address that has no answer.</summary>
+        public Exception? Failure { get; set; }
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Asked.Add(request.RequestUri!.AbsoluteUri);
@@ -222,7 +256,7 @@ public sealed class AzureDevOpsIssuersTest : IDisposable
                 await Task.Delay(Timeout.Infinite, cancellationToken);
             }
 
-            return Answers[request.RequestUri.AbsoluteUri]();
+            return Answers.TryGetValue(request.RequestUri.AbsoluteUri, out var answer) ? answer() : throw Failure ?? new KeyNotFoundException(request.RequestUri.AbsoluteUri);
         }
     }
 

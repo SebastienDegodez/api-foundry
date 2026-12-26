@@ -42,6 +42,11 @@ internal static class PublicNetworkChannel
             : GlobalUnicast.Contains(plain) && !Array.Exists(NotPublic, network => network.Contains(plain));
     }
 
+    /// <summary>Whether this channel would ask for this address: by <c>https</c>, and not one written as a private address. A name is only resolved when it is asked.</summary>
+    internal static bool MayAsk(Uri address) => address.Scheme == Uri.UriSchemeHttps && !NamesPrivate(address);
+
+    private static bool NamesPrivate(Uri address) => IPAddress.TryParse(address.IdnHost.Trim('[', ']'), out var literal) && !IsPublic(literal);
+
     private static async ValueTask<Stream> ConnectAsync(SocketsHttpConnectionContext context, CancellationToken cancellationToken)
     {
         var target = context.DnsEndPoint;
@@ -79,7 +84,7 @@ internal static class PublicNetworkChannel
                 throw new HttpRequestException($"{address.Host} is not reached by https: this provider is only reached so");
             }
 
-            return IPAddress.TryParse(address.IdnHost.Trim('[', ']'), out var literal) && !IsPublic(literal)
+            return NamesPrivate(address)
                 ? throw Refused(address.Host)
                 : base.SendAsync(request, cancellationToken);
         }

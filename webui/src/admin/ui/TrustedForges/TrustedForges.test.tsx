@@ -68,7 +68,7 @@ describe('the zone « Forges de confiance » of the Administration (EP-007)', ()
   it('says that declaring opens nothing yet, and where the identifier is read', async () => {
     await mount(foundry());
     expect(zone().getByText(/^Pour l'instant, déclarer une organisation n'ouvre rien : Foundry n'accepte pas encore les jetons des pipelines Azure DevOps\./)).toBeTruthy();
-    expect(zone().getByRole('textbox', { name: 'Identifiant de l\'organisation', description: /Microsoft Entra ID/ })).toBeTruthy();
+    expect(zone().getByRole('textbox', { name: 'Identifiant de l\'organisation', description: /Microsoft Entra ID.*_apis\/connectionData/ })).toBeTruthy();
   });
 
   it('AC-02: is offered to no one who does not administer the instance', async () => {
@@ -85,7 +85,7 @@ describe('the zone « Forges de confiance » of the Administration (EP-007)', ()
     ['ForgeOrganisationIdUnreadable', [], 'Identifiant de l\'organisation', /^L'identifiant d'une organisation s'écrit comme/],
     ['ForgeOrganisationAlreadyDeclared', ['contoso'], 'Identifiant de l\'organisation', /déjà déclarée, sous le nom contoso$/],
     ['ForgeOrganisationNameTaken', ['contoso', CONTOSO], 'Nom de l\'organisation', /^Une autre organisation est déclarée sous le nom contoso/],
-    ['ForgeOrganisationNameUnreadable', [], 'Nom de l\'organisation', /^Le nom d'une organisation contient/]
+    ['ForgeOrganisationNameUnreadable', [], 'Nom de l\'organisation', /^Le nom d'une organisation est celui/]
   ])('AC-03: ties %s to the field it is about, which stays filled', async (reason, parameters, name, text) => {
     const api = foundry();
     api.declareForge.mockImplementationOnce(refuse(reason, ...parameters));
@@ -125,13 +125,15 @@ describe('the zone « Forges de confiance » of the Administration (EP-007)', ()
     expect(zone().getByRole('status').textContent).toBe('Foundry interroge Azure DevOps…');
     expect(zone().getByRole('button', { name: 'Déclarer' }).getAttribute('aria-disabled')).toBe('true');
     expect(screen.queryByRole('dialog')).toBeNull();
+    // What would be typed meanwhile would be lost with the answer.
+    expect([field('Nom de l\'organisation').readOnly, field('Identifiant de l\'organisation').readOnly]).toEqual([true, true]);
   });
 
   it('AC-04: Thomas withdraws contoso once confirmed; it leaves the list and the journal keeps it', async () => {
     const api = foundry(DECLARED);
     await mount(api);
     fireEvent.click(zone().getByRole('button', { name: 'Retirer', description: LINE }));
-    expect(window_().getByText('Foundry ne fait plus confiance aux pipelines de contoso.')).toBeTruthy();
+    expect(window_().getByText(`Foundry ne fait plus confiance aux pipelines de contoso (${CONTOSO}).`)).toBeTruthy();
     await press('Annuler', window_());
     expect([screen.queryByRole('dialog'), document.activeElement]).toEqual([null, zone().getByRole('button', { name: 'Retirer' })]);
     expect(api.withdrawForge).not.toHaveBeenCalled();

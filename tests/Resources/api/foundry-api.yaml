@@ -953,7 +953,7 @@ paths:
               properties:
                 name:
                   type: "string"
-                  description: "The name people know the organisation by. Foundry does not check it."
+                  description: "The name of the organisation at Azure DevOps: letters of the English alphabet, digits and hyphens, a letter or a digit at both ends, 49 characters at most. Foundry does not check that it is the one of this identifier."
                   example: "contoso"
                 organisation:
                   type: "string"

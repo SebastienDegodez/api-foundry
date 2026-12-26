@@ -9,7 +9,7 @@ export const DeclarationForm = ({ label, nodeOf, form }: DeclarationFormProps) =
     return (
       <div className="field">
         <label htmlFor={`forge-${key}`}>{label(`ui.admin.forges.field.${key}`)}</label>
-        <input id={`forge-${key}`} type="text" ref={nodeOf(key)} value={value} onChange={event => type(event.target.value)} spellCheck={false} autoComplete="off"
+        <input id={`forge-${key}`} type="text" ref={nodeOf(key)} value={value} onChange={event => type(event.target.value)} readOnly={form.declaring} spellCheck={false} autoComplete="off"
           aria-describedby={refused ? `forge-${key}-hint forge-refusal` : `forge-${key}-hint`} aria-invalid={refused ? true : undefined} />
         <p id={`forge-${key}-hint`} className="hint">{label(`ui.admin.forges.field.${key}.hint`)}</p>
       </div>
