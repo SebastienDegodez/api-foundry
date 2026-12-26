@@ -1,11 +1,16 @@
 using System.Diagnostics.CodeAnalysis;
+using Foundry.Application.Access;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ClientGeneration;
+using Foundry.Application.ClientGeneration.Published;
 using Foundry.Application.Shared;
+using Foundry.Domain.Access;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Access;
 using Foundry.Infrastructure.ClientGeneration;
 using Foundry.Infrastructure.Messages;
+using Foundry.UnitTest.ApiChanges;
 using Foundry.UnitTest.Authorization;
 using Foundry.UnitTest.Catalogue;
 using Reqnroll;
@@ -24,10 +29,15 @@ public sealed class SdkRepositorySteps : IDisposable
 {
     private readonly string folder = Directory.CreateTempSubdirectory("foundry-sdk-repositories-").FullName;
     private readonly ReadingForge forge = new();
+    private readonly PassTime clock = new();
     private Exception? refusal;
     private Exception? listing;
 
     private FileSdkRepositories Store => new(folder);
+
+    private PipelineTrustJournal Trust => new(new FilePipelineTrustLines(folder));
+
+    private AccessSdkPipelineRevocations Revocations => new(new RevokedSdkPipelines(Trust));
 
     public void Dispose() => Directory.Delete(folder, recursive: true);
 
@@ -69,6 +79,36 @@ public sealed class SdkRepositorySteps : IDisposable
     [When(@"^Thomas donne ([\w/.-]+) comme dépôt SDK \.NET d'([\w-]+)$")]
     public async Task ThomasGives(string repository, string api) => refusal = await Record.ExceptionAsync(() => GiveAsync(SignedInUser.Administrator(), repository, api));
 
+    [Given(@"^([\w/.-]+) a reçu depuis le code du SDK$")]
+    public void Filled(string repository) => forge.Install(repository, ["contents", "pull_requests", "workflows"], [new RootEntry("src", true)]);
+
+    [When(@"^Thomas donne ([\w/.-]+) comme dépôt SDK \.NET d'([\w-]+) une heure plus tard$")]
+    public Task ThomasGivesLater(string repository, string api)
+    {
+        clock.Now = clock.Now.AddHours(1);
+        return ThomasGives(repository, api);
+    }
+
+    [When(@"^Inès révoque le pipeline de ([\w/.-]+) pour ([\w-]+) une heure plus tard$")]
+    public Task InesRevokes(string repository, string api)
+    {
+        clock.Now = clock.Now.AddHours(1);
+        return Trust.RecordAsync(new RoleDecisionId(Guid.NewGuid()), _ => new PipelineDecision(
+            new PipelineChange(new PipelineAccess(new ApiName(api), Named(repository)), null), new RoleTrace("Inès", clock.Now)), TestContext.Current.CancellationToken);
+    }
+
+    [Then(@"^la CI de ([\w/.-]+) (est|n'est pas) de confiance$")]
+    public async Task IsTrusted(string repository, string state)
+    {
+        var given = Assert.Single((await Store.ReadAsync(TestContext.Current.CancellationToken)).All);
+        Assert.Equal(repository, given.Repository.Value);
+        Assert.Equal(state != "est", await Revocations.IsRevokedAsync(given, TestContext.Current.CancellationToken));
+    }
+
+    [Then(@"^les pipelines de confiance montrent ([\w/.-]+) pour ([\w-]+), ajouté par Thomas une heure plus tôt$")]
+    public async Task TrustedSince(string repository, string api) => Assert.Equal(
+        [new GivenSdkRepository(new ApiName(api), Named(repository), "Thomas", clock.Now.AddHours(-1))], await new GivenSdkRepositories(Store).ReadAsync(TestContext.Current.CancellationToken));
+
     [When(@"^Thomas donne le dépôt Azure Repos ([\w/.-]+) comme dépôt SDK \.NET d'([\w-]+)$")]
     public async Task ThomasGivesAnAzureRepository(string repository, string api) =>
         refusal = await Record.ExceptionAsync(() => GiveAsync(SignedInUser.Administrator(), new RepositoryName(Forge.AzureDevOps, repository), api));
@@ -104,6 +144,13 @@ public sealed class SdkRepositorySteps : IDisposable
         Assert.Equal(("azure-devops", repository, SdkRepositoryViewModel.ToInitialize), (shown.Forge, shown.Repository, shown.State));
     }
 
+    [Then(@"^les pipelines de confiance montrent ([\w/.-]+) pour ([\w-]+), ajouté par Thomas à l'instant$")]
+    public async Task TrustedFrom(string repository, string api) =>
+        Assert.Equal([new GivenSdkRepository(new ApiName(api), Named(repository), "Thomas", clock.Now)], await new GivenSdkRepositories(Store).ReadAsync(TestContext.Current.CancellationToken));
+
+    [Then(@"^les pipelines de confiance n'en montrent aucun$")]
+    public async Task NoneTrusted() => Assert.Empty(await new GivenSdkRepositories(Store).ReadAsync(TestContext.Current.CancellationToken));
+
     [Then(@"^aucun dépôt n'a été créé par Foundry$")]
     public void NoRepositoryWasCreated() => Assert.All(forge.Calls, call => Assert.StartsWith("read ", call, StringComparison.Ordinal));
 
@@ -132,8 +179,8 @@ public sealed class SdkRepositorySteps : IDisposable
     private Task GiveAsync(IUserAuthorization user, string repository, string api) => GiveAsync(user, Named(repository), api);
 
     private Task GiveAsync(IUserAuthorization user, RepositoryName repository, string api) =>
-        new GiveSdkRepositoryUseCase(user, forge, Store).HandleAsync(
-            new GiveSdkRepositoryCommand(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(new SdkTarget(new ApiName(api), ClientLanguage.CSharp), repository)),
+        new GiveSdkRepositoryUseCase(user, forge, Store, Revocations, clock).HandleAsync(
+            new GiveSdkRepositoryCommand(new SdkRepositoryId(Guid.NewGuid()), new SdkRepository(new SdkTarget(new ApiName(api), ClientLanguage.CSharp), repository), "Thomas"),
             TestContext.Current.CancellationToken);
 
     private Task<IReadOnlyList<SdkRepositoryViewModel>> ReadAsync(string api) =>

@@ -107,7 +107,8 @@ import {
   type TrafficListener,
   type TrafficWorkflowSources,
   type TrafficWorkflowsPreview,
-  type TrustedForges
+  type TrustedForges,
+  type TrustedPipelines
 } from '../kernel/foundry';
 import type { FoundryApi } from './FoundryApi';
 import { fileName } from './download';
@@ -379,6 +380,10 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     trustedForges: () => ask<TrustedForges>('/api/admin/trusted-forges'),
     declareForge: (name, organisation) => ask<TrustedForges>('/api/admin/trusted-forges', { json: { name, organisation } }),
     withdrawForge: organisation => ask<TrustedForges>(`/api/admin/trusted-forges/${encodeURIComponent(organisation)}`, 'delete'),
+    trustedPipelines: () => ask<TrustedPipelines>('/api/admin/trusted-pipelines'),
+    apiPipelines: name => ask<TrustedPipelines>(pipelinesPath(name)),
+    authorisePipeline: (name, repository) => ask<TrustedPipelines>(pipelinesPath(name), { json: { repository } }),
+    revokePipeline: (name, repository) => ask<TrustedPipelines>(`${pipelinesPath(name)}/${repository.split('/').map(encodeURIComponent).join('/')}`, 'delete'),
     spaceRoles: space => ask<SpaceRoles>(`/api/admin/team-spaces/${encodeURIComponent(space)}/roles`),
     giveRole: (space, holder, role) => ask<SpaceRoles>(`/api/admin/team-spaces/${encodeURIComponent(space)}/roles`, { json: { ...holder, role }, method: 'PUT' }),
     withdrawRole: (space, { kind, name }) =>
@@ -536,6 +541,7 @@ const proposedContractPath = (id: string) => `/api/proposed-contracts/${encodeUR
 const migrationGuidesPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/migration-guides`;
 const subscriptionsPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/subscriptions`;
 const calendarPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/calendar`;
+const pipelinesPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/trusted-pipelines`;
 const recettePath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/recette`;
 const partnerCompanyPath = (company: string) => `/api/admin/partner-companies/${encodeURIComponent(company)}`;
 const partnersPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/partners`;

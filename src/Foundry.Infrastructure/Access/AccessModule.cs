@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using Foundry.Application.Access;
+using Foundry.Application.Access.Published;
 using Foundry.Application.Catalogue.Published;
 using Foundry.Application.Shared;
+using Foundry.Application.ClientGeneration.Published;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Access;
 using Foundry.Infrastructure.Forges;
@@ -31,6 +33,7 @@ public static class AccessModule
         AddTeamSpaces(services, configuration);
         AddJoinRequests(services);
         AddTrustedForges(services, configuration);
+        AddTrustedPipelines(services, configuration);
         services.TryAddSingleton<ISpaceApis>(provider => new CatalogueSpaceApis(provider.GetRequiredService<ITeamSpaceApis>()));
         services.TryAddSingleton(provider => new DecideApiRightUseCase(
             provider.GetRequiredService<IApiRightJournalGateway>(), provider.GetRequiredService<ISpaceApis>(), provider.GetRequiredService<TimeProvider>(),
@@ -133,6 +136,38 @@ public static class AccessModule
         services.TryAddSingleton<DeclareForgeOrganisationUseCase>();
         services.TryAddSingleton<WithdrawForgeOrganisationUseCase>();
         services.TryAddSingleton<ListTrustedForgesUseCase>();
+    }
+
+    /// <summary>
+    /// The pipelines trusted with the contract of an API (EP-007): authorised, revoked, listed, and the contract they read. The registrations that read
+    /// the catalogue, the repositories of the teams and the SDK repositories come from their own modules.
+    /// </summary>
+    private static void AddTrustedPipelines(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddRevokedSdkPipelines(configuration);
+        services.TryAddSingleton<IPipelineSources>(provider => new PipelineSources(
+            provider.GetRequiredService<ITeamSpaceApis>(), provider.GetRequiredService<ITeamSpaceRepositoryOwners>(),
+            provider.GetRequiredService<IGivenSdkRepositories>(), provider.GetRequiredService<IPipelineRepositories>()));
+        services.TryAddSingleton<IPipelineContracts>(provider => new CataloguePipelineContracts(provider.GetRequiredService<IOwnedContracts>()));
+        services.TryAddSingleton<AuthorisePipelineUseCase>();
+        services.TryAddSingleton<RevokePipelineUseCase>();
+        services.TryAddSingleton<ListTrustedPipelinesUseCase>();
+        services.TryAddSingleton<ReadApiPipelinesUseCase>();
+        services.TryAddSingleton<ReadPipelineContractUseCase>();
+    }
+
+    /// <summary>Which pipelines of SDK repositories were revoked, with the journal it is read from: every module that serves or starts them registers it.</summary>
+    internal static void AddRevokedSdkPipelines(this IServiceCollection services, IConfiguration configuration)
+    {
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            services.TryAddSingleton<IPipelineTrustLines>(provider => new DatabasePipelineTrustLines(provider.GetRequiredService<IStateDatabase>()));
+        }
+
+        services.TryAddSingleton<IPipelineTrustLines>(_ => new FilePipelineTrustLines(StoresModule.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton<IPipelineTrustJournalGateway>(provider => new PipelineTrustJournal(provider.GetRequiredService<IPipelineTrustLines>()));
+        services.TryAddSingleton<ITrustedPipelinesGateway>(provider => provider.GetRequiredService<IPipelineTrustJournalGateway>());
+        services.TryAddSingleton<IRevokedSdkPipelines>(provider => new RevokedSdkPipelines(provider.GetRequiredService<ITrustedPipelinesGateway>()));
     }
 
     /// <summary>The names given to the team spaces, with the journal they are read from: every module that withholds them registers them.</summary>

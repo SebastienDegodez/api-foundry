@@ -14,7 +14,8 @@ namespace Foundry.Application.ClientGeneration;
 /// them. It is journaled first, so that a version is told once, whatever becomes of what it starts: the scheduled check of the SDK
 /// repository catches the rest up. An API whose contract comes from no bound repository is left. A repository that is no longer
 /// the one of the first import (<c>SdkContractImports.Recognises</c>) is refused with <see cref="SdkRepositoryReplacedException"/>.
-/// A forge that does not answer for one API keeps nothing of it, so that the next pass tries again, and does not stop the others:
+/// One whose pipeline was revoked (<see cref="SdkPipelineRevokedException"/>) is left: nothing is imported nor started for it.
+/// A forge that does not answer for one API, or revocations nobody can read, keeps nothing of it, so that the next pass tries again, and does not stop the others:
 /// the failures are thrown at the end, together.
 /// </summary>
 public sealed class FollowSdkContractsUseCase(
@@ -25,7 +26,6 @@ public sealed class FollowSdkContractsUseCase(
 {
     public async Task HandleAsync(FollowSdkContractsCommand command, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(command);
         var imports = await journal.ReadAsync(cancellationToken);
         var failures = new List<Exception>();
         foreach (var repository in (await repositories.ReadAsync(cancellationToken)).InTurnFor(command.Pass).Where(given => given.RegeneratesItself))
@@ -35,9 +35,13 @@ public sealed class FollowSdkContractsUseCase(
                 await FollowAsync(command.Pass, repository, imports, cancellationToken);
             }
             catch (Exception unfollowed) when (unfollowed is SdkRepositoryForgeUnavailableException or SdkContractUnreadableException
-                or SdkRepositoryNotReachableException or SdkRepositoryReplacedException)
+                or SdkRepositoryNotReachableException or SdkRepositoryReplacedException or SdkPipelineRevocationsUnreadableException)
             {
                 failures.Add(unfollowed);
+            }
+            catch (SdkPipelineRevokedException)
+            {
+                // Its CI would read nothing: the version is imported, and the CI started, once the pipeline is authorised again.
             }
         }
 

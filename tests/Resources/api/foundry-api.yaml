@@ -828,7 +828,7 @@ paths:
   /api/admin/sdk-repositories/{name}/{language}:
     put:
       operationId: "SdkRepositoryResource_give"
-      description: "EP-007: an administrator gives Foundry the repository they created on their forge (forge github when none, repository owner/name; or azure-devops, repository organization/project/name), to hold the SDK of the API in the language; answered with every SDK repository given. Foundry never creates a repository: 422 SdkRepositoryNotReachable when its application is not installed there, SdkRepositoryNotVisible when its identity does not see it on Azure DevOps, SdkRepositoryRightMissing naming each right missing (contents, pull_requests, workflows in writing; on Azure DevOps, read code, write code, contribute to pull requests, create a pipeline, run a build, in the language of the request), SdkRepositoryNotEmpty naming what the repository holds beyond README, LICENSE and .gitignore, SdkRepositoryForgeNotServed on a forge Foundry does not read SDK repositories on, an Azure DevOps Server included, SdkForgeTokenRefused when Azure DevOps no longer takes the token of Foundry; an Azure DevOps repository is recorded under the names Azure DevOps answers; 409 SdkRepositoryAlreadyGiven, SdkTargetAlreadyServed; 400 ClientLanguageNotAvailable, RepositoryLocationInvalid; 403 NotAnAdministrator; 503 SdkRepositoryForgeUnavailable."
+      description: "EP-007: an administrator gives Foundry the repository they created on their forge (forge github when none, repository owner/name; or azure-devops, repository organization/project/name), to hold the SDK of the API in the language; answered with every SDK repository given. The same repository given again changes nothing, unless its pipeline was revoked: it is then trusted again, whatever the repository holds. Foundry never creates a repository: 422 SdkRepositoryNotReachable when its application is not installed there, SdkRepositoryNotVisible when its identity does not see it on Azure DevOps, SdkRepositoryRightMissing naming each right missing (contents, pull_requests, workflows in writing; on Azure DevOps, read code, write code, contribute to pull requests, create a pipeline, run a build, in the language of the request), SdkRepositoryNotEmpty naming what the repository holds beyond README, LICENSE and .gitignore, SdkRepositoryForgeNotServed on a forge Foundry does not read SDK repositories on, an Azure DevOps Server included, SdkForgeTokenRefused when Azure DevOps no longer takes the token of Foundry; an Azure DevOps repository is recorded under the names Azure DevOps answers; 409 SdkRepositoryAlreadyGiven, SdkTargetAlreadyServed; 400 ClientLanguageNotAvailable, RepositoryLocationInvalid; 403 NotAnAdministrator; 503 SdkRepositoryForgeUnavailable."
       parameters:
         - name: "name"
           in: "path"
@@ -1069,6 +1069,43 @@ paths:
                     properties:
                       reason:
                         enum: ["TrustedForgesUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/admin/trusted-pipelines:
+    get:
+      operationId: "TrustedPipelineResource_all"
+      description: "EP-007 (principle 7): the pipelines trusted to read the contract of every API, by API then by repository, the SDK repositories given to Foundry included, and the journal, the most recent decision first. Those of a private API the administrator is not told of are left out. 403 NotAnAdministrator for anyone who does not administer the instance, 403 WebSignInRequired for a personal token, an agent or an identity that does not come from the web page; 503 TrustedPipelinesUnreadable while the journal cannot be read: Foundry then trusts none."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrustedPipelines"
+        "403":
+          description: "NotAnAdministrator, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator", "WebSignInRequired"]
+        "503":
+          description: "TrustedPipelinesUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TrustedPipelinesUnreadable"]
         default:
           description: "Error answered by the host"
       tags:
@@ -3842,6 +3879,265 @@ paths:
                 $ref: "#/components/schemas/Problem"
       tags:
         - "client-generation"
+  /api/portal/apis/{name}/trusted-pipelines:
+    get:
+      operationId: "TrustedPipelineResource_ofApi"
+      description: "EP-007 (principle 7): the pipelines trusted to read the contract of this API, the SDK repositories given for it included, and the decisions about them, the most recent first. For a member of the team that owns the API, whatever their role, and an administrator of the instance; anyone else reads readable false and nothing more, whether the API exists or not. manageable tells whether the caller may authorise and revoke."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrustedPipelines"
+        "403":
+          description: "NotAnInternalUser"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnInternalUser"]
+        "503":
+          description: "TrustedPipelinesUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TrustedPipelinesUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+    post:
+      operationId: "TrustedPipelineResource_authorise"
+      description: "EP-007 (principle 7): a person who manages this API in the team that owns it, or an administrator of the instance, signed in to the web page, authorises the pipeline of a repository of GitHub to read the contract of this API, and of it alone; answered with the pipelines of the API as they now are. No secret is created. Refused in this order, so that nothing is told of an API nor of a repository the caller may not see: 403 for whoever does not manage the API, whether it exists or not; 422 PipelineRepositoryNotBound when the repository is not attached to the team space that owns the API, by the name GitHub gives it now when it was renamed; 422 PipelineRepositoryNotReadable when the GitHub App of Foundry does not read it; 409 PipelineAlreadyAuthorised. A refusal keeps nothing."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["repository"]
+              properties:
+                repository:
+                  type: "string"
+                  description: "The repository of the pipeline on GitHub, owner/name: one attached to the team space that owns the API."
+                  example: "payments-team/acme-payments-docs"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrustedPipelines"
+        "400":
+          description: "RepositoryLocationInvalid"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["RepositoryLocationInvalid"]
+        "403":
+          description: "ApiManagementMissing, NotAnInternalUser, PipelinesReserved, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiManagementMissing", "NotAnInternalUser", "PipelinesReserved", "WebSignInRequired"]
+        "409":
+          description: "PipelineAlreadyAuthorised"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PipelineAlreadyAuthorised"]
+        "422":
+          description: "PipelineRepositoryNotBound, PipelineRepositoryNotReadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PipelineRepositoryNotBound", "PipelineRepositoryNotReadable"]
+        "503":
+          description: "PipelineForgeUnavailable, TrustedPipelinesUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PipelineForgeUnavailable", "TrustedPipelinesUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/portal/apis/{name}/trusted-pipelines/{owner}/{repository}:
+    delete:
+      operationId: "TrustedPipelineResource_revoke"
+      description: "EP-007 (principle 7): the same persons revoke the pipeline of this repository, whoever authorised it, that of an SDK repository included: it reads nothing from the next call on, on every replica, and the journal keeps who revoked it and when. Answered with the pipelines of the API as they now are. 404 PipelineNotAuthorised for one that is not trusted with this API, or no longer is."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "owner"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "repository"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrustedPipelines"
+        "400":
+          description: "RepositoryLocationInvalid"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["RepositoryLocationInvalid"]
+        "403":
+          description: "ApiManagementMissing, NotAnInternalUser, PipelinesReserved, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ApiManagementMissing", "NotAnInternalUser", "PipelinesReserved", "WebSignInRequired"]
+        "404":
+          description: "PipelineNotAuthorised"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PipelineNotAuthorised"]
+        "503":
+          description: "TrustedPipelinesUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TrustedPipelinesUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/portal/apis/{name}/pipeline-contract:
+    get:
+      operationId: "TrustedPipelineResource_contract"
+      description: "EP-007: the contract in force of the API, in YAML, its only server the mock of the API, for the pipeline of a repository authorised for it, by the OIDC token GitHub signs for this Foundry (signature, issuer, audience, time). Read again at each call: the identifier of the repository and of its account, its default branch, the event (push, schedule, workflow_dispatch, repository_dispatch), and whether the team that authorised it still has the API and the repository. 403 PipelineNotTrusted for anything else, a person included, whatever the API; 409 PipelineContractNotInForce, a version only proposed by a pull request not being in force; 503 IdentityProviderUnavailable, PipelineContractUnreadable, PipelineForgeUnavailable, TrustedPipelinesUnreadable."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/yaml:
+              schema:
+                type: "string"
+        "403":
+          description: "PipelineNotTrusted"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PipelineNotTrusted"]
+        "409":
+          description: "PipelineContractNotInForce"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PipelineContractNotInForce"]
+        "503":
+          description: "IdentityProviderUnavailable, PipelineContractUnreadable, PipelineForgeUnavailable, TrustedPipelinesUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["IdentityProviderUnavailable", "PipelineContractUnreadable", "PipelineForgeUnavailable", "TrustedPipelinesUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
   /api/portal/client-generator:
     get:
       operationId: "CatalogueResource_clientGenerator"
@@ -9520,6 +9816,56 @@ components:
               organisation:
                 type: "string"
               declared:
+                type: "boolean"
+    TrustedPipelines:
+      type: "object"
+      description: "EP-007: the pipelines trusted with the contract of an API, or of every API: the API, the forge and the repository, who added it and when, null when Foundry did not keep it, whether the repository holds the SDK of the API, and whether it is suspended, the team that authorised it no longer having both the API and the repository; and the decisions, the most recent first, each an authorisation or a revocation."
+      required: ["readable", "manageable", "pipelines", "decisions"]
+      properties:
+        readable:
+          type: "boolean"
+        manageable:
+          type: "boolean"
+        pipelines:
+          type: "array"
+          items:
+            type: "object"
+            required: ["api", "forge", "repository", "person", "at", "sdk", "suspended"]
+            properties:
+              api:
+                type: "string"
+              forge:
+                type: "string"
+                example: "GitHub"
+              repository:
+                type: "string"
+              person:
+                type: "string"
+                nullable: true
+              at:
+                type: "string"
+                format: "date-time"
+                nullable: true
+              sdk:
+                type: "boolean"
+              suspended:
+                type: "boolean"
+        decisions:
+          type: "array"
+          items:
+            type: "object"
+            required: ["person", "at", "api", "repository", "authorised"]
+            properties:
+              person:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              api:
+                type: "string"
+              repository:
+                type: "string"
+              authorised:
                 type: "boolean"
     JoinableSpaces:
       type: "object"

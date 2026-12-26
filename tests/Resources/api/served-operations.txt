@@ -123,6 +123,12 @@ DELETE /api/personal-tokens/{id}
 GET /api/admin/trusted-forges
 POST /api/admin/trusted-forges
 DELETE /api/admin/trusted-forges/{organisation}
+# EP-007: the pipelines trusted to read the contract of an API: none, one refused, one nobody authorised, and a person where only a pipeline reads.
+GET /api/admin/trusted-pipelines
+GET /api/portal/apis/{name}/trusted-pipelines
+POST /api/portal/apis/{name}/trusted-pipelines
+DELETE /api/portal/apis/{name}/trusted-pipelines/{owner}/{repository}
+GET /api/portal/apis/{name}/pipeline-contract
 # A2.10, A2.11: the requests to join a team space, of the person signed in, then for an administrator.
 GET /api/my-join-requests
 POST /api/my-join-requests
