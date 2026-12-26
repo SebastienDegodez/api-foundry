@@ -8,28 +8,29 @@ export type JoinableRow = {
   space: string;
   text: string;
   standing: JoinStanding | null;
-  // « Demande en attente », « Demande refusée »; none before a first request.
+  // « Demande en attente », « Demande refusée », « Demande close : espace archivé »; none before a first request.
   standingText: string | null;
   // The request to take back, the only thing to do while it waits; null when one may be made.
   waiting: string | null;
-  action: string;
+  // Null for a request closed with its space, which is archived: there is nothing to do.
+  action: string | null;
   // The same with the name of the space: what the button is called among the others.
-  actionName: string;
+  actionName: string | null;
 };
 
 export function joinableRows(label: Label, { spaces }: JoinableSpaces): JoinableRow[] {
   return spaces.map(({ space, displayName, request }) => {
     const text = spaceText(space, displayName);
     const standing = request?.standing ?? null;
-    const action = `ui.join.${ACTIONS[standing ?? 'none']}`;
+    const action = standing === 'closed' ? null : `ui.join.${ACTIONS[standing ?? 'none']}`;
     return {
       space,
       text,
       standing,
       standingText: standing && label(`ui.join.${standing}`),
       waiting: request?.standing === 'waiting' ? request.id : null,
-      action: label(action),
-      actionName: label(`${action}For`, text)
+      action: action && label(action),
+      actionName: action && label(`${action}For`, text)
     };
   });
 }

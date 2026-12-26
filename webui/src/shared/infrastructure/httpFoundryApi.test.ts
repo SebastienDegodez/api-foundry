@@ -536,6 +536,16 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(back.json).toEqual({ confirmed: ['lumen-bank'] });
   });
 
+  it('reads the archived team spaces with a GET, archives one with a POST, restores it with a DELETE, and reads the claims it closed (A2.2)', async () => {
+    const archived = 'http://foundry/api/admin/archived-team-spaces';
+    expect(await asked(api => api.spaceArchives())).toMatchObject({ url: archived, method: undefined });
+    const closed = await asked(api => api.archiveSpace('livraison'));
+    expect(closed).toMatchObject({ url: archived, method: 'POST' });
+    expect(closed.json).toEqual({ space: 'livraison' });
+    expect(await asked(api => api.restoreSpace('livraison'))).toMatchObject({ url: `${archived}?space=livraison`, method: 'DELETE', body: undefined });
+    expect(await asked(api => api.closedApiClaims('Payments & Refunds'))).toMatchObject({ url: 'http://foundry/api/my-api-claims/closed?api=Payments%20%26%20Refunds', method: undefined });
+  });
+
   it('reads what the instance allows its personal tokens with a GET, changes what is named alone with a PATCH (A6.2)', async () => {
     const policy = 'http://foundry/api/admin/personal-token-policy';
     expect(await asked(api => api.tokenPolicy())).toMatchObject({ url: policy, method: undefined });

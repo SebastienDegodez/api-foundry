@@ -52,6 +52,8 @@ export type SpaceRepositoriesViewModel = {
   // Opens the repositories of this space, written so.
   open: (space: string, text: string) => void;
   panel: SpaceRepositoriesPanel | null;
+  // Closes the repositories of this space, archived meanwhile, if they are the ones open.
+  leave: (space: string) => void;
   nodeOf: (...keys: string[]) => FocusNode;
 };
 
@@ -99,8 +101,13 @@ export function useSpaceRepositoriesViewModel({ api, labels, onChanged }: SpaceR
       (error: unknown) => mine === scope.current && setRefused({ from: 'list', refusal: refusalOf(error) })
     );
   };
+  const leave = (space: string) => {
+    if (opened?.space === space) {
+      show(null);
+    }
+  };
   if (!opened) {
-    return { open, panel: null, nodeOf };
+    return { open, leave, panel: null, nodeOf };
   }
 
   const { space, text, read } = opened;
@@ -165,6 +172,7 @@ export function useSpaceRepositoriesViewModel({ api, labels, onChanged }: SpaceR
   const owners = String(formRefusal?.parameters?.[0] ?? '');
   return {
     open,
+    leave,
     nodeOf,
     panel: {
       space,

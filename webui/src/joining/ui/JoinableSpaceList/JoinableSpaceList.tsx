@@ -18,8 +18,10 @@ export const JoinableSpaceList = ({ label, list, address }: JoinableSpaceListPro
           <li key={row.space}>
             <span className="name">{row.text}</span>
             {row.standingText ? <span className={`standing ${row.standing}`}>{row.standingText}</span> : null}
-            <button type="button" className={row.waiting ? 'secondary small' : 'primary small'} disabled={list.busy} aria-label={row.actionName}
-              ref={row.actNode} onClick={row.act}>{row.action}</button>
+            {row.action && row.actionName ? (
+              <button type="button" className={row.waiting ? 'secondary small' : 'primary small'} disabled={list.busy} aria-label={row.actionName}
+                ref={row.actNode} onClick={row.act}>{row.action}</button>
+            ) : null}
           </li>
         ))}
       </ul>

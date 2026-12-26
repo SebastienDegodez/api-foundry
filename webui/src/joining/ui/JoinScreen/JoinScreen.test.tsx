@@ -53,6 +53,13 @@ describe('« Rejoindre un espace »', () => {
     expect(lines()[1]).toBe(`${PAYMENTS}Demande refuséeRefaire la demande`);
   });
 
+  it('reads that a request closed with its archived space, with nothing to do about it (A2.2)', async () => {
+    mount({ joinableSpaces: async () => spaces('closed') });
+    await screen.findByText('Demande close : espace archivé');
+    expect(lines()).toEqual(['checkoutDemander à rejoindre', `${PAYMENTS}Demande close : espace archivé`]);
+    expect(screen.queryByRole('button', { name: 'Voir si j\'ai une réponse' })).toBeNull();
+  });
+
   it('example 6: says that the address is not verified, without any space', async () => {
     mount({ joinableSpaces: async () => ({ address: null, spaces: [] }) });
     expect(await screen.findByText('Votre adresse n\'est pas vérifiée, contactez un administrateur')).toBeTruthy();

@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ApiPage } from '../../shared/kernel/foundry';
+import type { ApiPage, ClosedApiClaim } from '../../shared/kernel/foundry';
 import { aMigrationGuide, anApiPage, aVersionComparison, fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import { CatalogueWithChanges } from './CatalogueWithChanges';
 
@@ -154,11 +154,15 @@ describe('CatalogueWithChanges', () => {
   });
 });
 
+let closed: ClosedApiClaim[] = [];
+afterEach(() => {
+  closed = [];
+});
 const mount = async (kind: 'common' | 'unknown', teamSpace?: string) => {
   const known = fakeFoundryApi();
   const page = await known.apiPage('api-stock');
   const claims = { claimApi: vi.fn(known.claimApi), apiClaim: vi.fn(async () => ({ claimable: true, withdrawable: false, claim: null })) };
-  const api = fakeFoundryApi({ ...claims, apiPage: async (): Promise<ApiPage> => ({ ...page, name: 'api-stock', owner: { ...page.owner, kind, teams: [] } }) });
+  const api = fakeFoundryApi({ ...claims, closedApiClaims: async () => ({ claims: closed }), apiPage: async (): Promise<ApiPage> => ({ ...page, name: 'api-stock', owner: { ...page.owner, kind, teams: [] } }) });
   render(<CatalogueWithChanges api={api} labels={{}} onRefusal={vi.fn()} opening={{ name: 'api-stock', operation: null }} teamSpace={teamSpace} />);
   await act(async () => undefined);
   return claims;
@@ -176,6 +180,13 @@ describe('the claim on the page of an API', () => {
   it('is asked of nobody without a team space, who claims nothing', async () => {
     const { apiClaim } = await mount('common');
     expect(button()).toBeNull();
+    expect(apiClaim).not.toHaveBeenCalled();
+  });
+
+  it('closed with an archived space is told to its member, who works in no space any more (A2.2)', async () => {
+    closed = [{ space: 'livraison', person: 'Karim', at: '2027-01-12T12:00:00Z' }];
+    const { apiClaim } = await mount('common');
+    expect(screen.getByRole('region', { name: 'ui.claim.closed.archived' })).toBeTruthy();
     expect(apiClaim).not.toHaveBeenCalled();
   });
 
