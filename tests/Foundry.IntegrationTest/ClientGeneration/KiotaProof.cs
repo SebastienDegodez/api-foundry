@@ -74,7 +74,7 @@ public abstract class KiotaProof(ClientLanguage language) : IAsyncLifetime
         var contract = new YamlMockServedContracts().PointedAt(
             await File.ReadAllTextAsync(SharedInfrastructure.Simulation("reference/order-api-1.3.yaml"), token),
             MockAddress.Of(new Uri(mock.GetLeftPart(UriPartial.Authority)), ApiIdentity.Of("Order API", "1.3")));
-        await ClientGenerationModule.GenerateAsync(PlanOf(name, ApiIdentity.Of(Contract, "1.3"), contract), new KiotaOnPath(Environment.GetEnvironmentVariable("PATH")), repository.FullName, token);
+        await ClientGenerationModule.GenerateAsync(PlanOf(name, ApiIdentity.Of(Contract, "1.3"), contract), Environment.GetEnvironmentVariable("PATH"), repository.FullName, token);
 
         await WriteAsync(ExamplesFile, new JsonArray([.. Examples.Select(example =>
             (JsonNode)new JsonObject { ["name"] = example.Name, ["request"] = example.Request.DeepClone() })]).ToJsonString(), token);

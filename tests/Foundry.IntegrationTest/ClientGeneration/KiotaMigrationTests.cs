@@ -153,7 +153,7 @@ public sealed class KiotaMigrationTests : IDisposable
         {
             ContractFile = "src/Generated/Shop-" + version + ".openapi.yaml",
         };
-        await ClientGenerationModule.GenerateAsync(plan, new KiotaOnPath(ClientGenerateTests.MachinePath()), repository, TestContext.Current.CancellationToken);
+        await ClientGenerationModule.GenerateAsync(plan, ClientGenerateTests.MachinePath(), repository, TestContext.Current.CancellationToken);
         return await KiotaCode.ReadAsync(Path.Combine(repository, plan.Folder), TestContext.Current.CancellationToken);
     }
 }

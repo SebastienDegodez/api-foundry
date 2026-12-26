@@ -62,11 +62,12 @@ public static class ClientGenerationModule
             provider.GetRequiredService<ISeenApis>(), provider.GetRequiredService<IContractsInForce>()));
         // EP-007: the initialisation of an SDK repository by its owner team: the Kiota the instance runs, found in its PATH (the
         // image embeds the binary of the version pinned), the model of the project, and the pull request on the forge.
-        var kiota = new KiotaOnPath(Environment.GetEnvironmentVariable("PATH"));
+        var path = Environment.GetEnvironmentVariable("PATH");
+        var kiota = new KiotaOnPath(path);
         services.TryAddSingleton<ISdkInitialisationSources>(provider => new CatalogueSdkSources(
             provider.GetRequiredService<IOwnedContracts>(), provider.GetRequiredService<IPinnedClientGenerator>(), kiota));
         services.TryAddSingleton<ISdkApiOwners>(provider => provider.GetRequiredService<ISdkInitialisationSources>());
-        services.TryAddSingleton<ISdkProjectsGateway>(provider => new KiotaSdkProjects(new KiotaClients(kiota).GenerateAsync, provider.GetRequiredService<IPinnedClientGenerator>(),
+        services.TryAddSingleton<ISdkProjectsGateway>(provider => new KiotaSdkProjects((plan, repository, token) => GenerateAsync(plan, path, repository, token), provider.GetRequiredService<IPinnedClientGenerator>(),
             SdkRegenerationSettings.Of(GitHubWorkflows.AddressOf(configuration))));
         services.TryAddSingleton(provider => new ForgeSdkInitialisations(
             ForgesModule.SdkForgesOf(provider.GetRequiredService<GitHubAccess>(), provider.GetRequiredService<AzureDevOpsAccess>()), provider.GetRequiredService<ITeamSpaceSettings>(),
@@ -188,6 +189,10 @@ public static class ClientGenerationModule
     /// <summary>Has this Kiota write the client of the plan in the repository at <paramref name="repository"/>.</summary>
     public static Task GenerateAsync(ApiClientPlanViewModel plan, IClientGeneratorGateway kiota, string repository, CancellationToken cancellationToken) =>
         new KiotaClients(kiota).GenerateAsync(plan, repository, cancellationToken);
+
+    /// <summary>The same with the binary of Kiota in this PATH: the server's.</summary>
+    internal static Task GenerateAsync(ApiClientPlanViewModel plan, string? path, string repository, CancellationToken cancellationToken) =>
+        GenerateAsync(plan, new KiotaOnPath(path), repository, cancellationToken);
 
     /// <summary>
     /// What is to regenerate in the SDK repository of this working copy, its folder and that of the files of the pull request still

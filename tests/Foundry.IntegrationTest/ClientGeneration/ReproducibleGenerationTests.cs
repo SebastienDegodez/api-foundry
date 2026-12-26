@@ -120,7 +120,7 @@ public sealed class ReproducibleGenerationTests : IDisposable
         var plan = new ApiClientPlanViewModel(ApiIdentity.Of("acme-archives", "1.0.0"), Contract, client.Language.Value, client.ClassName, client.Namespace,
             client.Folder, ClientGenerateTests.Pinned())
         { ContractFile = new ContractFile(client, new ApiVersion("1.0.0")).RepositoryPath };
-        await ClientGenerationModule.GenerateAsync(plan, new KiotaOnPath(tools.FullName), repository.FullName, token);
+        await ClientGenerationModule.GenerateAsync(plan, tools.FullName, repository.FullName, token);
 
         var folder = Path.Combine(repository.FullName, plan.Folder);
         return new SortedDictionary<string, string>(

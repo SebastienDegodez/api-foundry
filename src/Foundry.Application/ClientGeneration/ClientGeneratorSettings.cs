@@ -21,18 +21,14 @@ public sealed record ClientGeneratorSettings(string Language, string Contract, s
     /// <summary>The version of Kiota the plan expects.</summary>
     public required GeneratorVersion Version { get; init; }
 
-    public IReadOnlyList<string> IncludePaths { get; private init; } = [];
+    public required IReadOnlyList<string> IncludePaths { get; init; }
 
-    public IReadOnlyList<string> ExcludePaths { get; private init; } = [];
+    public required IReadOnlyList<string> ExcludePaths { get; init; }
 
-    public static ClientGeneratorSettings Of(ApiClientPlanViewModel plan)
+    public static ClientGeneratorSettings Of(ApiClientPlanViewModel plan) => new(plan.Language, plan.ContractFile, plan.Folder, plan.ClassName, plan.Namespace)
     {
-        ArgumentNullException.ThrowIfNull(plan);
-        return new ClientGeneratorSettings(plan.Language, plan.ContractFile, plan.Folder, plan.ClassName, plan.Namespace)
-        {
-            Version = GeneratorVersion.Of(plan.GeneratorVersion),
-            IncludePaths = plan.IncludePaths,
-            ExcludePaths = plan.ExcludePaths,
-        };
-    }
+        Version = GeneratorVersion.Of(plan.GeneratorVersion),
+        IncludePaths = plan.IncludePaths,
+        ExcludePaths = plan.ExcludePaths,
+    };
 }

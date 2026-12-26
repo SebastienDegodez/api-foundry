@@ -245,7 +245,7 @@ public sealed class KiotaOnPathTests : IDisposable
         FakeKiota(exitCode: 0, "echo x > '" + tools.FullName + "/started'; exec sleep 60");
         using var person = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
-        var run = ClientGenerationModule.GenerateAsync(Plan([], []), new KiotaOnPath(tools.FullName), repository.FullName, person.Token);
+        var run = ClientGenerationModule.GenerateAsync(Plan([], []), tools.FullName, repository.FullName, person.Token);
         while (!File.Exists(Path.Combine(tools.FullName, "started")))
         {
             await Task.Delay(20, TestContext.Current.CancellationToken);
@@ -261,7 +261,7 @@ public sealed class KiotaOnPathTests : IDisposable
     {
         try
         {
-            await ClientGenerationModule.GenerateAsync(Plan([], []), new KiotaOnPath(tools.FullName), repository.FullName, cancellationToken);
+            await ClientGenerationModule.GenerateAsync(Plan([], []), tools.FullName, repository.FullName, cancellationToken);
             return string.Empty;
         }
         catch (ClientWrittenOutsideItsFolderException refused)
@@ -271,7 +271,7 @@ public sealed class KiotaOnPathTests : IDisposable
     }
 
     private Task GenerateAsync(ApiClientPlanViewModel plan) =>
-        ClientGenerationModule.GenerateAsync(plan, new KiotaOnPath(tools.FullName), repository.FullName, TestContext.Current.CancellationToken);
+        ClientGenerationModule.GenerateAsync(plan, tools.FullName, repository.FullName, TestContext.Current.CancellationToken);
 
     private static ApiClientPlanViewModel Plan(IReadOnlyList<string> included, IReadOnlyList<string> excluded) =>
         new(ApiIdentity.Of("acme-payments", "2.3.0"), "openapi: 3.0.3 # acme-payments 2.3.0", "csharp", "AcmePaymentsClient", "AcmePayments", "src/Generated/AcmePayments", "1.40.0")
