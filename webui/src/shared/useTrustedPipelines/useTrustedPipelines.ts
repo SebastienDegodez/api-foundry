@@ -20,6 +20,8 @@ export type TrustedPipelinesInput = {
   revoke: (api: string, repository: string) => Promise<TrustedPipelines>;
   // The APIs one may be added for: that of the page alone, or those of the Administration, which offers the choice.
   apis: string[];
+  // How many times something shown beside changed what they rest on, as the owner of an API: they are read again.
+  changes?: number;
 };
 
 export type TrustedPipelinesViewModel = {
@@ -55,7 +57,7 @@ const ABOUT_THE_REPOSITORY = new Set(['PipelineRepositoryNotBound', 'PipelineRep
 const idOf = ({ api, repository }: TrustedPipeline) => `${api} ${repository}`;
 const buttonOf = (pipeline: TrustedPipeline) => `revoke ${idOf(pipeline)}`;
 
-export function useTrustedPipelines({ label, labels, read: readAll, authorise, revoke, apis }: TrustedPipelinesInput): TrustedPipelinesViewModel | null {
+export function useTrustedPipelines({ label, labels, read: readAll, authorise, revoke, apis, changes = 0 }: TrustedPipelinesInput): TrustedPipelinesViewModel | null {
   const { nodeOf, focusOn } = useFocus();
   const [read, setRead] = useState<TrustedPipelines | null>(null);
   const [unread, setUnread] = useState<Refusal | null>(null);
@@ -69,6 +71,8 @@ export function useTrustedPipelines({ label, labels, read: readAll, authorise, r
   const [kept, setKept] = useState<Refusal | null>(null);
   // The last reading or decision asked for: the answer of an older one is dropped.
   const scope = useRef(0);
+  // While a decision is on its way: the list is read again after it anyway.
+  const deciding = useRef(false);
 
   const reload = useCallback(() => {
     const mine = ++scope.current;
@@ -90,6 +94,11 @@ export function useTrustedPipelines({ label, labels, read: readAll, authorise, r
       scope.current++;
     };
   }, [reload]);
+  useEffect(() => {
+    if (changes > 0 && !deciding.current) {
+      void reload();
+    }
+  }, [changes, reload]);
   if (read ? !read.readable : !unread || isNotTheirs(unread.reason)) {
     return null;
   }
@@ -98,11 +107,13 @@ export function useTrustedPipelines({ label, labels, read: readAll, authorise, r
   // refused, someone else may have decided. The window and the form wait for it, so that the focus lands on what is there.
   const decide = (decision: Promise<TrustedPipelines>, done: () => void, notDone: (refusal: Refusal) => void) => {
     const mine = ++scope.current;
+    deciding.current = true;
     setSaid('');
     decision.then(() => {
       if (mine === scope.current) {
         void reload().then(() => {
           if (mine + 1 === scope.current) {
+            deciding.current = false;
             done();
             focusOn(TITLE);
           }
@@ -110,6 +121,7 @@ export function useTrustedPipelines({ label, labels, read: readAll, authorise, r
       }
     }, (error: unknown) => {
       if (mine === scope.current) {
+        deciding.current = false;
         notDone(refusalOf(error));
         void reload();
       }

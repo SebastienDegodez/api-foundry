@@ -30,13 +30,13 @@ internal static class SpaceRepositoryEndpoints
                 lifetime.ApplicationStopping);
             return await list.HandleAsync(new ListSpaceRepositoriesQuery(space), context.RequestAborted);
         });
-        repositories.MapDelete("", async (string space, string? forge, string? repository, [FromBody] ConfirmedBody? body, HttpContext context, DetachRepositoryUseCase detach, ListSpaceRepositoriesUseCase list,
-            IHostApplicationLifetime lifetime) =>
+        repositories.MapDelete("", async (string space, string? forge, string? repository, [FromBody] ConfirmedBody? body, HttpContext context,
+            [AsParameters] DetachmentUseCases use, IHostApplicationLifetime lifetime) =>
         {
-            await detach.HandleAsync(
+            await use.Detach.HandleAsync(
                 new DetachRepositoryCommand(NewId(), new TypedRepository(space, forge, repository), new LossesRead([.. (body?.Confirmed ?? []).OfType<string>()]), CallerName.Of(context).Name),
                 lifetime.ApplicationStopping);
-            return await list.HandleAsync(new ListSpaceRepositoriesQuery(space), context.RequestAborted);
+            return await use.List.HandleAsync(new ListSpaceRepositoriesQuery(space), context.RequestAborted);
         });
         return api;
     }
@@ -47,6 +47,9 @@ internal static class SpaceRepositoryEndpoints
     private static ConfirmedSpaces ConfirmedIn(SpaceRepositoryBody? body) =>
         new([.. (body?.Confirmed ?? []).Where(TeamSpaceId.IsTeamSpace).Select(space => new TeamSpaceId(space!))]);
 }
+
+/// <summary>The use cases the detachment of a repository goes through, bound together to keep the endpoint's parameters few.</summary>
+internal sealed record DetachmentUseCases(DetachRepositoryUseCase Detach, ListSpaceRepositoriesUseCase List);
 
 /// <summary>The body of a repository attached: its forge, its name, and the other team spaces the person read it belongs to.</summary>
 internal sealed record SpaceRepositoryBody(string? Forge, string? Repository, IReadOnlyList<string?>? Confirmed);

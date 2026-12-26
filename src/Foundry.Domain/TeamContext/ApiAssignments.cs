@@ -29,6 +29,15 @@ public sealed class ApiAssignments
     /// <summary>Every decision, the most recent first.</summary>
     public IReadOnlyList<ApiAssignmentDecision> Journal() => [.. decisions.Reverse()];
 
+    /// <summary>How many decisions there are.</summary>
+    internal int Count => decisions.Count;
+
+    /// <summary>The last decision about this API; none when it was never assigned.</summary>
+    internal ApiAssignmentDecision? LastOf(ApiName api) => decisions.LastOrDefault(decision => decision.Change.Subject.Api == api);
+
+    /// <summary>Whether something was decided of this API after the first <paramref name="since"/> decisions.</summary>
+    internal bool Decided(ApiName api, int since) => decisions.Skip(since).Any(decision => decision.Change.Subject.Api == api);
+
     /// <summary>The team spaces an API is or was assigned to: names of the company, even once withdrawn (FR-607).</summary>
     public IReadOnlyList<TeamSpaceId> SpacesEverAssigned() => [.. decisions.Select(decision => decision.Change.Subject.Space).Distinct()];
 

@@ -755,7 +755,7 @@ test.describe('an API without owner', () => {
     await expect(card.getByRole('button')).toHaveCount(1);
   });
 
-  test('AC-02: Karim opens an API without owner and reads that it has none, with no tab and no action', async ({ page }) => {
+  test('AC-02: Karim opens an API without owner and reads that it has none, with no tab and only the claim to make', async ({ page }) => {
     await page.goto('/#catalogue');
     await catalogue(page).getByRole('button', { name: 'acme-geo', exact: true }).click();
 
@@ -764,6 +764,6 @@ test.describe('an API without owner', () => {
     await expect(opened.locator('#api-header .chip')).toHaveText(['REST', 'No owner', 'v1.3.0']);
     await expect(opened).toContainText('imported on 2026-12-09');
     await expect(opened.getByRole('tab')).toHaveCount(0);
-    await expect(opened.getByRole('button')).toHaveText(['Catalogue']);
+    await expect(opened.getByRole('button')).toHaveText(['Catalogue', 'Claim']);
   });
 });

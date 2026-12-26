@@ -112,6 +112,13 @@ POST /api/admin/partner-companies/import
 GET /api/admin/api-assignments
 PUT /api/admin/api-assignments
 DELETE /api/admin/api-assignments
+# A4.4, A4.5: the claims on the APIs without owner, of a team space, then for an administrator: the API of the parity host has an owner.
+GET /api/my-api-claims
+POST /api/my-api-claims
+DELETE /api/my-api-claims/{id}
+GET /api/admin/api-claims
+POST /api/admin/api-claims/{id}/validation
+POST /api/admin/api-claims/{id}/refusal
 # A6.1: the personal tokens of the person signed in, and one created.
 GET /api/my-tokens
 POST /api/my-tokens

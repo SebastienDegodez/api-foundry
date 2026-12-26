@@ -510,6 +510,21 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(await asked(api => api.refuseJoinRequest('r1'))).toMatchObject({ url: `${waiting}/r1/refusal`, method: 'POST' });
   });
 
+  it('reads the claim of an API with a GET, claims with a POST, takes back with a DELETE, and answers a claim with a POST (A4.4, A4.5)', async () => {
+    const mine = 'http://foundry/api/my-api-claims';
+    const waiting = 'http://foundry/api/admin/api-claims';
+    expect(await asked(api => api.apiClaim('Payments & Refunds'))).toMatchObject({ url: `${mine}?api=Payments%20%26%20Refunds`, method: undefined });
+    const claimed = await asked(api => api.claimApi('Payments & Refunds'));
+    expect(claimed).toMatchObject({ url: mine, method: 'POST' });
+    expect(claimed.json).toEqual({ api: 'Payments & Refunds' });
+    expect(await asked(api => api.withdrawApiClaim('c/1', 'Payments & Refunds'))).toMatchObject({ url: `${mine}/c%2F1?api=Payments%20%26%20Refunds`, method: 'DELETE', body: undefined });
+    expect(await asked(api => api.apiClaims())).toMatchObject({ url: waiting, method: undefined });
+    const validated = await asked(api => api.validateApiClaim('c/1', ['lumen-bank']));
+    expect(validated).toMatchObject({ url: `${waiting}/c%2F1/validation`, method: 'POST' });
+    expect(validated.json).toEqual({ confirmed: ['lumen-bank'] });
+    expect(await asked(api => api.refuseApiClaim('c/1'))).toMatchObject({ url: `${waiting}/c%2F1/refusal`, method: 'POST' });
+  });
+
   it('reads what the instance allows its personal tokens with a GET, changes what is named alone with a PATCH (A6.2)', async () => {
     const policy = 'http://foundry/api/admin/personal-token-policy';
     expect(await asked(api => api.tokenPolicy())).toMatchObject({ url: policy, method: undefined });

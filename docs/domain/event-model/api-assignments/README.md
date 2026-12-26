@@ -35,7 +35,7 @@ Context: Team context. Trigger: `PUT /api/admin/api-assignments`, body
 | Reads | Port | `IAssignmentSources` (new): `Knows`, `Apis`, `PartnersOf` | whether Foundry knows the space (Access), the APIs with a contract the person may be told of and the companies the API is open to (Catalogue, through `IAssignableApis`, new) |
 | Reads | Gateway | `IAssignmentJournalGateway` (new) | `ApiAssignments` (new): the decisions, read under the lock of the journal |
 | Reads | Clock | `TimeProvider` | the instant of the decision |
-| State change | Journal | `IAssignmentJournalGateway.Record` | `ApiAssignmentDecision` (new): `ApiAssignmentChange` (assigned or withdrawn, the API, the space) and `ApiAssignmentTrace` (who, when). `<foundry.decisions.directory>/.access/api-assignments.jsonl`, one line per decision, appended; or one row of `api_assignment_decisions` in the database of the state; never rewritten |
+| State change | Journal | `IAssignmentJournalGateway.Record` | `ApiAssignmentDecision` (new): `ApiAssignmentChange` (assigned or withdrawn, the API, the space) and `ApiAssignmentTrace` (who, when). `<foundry.decisions.directory>/.access/api-assignments.jsonl`, one line per decision, appended, which names the [claim](../api-claims/README.md) it validates, if any; or one row of `api_assignment_decisions` in the database of the state; never rewritten |
 | Outcome | Domain Event | `ApiAssignmentDecided` (new) | the API, the space, assigned or withdrawn, who, when |
 | Refusal | Exception | `NotAnAdministrator` (403) | anyone else, the administrator of a space included: the same answer whatever they typed |
 | Refusal | Exception | `SpaceUnknown` (404) | Foundry knows no such space |

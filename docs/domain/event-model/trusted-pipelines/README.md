@@ -61,9 +61,9 @@ Rules:
 - **Never a pull request, nor a fork.** A pull request, `pull_request_target` and `workflow_run` are refused: code nobody of the team merged could
   run there. A fork has its own identifier.
 - **The authorisation holds as long as the team that gave it holds both.** At each call, the team space must still own the API and still have the
-  repository. An API given to another team, or that lost its owner, and a repository detached all close it: the list shows the line « suspended ».
-  Should both come back to that team, it reads again; revoke it to prevent that. An API made private to its owner team stays readable by its pipelines:
-  they are that team's.
+  repository. An API given to another team, by an assignment or by a [claim](../api-claims/README.md) validated, or that lost its owner, and a
+  repository detached all close it: the list shows the line « suspended ». Should both come back to that team, it reads again; revoke it to
+  prevent that. An API made private to its owner team stays readable by its pipelines: they are that team's.
 - **Nothing is asked of GitHub for a repository nobody authorised**, nor for a run whose event or reference is refused.
 - **One API.** Another API of the same team needs its own authorisation.
 
