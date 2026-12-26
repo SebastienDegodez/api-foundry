@@ -75,6 +75,7 @@ public sealed partial class StateStorageSteps : IDisposable
         ["les jetons personnels"] = "personal_tokens",
         ["les dernières lectures des porteurs de jetons"] = "personal_token_people",
         ["les demandes pour rejoindre un espace"] = "space_join_requests",
+        ["les forges de confiance"] = "trusted_forge_decisions",
         ["les clés de la session du navigateur"] = "browser_session_keys",
         ["les sessions du navigateur"] = "browser_sessions",
         ["les dépôts SDK"] = "sdk_repositories",

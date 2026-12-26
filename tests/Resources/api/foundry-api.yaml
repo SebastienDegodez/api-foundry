@@ -903,6 +903,171 @@ paths:
                 $ref: "#/components/schemas/Problem"
       tags:
         - "client-generation"
+  /api/admin/trusted-forges:
+    get:
+      operationId: "TrustedForgeResource_list"
+      description: "EP-007 (principle 7): the organisations of Azure DevOps whose pipelines Foundry trusts, by name, each with the address of its issuer, and the journal, the most recent decision first. No operation accepts a token of these pipelines yet. 403 NotAnAdministrator for anyone who does not administer the instance, 403 WebSignInRequired for a personal token, an agent or an identity that does not come from the web page; 503 TrustedForgesUnreadable while the journal cannot be read: Foundry then trusts none."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrustedForges"
+        "403":
+          description: "NotAnAdministrator, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator", "WebSignInRequired"]
+        "503":
+          description: "TrustedForgesUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TrustedForgesUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+    post:
+      operationId: "TrustedForgeResource_declare"
+      description: "EP-007 (principle 7): an administrator of the instance declares an organisation of Azure DevOps by its identifier, once its issuer, at the address Foundry builds from this identifier, answered with its own name and the keys that sign its tokens; answered with the organisations as they now are. 422 ForgeOrganisationNotFound when nothing is published there, ForgeIssuerMismatch when what answers is not the issuer of this organisation; 503 ForgeIssuerUnreachable when nothing answers, which says nothing of the organisation; 409 ForgeOrganisationAlreadyDeclared, or ForgeOrganisationNameTaken when the name is the one of another organisation. A refusal keeps nothing."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["name", "organisation"]
+              properties:
+                name:
+                  type: "string"
+                  description: "The name people know the organisation by. Foundry does not check it."
+                  example: "contoso"
+                organisation:
+                  type: "string"
+                  description: "The identifier of the organisation at Azure DevOps, a GUID."
+                  example: "7f3c1a52-0b8e-4d7a-9c55-2e61d0a4b913"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrustedForges"
+        "403":
+          description: "NotAnAdministrator, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator", "WebSignInRequired"]
+        "409":
+          description: "ForgeOrganisationAlreadyDeclared, ForgeOrganisationNameTaken"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ForgeOrganisationAlreadyDeclared", "ForgeOrganisationNameTaken"]
+        "422":
+          description: "ForgeIssuerMismatch, ForgeOrganisationIdUnreadable, ForgeOrganisationNameUnreadable, ForgeOrganisationNotFound"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ForgeIssuerMismatch", "ForgeOrganisationIdUnreadable", "ForgeOrganisationNameUnreadable", "ForgeOrganisationNotFound"]
+        "503":
+          description: "ForgeIssuerUnreachable, TrustedForgesUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ForgeIssuerUnreachable", "TrustedForgesUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+  /api/admin/trusted-forges/{organisation}:
+    delete:
+      operationId: "TrustedForgeResource_withdraw"
+      description: "EP-007 (principle 7): an administrator of the instance withdraws an organisation, by its identifier: Foundry trusts its pipelines no more, on every replica, and the journal keeps who withdrew it and when. Answered with the organisations as they now are. 404 ForgeOrganisationNotDeclared for one that is not declared, or no longer is."
+      parameters:
+        - name: "organisation"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrustedForges"
+        "403":
+          description: "NotAnAdministrator, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator", "WebSignInRequired"]
+        "404":
+          description: "ForgeOrganisationNotDeclared"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["ForgeOrganisationNotDeclared"]
+        "503":
+          description: "TrustedForgesUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TrustedForgesUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
   /api/my-join-requests:
     get:
       operationId: "JoinRequestResource_mine"
@@ -9153,6 +9318,48 @@ components:
               space:
                 type: "string"
               assigned:
+                type: "boolean"
+    TrustedForges:
+      type: "object"
+      description: "EP-007: the organisations Foundry trusts, by name, each with its forge, its identifier, the address of its issuer, who declared it and when; and the decisions, the most recent first, each a declaration or a withdrawal."
+      required: ["forges", "decisions"]
+      properties:
+        forges:
+          type: "array"
+          items:
+            type: "object"
+            required: ["forge", "name", "organisation", "issuer", "person", "at"]
+            properties:
+              forge:
+                type: "string"
+                example: "Azure DevOps"
+              name:
+                type: "string"
+              organisation:
+                type: "string"
+              issuer:
+                type: "string"
+              person:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+        decisions:
+          type: "array"
+          items:
+            type: "object"
+            required: ["person", "at", "name", "organisation", "declared"]
+            properties:
+              person:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              name:
+                type: "string"
+              organisation:
+                type: "string"
+              declared:
                 type: "boolean"
     JoinableSpaces:
       type: "object"

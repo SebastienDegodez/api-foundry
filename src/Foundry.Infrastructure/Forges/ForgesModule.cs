@@ -1,3 +1,4 @@
+using Foundry.Application.Access;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ClientGeneration;
 using Foundry.Application.Design;
@@ -26,6 +27,9 @@ public static class ForgesModule
     {
         services.TryAddSingleton(_ => GitHubOf(configuration));
         services.TryAddSingleton(_ => AzureDevOpsOf(configuration));
+        // EP-007: the issuers of the pipelines of Azure DevOps, whether or not Foundry has a token there; a bad address stops the start.
+        var pipelinesIssuer = AzureDevOpsIssuers.PlatformOf(configuration);
+        services.TryAddSingleton<IForgeIssuersGateway>(_ => new AzureDevOpsIssuers(pipelinesIssuer, new ConsoleForgeLog()));
         services.TryAddSingleton(provider => RoutesOf(provider.GetRequiredService<GitHubAccess>(), provider.GetRequiredService<AzureDevOpsAccess>()));
         services.TryAddSingleton<IRepositoryContractsGateway>(provider => provider.GetRequiredService<ForgeRoutes>());
         services.TryAddSingleton<IRepositoryContractFilesGateway>(provider => provider.GetRequiredService<ForgeRoutes>());

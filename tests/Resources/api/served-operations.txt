@@ -116,6 +116,10 @@ POST /api/my-tokens
 GET /api/admin/team-spaces/{space}/personal-tokens
 GET /api/admin/personal-tokens
 DELETE /api/personal-tokens/{id}
+# EP-007: the organisations of Azure DevOps Foundry trusts, for an administrator: none, one refused, one nobody declared.
+GET /api/admin/trusted-forges
+POST /api/admin/trusted-forges
+DELETE /api/admin/trusted-forges/{organisation}
 # A2.10, A2.11: the requests to join a team space, of the person signed in, then for an administrator.
 GET /api/my-join-requests
 POST /api/my-join-requests

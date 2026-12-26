@@ -1,11 +1,25 @@
-#pragma warning disable CS9113, CA1822
 using Foundry.Application.Shared;
+using Foundry.Domain.Access;
 
 namespace Foundry.Application.Access;
 
-/// <summary>Handles <see cref="DeclareForgeOrganisationCommand"/> (EP-007).</summary>
+/// <summary>
+/// Handles <see cref="DeclareForgeOrganisationCommand"/> (EP-007, principle 7): for an administrator of the instance signed in to the web
+/// page, asked before what they typed is read. The organisation must be new (<see cref="TrustedForges.Declare"/>), then its issuer must
+/// answer for it (<see cref="IForgeIssuersGateway.RequireAsync"/>); nothing is kept otherwise. The issuer is asked while the journal is free,
+/// so the organisation is admitted again when the decision is kept.
+/// </summary>
 public sealed class DeclareForgeOrganisationUseCase(
     IForgeTrustJournalGateway journal, IForgeIssuersGateway issuers, IPersonSignedIn signedIn, TimeProvider clock, IUserAuthorization authorization)
 {
-    public Task HandleAsync(DeclareForgeOrganisationCommand command, CancellationToken cancellationToken) => Task.CompletedTask;
+    public async Task HandleAsync(DeclareForgeOrganisationCommand command, CancellationToken cancellationToken)
+    {
+        var person = ForgeAdministrator.Of(authorization, signedIn);
+        var organisation = command.Organisation.Read();
+        var trace = new RoleTrace(person, clock.GetUtcNow());
+        _ = (await journal.ReadAsync(cancellationToken)).Declare(organisation, trace);
+        await issuers.RequireAsync(organisation.Id, cancellationToken);
+        using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
+        await journal.RecordAsync(command.Id, held => held.Declare(organisation, trace), budget.Token);
+    }
 }

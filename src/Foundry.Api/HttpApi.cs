@@ -121,6 +121,7 @@ internal static class HttpApi
             .MapSpaceRoles()
             .MapPersonalTokens()
             .MapJoinRequests()
+            .MapTrustedForges()
             .MapApiRights()
             .MapApiContext()
             .MapAgentConnection(app.Configuration);

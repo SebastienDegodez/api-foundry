@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 28
+  version INTEGER NOT NULL DEFAULT 29
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -426,5 +426,14 @@ CREATE TABLE personal_token_people (
 -- person, who did it and when), never rewritten. A request accepted is a row of space_role_decisions.
 CREATE TABLE space_join_requests (
   position INTEGER NOT NULL PRIMARY KEY,
+  line TEXT NOT NULL
+);
+
+-- The decisions of the administrators on the organisations of Azure DevOps whose pipelines Foundry trusts (EP-007): one per row, in the
+-- order they were recorded, the JSON line the file mode appends (the identifier of the decision, declared or withdrawn, the forge, the
+-- identifier of the organisation and its name, who decided it and when), never rewritten.
+CREATE TABLE trusted_forge_decisions (
+  position INTEGER NOT NULL PRIMARY KEY,
+  id TEXT NOT NULL UNIQUE,
   line TEXT NOT NULL
 );

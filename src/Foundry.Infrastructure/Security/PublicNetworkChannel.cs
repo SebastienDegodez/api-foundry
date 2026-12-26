@@ -4,7 +4,8 @@ using System.Net.Sockets;
 namespace Foundry.Infrastructure.Security;
 
 /// <summary>
-/// The HTTP channel towards an address someone else chose, the provider of a partner company (FR-603): it only reaches public
+/// The HTTP channel towards an address someone else chose, the provider of a partner company (FR-603), or that nobody types, the issuer of
+/// the pipelines of an organisation of Azure DevOps (EP-007): it only reaches public
 /// addresses, by <c>https</c>, and follows no redirection, so that neither the issuer declared nor the endpoints its
 /// discovery names ever reach the network of Foundry (server-side request forgery). The name is resolved here and the
 /// connection opened to the very address checked, so that a name that changes its address in between gains nothing. Behind an
@@ -65,7 +66,7 @@ internal static class PublicNetworkChannel
         }
     }
 
-    private static HttpRequestException Refused(string host) => new($"{host} is no address of the public network: the provider of a partner company is only reached there");
+    private static HttpRequestException Refused(string host) => new($"{host} is no address of the public network: this provider is only reached there");
 
     /// <summary>Refuses a request that is not <c>https</c>, or that names a private address, before any connection, a proxy's included.</summary>
     private sealed class SecureOnly : DelegatingHandler
@@ -75,7 +76,7 @@ internal static class PublicNetworkChannel
             var address = request.RequestUri!;
             if (address.Scheme != Uri.UriSchemeHttps)
             {
-                throw new HttpRequestException($"{address.Host} is not reached by https: the provider of a partner company is only reached so");
+                throw new HttpRequestException($"{address.Host} is not reached by https: this provider is only reached so");
             }
 
             return IPAddress.TryParse(address.IdnHost.Trim('[', ']'), out var literal) && !IsPublic(literal)
