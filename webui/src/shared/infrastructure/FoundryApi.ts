@@ -308,10 +308,11 @@ export interface FoundryApi {
   createTeamSpace(space: string, name: string): Promise<TeamSpaces>;
   renameTeamSpace(space: string, name: string): Promise<TeamSpaces>;
   // The repositories of a team space (A2.8), and one attached to it or detached from it, by an administrator of the instance: each
-  // answers them as they now are. A repository of other spaces is refused with their names until « confirmed » gives them.
+  // answers them as they now are. A repository of other spaces is refused with their names until « confirmed » gives them, and one whose
+  // detachment takes APIs away from partners with these, then with the keys that « confirmed » gives back.
   spaceRepositories(space: string): Promise<SpaceRepositories>;
   attachRepository(space: string, repository: { forge: string; repository: string }, confirmed: string[]): Promise<SpaceRepositories>;
-  detachRepository(space: string, repository: { forge: string; repository: string }): Promise<SpaceRepositories>;
+  detachRepository(space: string, repository: { forge: string; repository: string }, confirmed: string[]): Promise<SpaceRepositories>;
   // The assignments of the APIs to the team spaces (A4.1), one made, or moved to another space, and one withdrawn, by an administrator
   // of the instance: each answers them as they now are. An API open to partner companies is refused with their names until
   // « confirmed » gives the slug of each.

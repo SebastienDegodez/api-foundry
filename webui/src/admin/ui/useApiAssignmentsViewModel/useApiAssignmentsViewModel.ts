@@ -1,6 +1,7 @@
 // The ViewModel of the assignments of the APIs in the Administration (A4.1): the APIs without owner, those assigned to a team space,
 // the form that assigns one or transfers it, and the journal of these decisions. Before an API open to partner companies changes
-// hands, the person reads their names and confirms; Foundry asks again when one came meanwhile.
+// hands, or is left without owner and so taken away from them, the person reads their names and confirms; Foundry asks again when
+// one came meanwhile.
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import type { ApiAssignments, AssignableApi } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, type Label, type Labels, type Refusal } from '../../../shared/kernel/labels';
@@ -58,6 +59,8 @@ const BLANK = { api: '', space: '' };
 type From = 'form' | 'list';
 // A decision the person is asked to confirm: a withdrawal has no space.
 type Asked = { from: From; api: string; space: string };
+// The refusals that ask the person to read the partners again.
+const ASKS_AGAIN = ['ApiOpenToPartners', 'PartnersLoseAccess'];
 
 export function useApiAssignmentsViewModel({ api, labels, spaces }: ApiAssignmentsViewModelInput): ApiAssignmentsViewModel {
   const label: Label = (key, ...parameters) => labelOf(labels, key, ...parameters);
@@ -168,7 +171,7 @@ export function useApiAssignmentsViewModel({ api, labels, spaces }: ApiAssignmen
         return;
       }
       const refusal = refusalOf(error);
-      if (refusal.reason === 'ApiOpenToPartners') {
+      if (ASKS_AGAIN.includes(refusal.reason ?? '')) {
         void askAgain({ from, api: name, space });
         return;
       }
@@ -191,16 +194,23 @@ export function useApiAssignmentsViewModel({ api, labels, spaces }: ApiAssignmen
     setAsked(decision);
     focusOn('confirmation');
   };
+  // What the person reads of the partners: their access follows the API, or ends when the withdrawal leaves it without owner.
+  const askedOf = (partners: string[], lost: boolean) => {
+    if (partners.length === 0) {
+      return label('ui.admin.apis.confirm.closed');
+    }
+    return lost ? partners.map(name => label('ui.admin.apis.confirm.withdraw.lost', name)).join('. ') : label('ui.refusal.ApiOpenToPartners', partners.join(', '));
+  };
   const confirmationFrom = (from: From): AssignmentConfirmation | null => {
     if (asked?.from !== from) {
       return null;
     }
-    const names = partnersOf(asked.api).map(({ name }) => name).join(', ');
+    const lost = from === 'list' && Boolean(named(asked.api)?.ownerlessOnceWithdrawn);
     const key = from === 'form' ? 'assign' : 'withdraw';
     const transferred = from === 'form' && !named(asked.api)?.ownerless;
     return {
-      asked: names ? label('ui.refusal.ApiOpenToPartners', names) : label('ui.admin.apis.confirm.closed'),
-      consequence: label(`ui.admin.apis.confirm.${key}.consequence`, asked.api, written(asked.space)),
+      asked: askedOf(partnersOf(asked.api).map(({ name }) => name), lost),
+      consequence: label(lost ? 'ui.admin.apis.confirm.withdraw.ownerless' : `ui.admin.apis.confirm.${key}.consequence`, asked.api, written(asked.space)),
       go: label(transferred ? 'ui.admin.apis.confirm.transfer' : `ui.admin.apis.confirm.${key}`),
       confirm: () => {
         if (!deciding) {

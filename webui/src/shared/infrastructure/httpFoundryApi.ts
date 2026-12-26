@@ -368,8 +368,9 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     spaceRepositories: space => ask<SpaceRepositories>(`/api/admin/team-spaces/${encodeURIComponent(space)}/repositories`),
     attachRepository: (space, { forge, repository }, confirmed) =>
       ask<SpaceRepositories>(`/api/admin/team-spaces/${encodeURIComponent(space)}/repositories`, { json: { forge, repository, confirmed }, method: 'PUT' }),
-    detachRepository: (space, { forge, repository }) =>
-      ask<SpaceRepositories>(`/api/admin/team-spaces/${encodeURIComponent(space)}/repositories?forge=${forge}&repository=${encodeURIComponent(repository)}`, 'delete'),
+    detachRepository: (space, { forge, repository }, confirmed) =>
+      ask<SpaceRepositories>(`/api/admin/team-spaces/${encodeURIComponent(space)}/repositories?${new URLSearchParams([
+        ['forge', forge], ['repository', repository], ...confirmed.map(lost => ['confirmed', lost])])}`, 'delete'),
     apiAssignments: () => ask<ApiAssignments>('/api/admin/api-assignments'),
     assignApi: (api, space, confirmed) => ask<ApiAssignments>('/api/admin/api-assignments', { json: { api, space, confirmed }, method: 'PUT' }),
     withdrawApiAssignment: (api, confirmed) =>
