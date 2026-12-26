@@ -18,7 +18,9 @@ namespace Foundry.Infrastructure.Security;
 /// administrator is told by their e-mail address (<c>email</c>, Q3), whatever its case, unless the issuer says that it did
 /// not verify it (<c>email_verified</c>). An identity Foundry marked a partner's when it validated it
 /// (<see cref="PartnerClaim"/>) stays one whatever the companies known are: once its company is known no more, it belongs to
-/// none and has no right, it never becomes an internal one.
+/// none and has no right, it never becomes an internal one. An identity Foundry built from a personal token (<see cref="PersonalTokenIdentity"/>,
+/// A6.1) has the rights of its person bounded by the limits of the token, in every answer of this class: one team space, its permission, and
+/// never the administration of a space, of an API nor of the instance.
 /// </summary>
 internal sealed class ClaimsUserAuthorization(
     Func<ClaimsPrincipal> currentUser, string administratorsGroup, Func<PartnerCompanies> partners, Func<InstanceRights> rights) : IUserAuthorization
@@ -54,7 +56,7 @@ internal sealed class ClaimsUserAuthorization(
 
     public IReadOnlyList<TeamSpaceId> AdministeredTeamSpaces() => IsAPartner() ? [] : WithoutAdministrators(Held().Roles.ManageableSpaces);
 
-    public bool AdministersTheInstance() => !IsAPartner() && Groups().Contains(administratorsGroup, StringComparer.Ordinal);
+    public bool AdministersTheInstance() => Limits() is null && !IsAPartner() && Groups().Contains(administratorsGroup, StringComparer.Ordinal);
 
     public TeamSpaceId? ConsentedTeamSpace() =>
         !IsAPartner() && currentUser().FindFirst(ConsentClaim)?.Value is { } space && TeamSpaceId.IsTeamSpace(space) ? new TeamSpaceId(space) : null;
@@ -67,6 +69,24 @@ internal sealed class ClaimsUserAuthorization(
         }
     }
 
+    public void RequireTokenPermission(TokenAbility? needed)
+    {
+        if (Limits() is not { } scope)
+        {
+            return;
+        }
+
+        if (!TeamSpaces().Contains(scope.Space))
+        {
+            throw new PersonalTokenRefusedException();
+        }
+
+        if (!scope.Holds(needed ?? throw new PersonalTokenNotAcceptedException()))
+        {
+            throw new TokenPermissionMissingException(needed.Value);
+        }
+    }
+
     public void RequireChange(TeamSpaceId teamSpaceId) => RequireChangeAmong(ChangeableTeamSpaces(), teamSpaceId);
 
     public void RequireChange(TeamSpaceId teamSpaceId, ApiName api) => RequireChangeAmong(ChangeableTeamSpaces(api), teamSpaceId);
@@ -74,6 +94,7 @@ internal sealed class ClaimsUserAuthorization(
     private void RequireChangeAmong(IReadOnlyList<TeamSpaceId> changeable, TeamSpaceId teamSpaceId)
     {
         RequireTeamMember(teamSpaceId);
+        RequireTokenPermission(TokenAbility.Generation);
         if (!changeable.Contains(teamSpaceId))
         {
             throw new ReaderMayNotChangeException(teamSpaceId.Value);
@@ -122,12 +143,22 @@ internal sealed class ClaimsUserAuthorization(
 
     private static bool IsVerifiedOrUnsaid(string? verified) => verified is null || (bool.TryParse(verified, out var yes) && yes);
 
-    private UserRights Held() => rights().HeldBy([.. Groups().Select(GroupName.Named).OfType<RoleHolder>(), .. VerifiedAddress()]);
+    private UserRights Held()
+    {
+        var held = rights().HeldBy(HoldersOf(currentUser()));
+        return Limits() is { } scope ? held.Within(scope) : held;
+    }
 
-    /// <summary>The address of the person, when their issuer says it verified it: one it leaves unsaid opens no team space.</summary>
-    private IEnumerable<RoleHolder> VerifiedAddress() =>
-        bool.TryParse(currentUser().FindFirst(EmailVerifiedClaim)?.Value, out var verified) && verified
-        && PersonEmail.Named(currentUser().FindFirst(EmailClaim)?.Value) is { } address ? [address] : [];
+    /// <summary>The limits of the personal token the identity was built from; none for a person who signed in.</summary>
+    private TokenScope? Limits() => PersonalTokenIdentity.LimitsOf(currentUser());
+
+    /// <summary>All an identity is for the roles: its groups, and its address when its issuer says it verified it: one it leaves unsaid opens no team space.</summary>
+    internal static IReadOnlyList<RoleHolder> HoldersOf(ClaimsPrincipal user) =>
+        [.. user.FindAll(GroupsClaim).Select(claim => GroupName.Named(claim.Value)).OfType<RoleHolder>(), .. VerifiedAddress(user)];
+
+    private static IEnumerable<RoleHolder> VerifiedAddress(ClaimsPrincipal user) =>
+        bool.TryParse(user.FindFirst(EmailVerifiedClaim)?.Value, out var verified) && verified
+        && PersonEmail.Named(user.FindFirst(EmailClaim)?.Value) is { } address ? [address] : [];
 
     private List<TeamSpaceId> WithoutAdministrators(IEnumerable<TeamSpaceId> spaces) => [.. spaces.Where(space => space.Value != administratorsGroup)];
 

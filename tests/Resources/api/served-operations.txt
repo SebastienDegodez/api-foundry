@@ -112,6 +112,9 @@ POST /api/admin/partner-companies/import
 GET /api/admin/api-assignments
 PUT /api/admin/api-assignments
 DELETE /api/admin/api-assignments
+# A6.1: the personal tokens of the person signed in, and one created.
+GET /api/my-tokens
+POST /api/my-tokens
 # A2.2: the roles of a team space, for an administrator: read, given to a group, withdrawn.
 GET /api/my-team-spaces
 GET /api/admin/team-spaces

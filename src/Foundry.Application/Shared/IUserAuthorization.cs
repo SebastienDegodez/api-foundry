@@ -1,3 +1,4 @@
+using Foundry.Domain.Access;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Shared;
@@ -70,6 +71,14 @@ public interface IUserAuthorization
     /// who only reads the team space may, when they were given this very API.
     /// </summary>
     void RequireChange(TeamSpaceId teamSpaceId, ApiName api);
+
+    /// <summary>
+    /// Refuses a call made with a personal token (A6.1) that its limits do not allow: with <see cref="PersonalTokenRefusedException"/> when
+    /// its person has no role left in its team space, with <see cref="PersonalTokenNotAcceptedException"/> when <paramref name="needed"/> is
+    /// none, the call being open to no token, with <see cref="TokenPermissionMissingException"/> when it has not that permission. Never
+    /// refuses a person who signed in. Every other answer of this port is already bounded by the limits of the token.
+    /// </summary>
+    void RequireTokenPermission(TokenAbility? needed);
 
     /// <summary>Refuses, with <see cref="NotAnAdministratorException"/>, a user who does not administer the instance.</summary>
     void RequireAdministrator();

@@ -119,6 +119,7 @@ internal static class HttpApi
             .MapSpaceRepositories()
             .MapApiAssignments()
             .MapSpaceRoles()
+            .MapPersonalTokens()
             .MapApiRights()
             .MapApiContext()
             .MapAgentConnection(app.Configuration);

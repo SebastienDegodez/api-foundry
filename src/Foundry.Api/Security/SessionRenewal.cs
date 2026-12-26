@@ -91,6 +91,7 @@ internal static class SessionRenewal
                 Value = now.AddSeconds(LifetimeOf(renewed.ExpiresIn)).ToString("o", CultureInfo.InvariantCulture),
             },
         ]);
+        IdentityReading.Stamp(context.HttpContext, context.Properties);
         context.ShouldRenew = true;
     }
 

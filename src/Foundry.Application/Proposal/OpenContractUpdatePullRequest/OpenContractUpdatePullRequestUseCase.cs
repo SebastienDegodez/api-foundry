@@ -1,5 +1,6 @@
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared;
+using Foundry.Domain.Access;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 
@@ -41,6 +42,7 @@ public sealed class OpenContractUpdatePullRequestUseCase
 
     public async Task HandleAsync(OpenContractUpdatePullRequestCommand command, CancellationToken cancellationToken)
     {
+        sources.User().RequireTokenPermission(TokenAbility.Proposal);
         sources.User().RequireChange(command.TeamSpaceId);
         var correction = await update.UpdateAsync(command.TeamSpaceId, command.Update.Api, cancellationToken);
         var prepared = ContractCorrections.Prepared(

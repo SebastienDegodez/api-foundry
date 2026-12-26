@@ -21,7 +21,7 @@ describe('pageTour', () => {
     expect(pageTour('catalogue')?.steps.map(step => step.key)).toEqual(['about', 'search', 'sort', 'agentsIndex', 'filters', 'apis', 'changes', 'reliability']);
     expect(pageTour('changes')?.steps.map(step => step.key)).toEqual(['about', 'list']);
     expect(pageTour('agents')?.steps.map(step => step.key)).toEqual(['about', 'server', 'connect', 'access', 'also', 'tools', 'cli']);
-    expect(pageTour('cli')?.steps.map(step => step.key)).toEqual(['about', 'choices', 'terminal', 'brings', 'output', 'exit', 'origin']);
+    expect(pageTour('cli')?.steps.map(step => step.key)).toEqual(['about', 'choices', 'terminal', 'brings', 'output', 'exit', 'origin', 'token']);
     expect(pageTour('api')?.steps.map(step => step.key)).toEqual(['about', 'header', 'visibility', 'tabs', 'menu', 'fields', 'consumers',
       'examples', 'card', 'mock', 'recette', 'agent', 'examplesTab', 'allExamples', 'sdkTab', 'sdk', 'sdkOrigin', 'sdkChecked', 'changesTab',
       'subscription', 'comparison', 'impact', 'migrate', 'calendar', 'migrations', 'guides', 'qualityTab', 'audit', 'divergences', 'partnersTab',
@@ -40,6 +40,10 @@ describe('pageTour', () => {
 
   it('explains the team spaces and the assignments of the APIs of the Administration', () => {
     expect(pageTour('admin')?.steps.map(step => step.target)).toEqual([null, 'team-spaces-title', 'api-assignments-title']);
+  });
+
+  it('explains the personal tokens', () => {
+    expect(pageTour('tokens')?.steps.map(step => step.target)).toEqual([null, 'tokens-create-title', 'tokens-list-title']);
   });
 
   it('has no tour for a screen it does not know', () => {

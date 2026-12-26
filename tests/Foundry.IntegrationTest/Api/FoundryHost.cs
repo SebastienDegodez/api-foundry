@@ -1,3 +1,5 @@
+using Foundry.Api.Security;
+using Foundry.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -38,7 +40,12 @@ public class FoundryHost : WebApplicationFactory<Program>
 
         builder.ConfigureTestServices(services => services
             .AddAuthentication(TestIdentity.Name)
-            .AddScheme<TestIdentityOptions, TestIdentity>(TestIdentity.Name, options => options.Groups = Groups));
+            .AddScheme<TestIdentityOptions, TestIdentity>(TestIdentity.Name, options =>
+            {
+                options.Groups = Groups;
+                // A personal token goes to its own scheme, as the default scheme of the entry point sends it (FoundrySecurity).
+                options.ForwardDefaultSelector = context => PersonalTokenHandler.IsClaimedBy(context.Request) ? UserAuthorizationModule.PersonalTokens : null;
+            }));
         builder.ConfigureTestServices(services => services.Configure<AuthenticationOptions>(options =>
         {
             options.DefaultScheme = TestIdentity.Name;

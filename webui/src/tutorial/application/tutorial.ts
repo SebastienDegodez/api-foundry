@@ -48,7 +48,7 @@ const ZONES: Record<string, Zone[]> = {
     { key: 'access', target: 'agents-access' }, { key: 'also', target: 'agents-also' }, { key: 'tools', target: 'agents-tools' },
     { key: 'cli', target: 'agents-cli' }],
   cli: [ABOUT, { key: 'choices', target: 'cli-choices' }, { key: 'terminal', target: 'cli-terminal' }, { key: 'brings', target: 'cli-brings' },
-    { key: 'output', target: 'cli-output' }, { key: 'exit', target: 'cli-exit' }, { key: 'origin', target: 'cli-origin' }],
+    { key: 'output', target: 'cli-output' }, { key: 'exit', target: 'cli-exit' }, { key: 'origin', target: 'cli-origin' }, { key: 'token', target: 'cli-token' }],
   // The page of an API, opened from the catalogue: its header, then its tabs in their order, each zone in its tab.
   api: [ABOUT, { key: 'header', target: 'api-header' }, { key: 'visibility', target: 'api-visibility' },
     { key: 'tabs', target: 'api-tabs' }, { key: 'menu', target: 'api-operations-menu', action: 'click', reveal: 'api-tab-operations' },
@@ -107,6 +107,7 @@ const ZONES: Record<string, Zone[]> = {
     { key: 'memory', target: 'memory-heading' }, { key: 'skills', target: 'skills-heading' },
     { key: 'ai', target: 'ai-heading' }, { key: 'threshold', target: 'threshold-heading' },
     { key: 'change', target: 'change-heading' }],
+  tokens: [ABOUT, { key: 'create', target: 'tokens-create-title' }, { key: 'list', target: 'tokens-list-title' }],
   settings: [ABOUT, { key: 'microcks', target: 'microcks-title' }, { key: 'outputs', target: 'outputs-title' },
     { key: 'retention', target: 'retention-title' }, { key: 'language', target: 'space-language-title' },
     { key: 'divergences', target: 'divergence-handling-title' }, { key: 'change', target: 'settings-change-heading' }]
@@ -119,7 +120,7 @@ const JOURNEYS: Record<string, string[]> = {
     'audit.about', 'sources.about', 'context.about', 'settings.about'],
   portal: ['catalogue.about', 'catalogue.search', 'catalogue.filters', 'catalogue.apis', 'api.about', 'api.header', 'api.tabs',
     'api.menu', 'api.fields', 'api.mock', 'api.agent', 'api.changesTab', 'api.comparison', 'api.impact', 'api.calendar',
-    'api.migrations', 'api.guides', 'agents.about', 'agents.connect', 'agents.tools', 'cli.about', 'cli.terminal'],
+    'api.migrations', 'api.guides', 'agents.about', 'agents.connect', 'agents.tools', 'cli.about', 'cli.terminal', 'cli.token'],
   deliver: ['generate.contract', 'generate.api', 'generate.needs', 'generate.techniques', 'generate.scenarios', 'generate.output',
     'generate.run', 'review.items', 'review.why', 'review.confidence', 'review.notices', 'review.pending', 'review.previewOpen',
     'preview.files', 'preview.diff', 'preview.checks', 'preview.title', 'preview.target', 'preview.open'],
@@ -135,7 +136,7 @@ const JOURNEYS: Record<string, string[]> = {
 
 const NEEDS_PROPOSAL = ['review', 'preview'];
 // The pages of the portal are pages of standalone Foundry only.
-const STANDALONE_ONLY = ['catalogue', 'changes', 'agents', 'cli', 'api'];
+const STANDALONE_ONLY = new Set(['catalogue', 'changes', 'agents', 'cli', 'api', 'tokens']);
 // A page shown inside another screen: the page of an API opens from the catalogue.
 const HOLDERS: Record<string, string> = { api: 'catalogue' };
 // Where the person opens such a page on the screen that holds it: the cards of the APIs of the catalogue.
@@ -173,7 +174,7 @@ function zoneStep(reference: string): TutorialStep {
   return stepOf(screen, zone);
 }
 
-const shown = (standalone: boolean) => (step: TutorialStep) => standalone || !STANDALONE_ONLY.includes(step.screen);
+const shown = (standalone: boolean) => (step: TutorialStep) => standalone || !STANDALONE_ONLY.has(step.screen);
 
 // The tour of the screen open, null for a screen without one.
 export function pageTour(screen: string): Tour | null {

@@ -1,4 +1,5 @@
 using Foundry.Application.Shared;
+using Foundry.Domain.Access;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.Authorization;
@@ -40,6 +41,11 @@ internal sealed class PartnerUser(PartnerCompanyId? company) : IUserAuthorizatio
     public PartnerCompanyId? PartnerCompany() => company;
 
     public bool AdministersPartnerCompany() => false;
+
+    /// <summary>No personal token limits this person.</summary>
+    public void RequireTokenPermission(TokenAbility? needed)
+    {
+    }
 
     public void RequireInternalUser() => throw new NotAnInternalUserException();
 }

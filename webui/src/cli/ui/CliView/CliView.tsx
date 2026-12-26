@@ -1,6 +1,6 @@
 // The page « La CLI de vos API » of the portal (FR-501, FR-502), in the order of its mock-up: the title and its sentence, the
 // terminal with a call of the operation chosen and its answer, « Copier », then « Ce que la CLI apporte », « Lire la réponse »
-// and « Codes de sortie » (FR-503), and « D'où vient cette CLI ». The mock-up also draws what a later story brings (the
+// and « Codes de sortie » (FR-503), « D'où vient cette CLI » and how to create the token it signs in with (A6.1). The mock-up also draws what a later story brings (the
 // schema): the page shows only what the command line does today.
 import { CliFacts } from '../CliFacts/CliFacts';
 import type { CliViewModel } from '../useCliViewModel/useCliViewModel';
@@ -50,6 +50,11 @@ export const CliView = ({ viewModel: vm }: CliViewProps) => {
           <CliFacts id="cli-output" title={label('ui.cli.output')} facts={vm.outputs} />
           <CliFacts id="cli-exit" title={label('ui.cli.exit')} facts={vm.exitCodes} />
           <CliFacts id="cli-origin" title={label('ui.cli.origin')} facts={vm.origins} />
+          <section className="card" aria-labelledby="cli-token">
+            <h3 id="cli-token">{label('ui.cli.token')}</h3>
+            <p>{label('ui.cli.token.text')}</p>
+            <button type="button" className="secondary small" onClick={vm.onTokens}>{label('ui.cli.token.open')}</button>
+          </section>
         </aside>
       </div>
     </section>

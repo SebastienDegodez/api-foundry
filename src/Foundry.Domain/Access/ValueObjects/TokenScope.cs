@@ -1,0 +1,16 @@
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Domain.Access;
+
+/// <summary>
+/// What a personal token is limited to (A6.1): one team space and a permission. It gives nothing by itself: it only takes away from
+/// the rights the person has at the time of the call.
+/// </summary>
+public sealed record TokenScope(TeamSpaceId Space, TokenAbility Permission)
+{
+    /// <summary>The strongest role a token leaves its person: a token never manages a team space, whatever the role of the person.</summary>
+    internal SpaceRole StrongestRole => Holds(TokenAbility.Generation) ? SpaceRole.Contributor : SpaceRole.Reader;
+
+    /// <summary>Whether the token has this permission, by itself or by a stronger one.</summary>
+    public bool Holds(TokenAbility needed) => Permission >= needed;
+}

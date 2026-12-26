@@ -227,6 +227,36 @@ public sealed class BrowserSessionTest(SharedInfrastructure infrastructure) : IC
         Assert.Empty(after);
     }
 
+    // A6.1: with the session on, the page alone creates a token, and the token rests on what the provider said at the sign-in, then at each renewal.
+    [Fact]
+    public async Task A_personal_token_is_created_with_the_session_never_with_a_bearer_and_its_groups_date_from_the_last_renewal()
+    {
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        using var host = await HostAsync(clock: clock);
+        using var browser = Browser(host);
+        using var cli = Browser(host);
+        cli.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await BearerOfAsync("nadia"));
+        await SignInAsync(browser, (await NewPersonAsync("payments-team")).Name, "/");
+        var signedInAt = clock.GetUtcNow();
+
+        var (byBearer, refusal) = await TokensAsync(cli, HttpMethod.Post);
+        var (bySession, created) = await TokensAsync(browser, HttpMethod.Post);
+        clock.Advance(TimeSpan.FromMinutes(1));
+        var (_, renewed) = await TokensAsync(browser, HttpMethod.Get);
+
+        Assert.Equal((HttpStatusCode.Forbidden, "WebSignInRequired"), (byBearer, refusal.GetProperty("reason").GetString()));
+        Assert.Equal((HttpStatusCode.Created, signedInAt), (bySession, created.GetProperty("groupsReadAt").GetDateTimeOffset()));
+        Assert.Equal(clock.GetUtcNow(), renewed.GetProperty("groupsReadAt").GetDateTimeOffset());
+    }
+
+    private static async Task<(HttpStatusCode Status, JsonElement Body)> TokensAsync(HttpClient client, HttpMethod method)
+    {
+        using var request = WithCsrf(method, "/api/my-tokens");
+        request.Content = method == HttpMethod.Post ? JsonContent.Create(new { name = "poste de Rita", space = "payments-team", permission = "reading", days = 30 }) : null;
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        return (response.StatusCode, await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken));
+    }
+
     [Fact]
     public async Task A_session_ended_at_the_provider_ends_the_page_s_session_at_its_next_renewal()
     {

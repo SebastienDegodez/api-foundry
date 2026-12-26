@@ -464,6 +464,14 @@ describe('the Review resources of the HTTP adapter', () => {
       .toMatchObject({ url: `${assignments}?api=Payments+%26+Refunds&confirmed=lumen-bank&confirmed=nordia`, method: 'DELETE', body: undefined });
   });
 
+  it('reads the personal tokens with a GET, creates one with a POST, nothing of it in the address (A6.1)', async () => {
+    const tokens = 'http://foundry/api/my-tokens';
+    expect(await asked(api => api.personalTokens())).toMatchObject({ url: tokens, method: undefined });
+    const created = await asked(api => api.createPersonalToken({ name: 'poste de Karim', space: 'checkout', permission: 'reading', days: 30 }));
+    expect(created).toMatchObject({ url: tokens, method: 'POST' });
+    expect(created.json).toEqual({ name: 'poste de Karim', space: 'checkout', permission: 'reading', days: 30 });
+  });
+
   it('reads the team spaces and the roles of one with a GET, gives a role with a PUT, withdraws it with a DELETE (A2.2)', async () => {
     const roles = 'http://foundry/api/admin/team-spaces/payments-team/roles';
     expect(await asked(api => api.teamSpaces())).toMatchObject({ url: 'http://foundry/api/admin/team-spaces', method: undefined });
