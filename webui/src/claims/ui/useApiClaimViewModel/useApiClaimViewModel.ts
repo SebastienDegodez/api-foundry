@@ -89,7 +89,11 @@ export function useApiClaimViewModel({ api, name, ownerless, labels, teamSpace }
     if (!read || !ownerless || waits) {
       return null;
     }
-    return label(read.claimable ? 'ui.claim.intro' : 'ui.claim.notYou', teamSpace);
+    if (read.claimable) {
+      return label('ui.claim.intro', teamSpace);
+    }
+    // Refused, validated or closed: the API has just received an owner, or the refusal says why; who may claim it would mislead.
+    return refusal || (claim && claim.outcome !== 'refused') ? null : label('ui.claim.notYou', teamSpace);
   };
   const shown = ownerless ? read || refusal : claim;
   return {

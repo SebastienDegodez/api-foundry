@@ -1,7 +1,9 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.TeamContext;
 
 /// <summary>
-/// How many decisions the journals that give the APIs their owners held at some moment: those on the assignments and those on the
-/// repositories. Neither is ever rewritten, so that what came after is told without comparing clocks.
+/// Where the owner of an API stood at some moment: how many decisions could have given it one, and the repositories it was imported from,
+/// since an API imported from elsewhere later keeps the owner it had through these.
 /// </summary>
-public sealed record OwnershipPoint(int Assignments, int Repositories);
+public sealed record OwnershipPoint(OwnershipDecisionCount Counted, ValueList<RepositoryName> ImportedFrom);

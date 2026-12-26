@@ -242,7 +242,7 @@ public sealed class ApiClaimsSteps : IDisposable, IDomainEventPublisher, IPartne
 
     [Then(@"^Nadia lit « (api-.+) »$")]
     public async Task NadiaReads(string expected) => Assert.Equal(expected, string.Join(", ", (await ListAsync(IdentityOf("Nadia"))).Claims.Select(one =>
-        $"{one.Api} · {one.Space} · demandée par {one.Person} le {one.At.ToString(Day, CultureInfo.InvariantCulture)}")));
+        French.Text("ui.admin.claims.what", one.Api, one.Space) + " · " + French.Text("ui.admin.claims.asked", one.Person, one.At.ToString(Day, CultureInfo.InvariantCulture)))));
 
     [Then(@"^Nadia ne lit aucune revendication$")]
     public async Task NadiaReadsNone() => Assert.Empty((await ListAsync(IdentityOf("Nadia"))).Claims);

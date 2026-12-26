@@ -166,7 +166,8 @@ export function useApiClaimsViewModel({ api, labels, spaces, onValidated }: ApiC
       deciding,
       confirmation: confirmed ? {
         asked: askedText(confirmed),
-        consequence: label('ui.admin.claims.confirm.consequence', confirmed.api, written(confirmed.space)),
+        // Every partner left since the person read them: nobody sees the API again.
+        consequence: label(confirmed.partners.length > 0 ? 'ui.admin.claims.confirm.consequence' : 'ui.admin.apis.confirm.assign.consequence', confirmed.api, written(confirmed.space)),
         go: label('ui.admin.claims.confirm'),
         confirm: () => validate(confirmed),
         cancel: () => {

@@ -164,14 +164,17 @@ public sealed class ApiClaimJournalsTest : IDisposable
     [Theory]
     [InlineData("api-claims", "{ torn")]
     [InlineData("api-claims", "null")]
-    [InlineData("api-claims", """{"id":"not one","step":"claimed","api":"api-stock","space":"paiements","assignments":0,"repositories":0,"person":"Claire","at":"2027-01-12T09:00:00Z"}""")]
-    [InlineData("api-claims", """{"id":"5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11","step":"validated","api":"api-stock","space":"paiements","assignments":0,"repositories":0,"person":"Claire","at":"2027-01-12T09:00:00Z"}""")]
-    [InlineData("api-claims", """{"id":"5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11","step":"refused","space":"paiements","assignments":0,"repositories":0,"person":"Claire","at":"2027-01-12T09:00:00Z"}""")]
-    [InlineData("api-claims", """{"id":"5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11","step":"refused","api":"api-stock","space":"Paiements !","assignments":0,"repositories":0,"person":"Claire","at":"2027-01-12T09:00:00Z"}""")]
-    [InlineData("api-claims", """{"id":"5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11","step":"refused","api":"api-stock","space":"paiements","repositories":0,"person":"Claire","at":"2027-01-12T09:00:00Z"}""")]
-    [InlineData("api-claims", """{"id":"5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11","step":"refused","api":"api-stock","space":"paiements","assignments":0,"person":"Claire","at":"2027-01-12T09:00:00Z"}""")]
-    [InlineData("api-claims", """{"id":"5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11","step":"refused","api":"api-stock","space":"paiements","assignments":0,"repositories":0,"at":"2027-01-12T09:00:00Z"}""")]
-    [InlineData("api-claims", """{"id":"5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11","step":"refused","api":"api-stock","space":"paiements","assignments":0,"repositories":0,"person":"Claire","at":"yesterday"}""")]
+    [InlineData("api-claims", """{"id":"not one","step":"claimed","api":"api-stock","space":"paiements","assignments":0,"repositories":0,"importedFrom":[{"forge":"github","repository":"acme/stock-api"}],"person":"Claire","at":"2027-01-12T09:00:00Z"}""")]
+    [InlineData("api-claims", """{"id":"5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11","step":"validated","api":"api-stock","space":"paiements","assignments":0,"repositories":0,"importedFrom":[{"forge":"github","repository":"acme/stock-api"}],"person":"Claire","at":"2027-01-12T09:00:00Z"}""")]
+    [InlineData("api-claims", """{"id":"5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11","step":"refused","space":"paiements","assignments":0,"repositories":0,"importedFrom":[{"forge":"github","repository":"acme/stock-api"}],"person":"Claire","at":"2027-01-12T09:00:00Z"}""")]
+    [InlineData("api-claims", """{"id":"5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11","step":"refused","api":"api-stock","space":"Paiements !","assignments":0,"repositories":0,"importedFrom":[{"forge":"github","repository":"acme/stock-api"}],"person":"Claire","at":"2027-01-12T09:00:00Z"}""")]
+    [InlineData("api-claims", """{"id":"5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11","step":"refused","api":"api-stock","space":"paiements","repositories":0,"importedFrom":[{"forge":"github","repository":"acme/stock-api"}],"person":"Claire","at":"2027-01-12T09:00:00Z"}""")]
+    [InlineData("api-claims", """{"id":"5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11","step":"refused","api":"api-stock","space":"paiements","assignments":0,"importedFrom":[{"forge":"github","repository":"acme/stock-api"}],"person":"Claire","at":"2027-01-12T09:00:00Z"}""")]
+    [InlineData("api-claims", """{"id":"5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11","step":"refused","api":"api-stock","space":"paiements","assignments":0,"repositories":0,"importedFrom":[{"forge":"github","repository":"acme/stock-api"}],"at":"2027-01-12T09:00:00Z"}""")]
+    [InlineData("api-claims", """{"id":"5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11","step":"refused","api":"api-stock","space":"paiements","assignments":0,"repositories":0,"person":"Claire","at":"2027-01-12T09:00:00Z"}""")]
+    [InlineData("api-claims", """{"id":"5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11","step":"refused","api":"api-stock","space":"paiements","assignments":0,"repositories":0,"importedFrom":[{"forge":"svn","repository":"acme/stock-api"}],"person":"Claire","at":"2027-01-12T09:00:00Z"}""")]
+    [InlineData("api-claims", """{"id":"5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11","step":"refused","api":"api-stock","space":"paiements","assignments":0,"repositories":0,"importedFrom":[{"forge":"github","repository":"stock-api"}],"person":"Claire","at":"2027-01-12T09:00:00Z"}""")]
+    [InlineData("api-claims", """{"id":"5b0f0f0e-9d55-4b52-8a0e-3a5c2b0a7f11","step":"refused","api":"api-stock","space":"paiements","assignments":0,"repositories":0,"importedFrom":[{"forge":"github","repository":"acme/stock-api"}],"person":"Claire","at":"yesterday"}""")]
     [InlineData("api-assignments", """{"id":"1","step":"assigned","api":"api-devis","space":"paiements","person":"Nadia","at":"2027-01-12T09:00:00Z","claim":"not one"}""")]
     [InlineData("repositories", "{ torn")]
     public async Task A_line_nobody_can_read_lets_nobody_claim_nor_answer_and_the_operator_is_told_once(string journal, string damage)
@@ -196,7 +199,7 @@ public sealed class ApiClaimJournalsTest : IDisposable
         var claims = Replica("file").Claims;
         await ClaimedAsync(claims, new ApiName("API Stock / v2"), Payments, new ApiClaimId(Guid.Parse(Id)));
         var kept = await File.ReadAllTextAsync(FileOf("api-claims"), Stop);
-        Assert.Equal($$"""{"id":"{{Id}}","step":"claimed","api":"API Stock / v2","space":"paiements","assignments":0,"repositories":0,"person":"Claire","at":"2027-01-12T09:00:00Z"}""" + "\n", kept);
+        Assert.Equal($$"""{"id":"{{Id}}","step":"claimed","api":"API Stock / v2","space":"paiements","assignments":0,"repositories":0,"importedFrom":[{"forge":"github","repository":"acme/stock-api"}],"person":"Claire","at":"2027-01-12T09:00:00Z"}""" + "\n", kept);
 
         for (var time = 1; time <= 2; time++)
         {

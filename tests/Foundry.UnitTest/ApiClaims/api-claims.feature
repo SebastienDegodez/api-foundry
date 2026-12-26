@@ -119,6 +119,34 @@ Fonctionnalité: Revendiquer une API sans propriétaire, l'administrateur tranch
       | que Nadia rattache acme/stock-api à checkout | Nadia détache acme/stock-api de checkout         |
       | que Nadia la valide le 2027-01-13            | Nadia retire l'affectation d'api-stock           |
 
+  Scénario: Une revendication close ne revit pas quand l'API est importée d'un autre dépôt
+    Étant donné la revendication d'api-stock par Claire pour paiements
+    Et que Nadia rattache acme/stock-api à checkout
+    Et api-stock, importée de acme/stock-neuf, sans propriétaire
+    Alors api-stock reste sans propriétaire
+    Et Nadia ne lit aucune revendication
+    Et paiements ne lit aucune revendication
+    Et Claire peut revendiquer api-stock pour paiements
+
+  Scénario: Un refus n'est pas relu quand l'API, qui a eu un propriétaire, est importée d'un autre dépôt
+    Étant donné la revendication d'api-stock par Claire pour paiements
+    Et que Nadia la refuse
+    Et que Nadia rattache acme/stock-api à checkout
+    Et api-stock, importée de acme/stock-neuf, sans propriétaire
+    Alors paiements ne lit aucune revendication
+
+  Scénario: Un autre dépôt, sans aucune décision, ne clôt rien
+    Étant donné la revendication d'api-stock par Claire pour paiements
+    Et api-stock, importée de acme/stock-neuf, sans propriétaire
+    Alors Nadia lit « api-stock · paiements · demandée par Claire le 2027-01-12 »
+
+  Scénario: Les revendications se lisent dans l'ordre où elles ont été enregistrées, quoi que disent les horloges
+    Quand Léa revendique api-stock pour checkout le 2027-01-12
+    Et Nadia la refuse
+    Et Claire revendique api-stock pour paiements le 2027-01-14
+    Et Léa revendique api-stock pour checkout le 2027-01-13
+    Alors Nadia lit « api-stock · paiements · demandée par Claire le 2027-01-14, api-stock · checkout · demandée par Léa le 2027-01-13 »
+
   Scénario: Un refus n'est plus lu une fois que l'API a reçu un propriétaire
     Étant donné la revendication d'api-stock par Claire pour paiements
     Quand Nadia la refuse

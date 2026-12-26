@@ -10,7 +10,7 @@ const labels = {
   'ui.claim.title': 'Revendication', 'ui.claim.intro': '{0} demande à la posséder', 'ui.claim.action': 'Revendiquer', 'ui.claim.waiting': 'Revendication déjà en cours',
   'ui.claim.waiting.by': 'Demandée par {0} le {1}', 'ui.claim.withdraw': 'Retirer la revendication', 'ui.claim.refused': 'Refusée par {0}', 'ui.claim.validated': 'Validée par {0}',
   'ui.claim.closed.yours': 'Close, {0} vous appartient', 'ui.claim.closed.elsewhere': 'Close, {0} appartient à une autre équipe', 'ui.claim.notYou': 'Un Contributeur de {0} la revendique',
-  'ui.claim.said.withdrawn': 'Revendication retirée', 'ui.refusal.ApiClaimAlreadyWaiting': 'Une revendication attend déjà', 'ui.refusal.ApiClaimsUnreadable': 'Les revendications ne se lisent plus'
+  'ui.claim.said.withdrawn': 'Revendication retirée', 'ui.refusal.ClaimedApiOwned': 'Elle appartient déjà à une équipe', 'ui.refusal.ApiClaimAlreadyWaiting': 'Une revendication attend déjà', 'ui.refusal.ApiClaimsUnreadable': 'Les revendications ne se lisent plus'
 };
 const last = (outcome: LastApiClaim['outcome'], person = 'Claire'): LastApiClaim => ({ id: 'c1', outcome, person, at: '2027-01-12T12:00:00Z' });
 const nothing: ApiClaimStanding = { claimable: false, withdrawable: false, claim: null };
@@ -92,6 +92,30 @@ describe('the claim of an API by a team space', () => {
     await mount(gateway({ ...waiting, withdrawable: false }));
     expect(texts()).toEqual(['Revendication déjà en coursDemandée par Claire le 2027-01-12']);
     expect(zone().queryByRole('button')).toBeNull();
+  });
+
+  it('does not tell Claire that she may not claim when the API received an owner meanwhile', async () => {
+    const api = gateway(free, { claimApi: vi.fn(async () => { throw new FoundryRefusal('x', 'ClaimedApiOwned'); }) });
+    await mount(api);
+    api.apiClaim.mockResolvedValueOnce(nothing);
+    await press('Revendiquer');
+    expect(zone().queryByRole('paragraph')).toBeNull();
+    expect(zone().getByRole('alert').textContent).toBe('Elle appartient déjà à une équipe');
+    expect(document.activeElement).toBe(zone().getByRole('heading', { name: 'Revendication' }));
+  });
+
+  it.each([
+    [last('validated', 'Nadia'), 'Validée par Nadia'],
+    [last('closedAsYours'), 'Close, api-stock vous appartient'],
+    [last('closedElsewhere'), 'Close, api-stock appartient à une autre équipe']
+  ])('tells how the claim ended, not who may claim, on a page read before the API received its owner', async (claim, text) => {
+    await mount(gateway({ ...nothing, claim }));
+    expect(texts()).toEqual([text]);
+  });
+
+  it('says who may claim to a reader, under a claim that was refused', async () => {
+    await mount(gateway({ ...nothing, claim: last('refused', 'Nadia') }));
+    expect(texts()).toEqual(['Refusée par Nadia', 'Un Contributeur de paiements la revendique']);
   });
 
   it('says why the claims of an API without owner cannot be read', async () => {

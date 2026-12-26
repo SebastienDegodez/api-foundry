@@ -9,8 +9,8 @@ import { AdminScreen } from '../AdminScreen';
 const labels = {
   'ui.admin.claims.title': 'Revendications', 'ui.admin.claims.none': 'Aucune revendication', 'ui.admin.claims.what': '{0} · {1}', 'ui.admin.claims.asked': 'demandée par {0} le {1}',
   'ui.admin.claims.validate': 'Valider', 'ui.admin.claims.validateFor': 'Valider {0} pour {1}', 'ui.admin.claims.refuse': 'Refuser', 'ui.admin.claims.refuseFor': 'Refuser {0} à {1}',
-  'ui.admin.claims.confirm': 'Valider quand même', 'ui.admin.claims.confirm.consequence': '{0} appartiendra à {1} seul', 'ui.admin.claims.said.refused': 'Revendication de {0} par {1} refusée',
-  'ui.admin.apis.said.assigned': '{0} appartient à {1}', 'ui.admin.apis.confirm.closed': 'Plus aucun partenaire', 'ui.admin.spaces.cancel': 'Annuler',
+  'ui.admin.claims.confirm': 'Valider quand même', 'ui.admin.claims.confirm.consequence': '{0} appartiendra à {1} seul, vue des partenaires', 'ui.admin.claims.said.refused': 'Revendication de {0} par {1} refusée',
+  'ui.admin.apis.said.assigned': '{0} appartient à {1}', 'ui.admin.apis.confirm.closed': 'Plus aucun partenaire', 'ui.admin.apis.confirm.assign.consequence': '{0} sera à {1}', 'ui.admin.spaces.cancel': 'Annuler',
   'ui.admin.apis.title': 'Affectation des API', 'ui.admin.apis.ownerless': 'API sans propriétaire', 'ui.admin.apis.form.title': 'Affecter ou transférer une API', 'ui.admin.apis.field.api': 'API',
   'ui.admin.apis.field.space': 'Espace', 'ui.admin.apis.assign': 'Affecter', 'ui.admin.apis.option': '{0} · {1}',
   'ui.admin.spaces.repositories': 'Dépôts', 'ui.admin.spaces.repositories.repository': 'Dépôt', 'ui.admin.spaces.repositories.attach': 'Rattacher',
@@ -84,7 +84,7 @@ describe('the claims on the APIs in the Administration (A4.5)', () => {
     const api = foundry(devis);
     await mount(api);
     await press('Valider api-devis pour ghost');
-    const confirmation = zone().getByRole('group', { name: 'Ouverte à Lumen Bank, Nordia : cet accès suit l\'API', description: 'api-devis appartiendra à ghost seul' });
+    const confirmation = zone().getByRole('group', { name: 'Ouverte à Lumen Bank, Nordia : cet accès suit l\'API', description: 'api-devis appartiendra à ghost seul, vue des partenaires' });
     expect(document.activeElement).toBe(confirmation);
     await press('Annuler');
     expect(zone().queryByRole('group')).toBeNull();
@@ -107,7 +107,7 @@ describe('the claims on the APIs in the Administration (A4.5)', () => {
     api.validateApiClaim.mockImplementationOnce(async () => refuse('ApiOpenToPartners'));
     api.now(stock);
     await press('Valider quand même');
-    expect(zone().getByRole('group', { name: 'Plus aucun partenaire' })).toBeTruthy();
+    expect(zone().getByRole('group', { name: 'Plus aucun partenaire', description: 'api-stock sera à Équipe Paiements · paiements' })).toBeTruthy();
   });
 
   it('reads the claims again when one no longer waits, and says so', async () => {

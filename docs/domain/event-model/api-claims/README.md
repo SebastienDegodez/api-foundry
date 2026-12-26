@@ -35,7 +35,8 @@ tells both.
 - **An owner received otherwise closes the claims too**: an assignment given directly, or a repository attached. The next reading shows
   it, and nothing is written.
 - **An owner lost later does not bring the claim back.** Each entry holds how many decisions the journals of the assignments and of the
-  repositories counted until then; no clock is compared. The space claims again.
+  repositories counted until then, and the repositories the API was imported from; no clock is compared. So a decision on one of
+  these closes the claim even when the API is imported from elsewhere since. The space claims again.
 - **One decision at a time.** Claiming, withdrawing, refusing and validating hold the same lock. Of two administrators who answer at
   once, one answer counts, and the other reads `ApiClaimNotWaiting`. A validation then holds the assignments too: an API assigned
   directly at the same moment is recorded before it, which refuses the validation, or after it, and then it stands.
@@ -51,7 +52,7 @@ Trigger: `POST /api/my-api-claims`, body `{ "api": "api-stock" }`, for the team 
 | Reads | Port | `IUserAuthorization.RequireChange` | whether they may change the space |
 | Reads | Port | `IApiProvenances` (new, served by Catalogue) | the APIs with their owner and their repositories, and the private ones |
 | Reads | Gateway | `IApiClaimJournalGateway` (new) | `ApiClaims` (new): the claims, read under their lock with the journals that give an owner |
-| State change | Journal | `IApiClaimJournalGateway.Record` | `ApiClaimEntry` (new): the step, the claim, who, when, and the decisions counted until then |
+| State change | Journal | `IApiClaimJournalGateway.Record` | `ApiClaimEntry` (new): the step, the claim, who, when, the decisions counted until then and the repositories the API was imported from |
 | Refusal | Exception | `ClaimNeedsAPerson` (403, new) | a personal token, an agent, a pipeline, or an identity without a verified address |
 | Refusal | Exception | `NotATeamSpaceMember`, `ReaderMayNotChange` (403) | not a contributor of the space; a right on a single API is not enough |
 | Refusal | Exception | `ClaimedApiUnknown` (404, new) | the catalogue holds no such API, or it is private: one same answer |
@@ -109,7 +110,12 @@ Rules:
 - Nobody is notified. The administrator reads the claims in the Administration, the team on the page of the API.
 - Several claims may wait on one API, one for each space. Validating one closes the others.
 - An owner that comes and goes without any decision recorded (an import from another repository, a change of the settings) closes the
-  claim only while it lasts.
+  claim only while it lasts. So does an owner received through a repository the API was imported from neither when the claim was made nor
+  now.
+- A repository attached or detached after the API left it for another one closes the claim for nothing. The space claims again.
+- A claim is validated on the catalogue as it was read just before the lock. An API that a pass of the catalogue gives an owner within
+  these milliseconds, by a repository its settings bind, is assigned to the space of the claim, as by a direct assignment.
+- The number of claims a day has no limit, and the journal, read again on every call, only grows.
 
 ## Storage
 

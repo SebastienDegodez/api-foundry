@@ -22,9 +22,9 @@ public sealed class ApiClaims
     /// <summary>The claims that what was recorded of them and these journals give.</summary>
     public static ApiClaims Of(RecordedClaims recorded, OwnershipJournals owners) => new(recorded, owners);
 
-    /// <summary>The claims that wait for an administrator, the oldest first, each as it was made.</summary>
+    /// <summary>The claims that wait for an administrator, in the order they were recorded, each as it was made.</summary>
     public IReadOnlyList<ApiClaimEntry> Waiting(ApiProvenances apis) =>
-        [.. recorded.Latest().Where(last => last.Change.Step is ApiClaimStep.Claim && !IsClosed(last, apis)).OrderBy(last => last.Moment.Trace.At)];
+        [.. recorded.Latest().Where(last => last.Change.Step is ApiClaimStep.Claim && !IsClosed(last, apis))];
 
     /// <summary>The claim of this identifier; refused with <see cref="ApiClaimNotWaitingException"/> when it does not wait for an answer.</summary>
     public ApiClaim WaitingAs(ApiClaimId id, ApiProvenances apis) =>
@@ -52,18 +52,18 @@ public sealed class ApiClaims
             throw new ApiClaimAlreadyWaitingException();
         }
 
-        return EntryOf(ApiClaimStep.Claim, claim, trace);
+        return EntryOf(ApiClaimStep.Claim, claim, apis, trace);
     }
 
     /// <summary>The entry that takes back a claim of one of these spaces; refused as <see cref="WaitingAs"/> when it is of none of them.</summary>
     public ApiClaimEntry Withdraw(ApiClaimId id, IReadOnlyCollection<TeamSpaceId> spaces, ApiProvenances apis, ApiAssignmentTrace trace)
     {
         var claim = WaitingAs(id, apis);
-        return spaces.Contains(claim.Wanted.Space) ? EntryOf(ApiClaimStep.Withdrawal, claim, trace) : throw new ApiClaimNotWaitingException();
+        return spaces.Contains(claim.Wanted.Space) ? EntryOf(ApiClaimStep.Withdrawal, claim, apis, trace) : throw new ApiClaimNotWaitingException();
     }
 
     /// <summary>The entry that refuses a claim; refused as <see cref="WaitingAs"/>.</summary>
-    public ApiClaimEntry Refuse(ApiClaimId id, ApiProvenances apis, ApiAssignmentTrace trace) => EntryOf(ApiClaimStep.Refusal, WaitingAs(id, apis), trace);
+    public ApiClaimEntry Refuse(ApiClaimId id, ApiProvenances apis, ApiAssignmentTrace trace) => EntryOf(ApiClaimStep.Refusal, WaitingAs(id, apis), apis, trace);
 
     /// <summary>
     /// The decision that assigns the API to the space of this claim, answers it and closes every claim on it. Refused as <see cref="WaitingAs"/>, with
@@ -113,7 +113,7 @@ public sealed class ApiClaims
             : null;
     }
 
-    /// <summary>Whether the API has an owner, or had one since this entry: what was decided of it since, or the repository the last pass read.</summary>
+    /// <summary>Whether the API has an owner, or had one since this entry: what was decided of it since, or of a repository it was imported from then or is now.</summary>
     private bool IsClosed(ApiClaimEntry last, ApiProvenances apis)
     {
         var api = last.Change.Claim.Wanted.Api;
@@ -121,5 +121,6 @@ public sealed class ApiClaims
         return held?.Owner.Teams.Count > 0 || owners.Decided(api, held?.Repositories ?? [], last.Moment.Until);
     }
 
-    private ApiClaimEntry EntryOf(ApiClaimStep step, ApiClaim claim, ApiAssignmentTrace trace) => new(new ApiClaimChange(step, claim), new ApiClaimMoment(trace, owners.Now()));
+    private ApiClaimEntry EntryOf(ApiClaimStep step, ApiClaim claim, ApiProvenances apis, ApiAssignmentTrace trace) =>
+        new(new ApiClaimChange(step, claim), new ApiClaimMoment(trace, owners.Now(apis.Of(claim.Wanted.Api)?.Repositories ?? [])));
 }

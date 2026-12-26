@@ -451,8 +451,8 @@ CREATE TABLE trusted_forge_decisions (
 
 -- The claims of the team spaces on the APIs without owner (A4.4): one row per step, claimed, withdrawn or refused, in the order they were
 -- recorded, the JSON line the file mode appends (the identifier of the claim, the step, the API, the team space, how many decisions on the
--- assignments and on the repositories came before, who did it and when), never rewritten. A claim validated is a row of
--- api_assignment_decisions.
+-- assignments and on the repositories came before, the repositories the API was imported from then, who did it and when), never rewritten.
+-- A claim validated is a row of api_assignment_decisions.
 CREATE TABLE api_claims (
   position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   line text NOT NULL
