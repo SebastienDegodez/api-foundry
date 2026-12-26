@@ -262,6 +262,43 @@ test.describe('standalone Administration', () => {
     await expect(karim).toContainText('Revoked by Nadia on 2027-01-15');
   });
 
+  for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const) {
+    test(`#925 AC-01, AC-03: Nadia limits the personal tokens to 30 days, then disables them (${name})`, async ({ page }) => {
+      let policy = { open: true, longestDays: 90, permissions: ['reading', 'generation', 'proposal'] };
+      const decisions: object[] = [];
+      await page.route('**/api/admin/personal-token-policy', async route => {
+        const answer = await route.fetch();
+        if (route.request().method() === 'PATCH') {
+          policy = { ...policy, ...route.request().postDataJSON() };
+          decisions.unshift({ person: 'Nadia', at: '2027-01-15T08:30:00Z', policy });
+        }
+        await route.fulfill({ response: answer, json: { policy, decisions } });
+      });
+      await page.addInitScript(chosen => window.localStorage.setItem('foundry.theme', chosen), theme);
+      await page.goto('/#admin');
+      const zone = page.getByRole('region', { name: 'Personal tokens' });
+      const limits = zone.getByRole('group', { name: 'What personal tokens may do' });
+      await limits.getByRole('spinbutton', { name: 'Longest duration, in days' }).fill('30');
+      const sent = page.waitForRequest(request => request.method() === 'PATCH');
+      await limits.getByRole('button', { name: 'Save the limits' }).click();
+      expect((await sent).postDataJSON()).toEqual({ longestDays: 30 });
+      await expect(limits.getByRole('status')).toHaveText('Limits saved');
+      await expect(limits.getByRole('heading', { name: 'What personal tokens may do' })).toBeFocused();
+
+      const disable = limits.getByRole('button', { name: 'Disable personal tokens' });
+      await disable.click();
+      const dialog = page.getByRole('dialog', { name: 'Disable personal tokens' });
+      await expect(dialog.getByRole('button', { name: 'Keep them enabled' })).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(disable).toBeFocused();
+      await disable.click();
+      await dialog.getByRole('button', { name: 'Disable personal tokens' }).click();
+      await expect(limits.getByRole('button', { name: 'Enable personal tokens' })).toBeFocused();
+      await expect(limits.getByRole('list', { name: 'Decisions' }).getByRole('listitem')).toHaveText([/^Disabled, 30 days/, /^Enabled, 30 days/]);
+      await zone.screenshot({ path: `e2e-captures/admin-tokens-policy-${name}.png` });
+    });
+  }
+
   test('offers the setting « .NET SDK repository » to no one who does not administer the instance', async ({ page }) => {
     await page.route('**/api/admin/sdk-repositories', route => route.fulfill({
       status: 403,

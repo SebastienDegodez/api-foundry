@@ -189,6 +189,16 @@ describe('the SDK panel of an API', () => {
       text: 'ui.sdk.repository.line|ui.sdk.language.csharp|ui.sdk.state.autonomous|2.3.0', pullRequest: null })]);
   });
 
+  it.each([
+    [{ state: 'upToDate', contract: '2.4.0' }, 'ui.sdk.state.upToDate|2.4.0', false],
+    [{ state: 'regenerationInReview', contract: '2.4.0', regeneration: '2.5.0' }, 'ui.sdk.state.regenerationInReview|2.4.0|2.5.0', true],
+    [{ state: 'regenerationExpected', contract: '2.4.0', regeneration: '2.5.0' }, 'ui.sdk.state.regenerationExpected|2.4.0|2.5.0', false],
+  ])('says whether the SDK is up to date, and links its regeneration in review only (EP-007-S06): %o', (state, text, linked) => {
+    const pullRequest = 'https://github.com/payments-team/acme-payments-sdk-dotnet/pull/7';
+    expect(sdkRepositoryLines(label, [{ api: 'acme-payments', language: 'csharp', forge: 'github', repository: 'payments-team/acme-payments-sdk-dotnet', pullRequest, ...state }]))
+      .toEqual([expect.objectContaining({ text: `ui.sdk.repository.line|ui.sdk.language.csharp|${text}`, pullRequest: linked ? pullRequest : null, initialise: null })]);
+  });
+
   it('keeps the address of the repository on its forge whatever its state, unknown included (EP-007 AC-05)', () => {
     const address = 'https://github.com/payments-team/acme-payments-sdk-dotnet';
     expect(sdkRepositoryLines(label, [{ api: 'acme-payments', language: 'csharp', forge: 'github', repository: 'payments-team/acme-payments-sdk-dotnet',

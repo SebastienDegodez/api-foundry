@@ -612,6 +612,109 @@ paths:
           description: "Error answered by the host"
       tags:
         - "partner"
+  /api/admin/personal-token-policy:
+    get:
+      operationId: "TokenPolicyResource_read"
+      description: "A6.2: what the instance allows its personal tokens (whether they are open, the days a new one lasts at most, the permissions allowed), and the decisions that led there, the most recent first, for an administrator of the instance signed in to the web page. Until one decides: open, 90 days, the three permissions. Never kept by a cache (Cache-Control: no-store). 403 NotAnAdministrator for anyone else; 403 WebSignInRequired for an agent or an identity that does not come from the web page; 503 PersonalTokensUnreadable while they cannot be read: no personal token is accepted then."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenPolicyJournal"
+        "403":
+          description: "NotAnAdministrator, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator", "WebSignInRequired"]
+        "503":
+          description: "PersonalTokensUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PersonalTokensUnreadable"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
+    patch:
+      operationId: "TokenPolicyResource_decide"
+      description: "A6.2 (principle 7): an administrator of the instance changes what it allows its personal tokens: only what the body names, the rest stays as it is. Closed, every token is refused from its next call on (403 PersonalTokensClosed) and none is created, until they are opened again; those that have not expired then serve again. The permissions count at the next call too, for the tokens already created. The longest duration counts for the tokens created afterwards alone. Answered with the policy as it now is; a change without effect is not recorded. 422 TokenDurationRefused out of 1 to 90 days, 422 TokenPermissionUnreadable for none of the three permissions. 503 TokenPolicyNotKept when it could not be written: nothing changed; 503 PersonalTokensUnreadable while the former decisions cannot be read."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              properties:
+                open:
+                  type: "boolean"
+                  description: "Whether the instance accepts personal tokens."
+                longestDays:
+                  type: "integer"
+                  minimum: 1
+                  maximum: 90
+                  example: 30
+                strongestPermission:
+                  type: "string"
+                  enum: ["reading", "generation", "proposal"]
+                  description: "The strongest permission allowed, with those it includes."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenPolicyJournal"
+        "403":
+          description: "NotAnAdministrator, WebSignInRequired"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["NotAnAdministrator", "WebSignInRequired"]
+        "422":
+          description: "TokenDurationRefused, TokenPermissionUnreadable"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["TokenDurationRefused", "TokenPermissionUnreadable"]
+        "503":
+          description: "PersonalTokensUnreadable, TokenPolicyNotKept"
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Problem"
+                  - type: "object"
+                    properties:
+                      reason:
+                        enum: ["PersonalTokensUnreadable", "TokenPolicyNotKept"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "access"
   /api/admin/personal-tokens:
     get:
       operationId: "PersonalTokenResource_listAll"
@@ -1834,7 +1937,7 @@ paths:
   /api/my-tokens:
     get:
       operationId: "PersonalTokenResource_list"
-      description: "A6.1: the personal tokens of the person signed in to the web page, theirs alone, the most recent first, never a token nor its fingerprint, and when their groups were last read (null before the first token). Never kept by a cache (Cache-Control: no-store). 403 WebSignInRequired for a personal token, an agent or an identity that does not come from the web page; 403 NotAnInternalUser for a person of a partner company; 503 PersonalTokensUnreadable while their storage cannot be read."
+      description: "A6.1: the personal tokens of the person signed in to the web page, theirs alone, the most recent first, never a token nor its fingerprint, when their groups were last read (null before the first token), and what the instance allows its tokens. Never kept by a cache (Cache-Control: no-store). 403 WebSignInRequired for a personal token, an agent or an identity that does not come from the web page; 403 NotAnInternalUser for a person of a partner company; 503 PersonalTokensUnreadable while their storage cannot be read."
       responses:
         "200":
           description: "OK"
@@ -1870,7 +1973,7 @@ paths:
         - "access"
     post:
       operationId: "PersonalTokenResource_create"
-      description: "A6.1, A6.3: the person signed in to the web page creates a token for one team space where they have a role, with the most it allows (reading, generation, which includes reading, or proposal, which includes both) and its days: it always expires, at the end of its last day in UTC. The token, foundry_pat_ and 64 hexadecimal digits, is answered this once; Foundry keeps only its SHA-256 fingerprint. Never kept by a cache (Cache-Control: no-store). It is then sent as a bearer token: at each call it gives what it allows, within what the person may do in that space at that moment. It lasts 90 days at most (422 TokenDurationRefused). A call made with it is refused with 401 PersonalTokenAsleep when its person has not signed in to Foundry for more than 30 days, and with 429 TooManyTokenCalls, Retry-After telling the seconds left, past 600 calls in a minute of the clock on one replica."
+      description: "A6.1, A6.3: the person signed in to the web page creates a token for one team space where they have a role, with the most it allows (reading, generation, which includes reading, or proposal, which includes both) and its days: it always expires, at the end of its last day in UTC. The token, foundry_pat_ and 64 hexadecimal digits, is answered this once; Foundry keeps only its SHA-256 fingerprint. Never kept by a cache (Cache-Control: no-store). It is then sent as a bearer token: at each call it gives what it allows, within what the person may do in that space at that moment. It lasts 90 days at most, or less once an administrator said so (422 TokenDurationRefused). They may also withdraw a permission (422 TokenPermissionNotAllowed) or close the personal tokens: none is created and a call made with one is refused, both with 403 PersonalTokensClosed. A call made with it is refused with 401 PersonalTokenAsleep when its person has not signed in to Foundry for more than 30 days, and with 429 TooManyTokenCalls, Retry-After telling the seconds left, past 600 calls in a minute of the clock on one replica."
       requestBody:
         required: true
         content:
@@ -1901,7 +2004,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/CreatedPersonalToken"
         "403":
-          description: "NotAnInternalUser, NotATeamSpaceMember, WebSignInRequired"
+          description: "NotAnInternalUser, NotATeamSpaceMember, PersonalTokensClosed, WebSignInRequired"
           content:
             application/problem+json:
               schema:
@@ -1910,9 +2013,9 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["NotAnInternalUser", "NotATeamSpaceMember", "WebSignInRequired"]
+                        enum: ["NotAnInternalUser", "NotATeamSpaceMember", "PersonalTokensClosed", "WebSignInRequired"]
         "422":
-          description: "TokenNameUnreadable, TokenPermissionUnreadable, TokenDurationRefused"
+          description: "TokenNameUnreadable, TokenPermissionUnreadable, TokenPermissionNotAllowed, TokenDurationRefused"
           content:
             application/problem+json:
               schema:
@@ -1921,7 +2024,7 @@ paths:
                   - type: "object"
                     properties:
                       reason:
-                        enum: ["TokenNameUnreadable", "TokenPermissionUnreadable", "TokenDurationRefused"]
+                        enum: ["TokenNameUnreadable", "TokenPermissionUnreadable", "TokenPermissionNotAllowed", "TokenDurationRefused"]
         "503":
           description: "PersonalTokensUnreadable"
           content:
@@ -4054,7 +4157,7 @@ paths:
   /api/portal/apis/{name}/sdk-repositories:
     get:
       operationId: "SdkRepositoryResource_ofApi"
-      description: "EP-007: the SDK repositories of an API, one per language, each with its state for its tab « SDK »: toInitialize (initializable when the caller belongs to the owner team), initializing with the link to the pull request of its first code, or autonomous with the contract it was initialised on, or unknown when its forge does not answer; each with the address of the repository on its forge; none before an administrator gives one."
+      description: "EP-007: the SDK repositories of an API, one per language, each with its state for its tab « SDK »: toInitialize (initializable when the caller belongs to the owner team), initializing with the link to the pull request of its first code, or, with the version of the contract its code is generated from (contract), upToDate when it is in force, regenerationInReview with the version its open pull request proposes (regeneration) and its link, regenerationExpected with the version in force (regeneration) while no pull request is open, autonomous when no version is in force, or unknown when its forge tells nothing of it; a state is kept five minutes, but unknown; each with the address of the repository on its forge; none before an administrator gives one."
       parameters:
         - name: "name"
           in: "path"
@@ -4093,6 +4196,9 @@ paths:
                           type: "string"
                           nullable: true
                         contract:
+                          type: "string"
+                          nullable: true
+                        regeneration:
                           type: "string"
                           nullable: true
                         initializable:
@@ -10396,8 +10502,8 @@ components:
               format: "date-time"
     PersonalTokens:
       type: "object"
-      description: "A6.1: the personal tokens of a person, the most recent first, one that ended (revoked or expired) for 90 more days; and when their groups, which the tokens rely on, were last read."
-      required: ["tokens", "groupsReadAt"]
+      description: "A6.1: the personal tokens of a person, the most recent first, one that ended (revoked or expired) for 90 more days; when their groups, which the tokens rely on, were last read, and what the instance allows its tokens."
+      required: ["tokens", "groupsReadAt", "policy"]
       properties:
         tokens:
           type: "array"
@@ -10407,10 +10513,12 @@ components:
           type: "string"
           format: "date-time"
           nullable: true
+        policy:
+          $ref: "#/components/schemas/TokenPolicy"
     CreatedPersonalToken:
       type: "object"
       description: "A6.3: the personal token just created, shown this once, with the tokens of the person as they now are."
-      required: ["token", "tokens", "groupsReadAt"]
+      required: ["token", "tokens", "groupsReadAt", "policy"]
       properties:
         token:
           type: "string"
@@ -10423,6 +10531,45 @@ components:
           type: "string"
           format: "date-time"
           nullable: true
+        policy:
+          $ref: "#/components/schemas/TokenPolicy"
+    TokenPolicy:
+      type: "object"
+      description: "A6.2: what the instance allows its personal tokens: whether they are open, the days a new one lasts at most, and the permissions allowed, from the weakest to the strongest."
+      required: ["open", "longestDays", "permissions"]
+      properties:
+        open:
+          type: "boolean"
+        longestDays:
+          type: "integer"
+          minimum: 1
+          maximum: 90
+        permissions:
+          type: "array"
+          minItems: 1
+          items:
+            type: "string"
+            enum: ["reading", "generation", "proposal"]
+    TokenPolicyJournal:
+      type: "object"
+      description: "A6.2: what the instance allows its personal tokens now, and the decisions, the most recent first, each with who took it, when, and the policy it left."
+      required: ["policy", "decisions"]
+      properties:
+        policy:
+          $ref: "#/components/schemas/TokenPolicy"
+        decisions:
+          type: "array"
+          items:
+            type: "object"
+            required: ["person", "at", "policy"]
+            properties:
+              person:
+                type: "string"
+              at:
+                type: "string"
+                format: "date-time"
+              policy:
+                $ref: "#/components/schemas/TokenPolicy"
     IssuedTokens:
       type: "object"
       description: "A6.4: the personal tokens an administrator looks after, the most recent first, one that ended (revoked or expired) for 90 more days, each with the name of its person when it was last read, or their identifier at their identity provider when it cannot be told."

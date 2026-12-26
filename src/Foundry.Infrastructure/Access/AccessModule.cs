@@ -63,6 +63,8 @@ public static class AccessModule
         services.TryAddSingleton<ITokenUsesGateway>(TokenUsesOf(services, configuration));
         services.TryAddSingleton<IPersonalTokenRepository>(provider => provider.GetRequiredService<ReadablePersonalTokens>());
         services.TryAddSingleton<IPersonReadingsGateway>(provider => provider.GetRequiredService<ReadablePersonalTokens>());
+        services.TryAddSingleton<ICreatedTokens>(provider => provider.GetRequiredService<ReadablePersonalTokens>());
+        AddTokenPolicy(services, configuration);
         services.TryAddSingleton<CreatePersonalTokenUseCase>();
         services.TryAddSingleton<ListPersonalTokensUseCase>();
         services.TryAddSingleton<ITokenCallsGateway, TokenCallsOfTheMinute>();
@@ -76,6 +78,21 @@ public static class AccessModule
         services.TryAddSingleton<RecordTokenUseUseCase>();
         services.TryAddSingleton<RefreshPersonReadingUseCase>();
         return services;
+    }
+
+    /// <summary>What the instance allows its personal tokens (A6.2): decided, read by the administrators, and asked at each call.</summary>
+    private static void AddTokenPolicy(IServiceCollection services, IConfiguration configuration)
+    {
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            services.TryAddSingleton<ITokenPolicyLines>(provider => new DatabaseTokenPolicyLines(provider.GetRequiredService<IStateDatabase>()));
+        }
+
+        services.TryAddSingleton<ITokenPolicyLines>(_ => new FileTokenPolicyLines(StoresModule.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton<ITokenPolicyJournalGateway>(provider => new TokenPolicyJournal(provider.GetRequiredService<ITokenPolicyLines>()));
+        services.TryAddSingleton<IKeptTokenPolicyGateway>(provider => provider.GetRequiredService<ITokenPolicyJournalGateway>());
+        services.TryAddSingleton<DecideTokenPolicyUseCase>();
+        services.TryAddSingleton<ReadTokenPolicyUseCase>();
     }
 
     private static Func<IServiceProvider, ReadablePersonalTokens> TokensOf(IServiceCollection services, IConfiguration configuration)

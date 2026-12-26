@@ -2,8 +2,8 @@ using Foundry.Domain.Access;
 
 namespace Foundry.Application.Access;
 
-/// <summary>The personal tokens of a person, and when their groups were last read; no date before the first token.</summary>
-public sealed record PersonalTokensViewModel(IReadOnlyList<PersonalTokenViewModel> Tokens, DateTimeOffset? GroupsReadAt);
+/// <summary>The personal tokens of a person, when their groups were last read, no date before the first token, and what the instance allows its tokens (A6.2).</summary>
+public sealed record PersonalTokensViewModel(IReadOnlyList<PersonalTokenViewModel> Tokens, DateTimeOffset? GroupsReadAt, TokenPolicyViewModel Policy);
 
 /// <summary>
 /// One personal token: its identifier, its name, its team space, its permission (<c>reading</c>, <c>generation</c>, <c>proposal</c>), the last day it serves and whether that day is over, whether it sleeps until its person signs in again (A6.2), not told when what was last read of them is missing or damaged,

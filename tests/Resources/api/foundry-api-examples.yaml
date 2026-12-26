@@ -1820,6 +1820,10 @@ operations:
         body:
           tokens: []
           groupsReadAt: null
+          policy:
+            open: true
+            longestDays: 90
+            permissions: [reading, generation, proposal]
   POST /api/my-tokens:
     created:
       request:
@@ -1851,6 +1855,49 @@ operations:
               lastUseUnknown: false
               revoked: null
           groupsReadAt: "2027-01-12T09:00:00+00:00"
+          policy:
+            open: true
+            longestDays: 90
+            permissions: [reading, generation, proposal]
+  # A6.2: what the instance allows its personal tokens, for an administrator: undecided, then a duration Foundry never allows.
+  GET /api/admin/personal-token-policy:
+    undecided:
+      request:
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          policy:
+            open: true
+            longestDays: 90
+            permissions: [reading, generation, proposal]
+          decisions: []
+  PATCH /api/admin/personal-token-policy:
+    too-long:
+      request:
+        headers:
+          Accept: application/json
+          Content-Type: application/json
+          Test-Groups: foundry-admins
+          Test-Issued-At: "1798880400"
+          Test-Issuer: https://id.acme.example
+        body:
+          longestDays: 365
+      response:
+        status: 422
+        mediaType: application/problem+json
+        body:
+          type: about:blank
+          title: Unprocessable Entity
+          status: 422
+          detail: "a token lasts 90 days at most and 1 at least: it always expires"
+          reason: TokenDurationRefused
+          parameters: ["1", "90"]
   # A6.4: the tokens of payments-team and of the instance, for an administrator; revoking one nobody created is refused 404.
   GET /api/admin/team-spaces/{space}/personal-tokens:
     administrator:

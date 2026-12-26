@@ -60,7 +60,8 @@
 # and acme-payments-sdk-empty, the manifest .foundry/manifest.json of acme-payments-sdk-filled on contract 2.3.0 (its blob
 # 9c1e3a5, its folder listed first: Microcks reaches a path holding slashes only by the exact path of an example, which a
 # JS dispatcher does not keep); no pull request open from foundry/init-sdk-dotnet on acme-payments-sdk-dotnet, #1 on
-# acme-payments-sdk-empty. acme-payments-sdk-dotnet has main for default branch, at head c0d1e2f (tree d1e2f3a): the tree
+# acme-payments-sdk-empty; #7 open from foundry/regenerate-sdk-dotnet on acme-payments-sdk-filled, whose manifest on that
+# branch is on contract 2.4.0 (its blob 4d6f8a0). acme-payments-sdk-dotnet has main for default branch, at head c0d1e2f (tree d1e2f3a): the tree
 # is taken only on that tree with .foundry/manifest.json, .github/workflows/ci.yml and the kiota-lock.json of the client
 # among its blobs, the commit only of that tree on that head titled "Initialiser le SDK .NET d'acme-payments 2.3.0", the
 # branch only foundry/init-sdk-dotnet on that commit, and the pull request onto main from it with that title: it opens as
@@ -1012,6 +1013,21 @@ operations:
           name: manifest.json
           path: .foundry/manifest.json
           sha: 9c1e3a5b7d9f1b3d5f7a9c1e3b5d7f9a1c3e5b70
+    sdk-manifest-regenerated:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-filled
+          path: .foundry
+          ref: foundry/regenerate-sdk-dotnet
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+        - type: file
+          name: manifest.json
+          path: .foundry/manifest.json
+          sha: 4d6f8a0b2c4e6a8c0e2a4c6e8a0c2e4a6c8e0a24
   PUT /repos/{owner}/{repo}/contents/{path}:
     sandbox-seed:
       request:
@@ -3265,6 +3281,25 @@ operations:
             ref: foundry/init-sdk-dotnet
           base:
             ref: main
+    sdk-regeneration-open:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-filled
+          head: payments-team:foundry/regenerate-sdk-dotnet
+          state: open
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+        - number: 7
+          state: open
+          draft: false
+          html_url: https://github.com/payments-team/acme-payments-sdk-filled/pull/7
+          head:
+            ref: foundry/regenerate-sdk-dotnet
+          base:
+            ref: main
     sdk-init-none:
       request:
         parameters:
@@ -3516,6 +3551,19 @@ operations:
           sha: 9c1e3a5b7d9f1b3d5f7a9c1e3b5d7f9a1c3e5b70
           encoding: base64
           content: ewogICJhcGkiOiAiYWNtZS1wYXltZW50cyIsCiAgImxhbmd1YWdlIjogImNzaGFycCIsCiAgImNvbnRyYWN0IjogIjIuMy4wIiwKICAiZ2VuZXJhdG9yIjogewogICAgIm5hbWUiOiAiS2lvdGEiLAogICAgInZlcnNpb24iOiAiMS40MC4wIgogIH0sCiAgImZpbGVzIjogWwogICAgewogICAgICAicGF0aCI6ICJzcmMvQWNtZVBheW1lbnRzLkNsaWVudC9HZW5lcmF0ZWQvIiwKICAgICAgIm93bmVyIjogImdlbmVyYXRlZCIKICAgIH0KICBdCn0K
+    sdk-manifest-regenerated-blob:
+      request:
+        parameters:
+          owner: payments-team
+          repo: acme-payments-sdk-filled
+          file_sha: 4d6f8a0b2c4e6a8c0e2a4c6e8a0c2e4a6c8e0a24
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          sha: 4d6f8a0b2c4e6a8c0e2a4c6e8a0c2e4a6c8e0a24
+          encoding: base64
+          content: ewogICJhcGkiOiAiYWNtZS1wYXltZW50cyIsCiAgImxhbmd1YWdlIjogImNzaGFycCIsCiAgImNvbnRyYWN0IjogIjIuNC4wIiwKICAiZ2VuZXJhdG9yIjogewogICAgIm5hbWUiOiAiS2lvdGEiLAogICAgInZlcnNpb24iOiAiMS40MC4wIgogIH0sCiAgImZpbGVzIjogWwogICAgewogICAgICAicGF0aCI6ICJzcmMvQWNtZVBheW1lbnRzLkNsaWVudC9HZW5lcmF0ZWQvIiwKICAgICAgIm93bmVyIjogImdlbmVyYXRlZCIKICAgIH0KICBdCn0K
   GET /repos/{owner}/{repo}/compare/{basehead}:
     sandbox-compared:
       request:
