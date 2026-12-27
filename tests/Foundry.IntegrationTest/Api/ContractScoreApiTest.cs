@@ -14,6 +14,8 @@ namespace Foundry.IntegrationTest.Api;
 /// </summary>
 public sealed class ContractScoreApiTest : IDisposable
 {
+    private const string Tool = "/api/portal/agents/contract-score";
+
     private const string Contract = "openapi: 3.0.3\\ninfo: { title: api-paiement, version: 1.0.0 }\\npaths:\\n  /soldes: { get: { operationId: solde.lire, responses: { '200': { description: ok } } } }\\n";
 
     private readonly DirectoryInfo folder = Directory.CreateTempSubdirectory("foundry-contract-score-");
@@ -47,6 +49,30 @@ public sealed class ContractScoreApiTest : IDisposable
             (detailed.GetProperty("improvements")[0].GetRawText(), totals.GetProperty("improvements").GetRawText()));
         Assert.Equal((HttpStatusCode.OK, """{"scores":[{"api":"api-paiement","agents":{"percent":18,"status":"not-ready","keptUntil":null},"humans":{"percent":25,"status":"not-ready","keptUntil":null}}]}"""),
             (listed, statuses.GetRawText()));
+    }
+
+    // S42, S43: what API Foundry MCP asks for the agent of each person, with the token of that person
+    [Fact]
+    public async Task An_agent_reads_the_status_of_an_API_it_finds_and_what_earns_points_for_a_person_of_its_owner_team_alone()
+    {
+        await using var replica = new AssignmentsReplica(folder.FullName, new Dictionary<string, string> { ["foundry.microcks.url"] = microcks.Address });
+        await replica.SeedDeletableAsync();
+        var (_, unscored) = await replica.SendAsync(HttpMethod.Get, "/api/portal/search?q=paiement", "checkout");
+        await PassAsync(replica);
+
+        var (_, found) = await replica.SendAsync(HttpMethod.Get, "/api/portal/search?q=paiement", "checkout");
+        var (_, owner) = await replica.SendAsync(HttpMethod.Get, Tool + "?api=api-paiement", "GRP-INES");
+        var (_, page) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-paiement/score", "GRP-INES");
+        var (_, other) = await replica.SendAsync(HttpMethod.Get, Tool + "?api=api-paiement", "checkout");
+        var (without, nothing) = await replica.SendAsync(HttpMethod.Get, Tool, "checkout");
+        var (unknown, none) = await replica.SendAsync(HttpMethod.Get, Tool + "?api=api-inconnue", "checkout");
+
+        Assert.All(unscored.GetProperty("results").EnumerateArray(), result => Assert.Equal("null", result.GetProperty("score").GetRawText()));
+        Assert.Equal("""{"agents":{"percent":18,"status":"not-ready","keptUntil":null},"humans":{"percent":25,"status":"not-ready","keptUntil":null}}""",
+            found.GetProperty("results")[0].GetProperty("score").GetRawText());
+        Assert.Equal(page.GetRawText(), owner.GetProperty("score").GetRawText());
+        Assert.Equal(("null", "null"), (other.GetProperty("score").GetProperty("improvements").GetRawText(), other.GetProperty("score").GetProperty("agents").GetProperty("criteria").GetRawText()));
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, """{"score":null}""", """{"score":null}"""), (without, unknown, nothing.GetRawText(), none.GetRawText()));
     }
 
     [Fact]

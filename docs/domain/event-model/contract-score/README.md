@@ -87,7 +87,8 @@ Trigger: `GET /api/portal/apis/{name}/score`, « Points du contrat », first in 
 | Member of an owner team | both totals with their status, the points of each criterion, how to earn more, and why the points moved, with the criteria |
 | Anyone else in the company | both totals with their status, and why they moved, without the criteria; anyone too while the owner of the API is unknown |
 | Someone who does not see the API, an API without owner or a deleted one | nothing (204), as for an API without points |
-| Partner, reader signed out, personal token | refused |
+| Partner, reader signed out | refused |
+| Personal token | refused; it reads the statuses of the catalogue alone (`GET /api/portal/scores`), for `foundry apis` |
 
 Rules of the improvements (« Comment gagner des points »):
 
@@ -124,6 +125,19 @@ Trigger: `GET /api/portal/scores`, read by the page « Catalogue » beside the c
 - **The order by points follows the share**, as the points possible differ from a contract to another: the best first, by name for the same
   share, the APIs without points last. The page sorts: the catalogue does not know the points, so that neither context asks the other in return.
 - **The catalogue never waits for them**: without an answer, the cards show no status and the order by points is not offered.
+
+## Read the points from an agent or a terminal
+
+No query of its own: the two above, at other addresses, with the rights of the person each time.
+
+| Who asks | What it calls | What it receives |
+| --- | --- | --- |
+| Agent, tool `search_apis` | `GET /api/portal/search`: the entry point asks `SearchCatalogue`, then `ReadContractScores` | `score` on each result: `agents` and `humans`, each its `percent`, its `status` and `keptUntil`; `null` for an API without points |
+| Agent, tool `get_contract_score` | `GET /api/portal/agents/contract-score?api=…` (`ReadContractScore`) | `score`: what the tab « Qualité » reads, how to earn points for the agent of a person of the owner team alone; `null` without points |
+| Terminal, [`foundry apis`](../api-discovery/README.md) | `GET /api/portal/scores` (`ReadContractScores`), beside the catalogue | the status for the agents on the line, for both in the JSON document |
+
+- **An agent always receives a document**: `{"score":null}` for an API without points, unknown or that the person does not see, alike.
+- **The points never stop a list**: `foundry apis` lists the APIs of an instance that does not give them.
 
 ## Storage
 
@@ -181,3 +195,6 @@ never the conformity of an implementation (principle 7).
 | After thirty days the status falls, and the history says that the grid changed | none | #979 AC-02 |
 | The contract and the grid changed together give two lines, one per cause | none | #979 AC-03 |
 | A contract that loses points in the meantime loses its status at once | none | #979 AC-04 |
+| An agent reads the status and the percent of each API it finds | none | #982 AC-01 |
+| The agent of the owner team reads what earns points, the agent of another person does not | A4.2, A5.2 | #982 AC-02 |
+| `foundry apis --json` gives the status of each API for the agents and for the humans | none | #982 AC-03 |

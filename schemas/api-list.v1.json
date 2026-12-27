@@ -5,6 +5,17 @@
   "description": "The APIs of the catalogue the person may see, in the scope chosen, or why there is no list. An API hidden from the person is in no list and in no count. Every key is always there, null when it has nothing to say. A key is never removed nor renamed without a new schemaVersion; a later document of the same version may add keys, and values to outcome, scope, protocol, kind and reason: treat an unknown value as such.",
   "type": "object",
   "required": ["schemaVersion", "outcome", "scope", "readAt", "apis", "refusal"],
+  "$defs": {
+    "status": {
+      "type": "object",
+      "required": ["percent", "status", "keptUntil"],
+      "properties": {
+        "percent": { "type": "integer", "description": "The share of the points earned, out of 100." },
+        "status": { "type": "string", "description": "not-ready, basic, almost-ready, ready, then agentic-native for the agents or exemplary for the humans." },
+        "keptUntil": { "type": ["string", "null"], "format": "date-time", "description": "Until when the status is only kept since the grid changed; null when the contract reaches it." }
+      }
+    }
+  },
   "properties": {
     "schemaVersion": { "const": 1 },
     "outcome": {
@@ -18,7 +29,7 @@
       "description": "The APIs, sorted by name; null without a list.",
       "items": {
         "type": "object",
-        "required": ["name", "version", "protocol", "owner", "importedAt", "divergences"],
+        "required": ["name", "version", "protocol", "owner", "importedAt", "divergences", "score"],
         "properties": {
           "name": { "type": "string", "description": "The name foundry call takes." },
           "version": { "type": "string", "description": "The version in force." },
@@ -42,6 +53,12 @@
               "accepted": { "type": "integer", "description": "The divergences the team accepted, in neither of the two." },
               "checkedAt": { "type": "string", "format": "date-time", "description": "When they were counted." }
             }
+          },
+          "score": {
+            "type": ["object", "null"],
+            "description": "The status of the contract, by the one grid of the instance; null for an API without points: no OpenAPI contract, no owner, not scored yet, or an older instance.",
+            "required": ["agents", "humans"],
+            "properties": { "agents": { "$ref": "#/$defs/status" }, "humans": { "$ref": "#/$defs/status" } }
           }
         }
       }

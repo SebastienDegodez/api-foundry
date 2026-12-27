@@ -5517,6 +5517,33 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/agents/contract-score:
+    get:
+      operationId: "CatalogueResource_agentContractScore"
+      description: "The points of the contract of an API as an agent reads them through API Foundry MCP (get_contract_score), with the rights of the person who connected it: the document of /api/portal/apis/{name}/score under score, null for an API without points, one the person does not see, an unknown one, or without api."
+      parameters:
+        - name: "api"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["score"]
+                properties:
+                  score:
+                    nullable: true
+                    allOf:
+                      - $ref: "#/components/schemas/ContractScore"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/portal/agents/team-context:
     get:
       operationId: "TeamSpaceResource_agentTeamContext"
@@ -5641,7 +5668,7 @@ paths:
                     maxItems: 50
                     items:
                       type: "object"
-                      required: ["kind", "api", "version", "owner", "operation", "field", "divergences", "protocol", "importedAt"]
+                      required: ["kind", "api", "version", "owner", "operation", "field", "divergences", "protocol", "importedAt", "score"]
                       properties:
                         protocol:
                           type: "string"
@@ -5690,6 +5717,16 @@ paths:
                             checkedAt:
                               type: "string"
                               format: "date-time"
+                        score:
+                          type: "object"
+                          nullable: true
+                          description: "The status of the contract of the API of the result, for the agents and for the humans; null for an API without points"
+                          required: ["agents", "humans"]
+                          properties:
+                            agents:
+                              $ref: "#/components/schemas/AudienceStatus"
+                            humans:
+                              $ref: "#/components/schemas/AudienceStatus"
                   total:
                     type: "integer"
         default:

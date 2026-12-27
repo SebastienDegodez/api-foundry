@@ -2700,11 +2700,25 @@ operations:
               use: read
             - name: get_changes
               use: read
+            - name: get_contract_score
+              use: read
             - name: get_team_context
               use: read
           alsoAvailable:
             - llms.txt
             - context.md
+  GET /api/portal/agents/contract-score:
+    none:
+      request:
+        queryParams:
+          api: no-such-api
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          score: null
   GET /api/portal/agents/team-context:
     context:
       request:

@@ -23,16 +23,18 @@ Context: Catalogue. Trigger: a person, or their agent, runs `foundry apis --mine
 | --- | --- | --- | --- |
 | Trigger | Query | `DiscoverApis` | `CatalogueScopeChoice` |
 | Reads | Gateway | `IDiscoverableApisGateway`: the internal view, asked of the Foundry instance with the person's identity (`GET /api/portal/catalogue?scope=…`) | name, version, `CataloguedApi` (owner, protocol), import date, divergences |
-| Outcome | View model | `DiscoveredApisViewModel` | the APIs by name, the date of the last reading of the catalogue |
+| Reads | Gateway | the same: the statuses of the contracts (`GET /api/portal/scores`) | per API, its status and percent for the agents and for the humans |
+| Outcome | View model | `DiscoveredApisViewModel` | the APIs by name, with their status, the date of the last reading of the catalogue |
 
 Rules:
 
 - **The scopes are those of the portal**: « Mes API », the APIs of the person's team spaces; those no team owns; all of them, the default. One at a time: two are refused.
-- **An API without owner shows no detail** (A4.2): its name, version, protocol and import date, neither a team nor divergences. `CataloguedApi.ShowsItsDetail` decides, whatever the instance serves. An API whose owner Foundry cannot tell is only under `--all`, said so, without detail either.
+- **An API without owner shows no detail** (A4.2): its name, version, protocol and import date, neither a team, nor a status, nor divergences. `CataloguedApi.ShowsItsDetail` decides, whatever the instance serves. An API whose owner Foundry cannot tell is only under `--all`, said so, without detail either.
 - **Divergences are a dated fact**, never a verdict: how many are open, how many of them break a consumer, how many the team accepted, and when they were counted. No traffic observed is said as such, not as zero.
+- **The status of the contract** is the one of the portal ([points of a contract](../contract-score/README.md)): for the agents on the line, for the agents and for the humans in the JSON document, « à confirmer » while it is only kept. None for an API without points, or when the instance does not give them: the list never waits for them.
 - **Nothing tells that an API is hidden.** The instance leaves it out before it counts; the command line counts the lines it shows.
 
-`checkout-api v1.8.0 · REST · checkout-team · 0 écart contrat / trafic · vu le 2026-12-09 à 10:20 UTC`
+`checkout-api v1.8.0 · REST · checkout-team · agents : prête, 84 % · 0 écart contrat / trafic · vu le 2026-12-09 à 10:20 UTC`
 
 | Exit code | `outcome` | When |
 | --- | --- | --- |
@@ -68,7 +70,7 @@ Rules:
 `--json` writes one document on one line of ASCII, alone, for a list as for a refusal, nothing on the error output. The schemas are published: [`schemas/api-list.v1.json`](../../../../schemas/api-list.v1.json) and [`schemas/operation-list.v1.json`](../../../../schemas/operation-list.v1.json). They follow the rules of the [document of a call](../operation-call/README.md#the-json-document): every key always there, `null` when it has nothing to say, none removed nor renamed without another `schemaVersion`. Only a command line Foundry cannot read (an unknown option) prints its usage and no document.
 
 ```json
-{"schemaVersion":1,"outcome":"listed","scope":"unowned","readAt":"2026-12-09T10:40:00+00:00","apis":[{"name":"geo-referential","version":"1.3.0","protocol":"REST","owner":{"kind":"unowned","teams":[]},"importedAt":"2026-12-08T09:40:00+00:00","divergences":null}],"refusal":null}
+{"schemaVersion":1,"outcome":"listed","scope":"unowned","readAt":"2026-12-09T10:40:00+00:00","apis":[{"name":"geo-referential","version":"1.3.0","protocol":"REST","owner":{"kind":"unowned","teams":[]},"importedAt":"2026-12-08T09:40:00+00:00","divergences":null,"score":null}],"refusal":null}
 ```
 
 ## Tell how many APIs the command line calls
@@ -89,6 +91,6 @@ Rules:
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
-| List the APIs a person may see | #586 AC-01 (« Mes API », then those without owner, then all) |
+| List the APIs a person may see | #586 AC-01 (« Mes API », then those without owner, then all), #982 AC-03 (the status of each contract) |
 | List the operations of an API | #586 AC-02 (three groups, fourteen operations and their arguments), AC-03 (an API out of view refused as an unknown one), #589 (the option an operation that writes needs) |
 | Tell how many APIs the command line calls | #586 AC-04 (« 9 API de checkout-team et loyalty-team ») |

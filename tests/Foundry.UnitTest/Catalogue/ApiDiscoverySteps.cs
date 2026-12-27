@@ -24,6 +24,7 @@ public sealed class ApiDiscoverySteps
 {
     private readonly List<CatalogueEntry> entries = [];
     private readonly HashSet<ApiName> privates = [];
+    private readonly Dictionary<string, DiscoveredScoreViewModel> scores = [];
     private DateTimeOffset readAt;
     private SignedInUser karim = SignedInUser.MemberOf();
     private DiscoveredApisViewModel? discovered;
@@ -47,6 +48,10 @@ public sealed class ApiDiscoverySteps
         entries.Add(Entry(name, version, team, readAt));
         privates.Add(new ApiName(name));
     }
+
+    [Given(@"^le contrat de (\S+) est « (\S+) » à (\d+) % pour les agents et « (\S+) » à (\d+) % pour les humains$")]
+    public void TheContractHasStatuses(string api, string agents, int agentsPercent, string humans, int humansPercent) =>
+        scores[api] = new(new(agentsPercent, agents, null), new(humansPercent, humans, null));
 
     [When(@"^Karim demande « ([^»]+) »$")]
     public async Task KarimAsksFor(string scope) =>
@@ -84,6 +89,13 @@ public sealed class ApiDiscoverySteps
         Assert.Null(api.Divergences);
     }
 
+    [Then(@"^(\S+) porte « (\S+) » à (\d+) % pour les agents et « (\S+) » à (\d+) % pour les humains$")]
+    public void TheApiCarries(string api, string agents, int agentsPercent, string humans, int humansPercent) => Assert.Equal(
+        new DiscoveredScoreViewModel(new(agentsPercent, agents, null), new(humansPercent, humans, null)), Found(api).Score);
+
+    [Then(@"^(\S+) ne porte aucun statut$")]
+    public void TheApiCarriesNone(string api) => Assert.Null(Found(api).Score);
+
     [Then(@"^il reçoit ((?:[^\s,]+, )+[^\s,]+)$")]
     public void HeReceives(string names) => Assert.Equal((readAt, names), (discovered!.ReadAt, string.Join(", ", discovered.Apis.Select(api => api.Api.Name.Value))));
 
@@ -106,6 +118,8 @@ public sealed class ApiDiscoverySteps
     [Then(@"^sa demande est refusée : « (\S+) » n'a pas de propriétaire$")]
     public void TheApiHasNoOwner(string api) => Assert.Equal((new ApiName(api), null), (Assert.IsType<ApiWithoutOwnerException>(refusal).Api, listed));
 
+    private DiscoveredApiViewModel Found(string api) => Assert.Single(discovered!.Apis, found => found.Api.Name.Value == api);
+
     private static string Written(DiscoveredDivergencesViewModel divergences) =>
         (divergences.Breaking + divergences.NonBreaking) + (divergences.Breaking > 0 ? " dont " + divergences.Breaking + " cassant" : string.Empty);
 
@@ -127,7 +141,8 @@ public sealed class ApiDiscoverySteps
             var catalogue = await new ReadCatalogueUseCase(this, this, Threshold, TimeProvider.System, scenario.karim).HandleAsync(new ReadCatalogueQuery(scope, null), cancellationToken);
             return new DiscoveredApisViewModel(catalogue.VerifiedAt, [.. catalogue.Apis.Select(api => new DiscoveredApiViewModel(
                 api.Api, new CataloguedApi(api.Owner, new ApiProtocol(api.Protocol)), api.ImportedAt,
-                api.Divergences.CheckedAt is { } checkedAt ? new(api.Divergences.Breaking!.Value, api.Divergences.NonBreaking!.Value, api.Divergences.Accepted!.Value, checkedAt) : null))]);
+                api.Divergences.CheckedAt is { } checkedAt ? new(api.Divergences.Breaking!.Value, api.Divergences.NonBreaking!.Value, api.Divergences.Accepted!.Value, checkedAt) : null,
+                scenario.scores.GetValueOrDefault(api.Api.Name.Value)))]);
         }
 
         public async Task<ServedSignatures> ServedAsync(ApiName api, CancellationToken cancellationToken)

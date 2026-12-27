@@ -45,21 +45,22 @@ public sealed class ApiDiscoveryTests
     }
 
     [Fact]
-    public async Task An_api_shows_its_divergences_only_when_a_team_owns_it()
+    public async Task An_api_shows_its_divergences_and_its_status_only_when_a_team_owns_it()
     {
         var divergences = new DiscoveredDivergencesViewModel(1, 2, 3, DateTimeOffset.UnixEpoch);
+        var score = new DiscoveredScoreViewModel(new(84, "ready", null), new(62, "almost-ready", null));
         DiscoveredApiViewModel[] served =
         [
-            new(ApiIdentity.Of("checkout-api", "1.8.0"), new CataloguedApi(Checkout, ApiProtocol.Events), null, divergences),
-            new(ApiIdentity.Of("geo-referential", "1.3.0"), new CataloguedApi(ApiOwner.Common(), ApiProtocol.Rest), null, divergences),
-            new(ApiIdentity.Of("legacy-orders", "0.9.0"), new CataloguedApi(ApiOwner.Unknown(), ApiProtocol.Rest), null, divergences),
+            new(ApiIdentity.Of("checkout-api", "1.8.0"), new CataloguedApi(Checkout, ApiProtocol.Events), null, divergences, score),
+            new(ApiIdentity.Of("geo-referential", "1.3.0"), new CataloguedApi(ApiOwner.Common(), ApiProtocol.Rest), null, divergences, score),
+            new(ApiIdentity.Of("legacy-orders", "0.9.0"), new CataloguedApi(ApiOwner.Unknown(), ApiProtocol.Rest), null, divergences, score),
         ];
         var instance = new Instance { Apis = new DiscoveredApisViewModel(DateTimeOffset.UnixEpoch, served) };
 
         var discovered = await new DiscoverApisUseCase(instance).HandleAsync(new DiscoverApisQuery(CatalogueScopeChoice.Common), TestContext.Current.CancellationToken);
 
         Assert.Equal((CatalogueScopeChoice.Common, DateTimeOffset.UnixEpoch), (instance.Asked!.Value, discovered.ReadAt!.Value));
-        Assert.Equal([served[0], served[1] with { Divergences = null }, served[2] with { Divergences = null }], discovered.Apis);
+        Assert.Equal([served[0], served[1] with { Divergences = null, Score = null }, served[2] with { Divergences = null, Score = null }], discovered.Apis);
     }
 
     [Fact]

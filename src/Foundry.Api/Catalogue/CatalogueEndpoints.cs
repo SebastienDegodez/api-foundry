@@ -2,6 +2,7 @@ using Foundry.Api.Security;
 using Foundry.Api.Shared;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ClientGeneration;
+using Foundry.Application.ContractScores;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
@@ -72,8 +73,11 @@ internal static class CatalogueEndpoints
             }
         });
         // EP-001-S05: the APIs, operations and fields whose name a word typed starts, as the last pass kept them (FR-106, NFR-02).
-        api.MapGet("/portal/search", async (string? q, SearchCatalogueUseCase search, CancellationToken cancellationToken) =>
-            CatalogueSearchView.Of(await search.HandleAsync(new SearchCatalogueQuery(Term(q)), cancellationToken)));
+        api.MapGet("/portal/search", async (string? q, SearchCatalogueUseCase search, ReadContractScoresUseCase scores, CancellationToken cancellationToken) =>
+        {
+            var found = await search.HandleAsync(new SearchCatalogueQuery(Term(q)), cancellationToken);
+            return CatalogueSearchView.Of(found, found.Results.Count > 0 ? await scores.HandleAsync(new ReadContractScoresQuery(), cancellationToken) : new([]));
+        });
         // EP-001-S15: the proposed contract of an API without contract, as the last pass kept it (FR-107, NFR-02).
         api.MapGet("/portal/apis/{name}/proposed-contract", async (string name, ReadProposedContractUseCase read, CancellationToken cancellationToken) =>
             ProposedContractPageView.Of(await read.HandleAsync(new ReadProposedContractQuery(new ApiName(name)), cancellationToken)));

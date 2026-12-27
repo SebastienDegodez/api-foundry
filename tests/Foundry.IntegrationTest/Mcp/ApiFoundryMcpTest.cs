@@ -26,6 +26,8 @@ public sealed partial class ApiFoundryMcpTest(ApiFoundryMcp mcp) : IClassFixture
 
     private const string GetChanges = "get_changes";
 
+    private const string GetContractScore = "get_contract_score";
+
     // Walking skeleton of S1_L'agent de Karim trouve acme-payments par le besoin « remboursement », avec son équipe, sa version et ses écarts datés
     [Fact]
     public async Task S1_Walking_skeleton_the_agent_of_Karim_finds_acme_payments_by_the_need_remboursement_through_search_apis()
@@ -39,7 +41,7 @@ public sealed partial class ApiFoundryMcpTest(ApiFoundryMcp mcp) : IClassFixture
 
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.StartsWith("API Foundry MCP", initialized!["result"]!["serverInfo"]!["name"]!.GetValue<string>(), StringComparison.Ordinal);
-        Assert.Equal([GetChanges, GetOperation, GetTeamContext, SearchApis], tools.Order(StringComparer.Ordinal));
+        Assert.Equal([GetChanges, GetContractScore, GetOperation, GetTeamContext, SearchApis], tools.Order(StringComparer.Ordinal));
         Assert.False(isError, text);
         var found = JsonNode.Parse(text)!["results"]!.AsArray();
         var refunds = Assert.Single(found, result => (string?)result!["operation"] == "refunds.create")!;
@@ -67,6 +69,22 @@ public sealed partial class ApiFoundryMcpTest(ApiFoundryMcp mcp) : IClassFixture
         Assert.False(isError, text);
         Assert.Contains(JsonNode.Parse(text)!["results"]!.AsArray(), result => (string?)result!["api"] == "acme-payments");
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(portal), JsonNode.Parse(text)), $"search_apis answered {text}, the top bar {portal}");
+    }
+
+    // The points of a contract, an API without points included: the agent always receives a document, never an empty answer.
+    [Theory]
+    [InlineData("acme-payments")]
+    [InlineData("acme-fantome")]
+    public async Task The_agent_of_Karim_reads_the_points_of_a_contract_as_the_Foundry_API_answers_Karim(string api)
+    {
+        using var agent = mcp.Agent();
+        agent.Token = await mcp.AgentTokenAsync();
+        await agent.InitializeAsync();
+
+        var (text, isError) = await agent.CallAsync(GetContractScore, new JsonObject { ["api"] = api });
+
+        Assert.False(isError, text);
+        Assert.True(JsonNode.Parse(text)!.AsObject().ContainsKey("score"), text);
     }
 
     // AC-04: un jeton d'agent de Karim expiré depuis 10 minutes, ou émis pour un autre service qu'API Foundry MCP, est refusé

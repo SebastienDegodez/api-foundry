@@ -65,7 +65,7 @@ name="$(json "d['result']['serverInfo']['name']" < "$work/b" 2>/dev/null || true
 session="$(grep -i '^mcp-session-id:' "$work/h" | cut -d' ' -f2 | tr -d '\r')"
 status="$(rpc 2 tools/list '{}' "$session")"
 tools="$(json "' '.join(sorted(t['name'] for t in d['result']['tools']))" < "$work/b" 2>/dev/null || true)"
-[[ "$status" == 200 && "$tools" == "get_changes get_operation get_team_context search_apis" ]] && ok "tools/list: $tools" || ko "tools/list: $status $tools"
+[[ "$status" == 200 && "$tools" == "get_changes get_contract_score get_operation get_team_context search_apis" ]] && ok "tools/list: $tools" || ko "tools/list: $status $tools"
 search_tool=search_apis
 
 # First call: the server asks the person to connect to the Foundry API, by a page outside the client.
@@ -119,6 +119,13 @@ status="$(rpc 7 tools/call "${changes/1.0/0.1}" "$session")"
 context="$(json "d['result']['content'][0]['text']" < "$work/b" 2>/dev/null || true)"
 [[ "$status" == 200 && "$context" == *VersionNotKnown* && "$context" == *'"1.0"'* ]] && ok "get_changes: 0.1 is unknown, 1.0 is named" \
   || ko "get_changes since an unknown version: $status $(head -c 300 "$work/b")"
+
+# The points of a contract: the status an agent chooses an API by.
+status="$(rpc 8 tools/call '{"name":"get_contract_score","arguments":{"api":"Claims API"}}' "$session")"
+score="$(json "d['result']['content'][0]['text']" < "$work/b" 2>/dev/null || true)"
+[[ "$status" == 200 ]] && jq -e 'has("score")' <<< "$score" > /dev/null 2>&1 \
+  && ok "get_contract_score: Claims API, $(jq -r '.score.agents.status // "no points yet"' <<< "$score") for the agents" \
+  || ko "get_contract_score: $status $(head -c 300 "$work/b")"
 
 # What the agent and the person received.
 if grep -qi 'reshapr' "$seen"; then ko "an answer names reShapr: $(grep -io '.\{0,40\}reshapr.\{0,40\}' "$seen" | head -1)"

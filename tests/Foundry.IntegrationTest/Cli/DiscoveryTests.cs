@@ -152,7 +152,7 @@ public sealed class DiscoveryTests
 
         Assert.StartsWith("geo-referential v1.3.0 · REST · sans propriétaire · importée le 2026-12-08 à 09:40 UTC\n", line.Output, StringComparison.Ordinal);
         Assert.Equal(
-            """{"results":[{"kind":"api","api":"geo-referential","version":"1.3.0","owner":{"kind":"common","teams":[]},"operation":null,"field":null,"divergences":null,"protocol":"REST","importedAt":"2026-12-08T09:40:00+00:00"}],"total":1}""",
+            """{"results":[{"kind":"api","api":"geo-referential","version":"1.3.0","owner":{"kind":"common","teams":[]},"operation":null,"field":null,"divergences":null,"protocol":"REST","importedAt":"2026-12-08T09:40:00+00:00","score":null}],"total":1}""",
             found.Body);
         using var read = JsonDocument.Parse(page.Body);
         Assert.Equal(
