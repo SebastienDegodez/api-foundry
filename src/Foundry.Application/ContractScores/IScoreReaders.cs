@@ -13,8 +13,8 @@ public interface IScoreReaders
 }
 
 /// <summary>
-/// What a person reads of a score: nothing for an API they do not see or that no team owns, its totals for the company, its
-/// points on each criterion for its owner team.
+/// What a person reads of a score: nothing for an API they do not see or that no team owns, its totals and those of its
+/// families of criteria for the company, its points on each criterion for its owner team.
 /// </summary>
 public enum ScoreAccess
 {
