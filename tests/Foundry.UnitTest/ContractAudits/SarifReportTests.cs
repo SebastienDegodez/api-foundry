@@ -149,15 +149,45 @@ public sealed class SarifReportTests
         return (string)physical["artifactLocation"]!["uri"]! + ":" + (int)physical["region"]!["startLine"]! + " " + (string)location["logicalLocations"]![0]!["fullyQualifiedName"]!;
     }
 
-    private sealed class CountingStream : MemoryStream
+    /// <summary>Counts what it is given, and refuses a synchronous write as the HTTP server does.</summary>
+    private sealed class CountingStream : Stream
     {
+        private readonly MemoryStream received = new();
+
         public int LargestPiece { get; private set; }
+
+        public override bool CanRead => false;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => true;
+
+        public override long Length => received.Length;
+
+        public override long Position { get => received.Position; set => throw new NotSupportedException(); }
+
+        public byte[] ToArray() => received.ToArray();
 
         public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
         {
             LargestPiece = Math.Max(LargestPiece, buffer.Length);
-            return base.WriteAsync(buffer, cancellationToken);
+            return received.WriteAsync(buffer, cancellationToken);
         }
+
+        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            WriteAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+        public override Task FlushAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public override void Flush() => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
     }
 
     private sealed class TestWording : IRuleWording

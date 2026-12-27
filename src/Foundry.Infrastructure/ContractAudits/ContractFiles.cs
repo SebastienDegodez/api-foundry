@@ -11,6 +11,8 @@ namespace Foundry.Infrastructure.ContractAudits;
 /// </summary>
 internal static partial class ContractFiles
 {
+    private const int BufferBytes = 4096;
+
     private static readonly UTF8Encoding Strict = new(false, true);
 
     /// <summary>The path as written, normalized: repeated separators are one, a trailing one is dropped.</summary>
@@ -34,12 +36,13 @@ internal static partial class ContractFiles
         }
     }
 
-    /// <summary>Gives the report the file to write itself into.</summary>
-    public static async Task WriteAsync(string workingDirectory, string file, Func<Stream, Task> report)
+    /// <summary>Gives the report the file to write itself into; a command already cancelled leaves the file as it was.</summary>
+    public static async Task WriteAsync(string workingDirectory, string file, Func<Stream, Task> report, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         try
         {
-            await using var destination = File.Create(Path.GetFullPath(file, workingDirectory));
+            await using var destination = new FileStream(Path.GetFullPath(file, workingDirectory), FileMode.Create, FileAccess.Write, FileShare.Read, BufferBytes, useAsync: true);
             await report(destination);
         }
         catch (Exception unwritable) when (unwritable is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)

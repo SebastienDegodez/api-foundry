@@ -42,10 +42,21 @@ public sealed class ContractFilesTests : IDisposable
     [Fact]
     public async Task A_report_is_written_in_UTF_8_without_a_byte_order_mark_and_refused_in_a_missing_folder()
     {
-        await ContractFiles.WriteAsync(directory, "report.sarif", destination => destination.WriteAsync("é\n"u8.ToArray()).AsTask());
+        await ContractFiles.WriteAsync(directory, "report.sarif", destination => destination.WriteAsync("é\n"u8.ToArray()).AsTask(), TestContext.Current.CancellationToken);
 
         Assert.Equal([0xC3, 0xA9, 0x0A], File.ReadAllBytes(Path.Combine(directory, "report.sarif")));
-        Assert.Equal("nowhere/report.sarif", (await Assert.ThrowsAsync<FileRefusedException>(() => ContractFiles.WriteAsync(directory, "nowhere/report.sarif", _ => Task.CompletedTask))).Message);
+        Assert.Equal("nowhere/report.sarif", (await Assert.ThrowsAsync<FileRefusedException>(() => ContractFiles.WriteAsync(directory, "nowhere/report.sarif", _ => Task.CompletedTask, TestContext.Current.CancellationToken))).Message);
+    }
+
+    [Fact]
+    public async Task A_command_cancelled_before_the_report_leaves_the_previous_one_as_it_was()
+    {
+        var path = Path.Combine(directory, "previous.sarif");
+        await File.WriteAllTextAsync(path, "previous", TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => ContractFiles.WriteAsync(directory, "previous.sarif", _ => Task.CompletedTask, new CancellationToken(true)));
+
+        Assert.Equal("previous", await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken));
     }
 
     [Theory]

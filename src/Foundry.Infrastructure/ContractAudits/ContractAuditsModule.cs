@@ -59,7 +59,7 @@ public static class ContractAuditsModule
     /// <summary>Writes the SARIF report of the command line under <paramref name="workingDirectory"/> (E1.19), in English, its rules worded by the message files of the command line.</summary>
     public static Task WriteSarifAsync(string workingDirectory, string file, ContractAudit audit, CancellationToken cancellationToken) =>
         ContractFiles.WriteAsync(workingDirectory, file, destination =>
-            new SarifReport(new MessageRuleWording(MessageBundle.ForCommandLine(Language.English))).WriteAsync(audit, destination, cancellationToken));
+            new SarifReport(new MessageRuleWording(MessageBundle.ForCommandLine(Language.English))).WriteAsync(audit, destination, cancellationToken), cancellationToken);
 
     /// <summary>Writes the SARIF report the HTTP API serves, in English, its rules worded by the message files of the web page.</summary>
     public static Task ServeSarifAsync(Stream destination, ContractAudit audit, CancellationToken cancellationToken) =>
