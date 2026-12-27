@@ -645,7 +645,7 @@ describe('the Review resources of the HTTP adapter', () => {
       .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments%2Fv2/contribution', method: undefined, body: undefined });
     const reading = (answer: Response) => httpFoundryApi({ base: 'http://foundry', language: () => 'en', fetch: async () => answer }).contribution('claims-api');
     expect(await reading(new Response(null, { status: 204 }))).toBeNull();
-    expect(await reading(Response.json({ earned: 0, possible: 25, needs: null }))).toEqual({ earned: 0, possible: 25, needs: null });
+    expect(await reading(Response.json({ earned: 0, possible: 40, needs: null, trafficComparedAt: null }))).toEqual({ earned: 0, possible: 40, needs: null, trafficComparedAt: null });
   });
 
   it('reads who may read an API with a GET, and sends the choice of its owner team with a PUT of the visibility', async () => {

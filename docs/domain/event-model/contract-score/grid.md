@@ -66,22 +66,31 @@ a need, not a product. The code that holds it is `ContributionGrid`.
 | --- | --- | --- | --- | --- |
 | A mock answers for each operation (`mock`) | 10 | An API is learnt by calling it, without touching real data | [Learning by trial](https://arxiv.org/html/2403.04746v1): without the answer of the API, success falls from 73.3 to 50.5 %; those calls were real, not simulated | Measured on a close case |
 | Examples reviewed by a person for each operation (`reviewed-examples`) | 10 | The review discards the values that are valid but absurd for the business | [Added examples](https://arxiv.org/html/2503.14432v2): +1.9 to +4.9 points; the effect of the review is not measured | Measured for the example, practice for the review |
+| Contract compared with observed traffic, every divergence settled (`compared-traffic`) | 10 | What the contract says is what the API does; a divergence makes a caller fail on a contract that looks right | [Study at Microsoft](https://www.microsoft.com/en-us/research/?p=354776): the worst obstacles come from the documentation; the effect of this comparison is not measured | Practice |
+| Changes since the previous version told (`told-changes`) | 5 | One knows what to change in a client before moving to the version in force | No direct proof found | Practice |
 | Owner team known (`owner`) | 5 | One knows whom to ask | No direct proof found | Practice |
+| Typed client: an SDK repository is linked (`typed-client`) | 5 | The compiler finds a wrong field before the call | No direct proof found | Practice |
 
-25 points. They are counted as the others: in proportion, rounded down, and a need without object leaves the total.
+45 points, 40 for an API without a previous version. They are counted as the others: in proportion, rounded down, and a need without object leaves the total.
 
 | Need | Check |
 | --- | --- |
 | `mock` | share of the operations of the contract for which Microcks holds at least one example, whoever wrote it and however it was accepted: without an example, the mock has nothing to answer |
 | `reviewed-examples` | share of the operations of the contract covered by at least one example that a person reviewed, that a merged pull request delivered, and that Microcks imported under the same name for the version shown: the three are needed |
+| `compared-traffic` | all or nothing: the traffic of the version shown was compared with its contract, and no divergence of the window is left that a team that counted it did not accept. One corrected counts until its last call leaves the window |
+| `told-changes` | all or nothing: the comparisons Foundry kept lead from the version known just before to the version in force, breaking or not. Without a previous version known, the need leaves the total |
 | `owner` | at least one team owns the API |
+| `typed-client` | all or nothing: an administrator gave Foundry an SDK repository of the API, on GitHub or on Azure DevOps, in any language, and its pipeline is not revoked |
 
 - **One accepted by the automatic rule of a team is not reviewed.** It gives a mock, not a reviewed example.
 - **The last delivery decides.** An example reviewed, then delivered again without a review, no longer counts; reviewed again, it counts once merged.
 - **A new version starts again.** The examples delivered for a former version are not those of the new one.
+- **Without traffic in the window, the last result stays**, with its date, settled or not. An API whose traffic was never compared has 0 out of 10.
+- **Judged is not settled.** A divergence judged « the contract is late » or « the implementation is wrong » is still to correct.
 - **What is not known is never zero.** Until Foundry read the operations of an API, its deliveries and what Microcks holds once, it shows no total.
-  When a reading fails later, or reads a journal of the deliveries in part, what was last known of the examples stays. The owner is read when asked:
-  while nobody can tell it, there is no total.
+  When a reading fails later, or reads a journal of the deliveries in part, what was last known of the examples stays. The counts of the
+  traffic and the decisions of the teams follow the same rule. The owner and the SDK repositories are read when asked: while nobody can tell them,
+  there is no total. A comparison Foundry no longer keeps, and never counted, leaves the total.
 - **Not seen:** an example changed by hand in the repository after its review keeps its name, so it still counts; and an example delivered again
   counts before Microcks imports its new text, when it held the former one.
 
@@ -108,9 +117,6 @@ The page gives no status until these families are counted. Their checks are writ
 
 The whole grid: 18 criteria and 140 points for the agents, 10 criteria and 110 points for the humans. How the points are shared out stays a
 choice: no study found compares all these criteria.
-
-Beside the contract too, 20 more points are decided for what Foundry and Microcks add: the contract compared with its traffic (10), the breaking
-changes told between two versions (5) and a typed client (5).
 
 ## Bonuses, not counted yet
 

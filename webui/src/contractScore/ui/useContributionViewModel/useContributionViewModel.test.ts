@@ -8,11 +8,13 @@ import { useContributionViewModel, type ContributionViewModelInput } from './use
 
 const labels = {
   'ui.contribution.title': 'Avec Foundry et Microcks : +{0}',
+  'ui.contribution.outOf': 'Sur {0} points possibles.',
+  'ui.contribution.compared': 'Dernier trafic comparé au contrat : le {0} à {1}.',
   'ui.score.points': '{0} / {1}',
   'ui.contribution.need.owner': 'Équipe propriétaire connue'
 };
 
-const total: Contribution = { earned: 5, possible: 25, needs: null };
+const total: Contribution = { earned: 5, possible: 40, needs: null, trafficComparedAt: null };
 
 const setup = (contribution: ContributionViewModelInput['api']['contribution']) =>
   renderHook((props: ContributionViewModelInput) => useContributionViewModel(props),
@@ -22,7 +24,14 @@ describe('useContributionViewModel', () => {
   it('writes the total for who reads it alone (AC-01)', async () => {
     const hook = setup(async () => total);
     expect(hook.result.current.contribution).toBeNull();
-    await waitFor(() => expect(hook.result.current.contribution).toEqual({ title: 'Avec Foundry et Microcks : +5', needs: null }));
+    await waitFor(() => expect(hook.result.current.contribution).toEqual({ title: 'Avec Foundry et Microcks : +5', outOf: 'Sur 40 points possibles.', compared: null, needs: null }));
+    hook.unmount();
+  });
+
+  it('writes when the traffic was last compared with the contract', async () => {
+    const at = new Date(2026, 11, 26, 9, 5).toISOString();
+    const hook = setup(async () => ({ ...total, trafficComparedAt: at }));
+    await waitFor(() => expect(hook.result.current.contribution?.compared).toBe('Dernier trafic comparé au contrat : le 2026-12-26 à 09:05.'));
     hook.unmount();
   });
 

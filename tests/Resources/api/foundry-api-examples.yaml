@@ -3102,11 +3102,14 @@ operations:
         mediaType: application/json
         body:
           earned: 15
-          possible: 25
+          possible: 40
           needs:
             - {need: mock, earned: 10, possible: 10}
             - {need: reviewed-examples, earned: 0, possible: 10}
+            - {need: compared-traffic, earned: 0, possible: 10}
             - {need: owner, earned: 5, possible: 5}
+            - {need: typed-client, earned: 0, possible: 5}
+          trafficComparedAt: null
   # The points of the contract of an API, read by its owner team once the parity host has scored it.
   GET /api/portal/apis/{name}/score:
     ownerTeam:

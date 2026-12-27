@@ -1,10 +1,12 @@
-// Bindings of contribution.feature, at the use-case level: a pass writes the catalogue, reads the delivered examples
+// Bindings of contribution.feature and, with ContributionFollowedSteps.cs, of contribution-followed.feature, at the use-case level: a pass writes the catalogue, reads the delivered examples
 // (ProjectApiExamplesUseCase, the real journal of the deliveries, of files), then the operations and what Microcks imported
 // (ProjectApiOperationsUseCase, the real parser and the real store of files), each step stopped by the failure of the one before
 // as in the host, then scores the contracts; a person reads the contribution (ReadContributionUseCase) through what the
 // catalogue publishes, the owner told by the team spaces at that moment (CatalogueOwnedNow).
 using System.Globalization;
+using Foundry.Application.Access;
 using Foundry.Application.Catalogue;
+using Foundry.Application.ClientGeneration;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractScores;
 using Foundry.Application.Design;
@@ -16,7 +18,9 @@ using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.Infrastructure.Access;
 using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.ClientGeneration;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.ContractScores;
 using Foundry.Infrastructure.Proposal;
@@ -29,7 +33,7 @@ namespace Foundry.UnitTest.ContractScores;
 
 [Binding]
 [Scope(Tag = "contribution")]
-public sealed class ContributionSteps : IDisposable
+public sealed partial class ContributionSteps : IDisposable
 {
     private const string TeamRule = "la règle d'équipe";
     private const string NoOperation = "openapi: 3.0.3\ninfo: { title: Claims API, version: '1.0' }\npaths: {}\n";
@@ -46,6 +50,8 @@ public sealed class ContributionSteps : IDisposable
     private readonly FileApiOperationsStore operations;
     private readonly FileScoreStore scores;
     private readonly FileDeliveredExamplesJournal journal;
+    private readonly FileSdkRepositories sdks;
+    private readonly PipelineTrustJournal pipelines;
     private CatalogueEntry entry = Entry("1.0", ApiProtocol.Rest, ApiOwner.Of([ClaimsTeam]));
     private bool journalOutOfReach;
     private int pullRequest;
@@ -56,6 +62,8 @@ public sealed class ContributionSteps : IDisposable
     {
         operations = new FileApiOperationsStore(shared.FullName);
         scores = new FileScoreStore(shared.FullName);
+        sdks = new FileSdkRepositories(shared.FullName, _ => { });
+        pipelines = new PipelineTrustJournal(new FilePipelineTrustLines(shared.FullName), _ => { });
         journal = new FileDeliveredExamplesJournal(shared.FullName, _ => { });
     }
 
@@ -158,8 +166,9 @@ public sealed class ContributionSteps : IDisposable
 
     private async Task PassOverAsync(params CatalogueEntry[] served)
     {
-        var at = new DateTimeOffset(2026, 12, 27, 10, 0, 0, TimeSpan.Zero);
-        await sources.WriteAsync(InternalCatalogue.Of(served, at).WithExamplesOf(await sources.ReadAsync(Stop)), Stop);
+        var (at, last) = (new DateTimeOffset(2026, 12, 27, 10, 0, 0, TimeSpan.Zero), await sources.ReadAsync(Stop));
+        comparisons = VersionComparisons.KeptOf(compared, comparisons);
+        await sources.WriteAsync(InternalCatalogue.Of(CatalogueEntries.MostRecentOf(served.Select(one => one.ObservedAs(traffic))), new CataloguePass(at, comparisons)).WithExamplesOf(last).RememberingInForce(last), Stop);
         // The host logs what stops a pass and goes on: here, nothing may but the journal the scenario put out of reach.
         Assert.Equal(journalOutOfReach, await Record.ExceptionAsync(ReadTheExamplesThenTheOperations) is { } stopped && Assert.IsType<IOException>(stopped) is not null);
         await new ScoreContractsUseCase(new CatalogueScorableContracts(new KeptContracts(sources, operations)), new OpenApiContractReadings(), scores, new InstanceClock { Now = at })
@@ -173,7 +182,7 @@ public sealed class ContributionSteps : IDisposable
     public async Task APartnerReads(string api) => refusal = await Record.ExceptionAsync(() => ReadAsync(api, PartnerUser.Of("acme-retail")));
 
     [Then(@"^elle lit « Avec Foundry et Microcks : \+(\d+) »$")]
-    public void TheTotal(int earned) => Assert.Equal((earned, 25), (Read.Earned, Read.Possible));
+    public void TheTotal(int earned) => Assert.Equal(earned, Read.Earned);
 
     [Then("^elle ne lit les points d'aucun besoin$")]
     public void NoNeed() => Assert.Null(Read.Needs);
@@ -207,7 +216,7 @@ public sealed class ContributionSteps : IDisposable
     private Task<ContributionViewModel?> ReadAsync(string api, IUserAuthorization person)
     {
         var seen = new VisibleKeptCatalogue(new CatalogueOwnedNow(sources, owners), new FileVisibilityJournal(shared.FullName));
-        return new ReadContributionUseCase(new CatalogueApisInUse(new ApiCoverages(seen, operations)), new CatalogueScoreReaders(new ApiReaders(seen)), person)
+        return new ReadContributionUseCase(new CatalogueApisInUse(new ApiCoverages(seen, operations), new SdkLinks(sdks, new AccessSdkPipelineRevocations(new RevokedSdkPipelines(pipelines)))), new CatalogueScoreReaders(new ApiReaders(seen)), person)
             .HandleAsync(new ReadContributionQuery(new ApiName(api)), Stop);
     }
 

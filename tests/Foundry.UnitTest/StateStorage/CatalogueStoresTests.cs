@@ -12,6 +12,9 @@ namespace Foundry.UnitTest.StateStorage;
 public sealed class FileCatalogueStoresTests : CatalogueStoresContractTests
 {
     protected override Dictionary<string, string?> Settings() => new() { ["foundry:decisions:directory"] = DecisionsDirectory };
+
+    protected override Task WriteADecisionNobodyReadsAsync() =>
+        File.WriteAllTextAsync(Path.Combine(DecisionsDirectory, "payments-team", "divergence-decisions.jsonl"), "{ torn\n", TestContext.Current.CancellationToken);
 }
 
 /// <summary>
@@ -37,6 +40,12 @@ public sealed class SqliteCatalogueStoresTests : CatalogueStoresContractTests
         await stores.Sums.WriteAsync(new TeamSpaceId("payments-team"), SummedTrafficCounts.Of(DateTimeOffset.UnixEpoch, RetentionPeriod.OfDays(7), TrafficSum.None()), TestContext.Current.CancellationToken);
 
         Assert.False(Directory.Exists(DecisionsDirectory));
+    }
+
+    protected override Task WriteADecisionNobodyReadsAsync()
+    {
+        SqliteSchema.Execute(database, DecisionNobodyReads);
+        return Task.CompletedTask;
     }
 
     protected override Dictionary<string, string?> Settings() => new()

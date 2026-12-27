@@ -327,10 +327,18 @@ internal sealed record StoredDivergences(int Breaking, int NonBreaking, int Acce
         ? new(check.Counts.Breaking, check.Counts.NonBreaking, check.Counts.Accepted, StoreFiles.InstantText(check.CheckedAt),
             divergences.Operations.Any() ? [.. divergences.Operations.Select(StoredOperationDivergences.Of)] : null,
             divergences.Seen.Any() ? [.. divergences.Seen.Select(StoredSeenDivergence.Of)] : null)
+        {
+            ReadInPart = check.Reading.Whole ? null : true,
+        }
         : null;
 
+    /// <summary>Whether a count or a decision of a team could not be read; absent when every one was, and in a document written before it was told.</summary>
+    public bool? ReadInPart { get; init; }
+
     /// <summary>The divergences, those of each operation and those no team accepted; none of either for a document written before they were kept (EP-001-S24, EP-001-S21).</summary>
-    internal TrafficDivergences Divergences() =>
+    internal TrafficDivergences Divergences() => ReadInPart is true ? Counted().ReadInPart() : Counted();
+
+    private TrafficDivergences Counted() =>
         TrafficDivergences.Of(
             new DivergenceCounts(Breaking, NonBreaking, Accepted),
             StoreFiles.Instant(CheckedAt),

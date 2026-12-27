@@ -35,10 +35,13 @@ public sealed record TrafficDivergences
 
     /// <summary>These divergences, checked at <paramref name="checkedAt"/>, and those of each operation (EP-001-S24).</summary>
     public static TrafficDivergences Of(DivergenceCounts counts, DateTimeOffset checkedAt, OperationDivergences operations) =>
-        new(new DivergenceCheck(counts, checkedAt), DivergenceDetail.None with { Operations = operations });
+        new(new DivergenceCheck(counts, new DivergenceReading(checkedAt, Whole: true)), DivergenceDetail.None with { Operations = operations });
 
     /// <summary>The same divergences, with these divergences no team accepted, as the pass saw them (EP-001-S21).</summary>
     public TrafficDivergences Seeing(SeenDivergences seen) => new(Check, Detail with { Seen = seen });
+
+    /// <summary>The same divergences, some count or some decision of a team left unread.</summary>
+    public TrafficDivergences ReadInPart() => new(Check is null ? null : Check with { Reading = Check.Reading with { Whole = false } }, Detail);
 
     /// <summary>Whether at least one divergence counted is not accepted.</summary>
     internal bool HasUnaccepted() => Check?.AnyUnaccepted() == true;

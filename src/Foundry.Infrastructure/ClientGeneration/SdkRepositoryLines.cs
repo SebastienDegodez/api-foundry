@@ -21,9 +21,13 @@ internal static class SdkRepositoryLines
             At = repository.Gift is { } gift ? StoreFiles.InstantText(gift.At) : null,
         }, SdkRepositoryLineJson.Default.SdkRepositoryLine);
 
-    /// <summary>The repositories of these lines, in their order, a line that cannot be read skipped and reported to <paramref name="skipped"/>.</summary>
-    internal static SdkRepositories RepositoriesOf(IEnumerable<string> lines, Action<string> skipped) =>
-        new(lines.Select(line => Read(line, skipped)).OfType<SdkRepository>());
+    /// <summary>The repositories of these lines, in their order, a line that cannot be read skipped, reported to <paramref name="skipped"/> and told by them (<see cref="SdkRepositories.ReadWhole"/>).</summary>
+    internal static SdkRepositories RepositoriesOf(IEnumerable<string> lines, Action<string> skipped)
+    {
+        List<SdkRepository?> read = [.. lines.Select(line => Read(line, skipped))];
+        var repositories = new SdkRepositories(read.OfType<SdkRepository>());
+        return read.Contains(null) ? repositories.ReadInPart() : repositories;
+    }
 
     private static SdkRepository? Read(string line, Action<string> skipped)
     {

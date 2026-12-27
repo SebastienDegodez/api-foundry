@@ -133,6 +133,9 @@ public static class StateStorageModule
         services.TryAddSingleton<IReplicaTrafficCountsRepository>(provider => new SqliteReplicaTrafficCounts(provider.GetRequiredService<SqliteStateDatabase>()));
         services.TryAddSingleton<ISummedTrafficCountsGateway>(provider => new SqliteSummedTrafficCounts(provider.GetRequiredService<SqliteStateDatabase>()));
         services.TryAddSingleton<IDivergenceDecisionJournalGateway>(provider => new SqliteDivergenceDecisionJournal(provider.GetRequiredService<SqliteStateDatabase>()));
+        services.TryAddSingleton(provider => new TrafficRecords(
+            skipped => new SqliteReplicaTrafficCounts(provider.GetRequiredService<SqliteStateDatabase>(), skipped),
+            skipped => new SqliteDivergenceDecisionJournal(provider.GetRequiredService<SqliteStateDatabase>(), skipped)));
     }
 
     /// <summary>
@@ -152,6 +155,9 @@ public static class StateStorageModule
         services.TryAddSingleton<IReplicaTrafficCountsRepository>(provider => new PostgresReplicaTrafficCounts(provider.GetRequiredService<PostgresStateDatabase>()));
         services.TryAddSingleton<ISummedTrafficCountsGateway>(provider => new PostgresSummedTrafficCounts(provider.GetRequiredService<PostgresStateDatabase>()));
         services.TryAddSingleton<IDivergenceDecisionJournalGateway>(provider => new PostgresDivergenceDecisionJournal(provider.GetRequiredService<PostgresStateDatabase>()));
+        services.TryAddSingleton(provider => new TrafficRecords(
+            skipped => new PostgresReplicaTrafficCounts(provider.GetRequiredService<PostgresStateDatabase>(), skipped),
+            skipped => new PostgresDivergenceDecisionJournal(provider.GetRequiredService<PostgresStateDatabase>(), skipped)));
     }
 
     private static PartnerMockPasses PostgresPartnerMockPassesOf(PostgresStateDatabase database, IConfiguration configuration) => new(
@@ -173,6 +179,8 @@ public static class StateStorageModule
         services.TryAddSingleton<ISummedTrafficCountsGateway>(_ => new FileSummedTrafficCounts(directory));
         services.TryAddSingleton<IDivergenceDecisionJournalGateway>(_ => new FileDivergenceDecisionJournal(directory,
             reason => Console.Error.WriteLine("divergence decision skipped: " + reason)));
+        services.TryAddSingleton(_ => new TrafficRecords(
+            skipped => new FileReplicaTrafficCounts(directory, skipped), skipped => new FileDivergenceDecisionJournal(directory, skipped)));
     }
 
     /// <summary>

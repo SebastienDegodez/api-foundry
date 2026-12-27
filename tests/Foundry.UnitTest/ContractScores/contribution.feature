@@ -1,9 +1,10 @@
 @contribution
 Feature: Nadia lit ce que Foundry et Microcks ajoutent à une API, à côté des points de son contrat
 
-  Trois besoins, les mêmes pour toutes les API (docs/domain/event-model/contract-score/grid.md) : un mock répond (10 points,
+  Les mêmes besoins pour toutes les API (docs/domain/event-model/contract-score/grid.md). Ici : un mock répond (10 points,
   à proportion des opérations), des exemples relus par une personne, livrés et importés dans Microcks (10 points, à
-  proportion des opérations), une équipe propriétaire connue (5 points). Ce total ne change jamais les points du contrat. Ce
+  proportion des opérations), une équipe propriétaire connue (5 points) ; le trafic, les changements et le SDK sont dans
+  contribution-followed.feature. Ce total ne change jamais les points du contrat. Ce
   que la passe n'a pas pu lire n'est jamais compté zéro : le dernier apport connu reste, ou rien n'est montré.
 
   Background:
@@ -45,7 +46,9 @@ Feature: Nadia lit ce que Foundry et Microcks ajoutent à une API, à côté des
       | besoin            | points  |
       | mock              | 10 / 10 |
       | reviewed-examples | 0 / 10  |
+      | compared-traffic  | 0 / 10  |
       | owner             | 5 / 5   |
+      | typed-client      | 0 / 5   |
 
   @AC-01 @edge-case
   Scenario: S4_Des exemples que Foundry n'a pas livrés donnent un mock, pas des exemples relus
@@ -66,7 +69,9 @@ Feature: Nadia lit ce que Foundry et Microcks ajoutent à une API, à côté des
       | besoin            | points |
       | mock              | 3 / 10 |
       | reviewed-examples | 3 / 10 |
+      | compared-traffic  | 0 / 10 |
       | owner             | 5 / 5  |
+      | typed-client      | 0 / 5  |
 
   @AC-02 @edge-case
   Scenario Outline: S6_Un exemple relu doit aussi être livré, puis importé dans Microcks
@@ -81,7 +86,9 @@ Feature: Nadia lit ce que Foundry et Microcks ajoutent à une API, à côté des
       | besoin            | points |
       | mock              | <mock> |
       | reviewed-examples | 0 / 10 |
+      | compared-traffic  | 0 / 10 |
       | owner             | 5 / 5  |
+      | typed-client      | 0 / 5  |
 
     Examples:
       | livré | importé | mock    |
@@ -102,7 +109,9 @@ Feature: Nadia lit ce que Foundry et Microcks ajoutent à une API, à côté des
       | besoin            | points  |
       | mock              | 10 / 10 |
       | reviewed-examples | 6 / 10  |
+      | compared-traffic  | 0 / 10  |
       | owner             | 5 / 5   |
+      | typed-client      | 0 / 5   |
 
   @AC-02 @edge-case
   Scenario: S8_Une nouvelle version du contrat attend ses propres exemples
@@ -121,8 +130,10 @@ Feature: Nadia lit ce que Foundry et Microcks ajoutent à une API, à côté des
     And une passe du catalogue
     When Lina, de claims-team, lit l'apport de Claims API
     Then elle lit les points de chaque besoin :
-      | besoin | points |
-      | owner  | 5 / 5  |
+      | besoin           | points |
+      | compared-traffic | 0 / 10 |
+      | owner            | 5 / 5  |
+      | typed-client     | 0 / 5  |
 
   @AC-02 @error-path
   Scenario Outline: S10_Ce que la première passe n'a pas pu lire n'est jamais compté zéro
@@ -182,7 +193,9 @@ Feature: Nadia lit ce que Foundry et Microcks ajoutent à une API, à côté des
       | besoin            | points  |
       | mock              | 10 / 10 |
       | reviewed-examples | 6 / 10  |
+      | compared-traffic  | 0 / 10  |
       | owner             | 5 / 5   |
+      | typed-client      | 0 / 5   |
 
   @AC-02 @error-path
   Scenario Outline: S18_Une API qui revient dans la même version retrouve son dernier apport connu

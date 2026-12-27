@@ -20,6 +20,12 @@ public sealed class SdkRepositories
 
     public IReadOnlyList<SdkRepository> All => given;
 
+    /// <summary>Whether every repository given could be read: when not, an API may have one that is not among them.</summary>
+    public bool ReadWhole { get; private init; } = true;
+
+    /// <summary>The same repositories, one of those given left unread.</summary>
+    public SdkRepositories ReadInPart() => new(given) { ReadWhole = false };
+
     /// <summary>
     /// The same repositories, the first one changing with the pass: a pass that does not get to all of them is not always
     /// stopped before the same ones.

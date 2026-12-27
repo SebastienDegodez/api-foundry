@@ -31,6 +31,8 @@ public sealed class PostgresCatalogueStoresTests(PostgresServer postgres) : Cata
     public async ValueTask DisposeAsync() =>
         await postgres.ExecuteAsync("foundry", "SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity WHERE datname = '" + database + "'");
 
+    protected override Task WriteADecisionNobodyReadsAsync() => postgres.ExecuteAsync(database, DecisionNobodyReads);
+
     protected override Dictionary<string, string?> Settings() => new()
     {
         ["foundry:storage:mode"] = "postgresql",

@@ -16,7 +16,7 @@ public sealed class ReadContributionUseCase(IApisInUse apis, IScoreReaders reade
         authorization.RequireInternalUser();
         var access = await readers.AccessAsync(query.Api, authorization.TeamSpaces(), cancellationToken);
         return access is not ScoreAccess.Nothing && await apis.OfAsync(query.Api, cancellationToken) is { } used
-            ? ContributionViewModel.Of(ContributionGrid.Count(used), access is ScoreAccess.Criteria)
+            ? ContributionViewModel.Of(ContributionGrid.Count(used), access is ScoreAccess.Criteria) with { TrafficComparedAt = used.ComparedAt() }
             : null;
     }
 }

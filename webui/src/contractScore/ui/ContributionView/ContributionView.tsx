@@ -10,6 +10,7 @@ export const ContributionView = ({ viewModel: { label, contribution } }: { viewM
   return (
     <section id="contribution" className="card" aria-labelledby="quality-contribution">
       <h3 id="quality-contribution">{contribution.title}</h3>
+      <p className="possible">{contribution.outOf}{contribution.compared === null ? null : ` ${contribution.compared}`}</p>
       <p className="apart">{label('ui.contribution.apart')}</p>
       {contribution.needs === null ? <p className="private">{label('ui.contribution.private')}</p> : (
         <table aria-label={label('ui.contribution.needs')}>
