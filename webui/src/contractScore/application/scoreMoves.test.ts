@@ -14,6 +14,7 @@ describe('moveLines', () => {
   it('writes when, why, and the total of the audience that moved alone', () => {
     const [line] = moveLines(label, [move({})]);
     expect(line?.title).toMatch(/^moves\.when\|2026-12-28\|\d\d:\d\d · moves\.cause\.contract · moves\.version\|1\.1$/);
+    expect(line?.short).toBe('moves.short|criterion.agents|51|60');
     expect(line?.totals).toEqual(['moves.agents|moves.standing|62|120|status|status.basic|51|moves.standing|72|120|status|status.almost-ready|60']);
     expect(line?.criteria).toEqual([]);
   });
@@ -26,8 +27,14 @@ describe('moveLines', () => {
   });
 
   it('writes a fall of the humans, whose status alone moved', () => {
-    expect(moveLines(label, [move({ agents: { from: basic, to: basic, criteria: null }, humans: { from: basic, to: { ...basic, status: 'not-ready' }, criteria: null } })])[0]?.totals)
-      .toEqual(['moves.humans|moves.standing|62|120|status|status.basic|51|moves.standing|62|120|status|status.not-ready|51']);
+    const [line] = moveLines(label, [move({ agents: { from: basic, to: basic, criteria: null }, humans: { from: basic, to: { ...basic, status: 'not-ready' }, criteria: null } })]);
+    expect(line?.short).toBe('moves.short.standing|criterion.humans|status.basic|status.not-ready');
+    expect(line?.totals).toEqual(['moves.humans|moves.standing|62|120|status|status.basic|51|moves.standing|62|120|status|status.not-ready|51']);
+  });
+
+  it('writes the points in short when neither the share nor the status moved', () => {
+    expect(moveLines(label, [move({ agents: { from: basic, to: { ...basic, earned: 61 }, criteria: null } })])[0]?.short)
+      .toBe('moves.short.standing|criterion.agents|points|62|120|points|61|120');
   });
 
   it('writes each criterion once with its change for each audience, one more or no more counted told apart from points', () => {
@@ -42,7 +49,7 @@ describe('moveLines', () => {
         { criterion: 'announced-end', from: { earned: 0, possible: 0 }, to: { earned: 0, possible: 5 } }] }
     })]);
     expect(line?.title).toContain('moves.cause.grid');
-    expect(line?.totals).toEqual(['moves.same']);
+    expect([line?.short, line?.totals]).toEqual(['moves.same', ['moves.same']]);
     expect(line?.criteria).toEqual([
       'moves.criterion|criterion.conforming-examples|moves.criterion.agents|+10 · moves.criterion.humans|−15',
       'moves.criterion|criterion.call-limit|moves.criterion.agents|moves.uncounted',

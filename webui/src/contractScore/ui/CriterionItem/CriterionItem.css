@@ -1,0 +1,112 @@
+/* A criterion on one line: its state in a chip, its name, its points at the end; on a phone the points go under the name. */
+@scope (.criterion) {
+  :scope {
+    border-top: 1px solid var(--line);
+  }
+  summary {
+    display: grid;
+    grid-template-columns: 5em 1fr auto auto;
+    gap: 0.2em 0.8em;
+    align-items: baseline;
+    padding: 0.7em 0;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::after {
+    content: '▸';
+    content: '▸' / '';
+    color: var(--muted);
+  }
+  details[open] > summary::after {
+    content: '▾';
+    content: '▾' / '';
+  }
+  .state {
+    padding: 0.1em 0.5em;
+    border: 1px solid currentcolor;
+    border-radius: 999px;
+    font-size: 0.8em;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .state.earned {
+    color: var(--rest);
+  }
+  .state.partial {
+    color: var(--warning);
+  }
+  .state.todo {
+    color: var(--rejected);
+  }
+  .state.extra {
+    color: var(--muted);
+  }
+  .points {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.2em;
+    white-space: nowrap;
+    color: var(--muted);
+    font-size: 0.9em;
+    font-variant-numeric: tabular-nums;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: 6em 1fr;
+    gap: 0.6em 1em;
+    margin: 0 0 1em;
+    padding: 0.9em 1em;
+    border-radius: 8px;
+    background: var(--soft);
+  }
+  dt {
+    color: var(--muted);
+    font-size: 0.9em;
+    font-weight: 600;
+  }
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .gain {
+    display: block;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .help {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4em 0.8em;
+    margin-top: 0.6em;
+  }
+  .note,
+  .more {
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  .places {
+    display: grid;
+    gap: 0.25em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (max-width: 40em) {
+    summary {
+      grid-template-columns: 5em 1fr auto;
+    }
+    .points {
+      grid-column: 2;
+      grid-row: 2;
+    }
+    dl {
+      grid-template-columns: 1fr;
+      gap: 0.2em;
+    }
+    dd {
+      margin-bottom: 0.6em;
+    }
+  }
+}

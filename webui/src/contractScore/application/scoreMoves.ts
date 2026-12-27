@@ -3,9 +3,9 @@ import type { AudienceMove, CriterionMove, ScoreMove, ScoreStanding } from '../.
 import type { Label } from '../../shared/kernel/labels';
 import { dayAndTime } from '../../shared/kernel/written';
 
-// « 2026-12-28 à 10:00 · Contrat modifié · version 1.1 », the total and the status of each audience that moved, and, for the
+// « 2026-12-28 à 10:00 · Contrat modifié · version 1.1 », in short « Agents 51 % → 60 % », then the total and the status of each audience that moved, and, for the
 // owner team alone, each criterion that moved: « Exemples conformes au contrat : agents +10 · humains +20 ».
-export type MoveLine = { key: string; title: string; totals: string[]; criteria: string[] };
+export type MoveLine = { key: string; title: string; short: string; totals: string[]; criteria: string[] };
 
 export function moveLines(label: Label, moves: ScoreMove[]): MoveLine[] {
   return moves.map((move, rank) => ({
@@ -16,9 +16,27 @@ export function moveLines(label: Label, moves: ScoreMove[]): MoveLine[] {
       label(`ui.score.moves.cause.${move.cause}`),
       label('ui.score.moves.version', move.version)
     ].join(' · '),
+    short: shortOf(label, move),
     totals: totalsOf(label, move),
     criteria: criteriaOf(label, move)
   }));
+}
+
+// What moved, at a glance: the share of the points each audience had and has; its status when it alone moved, its points when
+// neither did.
+function shortOf(label: Label, { agents, humans }: ScoreMove): string {
+  const audience = (key: 'agents' | 'humans', { from, to }: AudienceMove) => {
+    const name = label(`ui.score.criterion.${key}`);
+    if (from.percent !== to.percent) {
+      return [label('ui.score.moves.short', name, from.percent, to.percent)];
+    }
+    if (from.status !== to.status) {
+      return [label('ui.score.moves.short.standing', name, label(`ui.score.status.${from.status}`), label(`ui.score.status.${to.status}`))];
+    }
+    const points = ({ earned, possible }: ScoreStanding) => label('ui.score.points', earned, possible);
+    return points(from) === points(to) ? [] : [label('ui.score.moves.short.standing', name, points(from), points(to))];
+  };
+  return [...audience('agents', agents), ...audience('humans', humans)].join(' · ') || label('ui.score.moves.same');
 }
 
 // The points of the criteria may move and leave the totals: two may balance each other, and a bonus adds nothing once the

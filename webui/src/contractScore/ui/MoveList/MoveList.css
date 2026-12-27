@@ -1,4 +1,4 @@
-/* Why the points moved: each move under the one after it, its totals then its criteria one per line. */
+/* Why the points moved: a line for each move, under the one after it; opened, its totals then its criteria one per line. */
 @scope (.moves) {
   :scope {
     margin: 0;
@@ -6,13 +6,22 @@
     list-style: none;
   }
   li {
-    display: grid;
-    gap: 0.2em;
-    padding: 0.7em 0;
     border-bottom: 1px solid var(--line);
     font-variant-numeric: tabular-nums;
   }
-  .criterion {
+  summary {
+    padding: 0.7em 0;
+    cursor: pointer;
+  }
+  .short {
+    margin-inline-start: 0.6em;
+  }
+  .total,
+  .moved {
+    display: block;
+    margin: 0 0 0.3em 1.1em;
+  }
+  .moved {
     color: var(--muted);
     font-size: 0.9em;
   }
