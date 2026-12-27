@@ -121,7 +121,7 @@ Rules of the improvements (« À corriger en premier », then on each criterion)
 - **What brings the most comes first**, for both audiences together; for as many points, what has the fewest places to correct.
 - **What the status waits for stays listed**, even when the bonuses leave it no point to bring.
 - **Only what applies is asked**: a criterion or a bonus with nothing to judge (no list, no write) is not listed.
-- **Each one tells where**, by the names of the contract: five places, then how many more.
+- **Each one tells where**, by the names of the contract: the first fifty places for an agent, the first five on the page, then how many more.
 - **Two of them lead to a screen**: Generate for the examples, and the Audit, on this contract, for the expected errors.
 
 Rules of the detail, on the page of the API:
@@ -175,7 +175,7 @@ No query of its own: those of the page and of the cards, at other addresses, wit
 | Who asks | What it calls | What it receives |
 | --- | --- | --- |
 | Agent, tool `search_apis` | `GET /api/portal/search`: the entry point asks `SearchCatalogue`, then `ReadContractScores` | `score` on each result: `agents` and `humans`, each its `percent`, its `status` and `keptUntil`, and `contribution`, what Foundry and Microcks add (`null` while no pass counted it); `null` for an API without points |
-| Agent, tool `get_contract_score` | `GET /api/portal/agents/contract-score?api=…` (`ReadContractScore`, then `ReadContribution`) | `score`: what the tab « Qualité » reads, how to earn points for the agent of a person of the owner team alone; `explained`: its limits and its criteria in the words of the page, in English unless the call accepts French first, what keeps the status lower and, for the owner team alone, each criterion with its name, why it counts and what to do; `contribution`: what Foundry and Microcks add, with its moves, as [on the page](#read-what-foundry-and-microcks-add); each `null` when there is none to read |
+| Agent, tool `get_contract_score` | `GET /api/portal/agents/contract-score?api=…` (`ReadContractScore`, then `ReadContribution`) | `score`: what the tab « Qualité » reads, how to earn points for the agent of a person of the owner team alone; `explained`: its limits and its criteria in the words of the page, in English unless the call accepts French first, what keeps the status lower and, for the owner team alone, each criterion with its name, why it counts, what to do, what the grid checks and a piece of contract that earns its points (`CorrectionExamples`); `contribution`: what Foundry and Microcks add, with its moves, as [on the page](#read-what-foundry-and-microcks-add); each `null` when there is none to read |
 | Terminal, [`foundry apis`](../api-discovery/README.md) | `GET /api/portal/scores` (`ReadContractScores`), beside the catalogue | the status for the agents on the line, for both in the JSON document |
 
 - **An agent always receives a document**: `{"score":null,"explained":null,"contribution":null}` for an API unknown, that the person does not see, or without anything to read, alike.
@@ -320,6 +320,9 @@ never the conformity of an implementation (principle 7).
 | What keeps the status lower is told in a sentence to any reader | none | #999 AC-03 |
 | The agent of another person reads neither criterion nor correction, in words neither | A4.2, A5.2 | #999 AC-04 |
 | The tool says where to read the grid and its proofs | none | #999 AC-05 |
+| The agent of the owner team reads the places to correct, the first fifty, and how many there are | none | #1006 AC-01 |
+| It reads what the grid checks and a piece of contract that earns the points of each criterion to correct | none | #1006 AC-02, #1006 AC-03 |
+| The agent of another person reads neither the places, nor the checks, nor the examples | A4.2, A5.2 | #1006 AC-04 |
 | The company reads what Foundry and Microcks add, apart from the points of the contract | none | #980 AC-01 |
 | Reviewed, delivered and imported examples raise it, not the points of the contract | FR-104 | #980 AC-02 |
 | Its rises and falls are kept with their date, on the page of the API and for an agent; its total is on the card of the catalogue | none | #980 AC-02 |

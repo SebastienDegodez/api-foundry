@@ -5520,7 +5520,7 @@ paths:
   /api/portal/agents/contract-score:
     get:
       operationId: "CatalogueResource_agentContractScore"
-      description: "The points of the contract of an API as an agent reads them through API Foundry MCP (get_contract_score), with the rights of the person who connected it: the document of /api/portal/apis/{name}/score under score, and its codes in words under explained: what keeps the status lower and, for the owner team alone, the name of each criterion, why it counts and what to do; and, under contribution, the document of /api/portal/apis/{name}/contribution: what Foundry and Microcks add beside the contract, and how it moved. Each null when there is none to read; all null for an API the person does not see, an unknown one, or without api."
+      description: "The points of the contract of an API as an agent reads them through API Foundry MCP (get_contract_score), with the rights of the person who connected it: the document of /api/portal/apis/{name}/score under score, and its codes in words under explained: what keeps the status lower and, for the owner team alone, the name of each criterion, why it counts, what to do, what the grid checks (expected) and a piece of contract that earns its points (example); and, under contribution, the document of /api/portal/apis/{name}/contribution: what Foundry and Microcks add beside the contract, and how it moved. Each null when there is none to read; all null for an API the person does not see, an unknown one, or without api."
       parameters:
         - name: "api"
           in: "query"
@@ -10378,7 +10378,7 @@ components:
           nullable: true
           items:
             type: "object"
-            required: ["criterion", "name", "why", "toDo"]
+            required: ["criterion", "name", "why", "toDo", "expected", "example"]
             properties:
               criterion:
                 type: "string"
@@ -10390,6 +10390,14 @@ components:
                 type: "string"
                 nullable: true
                 description: "What to correct, null when nothing is left to gain there."
+              expected:
+                type: "string"
+                nullable: true
+                description: "What the grid checks to give every point, null when nothing is left to gain there."
+              example:
+                type: "string"
+                nullable: true
+                description: "A piece of an OpenAPI contract in YAML, from its root, that earns every point of the criterion: a shape to copy, never its names. Null when nothing is left to gain there."
     AudienceScore:
       type: "object"
       description: "The points for one audience, their share out of 100, the status that share gives, the limits that keep it lower, what each family of criteria adds up to, and the points of each criterion for the owner team alone (null for anyone else); and, while the status is only kept since the grid changed, its grace (null otherwise)."

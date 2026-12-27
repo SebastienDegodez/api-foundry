@@ -235,6 +235,12 @@ describe('useContractScoreViewModel', () => {
       expect(open()).toEqual([]);
     });
 
+    it('writes the first five places of a criterion, then how many more', async () => {
+      const places = Array.from({ length: 12 }, (_, index) => `Claim › field${index + 1}`);
+      const { criterion } = await read({ ...detailed, improvements: [{ ...examples, count: 12, places }] });
+      expect(criterion('conforming-examples')?.correction).toMatchObject({ places: places.slice(0, 5), more: 'et 7 de plus' });
+    });
+
     it('writes on each criterion why it counts, what to do, the points that brings and where', async () => {
       const { criterion } = await read();
       expect(criterion('conforming-examples')).toMatchObject({ why: 'Un exemple montre la forme d’un appel.', correction: {

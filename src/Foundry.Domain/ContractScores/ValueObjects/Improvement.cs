@@ -12,8 +12,8 @@ public sealed record Lack(string Criterion, LackingPlaces Where);
 /// <summary>Where something is lacking: at how many places, and the first of them, each once; none when it is the contract itself.</summary>
 public sealed record LackingPlaces(int Count, IReadOnlyList<string> First)
 {
-    /// <summary>How many places are kept: enough to start, the count tells the rest.</summary>
-    private const int Kept = 5;
+    /// <summary>How many places are kept: what is corrected in one go, the count tells the rest and the next score gives them.</summary>
+    private const int Kept = 50;
 
     internal static LackingPlaces Of(IReadOnlyList<ContractPlace> places) =>
         new(Math.Max(places.Count, 1), [.. places.Distinct().Take(Kept).Select(place => place.Written())]);

@@ -33,14 +33,29 @@ internal sealed record ExplainedScoreView(IReadOnlyList<ExplainedLimitView> Limi
         var toDo = improvements.ToDictionary(improvement => improvement.Criterion, improvement => improvement.Count, StringComparer.Ordinal);
         var counted = (score.Agents.Criteria ?? []).Concat(score.Humans.Criteria ?? []).Select(points => points.Criterion);
         var moved = score.Moves.SelectMany(move => (move.Agents.Criteria ?? []).Concat(move.Humans.Criteria ?? [])).Select(move => move.Criterion);
-        return [.. toDo.Keys.Union(counted, StringComparer.Ordinal).Union(moved, StringComparer.Ordinal).Where(criterion => words.Has("ui.score.criterion." + criterion)).Select(criterion => new ExplainedCriterionView(
-            criterion, words.Text("ui.score.criterion." + criterion), words.Text("ui.score.why." + criterion),
-            toDo.TryGetValue(criterion, out var count) ? words.Text($"ui.score.improve.{criterion}.{(count == 1 ? "one" : "many")}", count) : null))];
+        return [.. toDo.Keys.Union(counted, StringComparer.Ordinal).Union(moved, StringComparer.Ordinal).Where(criterion => words.Has("ui.score.criterion." + criterion))
+            .Select(criterion => ExplainedCriterionView.Of(criterion, toDo.GetValueOrDefault(criterion), words))];
     }
 }
 
 /// <summary>What keeps the status under the one its points give, in a sentence.</summary>
 internal sealed record ExplainedLimitView(string Limit, string Text);
 
-/// <summary>The name of a criterion, why it counts, and what to do to earn its points; none when nothing is left to gain there.</summary>
-internal sealed record ExplainedCriterionView(string Criterion, string Name, string Why, string? ToDo);
+/// <summary>
+/// The name of a criterion and why it counts; and how to earn its points: what to do, what the grid checks to give them all, and a
+/// piece of contract that earns them (<see cref="CorrectionExamples"/>), each none when nothing is left to gain there.
+/// </summary>
+internal sealed record ExplainedCriterionView(string Criterion, string Name, string Why, string? ToDo, string? Expected, string? Example)
+{
+    /// <summary>The words of a criterion, that lacks something at this many places.</summary>
+    internal static ExplainedCriterionView Of(string criterion, int lacking, MessageBundle words)
+    {
+        var told = new ExplainedCriterionView(criterion, words.Text("ui.score.criterion." + criterion), words.Text("ui.score.why." + criterion), null, null, null);
+        return lacking == 0 ? told : told with
+        {
+            ToDo = words.Text($"ui.score.improve.{criterion}.{(lacking == 1 ? "one" : "many")}", lacking),
+            Expected = words.Text("ui.score.expected." + criterion),
+            Example = CorrectionExamples.Of(criterion),
+        };
+    }
+}

@@ -45,7 +45,7 @@ public sealed class ImprovementsTest
         """;
 
     [Theory]
-    [InlineData("permitted-values", 6, "QuoteId › quoteId", "Quote › label", "Ask › fullName", "/quotes › Trace-Id", "GET /quotes › page_size")]
+    [InlineData("permitted-values", 6, "QuoteId › quoteId", "Quote › label", "Ask › fullName", "/quotes › Trace-Id", "GET /quotes › page_size", "GET /quotes › 200")]
     [InlineData("conforming-examples", 5, "POST /quotes › requestBody", "GET /quotes › 200", "POST /quotes › 201", "POST /quotes › 400", "GET /quotes/{quoteId} › 400")]
     [InlineData("described-operations", 3, "GET /quotes", "POST /quotes", "GET /quotes/{quoteId}")]
     [InlineData("described-success", 1, "GET /quotes")]
@@ -66,6 +66,21 @@ public sealed class ImprovementsTest
 
         Assert.Equal(count, where.Count);
         Assert.Equal(places.Order(), where.First.Order());
+    }
+
+    // #1006 AC-01: an agent corrects them in one go; the count tells the rest.
+    [Theory]
+    [InlineData(12, 12)]
+    [InlineData(60, 50)]
+    public void An_improvement_gives_the_places_up_to_fifty_and_counts_them_all(int fields, int given)
+    {
+        var properties = string.Join("\n", Enumerable.Range(1, fields).Select(index => $"        field{index}: {{ type: string }}"));
+        var contract = $"openapi: 3.0.3\ninfo: {{ title: Claims, version: '1' }}\npaths: {{}}\ncomponents:\n  schemas:\n    Claim:\n      type: object\n      properties:\n{properties}\n";
+
+        var where = Improvements(contract).Single(improvement => improvement.Lack.Criterion == "described-fields").Lack.Where;
+
+        Assert.Equal((fields, given), (where.Count, where.First.Count));
+        Assert.Equal(("Claim › field1", $"Claim › field{given}"), (where.First[0], where.First[^1]));
     }
 
     [Fact]

@@ -9,11 +9,11 @@ namespace Foundry.UnitTest.ContractScores;
 public class ScoreWordingTest
 {
     [Fact]
-    public void Each_criterion_of_the_grid_has_a_name_a_reason_and_what_to_do()
+    public void Each_criterion_of_the_grid_has_a_name_a_reason_what_to_do_and_what_is_checked()
     {
         string[] missing = [.. from language in new[] { Language.English, Language.French }
                                from criterion in ScoringGrid.Families.Keys
-                               from key in new[] { $"ui.score.criterion.{criterion}", $"ui.score.why.{criterion}", $"ui.score.improve.{criterion}.one" }
+                               from key in new[] { $"ui.score.criterion.{criterion}", $"ui.score.why.{criterion}", $"ui.score.improve.{criterion}.one", $"ui.score.expected.{criterion}" }
                                where !MessageBundle.For(language).Has(key)
                                select $"{language.Tag} {key}"];
 
