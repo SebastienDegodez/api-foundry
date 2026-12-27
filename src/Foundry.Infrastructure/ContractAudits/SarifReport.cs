@@ -1,7 +1,5 @@
-using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using Foundry.Domain.Contract;
 
 namespace Foundry.Infrastructure.ContractAudits;
@@ -11,8 +9,8 @@ namespace Foundry.Infrastructure.ContractAudits;
 /// the tool <see cref="Tool"/>, one <c>result</c> per finding (its rule, level, message, one physical location per place,
 /// the contract's artifact and line, and the operation or component as logical location), one
 /// <c>reportingDescriptor</c> per rule cited with its version, family and explanation. A contract without defect gives a
-/// run without result. The same audit gives the same bytes. The log is a <see cref="JsonNode"/> tree built by hand and
-/// written without reflection (Native AOT).
+/// run without result. The same audit gives the same bytes. The log is written as it goes, without
+/// reflection (Native AOT): a contract with very many findings never has its whole report in memory.
 /// </summary>
 internal sealed class SarifReport(IRuleWording wording)
 {
@@ -21,91 +19,149 @@ internal sealed class SarifReport(IRuleWording wording)
     private const string Information = "https://github.com/SebastienDegodez/api-foundry";
     private const string FileScheme = "file:";
 
-    /// <summary>The SARIF log of this audit, as text.</summary>
-    public string Write(ContractAudit audit)
+    /// <summary>What the writer may hold before it hands it to the destination.</summary>
+    private const int HeldBytes = 64 * 1024;
+
+    /// <summary>Non-ASCII text is kept as it is.</summary>
+    private static readonly JsonWriterOptions Indented = new() { Indented = true, NewLine = "\n", Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    /// <summary>Writes the SARIF log of this audit in UTF-8, without a byte order mark.</summary>
+    public async Task WriteAsync(ContractAudit audit, Stream destination, CancellationToken cancellationToken)
+    {
+        await using (var writer = new Utf8JsonWriter(destination, Indented))
+        {
+            writer.WriteStartObject();
+            writer.WriteString("$schema", Schema);
+            writer.WriteString("version", "2.1.0");
+            writer.WriteStartArray("runs");
+            await RunAsync(writer, audit, cancellationToken);
+            writer.WriteEndArray();
+            writer.WriteEndObject();
+        }
+        await destination.WriteAsync("\n"u8.ToArray(), cancellationToken);
+    }
+
+    private async Task RunAsync(Utf8JsonWriter writer, ContractAudit audit, CancellationToken cancellationToken)
     {
         var rules = audit.Report.Findings.Citations();
         var artifact = Artifact(audit.Contract.Origin.Artifact);
-        var run = new JsonObject
+        writer.WriteStartObject();
+        writer.WriteStartObject("tool");
+        Driver(writer, audit.Report.Ruleset, rules);
+        writer.WriteEndObject();
+        writer.WriteStartArray("results");
+        foreach (var finding in audit.Report.Findings.Values)
         {
-            ["tool"] = new JsonObject { ["driver"] = Driver(audit, rules) },
-            ["results"] = new JsonArray([.. audit.Report.Findings.Values.Select(finding => Result(finding, RuleIndex(rules, finding), artifact))]),
-        };
-        var log = new JsonObject { ["$schema"] = Schema, ["version"] = "2.1.0", ["runs"] = new JsonArray(run) };
-        return Indented(log) + "\n";
-    }
-
-    /// <summary>The log indented, non-ASCII text kept as it is.</summary>
-    private static string Indented(JsonNode log)
-    {
-        using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = true, NewLine = "\n", Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
-        {
-            log.WriteTo(writer);
+            writer.WriteStartObject();
+            Result(writer, finding, RuleIndex(rules, finding));
+            await LocationsAsync(writer, finding, artifact, cancellationToken);
+            writer.WriteEndObject();
         }
-        return Encoding.UTF8.GetString(buffer.ToArray());
+        writer.WriteEndArray();
+        writer.WriteEndObject();
     }
 
-    private JsonObject Driver(ContractAudit audit, IReadOnlyList<RuleCitation> rules) => new()
+    private void Driver(Utf8JsonWriter writer, AuditedRuleset ruleset, IReadOnlyList<RuleCitation> rules)
     {
-        ["name"] = Tool,
-        ["informationUri"] = Information,
-        ["properties"] = new JsonObject
+        writer.WriteStartObject("driver");
+        writer.WriteString("name", Tool);
+        writer.WriteString("informationUri", Information);
+        writer.WriteStartObject("properties");
+        writer.WriteString("ruleset", ruleset.Text());
+        writer.WriteStartArray("disabledRules");
+        foreach (var rule in ruleset.Disabled.Values)
         {
-            ["ruleset"] = audit.Report.Ruleset.Text(),
-            ["disabledRules"] = new JsonArray([.. audit.Report.Ruleset.Disabled.Values.Select(rule => (JsonNode)rule.Text())]),
-        },
-        ["rules"] = new JsonArray([.. rules.Select(rule => (JsonNode)Descriptor(rule))]),
-    };
+            writer.WriteStringValue(rule.Text());
+        }
+        writer.WriteEndArray();
+        writer.WriteEndObject();
+        writer.WriteStartArray("rules");
+        foreach (var rule in rules)
+        {
+            Descriptor(writer, rule);
+        }
+        writer.WriteEndArray();
+        writer.WriteEndObject();
+    }
 
-    private JsonObject Descriptor(RuleCitation rule) => new()
+    private void Descriptor(Utf8JsonWriter writer, RuleCitation rule)
     {
-        ["id"] = rule.Rule.Identity.Id,
-        ["name"] = rule.Rule.Identity.Text(),
-        ["shortDescription"] = new JsonObject { ["text"] = wording.Title(rule.Rule.Identity) },
-        ["fullDescription"] = new JsonObject { ["text"] = wording.Explanation(rule.Rule.Identity) },
-        ["defaultConfiguration"] = new JsonObject { ["level"] = rule.Level.Identifier },
-        ["properties"] = new JsonObject { ["version"] = rule.Rule.Identity.Version, ["family"] = rule.Rule.Family.Identifier },
-    };
+        var identity = rule.Rule.Identity;
+        writer.WriteStartObject();
+        writer.WriteString("id", identity.Id);
+        writer.WriteString("name", identity.Text());
+        Text(writer, "shortDescription", wording.Title(identity));
+        Text(writer, "fullDescription", wording.Explanation(identity));
+        writer.WriteStartObject("defaultConfiguration");
+        writer.WriteString("level", rule.Level.Identifier);
+        writer.WriteEndObject();
+        writer.WriteStartObject("properties");
+        writer.WriteNumber("version", identity.Version);
+        writer.WriteString("family", rule.Rule.Family.Identifier);
+        writer.WriteEndObject();
+        writer.WriteEndObject();
+    }
 
     private static int RuleIndex(IReadOnlyList<RuleCitation> rules, Finding finding) =>
         rules.Select((rule, index) => (rule, index)).First(candidate => candidate.rule == finding.Citation).index;
 
-    private JsonObject Result(Finding finding, int ruleIndex, string artifact)
+    private void Result(Utf8JsonWriter writer, Finding finding, int ruleIndex)
     {
-        var citation = finding.Citation;
-        var identity = citation.Rule.Identity;
-        var result = new JsonObject
+        var rule = finding.Citation.Rule;
+        var arguments = finding.Observation.Arguments.Values;
+        writer.WriteString("ruleId", rule.Identity.Id);
+        writer.WriteNumber("ruleIndex", ruleIndex);
+        writer.WriteString("level", finding.Citation.Level.Identifier);
+        Text(writer, "message", wording.Message(rule.Identity, arguments) + ". " + wording.Explanation(rule.Identity) + " (" + rule.Identity.Text() + ")");
+        if (rule.Family == RuleFamily.Security)
         {
-            ["ruleId"] = identity.Id,
-            ["ruleIndex"] = ruleIndex,
-            ["level"] = citation.Level.Identifier,
-            ["message"] = new JsonObject
-            {
-                ["text"] = wording.Message(identity, finding.Observation.Arguments.Values) + ". " + wording.Explanation(identity) + " (" + identity.Text() + ")",
-            },
-        };
-        if (citation.Rule.Family == RuleFamily.Security)
-        {
-            result["properties"] = new JsonObject { ["owaspCategory"] = finding.Observation.Arguments.Values[0] };
+            writer.WriteStartObject("properties");
+            writer.WriteString("owaspCategory", arguments[0]);
+            writer.WriteEndObject();
         }
-        result["locations"] = new JsonArray([.. finding.Observation.Locations.Values.Select(location => Place(location, artifact))]);
-        return result;
     }
 
-    private static JsonObject Place(Location location, string artifact) => new JsonObject
+    /// <summary>One finding may name every place of a large contract: what is written leaves the memory place after place.</summary>
+    private static async Task LocationsAsync(Utf8JsonWriter writer, Finding finding, string artifact, CancellationToken cancellationToken)
     {
-        ["physicalLocation"] = new JsonObject
+        writer.WriteStartArray("locations");
+        foreach (var location in finding.Observation.Locations.Values)
         {
-            ["artifactLocation"] = new JsonObject { ["uri"] = artifact },
-            ["region"] = new JsonObject { ["startLine"] = location.Line.Number },
-        },
-        ["logicalLocations"] = new JsonArray(new JsonObject
-        {
-            ["fullyQualifiedName"] = location.Site.Name,
-            ["kind"] = location.Site.Kind == SiteKind.Operation ? "function" : "type",
-        }),
-    };
+            Place(writer, location, artifact);
+            if (writer.BytesPending > HeldBytes)
+            {
+                await writer.FlushAsync(cancellationToken);
+            }
+        }
+        writer.WriteEndArray();
+    }
+
+    private static void Place(Utf8JsonWriter writer, Location location, string artifact)
+    {
+        writer.WriteStartObject();
+        writer.WriteStartObject("physicalLocation");
+        writer.WriteStartObject("artifactLocation");
+        writer.WriteString("uri", artifact);
+        writer.WriteEndObject();
+        writer.WriteStartObject("region");
+        writer.WriteNumber("startLine", location.Line.Number);
+        writer.WriteEndObject();
+        writer.WriteEndObject();
+        writer.WriteStartArray("logicalLocations");
+        writer.WriteStartObject();
+        writer.WriteString("fullyQualifiedName", location.Site.Name);
+        writer.WriteString("kind", location.Site.Kind == SiteKind.Operation ? "function" : "type");
+        writer.WriteEndObject();
+        writer.WriteEndArray();
+        writer.WriteEndObject();
+    }
+
+    private static void Text(Utf8JsonWriter writer, string property, string text)
+    {
+        writer.WriteStartObject(property);
+        writer.WriteString("text", text);
+        writer.WriteEndObject();
+    }
 
     /// <summary>
     /// The artifact as a relative URI reference (<c>Order%20API-1.3.yaml</c>), or as the <c>file:</c> URI it already is.
