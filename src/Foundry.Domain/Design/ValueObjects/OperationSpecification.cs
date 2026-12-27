@@ -52,6 +52,9 @@ public sealed record OperationSpecification(RequestSpecification Request, Respon
             ? response.Exchange(Request.RequestWith(field, designed, values), values)
             : null;
 
+    /// <summary>Whether it declares the response the value takes, so that the value gives an example.</summary>
+    internal bool Answers(DesignedValue value) => Response(value) is not null;
+
     /// <summary>
     /// The state field of its first success body: a top-level property it enumerates whose name holds a state
     /// (<see cref="StateField.Names"/>), the first in declaration order (E3.5).

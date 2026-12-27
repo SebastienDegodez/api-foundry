@@ -409,7 +409,7 @@ An OpenAI-compatible contract (chat completions, embeddings, models: the whole c
 | `nominal` | `nominal` | `nominal` |
 | `declared-error` | `declared-error-<status>` | `declared-error-404` |
 | `constraint-negative` | `negative-<constraint>-<FieldPath>`, `negative-<constraint>` for the body itself | `negative-format-customer.email`, `negative-required-customer.email` |
-| `boundary-values`, `equivalence-partitions` | `<algorithm identifier> <FieldPath> <case>` | `boundary.values price 0.00`, `equivalence.partitions size XL` |
+| `boundary-values`, `equivalence-partitions` | `<algorithm identifier> <FieldPath> <case>` | `boundary.values price 0.00`, `equivalence.partitions size XL`; `boundary.values query-amount 1` (`path-` for a path parameter, `body-` for a second field of the body) when a field of the body already gives that name |
 
 The name is the key of the example in the APIExamples file and the item name of its review item.
 

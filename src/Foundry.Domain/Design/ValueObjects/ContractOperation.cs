@@ -65,10 +65,10 @@ public sealed partial record ContractOperation(OperationKey Operation, Operation
     /// The example of a designed value of one field, labelled and named after it, the value traced to the label's
     /// technique, its other values resolved in the order of PRD §9; none when the operation declares no response for it.
     /// </summary>
-    internal Example? ExampleWith(ExampleLabel label, RequestField field, DesignedValue value, ValueResolution resolution)
+    internal Example? ExampleWith(ExampleLabel label, NamedField field, DesignedValue value, ValueResolution resolution)
     {
-        ExampleKey key = new(Operation, ExampleName.Of(label, field.Path, value.CaseName));
-        return new ExampleContext(Operation, resolution).Designed(values => Specification.ExchangeWith(field, value, value.SetBy(label), values) is { } exchange
+        ExampleKey key = new(Operation, ExampleName.Of(label, field.Name, value.CaseName));
+        return new ExampleContext(Operation, resolution).Designed(values => Specification.ExchangeWith(field.Field, value, value.SetBy(label), values) is { } exchange
             ? new Example(key, label, exchange, values.Traces())
             : null);
     }
@@ -88,12 +88,12 @@ public sealed partial record ContractOperation(OperationKey Operation, Operation
     // Stryker disable once Linq : a GroupBy group is never empty
     private static IEnumerable<ExampleValue> Distinct(ExampleLabel label, RequestField field) =>
         field.Schema.Enumeration.First(MostStates)
-            .GroupBy(state => ExampleName.Of(label, field.Path, state.Text()))
+            .GroupBy(state => ExampleName.Of(label, field.Path.Text(), state.Text()))
             .Select(states => states.First());
 
     private Example? StateExample(ExampleLabel label, RequestField field, ExampleValue state, ValueResolution resolution)
     {
-        ExampleKey key = new(Operation, ExampleName.Of(label, field.Path, state.Text()));
+        ExampleKey key = new(Operation, ExampleName.Of(label, field.Path.Text(), state.Text()));
         ResolvedValue designed = new(state, ValueOrigin.SetBy(label));
         return new ExampleContext(Operation, resolution).Designed(values =>
         {
@@ -130,6 +130,13 @@ public sealed partial record ContractOperation(OperationKey Operation, Operation
     internal bool DeclaresValidationError() => Specification.DeclaresValidationError();
 
     internal ValueList<RequestField> Fields() => Specification.Fields();
+
+    /// <summary>Its fields, each under the name the examples this algorithm designs for it carry.</summary>
+    internal IEnumerable<NamedField> NamedFields(IDesignAlgorithm algorithm) =>
+        NamedField.Of(
+            Fields(),
+            PathParameters(),
+            field => algorithm.Values(field.Schema).Where(Specification.Answers).Select(value => value.CaseName));
 
     /// <summary>The scalar fields a call of this operation answered <c>status</c> is read on (E2.16).</summary>
     internal ObservedFields ObservedFields(string status) => Specification.ObservedFields(status);
