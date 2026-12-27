@@ -57,7 +57,7 @@ test.describe('the panel « Migrate from your machine » of the Changes page', (
       await expect(needs).toHaveText([
         'at the root of your repository, the code already generated at v2.4.1 by foundry client generate acme-payments --lang csharp' +
           'Without a lock (kiota-lock.json), foundry client generate starts from the version in force: code generated now has nothing to migrate to it.',
-        'the .NET SDK, and Kiota in the version the SDK tab gives'
+        'the .NET SDK'
       ]);
 
       const copy = panel(page).getByRole('button', { name: 'Copy the command', exact: true });

@@ -111,6 +111,7 @@ internal static class HttpApi
             .MapMigrationGuides()
             .MapCalendar()
             .MapVisibility()
+            .MapContractScore()
             .MapRecette()
             .MapPartnerOpenings()
             .MapPartnerMocks()

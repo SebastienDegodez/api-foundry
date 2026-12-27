@@ -1,0 +1,26 @@
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Domain.ContractScores;
+
+/// <summary>The text of the contract of an API, named by its print: two texts of the same print are the same contract.</summary>
+public sealed record ScoredText(ApiIdentity Api, string Print);
+
+/// <summary>How a score was made: with this version of the grid, at this date.</summary>
+public sealed record Scoring(int GridVersion, DateTimeOffset At);
+
+/// <summary>What a score was made from: the text of a contract, and how it was scored.</summary>
+public sealed record ScoreOrigin(ScoredText Text, Scoring Scoring);
+
+/// <summary>
+/// The last score of the contract of an API, kept with what it was made from: it stays until its contract or the grid
+/// changes, and when a later contract cannot be read.
+/// </summary>
+public sealed record KeptScore(ScoreOrigin Origin, ContractScore Score)
+{
+    /// <summary>The score of this contract by the grid in force.</summary>
+    public static KeptScore Of(ScoredText text, ContractToScore contract, DateTimeOffset at) =>
+        new(new ScoreOrigin(text, new Scoring(ScoringGrid.Version, at)), ScoringGrid.Score(contract));
+
+    /// <summary>Whether it is still the score of this text: the same contract of the same version, by the grid in force.</summary>
+    public bool Holds(ScoredText text) => Origin.Text == text && Origin.Scoring.GridVersion == ScoringGrid.Version;
+}

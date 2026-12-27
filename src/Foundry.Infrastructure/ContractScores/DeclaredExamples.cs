@@ -1,0 +1,77 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Foundry.Domain.ContractScores;
+using Foundry.Infrastructure.Checks;
+using Json.Schema;
+using Microsoft.OpenApi;
+
+namespace Foundry.Infrastructure.ContractScores;
+
+/// <summary>
+/// The contents of the requests and of the responses of the operations of a contract, each with whether its schema accepts all
+/// its examples. An example of a JSON content is judged as the bodies of a delivery are (<see cref="ContractSchema"/>), a
+/// schema the validator cannot evaluate, or not in its time, proving none; an example of any other media type is taken as
+/// given, no schema being able to judge it. The contents of one schema are judged together, and the schema is then
+/// forgotten: a large contract never holds more than one.
+/// </summary>
+internal static class DeclaredExamples
+{
+    internal static IReadOnlyList<ContractContent> Of(OpenApiDocument api, IReadOnlyList<OpenApiOperation> operations, CancellationToken cancellationToken)
+    {
+        var document = new Lazy<JsonObject>(() => ContractSchema.Document(api));
+        return
+        [
+            .. operations.SelectMany(operation => MediaTypes.Of(operation.RequestBody)).GroupBy(Judge).SelectMany(contents => Judged(contents, document, "readOnly", cancellationToken)),
+            .. operations.SelectMany(operation => MediaTypes.OfResponses(operation, _ => true)).GroupBy(Judge).SelectMany(contents => Judged(contents, document, "writeOnly", cancellationToken)),
+        ];
+    }
+
+    /// <summary>What judges the examples of a content: the schema it declares, or the one it refers to; nothing for a content that is not JSON or declares none.</summary>
+    private static object? Judge(KeyValuePair<string, IOpenApiMediaType> content) =>
+        MediaTypes.IsJson(content.Key) ? (content.Value.Schema as OpenApiSchemaReference)?.Target ?? content.Value.Schema : null;
+
+    private static IEnumerable<ContractContent> Judged(
+        IGrouping<object?, KeyValuePair<string, IOpenApiMediaType>> contents, Lazy<JsonObject> document, string withheld, CancellationToken cancellationToken)
+    {
+        ContractSchema? built = null;
+        foreach (var (_, content) in contents)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var examples = Examples(content);
+            yield return new ContractContent(examples.Count > 0 && (contents.Key is null || Conform(examples, () => built ??= ContractSchema.Of(document.Value, content.Schema!, withheld))));
+        }
+    }
+
+    /// <summary>The examples of a content: its own, else those of its schema; one without a value shows nothing.</summary>
+    private static List<JsonNode> Examples(IOpenApiMediaType media)
+    {
+#pragma warning disable CS0618 // Example is deprecated in 3.1 for Examples: both are declared examples.
+        List<JsonNode?> own = [media.Example, .. (media.Examples?.Values ?? []).Select(example => example?.Value)];
+        List<JsonNode?> shared = [media.Schema?.Example, .. media.Schema?.Examples ?? []];
+#pragma warning restore CS0618
+        return own.OfType<JsonNode>().ToList() is { Count: > 0 } given ? given : [.. shared.OfType<JsonNode>()];
+    }
+
+    private static bool Conform(List<JsonNode> examples, Func<ContractSchema> schema)
+    {
+        try
+        {
+            return examples.TrueForAll(example => schema().Violations(AsWritten(example)).Count == 0);
+        }
+        catch (Exception unevaluable) when (unevaluable is RefResolutionException or JsonSchemaException or ArgumentException or JsonException or RegexMatchTimeoutException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>The example with the nulls its author wrote: the parser replaces each by a text of its own.</summary>
+    private static JsonNode? AsWritten(JsonNode? example) => example switch
+    {
+        null => null,
+        _ when JsonNullSentinel.IsJsonNullSentinel(example) => null,
+        JsonObject fields => new JsonObject(fields.Select(field => KeyValuePair.Create(field.Key, AsWritten(field.Value)))),
+        JsonArray items => new JsonArray([.. items.Select(AsWritten)]),
+        _ => example.DeepClone(),
+    };
+}

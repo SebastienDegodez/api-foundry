@@ -8,8 +8,8 @@ namespace Foundry.Infrastructure.Checks;
 /// <summary>
 /// A schema of the contract as a JSON Schema 2020-12 document, and what it refuses in a value (E5.5). Microsoft.OpenApi writes
 /// the schema as OpenAPI 3.1 does, whatever the contract's version: a 3.0 <c>nullable</c> is a <c>null</c> type more, a 3.0
-/// boolean <c>exclusiveMinimum</c> its bound. The schemas of the contract's components come along as <c>$defs</c>, every
-/// <c>#/components/schemas/</c> reference pointing there, so a schema that contains itself stays a reference; the root's own
+/// boolean <c>exclusiveMinimum</c> its bound. The schemas of the contract's components the root refers to, directly or not, come
+/// along as <c>$defs</c>, every <c>#/components/schemas/</c> reference pointing there, so a schema that contains itself stays a reference; the root's own
 /// <c>$defs</c> join them. Any other pointer inside the contract (<c>#/paths/~1pastry/…/schema</c>, a <c>$defs</c> the library
 /// writes from the place of its schema) is followed in the contract as the library writes it, its target copied into
 /// <c>$defs</c> under a name of its own. Only the
@@ -51,7 +51,13 @@ internal sealed class ContractSchema
     }
 
     /// <summary>The root's schema, with the schemas of the contract (<paramref name="document"/>, as the library writes it) it may refer to.</summary>
-    internal static ContractSchema Of(JsonObject document, IOpenApiSchema root) => new(new Bundle(document).Tree(Json(root)));
+    internal static ContractSchema Of(JsonObject document, IOpenApiSchema root) => Of(document, root, null);
+
+    /// <summary>
+    /// The same schema for one direction of a call: a field <paramref name="withheld"/> there (<c>readOnly</c> in a request,
+    /// <c>writeOnly</c> in a response) is no longer required, as OpenAPI says.
+    /// </summary>
+    internal static ContractSchema Of(JsonObject document, IOpenApiSchema root, string? withheld) => new(new Bundle(document, withheld).Tree(Json(root)));
 
     /// <summary>The contract as the library writes it in OpenAPI 3.1: what a pointer of a schema points into.</summary>
     internal static JsonObject Document(OpenApiDocument api)
@@ -128,31 +134,34 @@ internal sealed class ContractSchema
     }
 
     /// <summary>
-    /// The <c>$defs</c> of one root's schema: the components of the contract, the root's own definitions, and the target of
+    /// The <c>$defs</c> of one root's schema: the components of the contract it reaches, the root's own definitions, and the target of
     /// every other pointer inside the contract, each copied once under a name of its own (a target that contains itself
     /// stays a reference). Takes the annotations and extensions off every schema it holds.
     /// </summary>
-    private sealed class Bundle(JsonObject document)
+    private sealed class Bundle(JsonObject document, string? withheld)
     {
         private readonly JsonObject definitions = [];
         private readonly Dictionary<string, string> named = new(StringComparer.Ordinal);
+        private readonly JsonObject components = document["components"]?["schemas"] as JsonObject ?? [];
+        private readonly HashSet<string> reached = new(StringComparer.Ordinal);
+        private readonly Queue<string> awaited = new();
 
         internal JsonObject Tree(JsonNode? root)
         {
             var tree = root as JsonObject ?? [];
             var own = tree[Definitions] as JsonObject;
             tree.Remove(Definitions);
-            foreach (var component in (document["components"]?["schemas"] as JsonObject ?? []).ToList())
-            {
-                definitions[component.Key] = Cleaned(component.Value?.DeepClone());
-            }
-
-            foreach (var definition in (own ?? []).Where(definition => !definitions.ContainsKey(definition.Key)).ToList())
+            foreach (var definition in (own ?? []).Where(definition => !components.ContainsKey(definition.Key)).ToList())
             {
                 definitions[definition.Key] = Cleaned(definition.Value?.DeepClone());
             }
 
             Cleaned(tree);
+            while (awaited.TryDequeue(out var name))
+            {
+                definitions[name] = Cleaned(components[name]?.DeepClone());
+            }
+
             tree[Definitions] = definitions;
             tree["$schema"] = Draft202012;
             return tree;
@@ -166,6 +175,7 @@ internal sealed class ContractSchema
                 return node;
             }
 
+            Withhold(members);
             foreach (var name in members.Select(member => member.Key).Where(name => Annotations.Contains(name) || name.StartsWith("x-", StringComparison.Ordinal)).ToList())
             {
                 members.Remove(name);
@@ -193,10 +203,17 @@ internal sealed class ContractSchema
         {
             if (target.StartsWith(Components, StringComparison.Ordinal))
             {
+                Reach(target);
                 return "#/" + Definitions + "/" + target[Components.Length..];
             }
 
-            if (!target.StartsWith("#/", StringComparison.Ordinal) || target.StartsWith("#/" + Definitions + "/", StringComparison.Ordinal))
+            if (target.StartsWith("#/" + Definitions + "/", StringComparison.Ordinal))
+            {
+                Reach(Components + target[(Definitions.Length + 3)..]);
+                return null;
+            }
+
+            if (!target.StartsWith("#/", StringComparison.Ordinal))
             {
                 return null;
             }
@@ -215,6 +232,37 @@ internal sealed class ContractSchema
 
             return "#/" + Definitions + "/" + name;
         }
+
+        /// <summary>The component a pointer names, or goes through, is copied in its turn, once: never inside this copy, however long the chain of references.</summary>
+        private void Reach(string pointer)
+        {
+            if (Component(pointer) is { } name && components.ContainsKey(name) && reached.Add(name))
+            {
+                awaited.Enqueue(name);
+            }
+        }
+
+        private static string? Component(string pointer) => ValuePlace.Steps(Uri.UnescapeDataString(pointer[1..])).Skip(2).FirstOrDefault();
+
+        /// <summary>Takes out of <c>required</c> the fields withheld in this direction, whether the field says it or the component it refers to.</summary>
+        private void Withhold(JsonObject schema)
+        {
+            if (withheld is null || schema["required"] is not JsonArray required || schema["properties"] is not JsonObject fields)
+            {
+                return;
+            }
+
+            foreach (var name in required.Where(name => IsWithheld(fields[name?.ToString() ?? string.Empty])).ToList())
+            {
+                required.Remove(name);
+            }
+        }
+
+        private bool IsWithheld(JsonNode? field) =>
+            Says(field) || (field is JsonObject reference && reference["$ref"]?.ToString() is { } target && target.StartsWith(Components, StringComparison.Ordinal)
+                && Component(target) is { } name && Says(components[name]));
+
+        private bool Says(JsonNode? field) => field is JsonObject members && members[withheld!] is JsonValue value && value.TryGetValue<bool>(out var said) && said;
 
         /// <summary>
         /// The node a pointer names in the contract. The library writes a pointer into a path item with its first step twice

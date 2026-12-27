@@ -1,0 +1,65 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './a11ylint';
+
+// The points of the contract of an API in the tab « Qualité » of its page, against the mock of e2e/foundry-api.yaml:
+// acme-payments is read by its owner team, acme-orders by another team, and orders-events is an API of events. The
+// scenarios are tests/Foundry.UnitTest/ContractScores/contract-score.feature; Foundry counts the points and keeps the
+// detail to the owner team, so this journey checks that the page shows what it answers. The mock serves English labels only.
+//
+//   @AC-01 Scenario: S1_Karim lit les points pour les agents et pour les humains, sans leur détail
+//   @AC-02 Scenario: S2_Lina, de l'équipe propriétaire, lit les points de chaque critère
+//   @AC-04 Scenario: S6_Une API d'événements n'a pas de note
+
+const points = (page: Page) => page.getByRole('region', { name: 'Contract points' });
+
+async function openQualityOf(page: Page, name: string) {
+  await page.goto('/#catalogue');
+  await page.getByTitle(`Operations of ${name}`, { exact: true }).click();
+  await page.getByRole('tab', { name: 'Quality' }).click();
+  await expect(page.getByRole('region', { name: 'Audit' })).toBeVisible();
+}
+
+test.describe('the points of a contract', () => {
+  test.use({ timezoneId: 'UTC', locale: 'en-US' });
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  });
+
+  test('S1_Karim lit les points pour les agents et pour les humains, sans leur détail (AC-01)', async ({ page }) => {
+    await openQualityOf(page, 'acme-orders');
+
+    await expect(points(page).getByRole('listitem')).toHaveText(['Agents: 36 / 55', 'Humans: 45 / 60']);
+    await expect(points(page)).toContainText('Version 1.4.0, scored on 2026-12-09 at 10:20');
+    await expect(points(page)).toContainText('The grid is under construction');
+    await expect(points(page)).toContainText('The points of each criterion stay with the owner team.');
+    await expect(points(page).getByRole('table')).toHaveCount(0);
+    await page.screenshot({ path: 'e2e-captures/contract-score-totals-light.png', fullPage: true });
+  });
+
+  test("S2_Lina, de l'équipe propriétaire, lit les points de chaque critère (AC-02)", async ({ page }) => {
+    await openQualityOf(page, 'acme-payments');
+
+    await expect(points(page).getByRole('listitem')).toHaveText(['Agents: 26 / 55', 'Humans: 25 / 60']);
+    await expect(points(page).getByRole('table', { name: 'Points of each criterion' }).getByRole('row')).toHaveText([
+      /Criterion\s*Agents\s*Humans/,
+      /Permitted values stated\s*11 \/ 15\s*not counted/,
+      /Fields and parameters described\s*0 \/ 15\s*0 \/ 15/,
+      /Operations described\s*10 \/ 10\s*15 \/ 15/,
+      /Examples that match the contract\s*0 \/ 10\s*0 \/ 20/,
+      /Operations with a unique identifier\s*5 \/ 5\s*not counted/,
+      /API presented\s*not counted\s*10 \/ 10/
+    ]);
+    await page.screenshot({ path: 'e2e-captures/contract-score-criteria-light.png', fullPage: true });
+    await page.locator('#theme').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
+    await page.screenshot({ path: 'e2e-captures/contract-score-criteria-dark.png', fullPage: true });
+  });
+
+  test("S6_Une API d'événements n'a pas de note (AC-04)", async ({ page }) => {
+    const answered = page.waitForResponse(response => response.url().endsWith('/api/portal/apis/orders-events/score'));
+    await openQualityOf(page, 'orders-events');
+
+    expect((await answered).status()).toBe(204);
+    await expect(points(page)).toHaveCount(0);
+  });
+});

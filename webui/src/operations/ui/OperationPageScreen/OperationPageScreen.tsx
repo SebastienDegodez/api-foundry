@@ -10,15 +10,17 @@ import { useOperationPageViewModel, type OperationPageViewModelInput } from '../
 // and its claim by the team space of the person (A4.4).
 export type OperationPageScreenProps = Omit<OperationPageViewModelInput, 'changes' | 'sdk' | 'partners'> & {
   changesPanel?: ReactNode; sdkPanel?: ReactNode; partnersPanel?: ReactNode; visibilityPanel?: ReactNode; recettePanel?: ReactNode;
+  // The points of the contract, first in the tab « Qualité ».
+  scorePanel?: ReactNode;
   claimPanels?: NonNullable<OperationPageViewProps['claimPanels']> | null;
 };
 
-export const OperationPageScreen = ({ changesPanel = null, sdkPanel = null, partnersPanel = null, visibilityPanel = null, recettePanel = null, claimPanels = null, ...input }: OperationPageScreenProps) => {
+export const OperationPageScreen = ({ changesPanel = null, sdkPanel = null, partnersPanel = null, visibilityPanel = null, recettePanel = null, scorePanel = null, claimPanels = null, ...input }: OperationPageScreenProps) => {
   const viewModel = useOperationPageViewModel({ ...input, changes: changesPanel !== null, sdk: sdkPanel !== null, partners: partnersPanel !== null });
   const trialPanel = viewModel.trial && viewModel.operation ? (
     <TryOnMockScreen key={viewModel.operation.name} api={input.api} name={input.name} operation={viewModel.operation.name}
       trial={viewModel.trial} labels={input.labels} onClose={viewModel.closeTrial} />
   ) : null;
   return <OperationPageView viewModel={viewModel} trialPanel={trialPanel} changesPanel={changesPanel} sdkPanel={sdkPanel} partnersPanel={partnersPanel}
-    visibilityPanel={visibilityPanel} recettePanel={recettePanel} claimPanels={claimPanels} />;
+    visibilityPanel={visibilityPanel} recettePanel={recettePanel} scorePanel={scorePanel} claimPanels={claimPanels} />;
 };

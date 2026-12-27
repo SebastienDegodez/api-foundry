@@ -16,6 +16,13 @@ describe('ApiQualityTab', () => {
     expect(screen.getByRole('rowheader', { name: 'POST /refunds' })).toBeTruthy();
   });
 
+  it('shows the points of the contract before the audit', () => {
+    const vm = { label, quality: { audit: 'audité le 2026-12-09', divergences: 'aucun écart', observed: false, operations: [] } } as unknown as OperationPageViewModel;
+    render(<ApiQualityTab vm={vm} scorePanel={<section aria-label="points" />} />);
+    expect(screen.getAllByRole('region').map(zone => zone.getAttribute('aria-label') ?? zone.getAttribute('aria-labelledby')))
+      .toEqual(['points', 'quality-audit', 'quality-divergences']);
+  });
+
   it('shows nothing before Foundry answers', () => {
     const { container } = render(<ApiQualityTab vm={{ label, quality: null } as unknown as OperationPageViewModel} />);
     expect(container.textContent).toBe('');

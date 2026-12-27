@@ -1,0 +1,63 @@
+openapi: 3.0.3
+info:
+  title: Quotes API
+  version: "1.0"
+  description: The price of an insurance before it is bought.
+paths:
+  /quotes:
+    post:
+      operationId: requestQuote
+      summary: Ask for a price
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteRequest'
+            example: { product: car }
+      responses:
+        '201':
+          description: The price
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+              example: { quoteId: Q-1, price: 320 }
+  /quotes/{quoteId}:
+    get:
+      operationId: getQuote
+      summary: Read a price again
+      parameters:
+        - name: quoteId
+          in: path
+          required: true
+          description: The number given when the price was asked for.
+          schema: { type: string, pattern: '^Q-[0-9]+$' }
+      responses:
+        '200':
+          description: The price
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+              example: { quoteId: Q-1, price: 320 }
+components:
+  schemas:
+    QuoteRequest:
+      type: object
+      properties:
+        product:
+          description: What to insure.
+          type: string
+          enum: [car, home, travel]
+    Quote:
+      type: object
+      required: [quoteId, price]
+      properties:
+        quoteId:
+          description: The number of the quote.
+          type: string
+          pattern: '^Q-[0-9]+$'
+        price:
+          description: The price of a year, in euros.
+          type: number
+          minimum: 0

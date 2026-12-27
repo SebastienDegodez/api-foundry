@@ -333,6 +333,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     acceptMigrationGuide: async () => ({ team: null, guides: [] }),
     rejectMigrationGuide: async () => ({ team: null, guides: [] }),
     publishedMigrationGuides: async () => ({ guides: [] }),
+    contractScore: async () => null,
     apiVisibility: async () => ({ visibility: 'internal', team: null, missingRightIn: null, decisions: [] }),
     chooseVisibility: async (_name, visibility) => ({ visibility, team: null, missingRightIn: null, decisions: [] }),
     apiRecette: async () => ({ address: null, team: null, missingRightIn: null, lapsed: null, decisions: [] }),

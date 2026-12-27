@@ -6,7 +6,7 @@ Feature: Karim parcourt la page d'une API par onglets : en-tête, exemples, qual
   scénarios lisent ce que Foundry sert à la page : l'en-tête de l'API, les exemples livrés de toutes ses opérations,
   le résumé daté de son audit et ses écarts contrat / trafic par opération, datés, et les opérations Événements d'une
   API qui en déclare (FR-102, FR-104). Comme toute page du portail, elle montre ce que la dernière passe du catalogue a
-  gardé, jamais une valeur du trafic, jamais le détail d'un audit, jamais un score ni un verdict.
+  gardé, jamais une valeur du trafic, jamais le détail d'un audit, jamais un verdict.
 
   @AC-01 @walking-skeleton @happy-path
   Scenario: S1_Karim lit l'en-tête d'acme-payments : son nom, son protocole, son équipe et sa version

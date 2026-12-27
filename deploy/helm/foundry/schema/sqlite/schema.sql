@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 36
+  version INTEGER NOT NULL DEFAULT 37
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -482,6 +482,14 @@ CREATE TABLE personal_token_policy_decisions (
   position INTEGER NOT NULL PRIMARY KEY,
   id TEXT NOT NULL UNIQUE,
   line TEXT NOT NULL
+);
+
+-- The last score of the contract of each API, for the agents and for the humans: one row per API, the JSON document the file mode writes
+-- (the version scored, the print of its contract, the version of the grid, the date and the points of each criterion), replaced by each
+-- new score. Never a text of the contract.
+CREATE TABLE contract_scores (
+  api TEXT NOT NULL PRIMARY KEY,
+  document TEXT NOT NULL
 );
 
 -- The archiving of the team spaces (A2.2): one row per decision, archived or restored, in the order they were recorded, the JSON line the

@@ -3089,6 +3089,31 @@ operations:
           detail: Foundry HTTP API has no version 2.4.1 that a proposed version replaces
           reason: ServiceEndVersionUnknown
           parameters: [Foundry HTTP API, 2.4.1]
+  # The points of the contract of an API, read by its owner team once the parity host has scored it.
+  GET /api/portal/apis/{name}/score:
+    ownerTeam:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          version: reference
+          scoredAt: "2026-12-27T10:00:00Z"
+          agents:
+            earned: 10
+            possible: 15
+            criteria:
+              - {criterion: described-operations, earned: 10, possible: 10}
+              - {criterion: unique-identifiers, earned: 0, possible: 5}
+          humans:
+            earned: 15
+            possible: 15
+            criteria:
+              - {criterion: described-operations, earned: 15, possible: 15}
   # A5.2: the visibility of an API the parity host's catalogue holds, internal before any decision, and its choice refused
   # to a caller of no owner team.
   GET /api/portal/apis/{name}/visibility:

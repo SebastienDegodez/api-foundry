@@ -26,6 +26,8 @@ import { ApiRecetteScreen } from '../../recette/ui/ApiRecetteScreen/ApiRecetteSc
 import type { ApiRecetteViewModelInput } from '../../recette/ui/useApiRecetteViewModel/useApiRecetteViewModel';
 import { SdkScreen } from '../../sdk/ui/SdkScreen/SdkScreen';
 import type { SdkViewModelInput } from '../../sdk/ui/useSdkViewModel/useSdkViewModel';
+import { ContractScoreScreen } from '../../contractScore/ui/ContractScoreScreen/ContractScoreScreen';
+import type { ContractScoreViewModelInput } from '../../contractScore/ui/useContractScoreViewModel/useContractScoreViewModel';
 import { ApiVisibilityScreen } from '../../visibility/ui/ApiVisibilityScreen/ApiVisibilityScreen';
 import type { ApiVisibilityViewModelInput } from '../../visibility/ui/useApiVisibilityViewModel/useApiVisibilityViewModel';
 
@@ -33,10 +35,10 @@ export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onChanges
   api: CatalogueViewModelInput['api'] & ApiChangesViewModelInput['api'] & MigrationGuidesViewModelInput['api'] & OperationPageViewModelInput['api']
     & ProposedContractViewModelInput['api'] & ApiCalendarViewModelInput['api'] & SdkViewModelInput['api'] & PartnerOpeningsViewModelInput['api']
     & ApiVisibilityViewModelInput['api'] & ApiRecetteViewModelInput['api'] & ApiClaimViewModelInput['api'] & ClaimsToValidateViewModelInput['api']
-    & ClosedApiClaimsViewModelInput['api'] & PipelinesGateway;
+    & ClosedApiClaimsViewModelInput['api'] & PipelinesGateway & ContractScoreViewModelInput['api'];
   // The team space the person works in, as it is written; none for who has a role in no space: only a space claims an API (A4.4),
   // and only who changes one validates the claim of another (A4.6).
-  teamSpace?: string;
+  teamSpace?: string | undefined;
   // The page of an API, or of one of its operations, the search of the top bar found (EP-001-S05): the catalogue opens on it;
   // or the « Changements » page of an API a notice to the consumers points to (FR-303).
   opening?: { page?: 'operations' | 'changes'; name: string; operation: string | null } | null;
@@ -108,6 +110,7 @@ export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, h
       partnersPanel={<PartnerOpeningsScreen key={`partners-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />}
       claimPanels={{ ownerless: claims(true), owned: claims(false) }}
       recettePanel={<ApiRecetteScreen key={`recette-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />}
+      scorePanel={<ContractScoreScreen key={`score-${opened.name}`} api={api} name={opened.name} labels={labels} />}
       visibilityPanel={<ApiVisibilityScreen key={`visibility-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />} />
   );
 };

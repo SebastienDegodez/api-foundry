@@ -1,0 +1,126 @@
+@contract-score
+Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents et pour les humains
+
+  Chaque passe du catalogue note les contrats qui ont changé, avec la grille de l'instance, la même pour toutes les équipes
+  et sans IA (docs/domain/event-model/contract-score/grid.md). Toute l'entreprise lit les deux totaux, l'équipe
+  propriétaire lit aussi les points de chaque critère. La grille est en construction : elle ne donne pas encore de statut.
+
+  @AC-01 @AC-02 @walking-skeleton @happy-path
+  Scenario: S1_Karim lit les points de Claims API pour les agents et pour les humains, sans leur détail
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Karim, de checkout-team, lit la note de Claims API
+    Then il lit « Agents : 26 / 55 » et « Humains : 25 / 60 »
+    And la note est celle de la version 1.0, calculée le 2026-12-27 à 10:00
+    And il ne lit les points d'aucun critère
+
+  @AC-02 @happy-path
+  Scenario: S2_Lina, de l'équipe propriétaire, lit les points de chaque critère
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Lina, de claims-team, lit la note de Claims API
+    Then elle lit les points de chaque critère :
+      | critère                | agents  | humains |
+      | permitted-values       | 11 / 15 |         |
+      | described-fields       | 0 / 15  | 0 / 15  |
+      | described-operations   | 10 / 10 | 15 / 15 |
+      | conforming-examples    | 0 / 10  | 0 / 20  |
+      | unique-identifiers     | 5 / 5   |         |
+      | presentation           |         | 10 / 10 |
+
+  @AC-03 @happy-path
+  Scenario: S3_Des exemples conformes ajoutés au contrat rapportent leurs points à la passe suivante
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And Claims API 1.0 réimportée avec le contrat « claims-api-1.0-with-examples.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:10
+    When Karim, de checkout-team, lit la note de Claims API
+    Then il lit « Agents : 36 / 55 » et « Humains : 45 / 60 »
+    And la note est celle de la version 1.0, calculée le 2026-12-27 à 10:10
+
+  @AC-01 @happy-path
+  Scenario: S4_Un contrat qui dit tout gagne tous les points
+    Given Quotes API 1.0, de sales-team, importée dans Microcks avec le contrat « quotes-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Karim, de checkout-team, lit la note de Quotes API
+    Then il lit « Agents : 55 / 55 » et « Humains : 60 / 60 »
+
+  @AC-03 @edge-case
+  Scenario: S5_Un contrat inchangé garde la date de sa note
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And une passe du catalogue le 2026-12-27 à 10:10
+    When Karim, de checkout-team, lit la note de Claims API
+    Then la note est celle de la version 1.0, calculée le 2026-12-27 à 10:00
+
+  @AC-04 @edge-case
+  Scenario: S6_Une API d'événements n'a pas de note
+    Given l'API d'événements Claims Events 1.0, de claims-team, importée dans Microcks
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Lina, de claims-team, lit la note de Claims Events
+    Then elle ne lit aucune note
+
+  @AC-05 @error-path
+  Scenario: S7_Un contrat devenu illisible laisse la dernière note, avec sa date
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And Claims API 1.0 réimportée avec un contrat illisible
+    And une passe du catalogue le 2026-12-27 à 10:10
+    When Karim, de checkout-team, lit la note de Claims API
+    Then il lit « Agents : 26 / 55 » et « Humains : 25 / 60 »
+    And la note est celle de la version 1.0, calculée le 2026-12-27 à 10:00
+
+  @AC-02 @error-path
+  Scenario: S8_Une API qu'aucune équipe ne possède ne montre pas de note
+    Given Claims API 1.0, sans équipe, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Karim, de checkout-team, lit la note de Claims API
+    Then il ne lit aucune note
+
+  @AC-02 @error-path
+  Scenario: S9_Un partenaire n'a pas accès à la note
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When un partenaire lit la note de Claims API
+    Then la lecture de la note lui est refusée
+
+  @AC-02 @error-path
+  Scenario: S10_Une API privée ne montre sa note qu'à son équipe
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And claims-team rend Claims API privée
+    When Karim, de checkout-team, lit la note de Claims API
+    Then il ne lit aucune note
+    When Lina, de claims-team, lit la note de Claims API
+    Then elle lit « Agents : 26 / 55 » et « Humains : 25 / 60 »
+
+  @AC-04 @edge-case
+  Scenario: S11_Un contrat seulement proposé, déduit du trafic, n'a pas de note
+    Given Claims API 1.0, de claims-team, sans contrat dans Microcks, dont le contrat « claims-api-1.0.yaml » est proposé
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Lina, de claims-team, lit la note de Claims API
+    Then elle ne lit aucune note
+
+  @AC-05 @error-path
+  Scenario: S12_Un contrat dont la lecture échoue n'empêche pas de noter les autres
+    Given Broken API 1.0, de sales-team, importée dans Microcks avec un contrat qui fait échouer la lecture
+    And Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    When une passe du catalogue le 2026-12-27 à 10:00 signale que Broken API n'a pas pu être notée
+    And Karim, de checkout-team, lit la note de Claims API
+    Then il lit « Agents : 26 / 55 » et « Humains : 25 / 60 »
+
+  @AC-04 @edge-case
+  Scenario: S13_Une API réimportée comme API d'événements ne montre plus son ancienne note
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And Claims API 1.0 réimportée comme API d'événements
+    And une passe du catalogue le 2026-12-27 à 10:10
+    When Lina, de claims-team, lit la note de Claims API
+    Then elle ne lit aucune note
+
+  @AC-02 @edge-case
+  Scenario: S14_Chaque équipe propriétaire lit les points de chaque critère
+    Given Claims API 1.0, de claims-team et de sales-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    When Nora, de sales-team, lit la note de Claims API
+    Then elle lit les points de 5 critères pour les agents et de 4 pour les humains

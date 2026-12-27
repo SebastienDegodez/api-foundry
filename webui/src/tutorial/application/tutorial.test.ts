@@ -24,7 +24,7 @@ describe('pageTour', () => {
     expect(pageTour('cli')?.steps.map(step => step.key)).toEqual(['about', 'choices', 'terminal', 'brings', 'output', 'exit', 'origin', 'token']);
     expect(pageTour('api')?.steps.map(step => step.key)).toEqual(['about', 'header', 'visibility', 'claim', 'tabs', 'menu', 'fields', 'consumers',
       'examples', 'card', 'mock', 'recette', 'agent', 'examplesTab', 'allExamples', 'sdkTab', 'sdk', 'sdkOrigin', 'sdkChecked', 'pipelines', 'changesTab',
-      'subscription', 'comparison', 'impact', 'migrate', 'calendar', 'migrations', 'guides', 'qualityTab', 'audit', 'divergences', 'partnersTab',
+      'subscription', 'comparison', 'impact', 'migrate', 'calendar', 'migrations', 'guides', 'qualityTab', 'score', 'audit', 'divergences', 'partnersTab',
       'partners', 'mocks', 'masks', 'journal']);
   });
 

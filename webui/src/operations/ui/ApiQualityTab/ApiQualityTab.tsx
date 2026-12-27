@@ -1,15 +1,18 @@
+import type { ReactNode } from 'react';
 import type { OperationPageViewModel } from '../useOperationPageViewModel/useOperationPageViewModel';
 import { VerbChip } from '../VerbChip/VerbChip';
 
-// « Qualité »: the dated summary of the last audit, its detail left to the owner team, and the contract / traffic
-// divergences of the API, dated, then those of each operation; no score, no verdict (Q1).
-export const ApiQualityTab = ({ vm }: { vm: OperationPageViewModel }) => {
+// « Qualité »: the points of the contract, which app/ builds, then the dated summary of the last audit, its detail left to
+// the owner team, and the contract / traffic divergences of the API, dated, then those of each operation. The audit and the
+// divergences give no point: each answers its own question.
+export const ApiQualityTab = ({ vm, scorePanel = null }: { vm: OperationPageViewModel; scorePanel?: ReactNode }) => {
   const { label } = vm;
   if (!vm.quality) {
     return null;
   }
   return (
     <div className="quality">
+      {scorePanel}
       <section className="card audit" aria-labelledby="quality-audit">
         <h3 id="quality-audit">{label('ui.api.quality.audit')}</h3>
         <p className="fact">{vm.quality.audit}</p>

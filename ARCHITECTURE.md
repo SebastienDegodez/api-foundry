@@ -68,6 +68,7 @@ flowchart LR
   TD --> CAT[Catalogue]
   CG --> CAT
   PR --> CAT
+  CAT --> CS[Contract scores]
 ```
 
 Arrows point from upstream to downstream. Test design is the core subdomain: named test-design techniques and value resolution are why the product exists. The others are supporting. Each context exposes a `<Context>.Published` namespace (`Foundry.Application.<Context>.Published`: queries, DTOs, published events and refusals), and another context reaches it only there: the downstream context declares a port in its own language, and an internal adapter of Infrastructure calls the upstream `Published` API and translates (an anti-corruption layer). Contexts exposing one today are Test design, Proposal and decision, Team context, Contract governance and Traffic observation; Catalogue only consumes. A write that crosses contexts is a domain event, handled by the target context (today a correction in Proposal and decision, `ProposalItemCorrected`, is remembered by Team context). Contexts also share a small kernel (`Foundry.Domain.SharedKernel`: team space, operation key, algorithm reference, language…). The full map, with integration patterns and the feature index, is [context-map.md](docs/architecture/context-map.md).
@@ -91,7 +92,7 @@ Every external system enters through an anti-corruption layer: a port in the app
 
 ## Wiring
 
-Infrastructure registers its adapters through one static `*Module` class per context (`AddDesignModule`, `AddProposalModule`, `AddTeamSpaceModule`, `AddContractAuditsModule`, `AddTrafficModule`, `AddCatalogueModule`) and per technical area (`AddStoresModule` and `AddStateStorageModule` for state, `AddForgesModule`, `AddAiModule`, `AddDomainEventsModule` for the in-process event dispatcher). Adapters are `internal`: Infrastructure exposes only its modules. `Foundry.Api` is a composition root that calls the modules; `Foundry.Cli` reaches Infrastructure through the same module classes. Every I/O is async and takes a `CancellationToken`; a command receives its identifier and returns nothing, a query changes nothing.
+Infrastructure registers its adapters through one static `*Module` class per context (`AddDesignModule`, `AddProposalModule`, `AddTeamSpaceModule`, `AddContractAuditsModule`, `AddTrafficModule`, `AddCatalogueModule`, `AddContractScoresModule`) and per technical area (`AddStoresModule` and `AddStateStorageModule` for state, `AddForgesModule`, `AddAiModule`, `AddDomainEventsModule` for the in-process event dispatcher). Adapters are `internal`: Infrastructure exposes only its modules. `Foundry.Api` is a composition root that calls the modules; `Foundry.Cli` reaches Infrastructure through the same module classes. Every I/O is async and takes a `CancellationToken`; a command receives its identifier and returns nothing, a query changes nothing.
 
 ## Folder layout of the core
 
