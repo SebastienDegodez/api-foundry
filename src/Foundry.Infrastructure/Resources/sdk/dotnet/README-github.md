@@ -39,6 +39,7 @@ the repository:
 - the variables `FOUNDRY_URL` (the public address of API Foundry) and `FOUNDRY_CLI_VERSION`, when they differ from the ones
   written in the workflow.
 
-By hand, with the `foundry` command line, the Kiota of `.config/dotnet-tools.json` in the PATH and your own token:
+By hand, with the `foundry` command line and your own token (and the Kiota of `.config/dotnet-tools.json` in the PATH, when the command
+line carries another version):
 `foundry client generate <api> --project`, the API named in the manifest, on the default branch: on the branch of a pull request
 still open, the version would be raised and the entry written a second time.

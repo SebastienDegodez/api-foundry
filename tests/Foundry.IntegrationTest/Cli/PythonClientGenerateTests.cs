@@ -13,11 +13,11 @@ namespace Foundry.IntegrationTest.Cli;
 /// <summary>
 /// <c>foundry client generate &lt;api&gt; --ops &lt;operations&gt; --lang python [--update]</c> (EP-004-S14, FR-401, FR-405,
 /// FR-410): the command line, run in a temporary repository checkout-service, asks a Foundry host started on a real port for the
-/// contract its catalogue serves from the shared Microcks, and has the Kiota of the PATH write the package acme_payments of the
+/// contract its catalogue serves from the shared Microcks, and has the Kiota it carries write the package acme_payments of the
 /// operations asked, with its lock (AC-01). A Python program that gives no address then calls refunds.create with the nominal
 /// example and is answered by the mock (AC-02). With 2.4.0 in force, the lock alone gives the code of 2.3.0 again, byte for byte
 /// (AC-04), and <c>--update</c> moves it to 2.4.0 without touching what Karim wrote beside it, nor the .NET client of the same
-/// API (AC-03). The Kiota the PATH holds must be the one Foundry pins.
+/// API (AC-03).
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class PythonClientGenerateTests(SharedInfrastructure infrastructure, PythonConsumer python) : IClassFixture<StartedContainers>, IClassFixture<PythonConsumer>, IDisposable

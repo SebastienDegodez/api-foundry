@@ -21,6 +21,8 @@ export type AdminViewModelInput = {
   teamSpace?: string | undefined;
   onBack: () => void;
   onRefusal: (refusal: Refusal | null) => void;
+  // How many times another zone changed which APIs there are: those offered here, and their SDK repositories, are read again.
+  changes?: number;
 };
 
 export type AdminViewModel = {
@@ -70,7 +72,7 @@ export type AdminViewModel = {
   } | null;
 };
 
-export function useAdminViewModel({ api, labels, language = 'en', teamSpace = '', onBack, onRefusal }: AdminViewModelInput): AdminViewModel {
+export function useAdminViewModel({ api, labels, language = 'en', teamSpace = '', onBack, onRefusal, changes = 0 }: AdminViewModelInput): AdminViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const reportRefusal = useEffectEvent((refusal: Refusal | null) => onRefusal(refusal));
 
@@ -95,16 +97,23 @@ export function useAdminViewModel({ api, labels, language = 'en', teamSpace = ''
     api.aiUsage().then(read => mine === scope.current && setUsage(read), refuse);
     setRepositories(null);
     setApis([]);
-    // The SDK repositories are offered only once read: a person who does not administer the instance is refused, which
-    // the shell already shows for the providers.
-    api.sdkRepositories().then(read => mine === scope.current && setRepositories(read), () => undefined);
-    api.catalogue({ scope: 'all', protocol: null }).then(read => mine === scope.current && setApis(sdkApis(read)), () => undefined);
     return () => {
       scope.current++;
     };
   }, [api]);
+  // The SDK repositories are offered only once read: a person who does not administer the instance is refused, which
+  // the shell already shows for the providers.
+  useEffect(() => {
+    let current = true;
+    api.sdkRepositories().then(read => current && setRepositories(read), () => undefined);
+    api.catalogue({ scope: 'all', protocol: null }).then(read => current && setApis(sdkApis(read)), () => undefined);
+    return () => {
+      current = false;
+    };
+  }, [api, changes]);
 
-  const chosen = chosenApi || apis[0] || '';
+  // One no longer offered, as an API deleted since, is chosen no more.
+  const chosen = apis.includes(chosenApi) ? chosenApi : apis[0] ?? '';
   const give = (event: FormEvent) => {
     event.preventDefault();
     const mine = scope.current;

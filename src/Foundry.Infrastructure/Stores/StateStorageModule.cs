@@ -2,6 +2,7 @@ using Foundry.Application.Catalogue;
 using Foundry.Application.Catalogue.Published;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
+using Foundry.Application.Shared;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
@@ -45,7 +46,8 @@ public static class StateStorageModule
         services.AddTeamBindings(configuration);
         // One reading of who owns what now, behind the catalogue and behind what the partners and the people who did not sign in are shown (A4.2).
         services.TryAddSingleton<ICatalogueStoreGateway>(provider => provider.GetRequiredService<CatalogueOwnedNow>());
-        services.TryAddSingleton<IApisShownOutsideGateway>(provider => provider.GetRequiredService<CatalogueOwnedNow>());
+        services.AddApiDeletions(configuration);
+        services.TryAddSingleton<IApisShownOutsideGateway>(provider => new ShownOutsideWithoutDeleted(provider.GetRequiredService<CatalogueOwnedNow>(), provider.GetRequiredService<IDeletedApis>()));
         // A4.2: the APIs no team owns, for the contexts that keep something of an API or change one (audits, proposals, SDK).
         services.TryAddSingleton<IUnownedApis>(provider => new UnownedApis(provider.GetRequiredService<ICatalogueStoreGateway>()));
         if (services.TryAddStateDatabase(configuration))
@@ -97,6 +99,21 @@ public static class StateStorageModule
         services.TryAddSingleton<ProposalLocks>(_ => new FileProposalLocks(directory));
         AddFileCatalogueAndTraffic(services, directory);
         return services;
+    }
+
+    /// <summary>The journal of the deletions of the APIs (A2.9), where the state is kept, and the one rule « is this API deleted » every reading of an API asks.</summary>
+    internal static void AddApiDeletions(this IServiceCollection services, IConfiguration configuration)
+    {
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            services.TryAddSingleton<IApiDeletionLines>(provider => new DatabaseApiDeletionLines(provider.GetRequiredService<IStateDatabase>()));
+        }
+
+        services.TryAddSingleton<IApiDeletionLines>(_ => new FileApiDeletionLines(StoresModule.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton(provider => new ApiDeletionJournal(provider.GetRequiredService<IApiDeletionLines>()));
+        services.TryAddSingleton<IApiDeletionJournalGateway>(provider => provider.GetRequiredService<ApiDeletionJournal>());
+        services.TryAddSingleton<IKeptApiDeletionsGateway>(provider => provider.GetRequiredService<ApiDeletionJournal>());
+        services.TryAddSingleton<IDeletedApis>(provider => provider.GetRequiredService<ApiDeletionJournal>());
     }
 
     /// <summary>The catalogue of this store, its APIs owned by the space they are assigned to, else by the teams their repositories belong to, when it is read (A2.8, A4.1).</summary>

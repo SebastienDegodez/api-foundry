@@ -1,6 +1,7 @@
 using Foundry.Application.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Microcks;
 
 namespace Foundry.Infrastructure.Design;
 
@@ -14,7 +15,8 @@ internal sealed class OwnedApis(IMicrocksContractsGateway microcks, ITeamHolding
     {
         var api = (await reader.ReadAsync(contract, cancellationToken)).Api;
         (await owners.AssignedAsync(cancellationToken)).RequireLeftTo(teamSpaceId, api);
-        await OwnedApi.RequireChangeOfAsync(teamSpaceId, api, () => ServedAsync(cancellationToken));
+        // An API deleted from the catalogue is still the one of its team (A2.9): no other changes it meanwhile.
+        await OwnedApi.RequireChangeOfAsync(teamSpaceId, api, async () => await OwnedAsync(await ContractsWithoutDeleted.WholeOf(microcks).ServedApisAsync(cancellationToken), cancellationToken));
     }
 
     /// <summary>The REST ones among <see cref="ServedAsync"/>: another protocol may hold the version that tells the owner of the name.</summary>

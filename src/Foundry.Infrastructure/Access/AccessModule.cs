@@ -186,8 +186,11 @@ public static class AccessModule
 
         services.TryAddSingleton<IPipelineTrustLines>(_ => new FilePipelineTrustLines(StoresModule.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IPipelineTrustJournalGateway>(provider => new PipelineTrustJournal(provider.GetRequiredService<IPipelineTrustLines>()));
-        services.TryAddSingleton<ITrustedPipelinesGateway>(provider => provider.GetRequiredService<IPipelineTrustJournalGateway>());
-        services.TryAddSingleton<IRevokedSdkPipelines>(provider => new RevokedSdkPipelines(provider.GetRequiredService<ITrustedPipelinesGateway>()));
+        // A2.9: read without the APIs deleted now. The revocations of the SDK repositories are read whole: none is ever forgotten.
+        services.AddApiDeletions(configuration);
+        services.TryAddSingleton<ITrustedPipelinesGateway>(provider => new PipelinesWithoutDeletedApis(
+            provider.GetRequiredService<IPipelineTrustJournalGateway>(), provider.GetRequiredService<IDeletedApis>()));
+        services.TryAddSingleton<IRevokedSdkPipelines>(provider => new RevokedSdkPipelines(provider.GetRequiredService<IPipelineTrustJournalGateway>()));
     }
 
     /// <summary>The names given to the team spaces, with the journal they are read from: every module that withholds them registers them.</summary>

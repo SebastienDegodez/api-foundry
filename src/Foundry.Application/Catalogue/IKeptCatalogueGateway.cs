@@ -1,4 +1,5 @@
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Catalogue;
 
@@ -13,4 +14,10 @@ public interface IKeptCatalogueGateway
     /// <see cref="SeenCatalogue"/>; none where no decision is kept, as in a store of the projection alone.
     /// </summary>
     Task<PrivateApis> PrivateApisAsync(CancellationToken cancellationToken) => Task.FromResult(PrivateApis.None);
+
+    /// <summary>
+    /// The APIs deleted from the catalogue (A2.9) that this reading still holds, so that what is written for the partners names none of them;
+    /// none where they are left out already, as in all the portal reads.
+    /// </summary>
+    Task<IReadOnlySet<ApiName>> DeletedAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlySet<ApiName>>(new HashSet<ApiName>());
 }

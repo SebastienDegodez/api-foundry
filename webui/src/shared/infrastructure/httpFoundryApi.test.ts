@@ -527,6 +527,17 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(await asked(api => api.refuseApiClaim('c/1'))).toMatchObject({ url: `${waiting}/c%2F1/refusal`, method: 'POST' });
   });
 
+  it('reads the deleted APIs with a GET, deletes one with a POST, restores it with a DELETE (A2.9)', async () => {
+    const deleted = 'http://foundry/api/admin/deleted-apis';
+    expect(await asked(api => api.apiDeletions())).toMatchObject({ url: deleted, method: undefined });
+    const gone = await asked(api => api.deleteApi('Payments & Refunds', ['lumen-bank']));
+    expect(gone).toMatchObject({ url: deleted, method: 'POST' });
+    expect(gone.json).toEqual({ api: 'Payments & Refunds', confirmed: ['lumen-bank'] });
+    const back = await asked(api => api.restoreApi('Payments & Refunds', ['lumen-bank']));
+    expect(back).toMatchObject({ url: `${deleted}?api=Payments%20%26%20Refunds`, method: 'DELETE' });
+    expect(back.json).toEqual({ confirmed: ['lumen-bank'] });
+  });
+
   it('reads what the instance allows its personal tokens with a GET, changes what is named alone with a PATCH (A6.2)', async () => {
     const policy = 'http://foundry/api/admin/personal-token-policy';
     expect(await asked(api => api.tokenPolicy())).toMatchObject({ url: policy, method: undefined });

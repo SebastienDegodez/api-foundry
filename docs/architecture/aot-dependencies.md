@@ -3,7 +3,7 @@
 Every third-party package Foundry ships must survive Native AOT. Two native runs prove it, both in `bash scripts/aot-check.sh` (CI job `aot`):
 the `foundry` command line (audit, generate, merge) on the reference contracts, and `tests/Foundry.AotCheck` for what the command line does not reach
 (the HTTP host's gRPC and JwtBearer, OpenAPI 3.1, the stores in SQLite and PostgreSQL). Both are published Native AOT for linux-x64 with `TreatWarningsAsErrors`, `IlcTreatWarningsAsErrors` and `IsAotCompatible`.
-The check prints `OK <name>` or `FAIL <name>: reason` per check and exits non-zero on any failure. No warning is suppressed.
+The check prints `OK <name>` or `FAIL <name>: reason` per check and exits non-zero on any failure. No warning is suppressed; [two methods of one package](#the-one-exception) are removed from the command line.
 
 | Dependency | AOT | Warnings seen | Choice / alternative |
 | --- | --- | --- | --- |
@@ -17,6 +17,16 @@ The check prints `OK <name>` or `FAIL <name>: reason` per check and exits non-ze
 | Microsoft.Data.Sqlite (bundled native SQLite) | ✅ | none | Local SQLite file: a transaction, write-ahead logging, full-text search (FTS5). The native library ships beside the binary. Chosen for the state of an instance in `sqlite` mode; the check also runs Foundry's SQLite adapters natively. |
 | Dapper + Dapper.AOT | ✅ | none | Queries and commands mapped at build time (interceptors, `[module: DapperAot]`): filtered query, update, scalar. A list of parameter objects is not expanded into several executions: one call per row. Chosen with Microsoft.Data.Sqlite for the state in SQLite. An `Execute` given a transaction is not intercepted, so Dapper's reflection reaches the binary and ILC fails (IL2104, IL3053): such writes go through a `SqliteCommand`. |
 | Npgsql (slim data source) + Dapper.AOT | ✅ | none | Chosen for the state of an instance in `postgresql` mode. `NpgsqlSlimDataSourceBuilder`, without `EnableDynamicJson` nor any plugin: no dynamic type is in play. With `FOUNDRY_AOT_CHECK_POSTGRESQL` naming a server (a libpq URI of a role allowed to create a database), the check runs natively the version read from `information_schema`, an upsert `ON CONFLICT` in a transaction under `pg_advisory_xact_lock`, a full-text search (`tsvector @@ tsquery`) and a mapped row, then applies the chart's PostgreSQL schema to a database of its own and runs Foundry's PostgreSQL adapters on it; without it the publication alone is checked and the run prints `SKIP PostgreSQL`. As with SQLite, the writes in a transaction go through an `NpgsqlCommand`. A row type Dapper.AOT maps must be `internal` or `public`: a `private` one is left to reflection (DAP017). |
+| Microsoft.OpenApi.Kiota.Builder (Kiota as a library, command line only) | ✅ with the exception below | 4, at 2 places of `Microsoft.OpenApi.ApiManifest` | Writes the typed clients inside `foundry`, with nothing to install; the server runs Kiota's official binary, out of its process. `KiotaLibraryTests` compares every file it writes with the binary's. |
+
+## The one exception
+
+Kiota's library brings `Microsoft.OpenApi.ApiManifest`, which reads and writes API manifests with reflection-based JSON at two places: a lambda of the static constructor of `AccessRequest`, and `Extensions.Load`. Each gives a trimming and an AOT warning, and no version of the package is free of them.
+
+Foundry reads no API manifest. `src/Foundry.Cli/ApiManifest.Substitutions.xml` removes the body of these two methods from the native binary: they would throw if ever called, and there is nothing left to warn about. The warnings of every other method, of this package included, still fail the build.
+
+- The exception covers these two methods alone. Another one is a decision of the maintainer, never a line added to this file.
+- An update of the package that renames or fixes one of them fails the publication (`IL2009`): remove its line, or the whole exception.
 
 ## Rejected
 

@@ -7,6 +7,7 @@ import { useTrustedPipelines } from '../../shared/useTrustedPipelines/useTrusted
 import { AdminView } from './AdminView';
 import { ApiAssignments } from './ApiAssignments/ApiAssignments';
 import { ApiClaims } from './ApiClaims/ApiClaims';
+import { ApiDeletions } from './ApiDeletions/ApiDeletions';
 import { PartnerCompanies } from './PartnerCompanies/PartnerCompanies';
 import { SandboxRepository } from './SandboxRepository/SandboxRepository';
 import { TeamSpaces } from './TeamSpaces/TeamSpaces';
@@ -15,6 +16,7 @@ import { TrustedForges } from './TrustedForges/TrustedForges';
 import { useAdminViewModel, type AdminViewModelInput } from './useAdminViewModel';
 import { useApiAssignmentsViewModel } from './useApiAssignmentsViewModel/useApiAssignmentsViewModel';
 import { useApiClaimsViewModel } from './useApiClaimsViewModel/useApiClaimsViewModel';
+import { useApiDeletionsViewModel } from './useApiDeletionsViewModel/useApiDeletionsViewModel';
 import { usePartnerCompaniesViewModel, type PartnerCompaniesViewModelInput } from './usePartnerCompaniesViewModel/usePartnerCompaniesViewModel';
 import { useSandboxRepositoryViewModel } from './useSandboxRepositoryViewModel/useSandboxRepositoryViewModel';
 import { useSpaceRepositoriesViewModel } from './useSpaceRepositoriesViewModel/useSpaceRepositoriesViewModel';
@@ -30,38 +32,27 @@ export const AdminScreen = ({ saveFile, onNamed, onMembers, ...input }: AdminScr
   const sandbox = useSandboxRepositoryViewModel({ api: input.api, labels: input.labels });
   const spaces = useTeamSpacesViewModel({ api: input.api, labels: input.labels, onNamed, onMembers, onRefusal: input.onRefusal });
   const known = spaces?.rows ?? null;
-  // Who owns an API is told by both zones, and decides which pipelines still read it: what one changes, the others read again.
-  const [owners, setOwners] = useState(0);
-  const claims = useApiClaimsViewModel({
-    api: input.api, labels: input.labels, spaces: known, onValidated: () => {
-      setOwners(count => count + 1);
-      assignments.reload();
-    }
-  });
-  const assignments = useApiAssignmentsViewModel({
-    api: input.api, labels: input.labels, spaces: known, onDecided: () => {
-      setOwners(count => count + 1);
-      claims.reload();
-    }
-  });
-  const repositories = useSpaceRepositoriesViewModel({
-    api: input.api, labels: input.labels, onChanged: () => {
-      setOwners(count => count + 1);
-      claims.reload();
-      assignments.reload();
-    }
-  });
+  // Who owns an API, and which are deleted, is told by several zones, and decides which pipelines still read it: what one changes, the others read again.
+  const [changes, setChanges] = useState(0);
+  const tell = (...zones: { reload: () => void }[]) => {
+    setChanges(count => count + 1);
+    zones.forEach(zone => zone.reload());
+  };
+  const claims = useApiClaimsViewModel({ api: input.api, labels: input.labels, spaces: known, onValidated: () => tell(assignments, deletions) });
+  const assignments = useApiAssignmentsViewModel({ api: input.api, labels: input.labels, spaces: known, onDecided: () => tell(claims, deletions) });
+  const deletions = useApiDeletionsViewModel({ api: input.api, labels: input.labels, spaces: known, onDecided: () => tell(claims, assignments) });
+  const repositories = useSpaceRepositoriesViewModel({ api: input.api, labels: input.labels, onChanged: () => tell(claims, assignments, deletions) });
   const forges = useTrustedForgesViewModel({ api: input.api, labels: input.labels });
   const policy = useTokenPolicyViewModel({ api: input.api, labels: input.labels });
   const { api, labels } = input;
   const label = (key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters);
   const readTokens = useCallback(() => api.instanceTokens(), [api]);
   const tokens = useIssuedTokens({ label, labels, read: readTokens, revoke: id => api.revokePersonalToken(id) });
-  const admin = useAdminViewModel(input);
+  const admin = useAdminViewModel({ ...input, changes });
   const apis = admin.sdk?.apis ?? [];
   const readPipelines = useCallback(() => api.trustedPipelines(), [api]);
   const pipelines = useTrustedPipelines({
-    label, labels, read: readPipelines, apis, changes: owners,
+    label, labels, read: readPipelines, apis, changes,
     authorise: (name, repository) => api.authorisePipeline(name, repository), revoke: (name, repository) => api.revokePipeline(name, repository)
   });
   return (
@@ -69,6 +60,7 @@ export const AdminScreen = ({ saveFile, onNamed, onMembers, ...input }: AdminScr
       {spaces ? <TeamSpaces spaces={spaces} repositories={repositories} /> : null}
       {claims.panel ? <ApiClaims panel={claims.panel} /> : null}
       {assignments.panel ? <ApiAssignments panel={assignments.panel} /> : null}
+      {deletions.panel ? <ApiDeletions panel={deletions.panel} /> : null}
       {forges ? <TrustedForges forges={forges} /> : null}
       {pipelines ? <TrustedPipelines pipelines={pipelines} of="instance" apis={apis} /> : null}
       {tokens ? <IssuedTokens label={label} tokens={tokens} of="instance">{policy ? <TokenPolicy policy={policy} /> : null}</IssuedTokens> : null}

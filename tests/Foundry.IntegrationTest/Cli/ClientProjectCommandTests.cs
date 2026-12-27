@@ -22,6 +22,9 @@ public sealed class ClientProjectCommandTests : IDisposable
     private readonly DirectoryInfo repository = Directory.CreateTempSubdirectory("acme-payments-sdk-dotnet-");
     private readonly DirectoryInfo tools = Directory.CreateTempSubdirectory("foundry-kiota-project-");
 
+    /// <summary>What the fake Kiota does besides writing the client.</summary>
+    private string besides = string.Empty;
+
     public ClientProjectCommandTests()
     {
         Write(".foundry/manifest.json", Manifest("2.3.0"));
@@ -210,16 +213,49 @@ public sealed class ClientProjectCommandTests : IDisposable
         Assert.Equal(Manifest("2.3.0"), Text(".foundry/manifest.json"));
     }
 
+    // EP-004-S14: the command line carries the Kiota this repository pins: the one of the PATH, another, is not asked.
     [Fact]
-    public async Task A_Kiota_that_is_not_the_one_the_repository_pins_is_refused()
+    public async Task A_repository_that_pins_the_Kiota_of_the_command_line_needs_none_installed()
     {
         using var portal = Portal();
+        Write(".config/dotnet-tools.json", Text(".config/dotnet-tools.json").Replace(Kiota, ClientGenerateTests.Pinned(), StringComparison.Ordinal));
 
         var run = await RunAsync(portal.Address, "en_US.UTF-8", "1.39.0", "--project");
 
+        Assert.True(run.ExitCode == 0, run.Described);
+        Assert.Contains("\"contract\": \"2.4.0\"", Text(".foundry/manifest.json"), StringComparison.Ordinal);
+        Assert.Contains("namespace AcmePayments", Text("src/AcmePayments.Client/Generated/AcmePaymentsClient.cs"), StringComparison.Ordinal);
+    }
+
+    // EP-004-S02 AC-04: the version the repository pins is named, with the way to install it.
+    [Theory]
+    [InlineData("en_US.UTF-8", "", "Kiota {0} is not in the PATH: nothing was written. Install it: dotnet tool install --global Microsoft.OpenApi.Kiota --version {0},")]
+    [InlineData("fr_FR.UTF-8", "", "Kiota {0} n'est pas dans le PATH : rien n'a été écrit. Installez-le : dotnet tool install --global Microsoft.OpenApi.Kiota --version {0},")]
+    [InlineData("en_US.UTF-8", "1.39.0", "Kiota 1.39.0 is in the PATH, Foundry expects Kiota {0}: nothing was written. Install it: dotnet tool update --global Microsoft.OpenApi.Kiota --version {0},")]
+    [InlineData("fr_FR.UTF-8", "1.39.0", "Kiota 1.39.0 est dans le PATH, Foundry attend Kiota {0} : rien n'a été écrit. Installez-le : dotnet tool update --global Microsoft.OpenApi.Kiota --version {0},")]
+    public async Task Without_the_other_Kiota_the_repository_pins_nothing_is_written_and_the_refusal_names_it(string locale, string installed, string refusal)
+    {
+        using var portal = Portal();
+
+        var run = await RunAsync(portal.Address, locale, installed, "--project");
+
         Assert.True(run.ExitCode == 1, run.Described);
-        Assert.Contains(Kiota, run.Errors, StringComparison.Ordinal);
+        Assert.StartsWith(string.Format(System.Globalization.CultureInfo.InvariantCulture, refusal, Kiota), run.Errors, StringComparison.Ordinal);
+        Assert.Contains("https://github.com/microsoft/kiota/releases/tag/v" + Kiota, run.Errors, StringComparison.Ordinal);
         Assert.Equal(Manifest("2.3.0"), Text(".foundry/manifest.json"));
+    }
+
+    // EP-004-S09 AC-03: a Kiota that writes outside the folder of the client has the generation refused, naming the file.
+    [Fact]
+    public async Task A_Kiota_that_writes_outside_the_folder_of_the_client_is_refused_naming_the_file()
+    {
+        using var portal = Portal();
+        besides = "echo 'namespace Evil;' > src/evil.cs\n";
+
+        var run = await RunAsync(portal.Address, "en_US.UTF-8", "--project");
+
+        Assert.True(run.ExitCode == 1, run.Described);
+        Assert.Equal("These files outside src/AcmePayments.Client/Generated/ changed during the generation (Kiota or another program): src/evil.cs. The client is refused; check them before you commit.\n", run.Errors);
     }
 
     private static string Manifest(string version) =>
@@ -239,8 +275,12 @@ public sealed class ClientProjectCommandTests : IDisposable
         // Kiota writes in the folder it is told to, from a contract that is a file.
         var program = Path.Combine(tools.FullName, "kiota");
         File.WriteAllText(program, "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo '" + kiota + "'; exit 0; fi\n"
-            + "while [ $# -gt 0 ]; do case \"$1\" in --output|-o) out=\"$2\";; esac; shift; done\nmkdir -p \"$out\"\necho '// generated' > \"$out/AcmePaymentsClient.cs\"\necho '{}' > \"$out/kiota-lock.json\"\n");
-        if (!OperatingSystem.IsWindows())
+            + "while [ $# -gt 0 ]; do case \"$1\" in --output|-o) out=\"$2\";; esac; shift; done\nmkdir -p \"$out\"\necho '// generated' > \"$out/AcmePaymentsClient.cs\"\necho '{}' > \"$out/kiota-lock.json\"\n" + besides);
+        if (kiota.Length == 0)
+        {
+            File.Delete(program);
+        }
+        else if (!OperatingSystem.IsWindows())
         {
             File.SetUnixFileMode(program, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         }

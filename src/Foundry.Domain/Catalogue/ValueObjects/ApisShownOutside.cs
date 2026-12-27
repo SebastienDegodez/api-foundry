@@ -23,6 +23,9 @@ public sealed class ApisShownOutside
     public static ApisShownOutside Of(InternalCatalogue? catalogue) =>
         catalogue is null ? None : new(catalogue.Entries.Except(catalogue.Entries.Unowned()).Select(entry => entry.Name()));
 
+    /// <summary>The same, but the APIs of these names, deleted from the catalogue (A2.9).</summary>
+    public ApisShownOutside But(IReadOnlySet<ApiName> deleted) => new(names.Except(deleted));
+
     /// <summary>Whether the API of this name may be shown.</summary>
     public bool Hold(ApiName api) => names.Contains(api);
 }

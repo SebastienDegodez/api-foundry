@@ -180,7 +180,6 @@ services:
     build:
       context: client
       additional_contexts:
-        api: service:foundry-api
         cli: service:foundry-cli
     # The command line sends a token over http to localhost only: it shares the network of foundry-api.
     network_mode: service:foundry-api

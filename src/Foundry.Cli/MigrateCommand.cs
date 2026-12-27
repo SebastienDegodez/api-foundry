@@ -42,7 +42,7 @@ internal sealed class MigrateCommand(MigrateCommand.Outputs outputs, CliEnvironm
                 throw new UsageRefusedException("usage.migrate");
             }
             using var foundry = FoundryConnection.Connected(environment, model, scan, outputs.Files);
-            var migrating = ClientGenerationModule.Migrating(foundry, environment.Value(null, "PATH"), workingDirectory);
+            var migrating = ClientGenerationModule.Migrating(foundry, new KiotaLibrary(), environment.Value(null, "PATH"), workingDirectory);
             var touched = await migrating.HandleAsync(new ListTouchedCallsQuery(new ApiName(api), new ApiVersion(version)), cancellation);
             var apply = scan.Flag(model.MigrateApply);
             await (apply ? ClientGenerationModule.ApplyAsync(touched, workingDirectory, cancellation) : Task.CompletedTask);

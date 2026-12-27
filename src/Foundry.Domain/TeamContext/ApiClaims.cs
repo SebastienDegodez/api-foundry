@@ -22,6 +22,9 @@ public sealed class ApiClaims
     /// <summary>The claims that what was recorded of them and these journals give.</summary>
     public static ApiClaims Of(RecordedClaims recorded, OwnershipJournals owners) => new(recorded, owners);
 
+    /// <summary>The same claims, but those on the APIs of these names, which nobody is told of for now (A2.9): they stand again as they did afterwards.</summary>
+    public ApiClaims Without(IReadOnlySet<ApiName> names) => new(recorded.Without(names), owners);
+
     /// <summary>The claims that wait for an administrator, in the order they were recorded, each as it was made.</summary>
     public IReadOnlyList<ApiClaimEntry> Waiting(ApiProvenances apis) =>
         [.. recorded.Latest().Where(last => last.Change.Step is ApiClaimStep.Claim && !IsClosed(last, apis))];

@@ -31,7 +31,7 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// <summary>
 /// Composition of the generation of typed clients by Kiota (FR-401, FR-410, FR-411, EP-004-S02): for the HTTP host, the
 /// generator Foundry pins and the packages of its client (<see cref="ReadClientGeneratorUseCase"/>, the « SDK » tab); for
-/// the command line, the plan of a client (<see cref="PlanApiClientUseCase"/>: Kiota found in the PATH, the contract the
+/// the command line, the plan of a client (<see cref="PlanApiClientUseCase"/>: the Kiota the command line carries, the contract the
 /// catalogue of the Foundry instance serves to the person) and its writing by Kiota; the SDK repositories the administrators
 /// give to Foundry (EP-007).
 /// </summary>
@@ -62,11 +62,12 @@ public static class ClientGenerationModule
             provider.GetRequiredService<ISeenApis>(), provider.GetRequiredService<IContractsInForce>()));
         // EP-007: the initialisation of an SDK repository by its owner team: the Kiota the instance runs, found in its PATH (the
         // image embeds the binary of the version pinned), the model of the project, and the pull request on the forge.
-        var kiota = new KiotaOnPath(Environment.GetEnvironmentVariable("PATH"));
+        var path = Environment.GetEnvironmentVariable("PATH");
+        var kiota = new KiotaOnPath(path);
         services.TryAddSingleton<ISdkInitialisationSources>(provider => new CatalogueSdkSources(
             provider.GetRequiredService<IOwnedContracts>(), provider.GetRequiredService<IPinnedClientGenerator>(), kiota));
         services.TryAddSingleton<ISdkApiOwners>(provider => provider.GetRequiredService<ISdkInitialisationSources>());
-        services.TryAddSingleton<ISdkProjectsGateway>(provider => new KiotaSdkProjects(kiota.GenerateAsync, provider.GetRequiredService<IPinnedClientGenerator>(),
+        services.TryAddSingleton<ISdkProjectsGateway>(provider => new KiotaSdkProjects((plan, repository, token) => GenerateAsync(plan, path, repository, token), provider.GetRequiredService<IPinnedClientGenerator>(),
             SdkRegenerationSettings.Of(GitHubWorkflows.AddressOf(configuration))));
         services.TryAddSingleton(provider => new ForgeSdkInitialisations(
             ForgesModule.SdkForgesOf(provider.GetRequiredService<GitHubAccess>(), provider.GetRequiredService<AzureDevOpsAccess>()), provider.GetRequiredService<ITeamSpaceSettings>(),
@@ -80,7 +81,8 @@ public static class ClientGenerationModule
         services.TryAddSingleton<InitialiseSdkRepositoryUseCase>();
         services.AddSdkRegeneration(configuration);
         services.TryAddSingleton<GiveSdkRepositoryUseCase>();
-        services.TryAddSingleton<ListSdkRepositoriesUseCase>();
+        services.TryAddSingleton(provider => new ListSdkRepositoriesUseCase(provider.GetRequiredService<IUserAuthorization>(),
+            new SdkRepositoriesWithoutDeleted(provider.GetRequiredService<ISdkRepositoriesGateway>(), provider.GetRequiredService<IDeletedApis>())));
         // The tab alone reads the states kept for a few minutes; the commands and the regeneration ask the forge.
         services.TryAddSingleton(provider => new ReadApiSdkRepositoriesUseCase(
             provider.GetRequiredService<ISdkRepositoriesGateway>(), provider.GetRequiredService<ISdkApiSightingsGateway>(), provider.GetRequiredService<IUserAuthorization>(),
@@ -109,7 +111,8 @@ public static class ClientGenerationModule
         services.TryAddSingleton<ISdkRegenerationsGateway>(provider => new ForgeSdkRegenerations(SdkContractForgesOf(provider)));
         services.TryAddSingleton<ISdkRepositoryIdentitiesGateway>(provider => new SdkRepositoriesOfOwnedApis(new SdkRepositoriesNotRevoked(
             new ForgeSdkRepositoryIdentities(provider.GetRequiredService<ISdkRepositoriesGateway>(), SdkContractForgesOf(provider)),
-            provider.GetRequiredService<ISdkRepositoriesGateway>(), provider.GetRequiredService<ISdkPipelineRevocations>()), provider.GetRequiredService<IUnownedApis>()));
+            provider.GetRequiredService<ISdkRepositoriesGateway>(), provider.GetRequiredService<ISdkPipelineRevocations>()),
+            new UnownedOrDeletedApis(provider.GetRequiredService<IUnownedApis>(), provider.GetRequiredService<IDeletedApis>())));
         services.AddRevokedSdkPipelines(configuration);
         services.TryAddSingleton<ISdkPipelineRevocations>(provider => new AccessSdkPipelineRevocations(provider.GetRequiredService<IRevokedSdkPipelines>()));
         services.AddDomainEventsModule();
@@ -158,21 +161,21 @@ public static class ClientGenerationModule
     }
 
     /// <summary>
-    /// The plan of a client for <c>foundry client generate</c>: Kiota looked for in this PATH, the contract asked of this
+    /// The plan of a client for <c>foundry client generate</c>: this Kiota, the contract asked of this
     /// instance, its operations read by the published reader of Contract governance, the lock of Kiota read in the
     /// repository at <paramref name="repository"/>.
     /// </summary>
-    public static PlanApiClientUseCase Planning(FoundryInstance foundry, string? path, string repository) =>
-        Planning(new PortalClientContracts(foundry, new ContractOperationsDescriptions(new YamlContractDescriptions())), path, repository);
+    public static PlanApiClientUseCase Planning(FoundryInstance foundry, IClientGeneratorGateway kiota, string repository) =>
+        Planning(new PortalClientContracts(foundry, new ContractOperationsDescriptions(new YamlContractDescriptions())), kiota, repository);
 
     /// <summary>
     /// The same plan for <c>foundry client generate --contract</c>, from the text of a contract the person holds, no Foundry
     /// instance being asked; with the name that contract gives its API.
     /// </summary>
-    public static (PlanApiClientUseCase Planning, ApiName Name) PlanningHeld(string contract, string? path, string repository)
+    public static (PlanApiClientUseCase Planning, ApiName Name) PlanningHeld(string contract, IClientGeneratorGateway kiota, string repository)
     {
         var held = new HeldClientContract(new ContractIdentities(new YamlContractShapes()), contract);
-        return (Planning(held, path, repository), held.Name);
+        return (Planning(held, kiota, repository), held.Name);
     }
 
     /// <summary>Whether <see cref="DownloadContractAsync"/> reads a contract at this address.</summary>
@@ -185,21 +188,29 @@ public static class ClientGenerationModule
         return await download.ReadAsync(address, cancellationToken);
     }
 
-    private static PlanApiClientUseCase Planning(IClientContractsGateway contracts, string? path, string repository) =>
-        new(new PinnedKiota(), new KiotaOnPath(path), contracts, new KiotaLockFiles(repository));
+    private static PlanApiClientUseCase Planning(IClientContractsGateway contracts, IClientGeneratorGateway kiota, string repository) =>
+        new(new PinnedKiota(), kiota, contracts, new KiotaLockFiles(repository));
 
-    /// <summary>Has the Kiota of this PATH write the client of the plan in the repository at <paramref name="repository"/>.</summary>
-    public static Task GenerateAsync(ApiClientPlanViewModel plan, string? path, string repository, CancellationToken cancellationToken) =>
-        new KiotaOnPath(path).GenerateAsync(plan, repository, cancellationToken);
+    /// <summary>Has this Kiota write the client of the plan in the repository at <paramref name="repository"/>.</summary>
+    public static Task GenerateAsync(ApiClientPlanViewModel plan, IClientGeneratorGateway kiota, string repository, CancellationToken cancellationToken) =>
+        new KiotaClients(kiota).GenerateAsync(plan, repository, cancellationToken);
+
+    /// <summary>The same with the binary of Kiota in this PATH: the server's.</summary>
+    internal static Task GenerateAsync(ApiClientPlanViewModel plan, string? path, string repository, CancellationToken cancellationToken) =>
+        GenerateAsync(plan, new KiotaOnPath(path), repository, cancellationToken);
 
     /// <summary>
     /// What is to regenerate in the SDK repository of this working copy, its folder and that of the files of the pull request still
     /// open (<see cref="SdkWorkingCopy"/>), for <c>foundry client generate --project</c>
-    /// (EP-007): the contract Foundry imported asked of this instance, Kiota looked for in this PATH, the changes since the contract
+    /// (EP-007): the contract Foundry imported asked of this instance, this Kiota, the changes since the contract
     /// the repository holds classified here, by the classifier of Contract governance the portal uses.
     /// </summary>
-    public static PlanSdkRegenerationUseCase PlanningProject(FoundryInstance foundry, string? path, (string Repository, string? Proposed) copy) =>
-        new(new SdkCheckoutFolder(copy.Repository), new PortalSdkContracts(foundry, PointedAt), new KiotaOnPath(path), ReleasesOf(new SdkWorkingCopy(copy.Repository, copy.Proposed)));
+    public static PlanSdkRegenerationUseCase PlanningProject(FoundryInstance foundry, IClientGeneratorGateway kiota, string? path, (string Repository, string? Proposed) copy) =>
+        new(new SdkCheckoutFolder(copy.Repository), new PortalSdkContracts(foundry, PointedAt), KiotaOf(copy.Repository, kiota, path), ReleasesOf(new SdkWorkingCopy(copy.Repository, copy.Proposed)));
+
+    /// <summary>This Kiota when the SDK repository pins its version, else the one of this PATH.</summary>
+    private static KiotaOfSdkRepository KiotaOf(string repository, IClientGeneratorGateway kiota, string? path) =>
+        new(kiota, new KiotaOnPath(path), new SdkCheckoutFolder(repository));
 
     /// <summary>The version of the SDK of this working copy, and the changes of its contract.</summary>
     internal static ISdkReleasesGateway ReleasesOf(SdkWorkingCopy copy) =>
@@ -219,15 +230,15 @@ public static class ClientGenerationModule
     }
 
     /// <summary>
-    /// Has the Kiota of this PATH write the code of the SDK, then writes it, its contract, its manifest, its version and its entry of
+    /// Has this Kiota write the code of the SDK, then writes it, its contract, its manifest, its version and its entry of
     /// the changelog in the repository, whose guides are read on this instance; for a plan without a contract, only the version and
     /// the entry of a pull request still open are taken back.
     /// </summary>
-    public static Task RegenerateAsync(SdkRegenerationPlanViewModel plan, FoundryInstance foundry, string? path, (string Repository, string? Proposed) copy, CancellationToken cancellationToken)
+    public static Task RegenerateAsync(SdkRegenerationPlanViewModel plan, FoundryInstance foundry, IClientGeneratorGateway kiota, string? path, (string Repository, string? Proposed) copy, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(foundry);
-        return RegenerateAsync(plan, new KiotaOnPath(path).GenerateAsync, new SdkWorkingCopy(copy.Repository, copy.Proposed), foundry.ChangesPageOf(plan.Source.Api), cancellationToken);
+        return RegenerateAsync(plan, new KiotaClients(KiotaOf(copy.Repository, kiota, path)).GenerateAsync, new SdkWorkingCopy(copy.Repository, copy.Proposed), foundry.ChangesPageOf(plan.Source.Api), cancellationToken);
     }
 
     internal static async Task RegenerateAsync(
@@ -249,13 +260,13 @@ public static class ClientGenerationModule
     }
 
     /// <summary>
-    /// The analysis of a migration for <c>foundry migrate</c> (FR-505): Kiota and dotnet looked for in this PATH, the changes and
+    /// The analysis of a migration for <c>foundry migrate</c> (FR-505): this Kiota, dotnet looked for in this PATH, the changes and
     /// the contract asked of this instance, the lock and the code read in the repository at <paramref name="repository"/>, which
     /// nothing is written in; what the published guides make of the calls is only proposed (<see cref="ApplyAsync"/>).
     /// </summary>
-    public static ListTouchedCallsUseCase Migrating(FoundryInstance foundry, string? path, string repository) =>
-        new(new PinnedKiota(), new KiotaOnPath(path), new KiotaLockFiles(repository),
-            new PortalMigrationSources(foundry, new ContractOperationsDescriptions(new YamlContractDescriptions())), new DotnetConsumerCompilations(path, repository));
+    public static ListTouchedCallsUseCase Migrating(FoundryInstance foundry, IClientGeneratorGateway kiota, string? path, string repository) =>
+        new(new PinnedKiota(), kiota, new KiotaLockFiles(repository),
+            new PortalMigrationSources(foundry, new ContractOperationsDescriptions(new YamlContractDescriptions())), new DotnetConsumerCompilations(kiota, path, repository));
 
     /// <summary>
     /// Writes the fixes of an analysis in the repository at <paramref name="repository"/> (FR-505, <c>--apply</c>): exactly those

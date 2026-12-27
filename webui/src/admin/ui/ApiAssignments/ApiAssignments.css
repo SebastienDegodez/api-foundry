@@ -1,5 +1,5 @@
-/* Shared with the claims on the APIs (ApiClaims), listed and confirmed alike. */
-@scope (#administration > section.card:is(.api-assignments, .api-claims)) {
+/* Shared with the claims on the APIs (ApiClaims) and the deleted APIs (ApiDeletions), listed and confirmed alike. */
+@scope (#administration > section.card:is(.api-assignments, .api-claims, .api-deletions)) {
   h3 {
     margin: 0 0 0.3em;
     font-size: 1em;

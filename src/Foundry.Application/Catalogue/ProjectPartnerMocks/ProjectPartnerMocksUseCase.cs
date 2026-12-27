@@ -13,6 +13,8 @@ namespace Foundry.Application.Catalogue;
 /// loses it: a masked part is never served for want of a new mock. Before the first pass of the catalogue nothing is known of
 /// any API, and what was written stays. A pass that finds the mocks of every company written from the very inputs it reads
 /// (<see cref="MockInputs"/>), by this replica or by another, reads no contract and writes nothing.
+/// So is that of an API deleted from the catalogue (A2.9), whatever Microcks imported since: nothing new reaches a partner of an API taken from
+/// them, and the first pass after a restoration writes the version then in force.
 /// </summary>
 public sealed class ProjectPartnerMocksUseCase(
     IKeptCatalogueGateway catalogue,
@@ -40,7 +42,8 @@ public sealed class ProjectPartnerMocksUseCase(
         // Nothing open needs no name; the revision is read before what it tells of, so that a change meanwhile is seen next time.
         var opened = views.SelectMany(view => view.Apis.Select(api => new PartnerOpening(api.Name, view.Company))).ToValueList();
         var teams = opened.Count > 0 ? await sources.TeamNamesAsync(cancellationToken) : [];
-        var inputs = new MockInputs(kept, await sources.ContractsRevisionAsync(cancellationToken), new MockDecisions(decisions, masks), declared, opened, teams ?? []).Print();
+        var deleted = await catalogue.DeletedAsync(cancellationToken);
+        var inputs = new MockInputs(kept, await sources.ContractsRevisionAsync(cancellationToken), new MockDecisions(decisions, masks), declared, opened, teams ?? []) { Deleted = deleted }.Print();
         var former = await FormerAsync(declared.Select(company => company.Declared.Id), cancellationToken);
         if (teams is not null && former.Values.All(mocks => mocks?.WrittenFrom == inputs))
         {
@@ -53,7 +56,7 @@ public sealed class ProjectPartnerMocksUseCase(
         // One API at a time: its contract is read once, whatever the number of companies it is open to.
         foreach (var name in views.SelectMany(view => view.Apis).Select(api => api.Name).Distinct())
         {
-            var open = await OpenMocks.ReadAsync(sources, kept.Entries.Named(name)!, masks.InForce(name), cancellationToken);
+            var open = deleted.Contains(name) ? null : await OpenMocks.ReadAsync(sources, kept.Entries.Named(name)!, masks.InForce(name), cancellationToken);
             foreach (var view in views.Where(view => view.Find(name) is not null))
             {
                 var decidedAt = PartnerMockDecisions.LastAbout(new PartnerOpening(name, view.Company), decisions, masks);

@@ -1393,6 +1393,14 @@ export type ApiClaimStanding = { claimable: boolean; withdrawable: boolean; clai
 // The claims that wait for an administrator of the instance (A4.5), the oldest first, each with the partners its API is open to.
 export type WaitingApiClaim = { id: string; api: string; space: string; person: string; at: string; partners: { company: string; name: string }[] };
 export type ApiClaims = { claims: WaitingApiClaim[] };
+// The APIs an administrator of the instance may delete from the catalogue (A2.9), those deleted, the most recent first, and the journal, the
+// most recent first. « version » is the one Microcks holds now, null once it holds the API no more; « partners » read the API, or will read
+// it again once it is restored.
+export type ApiDeletions = { apis: DeletableApi[]; deleted: DeletedApi[]; decisions: ApiDeletionDecision[] };
+export type ApiReader = { company: string; name: string };
+export type DeletableApi = { api: string; version: string; partners: ApiReader[] };
+export type DeletedApi = { api: string; version: string | null; teams: string[]; person: string; at: string; partners: ApiReader[] };
+export type ApiDeletionDecision = { person: string; at: string; api: string; deleted: boolean };
 // The organisations of Azure DevOps whose pipelines Foundry trusts (EP-007), by name, each with its identifier and the address of its
 // issuer, and the decisions about them, the most recent first.
 export type TrustedForges = { forges: TrustedForge[]; decisions: ForgeTrustDecision[] };

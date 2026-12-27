@@ -184,11 +184,16 @@ public sealed class InternalCatalogue
     /// The catalogue as a person of these teams sees it (A5.2, NFR-A02): without the private APIs none of these teams owns,
     /// nor their comparisons and replays; the same catalogue when none is hidden from them.
     /// </summary>
-    public InternalCatalogue SeenBy(IReadOnlyCollection<TeamSpaceId> teams, PrivateApis privates)
-    {
-        var hidden = HiddenFrom(teams, privates);
-        return new(Entries.Except(hidden), pass with { Proposed = pass.Proposed.Except(hidden) });
-    }
+    public InternalCatalogue SeenBy(IReadOnlyCollection<TeamSpaceId> teams, PrivateApis privates) => Without(HiddenFrom(teams, privates));
+
+    /// <summary>The same catalogue without the APIs of these names, nor their comparisons and replays.</summary>
+    public InternalCatalogue Without(IReadOnlySet<ApiName> names) => new(Entries.Except(names), pass with { Proposed = pass.Proposed.Except(names) });
+
+    /// <summary>
+    /// Whether the partners this API is open to read it, or would if it were not deleted (A2.9): never one private to its team (A5.2) nor one
+    /// no team owns (A4.2). One this catalogue holds no more counts as read: they would read it once it is imported again.
+    /// </summary>
+    public bool ShowsOutside(ApiName api, PrivateApis privates) => Entries.Named(api)?.Owner().IsCommon() is not true && !privates.Hold(api);
 
     /// <summary>
     /// The same catalogue, each API no team owns with its four facts alone, without its comparisons nor its replays (A4.2): what anyone of
