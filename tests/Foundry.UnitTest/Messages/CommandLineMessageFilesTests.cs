@@ -13,7 +13,7 @@ public sealed class CommandLineMessageFilesTests
     private static readonly string[] AuditRefusals =
     [
         "ContractNotSupported", "ContractNotReadable.NOT_OPENAPI", "ContractNotReadable.TOO_LARGE", "ContractNotReadable.ALIASES",
-        "ContractNotReadable.DUPLICATE_KEY", "MicrocksUnavailable", "ImportedApiNotFound", "FileError", "GenerationImpossible",
+        "ContractNotReadable.DUPLICATE_KEY", "ContractNotReadable.LONG_KEYS", "MicrocksUnavailable", "ImportedApiNotFound", "FileError", "GenerationImpossible",
         "usage.source-not-supported", "usage.microcks-api", "usage.address", "usage.description", "report.written",
         "audit.heading", "audit.finding", "audit.summary", "audit.level.error", "audit.level.warning", "option.contract",
         "option.sarif", "option.language", "option.microcks-url", "option.microcks-client-id", "option.microcks-client-secret-file",

@@ -300,6 +300,30 @@ public sealed class YamlContractOutlinesTests
             [Reason(Bomb(25, "{x: 1}")), Reason(Recursive), Reason(Twice), Reason(Head + "x: '" + new string('a', 8 * 1024 * 1024) + "'\n")]);
     }
 
+    /// <summary>Each node keeps its pointer: one key of 200,000 characters above 2,000 fields took several GiB (#968).</summary>
+    [Theory]
+    [InlineData("{type: string}")]
+    [InlineData("{}")]
+    public void RefusesAKeyTooLongForWhatItHoldsBeforeSpellingItAtEachNode(string field)
+    {
+        var fields = string.Join(", ", Enumerable.Range(0, 2000).Select(index => "f" + index + ": " + field));
+        var hostile = Head + "components:\n  schemas:\n    ? " + new string('k', 200_000) + "\n    : {properties: {" + fields + "}}\n";
+        var before = GC.GetAllocatedBytesForCurrentThread();
+
+        Assert.Equal(ContractNotReadableReason.LongKeys, Reason(hostile));
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 1_000_000_000);
+    }
+
+    [Fact]
+    public void ReadsALongKeyThatHoldsFewNodes()
+    {
+        var key = new string('k', 200_000);
+
+        Assert.Equal(
+            ["#/components/schemas/" + key],
+            outlines.Outline(Head + "components:\n  schemas:\n    ? " + key + "\n    : {additionalProperties: true}\n").Marked(MarkKind.OpenSchema).Select(location => location.Site.Name));
+    }
+
     [Fact]
     public void RefusesAStreamOfSeveralDocumentsAsSnakeYamlDoes()
     {
