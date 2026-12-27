@@ -82,7 +82,7 @@ Trigger: a pipeline runs `foundry audit --contract order-api.yaml --team-space p
 Rules:
 
 - The folder is named after its team space, as for `foundry generate`. Without the option, or when the team wrote no rules, the ruleset is `foundry v1`; the output always names the ruleset.
-- A folder that does not exist is a usage error, exit `64`: a mistyped path never leaves the pipeline green under other rules.
+- A blank path, or a folder without `.foundry/`, is a usage error, exit `64`: a mistyped path or an unset variable never leaves the pipeline green under other rules.
 - `AuditRulesNotReadable` and `AuditRulesInvalid` exit `1` with the message naming the entry; nothing is audited and no report is written.
 
 ## List the rules of the team ruleset

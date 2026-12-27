@@ -189,14 +189,16 @@ public sealed class AuditCommandTests : IDisposable
         Assert.Empty(run.Output);
     }
 
-    [Fact]
-    public async Task A_team_space_folder_that_does_not_exist_is_a_usage_error()
+    [Theory]
+    [InlineData("payments-taem")]
+    [InlineData("reference")]
+    [InlineData("")]
+    [InlineData(" ")]
+    public async Task A_team_space_that_is_no_folder_holding_its_foundry_folder_is_a_usage_error(string folder)
     {
-        var missing = Path.Combine(directory, "payments-taem");
+        var run = await CliRun.Of("audit", "--contract", OrderApi, "--team-space=" + folder);
 
-        var run = await CliRun.Of("audit", "--contract", OrderApi, "--team-space", missing);
-
-        Assert.Equal((64, "the team space folder does not exist: " + missing + "\n"), (run.ExitCode, run.Errors));
+        Assert.Equal((64, "--team-space needs an existing folder that holds .foundry/: \"" + folder + "\"\n", string.Empty), (run.ExitCode, run.Errors, run.Output));
     }
 
     /// <summary>The folder of payments-team, with these audit rules; without rules when none are given.</summary>

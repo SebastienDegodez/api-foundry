@@ -46,8 +46,8 @@ internal sealed class AuditCommand(TextWriter output, CliEnvironment environment
     }
 
     /// <summary>
-    /// The ruleset of the team space whose folder is given. A folder that does not exist is a usage error: a mistyped path must not
-    /// leave the pipeline green under « foundry v1 ».
+    /// The ruleset of the team space whose folder is given. A blank path (an unset variable of the pipeline) or a folder without
+    /// <c>.foundry/</c> is a usage error: neither must leave the pipeline green under « foundry v1 ».
     /// </summary>
     private async Task<Ruleset> RulesetAsync(CancellationToken cancellation)
     {
@@ -55,10 +55,12 @@ internal sealed class AuditCommand(TextWriter output, CliEnvironment environment
         {
             return Ruleset.Foundry();
         }
+        if (string.IsNullOrWhiteSpace(given) || !Directory.Exists(Path.Combine(Path.GetFullPath(given, workingDirectory), ".foundry")))
+        {
+            throw new UsageRefusedException("usage.team-space-missing", given);
+        }
         var folder = TeamSpaceFolder.Of(given, workingDirectory);
-        return Directory.Exists(Path.Combine(folder.Directory, folder.TeamSpace.Value))
-            ? await ContractAuditsModule.RulesetOfAsync(folder.Directory, folder.TeamSpace, cancellation)
-            : throw new UsageRefusedException("usage.team-space-missing", given);
+        return await ContractAuditsModule.RulesetOfAsync(folder.Directory, folder.TeamSpace, cancellation);
     }
 
     /// <summary>A file is located by its path relative to the working directory, the way a pipeline's checkout names it, or by its <c>file:</c> URI outside it.</summary>
