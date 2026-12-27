@@ -620,3 +620,7 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     And elle lit « written-dates : 3 / 5 » pour les humains
     And elle lit « one-way-to-page : 0 / 2 » pour les agents
     And elle lit « one-way-to-page : 0 / 2 » pour les humains
+    And elle lit plus loin quoi corriger :
+      | critère         | agents | humains | combien | où                       |
+      | written-dates   | +2     | +2      | 1       | GET /guests › birthDate  |
+      | one-way-to-page | +2     | +2      | 1       | GET /guests              |

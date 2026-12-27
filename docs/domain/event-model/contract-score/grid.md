@@ -122,12 +122,12 @@ choice: no study found compares all these criteria.
 | `standard-schemas` | the version the document says it follows is 3.1 or later |
 | `explained-operations` | share of the operations with a summary and a description, neither blank, that differ whatever their case |
 | `consistent-names` | all or nothing: the names of the fields and of the parameters all join their words one way (`claimId`), headers and cookies aside; nothing to judge without a name of several words |
-| `written-dates` | share of the date fields and parameters written as a text that have a `format` or a `pattern`. A date is known by its format (`date`, `date-time`), or by a whole word of its name: the last one (`date`, `datetime`, `timestamp`, or `at` after another word), or `date` first (`dateOfBirth`); never `dateFormat`, nor a part of a word (`update`). A number is not judged, nor the name of a header or of a cookie |
+| `written-dates` | share of the date fields and parameters written as a text that have a `format` or a `pattern`. A date is known by its format (`date`, `date-time`), or by a whole word of its name: the last one (`date`, `datetime`, `timestamp`, or `at` after another word), or `date` first, before a word that says of what (`dateOfBirth`, `dateDebut`); never `dateTimeZone`, nor a part of a word (`update`). A number is not judged, nor a text whose values are listed or composed, nor the name of a header or of a cookie |
 | `grouped-operations` | share of the operations with a tag |
 | `guide` | the document has `externalDocs` with an address |
 | `linked-operations` | one answer has an OpenAPI link; asked of a contract with a POST that answers `201` |
 | `paged-lists` | share of the GET that answer a list which take a page, a limit or a cursor; a list inside an object is seen by that parameter alone |
-| `one-way-to-page` | all or nothing: every GET that moves in a list takes the most common way of the contract, a cursor (`cursor`, `pageToken`), an offset (`offset`, `skip`) or a number of page (`page`, `pageNumber`); it may offer others too. The size of a page is not a way. Nothing to judge with fewer than two of them |
+| `one-way-to-page` | all or nothing: every GET that moves in a list takes the most common way of the contract, a cursor (`cursor`, `pageToken`), an offset (`offset`, `skip`) or a number of page (`page`, `pageNumber`); it may offer others too. The size of a page is not a way. A deprecated operation, or one that answers a file, is not judged. Nothing to judge with fewer than two of them |
 | `described-servers` | share of the servers with a description |
 | `declared-duplicates` | share of the POST answering `201` that declare `409`, as is or as its range |
 | `retry-delay` | share of the operations that declare `429` or `503` whose answers of these codes all have `Retry-After` |

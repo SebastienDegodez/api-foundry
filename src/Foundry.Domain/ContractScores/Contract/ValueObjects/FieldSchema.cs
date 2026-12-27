@@ -36,6 +36,9 @@ public sealed record FieldSchema(SchemaKeywords Keywords, FieldSchema? Items)
         _ => Keywords.HasOneOf("properties", "patternProperties", "additionalProperties"),
     };
 
+    /// <summary>Whether it is a text whose values the schema neither lists nor composes.</summary>
+    internal bool IsAFreeText() => Keywords.Type.IsAText() && !Keywords.HasOneOf(ValuesListed);
+
     /// <summary>Whether it tells how its text is written.</summary>
     internal bool TellsItsForm() => Keywords.HasOneOf("format", "pattern");
 }

@@ -49,6 +49,9 @@ public sealed record AnswerBody(IReadOnlyList<DescribedBody> Descriptions)
     /// <summary>Whether each of its JSON contents gives its schema; a file needs none.</summary>
     internal bool TellsItsSchemas() => Descriptions.All(body => body.Schema is not null || !body.Type.IsJson());
 
+    /// <summary>Whether it has contents, none of them in JSON.</summary>
+    internal bool IsAFile() => !IsEmpty() && !Descriptions.Any(body => body.Type.IsJson());
+
     /// <summary>Whether it is a list.</summary>
     internal bool IsList() => Descriptions.Any(body => body.Schema?.IsList is true);
 

@@ -134,7 +134,13 @@ public sealed class CriteriaAtTheirFrontierTest
     [InlineData("seat: { type: string }", null)]
     [InlineData("dateFormat: { type: string }", null)]
     [InlineData("date_range: { type: string }", null)]
+    [InlineData("dateTimeZone: { type: string }", null)]
+    [InlineData("up_to_date: { type: string }", null)]
+    [InlineData("validToDate: { type: string }", 0)]
     [InlineData("the_date_used: { type: string }", null)]
+    [InlineData("sortDate: { type: string, enum: [asc, desc] }", null)]
+    [InlineData("updatedAt: { type: string, oneOf: [{ format: date }, { format: date-time }] }", null)]
+    [InlineData("createdAt: { type: [string, 'null'] }", 0)]
     [InlineData("email: { type: string, format: email }", null)]
     [InlineData("'1': { type: string }", null)]
     public void The_dates_tell_how_they_are_written_or_not(string properties, int? earned) => Assert.Equal(
@@ -159,6 +165,15 @@ public sealed class CriteriaAtTheirFrontierTest
     [Fact]
     public void A_list_paged_in_two_ways_follows_the_others() =>
         Assert.True(Gives("one-way-to-page", $"{Listing("page")} }}, /rates: {{ {Listing("cursor", "page")}"));
+
+    [Theory]
+    [InlineData("deprecated: true, responses: { '200': {} }", true)]
+    [InlineData("responses: { '200': { content: { application/pdf: {} } } }", true)]
+    [InlineData("responses: { '200': { content: { application/pdf: {}, application/json: {} } } }", false)]
+    [InlineData("responses: { '200': {} }", false)]
+    public void What_will_stop_or_answers_a_file_is_not_compared(string other, bool alike) => Assert.Equal(alike, Gives(
+        "one-way-to-page",
+        $"{Listing("page")} }}, /rates: {{ {Listing("page")} }}, /old: {{ get: {{ parameters: [{{ name: cursor, in: query }}], {other} }}"));
 
     [Fact]
     public void Only_what_reads_is_paged() =>

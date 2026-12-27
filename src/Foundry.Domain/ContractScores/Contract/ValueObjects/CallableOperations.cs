@@ -104,11 +104,12 @@ public sealed record CallableOperations(IReadOnlyList<CallableOperation> All)
 
     /// <summary>
     /// Whether one way to move in a list works in them all, the others being those that do not follow the most common one;
-    /// nothing to judge with fewer than two of them.
+    /// nothing to judge with fewer than two of them. The page of a file is not a list, and an operation that will stop is
+    /// left as it is.
     /// </summary>
     internal Judgement PageAlike()
     {
-        List<CallableOperation> paged = [.. All.Where(operation => operation.Call().WaysToPage().Any())];
+        List<CallableOperation> paged = [.. All.Where(operation => !operation.Standing().Deprecated && !operation.Declared().To("200").Any(answer => answer.Body().IsAFile()) && operation.Call().WaysToPage().Any())];
         if (paged.Count < 2)
         {
             return Judgement.Nothing;

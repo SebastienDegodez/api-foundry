@@ -109,6 +109,17 @@ public sealed class ScoringGridTest
         Assert.Empty(score.Humans.Readiness.Limits);
     }
 
+    // A version that was published keeps what it asked: these two came with the seventh.
+    [Theory]
+    [InlineData(6, false)]
+    [InlineData(7, true)]
+    public void The_dates_are_asked_since_the_seventh_version(int version, bool asked)
+    {
+        var dated = Contract(new ContractFields([new ContractField(new(new("createdAt", new("Quote", "createdAt")), true), Schema("string", "format"))], []), []);
+
+        Assert.Equal(asked, ScoringGrid.Appraise(dated, version).Score.Humans.Criteria.Any(points => points.Criterion == "written-dates"));
+    }
+
     [Fact]
     public void The_share_of_nothing_is_none() => Assert.Equal(0, Points.None.Percent());
 
