@@ -17,7 +17,8 @@ public sealed class WriteOperationContextTest
     private static readonly CatalogueFieldType Text = new("string", null, null, null);
 
     private static readonly ApiOperationViewModel Bare = new(
-        ApiIdentity.Of("ledger-export", "1.0.0"), ApiOwner.Common(), null, null, false, [], new OperationPageViewModel("GET /entries", "GET /entries", null, [])) { Protocol = "REST" };
+        ApiIdentity.Of("ledger-export", "1.0.0"), ApiOwner.Common(), null, null, false, [], new OperationPageViewModel("GET /entries", "GET /entries", null, []))
+    { Protocol = "REST" };
 
     [Fact]
     public void A_page_without_date_mock_field_nor_example_says_so_with_the_words_of_the_page()
