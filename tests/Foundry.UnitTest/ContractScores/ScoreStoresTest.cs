@@ -96,6 +96,17 @@ public sealed class ScoreStoresTest : IDisposable
             new AudienceScore([new CriterionPoints("presentation", new Points(10, 10))], new Readiness(ReadinessLevel.Best, []))),
             [new Improvement(new Lack("described-fields", new LackingPlaces(8, ["Claim › policyId"])), new PointsToGain(4, 3))]));
 
+    [Fact]
+    public async Task A_link_in_the_folder_of_the_scores_is_told_and_hides_no_other()
+    {
+        await Store("file").WriteAsync(Score("Claims", 26), Stop);
+        var kept = Assert.Single(Directory.GetFiles(folder, "*.json", SearchOption.AllDirectories));
+        File.CreateSymbolicLink(Path.Combine(Path.GetDirectoryName(kept)!, "link.json"), kept);
+
+        Assert.Single(await Store("file").AllAsync(Stop));
+        Assert.StartsWith("Ignored the score of a contract: The store refuses a link", Assert.Single(told), StringComparison.Ordinal);
+    }
+
     /// <summary>Keeps a document nobody can read as the score of an API.</summary>
     private async Task DamageAsync(string mode, string api)
     {

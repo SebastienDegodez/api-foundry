@@ -65,7 +65,7 @@ export type CatalogueViewModel = {
   states: StateChoice[];
   chooseState: (state: CatalogueState | '') => void;
   // The order chosen, by last verification first as the mock-up shows it, and the orders offered (EP-001-S19), then by the
-  // points for the agents or for the humans, the APIs without points last.
+  // points for the agents or for the humans, the APIs without points last; that order is offered once an API has points to compare.
   sort: CatalogueOrder;
   sorts: SortChoice[];
   chooseSort: (sort: CatalogueOrder) => void;
@@ -85,7 +85,8 @@ export type CatalogueViewModel = {
 
 const SCOPES: CatalogueScope[] = ['all', 'mine', 'common'];
 const STATES: CatalogueState[] = ['without-contract', 'proposed', 'divergences'];
-const SORTS: CatalogueOrder[] = ['verified', 'name', 'agents', 'humans'];
+const SORTS: CatalogueOrder[] = ['verified', 'name'];
+const SORTS_BY_POINTS: CatalogueOrder[] = ['agents', 'humans'];
 
 export function useCatalogueViewModel({ api, labels, onRefusal, onChanges, onOperations, onProposed, round = 0 }: CatalogueViewModelInput): CatalogueViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
@@ -150,7 +151,7 @@ export function useCatalogueViewModel({ api, labels, onRefusal, onChanges, onOpe
     states: STATES.map(value => ({ value, label: label(`ui.catalogue.state.${value}`), chosen: value === state })),
     chooseState: chosen => setState(current => (current === chosen ? '' : chosen)),
     sort,
-    sorts: SORTS.map(value => ({ value, label: label(`ui.catalogue.sort.${value}`) })),
+    sorts: [...SORTS, ...(scores.length > 0 ? SORTS_BY_POINTS : [])].map(value => ({ value, label: label(`ui.catalogue.sort.${value}`) })),
     chooseSort: setSort,
     recentChanges: catalogue && recentChangeLines(label, catalogue.recentChanges, change => changeText(labels, change)),
     recentEmpty: catalogue && catalogue.recentChanges.length === 0 && (catalogue.recentDivergences ?? []).length === 0 ? label('ui.catalogue.recent.empty') : null,

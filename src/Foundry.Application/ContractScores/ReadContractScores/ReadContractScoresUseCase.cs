@@ -11,7 +11,6 @@ public sealed class ReadContractScoresUseCase(IKeptScoresGateway scores, IScoreR
 {
     public async Task<ContractScoresViewModel> HandleAsync(ReadContractScoresQuery query, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(query);
         authorization.RequireInternalUser();
         var readable = (await readers.ReadableAsync(authorization.TeamSpaces(), cancellationToken)).ToHashSet();
         readable.IntersectWith((await contracts.ApisAsync(cancellationToken)).Select(api => api.Name));

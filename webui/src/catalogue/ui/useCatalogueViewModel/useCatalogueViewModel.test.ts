@@ -234,8 +234,7 @@ describe('useCatalogueViewModel', () => {
     const hook = setup({ catalogue: catalogueOf });
     await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
     expect([hook.result.current.sort, hook.result.current.sorts]).toEqual(['verified', [
-      { value: 'verified', label: 'dernière vérification' }, { value: 'name', label: 'nom' },
-      { value: 'agents', label: 'note pour les agents' }, { value: 'humans', label: 'note pour les humains' }]]);
+      { value: 'verified', label: 'dernière vérification' }, { value: 'name', label: 'nom' }]]);
     act(() => hook.result.current.chooseScope('mine'));
     act(() => hook.result.current.chooseSort('name'));
     await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'mine', protocol: null, state: null, sort: 'name' }));
@@ -263,6 +262,8 @@ describe('useCatalogueViewModel', () => {
     const catalogueOf = vi.fn(async () => scored);
     const hook = setup({ catalogue: catalogueOf, contractScores: async () => scores });
     await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
+    await waitFor(() => expect(hook.result.current.sorts.slice(2)).toEqual([
+      { value: 'agents', label: 'note pour les agents' }, { value: 'humans', label: 'note pour les humains' }]));
     act(() => hook.result.current.chooseSort('agents'));
     await waitFor(() => expect(names(hook)).toEqual(['acme-orders', 'acme-loyalty', 'acme-geo', 'acme-stock']));
     expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: null, state: null, sort: 'name' });
@@ -273,10 +274,11 @@ describe('useCatalogueViewModel', () => {
     hook.unmount();
   });
 
-  it('shows the catalogue without any status when their reading fails', async () => {
+  it('shows the catalogue without any status, nor an order by points, when their reading fails', async () => {
     const hook = setup({ catalogue: async () => scored, contractScores: () => Promise.reject(new Error('down')) });
     await waitFor(() => expect(names(hook)).toHaveLength(4));
     expect(hook.result.current.rows?.flatMap(row => row.scores)).toEqual([]);
+    expect(hook.result.current.sorts.map(sort => sort.value)).toEqual(['verified', 'name']);
     expect(hook.onRefusal).not.toHaveBeenCalled();
     hook.unmount();
   });

@@ -45,9 +45,17 @@ internal sealed class FileScoreStore(string directory, Action<string>? skipped =
         List<KeptScore> kept = [];
         foreach (var file in Directory.Exists(folder) ? Directory.EnumerateFiles(folder, "*" + Extension) : [])
         {
-            if (await ReadAsync(file, cancellationToken) is { } score)
+            try
             {
-                kept.Add(score);
+                if (await ReadAsync(file, cancellationToken) is { } score)
+                {
+                    kept.Add(score);
+                }
+            }
+            catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+            {
+                // One file nobody can open, or a link, never hides the scores of the other APIs.
+                skipped("Ignored the score of a contract: " + unread.Message);
             }
         }
 

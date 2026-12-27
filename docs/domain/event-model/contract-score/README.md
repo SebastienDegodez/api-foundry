@@ -92,7 +92,7 @@ Trigger: `GET /api/portal/scores`, read by the page « Catalogue » beside the c
 - **A card shows « Agentic native · 93 % » for the agents and « Prête · 84 % » for the humans**, and nothing for an API without points.
 - **The order by points follows the share**, as the points possible differ from a contract to another: the best first, by name for the same
   share, the APIs without points last. The page sorts: the catalogue does not know the points, so that neither context asks the other in return.
-- **The catalogue never waits for them**: without an answer, the cards show no status.
+- **The catalogue never waits for them**: without an answer, the cards show no status and the order by points is not offered.
 
 ## Storage
 
