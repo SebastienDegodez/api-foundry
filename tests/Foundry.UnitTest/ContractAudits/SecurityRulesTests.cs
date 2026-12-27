@@ -20,10 +20,10 @@ public sealed class SecurityRulesTests
             (SecurityRules.ObjectIdentifiers, "security.object-identifiers v1", "warning"),
             (SecurityRules.Authentication, "security.authentication v1", "error"),
             (SecurityRules.OpenSchemas, "security.open-schemas v1", "warning"),
-            (SecurityRules.UnboundedInputs, "security.unbounded-inputs v2", "warning"),
+            (SecurityRules.UnboundedInputs, "security.unbounded-inputs v3", "warning"),
             (SecurityRules.ForbiddenResponses, "security.forbidden-responses v1", "warning"),
             (SecurityRules.RateLimits, "security.rate-limits v1", "warning"),
-            (SecurityRules.UrlInputs, "security.url-inputs v2", "warning"),
+            (SecurityRules.UrlInputs, "security.url-inputs v3", "warning"),
             (SecurityRules.Transport, "security.transport v1", "error"),
             (SecurityRules.ServerInventory, "security.server-inventory v1", "warning"),
             (SecurityRules.RemoteReferences, "security.remote-references v1", "warning"),
@@ -106,13 +106,7 @@ public sealed class SecurityRulesTests
     {
         var contract = Outline(
             [],
-            [
-                Mark(MarkKind.InputName, PostClaims, 22),
-                Mark(MarkKind.InputName, PostClaims, 23),
-                Mark(MarkKind.InputName, Claim, 52),
-                Mark(MarkKind.InputName, Claim, 51),
-                Mark(MarkKind.InputName, Claim, 53),
-            ],
+            [],
             [
                 new Reference("HTTP://schemas.example.com/claim.yaml", Location.Of(Claim, 44)),
                 new Reference("https://schemas.example.com/claim.yaml", Location.Of(Claim, 45)),
@@ -126,7 +120,12 @@ public sealed class SecurityRulesTests
                 Name("webhook", Claim, 52),
                 Name("claimId", Claim, 53),
                 Name("redirectUrl", Claim, 54),
-            ]);
+            ],
+            Name("callbackUrl", PostClaims, 22),
+            Name("redirect_uri", PostClaims, 23),
+            Name("urlencoded", Claim, 51),
+            Name("webhook", Claim, 52),
+            Name("claimId", Claim, 53));
 
         Assert.Equal(
             ["API7:2023 callbackUrl POST /claims 22", "API7:2023 redirect_uri POST /claims 23", "API7:2023 webhook #/components/schemas/Claim 52"],
