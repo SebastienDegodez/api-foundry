@@ -176,7 +176,7 @@ public sealed class ScoreStoresTest : IDisposable
         await command.ExecuteNonQueryAsync(Stop);
     }
 
-    private IScoreStoreGateway Store(string mode) => mode == "file"
-        ? new FileScoreStore(folder, told.Add)
-        : new DatabaseScoreStore(new Foundry.Infrastructure.Stores.SqliteStateDatabase(database ??= SqliteSchema.AppliedIn(folder)), told.Add);
+    private ScoreStore Store(string mode) => mode == "file"
+        ? new ScoreStore(new ApiDocumentFiles(folder, ScoreStore.Folder), told.Add)
+        : new ScoreStore(new ApiDocumentRows(new Foundry.Infrastructure.Stores.SqliteStateDatabase(database ??= SqliteSchema.AppliedIn(folder)), ScoreStore.Table), told.Add);
 }

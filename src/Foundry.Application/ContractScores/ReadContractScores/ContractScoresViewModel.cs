@@ -5,13 +5,17 @@ namespace Foundry.Application.ContractScores;
 /// <summary>The status of the contract of each API that has one, by name; an API without points is not among them.</summary>
 public sealed record ContractScoresViewModel(IReadOnlyList<ApiScoreViewModel> Scores);
 
-/// <summary>What a card of the catalogue shows of the score of an API: its status for the agents and for the humans, never its points.</summary>
-public sealed record ApiScoreViewModel(string Api, AudienceStatusViewModel Agents, AudienceStatusViewModel Humans)
+/// <summary>
+/// What a card of the catalogue shows of an API: the status of its contract for the agents and for the humans, never its points, and
+/// what Foundry and Microcks add beside it, as the last pass counted it; none while no pass did.
+/// </summary>
+public sealed record ApiScoreViewModel(string Api, AudienceStatusViewModel Agents, AudienceStatusViewModel Humans, PointsViewModel? Contribution)
 {
-    internal static ApiScoreViewModel Of(KeptScore kept)
+    internal static ApiScoreViewModel Of(KeptScore kept, Contribution? added)
     {
         var score = ContractScoreViewModel.Of(kept, detailed: false, []);
-        return new(kept.Origin.Text.Api.Name.Value, AudienceStatusViewModel.Of(score.Agents), AudienceStatusViewModel.Of(score.Humans));
+        return new(kept.Origin.Text.Api.Name.Value, AudienceStatusViewModel.Of(score.Agents), AudienceStatusViewModel.Of(score.Humans),
+            added is null ? null : PointsViewModel.Of(added.Total()));
     }
 }
 

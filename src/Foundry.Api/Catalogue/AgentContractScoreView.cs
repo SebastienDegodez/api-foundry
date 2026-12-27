@@ -6,12 +6,15 @@ namespace Foundry.Api.Catalogue;
 
 /// <summary>
 /// The score of an API for an agent, the one the person who connected it reads, and its codes put in words, the same words as
-/// on the page; neither for an API without points, or that the person does not see.
+/// on the page; and, apart, what Foundry and Microcks add to it. Each is none when there is none to read, all of them for an API the person does not see.
 /// </summary>
-internal sealed record AgentContractScoreView(ContractScoreViewModel? Score, ExplainedScoreView? Explained)
+internal sealed record AgentContractScoreView(ContractScoreViewModel? Score, ExplainedScoreView? Explained, ContributionViewModel? Contribution)
 {
-    public static AgentContractScoreView Of(ContractScoreViewModel? score, Language language) =>
-        new(score, score is null ? null : ExplainedScoreView.Of(score, MessageBundle.For(language)));
+    /// <summary>What there is to read of an API nobody named, or that the person does not see.</summary>
+    public static AgentContractScoreView Nothing { get; } = new(null, null, null);
+
+    public static AgentContractScoreView Of(ContractScoreViewModel? score, ContributionViewModel? contribution, Language language) =>
+        new(score, score is null ? null : ExplainedScoreView.Of(score, MessageBundle.For(language)), contribution);
 }
 
 /// <summary>What keeps the status lower and, for the owner team alone, each criterion.</summary>

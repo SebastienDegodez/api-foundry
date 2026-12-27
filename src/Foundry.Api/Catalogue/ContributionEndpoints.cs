@@ -5,7 +5,7 @@ namespace Foundry.Api.Catalogue;
 
 /// <summary>
 /// What Foundry and Microcks add to an API, on its page, beside the score of its contract and for the same readers.
-/// <c>GET /api/portal/apis/{name}/contribution</c>: the total, and the points of each need for the owner team alone; 204 without a
+/// <c>GET /api/portal/apis/{name}/contribution</c>: the total, the points of each need for the owner team alone, and how it moved; 204 without a
 /// body when there is none to read, an API the user does not see or a part not read yet included.
 /// </summary>
 internal static class ContributionEndpoints

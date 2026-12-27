@@ -153,7 +153,7 @@ a need, not a product. The code that holds it is `ContributionGrid`.
   there is no total. A comparison of two versions Foundry no longer keeps, and never counted, leaves the total.
 - **Not seen:** an example changed by hand in the repository after its review keeps its name, so it still counts; and an example delivered again
   counts before Microcks imports its new text, when it held the former one.
-- **In the tab alone.** The history of the moves and the card of the catalogue tell the contract alone: this total is not in them yet.
+- **A total with a history of its own.** Each pass keeps it, and [what moved](README.md#keep-what-foundry-and-microcks-add) since the one before.
 
 ## Bonuses
 

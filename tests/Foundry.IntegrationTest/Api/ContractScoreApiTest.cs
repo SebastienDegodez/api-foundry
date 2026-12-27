@@ -51,7 +51,7 @@ public sealed class ContractScoreApiTest : IDisposable
             (totals.GetProperty("agents").GetRawText(), totals.GetProperty("humans").GetRawText()));
         Assert.Equal(("""{"criterion":"described-operations","agents":10,"humans":15,"count":1,"places":["GET /soldes"]}""", "null"),
             (detailed.GetProperty("improvements")[0].GetRawText(), totals.GetProperty("improvements").GetRawText()));
-        Assert.Equal((HttpStatusCode.OK, """{"scores":[{"api":"api-paiement","agents":{"percent":18,"status":"not-ready","keptUntil":null},"humans":{"percent":25,"status":"not-ready","keptUntil":null}}]}"""),
+        Assert.Equal((HttpStatusCode.OK, """{"scores":[{"api":"api-paiement","agents":{"percent":18,"status":"not-ready","keptUntil":null},"humans":{"percent":25,"status":"not-ready","keptUntil":null},"contribution":null}]}"""),
             (listed, statuses.GetRawText()));
     }
 
@@ -92,11 +92,11 @@ public sealed class ContractScoreApiTest : IDisposable
         var (unknown, none) = await replica.SendAsync(HttpMethod.Get, Tool + "?api=api-inconnue", "checkout");
 
         Assert.All(unscored.GetProperty("results").EnumerateArray(), result => Assert.Equal("null", result.GetProperty("score").GetRawText()));
-        Assert.Equal("""{"agents":{"percent":18,"status":"not-ready","keptUntil":null},"humans":{"percent":25,"status":"not-ready","keptUntil":null}}""",
+        Assert.Equal("""{"agents":{"percent":18,"status":"not-ready","keptUntil":null},"humans":{"percent":25,"status":"not-ready","keptUntil":null},"contribution":null}""",
             found.GetProperty("results")[0].GetProperty("score").GetRawText());
         Assert.Equal(page.GetRawText(), owner.GetProperty("score").GetRawText());
         Assert.Equal(("null", "null"), (other.GetProperty("score").GetProperty("improvements").GetRawText(), other.GetProperty("score").GetProperty("agents").GetProperty("criteria").GetRawText()));
-        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, """{"score":null,"explained":null}""", """{"score":null,"explained":null}"""), (without, unknown, nothing.GetRawText(), none.GetRawText()));
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, """{"score":null,"explained":null,"contribution":null}""", """{"score":null,"explained":null,"contribution":null}"""), (without, unknown, nothing.GetRawText(), none.GetRawText()));
     }
 
     // #999: the words of the page beside the codes, what to correct for the owner team alone

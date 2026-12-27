@@ -35,13 +35,17 @@ public static class ContractScoresModule
         services.TryAddSingleton<IContractReadingsGateway, OpenApiContractReadings>();
         if (services.TryAddDatabaseOfState(configuration))
         {
-            services.TryAddSingleton<IScoreStoreGateway>(provider => new DatabaseScoreStore(provider.GetRequiredService<IStateDatabase>()));
+            services.TryAddSingleton<IScoreStoreGateway>(provider => new ScoreStore(new ApiDocumentRows(provider.GetRequiredService<IStateDatabase>(), ScoreStore.Table)));
+            services.TryAddSingleton<IContributionStoreGateway>(provider => new ContributionStore(new ApiDocumentRows(provider.GetRequiredService<IStateDatabase>(), ContributionStore.Table)));
         }
 
-        services.TryAddSingleton<IScoreStoreGateway>(_ => new FileScoreStore(StoresModule.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton<IScoreStoreGateway>(_ => new ScoreStore(new ApiDocumentFiles(StoresModule.DecisionsDirectoryOf(configuration), ScoreStore.Folder)));
+        services.TryAddSingleton<IContributionStoreGateway>(_ => new ContributionStore(new ApiDocumentFiles(StoresModule.DecisionsDirectoryOf(configuration), ContributionStore.Folder)));
+        services.TryAddSingleton<IKeptContributionsGateway>(provider => provider.GetRequiredService<IContributionStoreGateway>());
         services.TryAddSingleton<IKeptScoresGateway>(provider => provider.GetRequiredService<IScoreStoreGateway>());
         services.TryAddSingleton<IImportedContract>(provider => new CatalogueImportedContract(provider.GetRequiredService<IServedContracts>(), provider.GetRequiredService<TimeProvider>(), ImportPatience));
         services.TryAddSingleton<ScoreContractsUseCase>();
+        services.TryAddSingleton<KeepContributionsUseCase>();
         services.TryAddSingleton<ScoreContractUseCase>();
         services.TryAddSingleton<ReadContractScoreUseCase>();
         services.TryAddSingleton<ReadContractScoresUseCase>();
@@ -54,5 +58,12 @@ public static class ContractScoresModule
     {
         var score = provider.GetRequiredService<ScoreContractsUseCase>();
         return (pass, stopping) => score.HandleAsync(new ScoreContractsCommand(pass), stopping);
+    }
+
+    /// <summary>What the pass does then for what Foundry and Microcks add, whatever became of the scores.</summary>
+    public static Func<PassId, CancellationToken, Task> ContributionPassOf(IServiceProvider provider)
+    {
+        var keep = provider.GetRequiredService<KeepContributionsUseCase>();
+        return (pass, stopping) => keep.HandleAsync(new KeepContributionsCommand(pass), stopping);
     }
 }
