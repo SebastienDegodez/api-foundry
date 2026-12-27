@@ -182,6 +182,7 @@
     <None Include="../Resources/cli/reference/login-api-1.0/*" Link="Cli/reference/login-api-1.0/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/cli/reference/customer-errors-1.0/*" Link="Cli/reference/customer-errors-1.0/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/reference/proposal-accepted-by-microcks/claims-and-contracts.yaml" Link="Cli/reference/claims-and-contracts/openapi.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/reference/claims-api-1.0-with-examples/claims-api-1.0-with-examples.yaml" Link="Cli/reference/claims-api-1.0-with-examples/openapi.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/cli/reference/order-api-implementation/*" Link="Cli/reference/order-api-implementation/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../schemas/call-answer.v1.json" Link="Cli/call-answer.v1.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../schemas/api-list.v1.json" Link="Cli/api-list.v1.json" CopyToOutputDirectory="PreserveNewest" />

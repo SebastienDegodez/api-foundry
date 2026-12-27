@@ -337,26 +337,40 @@ public sealed class ArazzoExampleDesignerTests
     [Fact]
     public void APathParameterThatAdmitsNoOtherValueFlagsTheStepRatherThanTakeAnotherExamplesPath()
     {
-        foreach (var orderId in new[] { Schemas.Patterned("^ORD-[0-9]{6}$", "\"ORD-000000\""), Schemas.Enumerated("string", "\"ORD-000000\"") })
-        {
-            var accepted = Contract(
-                Creation(),
-                Read([Example("lue", Map("orderId", "ORD-000000"), Map("/id", "ORD-000000", "/status", "CREATED"))]));
-            var paid = ArazzoExampleDesigner.Complete(
-                new WrittenWorkflows([Workflow("w", new WrittenStep("paid", InputRead(Paid)))], [OrderApi]),
-                new ArazzoContract(accepted, Rest(orderId)),
-                Resolution);
-            Assert.Equal(new FlaggedStep(StepFlag.NoCoherentExample, GetOrder), Outcome(paid, 0));
+        var orderId = Schemas.Enumerated("string", "\"ORD-000000\"");
+        var accepted = Contract(
+            Creation(),
+            Read([Example("lue", Map("orderId", "ORD-000000"), Map("/id", "ORD-000000", "/status", "CREATED"))]));
+        var paid = ArazzoExampleDesigner.Complete(
+            new WrittenWorkflows([Workflow("w", new WrittenStep("paid", InputRead(Paid)))], [OrderApi]),
+            new ArazzoContract(accepted, Rest(orderId)),
+            Resolution);
+        Assert.Equal(new FlaggedStep(StepFlag.NoCoherentExample, GetOrder), Outcome(paid, 0));
 
-            var twice = ArazzoExampleDesigner.Complete(
-                new WrittenWorkflows(
-                    [Workflow("w", new WrittenStep("paid", InputRead(Paid)), new WrittenStep("total", InputRead("$response.body#/total == '42.5'")))],
-                    [OrderApi]),
-                new ArazzoContract(Orders(), Rest(orderId)),
-                Resolution);
-            Assert.Equal(Map("orderId", "ORD-000000"), Sorted(Given(twice, 0).Chosen.Example.Scalars.Parameters));
-            Assert.Equal(new FlaggedStep(StepFlag.NoCoherentExample, GetOrder), Outcome(twice, 1));
-        }
+        var twice = ArazzoExampleDesigner.Complete(
+            new WrittenWorkflows(
+                [Workflow("w", new WrittenStep("paid", InputRead(Paid)), new WrittenStep("total", InputRead("$response.body#/total == '42.5'")))],
+                [OrderApi]),
+            new ArazzoContract(Orders(), Rest(orderId)),
+            Resolution);
+        Assert.Equal(Map("orderId", "ORD-000000"), Sorted(Given(twice, 0).Chosen.Example.Scalars.Parameters));
+        Assert.Equal(new FlaggedStep(StepFlag.NoCoherentExample, GetOrder), Outcome(twice, 1));
+    }
+
+    [Fact]
+    public void APathParameterWhoseFormAdmitsAnotherValueTakesItRatherThanFlagTheStep()
+    {
+        const string named = "3f6c2a9e-1b7d-4c2e-9a41-0d5b8e7f1c23";
+        var designed = ArazzoExampleDesigner.Complete(
+            new WrittenWorkflows([Workflow("w", new WrittenStep("paid", InputRead(Paid)))], [OrderApi]),
+            new ArazzoContract(
+                Contract(Creation(), Read([Example("lue", Map("orderId", named), Map("/id", named, "/status", "CREATED"))])),
+                Rest(Schemas.WithExample("string", "uuid", "\"" + named + "\""))),
+            Resolution);
+
+        var order = Given(designed, 0).Chosen.Example.Scalars.Parameters["orderId"];
+        Assert.True(Guid.TryParse(order, out _), order);
+        Assert.NotEqual(named, order);
     }
 
     [Fact]

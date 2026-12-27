@@ -20,6 +20,12 @@ internal sealed class ValueComposer(ValueResolution resolution, ValueRecorder re
     /// <summary>The value a technique sets at <paramref name="path"/>, traced to that technique.</summary>
     internal ExampleValue Designed(ValuePath path, ResolvedValue designed) => recorder.Replace(path, designed);
 
+    /// <summary>The value already recorded at that path, with its origin.</summary>
+    internal ResolvedValue? Recorded(ValuePath path) => recorder.Recorded([path]);
+
+    /// <summary>The value of the request given again at <paramref name="path"/>, its origin kept, in place of the value and the notes there.</summary>
+    internal ExampleValue GivenAgain(ValuePath path, ResolvedValue asked) => recorder.Settle(path, asked);
+
     /// <summary>
     /// The value a technique sets on a parameter, traced to that technique and, for a path parameter, taken from the
     /// other examples of its operation (PRD §5).
@@ -35,7 +41,7 @@ internal sealed class ValueComposer(ValueResolution resolution, ValueRecorder re
     {
         foreach (var value in served)
         {
-            resolution.Take(parameter, value);
+            resolution.Serve(parameter, value);
         }
     }
 

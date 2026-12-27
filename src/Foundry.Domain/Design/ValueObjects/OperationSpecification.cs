@@ -8,6 +8,7 @@ public sealed record OperationSpecification(RequestSpecification Request, Respon
     private const string Unauthorized = "401";
     private const string Forbidden = "403";
     private const string NotFound = "404";
+    private const string Identifier = "id";
 
     internal IEnumerable<string> FieldNames() => Request.FieldNames().Concat(Responses.FieldNames());
 
@@ -62,6 +63,23 @@ public sealed record OperationSpecification(RequestSpecification Request, Respon
                 .FirstOrDefault(field => field.Schema.Enumeration.Enumerates())
             : null;
 
+    /// <summary>
+    /// The scalar properties of its first success body that carry an identifier its path asks for, each with that parameter:
+    /// the property named as a path parameter (<paramref name="pathParameters"/>), else, for the identifier the path ends
+    /// with (<see cref="PropagatedValues.IdentifierOf"/>), the property <c>id</c>.
+    /// </summary>
+    internal IEnumerable<(string Parameter, RequestField Field)> AnsweredIdentifiers(OperationKey operation, IReadOnlySet<string> pathParameters)
+    {
+        var fields = Responses.Nominal() is { } nominal ? Responses.BodyFields(nominal.Status).Where(field => field.Path.Names.Count == 1).ToList() : [];
+        var identifier = PropagatedValues.IdentifierOf(operation);
+        return pathParameters
+            .Select(parameter => (parameter, Named(parameter) ?? (parameter == identifier ? Named(Identifier) : null)))
+            .Where(answered => answered.Item2 is not null)
+            .Select(answered => (answered.parameter, answered.Item2!));
+
+        RequestField? Named(string name) => fields.FirstOrDefault(field => field.Path.Last() == name);
+    }
+
     internal bool DeclaresValidationError() => Responses.Validation() is not null;
 
     internal ValueList<RequestField> Fields() => Request.Fields();
@@ -77,13 +95,13 @@ public sealed record OperationSpecification(RequestSpecification Request, Respon
 
     private ResponseSpecification? Response(DesignedValue value) => value.Valid() ? Responses.Nominal() : Responses.Validation();
 
-    private Example Negative(ExampleContext context, ConstraintViolation violation, ResponseSpecification response)
-    {
-        ExampleValues values = context.Values();
-        ExampleExchange exchange = response.Exchange(Request.Violating(violation, values), values);
-        return new Example(new ExampleKey(context.Operation, violation.ExampleName()),
-            ExampleLabel.Of(Technique.ConstraintNegative), exchange, violation.KeptFrom(values.Traces()));
-    }
+    private Example? Negative(ExampleContext context, ConstraintViolation violation, ResponseSpecification response) =>
+        context.Designed(values =>
+        {
+            ExampleExchange exchange = response.Exchange(Request.Violating(violation, values), values);
+            return new Example(new ExampleKey(context.Operation, violation.ExampleName()),
+                ExampleLabel.Of(Technique.ConstraintNegative), exchange, violation.KeptFrom(values.Traces()));
+        });
 
     /// <summary>
     /// Why no request of the contract tells this error response, outside the negatives, apart from the nominal request; none
@@ -112,35 +130,30 @@ public sealed record OperationSpecification(RequestSpecification Request, Respon
     private ExampleDesign ErrorDesign(ExampleContext context, IReadOnlySet<string> pathParameters, ResponseSpecification response) =>
         Unreachable(response, pathParameters) is { } reason
             ? ExampleDesign.Unreached(new UnreachableError(context.Operation, new UnreachableResponse(response.Status, reason)))
-            : ExampleDesign.Of([DeclaredError(context, pathParameters, response)]);
+            : ExampleDesign.Of([.. new[] { DeclaredError(context, pathParameters, response) }.OfType<Example>()]);
 
     /// <summary>The negatives of the validation response: each required parameter left out, then each constraint of the body violated.</summary>
     private IEnumerable<Example> Negatives(ExampleContext context, IReadOnlySet<string> pathParameters, ResponseSpecification validation) =>
         Request.Omissible(pathParameters).Select(parameter => Omission(context, parameter, validation)).OfType<Example>()
-            .Concat(Request.Violations().Select(violation => Negative(context, violation, validation)));
+            .Concat(Request.Violations().Select(violation => Negative(context, violation, validation)).OfType<Example>());
 
     /// <summary>
     /// The negative leaving out a required parameter; none when the nominal request does not send it either (no value
     /// resolves for it), as nothing would tell the negative apart (#626).
     /// </summary>
-    private Example? Omission(ExampleContext context, string parameter, ResponseSpecification response)
-    {
-        ExampleValues values = context.Values();
-        if (Request.Omitting(parameter, values) is not { } request)
-        {
-            return null;
-        }
+    private Example? Omission(ExampleContext context, string parameter, ResponseSpecification response) =>
+        context.Designed(values => Request.Omitting(parameter, values) is { } request
+            ? new Example(new ExampleKey(context.Operation, ConstraintViolation.OmittingParameter(parameter)),
+                ExampleLabel.Of(Technique.ConstraintNegative), response.Exchange(request, values), values.Traces().Without(ValuePath.Parameter(parameter)))
+            : null);
 
-        return new Example(new ExampleKey(context.Operation, ConstraintViolation.OmittingParameter(parameter)),
-            ExampleLabel.Of(Technique.ConstraintNegative), response.Exchange(request, values), values.Traces().Without(ValuePath.Parameter(parameter)));
-    }
-
-    private Example DeclaredError(ExampleContext context, IReadOnlySet<string> pathParameters, ResponseSpecification response)
+    private Example? DeclaredError(ExampleContext context, IReadOnlySet<string> pathParameters, ResponseSpecification response)
     {
         ExampleLabel label = ExampleLabel.Of(Technique.DeclaredError);
-        ExampleValues values = context.Values();
-        ExampleExchange exchange = response.Exchange(Request.AbsentRequest(pathParameters, response.Status, values), values);
-        return new Example(new ExampleKey(context.Operation, ExampleName.Of(label, response.Status)), label, exchange,
-            values.Traces());
+        return context.Designed(values =>
+        {
+            ExampleExchange exchange = response.Exchange(Request.AbsentRequest(pathParameters, response.Status, values), values);
+            return new Example(new ExampleKey(context.Operation, ExampleName.Of(label, response.Status)), label, exchange, values.Traces());
+        });
     }
 }

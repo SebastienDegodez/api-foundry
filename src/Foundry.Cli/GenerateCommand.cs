@@ -50,7 +50,7 @@ internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliE
         var document = await ContractSources.Of(scan.Value(model.Contract)!, workingDirectory, () => new RetrieveImportedContractUseCase(connection.Contracts())).ReadAsync(cancellation);
 
         var apiFolder = Path.GetDirectoryName(mergeInto) ?? Path.Combine(OutputDirectory(), ExamplesFileName.Folder);
-        var pipeline = new GenerationPipeline(folder, reviewPage, apiFolder);
+        var pipeline = new GenerationPipeline(folder, reviewPage, mergeInto is null ? DesignModule.ApiMetadataFolderOf(apiFolder) : DesignModule.ApiFolderMergedInto(mergeInto));
         var run = await pipeline.RunAsync(document, techniques, cancellation);
         var report = new PipelineReport(Messages, output, errors);
         report.Print(run.Result);

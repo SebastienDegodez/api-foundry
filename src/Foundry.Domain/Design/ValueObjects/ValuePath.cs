@@ -23,8 +23,8 @@ public sealed record ValuePath(string Text)
         || Text.StartsWith(other.Text + ".", StringComparison.Ordinal)
         || Text.StartsWith(other.Text + "[", StringComparison.Ordinal);
 
-    /// <summary>Whether it is the place of a request parameter.</summary>
-    internal bool IsParameter() => Text.StartsWith(ParametersPrefix, StringComparison.Ordinal);
+    /// <summary>The name of the request parameter it is the place of; none for another place.</summary>
+    internal string? ParameterName() => Text.StartsWith(ParametersPrefix, StringComparison.Ordinal) ? Text[ParametersPrefix.Length..] : null;
 
     /// <summary>
     /// The request paths whose value a response field reuses, first found first (E1.8): the request body field at the same

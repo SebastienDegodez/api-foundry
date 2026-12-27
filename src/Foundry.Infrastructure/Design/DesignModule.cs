@@ -118,6 +118,13 @@ public static class DesignModule
     /// <summary>The APIMetadata files of the API's folder <paramref name="directory"/>, read from the file system, for a host that composes by hand (#626).</summary>
     public static IApiMetadataFolderGateway ApiMetadataFolderOf(string directory) => new YamlApiMetadataFolder(directory);
 
+    /// <summary>
+    /// The folder of the API's examples file <paramref name="examplesFile"/>, for a run whose examples are merged into it: its
+    /// APIMetadata files, and the examples it already delivers, which the merge leaves as they are.
+    /// </summary>
+    public static IApiMetadataFolderGateway ApiFolderMergedInto(string examplesFile) =>
+        new YamlApiMetadataFolder(Path.GetDirectoryName(examplesFile)!) { MergedInto = examplesFile };
+
     private static void AddContracts(IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton<IContractReaderGateway, OpenApiContractReader>();

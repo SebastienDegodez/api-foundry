@@ -20,6 +20,11 @@ public sealed record ValueOrigin(ValueRank Rank, string Source)
     private static readonly ValueOrigin MaskedOrigin = new(ValueRank.Technique, "traffic masked");
     private static readonly ValueOrigin ProblemDetailsOrigin = new(ValueRank.Generators, "problem details");
 
+    /// <summary>
+    /// Whether the team gives the value: a scenario's row (rank 2), a dictionary (rank 3) or the memory it promoted (rank 4).
+    /// </summary>
+    internal bool IsGivenByTheTeam() => Rank is ValueRank.Gherkin or ValueRank.Dictionary or ValueRank.Memory;
+
     /// <summary>A value the contract declares.</summary>
     public static ValueOrigin Contract() => ContractOrigin;
 
