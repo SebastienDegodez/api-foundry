@@ -14,9 +14,11 @@ timeline
   section Query
     ReadContractScore : the « Qualité » tab of the page of an API
     ReadContractScores : the cards of the catalogue
+    ReadContribution : what Foundry and Microcks add, under these points
   section Read Model
     ContractScoreViewModel : both totals and why they moved for the company, the criteria and how to earn more for the owner team
     ContractScoresViewModel : both statuses of each API, for the company
+    ContributionViewModel : the total for the company, the points of each need for the owner team
 ```
 
 ## Three rules
@@ -170,6 +172,30 @@ No query of its own: the two above, at other addresses, with the rights of the p
 - **An agent always receives a document**: `{"score":null}` for an API without points, unknown or that the person does not see, alike.
 - **The points never stop a list**: `foundry apis` lists the APIs of an instance that does not give them.
 
+## Read what Foundry and Microcks add
+
+Trigger: `GET /api/portal/apis/{name}/contribution`, « Avec Foundry et Microcks : +5 », under the points of the contract.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ReadContribution` | `Api: ApiName` |
+| Reads | Port | `IScoreReaders` | what the person reads, the same as for the points of the contract |
+| Reads | Port | `IApisInUse` | `ApiInUse`: the operations the mock answers, those with a reviewed example, and whether a team owns the API now; from the published `IApiCoverages` of the catalogue |
+| Decides | Domain service | `ContributionGrid.Count` | `Contribution`: the `Points` of each [need](grid.md#what-foundry-and-microcks-add) that applies |
+| Refusal | Exception | `NotAnInternalUser` (403) | a partner |
+| Outcome | Read Model | `ContributionViewModel` | `Earned`, `Possible`, `Needs` for the owner team alone |
+
+Rules:
+
+- **Apart from the score.** It is read by itself: neither changes nor hides the other.
+- **Counted when read**, from what the passes of the catalogue kept beside each operation: whether Microcks held an example of it, and whether it held
+  one a person reviewed and a merged pull request delivered.
+- **A pass that cannot read leaves what the last one told**: Microcks does not answer, a journal of the deliveries does not open, or one of its lines
+  cannot be read. The operations are kept by version: an API that leaves the catalogue and comes back in the same version finds them again.
+- **The owner is read when asked**, as everywhere on the portal: an assignment counts at once. While nobody can tell the owner, there is no total,
+  even after a good pass.
+- **No total on a doubt** (204): before the first pass that could read everything, or while an operation added since was never read.
+
 ## Storage
 
 | Storage | Points |
@@ -188,6 +214,10 @@ criteria, numbers, and the names of the first places to improve; never a descrip
   and its contracts wait for the pass. A pass and an opening that score two contracts of an API in the same instant may lose one line of the history.
 - Nothing tells Foundry that a contract was imported: its points change when its owner team opens them, or at the next pass. A new API waits for
   the pass that lists it.
+- A line of the journal of the deliveries that cannot be read stays there: until someone repairs or removes it, the reviewed examples keep their last
+  known points on every API. Foundry warns of it at each reading; the pages go on showing the examples of the other lines.
+- What Foundry and Microcks add is read in the tab « Qualité » alone: the history of the moves, the card of the catalogue, an agent and a terminal
+  tell the contract, without this total yet. It follows a contract just imported at the next pass, not when the points are opened.
 
 ## Traceability
 
@@ -240,3 +270,6 @@ never the conformity of an implementation (principle 7).
 | A criterion tells why it counts, what to do and where | none | #995 AC-03 |
 | Where to start leads to the criterion | none | #995 AC-04 |
 | A move of the points holds on one line | none | #995 AC-05 |
+| The company reads what Foundry and Microcks add, apart from the points of the contract | none | #980 AC-01 |
+| Reviewed, delivered and imported examples raise it, not the points of the contract | FR-104 | #980 AC-02 |
+| An example the rule of a team accepted is not a reviewed one | FR-104 | #980 AC-03 |

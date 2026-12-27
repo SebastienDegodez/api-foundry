@@ -1,0 +1,22 @@
+using Foundry.Application.Shared;
+using Foundry.Domain.ContractScores;
+
+namespace Foundry.Application.ContractScores;
+
+/// <summary>
+/// Handles <see cref="ReadContributionQuery"/>: what Foundry and Microcks add to an API, apart from the score of its contract,
+/// which it never reads nor changes, and for the same readers: the whole company reads the total, its owner team the points of
+/// each need too. None for an API the person does not see or that no team owns, for one without an OpenAPI contract, and while
+/// the passes could not read all it counts: what is not known is never told as zero. A partner is refused.
+/// </summary>
+public sealed class ReadContributionUseCase(IApisInUse apis, IScoreReaders readers, IUserAuthorization authorization)
+{
+    public async Task<ContributionViewModel?> HandleAsync(ReadContributionQuery query, CancellationToken cancellationToken)
+    {
+        authorization.RequireInternalUser();
+        var access = await readers.AccessAsync(query.Api, authorization.TeamSpaces(), cancellationToken);
+        return access is not ScoreAccess.Nothing && await apis.OfAsync(query.Api, cancellationToken) is { } used
+            ? ContributionViewModel.Of(ContributionGrid.Count(used), access is ScoreAccess.Criteria)
+            : null;
+    }
+}

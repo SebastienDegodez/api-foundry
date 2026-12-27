@@ -28,6 +28,7 @@ public static class ContractScoresModule
         services.AddCatalogueModule(configuration);
         services.TryAddSingleton<IScorableContracts, CatalogueScorableContracts>();
         services.TryAddSingleton<IScoreReaders, CatalogueScoreReaders>();
+        services.TryAddSingleton<IApisInUse, CatalogueApisInUse>();
         services.TryAddSingleton<IContractExpectations>(_ => new ContractExpectationsReads(ContractAuditsModule.Outlines()));
         services.TryAddSingleton<IContractReadingsGateway, OpenApiContractReadings>();
         if (services.TryAddDatabaseOfState(configuration))
@@ -42,6 +43,7 @@ public static class ContractScoresModule
         services.TryAddSingleton<ScoreContractUseCase>();
         services.TryAddSingleton<ReadContractScoreUseCase>();
         services.TryAddSingleton<ReadContractScoresUseCase>();
+        services.TryAddSingleton<ReadContributionUseCase>();
         return services;
     }
 

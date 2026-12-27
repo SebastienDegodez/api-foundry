@@ -110,7 +110,7 @@ public sealed class MergedExampleListTests
 
     private static DateTimeOffset At(string text) => DateTimeOffset.Parse(text, CultureInfo.InvariantCulture);
 
-    private async Task<IReadOnlyList<MergedExampleFact>> List() => await new MergedExampleList(journal, readings).MergedAsync(TestContext.Current.CancellationToken);
+    private async Task<IReadOnlyList<MergedExampleFact>> List() => (await new MergedExampleList(journal, readings).MergedAsync(TestContext.Current.CancellationToken)).Examples;
 
     private void Deliver(TeamSpaceId team, (string Number, string Example, ExampleAcceptance Acceptance) opened, (PullRequestState State, string At)? settled)
     {

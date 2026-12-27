@@ -13,6 +13,7 @@ import {
   type ApiVisibility,
   type ApiScore,
   type ContractScore,
+  type Contribution,
   type ProposedApiContract,
   type AuditOverview,
   type AuditRules,
@@ -320,6 +321,11 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     contractScore: async name => {
       const answer = await ask<Partial<ContractScore>>(`/api/portal/apis/${encodeURIComponent(name)}/score`);
       return answer.version ? answer as ContractScore : null;
+    },
+    // Read in the same way: « 204 No Content » says nothing, and is never told as +0.
+    contribution: async name => {
+      const answer = await ask<Partial<Contribution>>(`/api/portal/apis/${encodeURIComponent(name)}/contribution`);
+      return answer.earned === undefined ? null : answer as Contribution;
     },
     contractScores: async () => (await ask<{ scores: ApiScore[] }>('/api/portal/scores')).scores,
     apiVisibility: name => ask<ApiVisibility>(`/api/portal/apis/${encodeURIComponent(name)}/visibility`),

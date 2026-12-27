@@ -1,0 +1,125 @@
+using System.Net;
+using Foundry.Application.Access;
+using Foundry.Application.Catalogue;
+using Foundry.Application.Proposal;
+using Foundry.Domain.Access;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+using Foundry.IntegrationTest.Cli;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Foundry.IntegrationTest.Api;
+
+/// <summary>
+/// What Foundry and Microcks add to an API over HTTP, from the journal of the deliveries and Microcks to the answer: api-paiement,
+/// which its administrator gave to paiements, has an example a person reviewed for one of its two operations. Its owner team reads
+/// the points of each need, another person the total, and nobody reads anything of an API deleted, or whose space is archived.
+/// </summary>
+public sealed class ContributionApiTest : IDisposable
+{
+    private const string Route = "/api/portal/apis/api-paiement/contribution";
+    private const string Contract = "openapi: 3.0.3\\ninfo: { title: api-paiement, version: 1.0.0 }\\npaths:\\n  /soldes: { get: { responses: { '200': { description: ok } } } }\\n  /comptes: { get: { responses: { '200': { description: ok } } } }\\n";
+    private const string Examples = """{"GET /soldes":[{"request":{"name":"solde"},"response":{"name":"solde","status":"200","content":"{}"}}]}""";
+
+    private readonly DirectoryInfo folder = Directory.CreateTempSubdirectory("foundry-contribution-");
+    private readonly LocalAnswers microcks = new(Answer);
+
+    public void Dispose()
+    {
+        microcks.Dispose();
+        folder.Delete(recursive: true);
+    }
+
+    [Fact]
+    public async Task A_pass_counts_what_is_added_read_in_full_by_the_owner_team_and_in_total_by_the_others()
+    {
+        await using var replica = await SeededAsync();
+        var (before, _) = await replica.SendAsync(HttpMethod.Get, Route, "GRP-INES");
+        await PassAsync(replica);
+
+        var (owner, detailed) = await replica.SendAsync(HttpMethod.Get, Route, "GRP-INES");
+        var (other, total) = await replica.SendAsync(HttpMethod.Get, Route, "checkout");
+        var (unknown, _) = await replica.SendAsync(HttpMethod.Get, "/api/portal/apis/api-inconnue/contribution", "checkout");
+
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.NoContent), (before, owner, other, unknown));
+        Assert.Equal("""{"earned":15,"possible":25,"needs":[{"need":"mock","earned":5,"possible":10},{"need":"reviewed-examples","earned":5,"possible":10},{"need":"owner","earned":5,"possible":5}]}""",
+            detailed.GetRawText());
+        Assert.Equal("""{"earned":15,"possible":25,"needs":null}""", total.GetRawText());
+    }
+
+    [Fact]
+    public async Task Nobody_reads_it_signed_out()
+    {
+        await using var replica = await SeededAsync();
+        await PassAsync(replica);
+        using var client = replica.CreateClient();
+
+        using var answer = await client.GetAsync(new Uri(Route, UriKind.Relative), Token);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, answer.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_deleted_API_shows_nothing_until_it_is_restored()
+    {
+        await using var replica = await SeededAsync();
+        await PassAsync(replica);
+
+        await replica.DeleteAsync();
+        var (deleted, _) = await replica.SendAsync(HttpMethod.Get, Route, "checkout");
+        await replica.RestoreAsync();
+        var (restored, _) = await replica.SendAsync(HttpMethod.Get, Route, "checkout");
+
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.OK), (deleted, restored));
+    }
+
+    // An API still assigned to an archived space has no owner: the company reads four facts of it, and no points.
+    [Fact]
+    public async Task An_API_of_an_archived_space_shows_nothing_until_the_space_is_restored()
+    {
+        await using var replica = await SeededAsync();
+        await PassAsync(replica);
+        var journal = replica.Services.GetRequiredService<ISpaceArchiveJournalGateway>();
+        var by = new RoleTrace("Nadia", DateTimeOffset.UnixEpoch);
+
+        await journal.ArchiveAsync(new RoleDecisionId(Guid.NewGuid()), (held, _) => held.Archive(new TeamSpaceId("paiements"), new ApisToTransfer([], 0), by), Token);
+        var (archived, _) = await replica.SendAsync(HttpMethod.Get, Route, "checkout");
+        await journal.RestoreAsync(new RoleDecisionId(Guid.NewGuid()), held => held.Restore(new TeamSpaceId("paiements"), by), Token);
+        var (restored, _) = await replica.SendAsync(HttpMethod.Get, Route, "checkout");
+
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.OK), (archived, restored));
+    }
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    /// <summary>The catalogue of the last pass, and the example « solde » of api-paiement, reviewed by Lina, its pull request merged.</summary>
+    private async Task<AssignmentsReplica> SeededAsync()
+    {
+        var replica = new AssignmentsReplica(folder.FullName, new Dictionary<string, string> { ["foundry.microcks.url"] = microcks.Address });
+        await replica.SeedDeletableAsync();
+        var (journal, space, merged) = (replica.Services.GetRequiredService<IDeliveredExamplesJournalGateway>(), new TeamSpaceId("paiements"), new DateTimeOffset(2026, 12, 26, 9, 0, 0, TimeSpan.Zero));
+        var address = new Uri("https://github.example/acme/lost-api/pull/7");
+        await journal.RecordAsync(space, new ExamplePullRequestOpened(
+            new DeliveredExample(new ExampleSubject(ApiIdentity.Of("api-paiement", "1.0.0"), new ReviewItemKey(new OperationKey("GET /soldes"), new ItemName("solde"))),
+                new ExampleReview(new ExampleProduction("nominal", new ValueOrigins([OriginKind.Contract])), new Reviewer("Lina"))),
+            new PullRequestOpening(new PullRequestLocation(new PullRequestBranches(RepositoryBranch.Of(Forge.GitHub, "acme/lost-api", "main"), new BranchName("foundry/7")),
+                address, new PullRequestPin("7", new MergeCommit("c0ffee7"))), merged)), Token);
+        await journal.SettleAsync(space, new PullRequestSettled(new PullRequestAddress(address.OriginalString), new PullRequestSettlement(Domain.Proposal.PullRequestState.Merged, merged)), Token);
+        return replica;
+    }
+
+    private static async Task PassAsync(AssignmentsReplica replica)
+    {
+        await replica.Services.GetRequiredService<ProjectApiExamplesUseCase>().HandleAsync(new ProjectApiExamplesCommand(PassId.New()), Token);
+        await replica.Services.GetRequiredService<ProjectApiOperationsUseCase>().HandleAsync(new ProjectApiOperationsCommand(PassId.New()), Token);
+    }
+
+    /// <summary>What a Microcks that holds api-paiement alone answers, with an example of one of its operations.</summary>
+    private static (int Status, string Body) Answer(string target) => target switch
+    {
+        _ when target.StartsWith("/api/services?page=0", StringComparison.Ordinal) => (200, """[{"id":"s1","name":"api-paiement","version":"1.0.0","type":"REST"}]"""),
+        _ when target.StartsWith("/api/services/", StringComparison.Ordinal) => (200, $$"""{"service":{"id":"s1","name":"api-paiement","version":"1.0.0","type":"REST"},"messagesMap":{{Examples}}}"""),
+        "/api/resources/service/s1" => (200, $$"""[{"type":"OPEN_API_SPEC","name":"openapi.yaml","mainArtifact":true,"content":"{{Contract}}"}]"""),
+        _ => (200, "[]"),
+    };
+}

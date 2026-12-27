@@ -15,20 +15,25 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class MergedExampleList(IDeliveredExamplesJournalGateway journal, IKeptMicrocksReadingsGateway readings) : IMergedExamples
 {
-    public async ValueTask<IReadOnlyList<MergedExampleFact>> MergedAsync(CancellationToken cancellationToken)
+    public async ValueTask<MergedExampleFacts> MergedAsync(CancellationToken cancellationToken)
     {
         var lastTestOf = new Dictionary<MergedExample, LastTest?>();
+        var whole = true;
         foreach (var team in await journal.TeamSpacesAsync(cancellationToken))
         {
             var reading = await readings.ReadAsync(team, cancellationToken);
-            foreach (var merged in (await journal.JournalAsync(team, cancellationToken)).Merged())
+            var delivered = await journal.JournalAsync(team, cancellationToken);
+            whole &= delivered.ReadWhole;
+            foreach (var merged in delivered.Merged())
             {
                 lastTestOf[merged] = reading?.StateOf(merged.Opened.Example.Subject)?.LastTest;
             }
         }
 
         var deliveries = lastTestOf.Keys.ToLookup(merged => merged.Opened.Example.Subject);
-        return [.. MergedExample.LastOfEach(lastTestOf.Keys).Select(merged => ViewOf(merged, lastTestOf[merged]) with { DeliveredOnce = deliveries[merged.Opened.Example.Subject].Count() == 1 })];
+        return new MergedExampleFacts(
+            [.. MergedExample.LastOfEach(lastTestOf.Keys).Select(merged => ViewOf(merged, lastTestOf[merged]) with { DeliveredOnce = deliveries[merged.Opened.Example.Subject].Count() == 1 })],
+            whole);
     }
 
     private static MergedExampleFact ViewOf(MergedExample merged, LastTest? lastTest)

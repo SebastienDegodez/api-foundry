@@ -8,5 +8,8 @@ namespace Foundry.Application.Catalogue;
 public interface IMergedExamplesGateway
 {
     /// <summary>Each example delivered by a merged pull request, by its last merged delivery.</summary>
-    ValueTask<IReadOnlyList<MergedApiExample>> MergedAsync(CancellationToken cancellationToken);
+    ValueTask<MergedApiExamples> MergedAsync(CancellationToken cancellationToken);
 }
+
+/// <summary>The examples delivered, and whether every journal that tells them was read whole.</summary>
+public sealed record MergedApiExamples(IReadOnlyList<MergedApiExample> Examples, bool ReadWhole);

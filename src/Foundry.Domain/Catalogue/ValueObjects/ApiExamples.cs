@@ -24,6 +24,12 @@ public sealed record ApiExamples
     /// <summary>These examples delivered, in their order.</summary>
     public static ApiExamples Of(IEnumerable<DeliveredApiExample> delivered) => new(delivered.ToValueList());
 
+    /// <summary>
+    /// Whether every delivery could be read. When not, these examples are all that is known: one may be missing, and one a person
+    /// reviewed may have been delivered again since without a review.
+    /// </summary>
+    public bool ReadWhole { get; init; } = true;
+
     /// <summary>Every example, reviewed or not, in their order.</summary>
     public IReadOnlyList<DeliveredApiExample> All => examples;
 
