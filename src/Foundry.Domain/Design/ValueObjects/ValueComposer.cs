@@ -17,6 +17,28 @@ internal sealed class ValueComposer(ValueResolution resolution, ValueRecorder re
     /// <summary>The body of a response of <paramref name="status"/>.</summary>
     internal ExampleValue? ResolveAnswer(ValueField field, string status) => Resolve(field, status);
 
+    /// <summary>
+    /// The text of a header: a scalar as it is, the elements of an array separated by commas, as OpenAPI writes them; none for
+    /// an object, whose writing the contract chooses, for a value no header can carry, nor for an optional header in required-only mode (E1.16). A required
+    /// header without text is noted to complete, never invented (#965).
+    /// </summary>
+    internal string? HeaderText(ValueField header, bool required)
+    {
+        if (!required && resolution.RequiredOnly())
+        {
+            return null;
+        }
+
+        var text = header.Schema.Type.IsObject() ? null : Written(Resolve(header));
+        recorder.Sent(header.Path, text);
+        if (text is null && required)
+        {
+            recorder.Note(header.Path, ValueNote.RequiredValueToComplete);
+        }
+
+        return text;
+    }
+
     /// <summary>The value a technique sets at <paramref name="path"/>, traced to that technique.</summary>
     internal ExampleValue Designed(ValuePath path, ResolvedValue designed) => recorder.Replace(path, designed);
 
@@ -57,6 +79,16 @@ internal sealed class ValueComposer(ValueResolution resolution, ValueRecorder re
     }
 
     internal ValueTraces Traces() => recorder.Traces();
+
+    private static string? Written(ExampleValue? value)
+    {
+        var elements = value is null ? [] : JsonText.Elements(value) ?? [value];
+        return elements.Count > 0 && elements.All(IsHeaderText) ? string.Join(',', elements.Select(ReplayedRequest.Text)) : null;
+    }
+
+    /// <summary>Whether a header can carry the value: neither an object, a list nor <c>null</c>, nor a text with a line break or another control character.</summary>
+    private static bool IsHeaderText(ExampleValue value) =>
+        value.Json[0] is not ('{' or '[' or 'n') && !ReplayedRequest.Text(value)!.Any(char.IsControl);
 
     private ResolvedValue? Requested(ValueField field)
     {

@@ -34,7 +34,7 @@ internal sealed class OpenApiContractReader : IContractReaderGateway
         {
             return new RestContract(
                 ApiIdentity.Of(info.Title, info.Version),
-                new ContractPaths(new ContractOperations(Operations(api, new OpenApiSchemas()))));
+                new ContractPaths(new ContractOperations(Operations(api, new OpenApiSchemas(CredentialHeaders(api))))));
         }
         catch (Exception unreadable) when (unreadable is OpenApiSchemas.TooLargeException or InvalidOperationException)
         {
@@ -79,6 +79,13 @@ internal sealed class OpenApiContractReader : IContractReaderGateway
         requirements.Count == 0 || requirements.Any(requirement => requirement.Count == 0)
             ? null
             : requirements.SelectMany(requirement => requirement.Keys).Select(Header).OfType<string>().Select(header => new RequiredCredential(header)).FirstOrDefault();
+
+    /// <summary>The headers the security schemes of the document carry an API key in, whatever the case, required by an operation or not.</summary>
+    private static HashSet<string> CredentialHeaders(OpenApiDocument api) =>
+        new(
+            (api.Components?.SecuritySchemes?.Values ?? []).Where(scheme => scheme is { Type: SecuritySchemeType.ApiKey, In: ParameterLocation.Header })
+                .Select(scheme => scheme.Name).OfType<string>(),
+            StringComparer.OrdinalIgnoreCase);
 
     private static string? Header(OpenApiSecuritySchemeReference scheme) => scheme.Type switch
     {

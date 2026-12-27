@@ -65,7 +65,7 @@ Observed in `ProposalReview.Items[].Values`:
 - only the required fields in required-only mode, every field in complete mode;
 - the same generated values for the same seed.
 
-Observed in `ProposalReview.Items[].Notes`: `NoRequiredField` for an object that requires nothing; `RequiredValueToComplete` for a required property left out; `SharedIdentifier` for an identifier the team gives that another example already takes, nothing else telling them apart; `DeducedValueToReview` for a required boolean or error code only the contract gives; `GenericPlaceholder` for a numbered identifier.
+Observed in `ProposalReview.Items[].Notes`: `NoRequiredField` for an object that requires nothing; `RequiredValueToComplete` for a required property or header left out; `SharedIdentifier` for an identifier the team gives that another example already takes, nothing else telling them apart; `DeducedValueToReview` for a required boolean or error code only the contract gives; `GenericPlaceholder` for a numbered identifier.
 
 Later ranks plug into the same chain: rank 2 [Gherkin scenarios](../gherkin-scenarios/README.md), rank 3 [team dictionaries](../team-dictionaries/README.md), rank 4 [team memory](../team-memory/README.md), rank 6 [AI gap filling](../ai-gap-filling/README.md).
 

@@ -68,6 +68,15 @@ public sealed record Example(ExampleHeading Heading, TracedExchange Traced)
     internal Example Noted(ValueNote note) =>
         new(Heading, new TracedExchange(Exchange(), Values().Noted(new[] { note })));
 
+    /// <summary>Whether it is a negative that leaves one of these headers out (#965).</summary>
+    internal bool Omits(IReadOnlySet<string> headers) =>
+        Technique().Text == Design.Technique.ConstraintNegative.Text && headers.Any(header => Request().Parameters.Header(header) is null);
+
+    /// <summary>The same example whose request does not send these headers (#965).</summary>
+    internal Example Without(IReadOnlySet<string> headers) =>
+        new(Heading, new TracedExchange(
+            Exchange() with { Request = Request() with { Parameters = headers.Aggregate(Request().Parameters, (sent, header) => sent.WithoutHeader(header)) } }, Values()));
+
     /// <summary>Whether one of its values comes from the AI: the example then goes to the AI examples file (E4.4).</summary>
     public bool IsSuggestedByAi() => Values().HoldsAiValue();
 

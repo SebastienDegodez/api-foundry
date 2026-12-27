@@ -11,7 +11,7 @@ public sealed class DispatchPlan(IReadOnlyList<DeducedDispatch> deduced, ApiMeta
 {
     public static DispatchPlan Of(RestContract contract, ExampleSet examples, ApiMetadataFolder folder) =>
         new([.. contract.OperationKeys()
-            .Select(key => new OperationExamples(contract.Operation(key)!, [.. examples.Stream().Where(example => example.Operation() == key).Select(folder.InTheMock)]))
+            .Select(key => folder.InTheMock(contract.Operation(key)!, [.. examples.Stream().Where(example => example.Operation() == key)]))
             .Select(DispatchDeduction.Of)
             .OfType<DeducedDispatch>()], folder);
 
@@ -19,9 +19,16 @@ public sealed class DispatchPlan(IReadOnlyList<DeducedDispatch> deduced, ApiMeta
     public IReadOnlyList<DeducedDispatch> Written() =>
         [.. deduced.Where(dispatch => dispatch.Needed() && !dispatch.Unreachable().Any() && FixedFor(dispatch) is null)];
 
-    /// <summary>Each example of an operation its own request does not reach, in contract order.</summary>
+    /// <summary>The design without the examples left out of the mock, which no file may hold (#965).</summary>
+    public ExampleDesign Delivered(ExampleDesign design)
+    {
+        var leftOut = deduced.SelectMany(dispatch => dispatch.LeftOut().Select(example => new ExampleKey(dispatch.Operation(), example.Example))).ToHashSet();
+        return design.Keeping(example => !leftOut.Contains(example.Key()));
+    }
+
+    /// <summary>Each example of an operation its own request does not reach, those left out of the mock included, in contract order.</summary>
     public IEnumerable<(OperationKey Operation, UnreachableExample Example)> Unreachable() =>
-        deduced.SelectMany(dispatch => dispatch.Unreachable().Select(example => (dispatch.Operation(), example)));
+        deduced.SelectMany(dispatch => dispatch.Unreachable().Concat(dispatch.LeftOut()).Select(example => (dispatch.Operation(), example)));
 
     /// <summary>The dispatchers already fixed for an operation whose rule Microcks would need: kept, never replaced.</summary>
     public IReadOnlyList<FixedDispatcher> Kept() =>

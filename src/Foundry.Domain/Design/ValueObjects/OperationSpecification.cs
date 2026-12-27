@@ -20,7 +20,7 @@ public sealed record OperationSpecification(RequestSpecification Request, Respon
     /// <summary>
     /// One example per declared error response a request of the contract tells apart from the nominal request (#626): the
     /// validation error response gets one negative per required parameter the nominal request sends, left out, then per
-    /// constraint of the body, when it has any; the 404 one <c>declared-error</c> example whose path parameters take a value
+    /// constraint of the body, then per required header it sends, when it has any; the 404 one <c>declared-error</c> example whose path parameters take a value
     /// absent from the contract; the 401 of a secured operation, or its 403 when it declares no 401, one
     /// <c>declared-error</c> example its replayed request sends without the credential (E1.2, E1.17). Any other error
     /// response gets none: the design reports it, with the reason.
@@ -28,7 +28,7 @@ public sealed record OperationSpecification(RequestSpecification Request, Respon
     internal ExampleDesign ErrorDesign(ExampleContext context, IReadOnlySet<string> pathParameters)
     {
         var validation = Responses.Validation();
-        List<Example> negatives = validation is null ? [] : [.. Negatives(context, pathParameters, validation)];
+        List<Example> negatives = validation is null ? [] : Negatives(context, pathParameters, validation);
         return Responses.Errors()
             .Select(response => negatives.Count > 0 && response.Equals(validation)
                 ? ExampleDesign.Of(negatives)
@@ -132,8 +132,16 @@ public sealed record OperationSpecification(RequestSpecification Request, Respon
             ? ExampleDesign.Unreached(new UnreachableError(context.Operation, new UnreachableResponse(response.Status, reason)))
             : ExampleDesign.Of([.. new[] { DeclaredError(context, pathParameters, response) }.OfType<Example>()]);
 
-    /// <summary>The negatives of the validation response: each required parameter left out, then each constraint of the body violated.</summary>
-    private IEnumerable<Example> Negatives(ExampleContext context, IReadOnlySet<string> pathParameters, ResponseSpecification validation) =>
+    /// <summary>
+    /// The negatives of the validation response: each required parameter left out, each constraint of the body violated, then
+    /// each required header left out, last so that the others keep the path values they take without it (#965).
+    /// </summary>
+    private List<Example> Negatives(ExampleContext context, IReadOnlySet<string> pathParameters, ResponseSpecification validation) =>
+        Request.RequiredHeaders().Aggregate(
+            ParameterAndBodyNegatives(context, pathParameters, validation).ToList(),
+            (named, header) => [.. named, .. new[] { HeaderOmission(context, header, ConstraintViolation.OmittingHeader(header, named), validation) }.OfType<Example>()]);
+
+    private IEnumerable<Example> ParameterAndBodyNegatives(ExampleContext context, IReadOnlySet<string> pathParameters, ResponseSpecification validation) =>
         Request.Omissible(pathParameters).Select(parameter => Omission(context, parameter, validation)).OfType<Example>()
             .Concat(Request.Violations().Select(violation => Negative(context, violation, validation)).OfType<Example>());
 
@@ -145,6 +153,13 @@ public sealed record OperationSpecification(RequestSpecification Request, Respon
         context.Designed(values => Request.Omitting(parameter, values) is { } request
             ? new Example(new ExampleKey(context.Operation, ConstraintViolation.OmittingParameter(parameter)),
                 ExampleLabel.Of(Technique.ConstraintNegative), response.Exchange(request, values), values.Traces().Without(ValuePath.Parameter(parameter)))
+            : null);
+
+    /// <summary>The negative leaving out a required header; none when the nominal request does not send it either (#965).</summary>
+    private Example? HeaderOmission(ExampleContext context, string header, ExampleName name, ResponseSpecification response) =>
+        context.Designed(values => Request.OmittingHeader(header, values) is { } request
+            ? new Example(new ExampleKey(context.Operation, name),
+                ExampleLabel.Of(Technique.ConstraintNegative), response.Exchange(request, values), values.Traces().Without(ValuePath.Header(header)))
             : null);
 
     private Example? DeclaredError(ExampleContext context, IReadOnlySet<string> pathParameters, ResponseSpecification response)

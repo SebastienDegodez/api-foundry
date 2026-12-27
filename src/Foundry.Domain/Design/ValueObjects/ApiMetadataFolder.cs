@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Design;
 
 /// <summary>
@@ -12,7 +14,25 @@ public sealed class ApiMetadataFolder(IReadOnlyList<FixedDispatcher> fixedDispat
 
     public IReadOnlyList<FixedDispatcher> FixedDispatchers() => fixedDispatchers;
 
+    /// <summary>
+    /// The examples of an operation as the mock will hold them. A header its contract declares and that an example in place
+    /// does not send, delivered before the generation sent it, is not taken into account in its dispatch: the rule stays the
+    /// one of the examples without it, and the negative that leaves it out is left out itself (#965).
+    /// </summary>
+    internal OperationExamples InTheMock(ContractOperation operation, IReadOnlyList<Example> generated)
+    {
+        var unsent = generated.SelectMany(example => Unsent(operation, example)).ToHashSet();
+        var omitting = generated.ToLookup(example => example.Omits(unsent));
+        return new OperationExamples(operation, new MockedExamples([.. omitting[false].Select(example => InTheMock(example).Without(unsent))], [.. omitting[true]]));
+    }
+
+    private IEnumerable<string> Unsent(ContractOperation operation, Example generated)
+    {
+        var sent = InTheMock(generated).Request().Parameters;
+        return generated.Request().Parameters.HeaderNames().Where(header => operation.DeclaresHeader(header) && sent.Header(header) is null);
+    }
+
     /// <summary>The example as the mock will hold it: the one already delivered under its name, else the one generated.</summary>
-    internal Example InTheMock(Example generated) =>
+    private Example InTheMock(Example generated) =>
         InPlace.FirstOrDefault(example => example.Key == generated.Key())?.InPlaceOf(generated) ?? generated;
 }

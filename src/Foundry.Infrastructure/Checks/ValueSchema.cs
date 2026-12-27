@@ -5,7 +5,7 @@ namespace Foundry.Infrastructure.Checks;
 /// <summary>
 /// The schema the contract gives the root of an edited value (E5.5), in the item's operation: its request body, the response
 /// of the example's status (that status, else its range <c>4XX</c>, else <c>default</c>; the first success when the example
-/// tells no status), or one parameter of the operation or of its path; and whether that root is required. The edited value is
+/// tells no status), or one parameter or header of the operation or of its path; and whether that root is required. The edited value is
 /// checked inside this root, so that <c>oneOf</c>, <c>anyOf</c> and <c>allOf</c> hold it as they hold the whole example.
 /// </summary>
 internal sealed record ValueSchema(IOpenApiSchema Schema, bool Required)
@@ -21,7 +21,8 @@ internal sealed record ValueSchema(IOpenApiSchema Schema, bool Required)
         {
             "request.body" => found.RequestBody is { } body ? Body(body.Content, body.Required) : null,
             "response.body" => Response(found.Responses, status) is { } response ? Body(response.Content, true) : null,
-            "request.parameters" => Parameter((found.Parameters ?? []).Concat(item.Parameters ?? []), place.Parameter),
+            "request.parameters" => Parameter(Parameters(item, found).Where(parameter => parameter.In != ParameterLocation.Header), place.Parameter, StringComparison.Ordinal),
+            "request.headers" => Parameter(Parameters(item, found).Where(parameter => parameter.In == ParameterLocation.Header), place.Parameter, StringComparison.OrdinalIgnoreCase),
             _ => null,
         };
     }
@@ -43,8 +44,10 @@ internal sealed record ValueSchema(IOpenApiSchema Schema, bool Required)
         return (item, item.Operations.FirstOrDefault(entry => string.Equals(entry.Key.Method, verb, StringComparison.OrdinalIgnoreCase)).Value);
     }
 
-    private static ValueSchema? Parameter(IEnumerable<IOpenApiParameter> parameters, string name) =>
-        parameters.FirstOrDefault(parameter => parameter.Name == name) is { Schema: { } schema } parameter
+    private static IEnumerable<IOpenApiParameter> Parameters(IOpenApiPathItem item, OpenApiOperation found) => (found.Parameters ?? []).Concat(item.Parameters ?? []);
+
+    private static ValueSchema? Parameter(IEnumerable<IOpenApiParameter> parameters, string name, StringComparison comparison) =>
+        parameters.FirstOrDefault(parameter => string.Equals(parameter.Name, name, comparison)) is { Schema: { } schema } parameter
             ? new ValueSchema(schema, parameter.Required)
             : null;
 

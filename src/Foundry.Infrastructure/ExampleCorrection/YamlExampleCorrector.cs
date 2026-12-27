@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.ExampleCorrection;
 /// Writes a correction into the example of a review item in APIExamples <c>v1alpha1</c> files (E5.1): the value at the
 /// correction's path (<c>request.body.price</c>, <c>response.body[0].name</c>) under <c>operations.&lt;VERB /path&gt;.&lt;item
 /// name&gt;</c> becomes the new value, written as the YAML of its JSON when it is wholly JSON (<c>0.10</c>, <c>"XL"</c>,
-/// <c>{"amount": 1}</c>), as a text otherwise (<c>12 monkeys</c> stays a text, never the number 12). A member the path names
+/// <c>{"amount": 1}</c>), as a text otherwise (<c>12 monkeys</c> stays a text, never the number 12); a header is always written as the text it is sent as (<see cref="SentHeader"/>). A member the path names
 /// and the example lacks is added, with the objects that lead to it; a path through a value that holds no member, or past
 /// the end of a list, is refused (<see cref="CorrectedPathNotWritableException"/>) before anything is written. A file that
 /// does not hold the item's example is delivered as proposed; an edited one is emitted again from its YAML node tree after
@@ -32,7 +32,7 @@ internal sealed class YamlExampleCorrector : IExampleCorrector
             return file;
         }
 
-        Write(example, correction.Path.Text, Value(correction.Value.Text));
+        Write(example, correction.Path.Text, SentHeader.IsAt(correction.Path.Text) ? JsonAsYaml.Text(SentHeader.Of(correction.Value.Text)) : Value(correction.Value.Text));
         return new ProposedFile(file.Path, ProposedYaml.Written(file.Content, stream));
     }
 

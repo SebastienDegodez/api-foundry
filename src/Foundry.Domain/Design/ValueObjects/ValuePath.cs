@@ -1,15 +1,18 @@
 namespace Foundry.Domain.Design;
 
 /// <summary>
-/// Where a value sits in an example: <c>request.parameters.name</c>, <c>request.body.customer.email</c>,
-/// <c>response.body[0].price</c>.
+/// Where a value sits in an example: <c>request.parameters.name</c>, <c>request.headers.Idempotency-Key</c>,
+/// <c>request.body.customer.email</c>, <c>response.body[0].price</c>.
 /// </summary>
 public sealed record ValuePath(string Text)
 {
     private const string ParametersPrefix = "request.parameters.";
+    private const string HeadersPrefix = "request.headers.";
     private const string ResponseBodyPrefix = "response.body.";
 
     internal static ValuePath Parameter(string name) => new(ParametersPrefix + name);
+
+    internal static ValuePath Header(string name) => new(HeadersPrefix + name);
 
     internal static ValuePath RequestBody() => new("request.body");
 

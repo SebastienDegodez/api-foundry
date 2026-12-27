@@ -36,6 +36,9 @@ public sealed class ParameterSpecifications
     /// <summary>The credential a request must send; none when the operation is not secured (#626).</summary>
     internal RequiredCredential? Credential() => declarations.Requirements.Credential;
 
+    /// <summary>The headers a request declares, its credential left out (#965).</summary>
+    internal HeaderSpecifications Headers() => declarations.Requirements.Headers;
+
     /// <summary>
     /// The parameters a request must send and may leave out without naming another path: the required ones its path does not
     /// name, in contract order (#626).
@@ -52,7 +55,8 @@ public sealed class ParameterSpecifications
     internal IReadOnlyList<string> Names() => [.. parameters.Keys];
 
     internal IEnumerable<string> FieldNames() => parameters
-        .SelectMany(parameter => new[] { parameter.Key }.Concat(parameter.Value.FieldNames()));
+        .SelectMany(parameter => new[] { parameter.Key }.Concat(parameter.Value.FieldNames()))
+        .Concat(Headers().FieldNames());
 
     /// <summary>
     /// The nominal values, where each parameter named in <c>absent</c> takes a value the contract does not declare for it,
@@ -61,7 +65,7 @@ public sealed class ParameterSpecifications
     internal ExampleParameters AbsentValues(IReadOnlySet<string> absent, string status, ExampleValues values) =>
         Resolved(parameters.Select(parameter => (parameter.Key, Value: absent.Contains(parameter.Key)
             ? parameter.Value.AbsentValue(parameter.Key, status)
-            : values.Parameter(parameter.Key, parameter.Value, Served(parameter.Key)))));
+            : values.Parameter(parameter.Key, parameter.Value, Served(parameter.Key)))), values);
 
     /// <summary>The parameters whose schema resolves to a value, with that value.</summary>
     internal ExampleParameters NominalValues(ExampleValues values) => ValuesWith(FieldPath.Root(), null, values);
@@ -81,12 +85,14 @@ public sealed class ParameterSpecifications
     private ExampleParameters ValuesWith(FieldPath name, ResolvedValue? designed, ExampleValues values) =>
         Resolved(parameters.Select(parameter => (parameter.Key, Value: designed is not null && name.Text() == parameter.Key
             ? values.DesignedParameter(parameter.Key, parameter.Value, designed)
-            : values.Parameter(parameter.Key, parameter.Value, Served(parameter.Key)))));
+            : values.Parameter(parameter.Key, parameter.Value, Served(parameter.Key)))), values);
 
     private IReadOnlyList<ExampleValue> Served(string name) => declarations.Served(name);
 
-    private static ExampleParameters Resolved(IEnumerable<(string Name, ExampleValue? Value)> found) => new(
+    /// <summary>The parameters that have a value, with the headers the request sends.</summary>
+    private ExampleParameters Resolved(IEnumerable<(string Name, ExampleValue? Value)> found, ExampleValues values) => new(
         new OrderedDictionary<string, ExampleValue>(found
             .Where(parameter => parameter.Value is not null)
-            .Select(parameter => KeyValuePair.Create(parameter.Name, parameter.Value!))));
+            .Select(parameter => KeyValuePair.Create(parameter.Name, parameter.Value!))),
+        Headers().NominalValues(values));
 }

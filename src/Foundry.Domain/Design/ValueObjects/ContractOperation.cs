@@ -34,6 +34,9 @@ public sealed partial record ContractOperation(OperationKey Operation, Operation
     /// <summary>The credential it requires; none when it is not secured or accepts an anonymous call (#626).</summary>
     internal RequiredCredential? Credential() => Specification.Request.Credential();
 
+    /// <summary>Whether its contract declares a header of that name, in any case (#965).</summary>
+    internal bool DeclaresHeader(string name) => Specification.Request.Parameters.Headers().Declares(name);
+
     /// <summary>What the design reports about it: no declared error response (E1.2).</summary>
     internal DesignNotice? Notice() =>
         Specification.DeclaresError()

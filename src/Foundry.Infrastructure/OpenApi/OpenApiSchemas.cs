@@ -13,7 +13,7 @@ namespace Foundry.Infrastructure.OpenApi;
 /// example value becomes JSON text. The library resolves the local references; this follows them, a schema that contains
 /// itself once, and merges <c>allOf</c> into one schema. A reference to nothing reads as an untyped schema.
 /// </summary>
-internal sealed class OpenApiSchemas
+internal sealed class OpenApiSchemas(IReadOnlySet<string> credentialHeaders)
 {
     private const string DeclaredExample = "example";
     private const string Path = "path";
@@ -30,6 +30,9 @@ internal sealed class OpenApiSchemas
         (JsonSchemaType.Object, "object"),
     ];
 
+    /// <summary>The headers a parameter never describes: OpenAPI ignores its definition.</summary>
+    private static readonly HashSet<string> IgnoredHeaders = new(["Accept", "Content-Type", "Authorization"], StringComparer.OrdinalIgnoreCase);
+
     private static readonly JsonWriterOptions Compact = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     private readonly Dictionary<(string Reference, int Left), Mapping> remembered = [];
@@ -45,8 +48,8 @@ internal sealed class OpenApiSchemas
 
     /// <summary>
     /// The path and query parameters an example gives values to, by name, as Microcks reads them: an operation's parameter
-    /// replaces its path item's of the same name and place, a header or a cookie is no example parameter, and a query
-    /// parameter named as a path parameter gives way to it; with the values the named examples of the path parameters take,
+    /// replaces its path item's of the same name and place, a cookie is no example parameter, a header is
+    /// kept apart (<see cref="Headers"/>), and a query parameter named as a path parameter gives way to it; with the values the named examples of the path parameters take,
     /// and what a request must send: the parameters marked required and the credential (#626).
     /// </summary>
     private ParameterSpecifications Parameters(IList<IOpenApiParameter>? pathParameters, IList<IOpenApiParameter>? operationParameters, RequiredCredential? credential)
@@ -71,7 +74,30 @@ internal sealed class OpenApiSchemas
 
         var required = byPlace.Values.Where(parameter => parameter.Required).Select(parameter => parameter.Name!);
         return new ParameterSpecifications(
-            parameters, Served(byPlace.Values.Where(parameter => Place(parameter) == Path)), new RequestRequirements([.. required.Distinct()], credential));
+            parameters, Served(byPlace.Values.Where(parameter => Place(parameter) == Path)), new RequestRequirements([.. required.Distinct()], credential)
+            {
+                Headers = Headers((pathParameters ?? []).Concat(operationParameters ?? [])),
+            });
+    }
+
+    /// <summary>
+    /// The headers a request declares (#965), by name whatever its case, an operation's replacing its path item's; without those
+    /// OpenAPI ignores as parameters nor those that carry a credential, which the security schemes describe. One without a
+    /// schema (<c>content</c>) is kept untyped, so that a required one is noted rather than forgotten.
+    /// </summary>
+    private HeaderSpecifications Headers(IEnumerable<IOpenApiParameter> declared)
+    {
+        var byName = new OrderedDictionary<string, IOpenApiParameter>(StringComparer.OrdinalIgnoreCase);
+        foreach (var header in declared.Where(parameter =>
+            parameter is { In: ParameterLocation.Header, Name: { } name } && !IgnoredHeaders.Contains(name) && !credentialHeaders.Contains(name)))
+        {
+            byName[header.Name!] = header;
+        }
+
+        return new HeaderSpecifications(
+            new OrderedDictionary<string, SchemaSpecification>(byName.Values.Select(header => KeyValuePair.Create(
+                header.Name!, Schema(header.Schema ?? new OpenApiSchema(), DeclaredOf(header.Example, header.Examples), 0)!))),
+            byName.Values.Where(header => header.Required).Select(header => header.Name!));
     }
 
     /// <summary>

@@ -16,7 +16,7 @@ namespace Foundry.Infrastructure.Checks;
 /// <summary>
 /// An edited value against the schema of the contract a proposal is designed from (E5.5). The contract is read as the
 /// contract reader reads it, behind <see cref="ContractGuard"/>; the value, read as JSON or as a text when it is not wholly
-/// JSON (as <see cref="YamlExampleCorrector"/> writes it), is put in its root in the item's example, the request or response
+/// JSON (as <see cref="YamlExampleCorrector"/> writes it), a header as the text it is sent as (<see cref="SentHeader"/>), is put in its root in the item's example, the request or response
 /// body or the parameter, which is checked against the root's schema (<see cref="ValueSchema"/>, <see cref="ContractSchema"/>);
 /// only what the validator finds at the edited value or under it counts, so a <c>oneOf</c> or an <c>allOf</c> holds the value
 /// as it holds the whole example. An emptied value is <c>RequiredField</c> when the schema requires it, <c>EmptyValue</c>
@@ -85,7 +85,8 @@ internal sealed class ContractValueConformance : IValueConformance
 
         try
         {
-            return Judged(contract.Schemas.Of(root.Schema), place, example, edit, emptied);
+            var value = emptied ? null : SentHeader.IsAt(edit.Path.Text) ? SentHeader.Judged(edit.Value.Text, root.Schema) : Value(edit.Value.Text);
+            return Judged(contract.Schemas.Of(root.Schema), place, example, value, emptied);
         }
         catch (Exception unevaluable) when (unevaluable is RefResolutionException or JsonSchemaException or ArgumentException or JsonException)
         {
@@ -94,9 +95,8 @@ internal sealed class ContractValueConformance : IValueConformance
     }
 
     /// <summary>What the validator finds at the edited value or under it, in the root of the example with the value in place.</summary>
-    private static ConformanceFindings Judged(ContractSchema schema, ValuePlace place, JsonNode? example, ValueEdit edit, bool emptied)
+    private static ConformanceFindings Judged(ContractSchema schema, ValuePlace place, JsonNode? example, JsonNode? value, bool emptied)
     {
-        var value = emptied ? null : Value(edit.Value.Text);
         var document = Edited(place.RootOf(example), place, value, emptied);
         var errors = schema.Violations(document);
         if (emptied)
