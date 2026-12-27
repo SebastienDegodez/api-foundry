@@ -11,12 +11,12 @@ internal sealed class OutlineWalk(int allowance)
     private static readonly HashSet<string> Methods = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
     private static readonly HashSet<string> ChangesState = ["post", "put", "patch", "delete"];
     private static readonly HashSet<string> Loopback = ["localhost", "127.0.0.1", "[::1]"];
-    private static readonly HashSet<string> RequestParts = ["parameters", "requestBody"];
-    private static readonly HashSet<string> RequestComponents = ["parameters", "requestBodies"];
     private static readonly string[] Bounds = ["maxLength", "enum", "const", "format", "pattern"];
     private const string PlainHttp = "http://";
 
     private readonly HashSet<YamlNode> ancestry = new(ReferenceEqualityComparer.Instance);
+    private readonly RequestReach requests = new();
+    private readonly List<(ContractMark Mark, List<string>? InputPath)> marks = [];
     private YamlMapping root = new(1);
     private int budget = allowance;
 
@@ -28,13 +28,20 @@ internal sealed class OutlineWalk(int allowance)
 
     public List<PropertyName> Names { get; } = [];
 
-    public List<ContractMark> Marks { get; } = [];
+    /// <summary>The marks in document order; one that holds only for an input is kept when a request takes its node.</summary>
+    public IReadOnlyList<ContractMark> Marks()
+    {
+        requests.Follow();
+        return [.. marks.Where(found => found.InputPath is not { } path || requests.Take(path)).Select(found => found.Mark)];
+    }
 
     public void Visit(YamlMapping document)
     {
         root = document;
         VisitMapping(document, []);
     }
+
+    public static bool IsMethod(string key) => Methods.Contains(key);
 
     private void VisitNode(YamlNode node, List<string> path)
     {
@@ -61,7 +68,7 @@ internal sealed class OutlineWalk(int allowance)
         {
             var key = Nodes.Text(entry.Key);
             var inner = Append(path, key);
-            Declared.Add(Pointer(inner));
+            Declared.Add(JsonPointer.Of(inner));
             Entry(entry, key, path, inner);
         }
         ancestry.Remove(mapping);
@@ -108,11 +115,11 @@ internal sealed class OutlineWalk(int allowance)
         }
         if (Nodes.Scalar(Nodes.Value(mapping, "additionalProperties")) == "true")
         {
-            Marks.Add(new ContractMark(MarkKind.OpenSchema, Location.Of(site, mapping.Line)));
+            Mark(MarkKind.OpenSchema, Location.Of(site, mapping.Line));
         }
-        if (IsRequest(path) && Unbounded(mapping))
+        if (Unbounded(mapping))
         {
-            Marks.Add(new ContractMark(MarkKind.UnboundedSchema, Location.Of(site, mapping.Line)));
+            MarkInput(MarkKind.UnboundedSchema, Location.Of(site, mapping.Line), path);
         }
     }
 
@@ -143,12 +150,12 @@ internal sealed class OutlineWalk(int allowance)
         var url = server is null ? null : Nodes.Scalar(Nodes.Value(server, "url"))?.ToLowerInvariant();
         if (url is not null && url.StartsWith(PlainHttp, StringComparison.Ordinal) && !Loopback.Contains(Host(url)))
         {
-            Marks.Add(new ContractMark(MarkKind.PlainHttpServer, location));
+            Mark(MarkKind.PlainHttpServer, location);
         }
         var description = server is null ? null : Nodes.Scalar(Nodes.Value(server, "description"));
         if (string.IsNullOrWhiteSpace(description))
         {
-            Marks.Add(new ContractMark(MarkKind.UndescribedServer, location));
+            Mark(MarkKind.UndescribedServer, location);
         }
     }
 
@@ -158,15 +165,6 @@ internal sealed class OutlineWalk(int allowance)
         var authority = url[PlainHttp.Length..].Split(['/', '?', '#'], 2)[0];
         var host = authority[(authority.LastIndexOf('@') + 1)..];
         return host.StartsWith('[') ? host[..(host.IndexOf(']') + 1)] : host.Split(':', 2)[0];
-    }
-
-    /// <summary>A node a request takes: a parameter or a request body, of an operation, of a path, or among the components.</summary>
-    private static bool IsRequest(List<string> path)
-    {
-        var operationPart = path.Count >= 4 && path[0] == "paths" && Methods.Contains(path[2]) && RequestParts.Contains(path[3]);
-        var pathParameter = path.Count >= 3 && path[0] == "paths" && path[2] == "parameters";
-        var component = path.Count >= 2 && path[0] == "components" && RequestComponents.Contains(path[1]);
-        return operationPart || pathParameter || component;
     }
 
     private void Entry(KeyValuePair<YamlNode, YamlNode> entry, string key, List<string> path, List<string> inner)
@@ -191,7 +189,9 @@ internal sealed class OutlineWalk(int allowance)
     {
         if (SiteOf(path) is { } site)
         {
-            References.Add(new Reference(Nodes.Text(entry.Value), Location.Of(site, entry.Key.Line)));
+            var target = Nodes.Text(entry.Value);
+            References.Add(new Reference(target, Location.Of(site, entry.Key.Line)));
+            requests.Refer(path, target);
         }
     }
 
@@ -199,7 +199,7 @@ internal sealed class OutlineWalk(int allowance)
     {
         if (SiteOf(path) is { } site && Nodes.Mapping(node) is { } properties)
         {
-            properties.Entries.ForEach(property => Name(Nodes.Text(property.Key), site, property.Key, IsRequest(path)));
+            properties.Entries.ForEach(property => Name(Nodes.Text(property.Key), site, property.Key, path));
         }
     }
 
@@ -213,12 +213,12 @@ internal sealed class OutlineWalk(int allowance)
         }
         if (SiteOf(path) is { } site)
         {
-            Name(Nodes.Text(name!), site, name!, true);
+            Name(Nodes.Text(name!), site, name!, null);
         }
     }
 
-    /// <summary>A name, and where a request takes it as an input (E1.18).</summary>
-    private void Name(string spelling, Site site, YamlNode node, bool input)
+    /// <summary>A name, marked as an input (E1.18) when a request takes the node at this path; always for a parameter, without path.</summary>
+    private void Name(string spelling, Site site, YamlNode node, List<string>? path)
     {
         if (string.IsNullOrWhiteSpace(spelling))
         {
@@ -226,11 +226,13 @@ internal sealed class OutlineWalk(int allowance)
         }
         var location = Location.Of(site, node.Line);
         Names.Add(new PropertyName(spelling, location));
-        if (input)
-        {
-            Marks.Add(new ContractMark(MarkKind.InputName, location));
-        }
+        MarkInput(MarkKind.InputName, location, path);
     }
+
+    private void Mark(MarkKind kind, Location location) => MarkInput(kind, location, null);
+
+    /// <summary>Only the end of the walk tells whether a request reaches this path: the reference to it may come later.</summary>
+    private void MarkInput(MarkKind kind, Location location, List<string>? path) => marks.Add((new ContractMark(kind, location), path));
 
     private void Operation(YamlMapping mapping, List<string> path)
     {
@@ -357,7 +359,7 @@ internal sealed class OutlineWalk(int allowance)
         {
             return FirstMethod(path[1]) is { } method ? OperationSite(path[1], method) : null;
         }
-        return path.Count >= 3 && path[0] == "components" ? Site.Component(Pointer(path.Take(3))) : null;
+        return path.Count >= 3 && path[0] == "components" ? Site.Component(JsonPointer.Of(path.Take(3))) : null;
     }
 
     private string? FirstMethod(string pathTemplate) =>
@@ -385,7 +387,4 @@ internal sealed class OutlineWalk(int allowance)
     }
 
     private static List<string> Append(List<string> path, string key) => [.. path, key];
-
-    private static string Pointer(IEnumerable<string> path) =>
-        path.Aggregate("#", (pointer, key) => pointer + "/" + key.Replace("~", "~0", StringComparison.Ordinal).Replace("/", "~1", StringComparison.Ordinal));
 }

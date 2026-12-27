@@ -59,7 +59,7 @@ internal sealed class YamlContractOutlines : IContractOutlines
                 new OperationOutlines([.. walk.Operations]),
                 new OutlineFacts(
                     new ContractTerms(new ContractReferences(walk.References, walk.Declared), new PropertyNames([.. walk.Names])),
-                    new ContractMarks([.. walk.Marks]))));
+                    new ContractMarks([.. walk.Marks()]))));
     }
 
     private static YamlNode Document(string content)
