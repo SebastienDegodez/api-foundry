@@ -47,10 +47,6 @@ public static class ContractAuditsModule
     public static Task<ContractDocument> ReadContractAsync(string workingDirectory, string file, CancellationToken cancellationToken) =>
         ContractFiles.ReadAsync(workingDirectory, file, cancellationToken);
 
-    /// <summary>Writes the report under <paramref name="workingDirectory"/> as UTF-8 without a byte order mark (E1.19).</summary>
-    public static Task WriteReportAsync(string workingDirectory, string file, string text, CancellationToken cancellationToken) =>
-        ContractFiles.WriteAsync(workingDirectory, file, text, cancellationToken);
-
     /// <summary>The path as written, normalized: repeated separators are one, a trailing one is dropped.</summary>
     public static string Displayed(string path) => ContractFiles.Displayed(path);
 
@@ -60,12 +56,14 @@ public static class ContractAuditsModule
     /// <summary>What <c>foundry audit</c> prints, in the words of <paramref name="messages"/>, one line per entry.</summary>
     public static IReadOnlyList<string> ConsoleLines(MessageBundle messages, ContractAudit audit) => new AuditConsoleReport(messages).Lines(audit);
 
-    /// <summary>The SARIF report the command line writes, its rules worded by the message files of the command line.</summary>
-    public static string SarifOfCommandLine(Language language, ContractAudit audit) =>
-        new SarifReport(new MessageRuleWording(MessageBundle.ForCommandLine(language))).Write(audit);
+    /// <summary>Writes the SARIF report of the command line under <paramref name="workingDirectory"/> (E1.19), in English, its rules worded by the message files of the command line.</summary>
+    public static Task WriteSarifAsync(string workingDirectory, string file, ContractAudit audit, CancellationToken cancellationToken) =>
+        ContractFiles.WriteAsync(workingDirectory, file, destination =>
+            new SarifReport(new MessageRuleWording(MessageBundle.ForCommandLine(Language.English))).WriteAsync(audit, destination, cancellationToken));
 
-    /// <summary>The SARIF report the HTTP API serves, its rules worded by the message files of the web page.</summary>
-    public static string SarifOfHttpApi(Language language, ContractAudit audit) => new SarifReport(MessageRuleWording.OfHttpApi(language)).Write(audit);
+    /// <summary>Writes the SARIF report the HTTP API serves, in English, its rules worded by the message files of the web page.</summary>
+    public static Task ServeSarifAsync(Stream destination, ContractAudit audit, CancellationToken cancellationToken) =>
+        new SarifReport(MessageRuleWording.OfHttpApi(Language.English)).WriteAsync(audit, destination, cancellationToken);
 
     public static IServiceCollection AddContractAuditsModule(this IServiceCollection services, IConfiguration configuration)
     {

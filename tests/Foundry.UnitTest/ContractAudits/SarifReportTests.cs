@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Foundry.Domain.Contract;
@@ -17,7 +18,7 @@ public sealed class SarifReportTests
     [Fact]
     public void AReportOfFourFindingsKeepsTheArtifactAndTheLinesOfEach()
     {
-        var sarif = report.Write(Audit("reference/order-api-1.3-audit/order-api.yaml", "contracts/order-api.yaml"));
+        var sarif = Write(Audit("reference/order-api-1.3-audit/order-api.yaml", "contracts/order-api.yaml"));
 
         Assert.True(IsValid(sarif));
         var run = Run(sarif);
@@ -41,7 +42,7 @@ public sealed class SarifReportTests
     [Fact]
     public void AContractWithoutDefectGivesARunWithoutResult()
     {
-        var sarif = report.Write(Audit("reference/payment-api-2.1-audit/payment-api.yaml", "Payment API-2.1.yaml"));
+        var sarif = Write(Audit("reference/payment-api-2.1-audit/payment-api.yaml", "Payment API-2.1.yaml"));
 
         Assert.True(IsValid(sarif));
         Assert.Empty(Run(sarif)["results"]!.AsArray());
@@ -51,8 +52,8 @@ public sealed class SarifReportTests
     [Fact]
     public void AFileOutsideTheWorkingDirectoryKeepsItsFileUriAndAPathWithASpaceIsEncoded()
     {
-        var outside = report.Write(Audit("reference/order-api-1.3-audit/order-api.yaml", "file:///C:/work/order%20api.yaml"));
-        var spaced = report.Write(Audit("reference/order-api-1.3-audit/order-api.yaml", "Order API-1.3.yaml"));
+        var outside = Write(Audit("reference/order-api-1.3-audit/order-api.yaml", "file:///C:/work/order%20api.yaml"));
+        var spaced = Write(Audit("reference/order-api-1.3-audit/order-api.yaml", "Order API-1.3.yaml"));
 
         Assert.True(IsValid(outside));
         Assert.Equal(["file:///C:/work/order%20api.yaml", "Order%20API-1.3.yaml"], [Uri(outside), Uri(spaced)]);
@@ -65,7 +66,7 @@ public sealed class SarifReportTests
         var ruleset = Ruleset.Of(new RuleIdentity("claims-team", 2), RuleChoices.Of(["security"], new Dictionary<string, string> { ["audit.naming"] = "disabled" }));
         var audit = new ContractAudit(new AuditedContract(outline.Api, new ContractOrigin(SourceKind.Git, "claims-api.yaml")), ruleset.Audit(outline));
 
-        var sarif = report.Write(audit);
+        var sarif = Write(audit);
 
         Assert.True(IsValid(sarif));
         var run = Run(sarif);
@@ -89,17 +90,41 @@ public sealed class SarifReportTests
     {
         var audit = Audit("reference/order-api-1.3-audit/order-api.yaml", "Order API-1.3.yaml");
 
-        Assert.Equal(report.Write(audit), report.Write(audit));
+        Assert.Equal(Write(audit), Write(audit));
     }
 
     [Fact]
     public void TheLogIsIndentedJsonEndingWithANewLine()
     {
-        var sarif = report.Write(Audit("reference/payment-api-2.1-audit/payment-api.yaml", "Payment API-2.1.yaml"));
+        var sarif = Write(Audit("reference/payment-api-2.1-audit/payment-api.yaml", "Payment API-2.1.yaml"));
 
         Assert.StartsWith("{\n  \"$schema\": \"https://json.schemastore.org/sarif-2.1.0.json\",\n  \"version\": \"2.1.0\",\n  \"runs\": [\n    {\n", sarif, StringComparison.Ordinal);
         Assert.Contains("\"disabledRules\": []", sarif, StringComparison.Ordinal);
         Assert.EndsWith("    }\n  ]\n}\n", sarif, StringComparison.Ordinal);
+    }
+
+    /// <summary>A finding with very many places leaves the memory as it goes: the destination never gets the report in one piece.</summary>
+    [Fact]
+    public async Task AReportOfManyPlacesReachesItsDestinationInPieces()
+    {
+        var properties = string.Concat(Enumerable.Range(0, 2_000).Select(index => "      p" + index + ": {type: string}\n"));
+        var outline = new YamlContractOutlines().Outline("openapi: 3.1.0\ninfo: {title: Large API, version: '1'}\ncomponents:\n  requestBodies:\n    Large: {content: {a: {schema: {properties: {\n"
+            + properties.Replace("}\n", "},\n", StringComparison.Ordinal) + "      }}}}}\n");
+        var ruleset = Ruleset.Of(new RuleIdentity("claims-team", 2), RuleChoices.Of(["security"], new Dictionary<string, string>()));
+        var destination = new CountingStream();
+
+        await report.WriteAsync(new ContractAudit(new AuditedContract(outline.Api, new ContractOrigin(SourceKind.Git, "large.yaml")), ruleset.Audit(outline)), destination, TestContext.Current.CancellationToken);
+
+        Assert.True(IsValid(Encoding.UTF8.GetString(destination.ToArray())));
+        Assert.InRange(destination.LargestPiece, 1, 200_000);
+        Assert.True(destination.Length > 3 * destination.LargestPiece);
+    }
+
+    private string Write(ContractAudit audit)
+    {
+        using var destination = new MemoryStream();
+        report.WriteAsync(audit, destination, TestContext.Current.CancellationToken).GetAwaiter().GetResult();
+        return Encoding.UTF8.GetString(destination.ToArray());
     }
 
     private static ContractAudit Audit(string resource, string artifact)
@@ -122,6 +147,17 @@ public sealed class SarifReportTests
     {
         var physical = location["physicalLocation"]!;
         return (string)physical["artifactLocation"]!["uri"]! + ":" + (int)physical["region"]!["startLine"]! + " " + (string)location["logicalLocations"]![0]!["fullyQualifiedName"]!;
+    }
+
+    private sealed class CountingStream : MemoryStream
+    {
+        public int LargestPiece { get; private set; }
+
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            LargestPiece = Math.Max(LargestPiece, buffer.Length);
+            return base.WriteAsync(buffer, cancellationToken);
+        }
     }
 
     private sealed class TestWording : IRuleWording

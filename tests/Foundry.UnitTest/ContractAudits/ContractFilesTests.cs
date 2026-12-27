@@ -42,10 +42,10 @@ public sealed class ContractFilesTests : IDisposable
     [Fact]
     public async Task A_report_is_written_in_UTF_8_without_a_byte_order_mark_and_refused_in_a_missing_folder()
     {
-        await ContractFiles.WriteAsync(directory, "report.sarif", "é\n", TestContext.Current.CancellationToken);
+        await ContractFiles.WriteAsync(directory, "report.sarif", destination => destination.WriteAsync("é\n"u8.ToArray()).AsTask());
 
         Assert.Equal([0xC3, 0xA9, 0x0A], File.ReadAllBytes(Path.Combine(directory, "report.sarif")));
-        Assert.Equal("nowhere/report.sarif", (await Assert.ThrowsAsync<FileRefusedException>(() => ContractFiles.WriteAsync(directory, "nowhere/report.sarif", "x", TestContext.Current.CancellationToken))).Message);
+        Assert.Equal("nowhere/report.sarif", (await Assert.ThrowsAsync<FileRefusedException>(() => ContractFiles.WriteAsync(directory, "nowhere/report.sarif", _ => Task.CompletedTask))).Message);
     }
 
     [Theory]

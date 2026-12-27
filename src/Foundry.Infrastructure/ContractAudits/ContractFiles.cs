@@ -34,12 +34,13 @@ internal static partial class ContractFiles
         }
     }
 
-    /// <summary>Writes the report as UTF-8 without a byte order mark.</summary>
-    public static async Task WriteAsync(string workingDirectory, string file, string text, CancellationToken cancellationToken)
+    /// <summary>Gives the report the file to write itself into.</summary>
+    public static async Task WriteAsync(string workingDirectory, string file, Func<Stream, Task> report)
     {
         try
         {
-            await File.WriteAllTextAsync(Path.GetFullPath(file, workingDirectory), text, new UTF8Encoding(false), cancellationToken);
+            await using var destination = File.Create(Path.GetFullPath(file, workingDirectory));
+            await report(destination);
         }
         catch (Exception unwritable) when (unwritable is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
