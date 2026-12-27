@@ -7,5 +7,4 @@ public enum MarkKind
     UnboundedSchema,
     PlainHttpServer,
     UndescribedServer,
-    InputName,
 }

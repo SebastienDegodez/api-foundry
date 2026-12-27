@@ -58,7 +58,7 @@ internal sealed class YamlContractOutlines : IContractOutlines
             new OutlineBody(
                 new OperationOutlines([.. walk.Operations]),
                 new OutlineFacts(
-                    new ContractTerms(new ContractReferences(walk.References, walk.Declared), new PropertyNames([.. walk.Names])),
+                    new ContractTerms(new ContractReferences(walk.References, walk.Declared), new PropertyNames([.. walk.Names], [.. walk.Inputs()])),
                     new ContractMarks([.. walk.Marks()]))));
     }
 

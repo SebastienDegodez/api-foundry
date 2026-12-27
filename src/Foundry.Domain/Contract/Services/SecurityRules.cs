@@ -55,7 +55,7 @@ public static class SecurityRules
         public override IReadOnlyList<Observation> Observe(ContractOutline contract) => Each(contract.Marked(MarkKind.OpenSchema));
     }
 
-    private sealed class UnboundedInputsRule() : SecurityRule("unbounded-inputs", 2, OwaspCategory.Api4, RuleLevel.Warning)
+    private sealed class UnboundedInputsRule() : SecurityRule("unbounded-inputs", 3, OwaspCategory.Api4, RuleLevel.Warning)
     {
         public override IReadOnlyList<Observation> Observe(ContractOutline contract) => Together(contract.Marked(MarkKind.UnboundedSchema));
     }
@@ -76,16 +76,12 @@ public static class SecurityRules
                 .Select(operation => operation.Location));
     }
 
-    private sealed class UrlInputsRule() : SecurityRule("url-inputs", 2, OwaspCategory.Api7, RuleLevel.Warning)
+    private sealed class UrlInputsRule() : SecurityRule("url-inputs", 3, OwaspCategory.Api7, RuleLevel.Warning)
     {
         private static string[] UrlWords => ["url", "uri", "callback", "webhook", "redirect"];
 
-        public override IReadOnlyList<Observation> Observe(ContractOutline contract)
-        {
-            var inputs = contract.Marked(MarkKind.InputName).ToHashSet();
-            var names = new PropertyNames(new([.. contract.Names().Values.Where(name => inputs.Contains(name.Location))]));
-            return [.. names.FirstUses().Where(TakesUrl).Select(name => Observed([name.Spelling], [name.Location]))];
-        }
+        public override IReadOnlyList<Observation> Observe(ContractOutline contract) =>
+            [.. contract.Names().Inputs().FirstUses().Where(TakesUrl).Select(name => Observed([name.Spelling], [name.Location]))];
 
         /// <summary><c>callbackUrl</c>, <c>redirect_uri</c>: its last word names a URL.</summary>
         private static bool TakesUrl(PropertyName name) => UrlWords.Contains(name.Words().Split(' ')[^1]);
