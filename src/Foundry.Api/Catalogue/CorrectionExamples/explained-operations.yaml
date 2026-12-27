@@ -1,0 +1,6 @@
+paths:
+  /claims:
+    post:
+      summary: Declare a claim on a policy
+      description: Opens a claim that an expert then reads. Only the holder of the policy may declare one.
+      responses: { '201': { description: Claim declared } }

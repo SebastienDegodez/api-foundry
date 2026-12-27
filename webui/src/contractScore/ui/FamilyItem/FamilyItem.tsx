@@ -24,7 +24,6 @@ export const FamilyItem = ({ family: { family, name, points, detail } }: { famil
           <ul aria-labelledby={`quality-family-${family}`}>
             {detail.criteria.map(criterion => <CriterionItem key={criterion.criterion} criterion={criterion} />)}
           </ul>
-          {detail.note ? <p className="note">{detail.note}</p> : null}
         </div>
       </details>
     </li>

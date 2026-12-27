@@ -19,6 +19,9 @@ public sealed record DeclaredAnswers(IReadOnlyList<DeclaredAnswer> All)
     /// <summary>Its responses to this very status.</summary>
     internal IEnumerable<DeclaredAnswer> To(string status) => All.Where(answer => answer.Status.Written == status);
 
+    /// <summary>Its responses that ask the caller to wait.</summary>
+    internal IEnumerable<DeclaredAnswer> Waits() => To("429").Concat(To("503"));
+
     /// <summary>Whether it declares a success, and the schema of each JSON content of it.</summary>
     internal bool TellSuccess() => Successes().Any() && Successes().All(answer => answer.Body().TellsItsSchemas());
 

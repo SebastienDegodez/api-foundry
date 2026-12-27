@@ -119,8 +119,7 @@ Rules of the improvements (« À corriger en premier », then on each criterion)
 
 - **Each gain is counted alone**, the rest of the contract unchanged, and never goes beyond the points left to earn.
 - **What brings the most comes first**, for both audiences together; for as many points, what has the fewest places to correct.
-- **What the status waits for stays listed**, even when the bonuses leave it no point to bring.
-- **Only what applies is asked**: a criterion or a bonus with nothing to judge (no list, no write) is not listed.
+- **Only what applies is asked**: a criterion with nothing to judge (no list, no write) is not listed.
 - **Each one tells where**, by the names of the contract: the first fifty places for an agent, the first five on the page, then how many more.
 - **Two of them lead to a screen**: Generate for the examples, and the Audit, on this contract, for the expected errors.
 
@@ -131,11 +130,10 @@ Rules of the detail, on the page of the API:
 - **What holds a status is told once**, with the marks of the audiences it holds.
 - **One correction comes first**, the one that brings the most to both together; its criterion opens in its family and takes the focus.
 - **A family tells what it adds up to**, over one bar for each audience, without opening it; and, to the owner team, what is left to correct in it (« 3 à corriger »): « Acquis » once
-  every point of it is, « Rien à corriger » when the bonuses make up for those missing. The bonuses have no bar, as none is ever due: they tell « +4 » and « 1 possible ».
-- **Opened, a family lists its criteria** with their points and their state in words: « Acquis », « Partiel » or « À faire »; « En plus » for a bonus not earned yet. What brings the most comes first,
+  every point of it is.
+- **Opened, a family lists its criteria** with their points and their state in words: « Acquis », « Partiel » or « À faire ». What brings the most comes first,
   what is earned last.
-- **An open criterion tells why it counts**, then what to do, the points it brings, the places and the screen that helps; or, when the bonuses already fill the
-  total, that nothing is left to gain there.
+- **An open criterion tells why it counts**, then what to do, the points it brings, the places and the screen that helps.
 - **Nothing is open at first**, then one family and one criterion at a time: the page stays short on a phone.
 - **A move holds on one line**, the share of the points before and after, or the status or the points when they alone moved; the totals and the criteria unfold. The
   moves themselves stay folded until asked for.
@@ -288,9 +286,12 @@ never the conformity of an implementation (principle 7).
 | « Agentic native » asks for idempotency and stable errors | none | #974 AC-02 |
 | A broken reference gives « Not ready », and the page says why | none | #974 AC-03 |
 | A server in clear http gives « Basic » at best, and the page says why | none | #974 AC-04 |
-| A bonus given adds its points | none | #975 AC-01 |
-| The absence of a bonus costs nothing | none | #975 AC-02 |
-| The bonuses never go beyond the points possible | none | #975 AC-03 |
+| What was a bonus counts in the points a contract could earn, and its absence costs its points | none | #1008 AC-01 |
+| OpenAPI 3.1, a summary with a description, the duplicate foreseen and the reversible action are counted | none | #1008 AC-02 |
+| What a standard or a measure proves is worth five points at least, a practice two, which hold no status | none | #1008 AC-03 |
+| A criterion without object leaves the total | none | #1008 AC-04 |
+| A reversible action is recognised by its path or a whole usual name | none | #1008 AC-05 |
+| Each criterion keeps its reason, its proof, its check and its example | none | #1008 AC-06 |
 | What brings the most points comes first, each with its points and its places | none | #976 AC-01 |
 | The examples lead to Generate, and count in what Foundry brings | none | #976 AC-02 |
 | An expected error not declared leads to the audit | none | #976 AC-03 |

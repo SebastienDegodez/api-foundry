@@ -42,7 +42,7 @@ function concerns(move: ScoreMove, audience: Audience): boolean {
 }
 
 // What moved, at a glance: the share of the points; the status when it alone moved, the points when neither did. The points of
-// the criteria may move and leave the total: two may balance each other, and a bonus adds nothing once the total is full.
+// the criteria may move and leave the total: two may balance each other.
 function shortOf(label: Label, { from, to }: AudienceMove): string {
   if (from.percent !== to.percent) {
     return label('ui.score.moves.short', from.percent, to.percent);

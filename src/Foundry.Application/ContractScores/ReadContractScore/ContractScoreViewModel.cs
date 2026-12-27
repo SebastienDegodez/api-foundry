@@ -63,7 +63,7 @@ public sealed record AudienceScoreViewModel(int Earned, int Possible, int Percen
 /// <summary>Until when a status is kept since the grid changed, and the points that lack to keep it after; none when only a limit is in the way.</summary>
 public sealed record GraceViewModel(DateTimeOffset Until, int MissingPoints);
 
-/// <summary>What the criteria of a family (<c>understand</c>) add up to, a family with nothing to judge in the contract left out; the bonuses have none possible.</summary>
+/// <summary>What the criteria of a family (<c>understand</c>) add up to, a family with nothing to judge in the contract left out.</summary>
 public sealed record FamilyPointsViewModel(string Family, int Earned, int Possible)
 {
     internal static IReadOnlyList<FamilyPointsViewModel> Of(IEnumerable<CriterionPointsViewModel> criteria) =>
@@ -72,7 +72,7 @@ public sealed record FamilyPointsViewModel(string Family, int Earned, int Possib
 
 /// <summary>
 /// The points of a contract on a criterion, named by its code (<c>described-fields</c>), with the family it belongs to
-/// (<c>understand</c>, <c>call</c>, <c>recover</c>, <c>secure</c>, <c>follow</c>, <c>bonus</c>); a bonus has points earned and none possible.
+/// (<c>understand</c>, <c>call</c>, <c>recover</c>, <c>secure</c>, <c>follow</c>).
 /// </summary>
 public sealed record CriterionPointsViewModel(string Criterion, string Family, int Earned, int Possible)
 {
@@ -87,7 +87,6 @@ public sealed record CriterionPointsViewModel(string Criterion, string Family, i
         CriterionFamily.Recover => "recover",
         CriterionFamily.Secure => "secure",
         CriterionFamily.Follow => "follow",
-        CriterionFamily.Bonus => "bonus",
         _ => throw new ArgumentOutOfRangeException(nameof(family), family, null),
     };
 }

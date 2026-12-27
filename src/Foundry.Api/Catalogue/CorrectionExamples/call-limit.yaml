@@ -3,4 +3,8 @@ paths:
     post:
       responses:
         '201': { description: Claim declared }
-        '429': { description: Too many calls }
+        '429':
+          description: Too many calls
+          headers:
+            Retry-After: { description: Seconds to wait, schema: { type: integer } }
+            RateLimit: { description: Calls left and when they come back, schema: { type: string } }

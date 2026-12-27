@@ -1,10 +1,14 @@
-openapi: 3.0.3
+openapi: 3.1.0
 info:
   title: Quotes API
   version: "1.0"
   description: The price of an insurance before it is bought.
+  contact: { email: quotes@example.test }
+  termsOfService: https://quotes.example.test/terms
+externalDocs: { url: 'https://quotes.example.test/guide' }
 servers:
   - url: https://quotes.example.test
+    description: The real quotes.
 security:
   - oauth: [quotes]
 paths:
@@ -12,11 +16,17 @@ paths:
     post:
       operationId: requestQuote
       summary: Ask for a price
+      description: Price a product at once. Nothing is bought, and the quote stays until it is given up.
+      tags: [quotes]
       parameters:
         - name: Idempotency-Key
           in: header
           description: The same key gives the same quote.
           schema: { type: string, format: uuid }
+        - name: dryRun
+          in: query
+          description: Price it without keeping the quote.
+          schema: { type: boolean }
       requestBody:
         content:
           application/json:
@@ -31,20 +41,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/Quote'
               example: { quoteId: Q-1, price: 320 }
+          links:
+            read: { operationId: getQuote, parameters: { quoteId: $response.body#/quoteId } }
         '400': { $ref: '#/components/responses/Refused' }
         '401': { $ref: '#/components/responses/Refused' }
         '403': { $ref: '#/components/responses/Refused' }
-        '429': { $ref: '#/components/responses/Refused' }
+        '409': { $ref: '#/components/responses/Refused' }
+        '429': { $ref: '#/components/responses/TooMany' }
   /quotes/{quoteId}:
+    parameters:
+      - name: quoteId
+        in: path
+        required: true
+        description: The number given when the price was asked for.
+        schema: { type: string, pattern: '^Q-[0-9]+$' }
     get:
       operationId: getQuote
       summary: Read a price again
-      parameters:
-        - name: quoteId
-          in: path
-          required: true
-          description: The number given when the price was asked for.
-          schema: { type: string, pattern: '^Q-[0-9]+$' }
+      description: The price as it was given, for as long as the quote is kept.
+      tags: [quotes]
       responses:
         '200':
           description: The price
@@ -56,11 +71,27 @@ paths:
         '401': { $ref: '#/components/responses/Refused' }
         '403': { $ref: '#/components/responses/Refused' }
         '404': { $ref: '#/components/responses/Refused' }
+    delete:
+      operationId: cancelQuote
+      summary: Give a quote up
+      description: Forget the quote. Asking for it again gives another number.
+      tags: [quotes]
+      responses:
+        '204': { description: The quote is forgotten }
+        '401': { $ref: '#/components/responses/Refused' }
+        '403': { $ref: '#/components/responses/Refused' }
+        '404': { $ref: '#/components/responses/Refused' }
+        '429': { $ref: '#/components/responses/TooMany' }
 components:
   securitySchemes:
     oauth:
       type: oauth2
+      description: Ask the desk for an account, or let its owner sign in.
       flows:
+        authorizationCode:
+          authorizationUrl: https://login.example.test/authorize
+          tokenUrl: https://login.example.test/token
+          scopes: { quotes: Ask for quotes and read them }
         clientCredentials:
           tokenUrl: https://login.example.test/token
           scopes: { quotes: Ask for quotes and read them }
@@ -69,12 +100,22 @@ components:
       description: Why the call was refused
       content:
         application/problem+json:
-          schema:
-            type: object
-            properties:
-              title: { type: string, maxLength: 80, description: What went wrong. }
+          schema: { $ref: '#/components/schemas/Problem' }
           example: { title: This product is not insured }
+    TooMany:
+      description: Too many calls, and when to call again
+      headers:
+        Retry-After: { schema: { type: integer } }
+        RateLimit: { schema: { type: string } }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example: { title: Call again in a minute }
   schemas:
+    Problem:
+      type: object
+      properties:
+        title: { type: string, maxLength: 80, description: What went wrong. }
     QuoteRequest:
       type: object
       properties:

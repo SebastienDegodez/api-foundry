@@ -25,9 +25,9 @@ internal sealed class OpenApiContractReadings(IContractExpectations expectations
         try
         {
             var guarded = ContractGuard.Guarded(document);
-            var api = OpenApiContractReader.Parsed(document, guarded);
+            var (api, version) = OpenApiContractReader.ParsedWithVersion(document, guarded);
             return expectations.Read(guarded) is { } expected
-                ? new ContractToScore(Read(api, expected.Errors, cancellationToken), expected.HasBrokenReference)
+                ? new ContractToScore(Read(api, version, expected.Errors, cancellationToken), expected.HasBrokenReference)
                 : null;
         }
         catch (ContractNotSupportedException)
@@ -36,12 +36,12 @@ internal sealed class OpenApiContractReadings(IContractExpectations expectations
         }
     }
 
-    private static DeclaredContract Read(OpenApiDocument api, IReadOnlyDictionary<string, IReadOnlyList<string>> expectedErrors, CancellationToken cancellationToken)
+    private static DeclaredContract Read(OpenApiDocument api, OpenApiSpecVersion version, IReadOnlyDictionary<string, IReadOnlyList<string>> expectedErrors, CancellationToken cancellationToken)
     {
         var found = DeclaredCalls.OperationsOf(api).ToList();
         var operations = found.Select(one => one.Operation).ToList();
         return new DeclaredContract(
-            new ContractWording(new ContractPresentation(api.Info.Description, DeclaredExtras.Of(api, operations)), new OperationWordings([.. found.Select(Wording)])),
+            new ContractWording(new ContractPresentation(api.Info.Description, DeclaredExtras.Of(api, version, operations)), new OperationWordings([.. found.Select(Wording)])),
             new ContractUse(
                 new ContractExchanges(DeclaredFields.Of(api), new ContractContents(DeclaredExamples.Of(api, found, cancellationToken))),
                 DeclaredCalls.Of(api, expectedErrors)));
@@ -50,7 +50,6 @@ internal sealed class OpenApiContractReadings(IContractExpectations expectations
     private static OperationWording Wording(PathOperation found)
     {
         var operation = found.Operation;
-        var text = string.IsNullOrWhiteSpace(operation.Summary) ? operation.Description : operation.Summary;
-        return new(new ContractPlace(found.Name), new OperationWords(new OperationLabel(operation.OperationId, operation.Tags?.Count > 0), text));
+        return new(new ContractPlace(found.Name), new OperationWords(new OperationLabel(operation.OperationId, operation.Tags?.Count > 0), new OperationText(operation.Summary, operation.Description)));
     }
 }

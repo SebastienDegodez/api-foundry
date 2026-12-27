@@ -59,7 +59,7 @@ export function useContributionViewModel({ api, name, labels }: ContributionView
   // The total; what it is out of when that alone moved; the needs may move and leave both, one making up for another.
   const shortOf = ({ from, to }: ContributionMove): string => {
     if (from.earned !== to.earned) {
-      return label('ui.score.moves.short.standing', label('ui.score.bonus', from.earned), label('ui.score.bonus', to.earned));
+      return label('ui.score.moves.short.standing', label('ui.score.gain', from.earned), label('ui.score.gain', to.earned));
     }
     return from.possible === to.possible ? label('ui.score.moves.same')
       : label('ui.score.moves.short.standing', label('ui.score.points', from.earned, from.possible), label('ui.score.points', to.earned, to.possible));

@@ -47,24 +47,25 @@ test.describe('the points of a contract', () => {
     await openQualityOf(page, 'acme-payments');
     const families = familiesOf(page);
 
-    await expect(standings(page)).toHaveText([/Agents Basic 51% · 62 \/ 120/, /Humans Basic 57% · 60 \/ 105/]);
-    for (const [family, line] of [['Understand', /3 to correct.*26 \/ 55/], ['Call without surprise', /Earned.*20 \/ 20/], ['Recover after an error', /4 to correct.*11 \/ 30/], ['Act safely', /1 to correct.*5 \/ 15/]] as const) {
+    await expect(standings(page)).toHaveText([/Agents Basic 43% · 62 \/ 144/, /Humans Basic 47% · 60 \/ 127/]);
+    for (const [family, line] of [['Understand', /7 to correct.*26 \/ 65/], ['Call without surprise', /2 to correct.*20 \/ 25/], ['Recover after an error', /5 to correct.*11 \/ 35/], ['Act safely', /3 to correct.*5 \/ 19/], ['Follow the changes', /1 to correct.*2 \/ 4/]] as const) {
       await expect(families.getByText(family, { exact: true }).locator('..')).toHaveText(line);
     }
     const criteria = points(page).getByRole('list', { name: 'Understand' }).getByRole('listitem');
     await expect(criteria).toHaveCount(0);
     await families.getByText('Understand', { exact: true }).click();
     await expect(criteria).toHaveText([
-      /^Examples that match the contract To do .*0 \/ 10.*0 \/ 20/, /^Fields and parameters described To do .*0 \/ 15.*0 \/ 15/, /^Permitted values stated Partial .*11 \/ 15/,
-      /^Operations described Earned .*10 \/ 10/, /^Operations with a unique identifier Earned .*5 \/ 5/, /^API presented Earned .*10 \/ 10/
+      /^Examples that match the contract To do .*0 \/ 10.*0 \/ 20/, /^Fields and parameters described To do .*0 \/ 15.*0 \/ 15/, /^Summary and description To do .*0 \/ 5.*0 \/ 5/,
+      /^OpenAPI 3.1 or later To do .*0 \/ 5/, /^Permitted values stated Partial .*11 \/ 15/, /^Link to a guide To do .*0 \/ 2/, /^Operations in groups To do .*0 \/ 2/,
+      /^Operations described Earned .*10 \/ 10/, /^Operations with a unique identifier Earned .*5 \/ 5/, /^API presented Earned .*10 \/ 10/, /^Consistent names Earned .*2 \/ 2/
     ]);
     await page.screenshot({ path: 'e2e-captures/contract-score-criteria-light.png', fullPage: true });
     await page.locator('#theme').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await page.screenshot({ path: 'e2e-captures/contract-score-criteria-dark.png', fullPage: true });
 
-    await families.getByText('Bonuses', { exact: true }).click();
-    await expect(points(page).getByRole('list', { name: 'Bonuses' }).getByRole('listitem')).toHaveText([/^Link to a guide Extra/, /^Contact Earned .*\+2/, /^Consistent names Earned .*\+2/]);
+    await families.getByText('Follow the changes', { exact: true }).click();
+    await expect(points(page).getByRole('list', { name: 'Follow the changes' }).getByRole('listitem')).toHaveText([/^Licence or terms of use To do .*0 \/ 2/, /^Contact Earned .*2 \/ 2/]);
   });
 
   test("S24_Lina lit quoi corriger pour gagner des points, le plus rentable d'abord (AC-01, AC-02, AC-03, #998 AC-04)", async ({ page }) => {
@@ -97,9 +98,9 @@ test.describe('the points of a contract', () => {
     const moves = points(page).getByRole('list', { name: 'Why the points moved', includeHidden: true }).getByRole('listitem', { includeHidden: true });
     await openQualityOf(page, 'acme-payments');
 
-    await expect(moves).toHaveText(['2026-12-09 at 10:20 · Contract changed · version 2.3.0 🤖 46% → 51% 👤 65% → 57%'
-      + '🤖 56 / 120 (Basic · 46%) → 62 / 120 (Basic · 51%)Expected errors declared: +6'
-      + '👤 69 / 105 (Almost ready · 65%) → 60 / 105 (Basic · 57%)Fields and parameters described: −15Expected errors declared: +6']);
+    await expect(moves).toHaveText(['2026-12-09 at 10:20 · Contract changed · version 2.3.0 🤖 38% → 43% 👤 54% → 47%'
+      + '🤖 56 / 144 (Not ready · 38%) → 62 / 144 (Basic · 43%)Expected errors declared: +6'
+      + '👤 69 / 127 (Basic · 54%) → 60 / 127 (Basic · 47%)Fields and parameters described: −15Expected errors declared: +6']);
     await expect(moves.getByText('Fields and parameters described: −15')).toBeHidden();
     await points(page).getByText('Why the points moved').click();
     await moves.getByText('Contract changed').click();

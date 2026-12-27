@@ -51,7 +51,7 @@ public sealed class ScoringGridTest
     [Fact]
     public void Two_operations_told_with_the_same_words_are_not_told_apart()
     {
-        var contract = Worded(new(new("GET /quotes"), new(new("readA", false), "Read a claim.")), new(new("GET /quotes"), new(new("readB", false), "read  a CLAIM")), new(new("GET /quotes"), new(new("close", false), "Close a claim")), new(new("GET /quotes"), new(new("other", false), " - ")));
+        var contract = Worded(new(new("GET /quotes"), new(new("readA", false), new("Read a claim.", null))), new(new("GET /quotes"), new(new("readB", false), new("read  a CLAIM", null))), new(new("GET /quotes"), new(new("close", false), new("Close a claim", null))), new(new("GET /quotes"), new(new("other", false), new(" - ", null))));
 
         Assert.Equal((2, 5), (Earned("described-operations", contract), Earned("unique-identifiers", contract)));
     }
@@ -59,7 +59,7 @@ public sealed class ScoringGridTest
     [Fact]
     public void Two_operations_of_the_same_identifier_or_of_none_are_not_identified()
     {
-        var contract = Worded(new(new("GET /quotes"), new(new("read", false), "Read")), new(new("GET /quotes"), new(new(" read ", false), "Close")), new(new("GET /quotes"), new(new(null, false), "Open")), new(new("GET /quotes"), new(new("", false), "Send")), new(new("GET /quotes"), new(new("list", false), "List")));
+        var contract = Worded(new(new("GET /quotes"), new(new("read", false), new("Read", null))), new(new("GET /quotes"), new(new(" read ", false), new("Close", null))), new(new("GET /quotes"), new(new(null, false), new("Open", null))), new(new("GET /quotes"), new(new("", false), new("Send", null))), new(new("GET /quotes"), new(new("list", false), new("List", null))));
 
         Assert.Equal(1, Earned("unique-identifiers", contract));
     }
@@ -67,10 +67,10 @@ public sealed class ScoringGridTest
     [Fact]
     public void A_criterion_without_anything_to_judge_leaves_the_total()
     {
-        var score = ScoringGrid.Score(Worded(new OperationWording(new("GET /quotes"), new(new("ping", false), "Ping"))));
+        var score = ScoringGrid.Score(Worded(new OperationWording(new("GET /quotes"), new(new("ping", false), new("Ping", null)))));
 
-        Assert.Equal((new Points(15, 20), new Points(15, 25)), (score.Agents.Total(), score.Humans.Total()));
-        Assert.Equal(["described-operations", "unique-identifiers", "complete-address"], score.Agents.Criteria.Select(points => points.Criterion));
+        Assert.Equal((new Points(15, 30), new Points(15, 38)), (score.Agents.Total(), score.Humans.Total()));
+        Assert.Equal(["described-operations", "unique-identifiers", "complete-address", "standard-schemas", "explained-operations"], score.Agents.Criteria.Select(points => points.Criterion));
     }
 
     [Theory]
@@ -81,19 +81,21 @@ public sealed class ScoringGridTest
     {
         var contract = Declaring(new ContractWording(Presented(presentation), new OperationWordings([])), Use(new ContractFields([], []), []));
 
-        Assert.Equal(new Points(points, 10), ScoringGrid.Score(contract).Humans.Total());
+        Assert.Equal(new Points(points, 16), ScoringGrid.Score(contract).Humans.Total());
     }
 
-    // Only the presentation and the operations are judged for the humans here: 25 points, of which these operations earn their share of 15.
+    // For the humans, all is given here but some operations: 38 points, of which these operations earn their share of 20. Nine of
+    // them earn enough for the best level, which asks for all.
     [Theory]
-    [InlineData(0, ReadinessLevel.Basic)]
+    [InlineData(2, ReadinessLevel.Basic)]
+    [InlineData(3, ReadinessLevel.AlmostReady)]
     [InlineData(5, ReadinessLevel.AlmostReady)]
     [InlineData(6, ReadinessLevel.Ready)]
     [InlineData(9, ReadinessLevel.Ready)]
     [InlineData(10, ReadinessLevel.Best)]
     public void The_level_follows_the_share_of_the_points(int described, ReadinessLevel level)
     {
-        var score = ScoringGrid.Score(Declaring(new ContractWording(Presented("Quotes"), new OperationWordings(Operations(described))), Use(new ContractFields([], []), [])));
+        var score = ScoringGrid.Score(Declaring(new ContractWording(new("Quotes", new HashSet<ContractExtra>(Enum.GetValues<ContractExtra>())), new OperationWordings(Operations(described))), Use(new ContractFields([], []), [])));
 
         Assert.Equal(level, score.Humans.Readiness.Level);
     }
@@ -111,7 +113,7 @@ public sealed class ScoringGridTest
     public void The_share_of_nothing_is_none() => Assert.Equal(0, Points.None.Percent());
 
     private static IReadOnlyList<OperationWording> Operations(int described) =>
-        [.. Enumerable.Range(0, 10).Select(index => new OperationWording(new("GET /quotes"), new(new("op" + index, false), index < described ? "Quote " + index : null)))];
+        [.. Enumerable.Range(0, 10).Select(index => new OperationWording(new("GET /quotes"), new(new("op" + index, true), index < described ? new("Quote " + index, "The quote of the day " + index) : new(null, null))))];
 
     private static ContractPresentation Presented(string? purpose) => new(purpose, new HashSet<ContractExtra>());
 

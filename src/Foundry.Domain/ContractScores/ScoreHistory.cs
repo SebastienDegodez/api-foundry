@@ -35,11 +35,12 @@ public sealed record ScoreHistory(KeptScore Last, IReadOnlyList<ScoreMove> Moves
     /// <summary>
     /// This history once its contract, or the grid, changed. When both did, the contract is scored by the former grid first, so
     /// that each move has one cause: what the contract lost is lost at once, what the grid takes waits for the end of a grace.
+    /// A former grid that can no longer be replayed leaves one move, because of the grid: the contract is not blamed for it.
     /// </summary>
     public ScoreHistory Next(ScoredText text, ContractToScore contract, DateTimeOffset at)
     {
         var former = Last.Origin.Scoring.GridVersion;
-        var history = text == Last.Origin.Text ? this : ByContract(KeptScore.Of(text, contract, new Scoring(former, at)));
+        var history = text == Last.Origin.Text || !ScoringGrid.Replays(former) ? this : ByContract(KeptScore.Of(text, contract, new Scoring(former, at)));
         return former == ScoringGrid.Version ? history : history.ByGrid(KeptScore.Of(text, contract, at));
     }
 

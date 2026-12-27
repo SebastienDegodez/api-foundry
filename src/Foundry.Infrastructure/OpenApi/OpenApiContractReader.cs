@@ -43,13 +43,17 @@ internal sealed class OpenApiContractReader : IContractReaderGateway
     }
 
     /// <summary>The document the library reads from the guarded text; a refusal when it reads none.</summary>
-    internal static OpenApiDocument Parsed(ContractDocument document, string text)
+    internal static OpenApiDocument Parsed(ContractDocument document, string text) => ParsedWithVersion(document, text).Api;
+
+    /// <summary>The same, with the version of OpenAPI the text says it follows.</summary>
+    internal static (OpenApiDocument Api, OpenApiSpecVersion Version) ParsedWithVersion(ContractDocument document, string text)
     {
         var settings = new OpenApiReaderSettings { LoadExternalRefs = false };
         settings.AddYamlReader();
         try
         {
-            return OpenApiDocument.Parse(text, "yaml", settings).Document ?? throw new ContractNotSupportedException(document.Name);
+            var read = OpenApiDocument.Parse(text, "yaml", settings);
+            return (read.Document ?? throw new ContractNotSupportedException(document.Name), read.Diagnostic?.SpecificationVersion ?? OpenApiSpecVersion.OpenApi3_0);
         }
         catch (Exception unreadable) when (unreadable is not ContractNotSupportedException)
         {

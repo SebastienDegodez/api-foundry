@@ -21,6 +21,9 @@ public sealed record AccessMechanism(string? KeyPlace, IReadOnlyList<string> Flo
     /// <summary>Whether it keeps its secrets out of the addresses, which end in the logs, and asks nobody for a password.</summary>
     internal bool IsSafe() => KeyPlace != "query" && !Flows.Any(UnsafeFlows.Contains);
 
+    /// <summary>Whether it hands tokens out by OAuth flows the contract tells.</summary>
+    internal bool HasFlows() => Flows.Count > 0;
+
     /// <summary>Whether an application, or an agent, may act for a person who agreed to it.</summary>
     internal bool ActsForAPerson() => Flows.Contains(OnBehalf);
 }
@@ -31,8 +34,9 @@ public sealed record AccessSchemes(IReadOnlyList<AccessScheme> All)
     /// <summary>Those that expose no secret.</summary>
     internal Judgement Safe() => Judgement.Of(All, scheme => scheme.Mechanism.IsSafe());
 
-    /// <summary>Whether one of them lets an agent act for a person.</summary>
-    internal Judgement ActForAPerson() => Judgement.Once(All.Any(scheme => scheme.Mechanism.ActsForAPerson()));
+    /// <summary>Whether one of them lets an agent act for a person; nothing to judge in a contract without any OAuth flow.</summary>
+    internal Judgement ActForAPerson() =>
+        All.Any(scheme => scheme.Mechanism.HasFlows()) ? Judgement.Once(All.Any(scheme => scheme.Mechanism.ActsForAPerson())) : Judgement.Nothing;
 
     /// <summary>Those the contract explains.</summary>
     internal Judgement Explained() => Judgement.Of(All, scheme => scheme.Wording.Explained);

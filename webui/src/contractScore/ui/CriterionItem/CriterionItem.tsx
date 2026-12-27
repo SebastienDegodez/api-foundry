@@ -7,7 +7,7 @@ import { Chevron } from '../Chevron/Chevron';
 
 // A criterion: its name, how it stands and its points for each audience; opened, why it counts, then what to do and what that
 // brings, where in the contract and the screen that helps.
-export const CriterionItem = ({ criterion: { criterion, name, earned, stateText, points, why, correction, madeUp, open, toggle } }: { criterion: CriterionDetail }) => (
+export const CriterionItem = ({ criterion: { criterion, name, earned, stateText, points, why, correction, open, toggle } }: { criterion: CriterionDetail }) => (
   <li className="criterion">
     <details open={open} onToggle={event => toggle(event.currentTarget.open)}>
       <summary data-criterion={criterion}>
@@ -23,7 +23,6 @@ export const CriterionItem = ({ criterion: { criterion, name, earned, stateText,
       </summary>
       <div className="more">
         <p>{why}</p>
-        {madeUp ? <p>{madeUp}</p> : null}
         {correction ? (
           <>
             <p><strong>{correction.text}</strong></p>

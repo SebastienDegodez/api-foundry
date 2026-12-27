@@ -4,13 +4,10 @@ namespace Foundry.Domain.ContractScores.Grid;
 public sealed record GridLimit(ReadinessLimit Limit, Func<JudgedContract, bool> Applies);
 
 /// <summary>What the grid counts for an audience: its criteria, and its limits.</summary>
-public sealed record AudienceGrid(AudienceCriteria Criteria, IReadOnlyList<GridLimit> Limits)
+public sealed record AudienceGrid(IReadOnlyList<GridCriterion> Criteria, IReadOnlyList<GridLimit> Limits)
 {
     /// <summary>The score of this contract for the audience, by this version of the grid.</summary>
     internal AudienceScore Score(JudgedContract contract, GridRelease release) => AudienceScore.Of(
-        Criteria.PointsOf(contract, release),
+        [.. Criteria.Where(criterion => release.Holds(criterion.Criterion.Name.Code)).SelectMany(criterion => criterion.PointsOf(contract))],
         Limits.Where(limit => release.Holds(limit.Limit.Reason) && limit.Applies(contract)).Select(limit => limit.Limit));
-
-    /// <summary>The points this contract gains for the audience once nothing lacks on this criterion.</summary>
-    internal int GainOn(Criterion criterion, AudienceScore score) => score.GainOf(Criteria.LeftOn(criterion, score));
 }

@@ -90,24 +90,7 @@ public sealed class ImprovementsTest
 
         var order = improvements.Select(improvement => (-(improvement.Gain.Agents + improvement.Gain.Humans), improvement.Lack.Where.Count)).ToList();
         Assert.Equal(order.Order(), order);
-        Assert.DoesNotContain(improvements, improvement => improvement.Gain is { Agents: 0, Humans: 0 });
-    }
-
-    // Three points are left to the humans on the described operations: the two bonuses bring two, then one.
-    [Fact]
-    public void A_bonus_brings_no_more_than_what_is_left()
-    {
-        var operation = new OperationWording(new("GET /quotes"), new(new("read", true), "Read"));
-        var others = Enumerable.Range(0, 14).Select(index => new OperationWording(new("GET /" + index), new(new("op" + index, true), "Read " + index)));
-        var contract = Worded([.. others, operation with { Words = operation.Words with { Text = null } }]);
-
-        var appraisal = ScoringGrid.Appraise(contract);
-        var gains = appraisal.Improvements.ToDictionary(improvement => improvement.Lack.Criterion, improvement => improvement.Gain);
-
-        Assert.Equal(new Points(25, 25), appraisal.Score.Humans.Total());
-        Assert.DoesNotContain("contact", gains.Keys);
-        Assert.Equal(new PointsToGain(1, 0), gains["described-operations"]);
-        Assert.Equal(new PointsToGain(2, 0), gains["retry-delay"]);
+        Assert.All(improvements, improvement => Assert.True(improvement.Gain.Total() > 0));
     }
 
     [Theory]
@@ -127,17 +110,15 @@ public sealed class ImprovementsTest
         Assert.DoesNotContain(Improvements(bare), improvement => improvement.Lack.Criterion == criterion);
     }
 
-    // The bonuses fill the total: the key brings no point any more, and the best status still waits for it.
     [Fact]
-    public void What_the_status_waits_for_stays_listed_even_without_a_point_to_gain()
+    public void What_the_status_waits_for_is_listed_with_its_points()
     {
         var contract = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "ContractScores", "reference", "quotes-api-1.0.yaml"))
-            .Replace("Idempotency-Key", "X-Trace", StringComparison.Ordinal)
-            .Replace("description: Why the call was refused", "description: Refused\n      headers: { Retry-After: {}, RateLimit: {} }\n      links: { next: { operationId: getQuote } }", StringComparison.Ordinal);
+            .Replace("Idempotency-Key", "X-Trace", StringComparison.Ordinal);
 
         var improvement = Assert.Single(Improvements(contract));
 
-        Assert.Equal(("idempotent-creations", new PointsToGain(0, 0)), (improvement.Lack.Criterion, improvement.Gain));
+        Assert.Equal(("idempotent-creations", new PointsToGain(5, 0)), (improvement.Lack.Criterion, improvement.Gain));
         Assert.Equal(["POST /quotes"], improvement.Lack.Where.First);
     }
 
@@ -212,14 +193,6 @@ public sealed class ImprovementsTest
 
         Assert.Equal(new string('a', 120) + "… › " + new string('b', 120) + "…", place);
     }
-
-    private static ContractToScore Worded(IReadOnlyList<OperationWording> operations) => new(
-        new DeclaredContract(
-            new ContractWording(new ContractPresentation("Quotes", new HashSet<ContractExtra>()), new OperationWordings(operations)),
-            new ContractUse(
-                new ContractExchanges(new ContractFields([], []), new ContractContents([])),
-                new ContractCalls(new ContractEntry(new ServerAddresses([]), new AccessSchemes([])), new CallableOperations([])))),
-        HasBrokenReference: false);
 
     private static IReadOnlyList<Improvement> Improvements(string contract) => ScoringGrid.Appraise(Assert.IsType<ContractToScore>(
         new OpenApiContractReadings(new ContractExpectationsReads(ContractAuditsModule.Outlines())).Read(contract, TestContext.Current.CancellationToken))).Improvements;

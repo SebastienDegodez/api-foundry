@@ -8,7 +8,7 @@ export const AudienceBars = ({ bars }: { bars: AudienceBar[] }) => (
     {bars.map(({ audience, name, points, width }) => (
       <span key={audience} className="own" data-audience={audience}>
         <AudienceMark audience={audience} name={name} />{' '}
-        <span className={width ? 'track' : undefined} aria-hidden="true">{width ? <span className="fill" style={{ width }} /> : null}</span>
+        <span className="track" aria-hidden="true"><span className="fill" style={{ width }} /></span>
         <span className="points">{points}</span>
       </span>
     ))}

@@ -1,0 +1,6 @@
+paths:
+  /claims:
+    post:
+      responses:
+        '201': { description: Claim declared }
+        '409': { description: This claim is already declared }

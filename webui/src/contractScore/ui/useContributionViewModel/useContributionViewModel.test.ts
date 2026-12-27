@@ -11,7 +11,7 @@ const labels = {
   'ui.contribution.outOf': 'Sur {0} points possibles.',
   'ui.contribution.compared': 'Dernier trafic comparé au contrat : le {0} à {1}.',
   'ui.score.points': '{0} / {1}',
-  'ui.score.bonus': '+{0}',
+  'ui.score.gain': '+{0}',
   'ui.score.moves.same': 'même total',
   'ui.score.moves.when': '{0} à {1}',
   'ui.score.moves.short.standing': '{0} → {1}',

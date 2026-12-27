@@ -26,15 +26,15 @@ export type ScoredContract = { name: string; version: string };
 // An audience, « Agents » or « Humains », told by its mark and its colour, never by its colour alone.
 export type NamedAudience = { audience: Audience; name: string };
 
-// « 26 / 55 », « +10 » or « +2 » for an audience; and, for a family, the width of its bar, none for the bonuses.
+// « 26 / 55 » or « +10 » for an audience; and, for a family, the width of its bar.
 export type AudiencePoints = NamedAudience & { points: string };
-export type AudienceBar = AudiencePoints & { width: string | null };
+export type AudienceBar = AudiencePoints & { width: string };
 
 // Where an audience stands: « Base », « 51 % · 62 / 120 » and the width of the bar.
 export type AudienceStanding = NamedAudience & { status: string; share: string; width: string };
 
 // A criterion: « Exemples conformes au contrat », « À faire » and its points for each audience the grid counts it for; opened,
-// why it counts, then what to do or, when the bonuses already make up for its missing points, that nothing is.
+// why it counts, then what to do, if anything.
 export type CriterionDetail = {
   criterion: string;
   name: string;
@@ -44,7 +44,6 @@ export type CriterionDetail = {
   points: AudiencePoints[];
   why: string;
   correction: CorrectionDetail | null;
-  madeUp: string | null;
   open: boolean;
   toggle: (open: boolean) => void;
 };
@@ -61,7 +60,7 @@ export type CorrectionDetail = {
 };
 
 // A family: « Comprendre » and its points for each audience; and, for the owner team alone, « 3 à corriger » (« Acquis » once
-// every point is, « Rien à corriger » when the bonuses make up for some) and, opened, its criteria.
+// every point is) and, opened, its criteria.
 export type FamilyLine = {
   family: string;
   name: string;
@@ -70,7 +69,6 @@ export type FamilyLine = {
     summary: string;
     earned: boolean;
     criteria: CriterionDetail[];
-    note: string | null;
     open: boolean;
     toggle: (open: boolean) => void;
   } | null;
@@ -164,7 +162,7 @@ export function useContractScoreViewModel({ api, name, labels, onGenerate, onAud
   };
   const textOf = ({ criterion, count }: Correction) => label(`ui.score.improve.${criterion}${count === 1 ? '.one' : '.many'}`, count);
   const gainsOf = (correction: Correction): AudiencePoints[] => AUDIENCES.filter(audience => correction[audience] > 0)
-    .map(audience => ({ ...named(audience), points: label('ui.score.bonus', correction[audience]) }));
+    .map(audience => ({ ...named(audience), points: label('ui.score.gain', correction[audience]) }));
   const unlocksOf = ({ unlocks }: Correction) => (unlocks ? label('ui.score.improve.status') : null);
   const movesOf = (moves: MoveLine[]) => {
     const lines = moves.map(move => ({ ...move, sides: move.sides.map(side => ({ ...side, ...named(side.audience) })) }));
@@ -186,12 +184,9 @@ export function useContractScoreViewModel({ api, name, labels, onGenerate, onAud
       help: helpOn(criterion, version)
     };
   };
-  // « 26 / 55 »; « +2 » for the bonuses.
-  const written = ({ earned, possible }: Points) =>
-    possible === 0 ? label('ui.score.bonus', earned) : label('ui.score.points', earned, possible);
   const barsOf = (points: ByAudience<Points | null>): AudienceBar[] => AUDIENCES.flatMap(audience => {
     const own = points[audience];
-    return own ? [{ ...named(audience), points: written(own), width: own.possible > 0 ? `${Math.round((100 * own.earned) / own.possible)}%` : null }] : [];
+    return own ? [{ ...named(audience), points: label('ui.score.points', own.earned, own.possible), width: `${Math.round((100 * own.earned) / own.possible)}%` }] : [];
   });
   const criterionOf = (version: string) => ({ criterion, state, points, correction }: CriterionLine): CriterionDetail => ({
     criterion,
@@ -201,23 +196,17 @@ export function useContractScoreViewModel({ api, name, labels, onGenerate, onAud
     points: barsOf(points),
     why: label(`ui.score.why.${criterion}`),
     correction: correction && correctionOf(version, correction),
-    madeUp: correction === null && state !== 'earned' ? label('ui.score.detail.madeUp') : null,
     open: opened.criterion === criterion,
     toggle: open => setOpened(current => (open ? { ...current, criterion } : { ...current, criterion: current.criterion === criterion ? null : current.criterion }))
   });
-  const summaryOf = (family: string, toDo: number, earned: boolean) => {
-    if (toDo === 0) {
-      return label(`ui.score.family.${earned ? 'earned' : 'nothing'}`);
-    }
-    return label(`ui.score.family.${family === 'bonus' ? 'extra' : 'toDo'}.${toDo === 1 ? 'one' : 'many'}`, toDo);
-  };
+  const summaryOf = (toDo: number) =>
+    toDo === 0 ? label('ui.score.family.earned') : label(`ui.score.family.toDo.${toDo === 1 ? 'one' : 'many'}`, toDo);
   const openable = (version: string, family: string, criteria: CriterionLine[]): FamilyLine['detail'] => {
-    const earned = criteria.every(({ state }) => state === 'earned');
+    const toDo = criteria.filter(({ correction }) => correction !== null).length;
     return {
-      summary: summaryOf(family, criteria.filter(({ correction }) => correction !== null).length, earned),
-      earned,
+      summary: summaryOf(toDo),
+      earned: toDo === 0,
       criteria: criteria.map(criterionOf(version)),
-      note: family === 'bonus' ? label('ui.score.absent') : null,
       open: opened.family === family,
       toggle: open => setOpened(current => (open ? { ...current, family } : { ...current, family: current.family === family ? null : current.family }))
     };
