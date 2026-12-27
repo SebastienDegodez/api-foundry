@@ -1,0 +1,46 @@
+namespace Foundry.Domain.ContractScores;
+
+/// <summary>
+/// The scoring of the last contract of an API, a task kept until it is done: to do as soon as a contract is seen whose score is
+/// not kept, done once it is counted, verified once the score kept was read again. It is tried five times in an hour, a restart
+/// of Foundry included, then failed until its owner team asks again. Another contract replaces the task, whatever its state.
+/// </summary>
+public sealed record ScoringTask(ScoredText Text, ScoringProgress Progress)
+{
+    /// <summary>
+    /// The task of an API whose last contract is this one, given what is kept of it: the very same one when nothing is to change. A
+    /// task that was lost, and a score that was, are found again here.
+    /// </summary>
+    public static ScoringTask For(ScoredText contract, ScoringTask? known, ScoreHistory? kept, DateTimeOffset now)
+    {
+        var same = known?.Text == contract ? known : null;
+        if (kept?.IsUpToDate(contract, now) is true)
+        {
+            return same is { Progress.State: ScoringState.Verified } ? same : new(contract, new(ScoringState.Verified, ScoringAttempts.From(now)));
+        }
+
+        return same is { Progress.State: ScoringState.ToDo or ScoringState.Failed } ? same : ToDo(contract, now);
+    }
+
+    /// <summary>Whether an attempt may start.</summary>
+    public bool IsDue(DateTimeOffset now) => Progress.State is ScoringState.ToDo && Progress.Attempts.NextAt <= now;
+
+    /// <summary>
+    /// This task when an attempt starts, to keep before it does: an attempt that ends the process counts too, and is made again
+    /// at once when Foundry starts. Failed when none is left.
+    /// </summary>
+    public ScoringTask Started() => Progress.Attempts.AreOver() ? In(ScoringState.Failed) : this with { Progress = Progress with { Attempts = Progress.Attempts.WithOneMore() } };
+
+    /// <summary>This task after an attempt that kept the score.</summary>
+    public ScoringTask Scored() => In(ScoringState.Done);
+
+    /// <summary>This task after an attempt that failed: to try later, or failed with the last one.</summary>
+    public ScoringTask Missed(DateTimeOffset now) => Progress.Attempts.AreOver() ? In(ScoringState.Failed) : this with { Progress = Progress with { Attempts = Progress.Attempts.Later(now) } };
+
+    /// <summary>This task with all its attempts again, when it failed; the very same one otherwise.</summary>
+    public ScoringTask Restarted(DateTimeOffset now) => Progress.State is ScoringState.Failed ? ToDo(Text, now) : this;
+
+    private static ScoringTask ToDo(ScoredText contract, DateTimeOffset now) => new(contract, new(ScoringState.ToDo, ScoringAttempts.From(now)));
+
+    private ScoringTask In(ScoringState state) => this with { Progress = Progress with { State = state } };
+}

@@ -2527,6 +2527,13 @@ paths:
                       "ui.score.points": "{0} / {1}",
                       "ui.score.private": "The points of each criterion and what to correct stay with the owner team.",
                       "ui.score.scored": "Version {0}, scored on {1} at {2}",
+                      "ui.score.scoring.failed": "These points are not up to date",
+                      "ui.score.scoring.failed.none": "The points could not be counted",
+                      "ui.score.scoring.failed.why": "Foundry tried 5 times to score the last contract, version {0}, without success.",
+                      "ui.score.scoring.last": "Last points known:",
+                      "ui.score.scoring.owner": "The owner team can have it tried again.",
+                      "ui.score.scoring.restart": "Try again",
+                      "ui.score.scoring.toDo": "The last contract, version {0}, was seen: its points arrive within a few minutes.",
                       "ui.score.share": "{0}% · {1} / {2}",
                       "ui.score.state.earned": "Earned",
                       "ui.score.state.partial": "Partial",
@@ -9317,6 +9324,37 @@ paths:
         '204':
           description: No points to read
           x-microcks-refs: [events]
+  /api/portal/apis/{name}/scoring:
+    get:
+      operationId: scoring
+      summary: 'Whether the points of an API are those of its last contract. Three examples: acme-payments, whose are; acme-orders, whose last contract could not be scored, read by another team; acme-legacy, whose last contract was just seen; orders-events has nothing to tell.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            payments: {value: acme-payments}
+            orders: {value: acme-orders}
+            legacy: {value: acme-legacy}
+            events: {value: orders-events}
+      responses:
+        '200':
+          description: Where the scoring of the last contract stands
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Scoring'
+              examples:
+                payments:
+                  value: {"version": "2.3.0", "state": "verified", "canRestart": false}
+                orders:
+                  value: {"version": "1.4.1", "state": "failed", "canRestart": false}
+                legacy:
+                  value: {"version": "1.0.1", "state": "to-do", "canRestart": false}
+        '204':
+          description: Nothing to tell
+          x-microcks-refs: [events]
   /api/portal/scores:
     get:
       operationId: contractScores
@@ -12117,6 +12155,13 @@ components:
               need: {type: string}
               earned: {type: integer}
               possible: {type: integer}
+    Scoring:
+      type: object
+      required: [version, state, canRestart]
+      properties:
+        version: {type: string}
+        state: {type: string, enum: [to-do, done, verified, failed]}
+        canRestart: {type: boolean}
     ContractScore:
       type: object
       required: [version, scoredAt, agents, humans, improvements, moves]

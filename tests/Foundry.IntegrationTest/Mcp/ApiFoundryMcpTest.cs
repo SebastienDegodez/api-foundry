@@ -105,7 +105,7 @@ public sealed partial class ApiFoundryMcpTest(ApiFoundryMcp mcp) : IClassFixture
         var (text, isError) = await agent.CallAsync(GetContractScore, new JsonObject { ["api"] = "acme-fantome" });
 
         Assert.False(isError, text);
-        Assert.True(JsonNode.DeepEquals(JsonNode.Parse("""{"score":null,"explained":null,"contribution":null}"""), JsonNode.Parse(text)), text);
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse("""{"score":null,"scoring":null,"explained":null,"contribution":null}"""), JsonNode.Parse(text)), text);
     }
 
     // #1007: the whole text, its lines and quotes included, reaches the grid; an unreadable one is refused with its reason.

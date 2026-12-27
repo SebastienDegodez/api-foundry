@@ -1,5 +1,3 @@
-using Foundry.Application.ContractAudits.Published;
-using Foundry.Application.Design.Published;
 using Foundry.Application.Shared;
 using Foundry.Domain.ContractScores.Grid;
 
@@ -17,13 +15,6 @@ public sealed class AppraiseContractUseCase(IContractReadingsGateway readings, I
         authorization.RequireInternalUser();
         return readings.Read(query.Content, cancellationToken) is { } contract
             ? ContractAppraisalViewModel.Of(ScoringGrid.Appraise(contract))
-            : throw Refusal(query.Content);
+            : throw readings.Flaw(query.Content).Refusal();
     }
-
-    private Exception Refusal(string content) => readings.Flaw(content) switch
-    {
-        { Reason: { } reason } => new ContractNotReadableException(reason),
-        { Reference: { } reference } => new ContractNotSelfContainedException(reference),
-        _ => new ContractNotSupportedException("contract"),
-    };
 }

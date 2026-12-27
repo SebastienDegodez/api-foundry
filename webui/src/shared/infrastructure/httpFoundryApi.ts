@@ -14,6 +14,7 @@ import {
   type ApiVisibility,
   type ApiScore,
   type ContractScore,
+  type Scoring,
   type Contribution,
   type ProposedApiContract,
   type AuditOverview,
@@ -326,6 +327,13 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
       const answer = await ask<Partial<ContractScore>>(`/api/portal/apis/${encodeURIComponent(name)}/score`);
       return answer.version ? answer as ContractScore : null;
     },
+    scoring: async name => {
+      const answer = await ask<Partial<Scoring>>(scoringPath(name));
+      return answer.state ? answer as Scoring : null;
+    },
+    restartScoring: async name => {
+      await ask(`${scoringPath(name)}/restart`, 'post');
+    },
     // Read in the same way: « 204 No Content » says nothing, and is never told as +0.
     contribution: async name => {
       const answer = await ask<Partial<Contribution>>(`/api/portal/apis/${encodeURIComponent(name)}/contribution`);
@@ -578,6 +586,7 @@ const proposalPath = (proposalId: string) => `/api/proposals/${encodeURIComponen
 
 const proposedContractPath = (id: string) => `/api/proposed-contracts/${encodeURIComponent(id)}`;
 const migrationGuidesPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/migration-guides`;
+const scoringPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/scoring`;
 const subscriptionsPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/subscriptions`;
 const calendarPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/calendar`;
 const pipelinesPath = (name: string) => `/api/portal/apis/${encodeURIComponent(name)}/trusted-pipelines`;

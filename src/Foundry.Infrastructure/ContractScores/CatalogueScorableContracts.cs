@@ -12,9 +12,5 @@ internal sealed class CatalogueScorableContracts(IKeptContracts contracts) : ISc
     public Task<IReadOnlyList<ApiIdentity>> ApisAsync(CancellationToken cancellationToken) => contracts.ApisAsync(cancellationToken);
 
     public async Task<ScorableContract?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        await contracts.ContractOfAsync(api, cancellationToken) is { } kept ? Scorable(api, kept.Text, kept.ReadAt) : null;
-
-    /// <summary>This text as a contract to score: named by the same print, whoever read it.</summary>
-    internal static ScorableContract Scorable(ApiIdentity api, string text, DateTimeOffset readAt) =>
-        new(new ReadText(new ScoredText(api, ContractPrint.Of(text).Digest), readAt), text);
+        await contracts.ContractOfAsync(api, cancellationToken) is { } text ? new(new ScoredText(api, ContractPrint.Of(text).Digest), text) : null;
 }

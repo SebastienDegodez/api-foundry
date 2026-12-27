@@ -127,6 +127,31 @@ test.describe('the points of a contract', () => {
     await page.screenshot({ path: 'e2e-captures/contract-score-grace-dark.png', fullPage: true });
   });
 
+  test("En échec, la page dit que la note n'est pas à jour, et l'équipe propriétaire relance (#1014 AC-04)", async ({ page }) => {
+    let state = 'failed';
+    await page.route('**/api/portal/apis/acme-payments/scoring', route => route.fulfill({ json: { version: '2.3.1', state, canRestart: state === 'failed' } }));
+    await page.route('**/api/portal/apis/acme-payments/scoring/restart', route => {
+      state = 'to-do';
+      return route.fulfill({ status: 204 });
+    });
+    await openQualityOf(page, 'acme-payments');
+
+    const note = points(page).getByRole('status');
+    await expect(note.getByRole('heading', { name: 'These points are not up to date' })).toBeVisible();
+    await expect(note).toContainText('Foundry tried 5 times to score the last contract, version 2.3.1, without success.');
+    await expect(note).toContainText('Last points known: Version 2.3.0, scored on 2026-12-09 at 10:20');
+    await page.screenshot({ path: 'e2e-captures/contract-score-failed-light.png', fullPage: true });
+    await points(page).getByRole('button', { name: 'Try again' }).click();
+    await expect(note).toContainText('The last contract, version 2.3.1, was seen: its points arrive within a few minutes.');
+    await expect(note).toBeFocused();
+    await expect(points(page).getByRole('button', { name: 'Try again' })).toHaveCount(0);
+
+    await page.goto('about:blank');
+    await openQualityOf(page, 'acme-orders');
+    await expect(note).toContainText('The owner team can have it tried again.');
+    await expect(points(page).getByRole('button', { name: 'Try again' })).toHaveCount(0);
+  });
+
   test("S6_Une API d'événements n'a pas de note (AC-04)", async ({ page }) => {
     const answered = page.waitForResponse(response => response.url().endsWith('/api/portal/apis/orders-events/score'));
     await openQualityOf(page, 'orders-events');

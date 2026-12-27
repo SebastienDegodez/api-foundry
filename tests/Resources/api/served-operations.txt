@@ -47,6 +47,8 @@ POST /api/portal/apis/{name}/calendar/service-end
 GET /api/portal/apis/{name}/calendar/migrations
 # The points of the contract of an API.
 GET /api/portal/apis/{name}/score
+GET /api/portal/apis/{name}/scoring
+POST /api/portal/apis/{name}/scoring/restart
 # The guides the owner team of that API wrote in its repository, none on the parity host, where any one of them is refused 404 ApiGuideNotFound.
 GET /api/portal/apis/{name}/guides
 GET /api/portal/apis/{name}/guides/{guide}/text
