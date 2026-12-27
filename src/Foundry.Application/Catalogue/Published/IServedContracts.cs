@@ -15,5 +15,5 @@ public interface IServedContracts
     Task<ServedContract?> OfAsync(ApiName api, CancellationToken cancellationToken);
 }
 
-/// <summary>The text of the contract Microcks serves for this version of an API.</summary>
-public sealed record ServedContract(ApiIdentity Api, string Text);
+/// <summary>The text of the contract Microcks serves for this version of an API, and the team spaces that own this version.</summary>
+public sealed record ServedContract(ApiIdentity Api, string Text, IReadOnlyList<TeamSpaceId> Owners);

@@ -20,7 +20,7 @@ public sealed class ScoreContractsUseCase(IScorableContracts contracts, IContrac
             }
             catch (Exception unscored) when (unscored is not (OperationCanceledException or OutOfMemoryException))
             {
-                failures.Add(new ContractNotScoredException(api, unscored));
+                failures.Add(new ContractNotScoredException(api.Name, unscored));
             }
         }
 

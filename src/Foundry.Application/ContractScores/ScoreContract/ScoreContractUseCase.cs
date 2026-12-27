@@ -1,5 +1,6 @@
 using Foundry.Application.Shared;
 using Foundry.Domain.ContractScores;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.ContractScores;
 
@@ -14,24 +15,30 @@ public sealed class ScoreContractUseCase(IScoreReaders readers, IImportedContrac
     public async Task HandleAsync(ScoreContractCommand command, CancellationToken cancellationToken)
     {
         authorization.RequireInternalUser();
-        if (await readers.AccessAsync(command.Api, authorization.TeamSpaces(), cancellationToken) is ScoreAccess.Criteria
-            && await imported.OfAsync(command.Api, cancellationToken) is { } contract)
+        if (await readers.AccessAsync(command.Api, authorization.TeamSpaces(), cancellationToken) is not ScoreAccess.Criteria)
         {
-            try
-            {
-                await ScoreAsync(contract, cancellationToken);
-            }
-            catch (Exception unscored) when (unscored is not (OperationCanceledException or OutOfMemoryException))
-            {
-                throw new ContractNotScoredException(contract.Text.Text.Api, unscored);
-            }
+            return;
+        }
+
+        try
+        {
+            await ScoreAsync(command.Api, cancellationToken);
+        }
+        catch (Exception unscored) when (unscored is not (OperationCanceledException or OutOfMemoryException))
+        {
+            throw new ContractNotScoredException(command.Api, unscored);
         }
     }
 
-    /// <summary>Scores this contract, dated by its reading: it is the one in force now.</summary>
-    private async Task ScoreAsync(ScorableContract contract, CancellationToken cancellationToken)
+    /// <summary>Scores the contract imported last, dated by its reading: it is the one in force now.</summary>
+    private async Task ScoreAsync(ApiName api, CancellationToken cancellationToken)
     {
-        var kept = await scores.OfAsync(contract.Text.Text.Api.Name, cancellationToken);
+        if (await imported.OfAsync(api, authorization.TeamSpaces(), cancellationToken) is not { } contract)
+        {
+            return;
+        }
+
+        var kept = await scores.OfAsync(api, cancellationToken);
         var next = ScoreHistory.After(kept, contract.Text, () => readings.Read(contract.Content, cancellationToken), contract.Text.ReadAt);
         if (next is not null && !ReferenceEquals(next, kept))
         {

@@ -49,6 +49,7 @@ Rules:
 - **An unreadable contract keeps the last points**, with their date, but for the same end.
 - **Never back in time.** A pass that could not read a contract in Microcks still holds the one before: when its owner team had the new one
   scored since, the points stay.
+- **Never by a former grid.** While the replicas of an instance are updated, one that knows an older grid leaves the points of the newer one.
 - **One API never stops the others.** What fails for one is told in the log with its name (`ContractNotScored`), once the others are scored.
 - **No points** for an API of events, for GraphQL or gRPC, and for a contract only [proposed](../proposed-contracts/README.md) from the traffic,
   even when the API had some before.
@@ -80,8 +81,8 @@ then reads the points.
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `ScoreContract` | `Id: ScoringId`, `Api: ApiName` |
-| Reads | Port | `IScoreReaders` | whether the person belongs to an owner team |
-| Reads | Port | `IImportedContract` | the contract Microcks serves now, for five seconds at most, from the published `IServedContracts` of the catalogue: the version the next pass would show |
+| Reads | Port | `IScoreReaders` | whether the person belongs to an owner team, by the last pass |
+| Reads | Port | `IImportedContract` | the contract Microcks serves now, for five seconds at most, from the published `IServedContracts` of the catalogue: the version the next pass would show, when a team of the person owns it |
 | Decides, State change | Domain object, Gateway | `ScoreHistory.After`, `IScoreStoreGateway.Write` | as [the pass](#score-the-contracts) |
 
 - **They correct while they are at it**: import, open the points, read what moved. A fall is as immediate as a rise.
@@ -174,6 +175,8 @@ criteria, numbers, and the names of the first places to improve; never a descrip
 ## Limits
 
 - The points check that a description is there, not that it is clear.
+- Each opening by the owner team lists the APIs of Microcks, as « Générer » does; a Microcks that takes more than five seconds is told in the log,
+  and its contracts wait for the pass. A pass and an opening that score two contracts of an API in the same instant may lose one line of the history.
 - Nothing tells Foundry that a contract was imported: its points change when its owner team opens them, or at the next pass. A new API waits for
   the pass that lists it.
 

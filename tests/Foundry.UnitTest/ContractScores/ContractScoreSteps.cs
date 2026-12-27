@@ -142,6 +142,28 @@ public sealed class ContractScoreSteps : IDisposable
     [Given(@"^une passe du catalogue le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2}), à laquelle Microcks ne répond pas$")]
     public Task APassWithoutMicrocks(string day, string time) => PassOfScoresAsync(At(day, time));
 
+    [Given(@"^une passe du catalogue lue le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2}) et notée à (\d{2}:\d{2})$")]
+    public async Task ASlowPass(string day, string time, string scored)
+    {
+        await KeepAsync(At(day, time));
+        await PassOfScoresAsync(At(day, scored));
+    }
+
+    [Given(@"^(.+ API) (\S+) notée le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2}) par une grille que cette version de Foundry ne connaît pas$")]
+    public async Task ScoredByALaterGrid(string name, string version, string day, string time)
+    {
+        var kept = await scores.OfAsync(new ApiName(name), Stop);
+        Assert.Equal(new ApiVersion(version), kept?.Last.Origin.Text.Api.Version);
+        await scores.WriteAsync(kept! with { Last = kept.Last with { Origin = kept.Last.Origin with { Scoring = new Scoring(ScoringGrid.Version + 1, At(day, time)) } } }, Stop);
+    }
+
+    [Given(@"^(.+ API) (\S+) importée par (\S+)$")]
+    public void ImportedByAnotherTeam(string name, string version, string team)
+    {
+        var index = entries.FindIndex(entry => entry.Api.Identity == ApiIdentity.Of(name, version));
+        entries[index] = new CatalogueEntry(entries[index].Api, new ApiImport(ApiOwner.Of([new TeamSpaceId(team)]), new ImportDate(null)));
+    }
+
     [Given("^Microcks ne répond plus$")]
     public void MicrocksIsSilent() => silent = true;
 

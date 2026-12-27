@@ -15,13 +15,13 @@ public sealed record ScoreHistory(KeptScore Last, IReadOnlyList<ScoreMove> Moves
     /// <summary>
     /// The history of an API once this contract of it was read, the same whatever learnt of it, a pass of the catalogue or its
     /// owner team; the very same one when nothing changed. The contract is read further, by <paramref name="contents"/>, only when
-    /// it is to be scored: neither when it holds its score already, nor when it comes before the one scored last. One that cannot be
+    /// it is to be scored: neither when it holds its score already, nor when it comes before the one scored last, nor when a more recent grid scored it. One that cannot be
     /// read (none) leaves the last score and its date. A grace that is over ends even then.
     /// </summary>
     public static ScoreHistory? After(ScoreHistory? kept, ReadText contract, Func<ContractToScore?> contents, DateTimeOffset now)
     {
         var history = kept?.At(now);
-        if (history?.Last.Holds(contract.Text) is true || history?.Last.Outdates(contract) is true || contents() is not { } read)
+        if (history?.Last.Holds(contract.Text) is true || kept?.Last.Outdates(contract) is true || contents() is not { } read)
         {
             return history;
         }

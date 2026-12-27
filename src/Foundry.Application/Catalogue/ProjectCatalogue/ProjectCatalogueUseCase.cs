@@ -34,11 +34,12 @@ public sealed class ProjectCatalogueUseCase(
 {
     public async Task HandleAsync(ProjectCatalogueCommand command, CancellationToken cancellationToken)
     {
+        // Dated before Microcks is read: a contract imported in between is known to be more recent than this pass.
+        var now = clock.GetUtcNow();
         var last = await store.ReadAsync(cancellationToken);
         var owned = await ownership.ServedAsync(cancellationToken);
         var entries = CatalogueEntries.MostRecentOf(owned.Select(api =>
             new CatalogueEntry(new ServedApi(api.Api, api.Protocol), new ApiImport(api.Owner, api.Origin()))));
-        var now = clock.GetUtcNow();
         var measured = CatalogueEntries.Of(await RestApiIndicators.MeasuredAsync(sources, entries, last, now, cancellationToken), FirstVersionsOf(entries));
         var comparisons = await RestApiIndicators.ComparedAsync(sources, entries, owned, last, now, cancellationToken);
         var proposed = await proposedApis.ProposedAsync(cancellationToken);

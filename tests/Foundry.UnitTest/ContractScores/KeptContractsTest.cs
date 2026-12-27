@@ -21,12 +21,14 @@ public sealed class KeptContractsTest
     [Fact]
     public async Task A_contract_that_takes_too_long_to_come_is_none_and_a_person_who_leaves_stops_waiting()
     {
+        var told = new List<string>();
         using var left = new CancellationTokenSource();
-        var imported = new CatalogueImportedContract(new Endless(), TimeProvider.System, TimeSpan.FromMilliseconds(20));
+        var imported = new CatalogueImportedContract(new Endless(), TimeProvider.System, TimeSpan.FromMilliseconds(20), told.Add);
 
-        Assert.Null(await imported.OfAsync(new ApiName("Claims API"), TestContext.Current.CancellationToken));
+        Assert.Null(await imported.OfAsync(new ApiName("Claims API"), [], TestContext.Current.CancellationToken));
         await left.CancelAsync();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => imported.OfAsync(new ApiName("Claims API"), left.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => imported.OfAsync(new ApiName("Claims API"), [], left.Token));
+        Assert.StartsWith("The contract imported last was not read within", Assert.Single(told), StringComparison.Ordinal);
     }
 
     private static KeptContracts Kept(FileApiOperationsStore store) => new(new CatalogueSources(), store, store);

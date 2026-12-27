@@ -497,3 +497,31 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
   Scenario: S49_Un partenaire ne fait rien noter
     When un partenaire ouvre la note de Claims API
     Then la lecture de la note lui est refusée
+
+  @AC-02 @edge-case
+  Scenario: S50_Une version passée à une autre équipe n'est pas notée pour l'ancienne
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And Claims API passée de 1.0 à 1.1 avec le contrat « claims-api-1.0-with-examples.yaml »
+    And Claims API 1.1 importée par sales-team
+    When Lina, de claims-team, ouvre la note de Claims API le 2026-12-27 à 10:02
+    Then la note est celle de la version 1.0, calculée le 2026-12-27 à 10:00
+
+  @AC-03 @edge-case
+  Scenario: S51_Une grille plus récente, sur une autre instance de Foundry, garde sa note
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue le 2026-12-27 à 10:00
+    And Claims API 1.0 notée le 2026-12-27 à 10:01 par une grille que cette version de Foundry ne connaît pas
+    When Lina, de claims-team, ouvre la note de Claims API le 2026-12-27 à 10:02
+    Then la note est celle de la version 1.0, calculée le 2026-12-27 à 10:01
+    And la note n'a jamais bougé
+
+  @AC-02 @edge-case
+  Scenario: S52_Un contrat corrigé est noté à la passe qui voit finir les trente jours
+    Given Claims API 1.0, de claims-team, importée dans Microcks avec le contrat « claims-api-1.0-with-examples.yaml »
+    And Claims API 1.0 notée par la première grille le 2026-12-27 à 10:00
+    And une passe du catalogue le 2026-12-28 à 10:00
+    And Claims API passée de 1.0 à 1.1 avec le contrat « claims-api-1.0.yaml »
+    And une passe du catalogue lue le 2027-02-01 à 10:00 et notée à 10:01
+    When Lina, de claims-team, lit la note de Claims API
+    Then la note est celle de la version 1.1, calculée le 2027-02-01 à 10:01
