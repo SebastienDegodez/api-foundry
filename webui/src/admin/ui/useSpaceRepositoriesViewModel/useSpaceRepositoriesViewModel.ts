@@ -1,6 +1,6 @@
 // The ViewModel of the repositories of one team space in the Administration (A2.8): those it holds, whatever attaches them, the
 // form that attaches one, and the journal of these decisions. Foundry decides what it admits: a repository of other spaces is
-// refused with their names, and a detachment that takes APIs away from partners with these: the person reads them before they
+// refused with their names, archived ones included, and a detachment that takes APIs away from partners with these: the person reads them before they
 // confirm; a space or a partner that came since is asked about again.
 import { useRef, useState, type FormEvent } from 'react';
 import type { SpaceRepositories } from '../../../shared/kernel/foundry';
@@ -52,6 +52,8 @@ export type SpaceRepositoriesViewModel = {
   // Opens the repositories of this space, written so.
   open: (space: string, text: string) => void;
   panel: SpaceRepositoriesPanel | null;
+  // Closes the repositories of this space, archived meanwhile, if they are the ones open.
+  leave: (space: string) => void;
   nodeOf: (...keys: string[]) => FocusNode;
 };
 
@@ -59,7 +61,8 @@ const FORGES = ['github', 'azure-devops'];
 const BLANK = { forge: 'github', repository: '' };
 // The refusals a person may go past, and what each says of the APIs.
 const CONSEQUENCES: Record<string, string> = {
-  RepositoryAttachedElsewhere: 'ui.admin.spaces.repositories.shared', RepositoryCoveredElsewhere: 'ui.admin.spaces.repositories.taken'
+  RepositoryAttachedElsewhere: 'ui.admin.spaces.repositories.shared', RepositoryCoveredElsewhere: 'ui.admin.spaces.repositories.taken',
+  RepositoryNotedByArchived: 'ui.admin.spaces.repositories.shared.archived', RepositoryCoveredByArchived: 'ui.admin.spaces.repositories.taken.archived'
 };
 
 // Its parameters are what the partners lose, as it is read, then the key of each loss, which the person confirms.
@@ -75,6 +78,8 @@ export function useSpaceRepositoriesViewModel({ api, labels, onChanged }: SpaceR
   const [opened, setOpened] = useState<Opened | null>(null);
   const [typed, setTyped] = useState(BLANK);
   const [refused, setRefused] = useState<Refused | null>(null);
+  // The spaces read and confirmed for the repository typed: Foundry asks about the open ones, then about the archived ones.
+  const [confirmed, setConfirmed] = useState<string[]>([]);
   // The repository detached last, that a refusal of the list is about.
   const [leaving, setLeaving] = useState<Named>(BLANK);
   const [said, setSaid] = useState('');
@@ -99,8 +104,13 @@ export function useSpaceRepositoriesViewModel({ api, labels, onChanged }: SpaceR
       (error: unknown) => mine === scope.current && setRefused({ from: 'list', refusal: refusalOf(error) })
     );
   };
+  const leave = (space: string) => {
+    if (opened?.space === space) {
+      show(null);
+    }
+  };
   if (!opened) {
-    return { open, panel: null, nodeOf };
+    return { open, leave, panel: null, nodeOf };
   }
 
   const { space, text, read } = opened;
@@ -130,12 +140,13 @@ export function useSpaceRepositoriesViewModel({ api, labels, onChanged }: SpaceR
       }
     });
   };
-  const attach = (confirmed: string[]) => {
+  const attach = (read: string[]) => {
     const repository = typed.repository.trim();
     if (deciding || repository === '') {
       return;
     }
-    decide('form', api.attachRepository(space, { forge: typed.forge, repository }, confirmed), () => {
+    setConfirmed(read);
+    decide('form', api.attachRepository(space, { forge: typed.forge, repository }, read), () => {
       setTyped({ ...typed, repository: '' });
       setSaid(label('ui.admin.spaces.repositories.attached', repository));
       focusOn('repository');
@@ -165,6 +176,7 @@ export function useSpaceRepositoriesViewModel({ api, labels, onChanged }: SpaceR
   const owners = String(formRefusal?.parameters?.[0] ?? '');
   return {
     open,
+    leave,
     nodeOf,
     panel: {
       space,
@@ -205,7 +217,7 @@ export function useSpaceRepositoriesViewModel({ api, labels, onChanged }: SpaceR
           asked: refusalText(labels, formRefusal),
           consequence: label(consequence, typed.repository.trim(), owners, space),
           go: label('ui.admin.spaces.repositories.confirm'),
-          confirm: () => attach(owners.split(', ')),
+          confirm: () => attach([...new Set([...confirmed, ...owners.split(', ')])]),
           cancel: () => {
             setRefused(null);
             focusOn('repository');

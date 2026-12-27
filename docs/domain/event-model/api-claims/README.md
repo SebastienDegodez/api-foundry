@@ -131,7 +131,7 @@ administrator, with another person: the same line in the journal of the assignme
 | Refusal | Exception | `ClaimNeedsAPerson` (403) | a personal token, an agent, a pipeline, a person of a partner company, an identity without a verified address |
 | Refusal | Exception | `MemberOfClaimingTeam` (403, new) | the person has a role in the space that claims, its readers included, through any group |
 | Refusal | Exception | `ClaimMadeByThemselves` (403, new) | the person made the claim, and left the space since |
-| Refusal | Exception | `OtherTeamNeeded` (403, new) | a reader, a right on a single API, or a group no administrator vouched for: the person changes no other space |
+| Refusal | Exception | `OtherTeamNeeded` (403, new) | a reader, a right on a single API, a group no administrator vouched for, or an [archived](../space-archives/README.md) space: the person changes no other space |
 | Refusal | Exception | `SeveralTeamsClaim` (409, new) | more than one space claims the API: the administrator chooses |
 | Refusal | Exception | `ClaimKeptForAdministrator` (409, new) | partner companies, or people who are not signed in, would read the API again |
 | Refusal | Exception | `OtherTeamValidationDisabled` (403, new) | an administrator of the instance disabled it |
@@ -145,6 +145,9 @@ Rules:
   bound to a repository (by the settings too) or assigned an API. The session proves nothing: any group of the identity provider whose name
   looks like an identifier makes its members contributors of a space nobody wanted. Nor does a folder or some work kept under that name,
   which these members can write themselves. Belonging to the space that claims is read widely instead: there, a doubt forbids.
+- **An archived space counts for nothing** (A2.2): its contributors are not « another team », its claims are closed, neither listed nor counted
+  among several teams, even when it is archived while the validation waits. Restored, its members count again, on either side; its claims stay
+  closed.
 - **Who made the claim never validates it from another space**, even after leaving the space that claims (principle 4). The journal keeps
   their login: somebody whose login the provider changed since is not recognised.
 - **The administrator decides when the API would be read outside the company again**, by partners it is open to or, when it is public, by

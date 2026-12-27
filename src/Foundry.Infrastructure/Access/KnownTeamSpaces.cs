@@ -14,6 +14,6 @@ internal sealed class KnownTeamSpaces(IKeptSpacesGateway kept, IExistingSpaces e
     public async Task<bool> KnowsAsync(TeamSpaceId space, CancellationToken cancellationToken)
     {
         var register = await kept.ReadAsync(cancellationToken);
-        return register.And(await existing.ReadAsync(cancellationToken)).And(authorization.TeamSpaces()).Spaces.Contains(space);
+        return register.And(await existing.ReadAsync(cancellationToken)).And(authorization.TeamSpaces()).Know(space);
     }
 }

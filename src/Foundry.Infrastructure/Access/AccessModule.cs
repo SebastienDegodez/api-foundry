@@ -9,6 +9,7 @@ using Foundry.Domain.Access;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Security;
 using Foundry.Infrastructure.Stores;
+using Foundry.Infrastructure.TeamContext;
 using Foundry.SharedKernel.Events;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,6 +26,7 @@ public static class AccessModule
     public static IServiceCollection AddAccessModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
+        services.AddSpaceArchives(configuration);
         AddJournals(services, configuration);
         services.TryAddSingleton(provider => new DecideSpaceRoleUseCase(
             provider.GetRequiredService<IRoleJournalGateway>(), provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<IUserAuthorization>()));
@@ -38,8 +40,6 @@ public static class AccessModule
         services.TryAddSingleton(provider => new DecideApiRightUseCase(
             provider.GetRequiredService<IApiRightJournalGateway>(), provider.GetRequiredService<ISpaceApis>(), provider.GetRequiredService<TimeProvider>(),
             provider.GetRequiredService<IUserAuthorization>()));
-        // An API assigned to another space, or withdrawn from it, takes with it the rights given on it alone (A4.1).
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<IDomainEventHandler<ApiAssignmentDecided>, WithdrawReassignedApiRightsHandler>());
         services.TryAddSingleton(provider => new ListApiRightsUseCase(
             provider.GetRequiredService<IKeptApiRightsGateway>(), provider.GetRequiredService<ISpaceApis>(), provider.GetRequiredService<IUserAuthorization>()));
         services.TryAddSingleton(provider => new ExplainApiRightsUseCase(
@@ -132,13 +132,17 @@ public static class AccessModule
         services.TryAddSingleton<RenameTeamSpaceUseCase>();
         services.TryAddSingleton<ListMyTeamSpacesUseCase>();
         services.TryAddSingleton<ListTeamSpacesUseCase>();
+        services.TryAddSingleton<ArchiveTeamSpaceUseCase>();
+        services.TryAddSingleton<RestoreTeamSpaceUseCase>();
+        services.TryAddSingleton<ListArchivedSpacesUseCase>();
     }
 
     /// <summary>The requests to join the team spaces (A2.10, A2.11), beside the roles that close them.</summary>
     private static void AddJoinRequests(IServiceCollection services)
     {
         services.TryAddSingleton<IJoinableSpaces>(provider => new SpacesToJoin(provider.GetRequiredService<IKeptSpacesGateway>(), provider.GetRequiredService<IExistingSpaces>()));
-        services.TryAddSingleton<IJoinRequestJournalGateway>(provider => new JoinRequestJournal(provider.GetRequiredService<IJoinRequestLines>()));
+        services.TryAddSingleton<IJoinRequestJournalGateway>(provider => new JoinRequestsOfOpenSpaces(
+            new JoinRequestJournal(provider.GetRequiredService<IJoinRequestLines>()), provider.GetRequiredService<IArchivedSpaces>()));
         services.TryAddSingleton<AskToJoinUseCase>();
         services.TryAddSingleton<WithdrawJoinRequestUseCase>();
         services.TryAddSingleton<AcceptJoinRequestUseCase>();
@@ -200,14 +204,36 @@ public static class AccessModule
         services.TryAddSingleton<IGivenSpaceNames>(provider => new GivenSpaceNames(provider.GetRequiredService<IKeptSpacesGateway>()));
     }
 
-    private static void AddSpaceJournal(IServiceCollection services, IConfiguration configuration)
+    /// <summary>
+    /// The one rule « is this team space archived » (A2.2), with the journal it is read from: every module that reads the spaces, or what they
+    /// hold, registers it.
+    /// </summary>
+    internal static void AddSpaceArchives(this IServiceCollection services, IConfiguration configuration)
     {
         if (services.TryAddDatabaseOfState(configuration))
         {
-            services.TryAddSingleton<ISpaceJournalGateway>(provider => new DatabaseSpaceJournal(provider.GetRequiredService<IStateDatabase>()));
+            services.TryAddSingleton<ISpaceArchiveLines>(provider => new DatabaseSpaceArchiveLines(provider.GetRequiredService<IStateDatabase>()));
         }
 
-        services.TryAddSingleton<ISpaceJournalGateway>(_ => new FileSpaceJournal(StoresModule.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton<ISpaceArchiveLines>(_ => new FileSpaceArchiveLines(
+            StoresModule.DecisionsDirectoryOf(configuration), new FileAssignmentLines(StoresModule.DecisionsDirectoryOf(configuration))));
+        services.TryAddSingleton(provider => new SpaceArchiveJournal(provider.GetRequiredService<ISpaceArchiveLines>()));
+        services.TryAddSingleton<ISpaceArchiveJournalGateway>(provider => provider.GetRequiredService<SpaceArchiveJournal>());
+        services.TryAddSingleton<IKeptSpaceArchivesGateway>(provider => provider.GetRequiredService<SpaceArchiveJournal>());
+        services.TryAddSingleton<IArchivedSpaces>(provider => provider.GetRequiredService<SpaceArchiveJournal>());
+    }
+
+    private static void AddSpaceJournal(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSpaceArchives(configuration);
+        if (services.TryAddDatabaseOfState(configuration))
+        {
+            services.TryAddSingleton<ISpaceJournalGateway>(provider => new SpacesNotArchived(
+                new DatabaseSpaceJournal(provider.GetRequiredService<IStateDatabase>()), provider.GetRequiredService<IArchivedSpaces>()));
+        }
+
+        services.TryAddSingleton<ISpaceJournalGateway>(provider => new SpacesNotArchived(
+            new FileSpaceJournal(StoresModule.DecisionsDirectoryOf(configuration)), provider.GetRequiredService<IArchivedSpaces>()));
     }
 
     private static void AddJournals(IServiceCollection services, IConfiguration configuration)
@@ -215,11 +241,10 @@ public static class AccessModule
         if (services.TryAddDatabaseOfState(configuration))
         {
             services.TryAddSingleton(provider => new DatabaseRoleJournal(provider.GetRequiredService<IStateDatabase>()));
-            services.TryAddSingleton<IRoleJournalGateway>(provider => provider.GetRequiredService<DatabaseRoleJournal>());
+            services.TryAddSingleton<IRoleJournalGateway>(provider => new RolesOfOpenSpaces(provider.GetRequiredService<DatabaseRoleJournal>(), provider.GetRequiredService<IArchivedSpaces>()));
             services.TryAddSingleton<IKeptRolesGateway>(provider => provider.GetRequiredService<DatabaseRoleJournal>());
             services.TryAddSingleton(provider => new DatabaseApiRightJournal(provider.GetRequiredService<IStateDatabase>()));
-            services.TryAddSingleton<IApiRightJournalGateway>(provider => provider.GetRequiredService<DatabaseApiRightJournal>());
-            services.TryAddSingleton<IKeptApiRightsGateway>(provider => provider.GetRequiredService<DatabaseApiRightJournal>());
+            AddApiRights<DatabaseApiRightJournal>(services);
             services.TryAddSingleton<IJoinRequestLines>(provider => new DatabaseJoinRequestLines(provider.GetRequiredService<IStateDatabase>()));
             services.TryAddSingleton<IForgeTrustLines>(provider => new DatabaseForgeTrustLines(provider.GetRequiredService<IStateDatabase>()));
             services.TryAddSingleton<IStateSpaces>(provider => new DatabaseStateSpaces(provider.GetRequiredService<IStateDatabase>()));
@@ -227,13 +252,24 @@ public static class AccessModule
         }
 
         services.TryAddSingleton(_ => new FileRoleJournal(StoresModule.DecisionsDirectoryOf(configuration)));
-        services.TryAddSingleton<IRoleJournalGateway>(provider => provider.GetRequiredService<FileRoleJournal>());
+        services.TryAddSingleton<IRoleJournalGateway>(provider => new RolesOfOpenSpaces(provider.GetRequiredService<FileRoleJournal>(), provider.GetRequiredService<IArchivedSpaces>()));
         services.TryAddSingleton<IKeptRolesGateway>(provider => provider.GetRequiredService<FileRoleJournal>());
         services.TryAddSingleton(_ => new FileApiRightJournal(StoresModule.DecisionsDirectoryOf(configuration)));
-        services.TryAddSingleton<IApiRightJournalGateway>(provider => provider.GetRequiredService<FileApiRightJournal>());
-        services.TryAddSingleton<IKeptApiRightsGateway>(provider => provider.GetRequiredService<FileApiRightJournal>());
+        AddApiRights<FileApiRightJournal>(services);
         services.TryAddSingleton<IJoinRequestLines>(provider => new FileJoinRequestLines(StoresModule.DecisionsDirectoryOf(configuration), provider.GetRequiredService<FileRoleJournal>()));
         services.TryAddSingleton<IForgeTrustLines>(_ => new FileForgeTrustLines(StoresModule.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IStateSpaces>(_ => new FileStateSpaces(StoresModule.DecisionsDirectoryOf(configuration)));
+    }
+
+    /// <summary>
+    /// The rights on single APIs kept in this journal: a person decides none in a space archived (A2.2), while an API assigned to another space,
+    /// or withdrawn from it, takes with it those given on it alone, wherever they are (A4.1).
+    /// </summary>
+    private static void AddApiRights<TJournal>(IServiceCollection services) where TJournal : class, IApiRightJournalGateway, IKeptApiRightsGateway
+    {
+        services.TryAddSingleton<IApiRightJournalGateway>(provider => new ApiRightsOfOpenSpaces(provider.GetRequiredService<TJournal>(), provider.GetRequiredService<IArchivedSpaces>()));
+        services.TryAddSingleton<IKeptApiRightsGateway>(provider => provider.GetRequiredService<TJournal>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IDomainEventHandler<ApiAssignmentDecided>, WithdrawReassignedApiRightsHandler>(provider =>
+            new WithdrawReassignedApiRightsHandler(provider.GetRequiredService<IKeptApiRightsGateway>(), provider.GetRequiredService<TJournal>(), provider.GetRequiredService<ISpaceApis>())));
     }
 }

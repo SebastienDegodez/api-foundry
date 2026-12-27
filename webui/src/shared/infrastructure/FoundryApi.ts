@@ -116,7 +116,10 @@ import type {
   ApiAssignments,
   ApiClaims,
   ApiClaimStanding,
+  ClosedApiClaims,
   ApiDeletions,
+  SpaceArchives,
+  SpaceRestored,
   SpaceRepositories,
   SpaceRole,
   ApiRight,
@@ -322,6 +325,11 @@ export interface FoundryApi {
   spaceRepositories(space: string): Promise<SpaceRepositories>;
   attachRepository(space: string, repository: { forge: string; repository: string }, confirmed: string[]): Promise<SpaceRepositories>;
   detachRepository(space: string, repository: { forge: string; repository: string }, confirmed: string[]): Promise<SpaceRepositories>;
+  // The team spaces archived (A2.2), one archived and one restored, by an administrator of the instance: each answers them as they now are.
+  // A space that owns APIs is refused with their names.
+  spaceArchives(): Promise<SpaceArchives>;
+  archiveSpace(space: string): Promise<SpaceArchives>;
+  restoreSpace(space: string): Promise<SpaceRestored>;
   // The assignments of the APIs to the team spaces (A4.1), one made, or moved to another space, and one withdrawn, by an administrator
   // of the instance: each answers them as they now are. An API open to partner companies is refused with their names until
   // « confirmed » gives the slug of each.
@@ -348,6 +356,8 @@ export interface FoundryApi {
   apiClaim(api: string): Promise<ApiClaimStanding>;
   claimApi(api: string): Promise<ApiClaimStanding>;
   withdrawApiClaim(id: string, api: string): Promise<ApiClaimStanding>;
+  // The claims on this API that closed with an archived team space of the person (A2.2).
+  closedApiClaims(api: string): Promise<ClosedApiClaims>;
   // The organisations of Azure DevOps whose pipelines Foundry trusts (EP-007), one declared by its name and its identifier, once its
   // issuer answered, and one withdrawn, by an administrator of the instance: each answers them as they now are.
   trustedForges(): Promise<TrustedForges>;

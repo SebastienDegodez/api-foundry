@@ -1,5 +1,6 @@
 using Foundry.Domain.SharedKernel;
 using Foundry.Application.Proposal;
+using Foundry.Infrastructure.Proposals;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Foundry.Api.Proposals;
@@ -20,7 +21,7 @@ internal static class PullRequestFollowUpComposition
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IPullRequestFollowUpLog, LoggedPullRequestFollowUp>();
         services.TryAddSingleton(provider => new FollowOpenedPullRequestsUseCase(
-            provider.GetRequiredService<IDeliveredExamplesJournalGateway>(), provider.GetRequiredService<IPullRequestMergesGateway>(),
+            ProposalModule.FollowedDeliveriesOf(provider), provider.GetRequiredService<IPullRequestMergesGateway>(),
             provider.GetRequiredService<IDecisionClock>(), provider.GetRequiredService<IPullRequestFollowUpLog>()));
         // Read here, before the host is built: an interval out of range stops the start before any service runs.
         var interval = ProposalPurgeComposition.IntervalOf(configuration, Setting);
