@@ -38,7 +38,7 @@
     "ageMinutes": 40,
     "stale": false
   },
-  "protocol": "",
+  "protocol": "REST",
   "importedAt": null,
   "audit": null,
   "divergences": {

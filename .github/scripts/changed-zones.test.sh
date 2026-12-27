@@ -38,7 +38,7 @@ expect "dotnet" samples/docker-compose/mcp/nginx.conf
 expect "dotnet mcp" docs/brand/lockup-light.svg LICENSE
 expect "deploy dotnet kiota" .config/dotnet-tools.json
 expect "deploy dotnet kiota" src/Foundry.Infrastructure/ClientGeneration/KiotaOnPath.cs
-expect "deploy dotnet" src/Foundry.Kiota/KiotaLibrary.cs
+expect "deploy dotnet" src/Foundry.Cli/KiotaLibrary.cs
 expect "dotnet kiota" tests/Resources/reference/order-api-1.3/order-api-1.3.yaml tests/Resources/reference/kiota-proof/order-api-1.3.examples.yaml
 expect "dotnet kiota" tests/Foundry.IntegrationTest/ClientGeneration/KiotaProofTests.cs
 expect "dotnet kiota" tests/Foundry.IntegrationTest/ClientGeneration/PythonKiotaProof.cs tests/Foundry.IntegrationTest/ClientGeneration/JavaKiotaProof.cs

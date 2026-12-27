@@ -20,7 +20,6 @@ src/
   Foundry.Infrastructure/   ← adapters (Microcks, forges, parsers, files, AI); message files and JSON schemas in Resources/
   Foundry.Api/              ← HTTP host and OTLP receiver: composition root, Native AOT
   Foundry.Cli/              ← `foundry` command line for pipelines: composition root, Native AOT
-  Foundry.Kiota/            ← Kiota as a library, for Foundry.Cli alone (the server runs its binary)
   Foundry.Analyzers/        ← Roslyn analyzers applied to Foundry.Domain
   Foundry.MigrationFixes/   ← Roslyn source generator of `foundry migrate`, embedded in Infrastructure, run by the person's compiler
   Foundry.SharedKernel.Events/ ← domain events and their publisher port (IDomainEvent, IDomainEventHandler, IDomainEventPublisher): no dependency
@@ -70,7 +69,7 @@ Keep this table and the `commands` block of `skraft-config.json` identical in me
 
 - Never write an ADR for what `ARCHITECTURE.md`, `CONTRIBUTING.md`, this file, `src/AGENTS.md` or the architecture tests already decide; state a new convention in one of these files instead.
 - Never add an ASP.NET Core, `Microsoft.Extensions`, adapter, parser or I/O dependency to `Foundry.Domain` or `Foundry.Application`.
-- Put adapters only in `Foundry.Infrastructure`; `Foundry.Kiota` is the one exception, so that the server does not carry that library. `Foundry.Api` references only `Foundry.Infrastructure`, `Foundry.Cli` both, and the adapters are wired there.
+- Put adapters only in `Foundry.Infrastructure`. `Foundry.Api` and `Foundry.Cli` reference only `Foundry.Infrastructure` and wire the adapters there. One exception: `KiotaLibrary` is in `Foundry.Cli`, so that the server does not carry that library.
 - Add a planned architecture rule to `tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs` together with a counter-example in `CounterExampleTests.cs` (fixture types in `Architecture/Fixtures/`) that fails when the rule is violated.
 - When a story makes part of the domain model proposal real, write it to `docs/architecture/` or `docs/domain/event-model/` and remove it from `docs/design/domain-model.md` in the same pull request.
 - Organise the event model by feature, never by story: one folder `docs/domain/event-model/<feature>/` named after what the feature does (`declared-errors/`, `team-dictionaries/`), holding its slices for every context it touches in `README.md`. A story extends the folder of its feature or adds a new one, with a row in `docs/domain/event-model/README.md` and in the index `docs/domain/event-model/<bounded-context>.md` of each context it touches. Name slices by what they do; never number them, never head a section with a story number. Keep issue numbers and acceptance criteria only in the folder's `Traceability` table. This overrides the Skraft solution-architect default of one event-model file per bounded context, organised per story.

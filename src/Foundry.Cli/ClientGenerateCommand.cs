@@ -4,7 +4,6 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ClientGeneration;
 using Foundry.Infrastructure.FoundryInstances;
 using Foundry.Infrastructure.Messages;
-using Foundry.Kiota;
 
 namespace Foundry.Cli;
 

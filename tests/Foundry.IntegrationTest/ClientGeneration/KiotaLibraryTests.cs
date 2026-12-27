@@ -1,11 +1,11 @@
 using System.Diagnostics;
 using Foundry.Application.ClientGeneration;
+using Foundry.Cli;
 using Foundry.Domain.ClientGeneration;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ClientGeneration;
 using Foundry.IntegrationTest.Cli;
 using Foundry.IntegrationTest.Containers;
-using Foundry.Kiota;
 
 namespace Foundry.IntegrationTest.ClientGeneration;
 

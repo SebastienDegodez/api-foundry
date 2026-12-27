@@ -6,11 +6,13 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Foundry.Infrastructure/Foundry.Infrastructure.csproj" />
-    <ProjectReference Include="../Foundry.Kiota/Foundry.Kiota.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Parses the command line; stable and trimming safe (docs/architecture/aot-dependencies.md). -->
     <PackageReference Include="System.CommandLine" />
+    <!-- Kiota inside the command line (EP-004-S14), not in Infrastructure: the server runs the binary of Kiota and carries neither
+         the library nor what it brings. The version .config/dotnet-tools.json pins for the binary: a test compares them. -->
+    <PackageReference Include="Microsoft.OpenApi.Kiota.Builder" />
   </ItemGroup>
   <ItemGroup>
     <!-- The schema of the report that foundry generate writes for a machine, published at the root of the repository (#624). -->

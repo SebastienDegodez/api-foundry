@@ -6,7 +6,7 @@ using global::Kiota.Builder;
 using global::Kiota.Builder.Configuration;
 using Microsoft.Extensions.Logging;
 
-namespace Foundry.Kiota;
+namespace Foundry.Cli;
 
 /// <summary>
 /// The library of Kiota inside the command line: nothing to install, and always the version Foundry pins. It reads the
@@ -14,7 +14,7 @@ namespace Foundry.Kiota;
 /// is the binary's, byte for byte, as long as the process runs without ICU (<c>InvariantGlobalization</c>): Kiota sorts in
 /// the culture it runs in.
 /// </summary>
-public sealed class KiotaLibrary(TimeSpan timeout) : IClientGeneratorGateway
+internal sealed class KiotaLibrary(TimeSpan timeout) : IClientGeneratorGateway
 {
     private const int Failed = 1;
 

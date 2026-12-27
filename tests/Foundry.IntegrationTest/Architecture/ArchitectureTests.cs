@@ -15,8 +15,7 @@ public sealed class ArchitectureTests
     [InlineData("Foundry.Application", "Foundry.Domain")]
     [InlineData("Foundry.Infrastructure", "Foundry.Application")]
     [InlineData("Foundry.Api", "Foundry.Infrastructure")]
-    [InlineData("Foundry.Cli", "Foundry.Infrastructure", "Foundry.Kiota")]
-    [InlineData("Foundry.Kiota", "Foundry.Application")]
+    [InlineData("Foundry.Cli", "Foundry.Infrastructure")]
     [InlineData(Rules.EventsProject)]
     public void Project_references_only_its_inner_neighbour(string project, params string[] allowed)
     {

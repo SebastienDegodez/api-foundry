@@ -25,7 +25,7 @@ public sealed record ApiOperationViewModel(
     public ApiTrafficViewModel? Traffic { get; init; }
 
     /// <summary>How Microcks serves the API: <c>REST</c>, <c>EVENT</c> or <c>GRAPHQL</c> (EP-001-S24, FR-101).</summary>
-    public string Protocol { get; init; } = string.Empty;
+    public required string Protocol { get; init; }
 
     /// <summary>When Microcks imported it (FR-102); none when it gives no date.</summary>
     public DateTimeOffset? ImportedAt { get; init; }
