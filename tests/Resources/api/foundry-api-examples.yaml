@@ -3123,6 +3123,8 @@ operations:
             percent: 66
             status: almost-ready
             limits: []
+            families:
+              - {family: understand, earned: 10, possible: 15}
             criteria:
               - {criterion: described-operations, family: understand, earned: 10, possible: 10}
               - {criterion: unique-identifiers, family: understand, earned: 0, possible: 5}
@@ -3132,6 +3134,8 @@ operations:
             percent: 100
             status: exemplary
             limits: []
+            families:
+              - {family: understand, earned: 15, possible: 15}
             criteria:
               - {criterion: described-operations, family: understand, earned: 15, possible: 15}
           improvements:

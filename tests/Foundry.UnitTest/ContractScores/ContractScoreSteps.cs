@@ -272,6 +272,11 @@ public sealed class ContractScoreSteps : IDisposable
     [Then("^il ne lit les points d'aucun critère$")]
     public void NoCriterion() => Assert.Equal((null, null), (Read.Agents.Criteria, Read.Humans.Criteria));
 
+    [Then("^il lit les points de chaque famille :$")]
+    public void TheFamilies(Table expected) => Assert.Equal(
+        (FamiliesOf(expected, "agents"), FamiliesOf(expected, "humains")),
+        (Families(Read.Agents), Families(Read.Humans)));
+
     [Then("^elle lit les points de chaque critère :$")]
     public void TheCriteria(Table expected)
     {
@@ -392,6 +397,14 @@ public sealed class ContractScoreSteps : IDisposable
 
     private static IEnumerable<string> ColumnOf(Table table, string audience) =>
         table.Rows.Where(row => row[audience].Length > 0).Select(row => row["critère"] + " " + row[audience]);
+
+    private static string FamiliesOf(Table table, string audience) =>
+        Sorted(table.Rows.Where(row => row[audience].Length > 0).Select(row => row["famille"] + " " + row[audience]));
+
+    private static string Families(AudienceScoreViewModel score) =>
+        Sorted(score.Families.Select(line => line.Possible == 0 ? $"{line.Family} +{line.Earned}" : $"{line.Family} {line.Earned} / {line.Possible}"));
+
+    private static string Sorted(IEnumerable<string> lines) => string.Join(", ", lines.Order(StringComparer.Ordinal));
 
     private static IEnumerable<string> Lines(AudienceScoreViewModel score) =>
         (score.Criteria ?? []).Select(line => line.Possible == 0 ? $"{line.Criterion} +{line.Earned}" : $"{line.Criterion} {line.Earned} / {line.Possible}");

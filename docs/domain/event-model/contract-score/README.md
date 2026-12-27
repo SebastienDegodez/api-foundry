@@ -15,7 +15,7 @@ timeline
     ReadContractScore : the « Qualité » tab of the page of an API
     ReadContractScores : the cards of the catalogue
   section Read Model
-    ContractScoreViewModel : both totals and why they moved for the company, the criteria and how to earn more for the owner team
+    ContractScoreViewModel : both totals, the points of each family and why they moved for the company, the criteria and how to earn more for the owner team
     ContractScoresViewModel : both statuses of each API, for the company
 ```
 
@@ -102,12 +102,12 @@ Trigger: `GET /api/portal/apis/{name}/score`, « Points du contrat », first in 
 | Reads | Port | `IScorableContracts` | whether the API still has an OpenAPI contract |
 | Reads | Gateway | `IKeptScoresGateway` | the `ScoreHistory` of the API: its last `KeptScore` and its `ScoreMove`s |
 | Refusal | Exception | `NotAnInternalUser` (403) | a partner: the points never leave the company |
-| Outcome | Read Model | `ContractScoreViewModel` | `Version`, `ScoredAt`, `Agents` and `Humans` (`Earned`, `Possible`, `Percent`, `Status`, `Limits`, `Criteria`, each with its `Family`, `Grace`: `Until`, `MissingPoints`), `Improvements` (`Criterion`, `Agents`, `Humans`, `Count`, `Places`), `Moves` (`At`, `Version`, `Cause`, and for each audience `From`, `To` and `Criteria`) |
+| Outcome | Read Model | `ContractScoreViewModel` | `Version`, `ScoredAt`, `Agents` and `Humans` (`Earned`, `Possible`, `Percent`, `Status`, `Limits`, `Families` (`Family`, `Earned`, `Possible`), `Criteria`, each with its `Family`, `Grace`: `Until`, `MissingPoints`), `Improvements` (`Criterion`, `Agents`, `Humans`, `Count`, `Places`), `Moves` (`At`, `Version`, `Cause`, and for each audience `From`, `To` and `Criteria`) |
 
 | Person | What they read |
 | --- | --- |
-| Member of an owner team | both totals with their status, the points of each criterion, how to earn more, and why the points moved, with the criteria |
-| Anyone else in the company | both totals with their status, and why they moved, without the criteria; anyone too while the owner of the API is unknown |
+| Member of an owner team | both totals with their status, the points of each family and of each criterion, how to earn more, and why the points moved, with the criteria |
+| Anyone else in the company | both totals with their status, the points of each family, and why they moved, without the criteria nor what to correct; anyone too while the owner of the API is unknown |
 | Someone who does not see the API, an API without owner or a deleted one | nothing (204), as for an API without points |
 | Partner, reader signed out | refused |
 | Personal token | refused; it reads the statuses of the catalogue alone (`GET /api/portal/scores`), for `foundry apis` |
@@ -164,10 +164,11 @@ No query of its own: the two above, at other addresses, with the rights of the p
 | Who asks | What it calls | What it receives |
 | --- | --- | --- |
 | Agent, tool `search_apis` | `GET /api/portal/search`: the entry point asks `SearchCatalogue`, then `ReadContractScores` | `score` on each result: `agents` and `humans`, each its `percent`, its `status` and `keptUntil`; `null` for an API without points |
-| Agent, tool `get_contract_score` | `GET /api/portal/agents/contract-score?api=…` (`ReadContractScore`) | `score`: what the tab « Qualité » reads, how to earn points for the agent of a person of the owner team alone; `null` without points |
+| Agent, tool `get_contract_score` | `GET /api/portal/agents/contract-score?api=…` (`ReadContractScore`) | `score`: what the tab « Qualité » reads, how to earn points for the agent of a person of the owner team alone; `explained`: its codes in the words of the page, what keeps the status lower and, for the owner team alone, each criterion with its name, why it counts and what to do; both `null` without points |
 | Terminal, [`foundry apis`](../api-discovery/README.md) | `GET /api/portal/scores` (`ReadContractScores`), beside the catalogue | the status for the agents on the line, for both in the JSON document |
 
-- **An agent always receives a document**: `{"score":null}` for an API without points, unknown or that the person does not see, alike.
+- **An agent always receives a document**: `{"score":null,"explained":null}` for an API without points, unknown or that the person does not see, alike.
+- **A family may hold one criterion alone** for an audience: its points are then those of that criterion, for any reader. What to correct stays with the owner team.
 - **The points never stop a list**: `foundry apis` lists the APIs of an instance that does not give them.
 
 ## Storage
@@ -240,3 +241,8 @@ never the conformity of an implementation (principle 7).
 | A criterion tells why it counts, what to do and where | none | #995 AC-03 |
 | Where to start leads to the criterion | none | #995 AC-04 |
 | A move of the points holds on one line | none | #995 AC-05 |
+| Everyone who sees the API reads the points of each family, and so does their agent | A4.2, A5.2 | #998 AC-01, #999 AC-01 |
+| The agent of the owner team reads the name of each criterion, why it counts and what to do | none | #999 AC-02 |
+| What keeps the status lower is told in a sentence to any reader | none | #999 AC-03 |
+| The agent of another person reads neither criterion nor correction, in words neither | A4.2, A5.2 | #999 AC-04 |
+| The tool says where to read the grid and its proofs | none | #999 AC-05 |
