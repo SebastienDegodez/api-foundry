@@ -117,8 +117,50 @@ class SelectionTest(unittest.TestCase):
         self.assertTrue(useful_tests.recognised(report({ORDER: [mutant(covered=["a", "b"])]}), self.TESTS))
         self.assertFalse(useful_tests.recognised(report({}), self.TESTS))
 
+    def mutated(self, main, *changed, project="Foundry.Domain"):
+        return useful_tests.mutated(main, changed, self.TESTS, str(self.root), project)
+
+    def test_mutates_the_whole_of_a_changed_source_file(self):
+        self.file(ORDER, "a < b;\n")
+        main = report({ORDER: [mutant(covered=["a"], killed=["a"])]})
+
+        self.assertEqual([f"**/{ORDER}"], self.mutated(main, ORDER))
+        self.assertEqual([], self.mutated(main, ORDER, project="Foundry.Application"))
+
+    def test_leaves_out_a_deleted_source_file(self):
+        self.assertEqual([], self.mutated(report({}), "src/Foundry.Domain/Gone.cs"))
+
+    def test_mutates_in_an_unchanged_file_only_what_a_changed_test_may_decide(self):
+        self.file(PRICE, "a < b;\n")
+        for case, verdict, again in (
+                ("it alone kills it", mutant(covered=["a", "c"], killed=["a"]), True),
+                ("another test kills it", mutant(covered=["a", "c"], killed=["c"]), False),
+                ("it survives and the test covers it", mutant("Survived", covered=["a", "c"]), True),
+                ("it survives and the test does not cover it", mutant("Survived", covered=["c"]), False),
+                ("a timeout that only this test covers", mutant("Timeout", covered=["a"]), True),
+                ("a timeout that another test covers too", mutant("Timeout", covered=["a", "c"]), False),
+                ("never tested", mutant("CompileError"), False)):
+            with self.subTest(case):
+                spans = self.mutated(report({PRICE: [verdict]}), UNIT + "Design/OrderTests.cs")
+
+                self.assertEqual([f"**/{PRICE}{{0..6}}"] if again else [], spans)
+
+    def test_mutates_again_what_a_test_gone_or_renamed_was_alone_to_kill(self):
+        self.file(PRICE, "a < b;\n")
+        main = report({PRICE: [mutant(covered=["old", "c"], killed=["old"])]})
+
+        self.assertEqual([f"**/{PRICE}{{0..6}}"], self.mutated(main, UNIT + "Design/PriceTests.cs"))
+
 
 class ConfigurationTest(unittest.TestCase):
+    def test_names_the_mutants_to_test_and_leaves_every_one_when_there_is_no_limit(self):
+        tests, config = listed("Design.OrderTests.a"), {"stryker-config": {}}
+
+        limited = useful_tests.configuration(config, tests, {"a"}, ["**/Order.cs"])
+
+        self.assertEqual(["**/Order.cs"], limited["stryker-config"]["mutate"])
+        self.assertNotIn("mutate", useful_tests.configuration(config, tests, {"a"})["stryker-config"])
+
     def test_names_each_method_once_in_the_filter_and_keeps_the_other_settings(self):
         tests = listed("Design.OrderTests.a") + [{"ID": "a2", "Class": "Foundry.UnitTest.Design.OrderTests", "Method": "a"}]
 

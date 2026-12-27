@@ -6,7 +6,8 @@ tests cover which file, so:
 
     python3 scripts/mutation/useful_tests.py select --project <name> --main <report> --changed <file> --tests <list> --config <stryker config> \
         --output <config> --selected <file>
-        writes the Stryker configuration with a filter on the useful tests, and their ids. Exit 3 (run every test) when
+        writes the Stryker configuration with a filter on the useful tests and the mutants they are for, and the ids of
+        these tests. Exit 3 (run every test) when
         the report of main is not about the tests of this build, or when no known test covers the change; exit 4 (nothing
         to run) when neither the project nor a test changed.
     python3 scripts/mutation/useful_tests.py doubts --main <report> --changed <file> --tests <list> --config <stryker config> \
@@ -19,6 +20,9 @@ tests cover which file, so:
 Useful for a project: the tests that cover one of its changed source files, those that name the types of a new one, and
 those of a changed test file (the scenarios that use a file of steps, the tests that name a helper). <list> is what the test assembly prints with
 `-list full/json -preEnumerateTheories`; an id depends on the path of the assembly, so the report of CI is recognised in CI.
+The mutants: every one of a changed source file; in the other files, those whose verdict a changed test may change, as the
+report of main tells: it alone detects them, or they survive although it covers them. --since alone does not hold that line: when a test hangs while Stryker captures its coverage, Stryker takes it as
+covering everything, and one such test in a changed file brings back every mutant of the project.
 A useful test missing here can only leave a mutant alive by mistake, never kill one.
 """
 import argparse
@@ -29,7 +33,7 @@ import sys
 
 from merge import files_of, identity, united
 from paths import REPOSITORY, inside, repository_path, under
-from rescue import mutate
+from rescue import mutate, spans
 from summary import is_mapped
 
 UNIT = "tests/Foundry.UnitTest/"
@@ -216,13 +220,44 @@ def select(main, changed, tests, root, project):
     return selected & {test["ID"] for test in tests}
 
 
-def touches(project, changed):
-    return any(path.startswith(f"src/{project}/") and path.endswith(".cs") for path in changed)
+def sources_of(project, changed):
+    return [path for path in changed if path.startswith(f"src/{project}/") and path.endswith(".cs")]
 
 
-def configuration(config, tests, selected):
+def in_doubt(mutant, changed_tests):
+    """Whether these tests may change the verdict of main: an undetected mutant they cover, or one that no other test detects."""
+    covered, killers = tests_of(mutant)
+    if mutant.get("status") in UNDETECTED:
+        return bool(covered & changed_tests)
+    known = killers or covered  # a timeout names no killer
+    return mutant.get("status") in DETECTED and bool(known) and known <= changed_tests
+
+
+def retested(main, changed, tests, root):
+    """Path -> mutants of the unchanged files whose verdict in the report of main a changed test may change.
+
+    A renamed test has a new id: the tests of the report that the build no longer has stand for it."""
+    unit = UnitTests(tests, root)
+    fresh = set().union(*(of_changed_test(path, unit) for path in changed
+                          if path.startswith(UNIT) and path.endswith((".cs", FEATURE))))
+    known = set().union(*(covered | killers for covered, killers in map(tests_of, mutants_of(main))))
+    doubtful = fresh | (known - {test["ID"] for test in tests})
+    found = {path: [mutant for mutant in content.get("mutants", []) if in_doubt(mutant, doubtful)]
+             for path, content in files_of(main).items() if path not in changed}
+    return {path: mutants for path, mutants in found.items() if mutants}
+
+
+def mutated(main, changed, tests, root, project):
+    """The --mutate options of the run. None for a new test alone: the report of main does not know what it covers."""
+    sources = [f"**/{path}" for path in sources_of(project, changed) if text_of(root, path)]
+    return sources + spans(retested(main, changed, tests, root), root, project)
+
+
+def configuration(config, tests, selected, mutants=()):
     names = sorted({f"{test['Class']}.{test['Method']}" for test in tests if test["ID"] in selected})
     settings = dict(config["stryker-config"], **{"test-case-filter": "|".join(f"FullyQualifiedName~{name}" for name in names)})
+    if mutants:
+        settings["mutate"] = list(mutants)
     return {"stryker-config": settings}
 
 
@@ -230,7 +265,7 @@ def detectors(before, unknown, existing):
     """The tests that may detect a mutant that survives: those of main, any when its file is unknown to main."""
     if before:
         covered, killers = tests_of(before)
-        return (killers or covered) & existing  # a timeout names no killer
+        return (killers or covered) & existing
     return existing if unknown else set()
 
 
@@ -313,15 +348,16 @@ def main(argv=None):
         print(f"{arguments.project}: the report of main is not about the tests of this build, every test runs.")
         return EVERY_TEST
     selected = select(report, changed, tests, REPOSITORY, arguments.project)
-    if not selected and touches(arguments.project, changed):
+    if not selected and sources_of(arguments.project, changed):
         print(f"{arguments.project}: no known test covers the change, every test runs.")
         return EVERY_TEST
     if not selected:
         print(f"{arguments.project}: neither the project nor its tests changed, nothing to run.")
         return NOTHING_TO_RUN
-    write(arguments.output, configuration(read(arguments.config), tests, selected))
+    mutants = mutated(report, changed, tests, REPOSITORY, arguments.project)
+    write(arguments.output, configuration(read(arguments.config), tests, selected, mutants))
     write(arguments.selected, sorted(selected))
-    print(f"{arguments.project}: {len(selected)} useful tests of {len(tests)}.")
+    print(f"{arguments.project}: {len(selected)} useful tests of {len(tests)}, on {len(mutants) or 'every'} file(s) or place(s) of the code.")
     return 0
 
 

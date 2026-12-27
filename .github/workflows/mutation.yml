@@ -3,8 +3,8 @@ name: Mutation
 # Stryker.NET on Foundry.Domain + Foundry.Application against Foundry.UnitTest (scripts/mutation/mutation.sh).
 # The complete report of main is kept on the `memory` branch in mutation/ (scripts/mutation/memory.sh), with the commit
 # it is of (sha.txt).
-# - pull request (except Dependabot): only the mutants of its own change (--since main), run by the only tests that cover
-#   it according to that report (scripts/mutation/useful_tests.py), gate 90 % on them; merged with the report
+# - pull request (except Dependabot): only the mutants of its own change (--since main) and those its tests may decide,
+#   run by the only tests that cover it according to that report (scripts/mutation/useful_tests.py), gate 90 % on them; merged with the report
 #   (scripts/mutation/merge.py), the complete score must stay at 80 % or more: Domain + Application cannot go under
 #   80 % without this run failing.
 # - main: no Stryker run. The report takes the results of the pull requests merged since (scripts/mutation/adopt.py), so
