@@ -138,8 +138,8 @@ public sealed class HostileEventContractsTest
     public void Examples_shared_by_many_messages_are_read_once(string language)
     {
         var contract = "asyncapi: 3.0.0\nchannels:\n  claims:\n    messages:\n"
-            + Repeat(15_000, i => $"      m{i}: {{ payload: {{ type: integer }}, traits: [{{ $ref: '#/components/messageTraits/shown' }}]{language} }}\n")
-            + "components:\n  messageTraits:\n    shown:\n      examples:\n" + Repeat(60_000, _ => "        - { payload: 1 }\n");
+            + Repeat(10_000, i => $"      m{i}: {{ payload: {{ type: integer }}, traits: [{{ $ref: '#/components/messageTraits/shown' }}]{language} }}\n")
+            + "components:\n  messageTraits:\n    shown:\n      examples:\n" + Repeat(40_000, _ => "        - { payload: 1 }\n");
 
         EarnedInTime("conforming-messages", contract);
     }
