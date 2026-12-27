@@ -109,8 +109,8 @@ public sealed class ScoreStoresTest : IDisposable
     private static KeptScore Score(string api, int points, int grid = ScoringGrid.Version) => new(
         new ScoreOrigin(new ScoredText(ApiIdentity.Of(api, "1.0"), "print"), new Scoring(grid, At)),
         new ContractAppraisal(new ContractScore(
-            new AudienceScore([new CriterionPoints("described-fields", new Points(points, 55))], new Readiness(ReadinessLevel.Basic, ["encrypted-calls"])),
-            new AudienceScore([new CriterionPoints("presentation", new Points(10, 10))], new Readiness(ReadinessLevel.Best, []))),
+            new AudienceScore([new CriterionPoints("described-fields", new Points(points, 55))], new Readiness(new ReachedLevel(ReadinessLevel.Ready, [new("encrypted-calls", ReadinessLevel.Basic)]), null)),
+            new AudienceScore([new CriterionPoints("presentation", new Points(10, 10))], new Readiness(new ReachedLevel(ReadinessLevel.Best, []), null))),
             [new Improvement(new Lack("described-fields", new LackingPlaces(8, ["Claim › policyId"])), new PointsToGain(4, 3))]));
 
     [Theory]
@@ -119,23 +119,23 @@ public sealed class ScoreStoresTest : IDisposable
     public async Task The_level_reached_and_the_one_kept_for_a_while_are_read_as_written(string mode)
     {
         var kept = Score("Claims", 26);
-        var readiness = new Readiness(new ReachedLevel(ReadinessLevel.Basic, ["encrypted-calls"]), new Grace(ReadinessLevel.Best, At.AddDays(30)));
+        var readiness = new Readiness(new ReachedLevel(ReadinessLevel.Ready, [new("encrypted-calls", ReadinessLevel.Basic)]), new Grace(ReadinessLevel.Best, At.AddDays(30)));
         kept = kept with { Appraisal = kept.Appraisal with { Score = kept.Appraisal.Score with { Agents = kept.Appraisal.Score.Agents with { Readiness = readiness } } } };
         await Store(mode).WriteAsync(ScoreHistory.StartedBy(kept), Stop);
 
         var read = (await Store(mode).OfAsync(new ApiName("Claims"), Stop))!.Last.Appraisal.Score;
 
-        Assert.Equal((readiness.Reached.Level, readiness.Grace), (read.Agents.Readiness.Reached.Level, read.Agents.Readiness.Grace));
+        Assert.Equal((ReadinessLevel.Basic, readiness.Grace), (read.Agents.Readiness.Reached.Level, read.Agents.Readiness.Grace));
         Assert.Null(read.Humans.Readiness.Grace);
     }
 
     [Fact]
-    public async Task A_document_written_before_the_moves_were_kept_is_read_without_any()
+    public async Task A_document_written_before_the_moves_and_the_graces_were_kept_is_read_without_any()
     {
         await Store("file").WriteAsync(ScoreHistory.StartedBy(Score("Claims", 26)), Stop);
         var file = Assert.Single(Directory.GetFiles(folder, "*.json", SearchOption.AllDirectories));
         var written = await File.ReadAllTextAsync(file, Stop);
-        await File.WriteAllTextAsync(file, written.Replace(",\"moves\":[]", "", StringComparison.Ordinal), Stop);
+        await File.WriteAllTextAsync(file, written.Replace(",\"moves\":[]", "", StringComparison.Ordinal).Replace(",\"grace\":null", "", StringComparison.Ordinal), Stop);
 
         Assert.Empty((await Store("file").OfAsync(new ApiName("Claims"), Stop))!.Moves);
         Assert.NotEqual(written, await File.ReadAllTextAsync(file, Stop));

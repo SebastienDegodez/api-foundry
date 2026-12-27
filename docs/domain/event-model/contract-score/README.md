@@ -43,8 +43,9 @@ Trigger: the end of each pass of the catalogue, before the SDK repositories foll
 
 Rules:
 
-- **Only what changed is scored.** A text already scored by the grid in force keeps its points and their date.
-- **An unreadable contract keeps the last points**, with their date.
+- **Only what changed is scored.** A text already scored by the grid in force keeps its points and their date, unless the thirty days of a status
+  end: it falls, and the date is that of the pass.
+- **An unreadable contract keeps the last points**, with their date, but for the same end.
 - **One API never stops the others.** What fails for one is told in the log with its name (`ContractNotScored`), once the others are scored.
 - **No points** for an API of events, for GraphQL or gRPC, and for a contract only [proposed](../proposed-contracts/README.md) from the traffic,
   even when the API had some before.
@@ -62,7 +63,7 @@ flowchart LR
 ```
 
 - **The points move at once, the status waits thirty days** (`Grace`). The page and the card say « à confirmer »; the page adds the last day
-  and the points that lack, or the limits to lift when no point does.
+  and what it takes to keep it: the points that lack, the limits to lift, or both.
 - **What the contract loses is lost at once**, a point being enough: the delay covers the change of the grid alone.
 - **Another change of the grid does not extend the delay** of a status already kept.
 - **The contract and the grid changed before the same pass** give two moves: the new contract is scored by the former grid, then by the new one.

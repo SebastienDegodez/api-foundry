@@ -35,19 +35,22 @@ internal sealed record KeptScoreDocument(string Api, string Version, string Prin
         new ContractAppraisal(new ContractScore(Agents.Score(), Humans.Score()), [.. Improvements.Select(improvement => improvement.Improvement())]));
 }
 
-/// <summary>The score for an audience: the level it reaches, the reasons of its limits, and its points on each criterion.</summary>
-internal sealed record StoredAudience(ReadinessLevel Level, List<string> Limits, List<StoredCriterion> Criteria, StoredGrace? Grace = null)
+/// <summary>The score for an audience: the level its points give, the limits it meets, and its points on each criterion.</summary>
+internal sealed record StoredAudience(ReadinessLevel Level, List<StoredLimit> Limits, List<StoredCriterion> Criteria, StoredGrace? Grace = null)
 {
     internal static StoredAudience Of(AudienceScore score) => new(
-        score.Readiness.Reached.Level,
-        [.. score.Readiness.Limits],
+        score.Readiness.Reached.Given,
+        [.. score.Readiness.Reached.Met.Select(limit => new StoredLimit(limit.Reason, limit.Highest))],
         [.. score.Criteria.Select(points => new StoredCriterion(points.Criterion, points.Points.Earned, points.Points.Possible))],
         score.Readiness.Grace is { } grace ? new StoredGrace(grace.Level, StoreFiles.InstantText(grace.Until)) : null);
 
     internal AudienceScore Score() => new(
         [.. Criteria.Select(criterion => new CriterionPoints(criterion.Criterion, new Points(criterion.Earned, criterion.Possible)))],
-        new Readiness(new ReachedLevel(Level, Limits), Grace is null ? null : new Grace(Grace.Level, StoreFiles.Instant(Grace.Until))));
+        new Readiness(new ReachedLevel(Level, [.. Limits.Select(limit => new ReadinessLimit(limit.Reason, limit.Highest))]), Grace is null ? null : new Grace(Grace.Level, StoreFiles.Instant(Grace.Until))));
 }
+
+/// <summary>A limit the contract meets: its reason, a code, and the best level it allows.</summary>
+internal sealed record StoredLimit(string Reason, ReadinessLevel Highest);
 
 /// <summary>The level kept since the grid changed, and until when.</summary>
 internal sealed record StoredGrace(ReadinessLevel Level, string Until);

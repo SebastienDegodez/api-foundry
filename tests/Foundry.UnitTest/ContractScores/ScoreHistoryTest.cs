@@ -31,7 +31,7 @@ public sealed class ScoreHistoryTest
     public void A_status_that_changes_without_any_point_is_a_move()
     {
         var lower = Score("other", 1, ("presentation", 5, 10));
-        lower = lower with { Appraisal = lower.Appraisal with { Score = lower.Appraisal.Score with { Humans = new AudienceScore([], new Readiness(ReadinessLevel.NotReady, ["broken-reference"])) } } };
+        lower = lower with { Appraisal = lower.Appraisal with { Score = lower.Appraisal.Score with { Humans = new AudienceScore([], new Readiness(new ReachedLevel(ReadinessLevel.Basic, [new("broken-reference", ReadinessLevel.NotReady)]), null)) } } };
 
         var move = Assert.Single(ScoreHistory.StartedBy(Score("print", 1, ("presentation", 5, 10))).Then(lower).Moves);
 
@@ -72,15 +72,37 @@ public sealed class ScoreHistoryTest
         Assert.Null(Audience(90, null).After(kept).Readiness.Grace);
     }
 
-    private static AudienceScore Audience(int earned, Grace? grace)
+    [Fact]
+    public void A_status_kept_falls_with_a_new_limit_of_the_contract_even_when_no_point_moves()
     {
-        var score = AudienceScore.Of([new CriterionPoints("presentation", new Points(earned, 100))], []);
+        var kept = Audience(80, new Grace(ReadinessLevel.Best, At));
+
+        var score = Audience(80, null, new ReadinessLimit("broken-reference", ReadinessLevel.NotReady)).After(kept);
+
+        Assert.Equal((null, ReadinessLevel.NotReady), (score.Readiness.Grace, score.Readiness.Level));
+    }
+
+    [Fact]
+    public void A_limit_under_the_status_kept_is_told_with_the_points_that_lack_though_the_points_alone_do_not_reach_it()
+    {
+        var idempotency = new ReadinessLimit("idempotent-creations", ReadinessLevel.Ready);
+
+        var kept = Audience(80, null, idempotency).ByAnotherGrid(Audience(95, null), At);
+
+        Assert.Equal((ReadinessLevel.Best, 10), (kept.Readiness.Level, kept.Missing()));
+        Assert.Equal(["idempotent-creations"], kept.Readiness.Limits);
+        Assert.Empty(Audience(80, null, idempotency).Readiness.Limits);
+    }
+
+    private static AudienceScore Audience(int earned, Grace? grace, params ReadinessLimit[] limits)
+    {
+        var score = AudienceScore.Of([new CriterionPoints("presentation", new Points(earned, 100))], limits);
         return score with { Readiness = score.Readiness with { Grace = grace } };
     }
 
     private static KeptScore Score(string print, int grid, params (string Criterion, int Earned, int Possible)[] agents) => new(
         new ScoreOrigin(new ScoredText(ApiIdentity.Of("Claims", "1.0"), print), new Scoring(grid, At)),
         new ContractAppraisal(new ContractScore(
-            new AudienceScore([.. agents.Select(points => new CriterionPoints(points.Criterion, new Points(points.Earned, points.Possible)))], new Readiness(ReadinessLevel.Basic, [])),
-            new AudienceScore([], new Readiness(ReadinessLevel.Basic, []))), []));
+            new AudienceScore([.. agents.Select(points => new CriterionPoints(points.Criterion, new Points(points.Earned, points.Possible)))], new Readiness(new ReachedLevel(ReadinessLevel.Basic, []), null)),
+            new AudienceScore([], new Readiness(new ReachedLevel(ReadinessLevel.Basic, []), null))), []));
 }

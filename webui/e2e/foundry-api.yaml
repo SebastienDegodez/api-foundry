@@ -11743,6 +11743,12 @@ components:
               family: {type: string, enum: [understand, call, recover, secure, follow, bonus]}
               earned: {type: integer}
               possible: {type: integer}
+        grace:
+          type: [object, 'null']
+          required: [until, missingPoints]
+          properties:
+            until: {type: string, format: date-time}
+            missingPoints: {type: integer}
     ApiVisibility:
       type: object
       required: [visibility, team, missingRightIn, decisions]

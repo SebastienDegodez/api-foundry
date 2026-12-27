@@ -9,8 +9,8 @@ export type MoveLine = { key: string; title: string; totals: string[]; criteria:
 
 export function moveLines(label: Label, moves: ScoreMove[]): MoveLine[] {
   return moves.map((move, rank) => ({
-    // The rank from the oldest, as two moves of one pass may share their date.
-    key: `${move.at} ${moves.length - rank}`,
+    // Two moves of one pass share their date: how many come before tells them apart, whatever comes after.
+    key: `${move.at} ${moves.slice(rank + 1).filter(older => older.at === move.at).length}`,
     title: [
       label('ui.score.moves.when', ...(dayAndTime(move.at) ?? [])),
       label(`ui.score.moves.cause.${move.cause}`),
