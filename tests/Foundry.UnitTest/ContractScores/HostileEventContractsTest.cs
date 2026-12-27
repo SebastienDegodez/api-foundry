@@ -131,6 +131,19 @@ public sealed class HostileEventContractsTest
         Assert.Equal(5, EarnedInTime("conforming-messages", contract));
     }
 
+    // Every message has a content of its own, and all of them take the same long list of examples.
+    [Theory]
+    [InlineData("")]
+    [InlineData(", schemaFormat: 'application/vnd.apache.avro'")]
+    public void Examples_shared_by_many_messages_are_read_once(string language)
+    {
+        var contract = "asyncapi: 3.0.0\nchannels:\n  claims:\n    messages:\n"
+            + Repeat(15_000, i => $"      m{i}: {{ payload: {{ type: integer }}, traits: [{{ $ref: '#/components/messageTraits/shown' }}]{language} }}\n")
+            + "components:\n  messageTraits:\n    shown:\n      examples:\n" + Repeat(60_000, _ => "        - { payload: 1 }\n");
+
+        EarnedInTime("conforming-messages", contract);
+    }
+
     [Fact]
     public void A_schema_made_of_the_same_one_thousands_of_times_is_read_once()
     {

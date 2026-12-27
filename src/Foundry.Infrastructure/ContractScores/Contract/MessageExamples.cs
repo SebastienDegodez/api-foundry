@@ -23,7 +23,8 @@ internal sealed class MessageExamples
     private readonly EventDocument document;
     private readonly CancellationToken cancellationToken;
     private readonly JudgementBudget budget = new();
-    private readonly ToldOnce<JsonNode, bool> shown = new(examples => Payloads(examples).Any());
+    private readonly ToldOnce<JsonNode, IReadOnlyList<JsonNode>> payloads = new(examples =>
+        [.. EventDocument.Elements(examples).Select(example => EventDocument.Member(example, "payload")).OfType<JsonNode>()]);
     private readonly ToldOnce<JsonNode, long> lengths = new(part => part.ToJsonString().Length);
     private long left = Characters;
 
@@ -41,9 +42,6 @@ internal sealed class MessageExamples
         return [.. contents.Select(content => content is not null && followed.Contains(content))];
     }
 
-    private static IEnumerable<JsonNode> Payloads(JsonNode? examples) =>
-        EventDocument.Elements(examples).Select(example => EventDocument.Member(example, "payload")).OfType<JsonNode>();
-
     /// <summary>The content of a message with its examples; none for a message without content or without example.</summary>
     private ShownContent? Content(IReadOnlyList<JsonNode> parts)
     {
@@ -54,7 +52,7 @@ internal sealed class MessageExamples
         }
 
         // The message first, then each trait: the examples of the first one that gives some are its examples.
-        var own = parts.Select(part => EventDocument.Member(part, "examples")).OfType<JsonNode>().FirstOrDefault(shown.Of);
+        var own = parts.Select(part => EventDocument.Member(part, "examples")).OfType<JsonNode>().FirstOrDefault(examples => payloads.Of(examples).Count > 0);
         return (own ?? EventDocument.Member(schema, "examples")) is { } examples ? new ShownContent(schema, content!.Language, examples) { OfSchema = own is null } : null;
     }
 
@@ -67,10 +65,10 @@ internal sealed class MessageExamples
             && (content.Language is not SchemaLanguage.Json || Conform(content.Examples, values, built)));
     }
 
-    private static List<JsonNode> Values(ShownContent content) =>
-        [.. content.OfSchema ? EventDocument.Elements(content.Examples).OfType<JsonNode>() : Payloads(content.Examples)];
+    private IReadOnlyList<JsonNode> Values(ShownContent content) =>
+        content.OfSchema ? [.. EventDocument.Elements(content.Examples).OfType<JsonNode>()] : payloads.Of(content.Examples);
 
-    private bool Conform(JsonNode examples, List<JsonNode> values, Lazy<ContractSchema> built)
+    private bool Conform(JsonNode examples, IReadOnlyList<JsonNode> values, Lazy<ContractSchema> built)
     {
         left -= lengths.Of(examples);
         return left > 0 && DeclaredExamples.Conform(values, () => built.Value, budget, cancellationToken);

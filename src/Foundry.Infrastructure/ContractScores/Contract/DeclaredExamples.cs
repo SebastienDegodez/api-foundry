@@ -62,11 +62,11 @@ internal static class DeclaredExamples
     }
 
     /// <summary>Whether this schema accepts all these examples; one the validator cannot evaluate accepts none.</summary>
-    internal static bool Conform(List<JsonNode> examples, Func<ContractSchema> schema, JudgementBudget budget, CancellationToken cancellationToken)
+    internal static bool Conform(IReadOnlyList<JsonNode> examples, Func<ContractSchema> schema, JudgementBudget budget, CancellationToken cancellationToken)
     {
         try
         {
-            return examples.TrueForAll(example =>
+            return examples.All(example =>
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 return budget.Accepts(schema(), AsWritten(example));
