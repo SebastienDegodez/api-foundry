@@ -20,7 +20,7 @@ import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../.
 export type AuditViewModelInput = {
   api: AuditGateway;
   labels: Labels;
-  // The contract the screen opens on, when another screen leads here for it; the first one otherwise.
+  // The contract another screen leads here for; the first one otherwise.
   opening?: { name: string; version: string } | null | undefined;
   // The audits as the screen last read them: the figure of the Audit entry of the navigation.
   onAudited: (overview: AuditOverview) => void;
@@ -49,6 +49,8 @@ export type AuditViewModel = {
   run: { text: string; disabled: boolean; run: () => void };
   unreached: { key: string; text: string }[];
   unreadable: string | null;
+  // The contract the screen was opened for, when the audit does not have it: none is then chosen in its place.
+  missing: string | null;
   contracts: ContractRow[];
   findings: {
     title: string;
@@ -140,7 +142,8 @@ export const useAuditViewModel = ({ api, labels, opening, onAudited, onRefusal }
     return true;
   }, [api]);
 
-  // The contracts audited: the one selected stays when the audit still has it, else the one the screen opens on, else the first.
+  // The contracts audited: the one selected stays when the audit still has it, else the one the screen was opened for, none when
+  // the audit does not have it; else the first.
   const listed = useCallback(async (answer: AuditOverview, mine: number): Promise<void> => {
     setOverview(answer);
     setStatus('ready');
@@ -151,9 +154,9 @@ export const useAuditViewModel = ({ api, labels, opening, onAudited, onRefusal }
       );
     }
     notify.current.onAudited(answer);
+    const wanted = openingNow.current;
     const kept = answer.contracts.find(contract => contract.key === selectedNow.current)
-      ?? answer.contracts.find(contract => contract.apiName === openingNow.current?.name && contract.apiVersion === openingNow.current.version)
-      ?? answer.contracts[0];
+      ?? (wanted ? answer.contracts.find(contract => contract.apiName === wanted.name && contract.apiVersion === wanted.version) : answer.contracts[0]);
     try {
       await show(kept?.key ?? null, mine);
     } catch (error) {
@@ -280,6 +283,7 @@ export const useAuditViewModel = ({ api, labels, opening, onAudited, onRefusal }
     },
     unreached: (overview?.unreached ?? []).map(source => ({ key: source, text: label(`ui.audit.unreached.${source}`) })),
     unreadable: overview?.unreadable.length ? label('ui.audit.unreadable', overview.unreadable.join(', ')) : null,
+    missing: opening && overview && selected === null && !switching ? label('ui.audit.notAudited', opening.name, opening.version) : null,
     contracts: rows,
     findings: audit
       ? {

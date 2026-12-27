@@ -8,7 +8,7 @@ public sealed record OperationCall(OperationRoute Route, OperationInput Input)
     private static readonly string[] WithoutBody = ["GET", "HEAD", "DELETE"];
 
     /// <summary>The usual names of what asks for a part of a list, without case nor punctuation.</summary>
-    private static readonly string[] Pages = ["page", "pagesize", "pagetoken", "pagenumber", "perpage", "limit", "offset", "cursor", "after", "before", "skip", "top"];
+    private static readonly string[] Pages = ["page", "pagesize", "pagetoken", "pagenumber", "perpage", "limit", "offset", "cursor", "skip", "top"];
 
     /// <summary>The usual names of what tries a change without making it.</summary>
     private static readonly string[] DryRuns = ["dryrun", "xdryrun", "validateonly"];
@@ -29,7 +29,7 @@ public sealed record OperationCall(OperationRoute Route, OperationInput Input)
     internal bool ProtectsFromOverwriting() => Route.Changes() && Input.HasOneOf("ifmatch");
 }
 
-/// <summary>What the caller of an operation gives: a body or not, and the names of its parameters.</summary>
+/// <summary>What the caller of an operation gives: a body or not, and the names of its parameters, those of the path aside.</summary>
 public sealed record OperationInput(bool HasBody, IReadOnlyList<string> Parameters)
 {
     /// <summary>Whether it has a parameter of one of these names, whatever its case and its punctuation (<c>page_size</c>, <c>$top</c>).</summary>

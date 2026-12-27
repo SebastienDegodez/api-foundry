@@ -14,6 +14,9 @@ public sealed record AudienceScore(IReadOnlyList<CriterionPoints> Criteria, Read
     internal int LeftOn(string criterion) =>
         Criteria.Where(points => points.Criterion == criterion).Sum(points => points.Points.Possible - points.Points.Earned);
 
+    /// <summary>Whether the status waits for this criterion, whatever the points.</summary>
+    internal bool WaitsFor(string criterion) => Readiness.Limits.Contains(criterion);
+
     /// <summary>What these points would add to the total, which stays under those a contract could earn.</summary>
     internal int GainOf(int points) => SumOf(Criteria).Plus(new Points(points, 0)).Capped().Earned - Total().Earned;
 

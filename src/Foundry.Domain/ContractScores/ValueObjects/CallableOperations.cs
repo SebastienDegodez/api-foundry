@@ -117,7 +117,11 @@ public sealed record CallableOperations(IReadOnlyList<CallableOperation> All)
     /// <summary>Whether the contract does this, when one of its operations changes something; nothing to judge in an API that only reads.</summary>
     private Judgement OnceSomethingChanges(bool met) => All.Any(operation => operation.Call().Route.Changes()) ? Judgement.Once(met) : Judgement.Nothing;
 
-    private bool OneAnswers(Func<AnswerSigns, bool> tell) => All.SelectMany(operation => operation.Declared().All).Any(answer => tell(answer.Content.Signs));
+    private bool OneAnswers(Func<AnswerSigns, bool> tell) => Answers().Any(answer => tell(answer.Content.Signs));
+
+    /// <summary>Every response once, however many paths share its operation.</summary>
+    private IEnumerable<DeclaredAnswer> Answers() =>
+        All.Select(operation => operation.Declared()).Distinct<DeclaredAnswers>(ReferenceEqualityComparer.Instance).SelectMany(answers => answers.All);
 
     /// <summary>The schema most errors follow, none when no error names a shared one.</summary>
     private string? SharedErrorSchema() =>

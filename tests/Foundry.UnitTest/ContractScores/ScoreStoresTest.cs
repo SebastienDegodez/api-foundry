@@ -37,7 +37,7 @@ public sealed class ScoreStoresTest : IDisposable
         Assert.Equal(Score("../claims / v1", 36).Origin, kept.Origin);
         Assert.Equal([new CriterionPoints("described-fields", new Points(36, 55))], kept.Appraisal.Score.Agents.Criteria);
         Assert.Equal((ReadinessLevel.Basic, ReadinessLevel.Best), (kept.Appraisal.Score.Agents.Readiness.Level, kept.Appraisal.Score.Humans.Readiness.Level));
-        Assert.Equal(["clear-http"], kept.Appraisal.Score.Agents.Readiness.Limits);
+        Assert.Equal(["encrypted-calls"], kept.Appraisal.Score.Agents.Readiness.Limits);
         Assert.Empty(kept.Appraisal.Score.Humans.Readiness.Limits);
         Assert.Equal([new CriterionPoints("presentation", new Points(10, 10))], kept.Appraisal.Score.Humans.Criteria);
         var improvement = Assert.Single(kept.Appraisal.Improvements);
@@ -76,7 +76,7 @@ public sealed class ScoreStoresTest : IDisposable
     private static KeptScore Score(string api, int points, int grid = ScoringGrid.Version) => new(
         new ScoreOrigin(new ScoredText(ApiIdentity.Of(api, "1.0"), "print"), new Scoring(grid, At)),
         new ContractAppraisal(new ContractScore(
-            new AudienceScore([new CriterionPoints("described-fields", new Points(points, 55))], new Readiness(ReadinessLevel.Basic, ["clear-http"])),
+            new AudienceScore([new CriterionPoints("described-fields", new Points(points, 55))], new Readiness(ReadinessLevel.Basic, ["encrypted-calls"])),
             new AudienceScore([new CriterionPoints("presentation", new Points(10, 10))], new Readiness(ReadinessLevel.Best, []))),
             [new Improvement(new Lack("described-fields", new LackingPlaces(8, ["Claim › policyId"])), new PointsToGain(4, 3))]));
 

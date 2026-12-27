@@ -28,8 +28,8 @@ export const ContractScoreView = ({ viewModel: { label, score } }: { viewModel: 
           <ImprovementList labelledBy="quality-improve" lines={score.improvements.first} />
           {score.improvements.others ? (
             <details>
-              <summary>{score.improvements.others.text}</summary>
-              <ImprovementList labelledBy="quality-improve" lines={score.improvements.others.lines} />
+              <summary id="quality-improve-others">{score.improvements.others.text}</summary>
+              <ImprovementList labelledBy="quality-improve-others" lines={score.improvements.others.lines} />
             </details>
           ) : null}
           <h4>{label('ui.score.criteria')}</h4>

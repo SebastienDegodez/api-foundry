@@ -80,15 +80,15 @@ test.describe('the points of a contract', () => {
     await openQualityOf(page, 'acme-payments');
     const improvements = points(page).getByRole('list', { name: 'How to earn points' });
 
-    await expect(improvements.first().getByRole('listitem')).toContainText([
+    await expect(improvements.getByRole('listitem')).toContainText([
       'Add 8 examples that match the contract Agents +10 · Humans +20',
       'Describe 22 fields or parameters Agents +15 · Humans +15',
       'Declare the authentication of 3 operations Agents +10 · Humans +10'
     ]);
-    await expect(improvements.first()).toContainText('GET /payments/{paymentId} › 404, and 3 more');
-    await expect(improvements.first()).toContainText('Examples generated here count in what Foundry brings, not in these points.');
+    await expect(improvements).toContainText('GET /payments/{paymentId} › 404 and 3 more');
+    await expect(improvements).toContainText('Examples generated here count in what Foundry brings, not in these points.');
     await points(page).getByText('See the 3 others').click();
-    await expect(improvements.last().getByRole('listitem').last()).toHaveText('Add a link to a guide Humans +2');
+    await expect(points(page).getByRole('list', { name: 'See the 3 others' }).getByRole('listitem').last()).toHaveText('Add a link to a guide Humans +2');
     await page.screenshot({ path: 'e2e-captures/contract-score-improvements-light.png', fullPage: true });
 
     await points(page).getByRole('button', { name: 'See the audit finding' }).click();

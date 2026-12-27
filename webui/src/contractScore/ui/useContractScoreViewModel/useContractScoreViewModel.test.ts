@@ -13,13 +13,15 @@ const labels = {
   'ui.score.status.not-ready': 'Pas prête',
   'ui.score.status.basic': 'Base',
   'ui.score.limit.broken-reference': 'Une référence ne mène à rien.',
-  'ui.score.limit.clear-http': 'Un serveur est en http.',
+  'ui.score.limit.encrypted-calls': 'Un serveur est en http.',
   'ui.score.scored': 'Version {0}, notée le {1}',
   'ui.score.points': '{0} / {1}',
   'ui.score.bonus': '+{0}',
   'ui.score.improve.agents': 'Agents +{0}',
   'ui.score.improve.humans': 'Humains +{0}',
-  'ui.score.improve.more': ' et {0} de plus',
+  'ui.score.improve.more': 'et {0} de plus',
+  'ui.score.improve.status': 'Débloque le statut',
+  'ui.score.improve.encrypted-calls.one': 'Passer 1 serveur en https',
   'ui.score.improve.others.one': 'Voir l’autre',
   'ui.score.improve.others.many': 'Voir les {0} autres',
   'ui.score.improve.generate': 'Générer les exemples',
@@ -42,7 +44,7 @@ const labels = {
 
 const totals: ContractScore = {
   version: '1.0', scoredAt: '2026-12-27T12:00:00Z',
-  agents: { earned: 11, possible: 55, percent: 20, status: 'not-ready', limits: ['broken-reference', 'clear-http'], criteria: null },
+  agents: { earned: 11, possible: 55, percent: 20, status: 'not-ready', limits: ['broken-reference', 'encrypted-calls'], criteria: null },
   humans: { earned: 25, possible: 60, percent: 41, status: 'basic', limits: [], criteria: null },
   improvements: null
 };
@@ -151,6 +153,11 @@ describe('useContractScoreViewModel', () => {
       expect(onAudit).not.toHaveBeenCalled();
       shown?.first[1]?.help?.open();
       expect(onAudit).toHaveBeenCalledWith({ name: 'claims-api', version: '1.0' });
+    });
+
+    it('says what the status waits for, even without a point to gain', async () => {
+      const shown = await read([{ criterion: 'encrypted-calls', agents: 0, humans: 0, count: 1, places: ['http://claims.test'] }]);
+      expect(shown?.first[0]).toMatchObject({ text: 'Passer 1 serveur en https', gain: 'Débloque le statut', where: 'http://claims.test' });
     });
 
     it('shows no list to another team, nor when nothing is left to earn (AC-04)', async () => {

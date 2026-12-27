@@ -74,7 +74,7 @@ internal sealed partial class DeclaredCalls
     private ReadOperation Read(PathOperation found)
     {
         var operation = found.Operation;
-        var parameters = (found.Item.Parameters ?? []).Concat(operation.Parameters ?? []).Select(parameter => parameter?.Name).OfType<string>();
+        var parameters = (found.Item.Parameters ?? []).Concat(operation.Parameters ?? []).Where(parameter => parameter?.In is not ParameterLocation.Path).Select(parameter => parameter?.Name).OfType<string>();
         return new ReadOperation(
             new OperationInput(operation.RequestBody is not null, [.. parameters]),
             new OperationStanding(DeclaredAccess.Of(operation, api), operation.Deprecated),
@@ -104,5 +104,5 @@ internal sealed partial class DeclaredCalls
 internal sealed record PathOperation(string Path, IOpenApiPathItem Item, string Method, OpenApiOperation Operation)
 {
     /// <summary>As a person names it: <c>POST /claims</c>.</summary>
-    internal string Name => Method + " " + Path;
+    internal string Name { get; } = Method + " " + Path;
 }

@@ -192,8 +192,8 @@ Feature: Karim et Lina lisent les points du contrat d'une API : pour les agents 
     Given Quotes API 1.0, de sales-team, importée dans Microcks avec le contrat « quotes-api-1.0.yaml », avec un serveur en http
     And une passe du catalogue le 2026-12-27 à 10:00
     When Karim, de checkout-team, lit la note de Quotes API
-    Then il lit le statut « basic » à 96 % pour les agents, plafonné par « clear-http »
-    And il lit le statut « basic » à 100 % pour les humains, plafonné par « clear-http »
+    Then il lit le statut « basic » à 96 % pour les agents, plafonné par « encrypted-calls »
+    And il lit le statut « basic » à 100 % pour les humains, plafonné par « encrypted-calls »
 
   @AC-01 @happy-path
   Scenario: S21_Un contact ajouté rapporte 2 points aux humains

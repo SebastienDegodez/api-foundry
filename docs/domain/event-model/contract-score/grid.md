@@ -90,7 +90,7 @@ choice: no study found compares all these criteria.
 | `stable-errors` | for each operation, all the points when each of its errors with a content can be read as `application/problem+json`, half of them when they all follow the named schema most errors of the contract follow, whatever their media types, none otherwise, nor when no error has a content |
 | `idempotent-creations` | share of the POST answering `201` or `202` with a parameter whose name contains `idempoten`: the exact name is a draft, so it is not imposed |
 | `call-limit` | share of the POST, PUT, PATCH and DELETE that declare `429`, as is or as its range |
-| `followed-work` | share of the `202` responses with a `Location` header or an OpenAPI link |
+| `followed-work` | share of the operations that answer `202` whose `202` has a `Location` header or an OpenAPI link |
 | `declared-access` | share of the operations whose security requirement, their own or that of the document, names only declared schemes, or is an empty list (`security: []`), which says that the operation is public. A contract that writes nothing tells nothing |
 | `safe-access` | share of the declared security schemes without `password` nor `implicit` flow, and without a key in the query |
 | `precise-rights` | share of the operations under OAuth 2.0 or OpenID Connect that name at least one scope |
@@ -115,7 +115,7 @@ What is read:
 
 | Bonus for the agents (code) | Given when | Proof |
 | --- | --- | --- |
-| Pages of the lists (`paged-lists`) | every GET that answers a list takes a page, a limit or a cursor | [AIP-158](https://google.aip.dev/158), practice |
+| Pages of the lists (`paged-lists`) | every GET that answers a list takes a page, a limit or a cursor; a list inside an object is seen by that parameter alone | [AIP-158](https://google.aip.dev/158), practice |
 | Dry run of the writes (`dry-run`) | a write takes `dryRun` or `validateOnly` | [AIP-163](https://google.aip.dev/163), practice |
 | Acting for a person (`acting-for-a-person`) | a scheme has the authorization code flow | [RFC 6749](https://www.rfc-editor.org/rfc/rfc6749) |
 | Protection against overwriting (`protected-changes`) | an answer has `ETag`, and a write takes `If-Match` | [RFC 9110, § 13](https://www.rfc-editor.org/rfc/rfc9110.html#section-13) |
@@ -150,7 +150,7 @@ lower.
 | Limit (code) | Best level left | Audience |
 | --- | --- | --- |
 | A reference of the contract leads to nothing (`broken-reference`), as the [audit](../contract-audit/README.md) finds it | Not ready | both |
-| A complete address in clear `http`, `localhost` aside (`clear-http`) | Basic | both |
+| A complete address in clear `http`, `localhost` aside (`encrypted-calls`) | Basic | both |
 | A creation without idempotency key (`idempotent-creations`) | Ready | agents |
 | Less than half of the points of the stable errors: a shared schema at least (`stable-errors`) | Ready | agents |
 | An operation not described (`described-operations`) | Ready | humans |

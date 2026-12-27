@@ -69,6 +69,7 @@ Rules of the improvements (« Comment gagner des points »):
 
 - **Each gain is counted alone**, the rest of the contract unchanged, and never goes beyond the points left to earn.
 - **What brings the most comes first**, for both audiences together; for as many points, what has the fewest places to correct.
+- **What the status waits for stays listed**, even when the bonuses leave it no point to bring.
 - **Only what applies is asked**: a criterion or a bonus with nothing to judge (no list, no write) is not listed.
 - **Each one tells where**, by the names of the contract: five places, then how many more.
 - **Two of them lead to a screen**: Generate for the examples, and the Audit, on this contract, for the expected errors.

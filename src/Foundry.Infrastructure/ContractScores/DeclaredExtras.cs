@@ -14,11 +14,13 @@ internal static class DeclaredExtras
     {
         (ContractExtra Extra, bool Given)[] extras =
         [
-            (ContractExtra.Contact, api.Info.Contact is { } contact && (contact.Url is not null || !string.IsNullOrWhiteSpace(contact.Email))),
-            (ContractExtra.Guide, api.ExternalDocs?.Url is not null),
-            (ContractExtra.Terms, api.Info.TermsOfService is not null || !string.IsNullOrWhiteSpace(api.Info.License?.Name)),
+            (ContractExtra.Contact, api.Info.Contact is { } contact && (IsGiven(contact.Url) || !string.IsNullOrWhiteSpace(contact.Email))),
+            (ContractExtra.Guide, IsGiven(api.ExternalDocs?.Url)),
+            (ContractExtra.Terms, IsGiven(api.Info.TermsOfService) || !string.IsNullOrWhiteSpace(api.Info.License?.Name)),
             (ContractExtra.Events, api.Webhooks?.Count > 0 || operations.Any(operation => operation.Callbacks?.Count > 0)),
         ];
         return extras.Where(extra => extra.Given).Select(extra => extra.Extra).ToHashSet();
     }
+
+    private static bool IsGiven(Uri? link) => !string.IsNullOrWhiteSpace(link?.OriginalString);
 }

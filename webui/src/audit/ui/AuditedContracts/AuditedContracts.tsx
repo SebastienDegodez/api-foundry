@@ -1,13 +1,14 @@
 import { ApiChip } from '../../../shared/ApiChip/ApiChip';
 import type { AuditViewModel } from '../useAuditViewModel';
 
-export type AuditedContractsProps = Pick<AuditViewModel, 'label' | 'unreached' | 'unreadable' | 'contracts'>;
+export type AuditedContractsProps = Pick<AuditViewModel, 'label' | 'unreached' | 'unreadable' | 'missing' | 'contracts'>;
 
 // The contracts audited, in Microcks and in git, with their errors and warnings; the sources not reached come first.
-export const AuditedContracts = ({ label, unreached, unreadable, contracts }: AuditedContractsProps) => (
+export const AuditedContracts = ({ label, unreached, unreadable, missing, contracts }: AuditedContractsProps) => (
   <section className="zone card" aria-label={label('ui.audit.contracts')}>
     {unreached.map(source => <p key={source.key} className="unreached" role="status">{source.text}</p>)}
     {unreadable ? <p id="unreadable" className="unreached" role="status">{unreadable}</p> : null}
+    {missing ? <p className="unreached" role="status">{missing}</p> : null}
     <table id="audited-contracts">
       <thead>
         <tr>

@@ -390,6 +390,7 @@ paths:
                       "ui.audit.level.error": "Error",
                       "ui.audit.level.warning": "Warning",
                       "ui.audit.none": "No contract audited yet: run the audit.",
+                      "ui.audit.notAudited": "{0} {1} is not in this audit: it may belong to another of your team spaces, or wait for the next audit.",
                       "ui.audit.open": "Open",
                       "ui.audit.openContract": "Open the findings of {0} ({1})",
                       "ui.audit.role.no-microcks-copy": "no Microcks copy",
@@ -2263,7 +2264,7 @@ paths:
                       "ui.score.improve.call-limit.one": "Declare the 429 response of 1 write",
                       "ui.score.improve.call-pace.one": "Tell how many calls are left (RateLimit)",
                       "ui.score.improve.complete-address.many": "Give {0} servers a complete address",
-                      "ui.score.improve.complete-address.one": "Give 1 server a complete address",
+                      "ui.score.improve.complete-address.one": "Declare a complete server address",
                       "ui.score.improve.conforming-examples.many": "Add {0} examples that match the contract",
                       "ui.score.improve.conforming-examples.one": "Add 1 example that matches the contract",
                       "ui.score.improve.consistent-names.many": "Write {0} names the way the others are",
@@ -2300,13 +2301,13 @@ paths:
                       "ui.score.improve.linked-operations.one": "Link the operations to one another (links)",
                       "ui.score.improve.methods-as-defined.many": "Remove the body of {0} GET, HEAD or DELETE operations",
                       "ui.score.improve.methods-as-defined.one": "Remove the body of 1 GET, HEAD or DELETE operation",
-                      "ui.score.improve.more": ", and {0} more",
+                      "ui.score.improve.more": "and {0} more",
                       "ui.score.improve.others.many": "See the {0} others",
                       "ui.score.improve.others.one": "See the other one",
                       "ui.score.improve.paged-lists.many": "Give {0} lists in pages",
                       "ui.score.improve.paged-lists.one": "Give 1 list in pages",
-                      "ui.score.improve.paths-without-verb.many": "Remove the verb from {0} paths",
-                      "ui.score.improve.paths-without-verb.one": "Remove the verb from 1 path",
+                      "ui.score.improve.paths-without-verb.many": "Remove the verb from the path of {0} operations",
+                      "ui.score.improve.paths-without-verb.one": "Remove the verb from the path of 1 operation",
                       "ui.score.improve.permitted-values.many": "Tell the permitted values of {0} fields",
                       "ui.score.improve.permitted-values.one": "Tell the permitted values of 1 field",
                       "ui.score.improve.precise-rights.many": "Name the right {0} operations need",
@@ -2318,13 +2319,14 @@ paths:
                       "ui.score.improve.safe-access.one": "Replace 1 way to authenticate that exposes a secret",
                       "ui.score.improve.stable-errors.many": "Give the errors of {0} operations the standard format (application/problem+json)",
                       "ui.score.improve.stable-errors.one": "Give the errors of 1 operation the standard format (application/problem+json)",
+                      "ui.score.improve.status": "Lifts the status",
                       "ui.score.improve.terms-of-use.one": "Add a licence or terms of use",
                       "ui.score.improve.unique-identifiers.many": "Give {0} operations a unique identifier",
                       "ui.score.improve.unique-identifiers.one": "Give 1 operation a unique identifier",
                       "ui.score.limit.broken-reference": "A reference of the contract leads to nothing: “Not ready”, whatever the points.",
-                      "ui.score.limit.clear-http": "A server is in clear http: “Basic” at best.",
                       "ui.score.limit.conforming-examples": "Less than half of the examples are there: “Exemplary” asks for half.",
                       "ui.score.limit.described-operations": "An operation is not described: “Exemplary” asks for all of them.",
+                      "ui.score.limit.encrypted-calls": "A server is in clear http: “Basic” at best.",
                       "ui.score.limit.idempotent-creations": "A creation cannot be tried again without risk: “Agentic native” asks for an idempotency key.",
                       "ui.score.limit.stable-errors": "The errors do not follow one format: “Agentic native” asks for stable errors.",
                       "ui.score.notCounted": "not counted",
@@ -8955,7 +8957,7 @@ paths:
                 payments:
                   value: {"version": "2.3.0", "scoredAt": "2026-12-09T10:20:00Z", "agents": {"earned": 62, "possible": 120, "percent": 51, "status": "basic", "limits": [], "criteria": [{"criterion": "permitted-values", "family": "understand", "earned": 11, "possible": 15}, {"criterion": "described-fields", "family": "understand", "earned": 0, "possible": 15}, {"criterion": "described-operations", "family": "understand", "earned": 10, "possible": 10}, {"criterion": "conforming-examples", "family": "understand", "earned": 0, "possible": 10}, {"criterion": "unique-identifiers", "family": "understand", "earned": 5, "possible": 5}, {"criterion": "described-success", "family": "call", "earned": 10, "possible": 10}, {"criterion": "complete-address", "family": "call", "earned": 5, "possible": 5}, {"criterion": "methods-as-defined", "family": "call", "earned": 5, "possible": 5}, {"criterion": "declared-errors", "family": "recover", "earned": 6, "possible": 10}, {"criterion": "stable-errors", "family": "recover", "earned": 5, "possible": 10}, {"criterion": "idempotent-creations", "family": "recover", "earned": 0, "possible": 5}, {"criterion": "call-limit", "family": "recover", "earned": 0, "possible": 5}, {"criterion": "declared-access", "family": "secure", "earned": 0, "possible": 10}, {"criterion": "encrypted-calls", "family": "secure", "earned": 5, "possible": 5}]}, "humans": {"earned": 60, "possible": 105, "percent": 57, "status": "basic", "limits": [], "criteria": [{"criterion": "conforming-examples", "family": "understand", "earned": 0, "possible": 20}, {"criterion": "described-operations", "family": "understand", "earned": 15, "possible": 15}, {"criterion": "described-fields", "family": "understand", "earned": 0, "possible": 15}, {"criterion": "presentation", "family": "understand", "earned": 10, "possible": 10}, {"criterion": "described-success", "family": "call", "earned": 10, "possible": 10}, {"criterion": "paths-without-verb", "family": "call", "earned": 10, "possible": 10}, {"criterion": "methods-as-defined", "family": "call", "earned": 5, "possible": 5}, {"criterion": "declared-errors", "family": "recover", "earned": 6, "possible": 10}, {"criterion": "declared-access", "family": "secure", "earned": 0, "possible": 10}, {"criterion": "contact", "family": "bonus", "earned": 2, "possible": 0}, {"criterion": "consistent-names", "family": "bonus", "earned": 2, "possible": 0}]}, "improvements": [{"criterion": "conforming-examples", "agents": 10, "humans": 20, "count": 8, "places": ["POST /payments › requestBody", "POST /payments › 201", "POST /payments › 400", "GET /payments/{paymentId} › 200", "GET /payments/{paymentId} › 404"]}, {"criterion": "described-fields", "agents": 15, "humans": 15, "count": 22, "places": ["paymentId", "Payment › id", "Payment › amount", "Payment › currency", "Payment › status"]}, {"criterion": "declared-access", "agents": 10, "humans": 10, "count": 3, "places": ["POST /payments", "GET /payments/{paymentId}", "POST /payments/{paymentId}/capture"]}, {"criterion": "declared-errors", "agents": 4, "humans": 4, "count": 1, "places": ["POST /payments/{paymentId}/capture"]}, {"criterion": "stable-errors", "agents": 5, "humans": 0, "count": 3, "places": ["POST /payments", "GET /payments/{paymentId}", "POST /payments/{paymentId}/capture"]}, {"criterion": "guide", "agents": 0, "humans": 2, "count": 1, "places": []}]}
                 orders:
-                  value: {"version": "1.4.0", "scoredAt": "2026-12-09T10:20:00Z", "agents": {"earned": 72, "possible": 120, "percent": 60, "status": "basic", "limits": ["clear-http"], "criteria": null}, "humans": {"earned": 76, "possible": 105, "percent": 72, "status": "basic", "limits": ["clear-http"], "criteria": null}, "improvements": null}
+                  value: {"version": "1.4.0", "scoredAt": "2026-12-09T10:20:00Z", "agents": {"earned": 72, "possible": 120, "percent": 60, "status": "basic", "limits": ["encrypted-calls"], "criteria": null}, "humans": {"earned": 76, "possible": 105, "percent": 72, "status": "basic", "limits": ["encrypted-calls"], "criteria": null}, "improvements": null}
         '204':
           description: No points to read
           x-microcks-refs: [events]

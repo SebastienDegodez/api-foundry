@@ -27,8 +27,12 @@ internal static class DeclaredExamples
         ];
     }
 
-    private static IEnumerable<PlacedContent> Placed(PathOperation found, string part, IEnumerable<KeyValuePair<string, IOpenApiMediaType>> contents) =>
-        contents.Select(content => new PlacedContent(new ContractPlace(found.Name, part), content.Key, content.Value));
+    /// <summary>The contents of a part of an operation, all at one place: a shared response may hold thousands of them.</summary>
+    private static IEnumerable<PlacedContent> Placed(PathOperation found, string part, IEnumerable<KeyValuePair<string, IOpenApiMediaType>> contents)
+    {
+        var place = new ContractPlace(found.Name, part);
+        return contents.Select(content => new PlacedContent(place, content.Key, content.Value));
+    }
 
     /// <summary>What judges the examples of a content: the schema it declares, or the one it refers to; nothing for a content that is not JSON or declares none.</summary>
     private static object? Judge(PlacedContent content) =>

@@ -23,7 +23,7 @@ export type ContractScoreViewModelInput = {
 // The version of the API the points are those of.
 export type ScoredContract = { name: string; version: string };
 
-// What to do to earn points: « Ajouter 8 exemples conformes », « Agents +10 · Humains +20 », where, and the screen that helps.
+// What to do to earn points: « Ajouter 8 exemples conformes », « Agents +10 · Humains +20 », « Débloque le statut » when a limit waits for it, where, and the screen that helps.
 export type ImprovementLine = {
   criterion: string;
   text: string;
@@ -85,22 +85,23 @@ export function useContractScoreViewModel({ api, name, labels, onGenerate, onAud
     }
     return null;
   };
-  const lineOf = (version: string) => ({ criterion, agents, humans, count, places }: ScoreImprovement): ImprovementLine => ({
+  const lineOf = (version: string, limits: string[]) => ({ criterion, agents, humans, count, places }: ScoreImprovement): ImprovementLine => ({
     criterion,
     text: label(`ui.score.improve.${criterion}${count === 1 ? '.one' : '.many'}`, count),
     gain: [
       ...(agents > 0 ? [label('ui.score.improve.agents', agents)] : []),
-      ...(humans > 0 ? [label('ui.score.improve.humans', humans)] : [])
+      ...(humans > 0 ? [label('ui.score.improve.humans', humans)] : []),
+      ...(limits.includes(criterion) ? [label('ui.score.improve.status')] : [])
     ].join(' · '),
     where: places.length === 0 ? null
-      : places.join(', ') + (count > places.length ? label('ui.score.improve.more', count - places.length) : ''),
+      : [places.join(', '), ...(count > places.length ? [label('ui.score.improve.more', count - places.length)] : [])].join(' '),
     help: helpOn(criterion, version)
   });
-  const improvementsOf = ({ version, improvements }: ContractScore) => {
+  const improvementsOf = ({ version, agents, humans, improvements }: ContractScore) => {
     if (!improvements || improvements.length === 0) {
       return null;
     }
-    const lines = improvements.map(lineOf(version));
+    const lines = improvements.map(lineOf(version, [...agents.limits, ...humans.limits]));
     const others = lines.slice(SHOWN);
     return {
       first: lines.slice(0, SHOWN),

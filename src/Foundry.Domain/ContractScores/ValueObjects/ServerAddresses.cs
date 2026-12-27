@@ -25,11 +25,11 @@ public sealed record ServerAddress(string Url, bool Described) : IPlaced
 /// <summary>The servers a contract declares.</summary>
 public sealed record ServerAddresses(IReadOnlyList<ServerAddress> All)
 {
-    /// <summary>What OpenAPI reads in a contract without server: the address the contract itself was read at, which nobody knows any more.</summary>
-    private static readonly ServerAddress Undeclared = new("/", Described: false);
-
-    /// <summary>Those one can call as they are written; a contract without server has one that cannot be.</summary>
-    internal Judgement Complete() => Judgement.Of(All.Count == 0 ? [Undeclared] : All, address => address.IsComplete());
+    /// <summary>
+    /// Those one can call as they are written. A contract without server gives none: OpenAPI then reads the address the contract
+    /// itself was read at, which nobody knows any more.
+    /// </summary>
+    internal Judgement Complete() => All.Count == 0 ? Judgement.Once(false) : Judgement.Of(All, address => address.IsComplete());
 
     /// <summary>The complete ones no call crosses in clear.</summary>
     internal Judgement Protected() => Judgement.Of([.. All.Where(address => address.IsComplete())], address => address.IsProtected());

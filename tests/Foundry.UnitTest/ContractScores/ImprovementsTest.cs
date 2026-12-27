@@ -109,6 +109,62 @@ public sealed class ImprovementsTest
         Assert.DoesNotContain(Improvements(bare), improvement => improvement.Lack.Criterion == criterion);
     }
 
+    // The bonuses fill the total: the key brings no point any more, and the best status still waits for it.
+    [Fact]
+    public void What_the_status_waits_for_stays_listed_even_without_a_point_to_gain()
+    {
+        var contract = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "ContractScores", "reference", "quotes-api-1.0.yaml"))
+            .Replace("Idempotency-Key", "X-Trace", StringComparison.Ordinal)
+            .Replace("description: Why the call was refused", "description: Refused\n      headers: { Retry-After: {}, RateLimit: {} }\n      links: { next: { operationId: getQuote } }", StringComparison.Ordinal);
+
+        var improvement = Assert.Single(Improvements(contract));
+
+        Assert.Equal(("idempotent-creations", new PointsToGain(0, 0)), (improvement.Lack.Criterion, improvement.Gain));
+        Assert.Equal(["POST /quotes"], improvement.Lack.Where.First);
+    }
+
+    [Fact]
+    public void Two_contents_at_one_place_are_two_to_correct_and_one_place()
+    {
+        const string contract = """
+            openapi: 3.0.3
+            info: { title: Quotes, version: "1" }
+            paths: { /quotes: { get: { responses: { '200': { content: { application/json: { schema: { type: object } }, application/xml: {} } } } } } }
+            """;
+
+        var where = Improvements(contract).Single(improvement => improvement.Lack.Criterion == "conforming-examples").Lack.Where;
+
+        Assert.Equal(2, where.Count);
+        Assert.Equal(["GET /quotes › 200"], where.First);
+    }
+
+    [Fact]
+    public void A_contract_without_server_names_no_place()
+    {
+        const string contract = """
+            openapi: 3.0.3
+            info: { title: Quotes, version: "1" }
+            paths: { /quotes: { get: { responses: { '204': { description: Nothing } } } } }
+            """;
+
+        Assert.Empty(Improvements(contract).Single(improvement => improvement.Lack.Criterion == "complete-address").Lack.Where.First);
+    }
+
+    // The place of a content is one for the response: a path is never copied for each media type of a shared response.
+    [Fact]
+    public void The_contents_of_a_shared_response_share_their_place()
+    {
+        var types = string.Join(", ", Enumerable.Range(0, 500).Select(index => $"application/v{index}+json: {{}}"));
+        var contract = "openapi: 3.0.3\ninfo: { title: Quotes, version: '1' }\npaths: { /quotes: { get: { responses: { '200': { $ref: '#/components/responses/Many' } } } } }\n"
+            + "components: { responses: { Many: { description: Many, content: { " + types + " } } } }";
+        var read = Assert.IsType<ContractToScore>(new OpenApiContractReadings(new ContractExpectationsReads(ContractAuditsModule.Outlines())).Read(contract, TestContext.Current.CancellationToken));
+
+        var contents = read.Declared.Use.Exchanges.Contents.All;
+
+        Assert.Equal(500, contents.Count);
+        Assert.Single(contents.Select(content => content.Place).Distinct(ReferenceEqualityComparer.Instance));
+    }
+
     [Fact]
     public void A_shared_parameter_of_its_own_name_is_named_once()
     {

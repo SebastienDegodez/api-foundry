@@ -11,10 +11,10 @@ public sealed record AudienceCriteria(IReadOnlyList<GridCriterion> Counted, IRea
         Bonuses.Contains(criterion) ? Points.Bonus.Earned : score.LeftOn(criterion.Name.Code);
 
     /// <summary>The points this contract earns on each criterion it holds something to judge for, then on each bonus it gives.</summary>
-    internal IReadOnlyList<CriterionPoints> PointsOf(DeclaredContract contract) =>
+    internal IReadOnlyList<CriterionPoints> PointsOf(JudgedContract contract) =>
     [
         .. Counted.SelectMany(criterion => criterion.PointsOf(contract)),
-        .. Bonuses.Where(bonus => IsGiven(bonus.Judge(contract).Share)).Select(bonus => new CriterionPoints(bonus.Name.Code, Points.Bonus)),
+        .. Bonuses.Where(bonus => IsGiven(contract.On(bonus).Share)).Select(bonus => new CriterionPoints(bonus.Name.Code, Points.Bonus)),
     ];
 
     private static bool IsGiven(Share found) => found.HasSubject() && found.IsWhole();

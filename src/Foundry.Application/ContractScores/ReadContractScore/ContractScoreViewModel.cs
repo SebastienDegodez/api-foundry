@@ -26,7 +26,7 @@ public sealed record ImprovementViewModel(string Criterion, int Agents, int Huma
 
 /// <summary>
 /// The score of a contract for one audience: its points, the share they make out of 100, its status (<c>basic</c>) and the
-/// reasons that keep it under the one its points give (<c>clear-http</c>); the points of each criterion for its owner team
+/// reasons that keep it under the one its points give (<c>encrypted-calls</c>); the points of each criterion for its owner team
 /// alone, none for anyone else.
 /// </summary>
 public sealed record AudienceScoreViewModel(int Earned, int Possible, int Percent, string Status, IReadOnlyList<string> Limits, IReadOnlyList<CriterionPointsViewModel>? Criteria)

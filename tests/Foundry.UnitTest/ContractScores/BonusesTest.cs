@@ -17,6 +17,7 @@ public sealed class BonusesTest
     [InlineData($"get: {{ parameters: [{{ name: colour, in: query }}], responses: {{ {Rows} }} }}", false)]
     [InlineData($"get: {{ parameters: [{{ name: Limit, in: query }}], responses: {{ {Rows} }} }} }}, /rates: {{ get: {{ responses: {{ {Rows} }} }}", false)]
     [InlineData($"post: {{ parameters: [{{ name: limit, in: query }}], responses: {{ {Rows} }} }}", false)]
+    [InlineData("get: { parameters: [{ name: limit, in: path, required: true }], responses: { '200': {} } }", false)]
     [InlineData("get: { responses: { '200': { content: { application/json: { schema: { type: object } } } } } }", false)]
     public void Every_list_is_given_part_by_part_or_not(string path, bool given) => Assert.Equal(given, Gives("paged-lists", path));
 
@@ -64,6 +65,8 @@ public sealed class BonusesTest
     [InlineData("contact", "contact: { email: api@example.test }", true)]
     [InlineData("contact", "contact: { url: 'https://example.test' }", true)]
     [InlineData("contact", "contact: { name: The team }", false)]
+    [InlineData("contact", "contact: { name: The team, url: '' }", false)]
+    [InlineData("terms-of-use", "termsOfService: ''", false)]
     [InlineData("terms-of-use", "license: { name: MIT }", true)]
     [InlineData("terms-of-use", "termsOfService: 'https://example.test/terms'", true)]
     [InlineData("terms-of-use", "license: { name: ' ' }", false)]
@@ -71,6 +74,7 @@ public sealed class BonusesTest
 
     [Theory]
     [InlineData("guide", "externalDocs: { url: 'https://example.test/guide' }", true)]
+    [InlineData("guide", "externalDocs: { url: '' }", false)]
     [InlineData("described-servers", "servers: [{ url: 'https://a.test', description: Real }, { url: 'https://b.test', description: Test }]", true)]
     [InlineData("described-servers", "servers: [{ url: 'https://a.test', description: Real }, { url: 'https://b.test' }]", false)]
     public void A_document_guides_its_reader_or_not(string bonus, string document, bool given) => Assert.Equal(given, Gives(bonus, document: document));

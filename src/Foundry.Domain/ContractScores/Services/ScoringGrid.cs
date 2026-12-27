@@ -53,7 +53,7 @@ public static class ScoringGrid
     private static readonly Criterion Terms = Bonus("terms-of-use", contract => contract.Wording.Presentation.Gives(ContractExtra.Terms));
 
     private static readonly GridLimit BrokenReference = new(new("broken-reference", ReadinessLevel.NotReady), contract => contract.HasBrokenReference);
-    private static readonly GridLimit ClearHttp = new(new("clear-http", ReadinessLevel.Basic), contract => !EncryptedCalls.Judge(contract.Declared).Share.IsWhole());
+    private static readonly GridLimit ClearHttp = new(new(EncryptedCalls.Name.Code, ReadinessLevel.Basic), contract => !contract.On(EncryptedCalls).Share.IsWhole());
 
     private static readonly AudienceGrid Agents = new(new(
     [
@@ -100,22 +100,24 @@ public static class ScoringGrid
     private static readonly Dictionary<string, CriterionFamily> Families = All.ToDictionary(criterion => criterion.Name.Code, criterion => criterion.Name.Family);
 
     /// <summary>The score of this contract, for the agents and for the humans.</summary>
-    public static ContractScore Score(ContractToScore contract) => new(Agents.Score(contract), Humans.Score(contract));
+    public static ContractScore Score(ContractToScore contract) => Appraise(contract).Score;
 
     /// <summary>
     /// The score of this contract, and what to do to improve it: each criterion that finds something lacking, with the points it
-    /// brings alone, the ones that bring the most first and, for as many points, those with the fewest places to correct. A criterion with nothing to judge, or that brings nothing, is left out.
+    /// brings alone, the ones that bring the most first and, for as many points, those with the fewest places to correct. A
+    /// criterion with nothing to judge is left out, and so is one that brings nothing, unless the status waits for it.
     /// </summary>
     public static ContractAppraisal Appraise(ContractToScore contract)
     {
-        var score = Score(contract);
+        var judged = new JudgedContract(All.ToDictionary(criterion => criterion.Name.Code, criterion => criterion.Judge(contract.Declared)), contract.HasBrokenReference);
+        var score = new ContractScore(Agents.Score(judged), Humans.Score(judged));
         return new ContractAppraisal(score,
         [
             .. from criterion in All
-               let judgement = criterion.Judge(contract.Declared)
+               let judgement = judged.On(criterion)
                where judgement.LacksSomething()
                let gain = new PointsToGain(Agents.GainOn(criterion, score.Agents), Humans.GainOn(criterion, score.Humans))
-               where gain.Total() > 0
+               where gain.Total() > 0 || score.WaitsFor(criterion.Name.Code)
                let places = LackingPlaces.Of(judgement.Unmet)
                orderby gain.Total() descending, places.Count
                select new Improvement(new Lack(criterion.Name.Code, places), gain),
@@ -135,9 +137,9 @@ public static class ScoringGrid
 
     /// <summary>The best level asks this criterion of every subject the contract holds.</summary>
     private static GridLimit UnlessWhole(Criterion criterion) =>
-        new(new(criterion.Name.Code, ReadinessLevel.Ready), contract => !criterion.Judge(contract.Declared).Share.IsWhole());
+        new(new(criterion.Name.Code, ReadinessLevel.Ready), contract => !contract.On(criterion).Share.IsWhole());
 
     /// <summary>The best level asks this criterion of half of the subjects the contract holds.</summary>
     private static GridLimit UnlessHalf(Criterion criterion) =>
-        new(new(criterion.Name.Code, ReadinessLevel.Ready), contract => !criterion.Judge(contract.Declared).Share.IsHalf());
+        new(new(criterion.Name.Code, ReadinessLevel.Ready), contract => !contract.On(criterion).Share.IsHalf());
 }

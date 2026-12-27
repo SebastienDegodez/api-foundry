@@ -39,10 +39,11 @@ describe('ContractScoreView', () => {
     render(<ContractScoreView viewModel={{ label, score: { ...totals, improvements: {
       first: [{ criterion: 'conforming-examples', text: 'Ajouter 8 exemples', gain: 'Agents +10 · Humains +20', where: 'POST /claims › 201', help: { note: 'Une aide de Foundry', text: 'Générer', open } }],
       others: { text: 'Voir l’autre', lines: [{ criterion: 'contact', text: 'Ajouter un contact', gain: 'Humains +2', where: null, help: null }] } } } }} />);
-    const [first, others] = screen.getAllByRole('list', { name: '[ui.score.improve]' });
-    expect(first?.textContent).toBe('Ajouter 8 exemples Agents +10 · Humains +20POST /claims › 201GénérerUne aide de Foundry');
-    expect(others?.textContent).toBe('Ajouter un contact Humains +2');
-    expect(others?.closest('details')?.open).toBe(false);
+    const first = screen.getByRole('list', { name: '[ui.score.improve]' });
+    const others = screen.getByRole('list', { name: 'Voir l’autre', hidden: true });
+    expect(first.textContent).toBe('Ajouter 8 exemples Agents +10 · Humains +20POST /claims › 201GénérerUne aide de Foundry');
+    expect(others.textContent).toBe('Ajouter un contact Humains +2');
+    expect(others.closest('details')?.open).toBe(false);
     screen.getByRole('button', { name: 'Générer' }).click();
     expect(open).toHaveBeenCalledOnce();
   });
