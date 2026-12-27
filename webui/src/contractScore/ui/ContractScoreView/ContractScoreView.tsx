@@ -2,7 +2,7 @@ import './ContractScoreView.css';
 import type { ContractScoreViewModel } from '../useContractScoreViewModel/useContractScoreViewModel';
 
 // The points of the contract for the agents and for the humans, side by side, then those of each criterion for the owner
-// team, by family. No status: the grid is under construction, and the card says so.
+// team, by family. No status yet, and the card says so.
 export const ContractScoreView = ({ viewModel: { label, score } }: { viewModel: ContractScoreViewModel }) => {
   if (!score) {
     return null;

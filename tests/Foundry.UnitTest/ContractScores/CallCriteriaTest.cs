@@ -6,13 +6,14 @@ using Foundry.Infrastructure.ContractScores;
 namespace Foundry.UnitTest.ContractScores;
 
 /// <summary>
-/// The criteria « call » and « recover » of the grid, each at its frontier, on the text of a contract: what earns the points,
+/// The criteria of the calls of the grid (call, recover, secure, follow), each at its frontier, on the text of a contract: what earns the points,
 /// what loses them, and what leaves the total.
 /// </summary>
 public sealed class CallCriteriaTest
 {
     private const string Quote = "content: { application/json: { schema: { $ref: '#/components/schemas/Quote' } } }";
     private const string Error = "content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }";
+    private const string Key = "key: { type: apiKey, in: header, name: X-Key }";
     private const string Problem = "content: { application/problem+json: {} }";
 
     [Theory]
@@ -75,7 +76,7 @@ public sealed class CallCriteriaTest
     [Theory]
     [InlineData("'400': {}, '404': {}", 10)]
     [InlineData("4XX: {}", 10)]
-    [InlineData("'404': {}", 5)]
+    [InlineData("'404': {}", 0)]
     [InlineData("default: {}", 0)]
     public void The_expected_errors_are_those_of_the_audit(string errors, int earned) => Assert.Equal(
         new Points(earned, 10),
@@ -143,6 +144,63 @@ public sealed class CallCriteriaTest
     public void A_work_not_done_yet_is_followed_or_not(string responses, int? earned) =>
         Assert.Equal(earned is { } points ? new Points(points, 5) : null, PointsOn("followed-work", Operation("post", responses)));
 
+    [Theory]
+    [InlineData("security: [{ key: [] }]", "tags: []", 10)]
+    [InlineData("tags: []", "security: [{ key: [] }]", 10)]
+    [InlineData("security: [{}, { key: [] }]", "tags: []", 10)]
+    [InlineData("security: []", "tags: []", 10)]
+    [InlineData("tags: []", "tags: []", 0)]
+    [InlineData("security: [{ forgotten: [] }]", "tags: []", 0)]
+    [InlineData("security: []", "security: [{ key: [] }]", 10)]
+    public void An_access_is_told_or_not(string operation, string document, int earned) => Assert.Equal(
+        new Points(earned, 10),
+        PointsOn("declared-access", $"/quotes: {{ get: {{ {operation}, responses: {{ '204': {{}} }} }} }}", document, Key));
+
+    [Theory]
+    [InlineData("key: { type: apiKey, in: header, name: X-Key }", 5)]
+    [InlineData("key: { type: apiKey, in: query, name: key }", 0)]
+    [InlineData("oauth: { type: oauth2, flows: { clientCredentials: { tokenUrl: 'https://a.test', scopes: {} } } }", 5)]
+    [InlineData("oauth: { type: oauth2, flows: { authorizationCode: { authorizationUrl: 'https://a.test', tokenUrl: 'https://a.test', scopes: {} } } }", 5)]
+    [InlineData("oauth: { type: oauth2, flows: { password: { tokenUrl: 'https://a.test', scopes: {} } } }", 0)]
+    [InlineData("oauth: { type: oauth2, flows: { implicit: { authorizationUrl: 'https://a.test', scopes: {} } } }", 0)]
+    [InlineData("basic: { type: http, scheme: bearer }, key: { type: apiKey, in: query, name: key }", 2)]
+    [InlineData("", null)]
+    public void A_way_to_authenticate_is_safe_or_not(string schemes, int? earned) =>
+        Assert.Equal(earned is { } points ? new Points(points, 5) : null, PointsOn("safe-access", Operation("get", "'204': {}"), schemes: schemes));
+
+    [Theory]
+    [InlineData("oauth: [quotes]", 5)]
+    [InlineData("oauth: []", 0)]
+    [InlineData("oidc: [quotes]", 5)]
+    [InlineData("oidc: []", 0)]
+    [InlineData("key: []", null)]
+    public void An_operation_names_its_right_or_not(string required, int? earned) => Assert.Equal(
+        earned is { } points ? new Points(points, 5) : null,
+        PointsOn("precise-rights", Operation("get", "'204': {}"), $"security: [{{ {required} }}]", Key + ", oidc: { type: openIdConnect, openIdConnectUrl: 'https://a.test' }"
+            + ", oauth: { type: oauth2, flows: { clientCredentials: { tokenUrl: 'https://a.test', scopes: { quotes: Quotes } } } }"));
+
+    [Theory]
+    [InlineData("https://quotes.example.test", 5)]
+    [InlineData("HTTPS://quotes.example.test", 5)]
+    [InlineData("http://quotes.example.test", 0)]
+    [InlineData("http://localhost:8080/v1", 5)]
+    [InlineData("http://127.0.0.1", 5)]
+    [InlineData("http://[::1]:8080", 5)]
+    [InlineData("http://localhost.example.test", 0)]
+    [InlineData("/v1", null)]
+    public void A_call_is_encrypted_or_not(string address, int? earned) => Assert.Equal(
+        earned is { } points ? new Points(points, 5) : null,
+        PointsOn("encrypted-calls", Operation("get", "'204': {}"), $"servers: [{{ url: '{address}' }}]"));
+
+    [Theory]
+    [InlineData("deprecated: true", "'200': { headers: { Deprecation: { schema: { type: string } } } }", 5)]
+    [InlineData("deprecated: true", "'204': {}, '410': { headers: { sunset: { schema: { type: string } } } }", 5)]
+    [InlineData("deprecated: true", "'200': { headers: { Location: { schema: { type: string } } } }", 0)]
+    [InlineData("deprecated: false", "'204': {}", null)]
+    public void An_end_of_life_is_announced_or_not(string deprecated, string responses, int? earned) => Assert.Equal(
+        earned is { } points ? new Points(points, 5) : null,
+        PointsOn("announced-end", $"/quotes: {{ get: {{ {deprecated}, responses: {{ {responses} }} }} }}"));
+
     [Fact]
     public void A_code_the_grid_does_not_hold_has_no_family() =>
         Assert.Equal((CriterionFamily.Recover, null), (ScoringGrid.FamilyOf("call-limit"), ScoringGrid.FamilyOf("retired")));
@@ -150,15 +208,16 @@ public sealed class CallCriteriaTest
     private static string Operation(string method, string responses) => $"/quotes: {{ {method}: {{ responses: {{ {responses} }} }} }}";
 
     /// <summary>The points of a contract with these paths on a criterion, whoever it is counted for; none when it leaves the total.</summary>
-    private static Points? PointsOn(string criterion, string paths, string servers = "tags: []")
+    private static Points? PointsOn(string criterion, string paths, string document = "tags: []", string schemes = "")
     {
         var contract = new OpenApiContractReadings(new ContractExpectedErrors(ContractAuditsModule.Outlines())).Read($$"""
             openapi: 3.0.3
             info: { title: Quotes, version: "1" }
-            {{servers}}
+            {{document}}
             paths:
               {{paths}}
             components:
+              securitySchemes: { {{schemes}} }
               schemas:
                 Quote: { type: object, required: [price], properties: { price: { type: number } } }
                 Error: { type: object, properties: { code: { type: string } } }

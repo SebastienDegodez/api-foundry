@@ -21,7 +21,7 @@ public sealed record AudienceScoreViewModel(int Earned, int Possible, IReadOnlyL
 
 /// <summary>
 /// The points of a contract on a criterion, named by its code (<c>described-fields</c>), with the family it belongs to
-/// (<c>understand</c>, <c>call</c>, <c>recover</c>).
+/// (<c>understand</c>, <c>call</c>, <c>recover</c>, <c>secure</c>, <c>follow</c>).
 /// </summary>
 public sealed record CriterionPointsViewModel(string Criterion, string Family, int Earned, int Possible)
 {
@@ -34,6 +34,8 @@ public sealed record CriterionPointsViewModel(string Criterion, string Family, i
         CriterionFamily.Understand => "understand",
         CriterionFamily.Call => "call",
         CriterionFamily.Recover => "recover",
+        CriterionFamily.Secure => "secure",
+        CriterionFamily.Follow => "follow",
         _ => throw new ArgumentOutOfRangeException(nameof(family), family, null),
     };
 }

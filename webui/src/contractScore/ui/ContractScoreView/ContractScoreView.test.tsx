@@ -13,7 +13,7 @@ const totals: NonNullable<ContractScoreViewModel['score']> = {
 };
 
 describe('ContractScoreView', () => {
-  it('shows both totals, that the grid is under construction and that the detail stays with the owner team', () => {
+  it('shows both totals, that no status is given yet and that the detail stays with the owner team', () => {
     render(<ContractScoreView viewModel={{ label, score: totals }} />);
     const card = within(screen.getByRole('region', { name: '[ui.score.title]' }));
     expect(card.getAllByRole('listitem').map(item => item.textContent)).toEqual(['Agents : 26 / 55', 'Humains : 25 / 60']);

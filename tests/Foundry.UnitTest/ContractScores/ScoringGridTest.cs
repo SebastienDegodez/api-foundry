@@ -95,7 +95,7 @@ public sealed class ScoringGridTest
         new(new ContractWording(null, new OperationWordings([])), Use(fields, contents));
 
     private static ContractUse Use(ContractFields fields, IReadOnlyList<ContractContent> contents) =>
-        new(new ContractExchanges(fields, new ContractContents(contents)), new ContractCalls(new ServerAddresses([]), new CallableOperations([])));
+        new(new ContractExchanges(fields, new ContractContents(contents)), new ContractCalls(new ContractEntry(new ServerAddresses([]), new AccessSchemes([])), new CallableOperations([])));
 
     private static int Earned(string criterion, ContractToScore contract) =>
         ScoringGrid.Score(contract).Agents.Criteria.Single(points => points.Criterion == criterion).Points.Earned;

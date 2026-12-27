@@ -6,8 +6,20 @@ public sealed record DeclaredAnswer(AnswerStatus Status, AnswerContent Content)
     internal AnswerBody Body() => Content.Body;
 }
 
-/// <summary>What a response holds: its body, and whether it tells where to go next, by a <c>Location</c> header or an OpenAPI link.</summary>
-public sealed record AnswerContent(AnswerBody Body, bool LeadsOn);
+/// <summary>What a response holds: its body, and what it says beside it.</summary>
+public sealed record AnswerContent(AnswerBody Body, AnswerSigns Signs);
+
+/// <summary>What a response says beside its body: the names of its headers, and whether it has OpenAPI links.</summary>
+public sealed record AnswerSigns(IReadOnlyList<string> Headers, bool HasLinks)
+{
+    /// <summary>Whether it tells where to go next.</summary>
+    internal bool LeadOn() => HasLinks || HaveOneOf("Location");
+
+    /// <summary>Whether it tells when the operation stops: since when it is deprecated (RFC 9745), or until when it answers (RFC 8594).</summary>
+    internal bool AnnounceTheEnd() => HaveOneOf("Deprecation", "Sunset");
+
+    private bool HaveOneOf(params IEnumerable<string> names) => Headers.Intersect(names, StringComparer.OrdinalIgnoreCase).Any();
+}
 
 /// <summary>The status of a response as the contract writes it: <c>201</c>, <c>4XX</c> or <c>default</c>.</summary>
 public sealed record AnswerStatus(string Written)

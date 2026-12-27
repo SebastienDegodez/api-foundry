@@ -13,7 +13,7 @@ export type CriterionLine = { criterion: string; agents: CriterionPoints | null;
 // The criteria of a family, each once.
 export type FamilyLines = { family: CriterionFamily; lines: CriterionLine[] };
 
-const FAMILIES: CriterionFamily[] = ['understand', 'call', 'recover'];
+const FAMILIES: CriterionFamily[] = ['understand', 'call', 'recover', 'secure', 'follow'];
 
 // The families in the order of the grid, each with its criteria, those of the agents first; none for who only reads the
 // totals, nor for a family without anything to judge in the contract.

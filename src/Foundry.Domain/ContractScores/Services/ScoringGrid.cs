@@ -18,7 +18,7 @@ public static class ScoringGrid
     private static readonly Criterion Presentation = Understand("presentation", contract => contract.Wording.Presented());
 
     private static readonly Criterion DescribedSuccess = Call("described-success", operations => operations.TellSuccess());
-    private static readonly Criterion CompleteAddress = new(new("complete-address", CriterionFamily.Call), contract => contract.Use.Calls.Servers.Complete());
+    private static readonly Criterion CompleteAddress = new(new("complete-address", CriterionFamily.Call), contract => contract.Use.Calls.Entry.Servers.Complete());
     private static readonly Criterion MethodsAsDefined = Call("methods-as-defined", operations => operations.KeepToTheirMethod());
     private static readonly Criterion PathsWithoutVerb = Call("paths-without-verb", operations => operations.NameResources());
 
@@ -27,6 +27,13 @@ public static class ScoringGrid
     private static readonly Criterion IdempotentCreations = Recover("idempotent-creations", operations => operations.AllowRetries());
     private static readonly Criterion CallLimit = Recover("call-limit", operations => operations.TellTheirLimit());
     private static readonly Criterion FollowedWork = Recover("followed-work", operations => operations.LetFollow());
+
+    private static readonly Criterion DeclaredAccess = new(new("declared-access", CriterionFamily.Secure), contract => contract.Use.Calls.Operations.TellTheirAccess());
+    private static readonly Criterion SafeAccess = new(new("safe-access", CriterionFamily.Secure), contract => contract.Use.Calls.Entry.Schemes.Safe());
+    private static readonly Criterion PreciseRights = new(new("precise-rights", CriterionFamily.Secure), contract => contract.Use.Calls.Operations.NameTheirRight());
+    private static readonly Criterion EncryptedCalls = new(new("encrypted-calls", CriterionFamily.Secure), contract => contract.Use.Calls.Entry.Servers.Protected());
+
+    private static readonly Criterion AnnouncedEnd = new(new("announced-end", CriterionFamily.Follow), contract => contract.Use.Calls.Operations.AnnounceTheirEnd());
 
     private static readonly GridCriterion[] Agents =
     [
@@ -43,6 +50,11 @@ public static class ScoringGrid
         new(IdempotentCreations, 5),
         new(CallLimit, 5),
         new(FollowedWork, 5),
+        new(DeclaredAccess, 10),
+        new(SafeAccess, 5),
+        new(PreciseRights, 5),
+        new(EncryptedCalls, 5),
+        new(AnnouncedEnd, 5),
     ];
 
     private static readonly GridCriterion[] Humans =
@@ -55,6 +67,8 @@ public static class ScoringGrid
         new(PathsWithoutVerb, 10),
         new(MethodsAsDefined, 5),
         new(DeclaredErrors, 10),
+        new(DeclaredAccess, 10),
+        new(AnnouncedEnd, 5),
     ];
 
     private static readonly Dictionary<string, CriterionFamily> Families =

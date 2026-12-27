@@ -2205,28 +2205,35 @@ paths:
                       "ui.rights.withoutRole": "Counts if one of their groups has a role",
                       "ui.rights.yes": "Yes",
                       "ui.score.agents": "Agents: {0} / {1}",
-                      "ui.score.building": "The grid is under construction: for now it measures how easy the contract is to understand and to call, and what it says of errors. Security and end of life come next. No status is given until it is complete.",
+                      "ui.score.building": "Each point comes from a check of the contract, without AI. The status these points lead to is not given yet.",
                       "ui.score.criteria": "Points of each criterion",
                       "ui.score.criterion": "Criterion",
                       "ui.score.criterion.agents": "Agents",
+                      "ui.score.criterion.announced-end": "End of life announced",
                       "ui.score.criterion.call-limit": "Call limit announced",
                       "ui.score.criterion.complete-address": "Complete server address",
                       "ui.score.criterion.conforming-examples": "Examples that match the contract",
+                      "ui.score.criterion.declared-access": "Authentication declared",
                       "ui.score.criterion.declared-errors": "Expected errors declared",
                       "ui.score.criterion.described-fields": "Fields and parameters described",
                       "ui.score.criterion.described-operations": "Operations described",
                       "ui.score.criterion.described-success": "Success response described",
+                      "ui.score.criterion.encrypted-calls": "Encrypted connection",
                       "ui.score.criterion.followed-work": "Long work that can be followed",
                       "ui.score.criterion.humans": "Humans",
                       "ui.score.criterion.idempotent-creations": "Idempotency",
                       "ui.score.criterion.methods-as-defined": "HTTP methods used as defined",
                       "ui.score.criterion.paths-without-verb": "Paths without a verb",
                       "ui.score.criterion.permitted-values": "Permitted values stated",
+                      "ui.score.criterion.precise-rights": "A precise right for each operation",
                       "ui.score.criterion.presentation": "API presented",
+                      "ui.score.criterion.safe-access": "Safe authentication",
                       "ui.score.criterion.stable-errors": "Stable errors",
                       "ui.score.criterion.unique-identifiers": "Operations with a unique identifier",
                       "ui.score.family.call": "Call without surprise",
+                      "ui.score.family.follow": "Follow the changes",
                       "ui.score.family.recover": "Recover after an error",
+                      "ui.score.family.secure": "Act safely",
                       "ui.score.family.understand": "Understand",
                       "ui.score.humans": "Humans: {0} / {1}",
                       "ui.score.notCounted": "not counted",
@@ -8848,9 +8855,9 @@ paths:
                 $ref: '#/components/schemas/ContractScore'
               examples:
                 payments:
-                  value: {"version": "2.3.0", "scoredAt": "2026-12-09T10:20:00Z", "agents": {"earned": 56, "possible": 105, "criteria": [{"criterion": "permitted-values", "family": "understand", "earned": 11, "possible": 15}, {"criterion": "described-fields", "family": "understand", "earned": 0, "possible": 15}, {"criterion": "described-operations", "family": "understand", "earned": 10, "possible": 10}, {"criterion": "conforming-examples", "family": "understand", "earned": 0, "possible": 10}, {"criterion": "unique-identifiers", "family": "understand", "earned": 5, "possible": 5}, {"criterion": "described-success", "family": "call", "earned": 10, "possible": 10}, {"criterion": "complete-address", "family": "call", "earned": 5, "possible": 5}, {"criterion": "methods-as-defined", "family": "call", "earned": 5, "possible": 5}, {"criterion": "declared-errors", "family": "recover", "earned": 5, "possible": 10}, {"criterion": "stable-errors", "family": "recover", "earned": 5, "possible": 10}, {"criterion": "idempotent-creations", "family": "recover", "earned": 0, "possible": 5}, {"criterion": "call-limit", "family": "recover", "earned": 0, "possible": 5}]}, "humans": {"earned": 55, "possible": 95, "criteria": [{"criterion": "conforming-examples", "family": "understand", "earned": 0, "possible": 20}, {"criterion": "described-operations", "family": "understand", "earned": 15, "possible": 15}, {"criterion": "described-fields", "family": "understand", "earned": 0, "possible": 15}, {"criterion": "presentation", "family": "understand", "earned": 10, "possible": 10}, {"criterion": "described-success", "family": "call", "earned": 10, "possible": 10}, {"criterion": "paths-without-verb", "family": "call", "earned": 10, "possible": 10}, {"criterion": "methods-as-defined", "family": "call", "earned": 5, "possible": 5}, {"criterion": "declared-errors", "family": "recover", "earned": 5, "possible": 10}]}}
+                  value: {"version": "2.3.0", "scoredAt": "2026-12-09T10:20:00Z", "agents": {"earned": 62, "possible": 120, "criteria": [{"criterion": "permitted-values", "family": "understand", "earned": 11, "possible": 15}, {"criterion": "described-fields", "family": "understand", "earned": 0, "possible": 15}, {"criterion": "described-operations", "family": "understand", "earned": 10, "possible": 10}, {"criterion": "conforming-examples", "family": "understand", "earned": 0, "possible": 10}, {"criterion": "unique-identifiers", "family": "understand", "earned": 5, "possible": 5}, {"criterion": "described-success", "family": "call", "earned": 10, "possible": 10}, {"criterion": "complete-address", "family": "call", "earned": 5, "possible": 5}, {"criterion": "methods-as-defined", "family": "call", "earned": 5, "possible": 5}, {"criterion": "declared-errors", "family": "recover", "earned": 6, "possible": 10}, {"criterion": "stable-errors", "family": "recover", "earned": 5, "possible": 10}, {"criterion": "idempotent-creations", "family": "recover", "earned": 0, "possible": 5}, {"criterion": "call-limit", "family": "recover", "earned": 0, "possible": 5}, {"criterion": "declared-access", "family": "secure", "earned": 0, "possible": 10}, {"criterion": "encrypted-calls", "family": "secure", "earned": 5, "possible": 5}]}, "humans": {"earned": 56, "possible": 105, "criteria": [{"criterion": "conforming-examples", "family": "understand", "earned": 0, "possible": 20}, {"criterion": "described-operations", "family": "understand", "earned": 15, "possible": 15}, {"criterion": "described-fields", "family": "understand", "earned": 0, "possible": 15}, {"criterion": "presentation", "family": "understand", "earned": 10, "possible": 10}, {"criterion": "described-success", "family": "call", "earned": 10, "possible": 10}, {"criterion": "paths-without-verb", "family": "call", "earned": 10, "possible": 10}, {"criterion": "methods-as-defined", "family": "call", "earned": 5, "possible": 5}, {"criterion": "declared-errors", "family": "recover", "earned": 6, "possible": 10}, {"criterion": "declared-access", "family": "secure", "earned": 0, "possible": 10}]}}
                 orders:
-                  value: {"version": "1.4.0", "scoredAt": "2026-12-09T10:20:00Z", "agents": {"earned": 66, "possible": 105, "criteria": null}, "humans": {"earned": 75, "possible": 95, "criteria": null}}
+                  value: {"version": "1.4.0", "scoredAt": "2026-12-09T10:20:00Z", "agents": {"earned": 72, "possible": 120, "criteria": null}, "humans": {"earned": 76, "possible": 105, "criteria": null}}
         '204':
           description: No points to read
           x-microcks-refs: [events]
@@ -11547,7 +11554,7 @@ components:
             required: [criterion, family, earned, possible]
             properties:
               criterion: {type: string}
-              family: {type: string, enum: [understand, call, recover]}
+              family: {type: string, enum: [understand, call, recover, secure, follow]}
               earned: {type: integer}
               possible: {type: integer}
     ApiVisibility:

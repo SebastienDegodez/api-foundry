@@ -54,7 +54,23 @@ agents are recent, often small and mostly not peer reviewed: they give a directi
 | Call limit (429) on the writes (`call-limit`) | 5 | | The agent knows it must slow down | [RFC 6585](https://www.rfc-editor.org/rfc/rfc6585) | Standard |
 | Follow-up of a 202 (`followed-work`) | 5 | | A 202 does not say whether the work succeeded | [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.3) | Standard |
 
-105 points for the agents, 95 for the humans.
+### Act safely
+
+| Criterion (code) | Agents | Humans | Why | Proof | Level |
+| --- | --- | --- | --- | --- | --- |
+| Authentication declared, or a public operation said to be (`declared-access`) | 10 | 10 | Nobody guesses which token to send | [Study of 80 contracts](https://arxiv.org/html/2507.16044v4); [OpenAPI](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#security-requirement-object) | Measured, share not found |
+| Safe authentication: no password flow, no implicit flow, no key in the address (`safe-access`) | 5 | | A secret in an address ends in the logs | [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700) | Standard |
+| A precise right for each operation (`precise-rights`) | 5 | | A token holds the least it needs | [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700) | Standard |
+| Encrypted connection (`encrypted-calls`) | 5 | | The token travels with each call | [RFC 9110, https](https://www.rfc-editor.org/rfc/rfc9110.html#section-4.2.2), [OWASP](https://api-security.owasp.org/editions/2023/en/0x11-t10/) | Standard |
+
+### Follow the changes
+
+| Criterion (code) | Agents | Humans | Why | Proof | Level |
+| --- | --- | --- | --- | --- | --- |
+| End of life announced on each deprecated operation (`announced-end`) | 5 | 5 | One leaves the old version before it stops | [RFC 9745](https://www.rfc-editor.org/rfc/rfc9745); code assistants suggest 25 to 37 % of [deprecated functions](https://arxiv.org/html/2406.09834v3) | Standard, measured on a close case |
+
+The whole grid: 18 criteria and 140 points for the agents, 10 criteria and 110 points for the humans. How the points are shared out stays a
+choice: no study found compares all these criteria.
 
 ### How each is checked
 
@@ -70,11 +86,16 @@ agents are recent, often small and mostly not peer reviewed: they give a directi
 | `complete-address` | share of the declared addresses that start with `http://` or `https://`, their variables replaced by their default value; a contract without server earns nothing |
 | `methods-as-defined` | share of the operations that are not a GET, a HEAD or a DELETE with a request body |
 | `paths-without-verb` | share of the operations whose path has no segment starting with the word `get`, `create`, `update` or `delete` (`/getClaim`, `/create-claim`, not `/updates`) |
-| `declared-errors` | share of the expected errors that are declared, as is or as their range (`4XX`), all operations together: `400` for a request body with constraints, `401` for a secured operation, `403` when a right is named, `404` when the path names a resource. The definition is that of the [audit](../contract-audit/README.md), whatever the rules a team chose |
+| `declared-errors` | share of the operations that declare each error expected of them, as is or as its range (`4XX`); one without any leaves the count: `400` for a request body with constraints, `401` for a secured operation, `403` when a right is named, `404` when the path names a resource. The definition is that of the [audit](../contract-audit/README.md), whatever the rules a team chose |
 | `stable-errors` | for each operation, all the points when each of its errors with a content can be read as `application/problem+json`, half of them when they all follow the named schema most errors of the contract follow, none otherwise, nor when no error has a content |
 | `idempotent-creations` | share of the POST answering `201` or `202` with a parameter whose name contains `idempoten`: the exact name is a draft, so it is not imposed |
 | `call-limit` | share of the POST, PUT, PATCH and DELETE that declare `429`, as is or as its range |
 | `followed-work` | share of the `202` responses with a `Location` header or an OpenAPI link |
+| `declared-access` | share of the operations whose security requirement, their own or that of the document, names only declared schemes, or that write `security: []` to say they are public. A contract that writes nothing tells nothing |
+| `safe-access` | share of the declared security schemes without `password` nor `implicit` flow, and without a key in the query |
+| `precise-rights` | share of the operations under OAuth 2.0 or OpenID Connect that name at least one scope |
+| `encrypted-calls` | share of the complete addresses in `https`, or on the machine of the caller (`localhost`, `127.0.0.1`, `[::1]`) |
+| `announced-end` | share of the deprecated operations with a `Deprecation` or a `Sunset` header on one of their responses |
 
 What is read:
 
@@ -87,21 +108,6 @@ What is read:
 - **Not read:** the callbacks, the webhooks, the fields of the headers of the responses and the path items no path uses. The errors expected of a path
   written as a reference to a path item are not asked. `additionalProperties: true` says
   nothing of the values.
-
-## Decided, not counted yet
-
-The page gives no status until these families are counted. Their checks are written here when they are.
-
-| Family | Criterion | Agents | Humans | Why | Proof | Level |
-| --- | --- | --- | --- | --- | --- | --- |
-| Act safely | Authentication declared, or a public operation said to be | 10 | 10 | Nobody guesses which token to send | [Study of 80 contracts](https://arxiv.org/html/2507.16044v4); [OpenAPI](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#security-requirement-object) | Measured, share not found |
-| Act safely | Safe authentication: no password flow, no implicit flow, no key in the address | 5 | | A secret in an address ends in the logs | [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700) | Standard |
-| Act safely | A precise right for each operation | 5 | | A token holds the least it needs | [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700) | Standard |
-| Act safely | Encrypted connection | 5 | | The token travels with each call | [RFC 9110, https](https://www.rfc-editor.org/rfc/rfc9110.html#section-4.2.2), [OWASP](https://api-security.owasp.org/editions/2023/en/0x11-t10/) | Standard |
-| Follow | End of life announced on each deprecated operation | 5 | 5 | One leaves the old version before it stops | [RFC 9745](https://www.rfc-editor.org/rfc/rfc9745); code assistants suggest 25 to 37 % of [deprecated functions](https://arxiv.org/html/2406.09834v3) | Standard, measured on a close case |
-
-The whole grid: 18 criteria and 140 points for the agents, 10 criteria and 110 points for the humans. How the points are shared out stays a
-choice: no study found compares all these criteria.
 
 ## Bonuses, not counted yet
 

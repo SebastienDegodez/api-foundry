@@ -28,9 +28,9 @@ test.describe('the points of a contract', () => {
   test('S1_Karim lit les points pour les agents et pour les humains, sans leur détail (AC-01)', async ({ page }) => {
     await openQualityOf(page, 'acme-orders');
 
-    await expect(points(page).getByRole('listitem')).toHaveText(['Agents: 66 / 105', 'Humans: 75 / 95']);
+    await expect(points(page).getByRole('listitem')).toHaveText(['Agents: 72 / 120', 'Humans: 76 / 105']);
     await expect(points(page)).toContainText('Version 1.4.0, scored on 2026-12-09 at 10:20');
-    await expect(points(page)).toContainText('The grid is under construction');
+    await expect(points(page)).toContainText('The status these points lead to is not given yet');
     await expect(points(page)).toContainText('The points of each criterion stay with the owner team.');
     await expect(points(page).getByRole('table')).toHaveCount(0);
     await page.screenshot({ path: 'e2e-captures/contract-score-totals-light.png', fullPage: true });
@@ -39,7 +39,7 @@ test.describe('the points of a contract', () => {
   test("S2_Lina, de l'équipe propriétaire, lit les points de chaque critère (AC-02)", async ({ page }) => {
     await openQualityOf(page, 'acme-payments');
 
-    await expect(points(page).getByRole('listitem')).toHaveText(['Agents: 56 / 105', 'Humans: 55 / 95']);
+    await expect(points(page).getByRole('listitem')).toHaveText(['Agents: 62 / 120', 'Humans: 56 / 105']);
     await expect(points(page).getByRole('table', { name: 'Points of each criterion' }).getByRole('row')).toHaveText([
       /Criterion\s*Agents\s*Humans/,
       'Understand',
@@ -55,10 +55,13 @@ test.describe('the points of a contract', () => {
       /HTTP methods used as defined\s*5 \/ 5\s*5 \/ 5/,
       /Paths without a verb\s*not counted\s*10 \/ 10/,
       'Recover after an error',
-      /Expected errors declared\s*5 \/ 10\s*5 \/ 10/,
+      /Expected errors declared\s*6 \/ 10\s*6 \/ 10/,
       /Stable errors\s*5 \/ 10\s*not counted/,
       /Idempotency\s*0 \/ 5\s*not counted/,
-      /Call limit announced\s*0 \/ 5\s*not counted/
+      /Call limit announced\s*0 \/ 5\s*not counted/,
+      'Act safely',
+      /Authentication declared\s*0 \/ 10\s*0 \/ 10/,
+      /Encrypted connection\s*5 \/ 5\s*not counted/
     ]);
     await page.screenshot({ path: 'e2e-captures/contract-score-criteria-light.png', fullPage: true });
     await page.locator('#theme').click();

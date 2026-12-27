@@ -1,16 +1,20 @@
 namespace Foundry.Domain.ContractScores;
 
-/// <summary>An operation of a contract: how it is called, and what it answers.</summary>
-public sealed record CallableOperation(OperationCall Call, OperationAnswers Answers)
+/// <summary>An operation of a contract: on which terms it is called, and what it answers.</summary>
+public sealed record CallableOperation(OperationTerms Terms, OperationAnswers Answers)
 {
+    internal OperationCall Call() => Terms.Call;
+
+    internal OperationStanding Standing() => Terms.Standing;
+
     internal DeclaredAnswers Declared() => Answers.Declared;
 
     /// <summary>Whether it tells what it answers when all goes well; a GET that answers <c>200</c> without any content hides what it reads (RFC 9110).</summary>
     internal bool TellsSuccess() =>
-        Declared().TellSuccess() && !(Call.Route.Method == "GET" && Declared().To("200").Any(answer => answer.Body().IsEmpty()));
+        Declared().TellSuccess() && !(Call().Route.Method == "GET" && Declared().To("200").Any(answer => answer.Body().IsEmpty()));
 
     /// <summary>Whether calling it twice makes two things: a POST that creates (<c>201</c>) or starts a work (<c>202</c>).</summary>
-    internal bool Creates() => Call.Route.Method == "POST" && (Declared().To("201").Any() || Declared().To("202").Any());
+    internal bool Creates() => Call().Route.Method == "POST" && (Declared().To("201").Any() || Declared().To("202").Any());
 
     /// <summary>
     /// How stable its errors are: 2 when each can be read in the standard format, 1 when they all follow the schema the contract
@@ -44,13 +48,14 @@ public sealed record CallableOperations(IReadOnlyList<CallableOperation> All)
     internal Share TellSuccess() => Share.Of(All, operation => operation.TellsSuccess());
 
     /// <summary>Those that use their method as HTTP defines it.</summary>
-    internal Share KeepToTheirMethod() => Share.Of(All, operation => operation.Call.KeepsToItsMethod());
+    internal Share KeepToTheirMethod() => Share.Of(All, operation => operation.Call().KeepsToItsMethod());
 
     /// <summary>Those whose path names resources alone, no action.</summary>
-    internal Share NameResources() => Share.Of(All, operation => operation.Call.Route.NamesResources());
+    internal Share NameResources() => Share.Of(All, operation => operation.Call().Route.NamesResources());
 
-    /// <summary>The errors they are expected to declare, all operations together, and those they do.</summary>
-    internal Share TellExpectedErrors() => All.Aggregate(Share.None, (total, operation) => total.With(operation.Answers.TellExpectedErrors()));
+    /// <summary>Those an error is expected of, and that declare each.</summary>
+    internal Share TellExpectedErrors() =>
+        Share.Of([.. All.Where(operation => operation.Answers.ExpectedErrors.Count > 0)], operation => operation.Answers.TellExpectedErrors());
 
     /// <summary>How stable their errors are: a caller reads them all the same way.</summary>
     internal Share KeepErrorsStable()
@@ -60,13 +65,24 @@ public sealed record CallableOperations(IReadOnlyList<CallableOperation> All)
     }
 
     /// <summary>Those that create, and may be tried again without creating twice.</summary>
-    internal Share AllowRetries() => Share.Of([.. All.Where(operation => operation.Creates())], operation => operation.Call.TakesAnIdempotencyKey());
+    internal Share AllowRetries() => Share.Of([.. All.Where(operation => operation.Creates())], operation => operation.Call().TakesAnIdempotencyKey());
 
     /// <summary>Those that change something, and tell that the calls are limited.</summary>
-    internal Share TellTheirLimit() => Share.Of([.. All.Where(operation => operation.Call.Route.Changes())], operation => operation.Declared().Answer("429"));
+    internal Share TellTheirLimit() => Share.Of([.. All.Where(operation => operation.Call().Route.Changes())], operation => operation.Declared().Answer("429"));
 
     /// <summary>Those that answer before the work is done (<c>202</c>), and tell where to follow it.</summary>
-    internal Share LetFollow() => Share.Of([.. All.SelectMany(operation => operation.Declared().To("202"))], accepted => accepted.Content.LeadsOn);
+    internal Share LetFollow() => Share.Of([.. All.SelectMany(operation => operation.Declared().To("202"))], accepted => accepted.Content.Signs.LeadOn());
+
+    /// <summary>Those whose access is told.</summary>
+    internal Share TellTheirAccess() => Share.Of(All, operation => operation.Standing().Access.Told);
+
+    /// <summary>Those OAuth protects, and that name the right they need: a token then holds no more.</summary>
+    internal Share NameTheirRight() => Share.Of([.. All.Select(operation => operation.Standing().Access.Rights).OfType<IReadOnlyList<string>>()], rights => rights.Count > 0);
+
+    /// <summary>The deprecated ones, and that tell when they stop.</summary>
+    internal Share AnnounceTheirEnd() => Share.Of(
+        [.. All.Where(operation => operation.Standing().Deprecated)],
+        operation => operation.Declared().All.Any(answer => answer.Content.Signs.AnnounceTheEnd()));
 
     /// <summary>The schema most errors follow, none when no error names a shared one.</summary>
     private string? SharedErrorSchema() =>

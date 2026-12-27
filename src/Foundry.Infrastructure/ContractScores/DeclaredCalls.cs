@@ -10,10 +10,8 @@ namespace Foundry.Infrastructure.ContractScores;
 /// </summary>
 internal static class DeclaredCalls
 {
-    private const string Location = "Location";
-
     internal static ContractCalls Of(OpenApiDocument api, IReadOnlyDictionary<string, IReadOnlyList<string>> expectedErrors) =>
-        new(new ServerAddresses(Addresses(api)), new CallableOperations([.. OperationsOf(api).Select(found => Operation(found, expectedErrors))]));
+        new(new ContractEntry(new ServerAddresses(Addresses(api)), DeclaredAccess.SchemesOf(api)), new CallableOperations([.. OperationsOf(api).Select(found => Operation(found, DeclaredAccess.Of(found.Operation, api), expectedErrors))]));
 
     /// <summary>The operations of a contract, each with its path.</summary>
     internal static IEnumerable<PathOperation> OperationsOf(OpenApiDocument api) =>
@@ -35,12 +33,14 @@ internal static class DeclaredCalls
     private static string Address(OpenApiServer? server) => (server?.Variables ?? new Dictionary<string, OpenApiServerVariable>())
         .Aggregate(server?.Url ?? string.Empty, (address, variable) => address.Replace("{" + variable.Key + "}", variable.Value?.Default, StringComparison.Ordinal));
 
-    private static CallableOperation Operation(PathOperation found, IReadOnlyDictionary<string, IReadOnlyList<string>> expectedErrors)
+    private static CallableOperation Operation(PathOperation found, OperationAccess access, IReadOnlyDictionary<string, IReadOnlyList<string>> expectedErrors)
     {
         var (path, item, method, operation) = found;
         var parameters = (item.Parameters ?? []).Concat(operation.Parameters ?? []).Select(parameter => parameter?.Name).OfType<string>();
         return new CallableOperation(
-            new OperationCall(new OperationRoute(method, path), new OperationInput(operation.RequestBody is not null, [.. parameters])),
+            new OperationTerms(
+                new OperationCall(new OperationRoute(method, path), new OperationInput(operation.RequestBody is not null, [.. parameters])),
+                new OperationStanding(access, operation.Deprecated)),
             new OperationAnswers(
                 new DeclaredAnswers([.. (operation.Responses ?? []).Where(response => response.Value is not null).Select(Answer)]),
                 expectedErrors.GetValueOrDefault(new OperationKey(method + " " + path).Value, [])));
@@ -48,10 +48,7 @@ internal static class DeclaredCalls
 
     private static DeclaredAnswer Answer(KeyValuePair<string, IOpenApiResponse> response) => new(
         new AnswerStatus(response.Key),
-        new AnswerContent(new AnswerBody([.. MediaTypes.Of(response.Value).Select(Described)]), LeadsOn(response.Value)));
-
-    private static bool LeadsOn(IOpenApiResponse response) =>
-        response.Links?.Count > 0 || response.Headers?.Keys.Contains(Location, StringComparer.OrdinalIgnoreCase) is true;
+        new AnswerContent(new AnswerBody([.. MediaTypes.Of(response.Value).Select(Described)]), new AnswerSigns([.. response.Value.Headers?.Keys ?? []], response.Value.Links?.Count > 0)));
 
     private static DescribedBody Described(KeyValuePair<string, IOpenApiMediaType> content) =>
         new(new MediaType(content.Key), content.Value.Schema is { } schema ? new BodySchema((schema as OpenApiSchemaReference)?.Reference.Id) : null);

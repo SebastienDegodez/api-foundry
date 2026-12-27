@@ -1,11 +1,16 @@
 namespace Foundry.Domain.ContractScores;
 
-/// <summary>What the criteria of a family tell: whether a contract is understood, called without surprise, and what to do after an error.</summary>
+/// <summary>
+/// What the criteria of a family tell: whether a contract is understood, called without surprise, what to do after an error,
+/// how one acts safely, and when to leave it.
+/// </summary>
 public enum CriterionFamily
 {
     Understand,
     Call,
     Recover,
+    Secure,
+    Follow,
 }
 
 /// <summary>The name of a criterion: its code (<c>described-fields</c>), which never changes once published, and its family.</summary>

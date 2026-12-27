@@ -22,8 +22,7 @@ timeline
   a check of the document, without AI and without calling the API.
 - **Apart from the audit.** The [audit](../contract-audit/README.md) lists the problems by the rules a team chose; the points follow the grid.
   Neither reads the result of the other; both ask an operation for the same errors.
-- **No status while the grid is incomplete.** The page says so: « Understand », « Call » and « Recover » are counted,
-  « Act safely » and « Follow » are not yet.
+- **No status yet.** The page says so; the thresholds and the rules that come before the points are [decided](grid.md#status-not-given-yet).
 
 ## Score the contracts
 
@@ -96,3 +95,6 @@ never the conformity of an implementation (principle 7).
 | Errors of one shared schema earn half of the points of the stable errors | none | #972 AC-01 |
 | A creation without idempotency key earns nothing on it | none | #972 AC-02 |
 | A read-only API is not judged on its creations, its writes nor its long work | none | #972 AC-03 |
+| A contract without any security earns nothing on the access, and its safety leaves the total | none | #973 AC-01 |
+| A key in the address earns nothing on the safe authentication | none | #973 AC-02 |
+| A deprecated operation that announces no end earns nothing on it | none | #973 AC-03 |

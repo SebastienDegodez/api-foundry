@@ -16,5 +16,8 @@ public sealed record ContractUse(ContractExchanges Exchanges, ContractCalls Call
 /// <summary>What the calls of a contract exchange: the fields and parameters it declares, and the contents of its requests and responses.</summary>
 public sealed record ContractExchanges(ContractFields Fields, ContractContents Contents);
 
-/// <summary>The calls of a contract: the addresses of its servers, and its operations.</summary>
-public sealed record ContractCalls(ServerAddresses Servers, CallableOperations Operations);
+/// <summary>The calls of a contract: what they go through, and its operations.</summary>
+public sealed record ContractCalls(ContractEntry Entry, CallableOperations Operations);
+
+/// <summary>What every call goes through: the addresses of the servers, and the ways to authenticate the contract declares.</summary>
+public sealed record ContractEntry(ServerAddresses Servers, AccessSchemes Schemes);

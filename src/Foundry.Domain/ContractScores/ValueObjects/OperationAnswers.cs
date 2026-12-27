@@ -6,8 +6,8 @@ namespace Foundry.Domain.ContractScores;
 /// </summary>
 public sealed record OperationAnswers(DeclaredAnswers Declared, IReadOnlyList<string> ExpectedErrors)
 {
-    /// <summary>The expected errors, and those it declares.</summary>
-    internal Share TellExpectedErrors() => Share.Of(ExpectedErrors, Declared.Answer);
+    /// <summary>Whether it declares each of the errors expected of it.</summary>
+    internal bool TellExpectedErrors() => ExpectedErrors.All(Declared.Answer);
 }
 
 /// <summary>The responses an operation declares.</summary>
