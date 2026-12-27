@@ -199,25 +199,77 @@ public sealed class ExampleCoherenceTests
     [Fact]
     public void AValueDrawnAgainIsTracedToTheGenerator()
     {
-        var change = Operation(Change, new RequestSpecification(Name(Schemas.Patterned("^CL-[0-9]{1,6}$", "\"CL-1\"")), Pastry));
+        var read = StatesOf(Schemas.Patterned("^CL-[0-9]{1,6}$", "\"CL-1\""), "name");
 
-        var names = PathNames(WithBoundaries().Design(Contract(change), Resolution([])));
+        var names = PathNames(WithStates().Design(Contract(read), Resolution([])));
 
         Assert.EndsWith(" contract", names[0], StringComparison.Ordinal);
         Assert.All(names.Skip(1), name => Assert.EndsWith(" generators.format v1", name, StringComparison.Ordinal));
     }
 
-    /// <summary>The key of each example of <c>PATCH /orders/{key}</c>: nominal, then two valid quantities.</summary>
-    private static List<string> KeysOf(SchemaSpecification key)
+    [Fact]
+    public void AnExampleItsBodyTellsApartKeepsTheKeyOfTheOthersWhenThePatternRefusesANumber()
     {
-        var parameters = new OrderedDictionary<string, SchemaSpecification> { ["key"] = key };
+        var claim = Schemas.Patterned("^CL-[0-9]{1,6}$", "\"CL-1\"");
         var change = new ContractOperation(new OperationKey("PATCH /orders/{key}"),
             new OperationSpecification(
-                new RequestSpecification(new ParameterSpecifications(parameters),
-                    Schemas.Object("quantity", Schemas.Bounded("integer", Schemas.Inclusive("1"), Schemas.Inclusive("2")))),
+                new RequestSpecification(Key(claim), Schemas.Object("quantity", Schemas.Bounded("integer", Schemas.Inclusive("1"), Schemas.Inclusive("9")))),
                 new ResponseSpecifications([ContentResponse.Of("200", null)])));
-        return [.. DesignWithBoundaries(change).Examples.Stream().Select(example => Parameter(example, "key"))];
+
+        var examples = DesignWithBoundaries(change).Examples.Stream().ToList();
+
+        var bodies = examples.Select(example => example.Request().Body!.Json).ToList();
+        Assert.Equal(bodies.Count, bodies.Distinct().Count());
+        Assert.All(examples, example => Assert.Equal("\"CL-1\"", Parameter(example, "key")));
     }
+
+    [Fact]
+    public void AKeyTheContractsNamedExampleServesIsDrawnAgainAndSharedByTheExamplesTheirBodyTellsApart()
+    {
+        var parameters = new ParameterSpecifications(
+            new OrderedDictionary<string, SchemaSpecification> { ["key"] = Schemas.Patterned("^CL-[0-9]{1,6}$", "\"CL-1\"") },
+            new Dictionary<string, IReadOnlyList<ExampleValue>> { ["key"] = [new ExampleValue("\"CL-1\"")] });
+        var change = new ContractOperation(new OperationKey("PATCH /orders/{key}"),
+            new OperationSpecification(
+                new RequestSpecification(parameters, Schemas.Object("quantity", Schemas.Bounded("integer", Schemas.Inclusive("1"), Schemas.Inclusive("9")))),
+                new ResponseSpecifications([ContentResponse.Of("200", null)])));
+
+        var keys = DesignWithBoundaries(change).Examples.Stream().Select(example => Parameter(example, "key")).ToList();
+
+        Assert.NotEqual("\"CL-1\"", Assert.Single(keys.Distinct()));
+    }
+
+    [Fact]
+    public void ADictionaryValueIsNeverReplacedByANumberAndItsCollisionIsNoted()
+    {
+        var read = StatesOf(Schemas.Scalar("string"), "name");
+
+        var examples = WithStates().Design(Contract(read), Resolution(["Millefeuille", "Eclair"])).Examples.Stream().ToList();
+
+        Assert.Equal(["\"Eclair\"", "\"Millefeuille\""], examples.Take(2).Select(example => Parameter(example, "name")).Order(StringComparer.Ordinal));
+        Assert.Contains(Parameter(examples[2], "name"), examples.Take(2).Select(example => Parameter(example, "name")));
+        Assert.All(examples.Take(2), example => Assert.Empty(example.Values().Notes));
+        Assert.Equal([new ValueNote(ValuePath.Parameter("name"), "SharedIdentifier")], examples[2].Values().Notes);
+    }
+
+    /// <summary>The key of each example of <c>GET /orders/{key}</c>, that nothing but the key tells apart: nominal, then two states.</summary>
+    private static List<string> KeysOf(SchemaSpecification key) =>
+        [.. WithStates().Design(Contract(StatesOf(key, "key")), Resolution([])).Examples.Stream().Select(example => Parameter(example, "key"))];
+
+    private static ContractOperation StatesOf(SchemaSpecification key, string name) =>
+        new(new OperationKey("GET /orders/{" + name + "}"),
+            new OperationSpecification(
+                new RequestSpecification(new ParameterSpecifications(new OrderedDictionary<string, SchemaSpecification> { [name] = key }), null),
+                new ResponseSpecifications([ContentResponse.Of("200", new DeclaredContent(Json, new BodySpecification(
+                    Schemas.Object("status", new SchemaSpecification(
+                        new DeclaredValues(null, new EnumeratedValues([new ExampleValue("\"PAID\""), new ExampleValue("\"SHIPPED\"")])),
+                        new SchemaStructure(SchemaType.Of("string"), SchemaMembers.None()))),
+                    DeclaredExamples.None())))])));
+
+    private static ParameterSpecifications Key(SchemaSpecification schema) =>
+        new(new OrderedDictionary<string, SchemaSpecification> { ["key"] = schema });
+
+    private static ExampleDesigner WithStates() => new([new NominalExampleDesigner(), new StateExampleDesigner()]);
 
     /// <summary>An integer identifier between the bounds, declaring the example 2.</summary>
     private static SchemaSpecification Identifier(string minimum, string maximum) =>

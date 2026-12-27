@@ -169,10 +169,12 @@ public sealed partial class MicrocksDispatchersTests(SharedInfrastructure infras
         {
             using var response = await Http.GetAsync($"{mock}/claims/{claim}", token);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            Assert.Contains("\"status\":\"" + state + "\"", (await response.Content.ReadAsStringAsync(token)).Replace(" ", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
+            var body = (await response.Content.ReadAsStringAsync(token)).Replace(" ", string.Empty, StringComparison.Ordinal);
+            Assert.Contains("\"status\":\"" + state + "\"", body, StringComparison.Ordinal);
+            Assert.Contains("\"id\":\"" + claim + "\"", body, StringComparison.Ordinal);
         }
 
-        Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(Get($"{mock}/claims/CL-1"), token));
+        Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(Get($"{mock}/claims/CL-999999"), token));
     }
 
     [GeneratedRegex(@"state\.transitions status (\w+):\s+request:\s+parameters:\s+claimId: (CL-[0-9]{1,6})\s")]

@@ -18,10 +18,9 @@ public sealed partial record ContractOperation(OperationKey Operation, Operation
     {
         ExampleLabel label = ExampleLabel.Of(Technique.Nominal);
         ExampleKey key = new(Operation, ExampleName.Of(label));
-        ExampleValues values = new(Operation, resolution);
-        return Specification.NominalExchange(values) is { } exchange
+        return new ExampleContext(Operation, resolution).Designed(values => Specification.NominalExchange(values) is { } exchange
             ? new Example(key, label, exchange, values.Traces())
-            : null;
+            : null);
     }
 
     /// <summary>
@@ -66,16 +65,15 @@ public sealed partial record ContractOperation(OperationKey Operation, Operation
     internal Example? ExampleWith(ExampleLabel label, RequestField field, DesignedValue value, ValueResolution resolution)
     {
         ExampleKey key = new(Operation, ExampleName.Of(label, field.Path, value.CaseName));
-        ExampleValues values = new(Operation, resolution);
-        return Specification.ExchangeWith(field, value, value.SetBy(label), values) is { } exchange
+        return new ExampleContext(Operation, resolution).Designed(values => Specification.ExchangeWith(field, value, value.SetBy(label), values) is { } exchange
             ? new Example(key, label, exchange, values.Traces())
-            : null;
+            : null);
     }
 
     /// <summary>
     /// One example per state of the resource it reads (E3.5, §8): for a <c>GET</c> whose first success body has a top-level
     /// enumerated state field (<see cref="StateField.Names"/>), the nominal example with that field set to each enumerated
-    /// value, at most <see cref="MostStates"/>, traced to the label's technique and named
+    /// value and its identifier to the one the request names, at most <see cref="MostStates"/>, traced to the label's technique and named
     /// <c>&lt;algorithm&gt; &lt;field&gt; &lt;state&gt;</c>, a value the enumeration repeats once; none otherwise.
     /// </summary>
     internal IEnumerable<Example> StateExamples(ExampleLabel label, ValueResolution resolution) =>
@@ -93,16 +91,34 @@ public sealed partial record ContractOperation(OperationKey Operation, Operation
     private Example? StateExample(ExampleLabel label, RequestField field, ExampleValue state, ValueResolution resolution)
     {
         ExampleKey key = new(Operation, ExampleName.Of(label, field.Path, state.Text()));
-        ExampleValues values = new(Operation, resolution);
         ResolvedValue designed = new(state, ValueOrigin.SetBy(label));
-        if (Specification.NominalExchange(values) is not { } nominal)
+        return new ExampleContext(Operation, resolution).Designed(values =>
         {
-            return null;
-        }
+            if (Specification.NominalExchange(values) is not { } nominal)
+            {
+                return null;
+            }
 
-        ExampleExchange exchange = new(nominal.Request,
-            nominal.Response.WithBodyField(field.Path, values.Designed(field.Path.InResponseBody(), designed)));
-        return new Example(key, label, exchange, values.Traces());
+            var response = Identified(nominal.Response, values)
+                .WithBodyField(field.Path, values.Designed(field.Path.InResponseBody(), designed));
+            return new Example(key, label, new ExampleExchange(nominal.Request, response), values.Traces());
+        });
+    }
+
+    /// <summary>
+    /// The response of a state on the resource its request names: each identifier its body gives takes the value of the path
+    /// parameter it answers, even when the contract declares an example of the body, whose other values are kept. An
+    /// identifier the body leaves out, or whose schema refuses that value, stays as it is.
+    /// </summary>
+    private ExampleResponse Identified(ExampleResponse response, ExampleValues values)
+    {
+        var members = response.Payload?.Body is { } body ? JsonText.Members(body) : null;
+        return Specification.AnsweredIdentifiers(Operation, PathParameters())
+            .Where(answered => members?.ContainsKey(answered.Field.Path.Last()) == true)
+            .Aggregate(response, (identified, answered) =>
+                values.Asked(answered.Parameter) is { } asked && new DrawnIdentifier(answered.Parameter, asked).Written(answered.Field.Schema) is { } written
+                    ? identified.WithBodyField(answered.Field.Path, values.GivenAgain(answered.Field.Path.InResponseBody(), written))
+                    : identified);
     }
 
     internal CoverageGap Gap(ExampleLabel label, RequestField field, GapReason reason) =>
@@ -127,11 +143,11 @@ public sealed partial record ContractOperation(OperationKey Operation, Operation
     internal Example? ScenarioExample(string name, ScenarioTrace scenario, OrderedDictionary<string, string> cells, ValueResolution resolution)
     {
         ExampleKey key = new(Operation, new ExampleName(name));
-        ExampleValues values = new(Operation, resolution.With(new GherkinValues(scenario.Reference, cells)));
+        ExampleContext context = new(Operation, resolution.With(new GherkinValues(scenario.Reference, cells)));
         ValueList<ValueNote> rejected = Specification.Request.Rejected(cells);
-        return Specification.NominalExchange(values) is { } exchange
+        return context.Designed(values => Specification.NominalExchange(values) is { } exchange
             ? new Example(key, ExampleLabel.Of(scenario), exchange, values.Traces().Noted(rejected))
-            : null;
+            : null);
     }
 
     [GeneratedRegex("\\{([^}]+)\\}")]

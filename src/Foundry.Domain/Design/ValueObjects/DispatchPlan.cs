@@ -3,15 +3,15 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Domain.Design;
 
 /// <summary>
-/// The dispatchers of an API (#626): the rule deduced for each operation of the contract from its generated examples, and
-/// what the folder of the API already holds. A rule is written when Microcks needs it (AC-01), when every example is
+/// The dispatchers of an API (#626): the rule deduced for each operation of the contract from its generated examples, those the
+/// folder of the API already delivers taken as they are there (a merge never replaces them), and what that folder already holds. A rule is written when Microcks needs it (AC-01), when every example is
 /// reached (AC-05) and when no APIMetadata file of the API already fixes the operation's dispatcher, which is kept (AC-07).
 /// </summary>
 public sealed class DispatchPlan(IReadOnlyList<DeducedDispatch> deduced, ApiMetadataFolder folder)
 {
     public static DispatchPlan Of(RestContract contract, ExampleSet examples, ApiMetadataFolder folder) =>
         new([.. contract.OperationKeys()
-            .Select(key => new OperationExamples(contract.Operation(key)!, [.. examples.Stream().Where(example => example.Operation() == key)]))
+            .Select(key => new OperationExamples(contract.Operation(key)!, [.. examples.Stream().Where(example => example.Operation() == key).Select(folder.InTheMock)]))
             .Select(DispatchDeduction.Of)
             .OfType<DeducedDispatch>()], folder);
 

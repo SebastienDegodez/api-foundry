@@ -6,8 +6,8 @@ namespace Foundry.Domain.Design;
 /// &lt;stepId&gt;</c> (<c>-2</c>… when the operation already holds that name). An example designed earlier that holds the
 /// same values is given again, never designed twice. A design whose body answers another value than a criterion asks (the
 /// contract does not accept it) is flagged <c>CriterionOutsideContract</c>; one that does not hold the propagated values,
-/// or that takes the path values of a named or kept example (Microcks would not tell them apart, PRD §5: a parameter whose
-/// pattern, enumeration or format admits no other value), <c>NoCoherentExample</c>.
+/// or that takes the path values of a named or kept example (Microcks would not tell them apart, PRD §5: a parameter the team
+/// gives its only value, or for which Foundry can write no other value its schema accepts), <c>NoCoherentExample</c>.
 /// </summary>
 internal sealed class DesignedExamples
 {
@@ -18,7 +18,7 @@ internal sealed class DesignedExamples
 
     internal DesignedExamples(RestContract contract, ValueResolution resolution)
     {
-        inputs = new DesignInputs(contract, resolution);
+        inputs = new DesignInputs(contract, resolution.Alone());
     }
 
     /// <summary>
@@ -126,7 +126,7 @@ internal sealed class DesignedExamples
     /// <summary>
     /// Whether Microcks would serve another example for the same request: one of the operation, named in the contract or
     /// kept earlier, takes the same value at each path parameter it dispatches on (PRD §5). A path value is drawn apart
-    /// from theirs, but a parameter whose pattern, enumeration or format admits no other value keeps the one they took.
+    /// from theirs, but a parameter for which Foundry can write no other value, or that the team gives, keeps the one they took.
     /// </summary>
     private bool DispatchedElsewhere(WorkflowOperation operation, NamedExample designed)
     {

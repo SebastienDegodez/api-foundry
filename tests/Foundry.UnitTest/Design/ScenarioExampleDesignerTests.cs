@@ -103,6 +103,35 @@ public sealed class ScenarioExampleDesignerTests
     }
 
     [Theory]
+    [InlineData("^CL-[0-9]{1,6}$")]
+    [InlineData("^CL-")]
+    public void TheIdentifierARowGivesIsKeptAndNotedOnlyWhenNothingElseTellsTheExampleApart(string pattern)
+    {
+        var close = new ContractOperation(new OperationKey("POST /claims/{claimId}/close"), new OperationSpecification(
+            new RequestSpecification(
+                new ParameterSpecifications(new OrderedDictionary<string, SchemaSpecification> { ["claimId"] = Schemas.Patterned(pattern, null) }),
+                Schemas.Object("claimId", Scalar("string"), "outcome", Scalar("string"))),
+            new ResponseSpecifications([ContentResponse.Of("200", null)])));
+        var closing = Outline("Clore", Closing("paid"), Closing("refused"), Closing("paid"));
+
+        var examples = ScenarioExampleDesigner.Design(
+            Contract(close),
+            new ScenarioCoverage([Link(closing, close.Operation, LinkOrigin.Tag, new Dictionary<string, string>())], [], []),
+            Resolution).Stream().ToList();
+
+        Assert.Equal(3, examples.Count);
+        Assert.All(examples, example =>
+        {
+            Assert.Equal("\"CL-72\"", example.Request().Parameters.Value("claimId")!.Json);
+            Assert.StartsWith("{\"claimId\":\"CL-72\"", example.Request().Body!.Json, StringComparison.Ordinal);
+        });
+        Assert.All(examples.Take(2), example => Assert.Empty(example.Values().Notes));
+        Assert.Equal([new ValueNote(new ValuePath("request.parameters.claimId"), "SharedIdentifier")], examples[2].Values().Notes);
+
+        static OrderedDictionary<string, string> Closing(string outcome) => new() { ["claimId"] = "CL-72", ["outcome"] = outcome };
+    }
+
+    [Theory]
     [InlineData("boolean", "true", "true")]
     [InlineData("boolean", "false", "false")]
     [InlineData("boolean", "oui", "\"oui\"")]

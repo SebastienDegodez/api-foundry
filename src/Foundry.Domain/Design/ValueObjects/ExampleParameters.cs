@@ -21,7 +21,8 @@ public sealed class ExampleParameters
     {
     }
 
-    private ExampleParameters(IReadOnlyDictionary<string, ExampleValue> parameters, IReadOnlyDictionary<string, string> headers)
+    /// <summary>The parameters and the headers of a request already written.</summary>
+    public ExampleParameters(IReadOnlyDictionary<string, ExampleValue> parameters, IReadOnlyDictionary<string, string> headers)
     {
         this.parameters = OrderedMaps.Copy(parameters);
         this.headers = OrderedMaps.Copy(headers);
@@ -55,6 +56,11 @@ public sealed class ExampleParameters
     internal string Filled(string template) =>
         parameters.Aggregate(template, (path, parameter) =>
             path.Replace("{" + parameter.Key + "}", Uri.EscapeDataString(parameter.Value.Text()), StringComparison.Ordinal));
+
+    /// <summary>Each parameter and each header but <c>Accept</c>, as text.</summary>
+    internal IEnumerable<string> Sent() =>
+        parameters.Select(parameter => parameter.Key + "=" + parameter.Value.Text())
+            .Concat(headers.Where(header => header.Key != Accept).Select(header => header.Key + ": " + header.Value));
 
     /// <summary>The names of its parameters, in contract order.</summary>
     internal IEnumerable<string> Names() => parameters.Keys;

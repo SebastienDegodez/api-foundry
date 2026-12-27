@@ -27,7 +27,8 @@ namespace Foundry.Cli;
 /// the values, the export when no check failed, and the error responses the contract does not declare (E1.9); on demand,
 /// <see cref="PlanExamplesMergeUseCase"/> answers what merging the checked examples into the API's examples file adds (#624).
 /// The proposal lives in memory for the run; it holds no business rule and checks no ownership. The report also tells what the
-/// generation did with the dispatchers of the API, whose APIMetadata files it reads in the API's folder (#626).
+/// generation did with the dispatchers of the API, whose APIMetadata files it reads in the API's folder (#626), with the examples
+/// that folder delivers when the run is merged into it.
 /// </summary>
 internal sealed class GenerationPipeline
 {
@@ -42,14 +43,14 @@ internal sealed class GenerationPipeline
     private readonly PlanExamplesMergeUseCase merge;
     private readonly PlanMetadataMergeUseCase metadataMerge;
 
-    public GenerationPipeline(TeamSpaceFolder folder, ReviewPage reviewPage, string apiFolder)
+    public GenerationPipeline(TeamSpaceFolder folder, ReviewPage reviewPage, IApiMetadataFolderGateway apiFolder)
     {
         this.folder = folder;
         var settings = TeamSpaceModule.SettingsOf(folder.Directory);
         var (proposals, unitOfWork) = ProposalModule.InMemoryProposals();
         var deliveries = ProposalModule.DeliverySourcesOf(settings, new MessagesPullRequestWording(), reviewPage);
         var generation = DesignModule.ExampleGenerationReadsOf(settings);
-        generate = new GeneratePipelineExamplesUseCase(generation, DesignModule.ApiMetadataWriter(), DesignModule.ApiMetadataFolderOf(apiFolder));
+        generate = new GeneratePipelineExamplesUseCase(generation, DesignModule.ApiMetadataWriter(), apiFolder);
         submit = new SubmitProposalUseCase(unitOfWork, UserAuthorizationModule.ContributorOf(folder.TeamSpace));
         coverage = new ReportOperationCoverageUseCase(proposals);
         notes = new ReportValueNotesUseCase(proposals);

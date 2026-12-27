@@ -32,11 +32,8 @@ public sealed record ValueField(FieldAddress Address, FieldDeclaration Declarati
     internal static string Normalized(string name) =>
         string.Concat(name.ToLowerInvariant().Where(character => character is >= 'a' and <= 'z' or >= '0' and <= '9'));
 
-    /// <summary>
-    /// Whether it is a parameter its operation's path names, the key Microcks dispatches on: <c>name</c> of
-    /// <c>GET /pastry/{name}</c> (PRD §5).
-    /// </summary>
-    internal bool IsPathParameter() => Path.IsParameter() && Operation.Value.Contains("{" + Name + "}", StringComparison.Ordinal);
+    /// <summary>Whether it is a parameter its operation's path names, the key Microcks dispatches on (PRD §5).</summary>
+    internal bool IsPathParameter() => Address.IsPathParameter();
 
     /// <summary>A property of this object field.</summary>
     internal ValueField Property(string property, SchemaSpecification propertySchema, ExampleValue? declared) =>

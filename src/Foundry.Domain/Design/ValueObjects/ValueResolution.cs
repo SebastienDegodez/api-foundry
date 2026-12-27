@@ -45,6 +45,21 @@ public sealed class ValueResolution
     /// </summary>
     internal ValueResolution Trial() => new(rules, chain.Trial());
 
+    /// <summary>
+    /// The same resolution for an example nothing but its path tells apart: a path parameter whose schema accepts no number
+    /// takes a value drawn again rather than the one the others share (PRD §5).
+    /// </summary>
+    internal ValueResolution Alone() => new(rules, chain.Alone());
+
+    /// <summary>Keeps the request an example of the operation sends; whether no example of it sent the same one before.</summary>
+    internal bool Send(OperationKey operation, ExampleRequest request) => chain.Send(operation, request);
+
+    /// <summary>The value a named example of the contract gives a path parameter, which Microcks already serves, taken.</summary>
+    internal void Serve(ValueField field, ExampleValue value) => chain.Serve(field, value);
+
+    /// <summary>Whether a named example of the contract takes the value at that path parameter.</summary>
+    internal bool Serves(FieldAddress address, ExampleValue value) => chain.Serves(address, value);
+
     /// <summary>Keeps the path parameter values the trial design took.</summary>
     internal void Adopt(ValueResolution trial) => chain.Adopt(trial.chain);
 

@@ -8,7 +8,9 @@ namespace Foundry.Domain.Design;
 /// required property no rank of PRD §9 resolves and the contract alone does not give, left out for a person to complete
 /// (<c>RequiredValueToComplete</c>, E1.8); a required boolean or error code, or a member of the Problem Details body of an
 /// error, deduced from the contract alone, to review and never to take for final (<c>DeducedValueToReview</c>, E1.8, #625);
-/// a required identifier numbered after its name, a generic value a person replaces (<c>GenericPlaceholder</c>, E1.8).
+/// a required identifier numbered after its name, a generic value a person replaces (<c>GenericPlaceholder</c>, E1.8);
+/// an identifier the team gives (a scenario's row, a dictionary) that another example of the operation already takes while
+/// nothing else tells the two requests apart, kept as given (<c>SharedIdentifier</c>, PRD §5).
 /// </summary>
 public sealed record ValueNote(ValuePath Path, string Reason)
 {
@@ -19,4 +21,5 @@ public sealed record ValueNote(ValuePath Path, string Reason)
     internal const string RequiredValueToComplete = "RequiredValueToComplete";
     internal const string DeducedValueToReview = "DeducedValueToReview";
     internal const string GenericPlaceholder = "GenericPlaceholder";
+    internal const string SharedIdentifier = "SharedIdentifier";
 }

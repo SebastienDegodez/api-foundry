@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Json.Schema;
 
 namespace Foundry.IntegrationTest.Cli;
@@ -11,7 +12,7 @@ namespace Foundry.IntegrationTest.Cli;
 /// machine gives each rule deduced, to review. The scenarios are those of pipeline-dispatchers.feature
 /// (Foundry.UnitTest/PipelineGeneration), run here through the entry point.
 /// </summary>
-public sealed class GenerateDispatchersTests : IDisposable
+public sealed partial class GenerateDispatchersTests : IDisposable
 {
     private const string Karims = "# Dispatchers set by Karim: keep them.\napiVersion: mocks.microcks.io/v1alpha1\nkind: APIMetadata\n"
         + "metadata:\n  name: Contract Quotes\n  version: \"1.0\"\noperations:\n  GET /contracts/{contractId}:\n    dispatcher: URI_PARTS # by hand\n    dispatcherRules: contractId\n";
@@ -177,6 +178,38 @@ public sealed class GenerateDispatchersTests : IDisposable
         Assert.Equal(older, File.ReadAllText(metadata));
         Assert.False(File.Exists(examples));
     }
+
+    // #986: the examples delivered before the states had an identifier of their own are never replaced, so the report still
+    // says that they are not reached, and announces no identifier the file does not hold
+    [Fact]
+    public async Task States_already_delivered_on_one_identifier_are_still_reported_unreached()
+    {
+        var examples = Path.Combine(Directory.CreateDirectory(Path.Combine(workspace, "apis", "claims")).FullName, "claims.examples.yaml");
+        Assert.True((await MergeClaimsAsync(examples)).ExitCode == 0);
+        var metadata = Path.ChangeExtension(Path.ChangeExtension(examples, null), ".metadata.yaml");
+        var text = File.ReadAllText(examples);
+        var states = StateOfAClaim().Matches(text);
+        Assert.Equal(3, states.Count);
+        var own = states.Select(match => match.Groups[2].Value).ToList();
+        File.WriteAllText(examples, StateOfAClaim().Replace(text, match => match.Groups[1].Value + own[0] + "\n"));
+        File.Delete(metadata);
+
+        var run = await MergeClaimsAsync(examples);
+
+        var lines = run.Output.Split('\n');
+        Assert.Contains("Nothing new: " + examples + " is left as it is.", lines);
+        Assert.Equal(2, lines.Count(line => line.StartsWith("  GET /claims/{claimId} : example \"state.transitions status", StringComparison.Ordinal) && line.Contains("is not reached by its own request", StringComparison.Ordinal)));
+        Assert.All(own.Skip(1), claim => Assert.DoesNotContain(claim, run.Output, StringComparison.Ordinal));
+        Assert.DoesNotContain("GET /claims/{claimId}:", File.Exists(metadata) ? File.ReadAllText(metadata) : string.Empty, StringComparison.Ordinal);
+    }
+
+    [GeneratedRegex(@"(state\.transitions status \w+:\s+request:\s+parameters:\s+claimId: )(CL-[0-9]{1,6})\n")]
+    private static partial Regex StateOfAClaim();
+
+    private Task<CliRun> MergeClaimsAsync(string examples) =>
+        CliRun.Of(
+            "generate", "--contract", TeamSpaces.Contract("claims-api-1.0-with-examples"), "--team-space", teamSpace.Value, "--merge-into", examples,
+            "--technique", "nominal", "--technique", "declared-error", "--technique", "state-transitions", "--language", "en");
 
     // S9 and S12 through the entry point: the report for a machine gives per operation the dispatcher deduced, to review, the
     // dispatcher kept, the responses not generated with their reason, and the APIMetadata file merged into; valid against its schema

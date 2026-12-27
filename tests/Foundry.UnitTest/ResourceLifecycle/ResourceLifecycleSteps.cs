@@ -162,9 +162,14 @@ public sealed partial class ResourceLifecycleSteps
         Assert.All(asked, order => Assert.Matches(identifierForm, order));
     }
 
-    [Then(@"^chaque exemple de « ([^»]+) » répond la commande « ([^»]+) » du contrat$")]
-    public void EachExampleAnswersTheOrderOfTheContract(string operation, string order) =>
-        Assert.All(Produced(operation), example => Assert.StartsWith("{\"id\":\"" + order + "\"", example.Response().Payload!.Body!.Json, StringComparison.Ordinal));
+    [Then(@"^chaque exemple de « ([^»]+) » répond la commande qu'il demande et garde « ([^»]+) » du contrat$")]
+    public void EachExampleAnswersTheOrderItAsksFor(string operation, string kept) =>
+        Assert.All(Produced(operation), example =>
+        {
+            var answer = example.Response().Payload!.Body!.Json;
+            Assert.StartsWith("{\"id\":\"" + example.Request().Parameters.Value("orderId")!.Text() + "\"", answer, StringComparison.Ordinal);
+            Assert.Contains(kept, answer, StringComparison.Ordinal);
+        });
 
     [Then(@"^chaque exemple produit cite « ([^»]+) »$")]
     public async Task EachExampleCites(string algorithm)
