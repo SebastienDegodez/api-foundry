@@ -25,6 +25,7 @@ import type {
   CatalogueFilter,
   CatalogueSearch,
   Conformance,
+  ContractScore,
   ContractAudit,
   ContractChange,
   ConsumerNotices,
@@ -233,6 +234,8 @@ export interface FoundryApi {
   announceServiceEnd(name: string, version: string, servedUntil: string): Promise<ApiCalendar>;
   // The teams migrated to the new version (EP-003-S11): the count for everyone, the teams remaining for the owner team only.
   teamMigrations(name: string): Promise<TeamMigrations>;
+  // The points of the contract of an API for the agents and for the humans; none without a contract Foundry can score.
+  contractScore(name: string): Promise<ContractScore | null>;
   // Who may read an API (A5.2): its visibility and the journal of its decisions; the choice of its owner team, answering
   // the visibility as it now is.
   apiVisibility(name: string): Promise<ApiVisibility>;

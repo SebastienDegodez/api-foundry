@@ -22,13 +22,16 @@ import { ApiRecetteScreen } from '../../recette/ui/ApiRecetteScreen/ApiRecetteSc
 import type { ApiRecetteViewModelInput } from '../../recette/ui/useApiRecetteViewModel/useApiRecetteViewModel';
 import { SdkScreen } from '../../sdk/ui/SdkScreen/SdkScreen';
 import type { SdkViewModelInput } from '../../sdk/ui/useSdkViewModel/useSdkViewModel';
+import { ContractScoreScreen } from '../../contractScore/ui/ContractScoreScreen/ContractScoreScreen';
+import type { ContractScoreViewModelInput } from '../../contractScore/ui/useContractScoreViewModel/useContractScoreViewModel';
 import { ApiVisibilityScreen } from '../../visibility/ui/ApiVisibilityScreen/ApiVisibilityScreen';
 import type { ApiVisibilityViewModelInput } from '../../visibility/ui/useApiVisibilityViewModel/useApiVisibilityViewModel';
 
 export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onChanges' | 'onOperations' | 'onProposed' | 'api'> & {
   api: CatalogueViewModelInput['api'] & ApiChangesViewModelInput['api'] & MigrationGuidesViewModelInput['api'] & OperationPageViewModelInput['api']
     & ProposedContractViewModelInput['api'] & ApiCalendarViewModelInput['api'] & SdkViewModelInput['api'] & PartnerOpeningsViewModelInput['api']
-    & ApiVisibilityViewModelInput['api'] & ApiRecetteViewModelInput['api'] & ApiClaimViewModelInput['api'] & PipelinesGateway;
+    & ApiVisibilityViewModelInput['api'] & ApiRecetteViewModelInput['api'] & ApiClaimViewModelInput['api'] & PipelinesGateway
+    & ContractScoreViewModelInput['api'];
   // The team space the person works in, as it is written; none for who has a role in no space: only a space claims an API (A4.4).
   teamSpace?: string | undefined;
   // The page of an API, or of one of its operations, the search of the top bar found (EP-001-S05): the catalogue opens on it;
@@ -95,6 +98,7 @@ export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, h
         owned: <ApiClaimScreen key={`claim-${opened.name}`} api={api} name={opened.name} ownerless={false} labels={labels} teamSpace={teamSpace} />
       } : null}
       recettePanel={<ApiRecetteScreen key={`recette-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />}
+      scorePanel={<ContractScoreScreen key={`score-${opened.name}`} api={api} name={opened.name} labels={labels} />}
       visibilityPanel={<ApiVisibilityScreen key={`visibility-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />} />
   );
 };

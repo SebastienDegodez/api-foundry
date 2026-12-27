@@ -1,0 +1,143 @@
+// Bindings of contract-score.feature, at the use-case level: a pass keeps the catalogue and the text of each contract (the
+// in-memory catalogue of CatalogueSources, the texts in the files the replicas share), then scores them
+// (ScoreContractsUseCase, the real parser and the real store); a person reads the score (ReadContractScoreUseCase) through
+// what the catalogue publishes. The clock is the date of the pass, in UTC.
+using System.Globalization;
+using Foundry.Application.Catalogue;
+using Foundry.Application.ContractScores;
+using Foundry.Application.Shared;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.ContractScores;
+using Foundry.UnitTest.Authorization;
+using Foundry.UnitTest.Catalogue;
+using Reqnroll;
+
+namespace Foundry.UnitTest.ContractScores;
+
+[Binding]
+[Scope(Tag = "contract-score")]
+public sealed class ContractScoreSteps : IDisposable
+{
+    private static readonly string Contracts = Path.Combine(AppContext.BaseDirectory, "ContractScores", "reference");
+
+    private readonly DirectoryInfo shared = Directory.CreateTempSubdirectory("foundry-contract-score-");
+    private readonly CatalogueSources sources = new();
+    private readonly Dictionary<ApiIdentity, string> held = [];
+    private readonly List<CatalogueEntry> entries = [];
+    private readonly FileApiOperationsStore texts;
+    private readonly FileScoreStore scores;
+    private ContractScoreViewModel? read;
+    private Exception? refusal;
+
+    public ContractScoreSteps()
+    {
+        texts = new FileApiOperationsStore(shared.FullName);
+        scores = new FileScoreStore(shared.FullName);
+    }
+
+    public void Dispose() => shared.Delete(recursive: true);
+
+    [Given(@"^(.+ API) (\S+), de (\S+), importée dans Microcks avec le contrat « (\S+) »$")]
+    public void AnApiOfATeam(string name, string version, string team, string contract) =>
+        Import(ApiIdentity.Of(name, version), ApiOwner.Of([new TeamSpaceId(team)]), contract);
+
+    [Given(@"^(.+ API) (\S+), sans équipe, importée dans Microcks avec le contrat « (\S+) »$")]
+    public void AnApiOfNoTeam(string name, string version, string contract) => Import(ApiIdentity.Of(name, version), ApiOwner.Of([]), contract);
+
+    [Given(@"^l'API d'événements (.+) (\S+), de (\S+), importée dans Microcks$")]
+    public void AnEventsApi(string name, string version, string team) =>
+        List(ApiIdentity.Of(name, version), ApiProtocol.Events, ApiOwner.Of([new TeamSpaceId(team)]));
+
+    [Given(@"^(.+ API) (\S+), de (\S+), sans contrat dans Microcks, dont le contrat « (\S+) » est proposé$")]
+    public void AProposedContract(string name, string version, string team, string contract)
+    {
+        var api = ApiIdentity.Of(name, version);
+        entries.Add(CatalogueEntry.WithoutContract(new ServedApi(api, ApiProtocol.Rest), ApiOwner.Of([new TeamSpaceId(team)]),
+            new ContractProposal(new Domain.Catalogue.ProposalReview(ProposalReviewState.InReview, new ReviewDates(DateTimeOffset.UnixEpoch, null)), new ProposedShape([]))));
+        held[api] = TextOf(contract);
+    }
+
+    [Given(@"^(\S+) rend (.+) privée$")]
+    public Task MadePrivate(string team, string api) =>
+        new ChooseApiVisibilityUseCase(sources, new FileVisibilityJournal(shared.FullName), new InstanceClock(), SignedInUser.ManagerOf(team)).HandleAsync(
+            new ChooseApiVisibilityCommand(new VisibilityDecisionId(Guid.NewGuid()), new ApiName(api), ApiVisibility.Private, "Lina"), Stop);
+
+    [Given(@"^(.+ API) (\S+) réimportée avec le contrat « (\S+) »$")]
+    public void ImportedAgain(string name, string version, string contract) => held[ApiIdentity.Of(name, version)] = TextOf(contract);
+
+    [Given(@"^(.+ API) (\S+) réimportée avec un contrat illisible$")]
+    public void ImportedUnreadable(string name, string version) => held[ApiIdentity.Of(name, version)] = "openapi: 3.0.3\npaths: [";
+
+    [Given(@"^une passe du catalogue le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
+    public async Task APass(string day, string time)
+    {
+        var at = At(day, time);
+        await sources.WriteAsync(InternalCatalogue.Of(entries, at), Stop);
+        foreach (var (api, text) in held)
+        {
+            await texts.WriteAsync(api, new CatalogueOperationDescription([]) { Text = text }, OperationsTraffic.Of(at, new CatalogueOperationDescription([]), null), [], Stop);
+        }
+
+        var contracts = new CatalogueScorableContracts(new KeptContracts(sources, texts));
+        await new ScoreContractsUseCase(contracts, new OpenApiContractReadings(), scores, new InstanceClock { Now = at })
+            .HandleAsync(new ScoreContractsCommand(PassId.New()), Stop);
+    }
+
+    [When(@"^\S+, de (\S+), lit la note de (.+)$")]
+    public async Task SomeoneReads(string team, string api) => read = await ReadAsync(api, SignedInUser.MemberOf(team));
+
+    [When(@"^un partenaire lit la note de (.+)$")]
+    public async Task APartnerReads(string api) => refusal = await Record.ExceptionAsync(() => ReadAsync(api, PartnerUser.Of("acme-retail")));
+
+    [Then(@"^(?:il|elle) lit « Agents : (\d+) / (\d+) » et « Humains : (\d+) / (\d+) »$")]
+    public void TheTotals(int agents, int agentsPossible, int humans, int humansPossible) =>
+        Assert.Equal((agents, agentsPossible, humans, humansPossible), (Read.Agents.Earned, Read.Agents.Possible, Read.Humans.Earned, Read.Humans.Possible));
+
+    [Then(@"^la note est celle de la version (\S+), calculée le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
+    public void TheScoreIsOf(string version, string day, string time) => Assert.Equal((version, At(day, time)), (Read.Version, Read.ScoredAt));
+
+    [Then("^il ne lit les points d'aucun critère$")]
+    public void NoCriterion() => Assert.Equal((null, null), (Read.Agents.Criteria, Read.Humans.Criteria));
+
+    [Then("^elle lit les points de chaque critère :$")]
+    public void TheCriteria(Table expected)
+    {
+        Assert.Equal(ColumnOf(expected, "agents"), Lines(Read.Agents));
+        Assert.Equal(ColumnOf(expected, "humains").Order(StringComparer.Ordinal), Lines(Read.Humans).Order(StringComparer.Ordinal));
+    }
+
+    [Then("^(?:il|elle) ne lit aucune note$")]
+    public void NoScore() => Assert.Null(read);
+
+    [Then("^la lecture de la note lui est refusée$")]
+    public void Refused() => Assert.IsType<NotAnInternalUserException>(refusal);
+
+    private static CancellationToken Stop => TestContext.Current.CancellationToken;
+
+    private ContractScoreViewModel Read => read ?? throw new InvalidOperationException("No score was read.");
+
+    private Task<ContractScoreViewModel?> ReadAsync(string api, IUserAuthorization person) =>
+        new ReadContractScoreUseCase(scores, new CatalogueScoreReaders(new ApiReaders(new VisibleKeptCatalogue(sources, new FileVisibilityJournal(shared.FullName)))), person).HandleAsync(new ReadContractScoreQuery(new ApiName(api)), Stop);
+
+    private void Import(ApiIdentity api, ApiOwner owner, string contract)
+    {
+        List(api, ApiProtocol.Rest, owner);
+        held[api] = TextOf(contract);
+    }
+
+    private void List(ApiIdentity api, ApiProtocol protocol, ApiOwner owner) =>
+        entries.Add(new CatalogueEntry(new ServedApi(api, protocol), new ApiImport(owner, new ImportDate(null))));
+
+    private static string TextOf(string contract) => File.ReadAllText(Path.Combine(Contracts, contract));
+
+    private static IEnumerable<string> ColumnOf(Table table, string audience) =>
+        table.Rows.Where(row => row[audience].Length > 0).Select(row => row["critère"] + " " + row[audience]);
+
+    private static IEnumerable<string> Lines(AudienceScoreViewModel score) =>
+        (score.Criteria ?? []).Select(line => $"{line.Criterion} {line.Earned} / {line.Possible}");
+
+    private static DateTimeOffset At(string day, string time) =>
+        DateTimeOffset.ParseExact(day + " " + time, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
+}

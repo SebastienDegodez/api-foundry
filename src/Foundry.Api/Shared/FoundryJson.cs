@@ -14,6 +14,7 @@ using Foundry.Application.Access;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ClientGeneration;
 using Foundry.Application.ContractAudits;
+using Foundry.Application.ContractScores;
 using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Proposal;
@@ -63,6 +64,7 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(TeamMigrationsViewModel))]
 [JsonSerializable(typeof(ServiceEndAnnouncementBody))]
 [JsonSerializable(typeof(ApiVisibilityViewModel))]
+[JsonSerializable(typeof(ContractScoreViewModel))]
 [JsonSerializable(typeof(VisibilityBody))]
 [JsonSerializable(typeof(ApiRecetteViewModel))]
 [JsonSerializable(typeof(RecetteBody))]

@@ -1,0 +1,91 @@
+# Points of a contract
+
+Each API of the catalogue shows how easy its contract is to use, for an agent and for a person: two totals of points, counted by one
+[grid](grid.md) for the whole instance. The points inform and improve; they block neither a pull request nor a pipeline.
+
+Context: [Contract scores](../contractscores.md), which reads the contracts and the readers of an API from the [Catalogue](../catalogue.md).
+
+```mermaid
+timeline
+  title Points of a contract
+  section Command
+    ScoreContracts : each pass of the catalogue scores the contracts whose text or whose grid changed
+  section Query
+    ReadContractScore : the « Qualité » tab of the page of an API
+  section Read Model
+    ContractScoreViewModel : both totals for the company, the points of each criterion for the owner team
+```
+
+## Three rules
+
+- **One grid, no exception.** No team, no setting changes it. A contract has the same points in every team and on every pass: each criterion is
+  a check of the document, without AI and without calling the API.
+- **Apart from the audit.** The [audit](../contract-audit/README.md) lists the problems by the rules a team chose; the points follow the grid.
+  Neither reads the other.
+- **No status while the grid is incomplete.** The page says so: only the family « Understand » is counted.
+
+## Score the contracts
+
+Trigger: the end of each pass of the catalogue, before the SDK repositories follow the contracts.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `ScoreContracts` | `PassId` |
+| Reads | Port | `IScorableContracts` | the APIs with an OpenAPI contract the last pass kept, and the text of each, from the published `IKeptContracts` of the catalogue |
+| Reads | Gateway | `IContractReadingsGateway` | the text as `ContractToScore`: its words (`ContractWording`) and its exchanges (`ContractExchanges`); none when it cannot be read |
+| Decides | Domain service | `ScoringGrid.Score` | `ContractScore`: for each audience, the `Points` of each criterion that applies |
+| State change | Gateway | `IScoreStoreGateway.Write` | `KeptScore`: the version, the print of the text, the version of the grid, the date and the points |
+
+Rules:
+
+- **Only what changed is scored.** A text already scored by the grid in force keeps its points and their date.
+- **An unreadable contract keeps the last points**, with their date, and the other APIs are scored.
+- **No points** for an API of events, for GraphQL or gRPC, and for a contract only [proposed](../proposed-contracts/README.md) from the traffic.
+
+## Read the points
+
+Trigger: `GET /api/portal/apis/{name}/score`, « Points du contrat », first in the tab « Qualité ».
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ReadContractScore` | `Api: ApiName` |
+| Reads | Port | `IScoreReaders` | what the person reads (`ScoreAccess`), from the published `IApiReaders` of the catalogue |
+| Reads | Gateway | `IKeptScoresGateway` | the last `KeptScore` of the API |
+| Refusal | Exception | `NotAnInternalUser` (403) | a partner: the points never leave the company |
+| Outcome | Read Model | `ContractScoreViewModel` | `Version`, `ScoredAt`, `Agents` and `Humans` (`Earned`, `Possible`, `Criteria`) |
+
+| Person | What they read |
+| --- | --- |
+| Member of the owner team | both totals and the points of each criterion |
+| Anyone else in the company | both totals |
+| Someone who does not see the API, or an API without owner | nothing (204), as for an API without points |
+| Partner, reader signed out | refused |
+
+## Storage
+
+| Storage | Points |
+| --- | --- |
+| Files | `.catalogue/scores/<digest of the name>.json`, one per API, rewritten |
+| SQLite, PostgreSQL | table `contract_scores`, one row per API |
+
+A score is computed again from its contract: losing it, or finding it damaged, costs one pass and no decision. It holds the codes of the
+criteria and numbers, never a text of the contract.
+
+## Limits
+
+- The points check that a description is there, not that it is clear.
+- They wait for the next pass of the catalogue: a contract just imported shows its former points until then.
+- Only the last points are kept: why they rose or fell is not told yet.
+
+## Traceability
+
+The PRD does not hold these points: the maintainer decided them on 2026-12-27, and they complete it. They judge the quality of a contract,
+never the conformity of an implementation (principle 7).
+
+| Criterion | PRD | Story |
+| --- | --- | --- |
+| The company reads the points for the agents and for the humans, and that the grid is under construction | none | #971 AC-01 |
+| The owner team alone reads the points of each criterion | A4.2, A5.2 | #971 AC-02 |
+| Examples added to the contract give their points at the next pass | none | #971 AC-03 |
+| An API of events has no points | none | #971 AC-04 |
+| An unreadable contract keeps the last points and their date | none | #971 AC-05 |

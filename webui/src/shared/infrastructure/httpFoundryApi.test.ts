@@ -605,6 +605,18 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(await asked(api => api.teamMigrations('acme payments/v2'))).toMatchObject({ url: `${base}/migrations`, method: undefined, body: undefined });
   });
 
+  it('reads the points of the contract of an API with a GET', async () => {
+    expect(await asked(api => api.contractScore('acme payments/v2')))
+      .toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments%2Fv2/score', method: undefined, body: undefined });
+  });
+
+  it('reads no points from an answer without content', async () => {
+    const score = { version: '1.0', scoredAt: '2026-12-27T09:00:00Z', agents: { earned: 26, possible: 55, criteria: null }, humans: { earned: 25, possible: 60, criteria: null } };
+    const reading = (answer: Response) => httpFoundryApi({ base: 'http://foundry', language: () => 'en', fetch: async () => answer }).contractScore('claims-api');
+    expect(await reading(new Response(null, { status: 204 }))).toBeNull();
+    expect(await reading(Response.json(score))).toEqual(score);
+  });
+
   it('reads who may read an API with a GET, and sends the choice of its owner team with a PUT of the visibility', async () => {
     const base = 'http://foundry/api/portal/apis/acme%20payments%2Fv2/visibility';
     expect(await asked(api => api.apiVisibility('acme payments/v2'))).toMatchObject({ url: base, method: undefined, body: undefined });

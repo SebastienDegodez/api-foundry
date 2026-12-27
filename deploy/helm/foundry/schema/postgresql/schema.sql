@@ -7,7 +7,7 @@
 -- The version of this schema, one per dialect: the default of its only column, so that the schema alone carries it, no
 -- row needed. Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version bigint NOT NULL DEFAULT 34
+  version bigint NOT NULL DEFAULT 37
 );
 
 -- One proposal per row (EP-008-S06): the JSON document the file mode writes, as text (jsonb would rewrite it), and the
@@ -484,4 +484,12 @@ CREATE TABLE personal_token_policy_decisions (
   position bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   id text NOT NULL UNIQUE,
   line text NOT NULL
+);
+
+-- The last score of the contract of each API, for the agents and for the humans: one row per API, the JSON document the file mode writes
+-- (the version scored, the print of its contract, the version of the grid, the date and the points of each criterion), replaced by each
+-- new score. Never a text of the contract.
+CREATE TABLE contract_scores (
+  api text NOT NULL PRIMARY KEY,
+  document text NOT NULL
 );

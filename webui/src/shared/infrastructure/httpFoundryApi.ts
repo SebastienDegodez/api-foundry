@@ -11,6 +11,7 @@ import {
   type ApiPage,
   type ApiRecette,
   type ApiVisibility,
+  type ContractScore,
   type ProposedApiContract,
   type AuditOverview,
   type AuditRules,
@@ -309,6 +310,11 @@ export function httpFoundryApi({ base, language, token = async () => null, teamS
     apiCalendar: name => ask<ApiCalendar>(calendarPath(name)),
     announceServiceEnd: (name, version, servedUntil) => ask<ApiCalendar>(`${calendarPath(name)}/service-end`, { json: { version, servedUntil } }),
     teamMigrations: name => ask<TeamMigrations>(`${calendarPath(name)}/migrations`),
+    // Foundry answers « 204 No Content », read as an answer without field, when the contract has no score.
+    contractScore: async name => {
+      const answer = await ask<Partial<ContractScore>>(`/api/portal/apis/${encodeURIComponent(name)}/score`);
+      return answer.version ? answer as ContractScore : null;
+    },
     apiVisibility: name => ask<ApiVisibility>(`/api/portal/apis/${encodeURIComponent(name)}/visibility`),
     chooseVisibility: (name, visibility) =>
       ask<ApiVisibility>(`/api/portal/apis/${encodeURIComponent(name)}/visibility`, { json: { visibility }, method: 'PUT' }),
