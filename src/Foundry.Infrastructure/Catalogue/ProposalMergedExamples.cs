@@ -12,14 +12,17 @@ namespace Foundry.Infrastructure.Catalogue;
 /// </summary>
 internal sealed class ProposalMergedExamples(IMergedExamples merged) : IMergedExamplesGateway
 {
-    public async ValueTask<IReadOnlyList<MergedApiExample>> MergedAsync(CancellationToken cancellationToken) =>
-    [
-        .. (await merged.MergedAsync(cancellationToken)).Select(example => new MergedApiExample(
-            example.Api, example.Operation, example.Example, example.Technique, example.Status, example.Origins,
-            example.ReviewedBy, example.ReviewedAt, example.MergedAt)
-        {
-            Replay = example.LastTest is { } test ? ExampleReplay.Of(test.Outcome, test.At) : null,
-            DeliveredOnce = example.DeliveredOnce,
-        }),
-    ];
+    public async ValueTask<MergedApiExamples> MergedAsync(CancellationToken cancellationToken)
+    {
+        var facts = await merged.MergedAsync(cancellationToken);
+        return new MergedApiExamples([.. facts.Examples.Select(ExampleOf)], facts.ReadWhole);
+    }
+
+    private static MergedApiExample ExampleOf(MergedExampleFact example) => new(
+        example.Api, example.Operation, example.Example, example.Technique, example.Status, example.Origins,
+        example.ReviewedBy, example.ReviewedAt, example.MergedAt)
+    {
+        Replay = example.LastTest is { } test ? ExampleReplay.Of(test.Outcome, test.At) : null,
+        DeliveredOnce = example.DeliveredOnce,
+    };
 }

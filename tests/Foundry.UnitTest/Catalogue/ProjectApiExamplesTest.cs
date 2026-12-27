@@ -45,6 +45,6 @@ public sealed class ProjectApiExamplesTest
 
     private sealed class MergedExamples(IReadOnlyList<MergedApiExample> merged) : IMergedExamplesGateway
     {
-        public ValueTask<IReadOnlyList<MergedApiExample>> MergedAsync(CancellationToken cancellationToken) => ValueTask.FromResult(merged);
+        public ValueTask<MergedApiExamples> MergedAsync(CancellationToken cancellationToken) => ValueTask.FromResult(new MergedApiExamples(merged, ReadWhole: true));
     }
 }

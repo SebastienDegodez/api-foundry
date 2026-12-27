@@ -60,6 +60,7 @@ Rules:
 - **Reviewed examples only.** The request of an example a person reviewed is kept; that of an example the team's rule accepted, « non relu », never is.
 - **The path as the example writes it.** Microcks lists the parameters of the path among those of the query: the path template of the operation (`/payments/{paymentId}/capture`) takes each parameter it names, escaped, and the others make the query string (`ExampleRequestPath` of a `RequestPathTemplate` and `ExampleRequestParameters`, Test design).
 - **A failure keeps the last requests.** An API whose contract cannot be described keeps its document, requests included; Microcks not answering for the requests keeps those kept before. No page reads Microcks.
+- **Whether a mock answers.** The same reading of Microcks tells, for each operation, whether it holds at least one example of it, whoever wrote it (`Mocked`, unknown until Microcks answered once). It tells too whether one of them was reviewed and delivered (`Reviewed`), kept as before while the deliveries are not read whole. [Contract scores](../contract-score/README.md#read-what-foundry-and-microcks-add) counts both.
 
 ## Count the calls of each field of an operation
 
@@ -167,7 +168,7 @@ The pass counts the divergences of each operation in the same window as those of
 Rules:
 
 - **Exemples.** The examples reviewed and delivered of every operation of the version in force, grouped by operation, with the same facts as the page of an operation; an operation with no example is not listed; none at all reads « Aucun exemple livré pour cette API. ».
-- **Qualité.** First the [points of the contract](../contract-score/README.md), read on their own; then the dated summary of the last audit, as on the card of the catalogue, never its detail: the detail stays with the owner team, on its Audit screen. Then the contract / traffic divergences of the API, dated, and those of each operation that has one; neither gives a point.
+- **Qualité.** First the [points of the contract](../contract-score/README.md), then what Foundry and Microcks add, each read on its own; then the dated summary of the last audit, as on the card of the catalogue, never its detail: the detail stays with the owner team, on its Audit screen. Then the contract / traffic divergences of the API, dated, and those of each operation that has one; neither gives a point.
 - **Names and numbers only**, never a value of the traffic.
 
 Observed: beside the fields above, `protocol`, `audit` (`errors`, `warnings`, `auditedAt`, `failedAt`), `divergences` (`api` (`breaking`, `nonBreaking`, `accepted`, `checkedAt`, `ageMinutes`), `operations` with `operation`, `key`, `breaking`, `nonBreaking`, `accepted`) and `examples` with `operation`, `key`, `group`, `examples` (`GET /api/portal/apis/{name}/operations`). The page of acme-payments heads « acme-payments · REST · payments-team · v2.3.0 »; « Qualité » reads « audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20 », then « POST /refunds · 1 · 0 · 0 »; the menu of orders-events lists « SUB orders/created » and « PUB orders/cancel » without link.

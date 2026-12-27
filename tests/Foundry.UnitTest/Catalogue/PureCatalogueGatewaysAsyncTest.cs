@@ -22,7 +22,7 @@ public sealed class PureCatalogueGatewaysAsyncTest
     {
         var gateway = new ProposalMergedExamples(new NoMergedExamples());
 
-        Assert.Empty(await gateway.MergedAsync(TestContext.Current.CancellationToken));
+        Assert.Empty((await gateway.MergedAsync(TestContext.Current.CancellationToken)).Examples);
     }
 
     [Fact]
@@ -70,8 +70,8 @@ public sealed class PureCatalogueGatewaysAsyncTest
 
     private sealed class NoMergedExamples : IMergedExamples
     {
-        public ValueTask<IReadOnlyList<MergedExampleFact>> MergedAsync(CancellationToken cancellationToken) =>
-            ValueTask.FromResult<IReadOnlyList<MergedExampleFact>>([]);
+        public ValueTask<MergedExampleFacts> MergedAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult(new MergedExampleFacts([], ReadWhole: true));
     }
 
     private sealed class NoProposedApiList : IProposedApis

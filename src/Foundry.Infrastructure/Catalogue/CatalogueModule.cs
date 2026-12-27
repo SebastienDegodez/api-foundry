@@ -317,6 +317,7 @@ public static class CatalogueModule
         services.TryAddSingleton<IKeptContracts>(provider => new KeptContracts(WholeCatalogueOf(provider), provider.GetRequiredService<IKeptContractTextsGateway>(), provider.GetRequiredService<IKeptApiOperationsGateway>()));
         services.TryAddSingleton<IServedContracts, ServedContracts>();
         services.TryAddSingleton<IApiReaders, ApiReaders>();
+        services.TryAddSingleton<IApiCoverages, ApiCoverages>();
         services.TryAddSingleton<IPartnerMockContracts, YamlPartnerMockContracts>();
         services.TryAddSingleton(_ => new MicrocksPartnerMocks(MicrocksReadsOf(configuration)));
         services.TryAddSingleton<IPartnerMockProjectionSources, PartnerMockProjectionSources>();

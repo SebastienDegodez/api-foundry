@@ -231,6 +231,7 @@ internal sealed record StoredCatalogueApi(
     {
         Repository = entry.Import.Repository is { } repository ? StoredRepository.Of(repository) : null,
         Importers = entry.Import.Origin.Importers is { } importers ? StoredImporters.Of(importers) : null,
+        ExamplesReadInPart = entry.Examples.ReadWhole ? null : true,
     };
 
     /// <summary>
@@ -242,6 +243,9 @@ internal sealed record StoredCatalogueApi(
     /// <summary>The repositories of its importers (A2.8); absent for an API without contract, and in a document written before they were kept.</summary>
     public StoredImporters? Importers { get; init; }
 
+    /// <summary>Whether a delivery of an example could not be read; absent when every one was, and in a document written before it was told.</summary>
+    public bool? ExamplesReadInPart { get; init; }
+
     internal CatalogueEntry Entry() => new(
         new ServedApi(ApiIdentity.Of(Name, Version), new ApiProtocol(Protocol)),
         new ApiFacts(
@@ -252,7 +256,7 @@ internal sealed record StoredCatalogueApi(
                     new ImportRepositories(Repository?.Named(), Importers?.Repositories()))),
             new ApiFindings(
                 new ContractStanding(Audit?.Audit() ?? CatalogueAudit.None, Proposal?.Proposal()),
-                new ApiEvidence(Divergences?.Divergences() ?? TrafficDivergences.NotObserved, Domain.Catalogue.ApiExamples.Of((Examples ?? []).Select(example => example.Delivered()))))));
+                new ApiEvidence(Divergences?.Divergences() ?? TrafficDivergences.NotObserved, Domain.Catalogue.ApiExamples.Of((Examples ?? []).Select(example => example.Delivered())) with { ReadWhole = ExamplesReadInPart is not true }))));
 }
 
 /// <summary>

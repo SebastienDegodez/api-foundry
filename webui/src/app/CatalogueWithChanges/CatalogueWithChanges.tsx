@@ -27,6 +27,8 @@ import type { ApiRecetteViewModelInput } from '../../recette/ui/useApiRecetteVie
 import { SdkScreen } from '../../sdk/ui/SdkScreen/SdkScreen';
 import type { SdkViewModelInput } from '../../sdk/ui/useSdkViewModel/useSdkViewModel';
 import { ContractScoreScreen } from '../../contractScore/ui/ContractScoreScreen/ContractScoreScreen';
+import { ContributionScreen } from '../../contractScore/ui/ContributionScreen/ContributionScreen';
+import type { ContributionViewModelInput } from '../../contractScore/ui/useContributionViewModel/useContributionViewModel';
 import type { ContractScoreViewModelInput } from '../../contractScore/ui/useContractScoreViewModel/useContractScoreViewModel';
 import { ApiVisibilityScreen } from '../../visibility/ui/ApiVisibilityScreen/ApiVisibilityScreen';
 import type { ApiVisibilityViewModelInput } from '../../visibility/ui/useApiVisibilityViewModel/useApiVisibilityViewModel';
@@ -35,7 +37,8 @@ export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onChanges
   api: CatalogueViewModelInput['api'] & ApiChangesViewModelInput['api'] & MigrationGuidesViewModelInput['api'] & OperationPageViewModelInput['api']
     & ProposedContractViewModelInput['api'] & ApiCalendarViewModelInput['api'] & SdkViewModelInput['api'] & PartnerOpeningsViewModelInput['api']
     & ApiVisibilityViewModelInput['api'] & ApiRecetteViewModelInput['api'] & ApiClaimViewModelInput['api'] & ClaimsToValidateViewModelInput['api']
-    & ClosedApiClaimsViewModelInput['api'] & PipelinesGateway & ContractScoreViewModelInput['api'];
+    & ClosedApiClaimsViewModelInput['api'] & PipelinesGateway & ContractScoreViewModelInput['api']
+    & ContributionViewModelInput['api'];
   // The team space the person works in, as it is written; none for who has a role in no space: only a space claims an API (A4.4),
   // and only who changes one validates the claim of another (A4.6).
   teamSpace?: string | undefined;
@@ -113,7 +116,12 @@ export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, h
       partnersPanel={<PartnerOpeningsScreen key={`partners-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />}
       claimPanels={{ ownerless: claims(true), owned: claims(false) }}
       recettePanel={<ApiRecetteScreen key={`recette-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />}
-      scorePanel={<ContractScoreScreen key={`score-${opened.name}`} api={api} name={opened.name} labels={labels} onGenerate={onGenerate} onAudit={onAudit} />}
+      scorePanel={(
+        <>
+          <ContractScoreScreen key={`score-${opened.name}`} api={api} name={opened.name} labels={labels} onGenerate={onGenerate} onAudit={onAudit} />
+          <ContributionScreen key={`contribution-${opened.name}`} api={api} name={opened.name} labels={labels} />
+        </>
+      )}
       visibilityPanel={<ApiVisibilityScreen key={`visibility-${opened.name}`} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} />} />
   );
 };

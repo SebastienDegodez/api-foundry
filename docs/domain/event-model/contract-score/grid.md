@@ -110,6 +110,38 @@ What is read:
   written as a reference to a path item are not asked. `additionalProperties: true` says
   nothing of the values.
 
+## What Foundry and Microcks add
+
+A total of its own: it never changes the points of the contract nor its status, and it is the same for the agents and for the humans. Each line is
+a need, not a product. The code that holds it is `ContributionGrid`.
+
+| Need (code) | Points | Why | Proof | Level |
+| --- | --- | --- | --- | --- |
+| A mock answers for each operation (`mock`) | 10 | An API is learnt by calling it, without touching real data | [Learning by trial](https://arxiv.org/html/2403.04746v1): without the answer of the API, success falls from 73.3 to 50.5 %; those calls were real, not simulated | Measured on a close case |
+| Examples reviewed by a person for each operation (`reviewed-examples`) | 10 | The review discards the values that are valid but absurd for the business | [Added examples](https://arxiv.org/html/2503.14432v2): +1.9 to +4.9 points; the effect of the review is not measured | Measured for the example, practice for the review |
+| Owner team known (`owner`) | 5 | One knows whom to ask | No direct proof found | Practice |
+
+25 points. They are counted as the others: in proportion, rounded down, and a need without object leaves the total.
+
+| Need | Check |
+| --- | --- |
+| `mock` | share of the operations of the contract for which Microcks holds at least one example, whoever wrote it and however it was accepted: without an example, the mock has nothing to answer |
+| `reviewed-examples` | share of the operations of the contract covered by at least one example that a person reviewed, that a merged pull request delivered, and that Microcks imported under the same name for the version shown: the three are needed |
+| `owner` | at least one team owns the API |
+
+- **One accepted by the automatic rule of a team is not reviewed.** It gives a mock, not a reviewed example.
+- **The last delivery decides.** An example reviewed, then delivered again without a review, no longer counts; reviewed again, it counts once merged.
+- **A new version starts again.** The examples delivered for a former version are not those of the new one.
+- **What is not known is never zero.** Until Foundry read the operations of an API, its deliveries and what Microcks holds once, it shows no total.
+  When a reading fails later, or reads a journal of the deliveries in part, what was last known of the examples stays. The owner is read when asked:
+  while nobody can tell it, there is no total.
+- **Not seen:** an example changed by hand in the repository after its review keeps its name, so it still counts; and an example delivered again
+  counts before Microcks imports its new text, when it held the former one.
+- **In the tab alone.** The history of the moves and the card of the catalogue tell the contract alone: this total is not in them yet.
+
+20 more points are decided and not counted yet: the contract compared with its traffic (10), the breaking changes told between two versions (5)
+and a typed client (5).
+
 ## Bonuses
 
 2 points each when present. Their absence costs nothing, and the total never goes beyond the points a contract could earn.

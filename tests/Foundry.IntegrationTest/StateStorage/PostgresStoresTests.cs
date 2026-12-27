@@ -79,6 +79,21 @@ public sealed class PostgresStoresTests(PostgresServer postgres) : StoresContrac
     }
 
     [Fact]
+    public async Task A_row_of_the_delivered_examples_no_version_wrote_leaves_the_others_and_tells_the_journal_is_read_in_part()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var journal = Replica().GetRequiredService<IDeliveredExamplesJournalGateway>();
+        await journal.RecordAsync(Payments, Opened("remboursement-partiel-25-eur", "482", Noon), token);
+        Assert.True((await journal.JournalAsync(Payments, token)).ReadWhole);
+
+        await postgres.ExecuteAsync(database, "INSERT INTO delivered_examples (team_space, line) VALUES ('payments-team', '{\"line\":\"a-later-line\"}')");
+
+        var read = await journal.JournalAsync(Payments, token);
+        Assert.Single(read.Entries());
+        Assert.False(read.ReadWhole);
+    }
+
+    [Fact]
     public async Task Two_replicas_settling_the_same_pull_request_at_once_keep_one_settlement()
     {
         var token = TestContext.Current.CancellationToken;

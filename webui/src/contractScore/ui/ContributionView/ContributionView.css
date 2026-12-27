@@ -1,0 +1,9 @@
+/* What Foundry and Microcks add, under the points of the contract. The heading, the table and the muted notes take the look
+   of the other cards of the tab. */
+@scope (#contribution) {
+  .apart {
+    margin: 0 0 0.5em;
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+}

@@ -15,7 +15,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// for an append and a shared one for a read (<see cref="JsonLinesJournal"/>). A line is an opening (<c>"line": "opened"</c>)
 /// or a settlement (<c>"line": "settled"</c>); a settlement is appended only when the journal holds none of the same address,
 /// read and written under the same lock, so that two replicas never keep two. A line it cannot read (torn, or written by a
-/// later version) is skipped and reported to <c>skipped</c>; unknown fields are ignored. No line holds a value of an example
+/// later version) is skipped, reported to <c>skipped</c> and told by the deliveries read (<see cref="ExampleDeliveries.ReadWhole"/>); unknown fields are ignored. No line holds a value of an example
 /// (NFR-02). A team space reads only its own file (§11 Isolation).
 /// </summary>
 internal sealed class FileDeliveredExamplesJournal : IDeliveredExamplesJournalGateway
@@ -78,12 +78,9 @@ internal sealed class FileDeliveredExamplesJournal : IDeliveredExamplesJournalGa
     private bool HoldsNone(TeamSpaceId teamSpaceId, IEnumerable<string> lines, PullRequestSettled settled) =>
         !lines.Select(line => Read(teamSpaceId, line)).OfType<PullRequestSettled>().Any(other => other.Address == settled.Address);
 
-    /// <summary>The openings and the settlements of the lines, those it cannot read left out.</summary>
-    private ExampleDeliveries Deliveries(TeamSpaceId teamSpaceId, IEnumerable<string> lines)
-    {
-        List<object> read = [.. lines.Select(line => Read(teamSpaceId, line)).OfType<object>()];
-        return new ExampleDeliveries(read.OfType<ExamplePullRequestOpened>(), read.OfType<PullRequestSettled>());
-    }
+    /// <summary>The openings and the settlements of the lines, those it cannot read left out, which the deliveries tell.</summary>
+    private ExampleDeliveries Deliveries(TeamSpaceId teamSpaceId, IEnumerable<string> lines) =>
+        DeliveredExampleLine.Deliveries(lines.Select(line => Read(teamSpaceId, line)));
 
     private TeamSpaceId? TeamSpaceOf(string team)
     {
@@ -128,11 +125,12 @@ internal abstract record DeliveredExampleLine
     internal static string TextOf(PullRequestSettled settled) =>
         JsonSerializer.Serialize(SettledLine.Of(settled), DeliveredExampleLineJson.Default.DeliveredExampleLine);
 
-    /// <summary>The openings and the settlements of the lines read, in their order.</summary>
-    internal static ExampleDeliveries Deliveries(IEnumerable<object> read)
+    /// <summary>The openings and the settlements of the lines read, in their order; read in part when one of them is none, a line that could not be read.</summary>
+    internal static ExampleDeliveries Deliveries(IEnumerable<object?> read)
     {
-        List<object> lines = [.. read];
-        return new ExampleDeliveries(lines.OfType<ExamplePullRequestOpened>(), lines.OfType<PullRequestSettled>());
+        List<object?> lines = [.. read];
+        var deliveries = new ExampleDeliveries(lines.OfType<ExamplePullRequestOpened>(), lines.OfType<PullRequestSettled>());
+        return lines.Contains(null) ? deliveries.ReadInPart() : deliveries;
     }
 
     /// <summary>The opening or the settlement this line keeps; it throws when the line cannot be read.</summary>
