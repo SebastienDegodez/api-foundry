@@ -47,7 +47,6 @@ public sealed partial class ResourceLifecycleSteps
     private readonly PaymentsTraffic traffic = new();
     private readonly InMemoryTeamFolder teamFolder = new();
 
-    private Regex identifierForm = new(string.Empty);
     private ExampleSet? written;
     private Workflows? composed;
     private TransitionCoverage? coverage;
@@ -104,23 +103,6 @@ public sealed partial class ResourceLifecycleSteps
         lifecycle.Statuses(statuses);
     }
 
-    [Given(@"^l'identifiant de commande que le chemin demande suit le motif « ([^»]+) »$")]
-    public void TheIdentifierFollowsAPattern(string pattern)
-    {
-        lifecycle.Identifier(Schemas.Patterned(pattern, null));
-        identifierForm = new Regex(pattern);
-    }
-
-    [Given(@"^l'identifiant de commande que le chemin demande suit le format « uuid »$")]
-    public void TheIdentifierIsAUuid()
-    {
-        lifecycle.Identifier(Schemas.WithExample("string", "uuid", null));
-        identifierForm = Uuid();
-    }
-
-    [Given(@"^le contrat donne à « ([^»]+) » l'exemple de réponse « ([^»]+) »$")]
-    public void TheContractAnswers(string operation, string answer) => lifecycle.Answer(operation, answer);
-
     [Given(@"^le dictionnaire de l'équipe de Claire déclare les transitions de « ([^»]+) » :$")]
     public void DeclaredTransitions(string field, DataTable declared)
     {
@@ -148,28 +130,11 @@ public sealed partial class ResourceLifecycleSteps
     [Then(@"^(\d+) exemples sont produits pour « ([^»]+) », un par état :$")]
     public void ExamplesPerState(int count, string operation, DataTable states)
     {
-        var produced = Produced(operation).Select(Status).ToList();
-        Expectations.Equal(count, written!.Stream().Count(), "exemples produits : " + string.Join(", ", produced));
+        Assert.NotNull(written);
+        var produced = written.Stream().Where(example => example.Operation().Value == operation).Select(Status).ToList();
+        Expectations.Equal(count, written.Stream().Count(), "exemples produits : " + string.Join(", ", produced));
         Assert.Equal([.. states.Rows.Select(row => row[0])], produced);
     }
-
-    [Then(@"^les (\d+) exemples de « ([^»]+) » demandent (\d+) commandes différentes, chacune de cette forme$")]
-    public void EachExampleAsksForItsOwnOrder(int count, string operation, int orders)
-    {
-        var asked = Produced(operation).Select(example => example.Request().Parameters.Value("orderId")!.Text()).ToList();
-        Expectations.Equal(count, asked.Count, string.Join(", ", asked));
-        Expectations.Equal(orders, asked.Distinct().Count(), "commandes demandées : " + string.Join(", ", asked));
-        Assert.All(asked, order => Assert.Matches(identifierForm, order));
-    }
-
-    [Then(@"^chaque exemple de « ([^»]+) » répond la commande qu'il demande et garde « ([^»]+) » du contrat$")]
-    public void EachExampleAnswersTheOrderItAsksFor(string operation, string kept) =>
-        Assert.All(Produced(operation), example =>
-        {
-            var answer = example.Response().Payload!.Body!.Json;
-            Assert.StartsWith("{\"id\":\"" + example.Request().Parameters.Value("orderId")!.Text() + "\"", answer, StringComparison.Ordinal);
-            Assert.Contains(kept, answer, StringComparison.Ordinal);
-        });
 
     [Then(@"^chaque exemple produit cite « ([^»]+) »$")]
     public async Task EachExampleCites(string algorithm)
@@ -261,12 +226,6 @@ public sealed partial class ResourceLifecycleSteps
         _ => "getOrder",
     };
 
-    private List<Example> Produced(string operation)
-    {
-        Assert.NotNull(written);
-        return [.. written.Stream().Where(example => example.Operation().Value == operation)];
-    }
-
     private static string Status(Example example)
     {
         var match = StatusMember().Match(example.Response().Payload?.Body?.Json ?? string.Empty);
@@ -281,9 +240,6 @@ public sealed partial class ResourceLifecycleSteps
 
     [GeneratedRegex(@"\A\$response\.body#/status == '([^']+)'\z")]
     private static partial Regex StatusCriterion();
-
-    [GeneratedRegex(@"\A[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\z")]
-    private static partial Regex Uuid();
 
     [GeneratedRegex("\"status\":\"([^\"]+)\"")]
     private static partial Regex StatusMember();

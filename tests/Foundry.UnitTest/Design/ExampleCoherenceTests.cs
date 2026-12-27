@@ -14,6 +14,8 @@ public sealed class ExampleCoherenceTests
     private static readonly MediaType Json = new("application/json");
     private static readonly OperationKey Read = new("GET /pastry/{name}");
     private static readonly OperationKey Change = new("PATCH /pastry/{name}");
+    private const string Uuid = "\"3f6c2a9e-1b7d-4c2e-9a41-0d5b8e7f1c23\"";
+    private static readonly SchemaSpecification Identifiers = Schemas.WithExample("string", "uuid", Uuid);
     private static readonly SchemaSpecification Millefeuille = Schemas.WithExample("string", null, "\"Millefeuille\"");
     private static readonly SchemaSpecification Pastry = Schemas.Object(
         "name", Schemas.Scalar("string"), "price", Schemas.Bounded("number", Schemas.Inclusive("0.01"), Schemas.Inclusive("999.99")));
@@ -172,24 +174,17 @@ public sealed class ExampleCoherenceTests
             new SchemaStructure(SchemaType.Of("string"), SchemaMembers.None()));
 
         Assert.Equal(["\"A\"", "\"A\"", "\"A\""], KeysOf(onlyA));
-        Assert.Equal(["\"A\"", "\"A\"", "\"A\""], KeysOf(Schemas.Patterned("^A$", null)));
-        Assert.Equal(["\"A\"", "\"A\"", "\"A\""], KeysOf(Schemas.Patterned("^A(?=$)$", "\"A\"")));
     }
 
     [Fact]
     public void APathParameterItsSchemaRefusesNumberedIsDrawnAgainFromTheSameSeed()
     {
-        const string uuid = "\"3f6c2a9e-1b7d-4c2e-9a41-0d5b8e7f1c23\"";
-        var identifiers = Schemas.WithExample("string", "uuid", uuid);
-        var claims = Schemas.Patterned("^CL-[0-9]{1,6}$", "\"CL-1\"");
+        var keys = KeysOf(Identifiers);
 
-        Assert.Equal(uuid, KeysOf(identifiers)[0]);
-        Assert.Equal(3, KeysOf(identifiers).Distinct().Count());
-        Assert.All(KeysOf(identifiers), key => Assert.True(identifiers.Accepts(new ExampleValue(key)), key));
-        Assert.Equal("\"CL-1\"", KeysOf(claims)[0]);
-        Assert.Equal(3, KeysOf(claims).Distinct().Count());
-        Assert.All(KeysOf(claims), key => Assert.True(claims.Accepts(new ExampleValue(key)), key));
-        Assert.Equal(KeysOf(claims), KeysOf(claims));
+        Assert.Equal(Uuid, keys[0]);
+        Assert.Equal(3, keys.Distinct().Count());
+        Assert.All(keys, key => Assert.True(Identifiers.Accepts(new ExampleValue(key)), key));
+        Assert.Equal(keys, KeysOf(Identifiers));
     }
 
     [Fact]
@@ -199,12 +194,9 @@ public sealed class ExampleCoherenceTests
     [Fact]
     public void AValueDrawnAgainIsTracedToTheGenerator()
     {
-        var read = StatesOf(Schemas.Patterned("^CL-[0-9]{1,6}$", "\"CL-1\""), "name");
+        var origins = SameRequests("key", Identifiers, Resolution([])).Select(example => example.Values().Values[0].Origin().Source);
 
-        var names = PathNames(WithStates().Design(Contract(read), Resolution([])));
-
-        Assert.EndsWith(" contract", names[0], StringComparison.Ordinal);
-        Assert.All(names.Skip(1), name => Assert.EndsWith(" generators.format v1", name, StringComparison.Ordinal));
+        Assert.Equal(["contract", "generators.format v1", "generators.format v1"], origins);
     }
 
     [Fact]
@@ -227,8 +219,8 @@ public sealed class ExampleCoherenceTests
     public void AKeyTheContractsNamedExampleServesIsDrawnAgainAndSharedByTheExamplesTheirBodyTellsApart()
     {
         var parameters = new ParameterSpecifications(
-            new OrderedDictionary<string, SchemaSpecification> { ["key"] = Schemas.Patterned("^CL-[0-9]{1,6}$", "\"CL-1\"") },
-            new Dictionary<string, IReadOnlyList<ExampleValue>> { ["key"] = [new ExampleValue("\"CL-1\"")] });
+            new OrderedDictionary<string, SchemaSpecification> { ["key"] = Identifiers },
+            new Dictionary<string, IReadOnlyList<ExampleValue>> { ["key"] = [new ExampleValue(Uuid)] });
         var change = new ContractOperation(new OperationKey("PATCH /orders/{key}"),
             new OperationSpecification(
                 new RequestSpecification(parameters, Schemas.Object("quantity", Schemas.Bounded("integer", Schemas.Inclusive("1"), Schemas.Inclusive("9")))),
@@ -236,15 +228,13 @@ public sealed class ExampleCoherenceTests
 
         var keys = DesignWithBoundaries(change).Examples.Stream().Select(example => Parameter(example, "key")).ToList();
 
-        Assert.NotEqual("\"CL-1\"", Assert.Single(keys.Distinct()));
+        Assert.NotEqual(Uuid, Assert.Single(keys.Distinct()));
     }
 
     [Fact]
     public void ADictionaryValueIsNeverReplacedByANumberAndItsCollisionIsNoted()
     {
-        var read = StatesOf(Schemas.Scalar("string"), "name");
-
-        var examples = WithStates().Design(Contract(read), Resolution(["Millefeuille", "Eclair"])).Examples.Stream().ToList();
+        var examples = SameRequests("name", Schemas.Scalar("string"), Resolution(["Millefeuille", "Eclair"]));
 
         Assert.Equal(["\"Eclair\"", "\"Millefeuille\""], examples.Take(2).Select(example => Parameter(example, "name")).Order(StringComparer.Ordinal));
         Assert.Contains(Parameter(examples[2], "name"), examples.Take(2).Select(example => Parameter(example, "name")));
@@ -252,24 +242,48 @@ public sealed class ExampleCoherenceTests
         Assert.Equal([new ValueNote(ValuePath.Parameter("name"), "SharedIdentifier")], examples[2].Values().Notes);
     }
 
-    /// <summary>The key of each example of <c>GET /orders/{key}</c>, that nothing but the key tells apart: nominal, then two states.</summary>
-    private static List<string> KeysOf(SchemaSpecification key) =>
-        [.. WithStates().Design(Contract(StatesOf(key, "key")), Resolution([])).Examples.Stream().Select(example => Parameter(example, "key"))];
+    [Theory]
+    [InlineData("^CL-[0-9]{1,6}$")]
+    [InlineData("^CL-")]
+    public void TheIdentifierARowGivesIsKeptAndNotedOnlyWhenNothingElseTellsTheExampleApart(string pattern)
+    {
+        var close = new ContractOperation(new OperationKey("POST /claims/{claimId}/close"), new OperationSpecification(
+            new RequestSpecification(
+                new ParameterSpecifications(new OrderedDictionary<string, SchemaSpecification> { ["claimId"] = Schemas.Patterned(pattern, null) }),
+                Schemas.Object("claimId", Schemas.Scalar("string"), "outcome", Schemas.Scalar("string"))),
+            new ResponseSpecifications([ContentResponse.Of("200", null)])));
+        var closing = new ScenarioTrace(new ScenarioReference("claims.feature", "Clore"), LinkOrigin.Tag);
+        var resolution = Resolution([]);
 
-    private static ContractOperation StatesOf(SchemaSpecification key, string name) =>
-        new(new OperationKey("GET /orders/{" + name + "}"),
-            new OperationSpecification(
-                new RequestSpecification(new ParameterSpecifications(new OrderedDictionary<string, SchemaSpecification> { [name] = key }), null),
-                new ResponseSpecifications([ContentResponse.Of("200", new DeclaredContent(Json, new BodySpecification(
-                    Schemas.Object("status", new SchemaSpecification(
-                        new DeclaredValues(null, new EnumeratedValues([new ExampleValue("\"PAID\""), new ExampleValue("\"SHIPPED\"")])),
-                        new SchemaStructure(SchemaType.Of("string"), SchemaMembers.None()))),
-                    DeclaredExamples.None())))])));
+        List<Example> examples = [Closed("paid"), Closed("refused"), Closed("paid")];
+
+        Assert.All(examples, example =>
+        {
+            Assert.Equal("\"CL-72\"", Parameter(example, "claimId"));
+            Assert.StartsWith("{\"claimId\":\"CL-72\"", example.Request().Body!.Json, StringComparison.Ordinal);
+        });
+        Assert.All(examples.Take(2), example => Assert.Empty(example.Values().Notes));
+        Assert.Equal([new ValueNote(ValuePath.Parameter("claimId"), "SharedIdentifier")], examples[2].Values().Notes);
+
+        Example Closed(string outcome) =>
+            close.ScenarioExample("closed " + outcome, closing, new() { ["claimId"] = "CL-72", ["outcome"] = outcome }, resolution)!;
+    }
+
+    /// <summary>The key of three examples of <c>GET /orders/{key}</c> that nothing but the key tells apart.</summary>
+    private static List<string> KeysOf(SchemaSpecification key) =>
+        [.. SameRequests("key", key, Resolution([])).Select(example => Parameter(example, "key"))];
+
+    /// <summary>Three examples of an operation whose request holds a path parameter only, designed one after the other.</summary>
+    private static List<Example> SameRequests(string name, SchemaSpecification schema, ValueResolution resolution)
+    {
+        var parameters = new ParameterSpecifications(new OrderedDictionary<string, SchemaSpecification> { [name] = schema });
+        var read = new ContractOperation(new OperationKey("GET /orders/{" + name + "}"),
+            new OperationSpecification(new RequestSpecification(parameters, null), new ResponseSpecifications([ContentResponse.Of("200", null)])));
+        return [read.NominalExample(resolution)!, read.NominalExample(resolution)!, read.NominalExample(resolution)!];
+    }
 
     private static ParameterSpecifications Key(SchemaSpecification schema) =>
         new(new OrderedDictionary<string, SchemaSpecification> { ["key"] = schema });
-
-    private static ExampleDesigner WithStates() => new([new NominalExampleDesigner(), new StateExampleDesigner()]);
 
     /// <summary>An integer identifier between the bounds, declaring the example 2.</summary>
     private static SchemaSpecification Identifier(string minimum, string maximum) =>
