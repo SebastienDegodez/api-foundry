@@ -26,7 +26,7 @@ Context: ClientGeneration. Trigger: a person, or their agent, runs `foundry migr
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ListTouchedCalls` | `ApiName`, `ApiVersion` |
-| Reads | Gateway | `IPinnedClientGenerator`, `IInstalledClientGeneratorGateway`, `IClientLocksGateway` | the version of Kiota pinned, installed, and of the lock; the version of the API and the operations the lock fixes |
+| Reads | Gateway | `IPinnedClientGenerator`, `IInstalledClientGeneratorGateway`, `IClientLocksGateway` | the version of Kiota pinned, carried by the command line, and of the lock; the version of the API and the operations the lock fixes |
 | Reads | Gateway | `IClientMigrationSources`: asked of the Foundry instance with the person's identity (`GET /api/portal/apis/{name}/changes`, `GET /api/portal/apis/{name}/client-contract?version=…`) | the comparisons, each change with the verdict of the portal and its guide when it is published; the contract at the version aimed at |
 | Decides | Value object | `ClassifiedChanges.Breaking` | the breaking changes of the operations of the lock |
 | Reads | Gateway | `IConsumerCompilationsGateway` | what the compiler refuses against the client of the repository, then against the new one, and what each change touches of the client (`ChangeTraces`); what the guides make of the calls, compiled too (`MigrationAnalysis`) |
@@ -46,7 +46,7 @@ Rules:
 - **A failure is never « aucun appel touché ».** A project that does not restore (`ConsumerBuildFailed`), one the compiler stops reading without a touched call to show (`ConsumerNotRead`), no project at all (`ConsumerProjectMissing`), an answer that is not the portal's (`MigrationSourceUnreadable`): each is a refusal. When some calls are found but a project was not read to the end, the project is named under the list.
 - **The client is the pinned Kiota's.** A lock another version wrote is refused (`ClientLockOfOtherGenerator`), as the difference between the two generators would be blamed on the API.
 
-Refusals of the repository: `ClientNotGenerated`, `ClientLockNotFromFoundry`, `ClientLockUnreadable`, `ClientLockOfOtherGenerator`, `ClientAlreadyAtVersion`. Of the machine: `ClientGeneratorMissing`, `ClientGeneratorOtherVersion`, `DotnetMissing`. Of the portal: `MigrationOnlyProposed`, `MigrationNotCompared`, `MigrationUnclassified`, `MigrationNotServed`, `MigrationSourceUnreadable`.
+Refusals of the repository: `ClientNotGenerated`, `ClientLockNotFromFoundry`, `ClientLockUnreadable`, `ClientLockOfOtherGenerator`, `ClientAlreadyAtVersion`. Of the machine: `DotnetMissing`. Of the portal: `MigrationOnlyProposed`, `MigrationNotCompared`, `MigrationUnclassified`, `MigrationNotServed`, `MigrationSourceUnreadable`.
 
 ```text
 acme-orders 2.4.1 → 3.0.0 · 2 appels touchés

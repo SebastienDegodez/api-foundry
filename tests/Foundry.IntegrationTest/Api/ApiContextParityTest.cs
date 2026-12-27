@@ -61,6 +61,7 @@ public sealed class ApiContextParityTest
         [new("payments.capture", "POST /payments/{paymentId}/capture", "paiements", []), new("refunds.create", "POST /refunds", "remboursements", [new("amount", "body", true)])],
         null)
     {
+        Protocol = "REST",
         Traffic = new ApiTrafficViewModel(1, 2, LastPass, Age, false),
     };
 

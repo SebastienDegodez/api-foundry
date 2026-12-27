@@ -17,7 +17,7 @@ namespace Foundry.Infrastructure.ClientGeneration;
 /// the published guides make of the calls touched, which is compiled in its turn before it is proposed. Building runs what the consumer's own build runs up to the compiler, and nothing it
 /// compiles. The footprint of the repository, taken before and after, refuses an analysis during which it changed.
 /// </summary>
-internal sealed class DotnetConsumerCompilations(string? path, string folder) : IConsumerCompilationsGateway
+internal sealed class DotnetConsumerCompilations(IClientGeneratorGateway kiota, string? path, string folder) : IConsumerCompilationsGateway
 {
     private const string Resources = "migration/";
     private const string Added = "added";
@@ -64,7 +64,7 @@ internal sealed class DotnetConsumerCompilations(string? path, string folder) : 
 
     private async Task<MigrationAnalysis> CompileAsync(Build build, ApiClientPlanViewModel plan, ClassifiedChanges breaking, CancellationToken cancellationToken)
     {
-        await new KiotaOnPath(path).GenerateAsync(plan, build.Workspace.Client, cancellationToken);
+        await new KiotaClients(kiota).GenerateAsync(plan, build.Workspace.Client, cancellationToken);
         var closed = build.Workspace.Copy(build.Repository, cancellationToken);
         build = build with { Solution = SolutionIn(build.Workspace.Repository) };
         var (projects, output) = await DescribedAsync(build, cancellationToken);

@@ -18,7 +18,7 @@ public sealed class WriteApiContextTest
     private static readonly DateTimeOffset Pass = new(2026, 12, 9, 10, 20, 0, TimeSpan.Zero);
     private static readonly ApiIdentity Ledger = ApiIdentity.Of("ledger-export", "1.0.0");
 
-    private static readonly ApiOperationViewModel Bare = new(Ledger, ApiOwner.Of([new TeamSpaceId("ledger-team")]), null, null, false, [], null);
+    private static readonly ApiOperationViewModel Bare = new(Ledger, ApiOwner.Of([new TeamSpaceId("ledger-team")]), null, null, false, [], null) { Protocol = "REST" };
 
     private static readonly CatalogueApiViewModel Card = new(Ledger, ApiOwner.Of([new TeamSpaceId("ledger-team")]), "REST", null, new CatalogueAuditViewModel(null, null, null, null));
 

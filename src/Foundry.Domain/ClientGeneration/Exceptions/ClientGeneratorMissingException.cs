@@ -1,7 +1,7 @@
 namespace Foundry.Domain.ClientGeneration;
 
 /// <summary>
-/// The client generator is not installed at the version Foundry pins (FR-401, EP-004-S02 AC-04): none found in the PATH,
+/// The client generator is not there at the version expected (FR-401, EP-004-S02 AC-04): none, on the server or for an SDK repository,
 /// or another version. Nothing is written.
 /// </summary>
 public sealed class ClientGeneratorMissingException(GeneratorVersion expected, GeneratorVersion? installed) : Exception(Reason)

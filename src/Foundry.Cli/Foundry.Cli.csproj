@@ -10,10 +10,17 @@
   <ItemGroup>
     <!-- Parses the command line; stable and trimming safe (docs/architecture/aot-dependencies.md). -->
     <PackageReference Include="System.CommandLine" />
+    <!-- Kiota inside the command line (EP-004-S14), not in Infrastructure: the server runs the binary of Kiota and carries neither
+         the library nor what it brings. The version .config/dotnet-tools.json pins for the binary: a test compares them. -->
+    <PackageReference Include="Microsoft.OpenApi.Kiota.Builder" />
   </ItemGroup>
   <ItemGroup>
     <!-- The schema of the report that foundry generate writes for a machine, published at the root of the repository (#624). -->
     <EmbeddedResource Include="../../schemas/generate-report.v1.json" LogicalName="Foundry.Cli.generate-report.v1.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Two methods of a dependency of Kiota that Foundry never calls, removed from the binary (docs/architecture/aot-dependencies.md). -->
+    <IlcArg Include="--substitution:$(MSBuildProjectDirectory)/ApiManifest.Substitutions.xml" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Foundry.IntegrationTest" />
