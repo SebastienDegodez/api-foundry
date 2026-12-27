@@ -7,4 +7,4 @@ The detailed behaviour lives in one folder per feature:
 
 | Feature | Commands and queries of this context | Read Models | PRD |
 | --- | --- | --- | --- |
-| [Points of a contract](contract-score/README.md) | `ScoreContracts` (Command, at the end of each pass of the catalogue), `ReadContractScore` (Query, the tab « Qualité » of the page of an API; refusal `NotAnInternalUser`) | `ContractScoreViewModel` | none |
+| [Points of a contract](contract-score/README.md) | `ScoreContracts` (Command, at the end of each pass of the catalogue), `ScoreContract` (Command, when its owner team opens the points of an API; same refusal as the queries), `ReadContractScore` (Query, the tab « Qualité » of the page of an API; refusal `NotAnInternalUser`), `ReadContractScores` (Query, the cards of the catalogue; same refusal) | `ContractScoreViewModel`, `ContractScoresViewModel` | none |

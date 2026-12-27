@@ -95,6 +95,9 @@ function answer(url: string, method: string): { status: number; body: unknown } 
     return { status: 200, body: { address: 'https://foundry.acme.test/mcp/api-foundry/catalogue', teamContext: 'acme-payments', permissions: ['catalogue.read'], tools: [{ name: 'search_apis', use: 'read' }], alsoAvailable: ['llms.txt'] } };
   }
   if (url.includes('/api/portal/search')) return { status: 200, body: { results: [], total: 0 } };
+  if (url.includes('/api/portal/scores')) {
+    return { status: 200, body: { scores: [] } };
+  }
   if (url.includes('/api/portal/catalogue')) {
     return { status: 200, body: { apis: [], verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'],
       recentChanges: [{ api: 'acme-payments', currentVersion: '2.4.1', proposedVersion: '3.0.0', breaking: 1, comparedAt: '2026-12-09T09:50:00Z' }] } };

@@ -25,6 +25,13 @@ public sealed class DiscoveryCommandLineTests
         + "\\u001B[31mred\\u009B v1\\u000A2 · REST · checkout-team · no traffic observed\n"
         + "3 APIs · catalogue read on 2026-12-09 at 10:40 UTC\n";
 
+    private const string Scores = """
+        {"scores":[
+        {"api":"legacy-orders","agents":{"percent":90,"status":"ready","keptUntil":null},"humans":{"percent":90,"status":"ready","keptUntil":null}},
+        {"api":"orders-events","agents":{"percent":84,"status":"almost-ready","keptUntil":null},"humans":{"percent":95,"status":"exemplary","keptUntil":null}},
+        {"api":"\u001b[31mred\u009b","agents":{"percent":72,"status":"new\u001bstatus","keptUntil":"2027-01-08T10:40:00Z"},"humans":{"percent":40,"status":"basic","keptUntil":null}}]}
+        """;
+
     private const string Operations = """
         {"name":"acme-payments","version":"2.3.0","protocol":"REST","owner":{"kind":"team","teams":["payments-team"]},"operations":[
         {"operation":"GET /health","key":"GET /health","group":null,"fields":[]},
@@ -46,8 +53,44 @@ public sealed class DiscoveryCommandLineTests
         var run = await CliRun.In(Variables(foundry.Address), ["apis", .. scope]);
 
         Assert.Equal((0, Lines, string.Empty), (run.ExitCode, run.Output, run.Errors));
-        var request = Assert.Single(foundry.Requests);
-        Assert.Equal(("GET /api/portal/catalogue?scope=" + asked, "Bearer " + Token), (request.Line, request.Headers["Authorization"]));
+        Assert.Equal(["GET /api/portal/catalogue?scope=" + asked, "GET /api/portal/scores"], foundry.Requests.Select(request => request.Line));
+        Assert.All(foundry.Requests, request => Assert.Equal("Bearer " + Token, request.Headers["Authorization"]));
+    }
+
+    // #982 AC-03: the status of the contract for the agents on the line, for both in the document; a status this command does not know is written as served
+    [Fact]
+    public async Task Each_API_of_a_team_carries_the_status_of_its_contract()
+    {
+        using var foundry = new LocalAnswers(target => (200, target == "/api/portal/scores" ? Scores : Catalogue));
+
+        var run = await CliRun.In(Variables(foundry.Address), "apis");
+        var french = await CliRun.In(new Dictionary<string, string>(Variables(foundry.Address)) { ["LANG"] = "fr_FR.UTF-8" }, "apis");
+        var document = await DocumentAsync("api-list", foundry.Address, 0, "apis", "--json");
+
+        var lines = run.Output.Split('\n');
+        Assert.Equal("legacy-orders v0.9.0 · REST · owner unknown", lines[0]);
+        Assert.StartsWith("orders-events v1.0.0 · EVENT · checkout-team, orders-team · agents: almost ready, 84% · 5 contract", lines[1], StringComparison.Ordinal);
+        Assert.Equal("\\u001B[31mred\\u009B v1\\u000A2 · REST · checkout-team · agents: new\\u001Bstatus, to confirm, 72% · no traffic observed", lines[2]);
+        Assert.Contains(" · agents : presque prête, 84 % · ", french.Output, StringComparison.Ordinal);
+        var apis = document.GetProperty("apis").EnumerateArray().Select(api => api.GetProperty("score")).ToList();
+        Assert.Equal(JsonValueKind.Null, apis[0].ValueKind);
+        Assert.Equal("""{"agents":{"percent":84,"status":"almost-ready","keptUntil":null},"humans":{"percent":95,"status":"exemplary","keptUntil":null}}""", apis[1].GetRawText());
+        Assert.Equal(new DateTimeOffset(2027, 1, 8, 10, 40, 0, TimeSpan.Zero), apis[2].GetProperty("agents").GetProperty("keptUntil").GetDateTimeOffset());
+    }
+
+    // An instance without the points, older or refusing them, still gives its list.
+    [Theory]
+    [InlineData(404, "")]
+    [InlineData(403, """{"reason":"TokenNotAccepted","detail":"no"}""")]
+    [InlineData(200, "<html>sign in</html>")]
+    [InlineData(200, """{"scores":[{"agents":{"percent":84,"status":"ready"}},{"api":"orders-events"},{"api":"orders-events","agents":{"percent":84,"status":"ready"},"humans":{"percent":84}},{"api":"orders-events","agents":{"status":"ready"},"humans":{"percent":84,"status":"ready"}}]}""")]
+    public async Task Without_the_points_the_list_is_the_one_the_instance_serves(int status, string scores)
+    {
+        using var foundry = new LocalAnswers(target => target == "/api/portal/scores" ? (status, scores) : (200, Catalogue));
+
+        var run = await CliRun.In(Variables(foundry.Address), "apis");
+
+        Assert.Equal((0, Lines, string.Empty), (run.ExitCode, run.Output, run.Errors));
     }
 
     [Fact]
@@ -60,10 +103,10 @@ public sealed class DiscoveryCommandLineTests
         Assert.Equal(("listed", "unowned", "2026-12-09T10:40:00+00:00"), (Text(document, "outcome"), Text(document, "scope"), Text(document, "readAt")));
         var apis = document.GetProperty("apis").EnumerateArray().ToList();
         Assert.Equal(
-            """{"name":"legacy-orders","version":"0.9.0","protocol":"REST","owner":{"kind":"unknown","teams":[]},"importedAt":null,"divergences":null}""",
+            """{"name":"legacy-orders","version":"0.9.0","protocol":"REST","owner":{"kind":"unknown","teams":[]},"importedAt":null,"divergences":null,"score":null}""",
             apis[0].GetRawText());
         Assert.Equal(
-            """{"name":"orders-events","version":"1.0.0","protocol":"EVENT","owner":{"kind":"team","teams":["checkout-team","orders-team"]},"importedAt":"2026-12-01T09:00:00+00:00","divergences":{"breaking":2,"nonBreaking":3,"accepted":1,"checkedAt":"2026-12-09T10:20:00+02:00"}}""",
+            """{"name":"orders-events","version":"1.0.0","protocol":"EVENT","owner":{"kind":"team","teams":["checkout-team","orders-team"]},"importedAt":"2026-12-01T09:00:00+00:00","divergences":{"breaking":2,"nonBreaking":3,"accepted":1,"checkedAt":"2026-12-09T10:20:00+02:00"},"score":null}""",
             apis[1].GetRawText().Replace("\\u002B", "+", StringComparison.Ordinal));
         Assert.Equal("\u001b[31mred\u009b", Text(apis[2], "name"));
     }

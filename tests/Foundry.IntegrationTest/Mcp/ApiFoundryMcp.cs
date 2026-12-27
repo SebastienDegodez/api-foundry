@@ -10,7 +10,9 @@ using DotNet.Testcontainers.Configurations;
 using DotNet.Testcontainers.Containers;
 using DotNet.Testcontainers.Images;
 using Foundry.Application.Catalogue;
+using Foundry.Application.ContractScores;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.ContractScores;
 using Foundry.Domain.SharedKernel;
 using Foundry.IntegrationTest.Containers;
 using Microsoft.AspNetCore.Hosting;
@@ -400,6 +402,10 @@ public sealed class ApiFoundryMcp(SharedInfrastructure infrastructure) : IAsyncL
                 CatalogueEntries.MostRecentOf([entry, new CatalogueEntry(new ServedApi(ledger, ApiProtocol.Rest), import), proposed, OrdersChanges.Entry]),
                 new CataloguePass(new CatalogueTimeline(DivergencesCheckedAt.AddHours(1), OrdersChanges.InForce), ProposedVersions.Of(OrdersChanges.Comparisons))),
             CancellationToken.None);
+        var scored = services.GetRequiredService<IContractReadingsGateway>().Read(
+            "openapi: 3.0.3\ninfo: { title: acme-payments, version: 2.3.0 }\npaths:\n  /health: { get: { operationId: health.read, responses: { '200': { description: ok } } } }\n", CancellationToken.None)!;
+        await services.GetRequiredService<IScoreStoreGateway>().WriteAsync(
+            ScoreHistory.StartedBy(KeptScore.Of(new ScoredText(api, "print"), scored, DivergencesCheckedAt)), CancellationToken.None);
         await OrdersChanges.PublishGuidesAsync(services.GetRequiredService<IMigrationGuideJournalGateway>());
         CatalogueOperationDescription described = new(
         [

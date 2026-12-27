@@ -2700,11 +2700,25 @@ operations:
               use: read
             - name: get_changes
               use: read
+            - name: get_contract_score
+              use: read
             - name: get_team_context
               use: read
           alsoAvailable:
             - llms.txt
             - context.md
+  GET /api/portal/agents/contract-score:
+    none:
+      request:
+        queryParams:
+          api: no-such-api
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          score: null
   GET /api/portal/agents/team-context:
     context:
       request:
@@ -3106,14 +3120,49 @@ operations:
           agents:
             earned: 10
             possible: 15
+            percent: 66
+            status: almost-ready
+            limits: []
             criteria:
-              - {criterion: described-operations, earned: 10, possible: 10}
-              - {criterion: unique-identifiers, earned: 0, possible: 5}
+              - {criterion: described-operations, family: understand, earned: 10, possible: 10}
+              - {criterion: unique-identifiers, family: understand, earned: 0, possible: 5}
           humans:
             earned: 15
             possible: 15
+            percent: 100
+            status: exemplary
+            limits: []
             criteria:
-              - {criterion: described-operations, earned: 15, possible: 15}
+              - {criterion: described-operations, family: understand, earned: 15, possible: 15}
+          improvements:
+            - {criterion: unique-identifiers, agents: 5, humans: 0, count: 1, places: [GET /api/messages]}
+          moves:
+            - at: "2026-12-27T10:00:00Z"
+              version: reference
+              cause: contract
+              agents:
+                from: {earned: 5, possible: 15, percent: 33, status: not-ready}
+                to: {earned: 10, possible: 15, percent: 66, status: almost-ready}
+                criteria:
+                  - {criterion: described-operations, from: {earned: 5, possible: 10}, to: {earned: 10, possible: 10}}
+              humans:
+                from: {earned: 15, possible: 15, percent: 100, status: exemplary}
+                to: {earned: 15, possible: 15, percent: 100, status: exemplary}
+                criteria: []
+  # The status of every API of the catalogue the caller reads the points of.
+  GET /api/portal/scores:
+    statuses:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          scores:
+            - api: Foundry HTTP API
+              agents: {percent: 66, status: almost-ready}
+              humans: {percent: 100, status: exemplary}
   # A5.2: the visibility of an API the parity host's catalogue holds, internal before any decision, and its choice refused
   # to a caller of no owner team.
   GET /api/portal/apis/{name}/visibility:

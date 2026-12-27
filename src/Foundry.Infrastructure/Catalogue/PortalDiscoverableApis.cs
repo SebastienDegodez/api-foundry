@@ -18,9 +18,12 @@ internal sealed class PortalDiscoverableApis(FoundryInstance foundry) : IDiscove
     public async Task<DiscoveredApisViewModel> ServedAsync(CatalogueScopeChoice scope, CancellationToken cancellationToken)
     {
         var catalogue = await foundry.CatalogueAsync(NameOf(scope), cancellationToken);
-        return catalogue.Path("apis") is { IsArray: true } apis
-            ? new DiscoveredApisViewModel(DateOf(catalogue.Path("verifiedAt")), [.. apis.Elements().Select(Api)])
-            : throw new CatalogueAnswerUnreadableException();
+        if (catalogue.Path("apis") is not { IsArray: true } apis)
+        {
+            throw new CatalogueAnswerUnreadableException();
+        }
+
+        return new DiscoveredApisViewModel(DateOf(catalogue.Path("verifiedAt")), [.. apis.Elements().Select(Api)]);
     }
 
     private static string NameOf(CatalogueScopeChoice scope) => scope switch

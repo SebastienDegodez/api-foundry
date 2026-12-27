@@ -5517,6 +5517,33 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/agents/contract-score:
+    get:
+      operationId: "CatalogueResource_agentContractScore"
+      description: "The points of the contract of an API as an agent reads them through API Foundry MCP (get_contract_score), with the rights of the person who connected it: the document of /api/portal/apis/{name}/score under score, null for an API without points, one the person does not see, an unknown one, or without api."
+      parameters:
+        - name: "api"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["score"]
+                properties:
+                  score:
+                    nullable: true
+                    allOf:
+                      - $ref: "#/components/schemas/ContractScore"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/portal/agents/team-context:
     get:
       operationId: "TeamSpaceResource_agentTeamContext"
@@ -5641,7 +5668,7 @@ paths:
                     maxItems: 50
                     items:
                       type: "object"
-                      required: ["kind", "api", "version", "owner", "operation", "field", "divergences", "protocol", "importedAt"]
+                      required: ["kind", "api", "version", "owner", "operation", "field", "divergences", "protocol", "importedAt", "score"]
                       properties:
                         protocol:
                           type: "string"
@@ -5690,6 +5717,16 @@ paths:
                             checkedAt:
                               type: "string"
                               format: "date-time"
+                        score:
+                          type: "object"
+                          nullable: true
+                          description: "The status of the contract of the API of the result, for the agents and for the humans; null for an API without points"
+                          required: ["agents", "humans"]
+                          properties:
+                            agents:
+                              $ref: "#/components/schemas/AudienceStatus"
+                            humans:
+                              $ref: "#/components/schemas/AudienceStatus"
                   total:
                     type: "integer"
         default:
@@ -6430,7 +6467,7 @@ paths:
   /api/portal/apis/{name}/score:
     get:
       operationId: "CatalogueResource_score"
-      description: "The points of the contract of an API, counted by the same grid for every API: the version scored, when, and its points for the agents and for the humans. The points of each criterion are for its owner team alone, null for anyone else. 204 without body when there is none to read: an API without an OpenAPI contract, without owner, not scored yet, or that the caller does not see."
+      description: "The points of the contract of an API, counted by the same grid for every API: the version scored, when, and its points for the agents and for the humans. The points of each criterion and how to earn more are for its owner team alone, null for anyone else. 204 without body when there is none to read: an API without an OpenAPI contract, without owner, not scored yet, or that the caller does not see."
       parameters:
         - name: "name"
           in: "path"
@@ -6446,6 +6483,21 @@ paths:
                 $ref: "#/components/schemas/ContractScore"
         "204":
           description: "No points to read"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+  /api/portal/scores:
+    get:
+      operationId: "CatalogueResource_scores"
+      description: "The status of the contract of every API whose points the caller may read, for the agents and for the humans, with the share of the points out of 100, by name. An API without an OpenAPI contract, without owner, not scored yet, or that the caller does not see is not among them."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractScores"
         default:
           description: "Error answered by the host"
       tags:
@@ -10197,8 +10249,8 @@ components:
                 nullable: true
     ContractScore:
       type: "object"
-      description: "The last score of the contract of an API: the version scored, when, and its points for each audience."
-      required: ["version", "scoredAt", "agents", "humans"]
+      description: "The last score of the contract of an API: the version scored, when, its points for each audience, and how to earn more for the owner team alone (null for anyone else)."
+      required: ["version", "scoredAt", "agents", "humans", "improvements", "moves"]
       properties:
         version:
           type: "string"
@@ -10209,28 +10261,169 @@ components:
           $ref: "#/components/schemas/AudienceScore"
         humans:
           $ref: "#/components/schemas/AudienceScore"
+        improvements:
+          type: "array"
+          nullable: true
+          items:
+            $ref: "#/components/schemas/ScoreImprovement"
+        moves:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/ScoreMove"
     AudienceScore:
       type: "object"
-      description: "The points for one audience, and those of each criterion for the owner team alone (null for anyone else)."
-      required: ["earned", "possible", "criteria"]
+      description: "The points for one audience, their share out of 100, the status that share gives, the limits that keep it lower, and the points of each criterion for the owner team alone (null for anyone else); and, while the status is only kept since the grid changed, its grace (null otherwise)."
+      required: ["earned", "possible", "percent", "status", "limits", "criteria", "grace"]
       properties:
         earned:
           type: "integer"
         possible:
           type: "integer"
+        percent:
+          type: "integer"
+        status:
+          $ref: "#/components/schemas/ReadinessStatus"
+        limits:
+          type: "array"
+          items:
+            type: "string"
         criteria:
           type: "array"
           nullable: true
           items:
             type: "object"
-            required: ["criterion", "earned", "possible"]
+            required: ["criterion", "family", "earned", "possible"]
             properties:
               criterion:
                 type: "string"
+              family:
+                type: "string"
+                enum: ["understand", "call", "recover", "secure", "follow", "bonus"]
               earned:
                 type: "integer"
               possible:
                 type: "integer"
+        grace:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ScoreGrace"
+    ScoreGrace:
+      type: "object"
+      description: "Until when a status is kept since the grid changed, and the points that lack to keep it after (0 when only a limit is in the way)."
+      required: ["until", "missingPoints"]
+      properties:
+        until:
+          type: "string"
+          format: "date-time"
+        missingPoints:
+          type: "integer"
+    ContractScores:
+      type: "object"
+      required: ["scores"]
+      properties:
+        scores:
+          type: "array"
+          items:
+            type: "object"
+            required: ["api", "agents", "humans"]
+            properties:
+              api:
+                type: "string"
+              agents:
+                $ref: "#/components/schemas/AudienceStatus"
+              humans:
+                $ref: "#/components/schemas/AudienceStatus"
+    AudienceStatus:
+      type: "object"
+      description: "The status for one audience, the share of the points out of 100, and until when the status is only kept since the grid changed (null otherwise)."
+      required: ["percent", "status", "keptUntil"]
+      properties:
+        percent:
+          type: "integer"
+        status:
+          $ref: "#/components/schemas/ReadinessStatus"
+        keptUntil:
+          type: "string"
+          format: "date-time"
+          nullable: true
+    ReadinessStatus:
+      type: "string"
+      enum: ["not-ready", "basic", "almost-ready", "ready", "agentic-native", "exemplary"]
+    ScoreMove:
+      type: "object"
+      description: "Why the points moved: when, the version scored then, the one cause, and what moved for each audience. The criteria are for the owner team alone (null for anyone else)."
+      required: ["at", "version", "cause", "agents", "humans"]
+      properties:
+        at:
+          type: "string"
+          format: "date-time"
+        version:
+          type: "string"
+        cause:
+          type: "string"
+          enum: ["contract", "grid"]
+        agents:
+          $ref: "#/components/schemas/AudienceMove"
+        humans:
+          $ref: "#/components/schemas/AudienceMove"
+    AudienceMove:
+      type: "object"
+      required: ["from", "to", "criteria"]
+      properties:
+        from:
+          $ref: "#/components/schemas/ScoreStanding"
+        to:
+          $ref: "#/components/schemas/ScoreStanding"
+        criteria:
+          type: "array"
+          nullable: true
+          items:
+            type: "object"
+            required: ["criterion", "from", "to"]
+            properties:
+              criterion:
+                type: "string"
+              from:
+                $ref: "#/components/schemas/ScorePoints"
+              to:
+                $ref: "#/components/schemas/ScorePoints"
+    ScoreStanding:
+      type: "object"
+      required: ["earned", "possible", "percent", "status"]
+      properties:
+        earned:
+          type: "integer"
+        possible:
+          type: "integer"
+        percent:
+          type: "integer"
+        status:
+          $ref: "#/components/schemas/ReadinessStatus"
+    ScorePoints:
+      type: "object"
+      required: ["earned", "possible"]
+      properties:
+        earned:
+          type: "integer"
+        possible:
+          type: "integer"
+    ScoreImprovement:
+      type: "object"
+      description: "What to do on a criterion to earn points: those it brings for each audience, at how many places something lacks, and the first of them."
+      required: ["criterion", "agents", "humans", "count", "places"]
+      properties:
+        criterion:
+          type: "string"
+        agents:
+          type: "integer"
+        humans:
+          type: "integer"
+        count:
+          type: "integer"
+        places:
+          type: "array"
+          items:
+            type: "string"
     ApiVisibility:
       type: "object"
       description: "A5.2: who may read an API, the owner team the caller manages the API for (null for anyone else), and the decisions that chose it, the most recent first."

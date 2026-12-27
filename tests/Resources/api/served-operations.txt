@@ -47,6 +47,8 @@ POST /api/portal/apis/{name}/calendar/service-end
 GET /api/portal/apis/{name}/calendar/migrations
 # The points of the contract of an API.
 GET /api/portal/apis/{name}/score
+# The status of every API, on the cards of the catalogue.
+GET /api/portal/scores
 # A5.2: the visibility of an API, and its choice by the owner team.
 GET /api/portal/apis/{name}/visibility
 PUT /api/portal/apis/{name}/visibility
@@ -190,6 +192,7 @@ GET /api/portal/apis/{name}/sdk-repositories/{language}/contract/{commit}
 GET /api/portal/search
 # EP-002-S03 (FR-206): the page « Pour les agents »; no address of API Foundry MCP published by the parity host.
 GET /api/portal/agents
+GET /api/portal/agents/contract-score
 GET /api/portal/agents/team-context
 GET /api/proposals/{id}
 POST /api/proposals/{id}/items/accept

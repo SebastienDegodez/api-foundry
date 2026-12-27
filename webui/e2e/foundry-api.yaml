@@ -341,10 +341,11 @@ paths:
                       "ui.agents.title": "Connect an AI agent",
                       "ui.agents.tool.does": "What it does",
                       "ui.agents.tool.get_changes": "Reads what changed in an API since a version: each change with its classification, and the migration guide its owner team published.",
+                      "ui.agents.tool.get_contract_score": "Reads the points of the contract of an API, for the agents and for the humans, with their status; and, for its owner team, what to correct to earn more.",
                       "ui.agents.tool.get_operation": "Reads one operation of an API: its fields, their rules, its reviewed examples, the address of its mock and its traffic as dated counts.",
                       "ui.agents.tool.get_team_context": "Reads the dictionaries, the memory, the rules and the skills of the team space you connected the agent for, never another team's.",
                       "ui.agents.tool.name": "Tool",
-                      "ui.agents.tool.search_apis": "Finds an API of the catalogue by need, field or team, with its team, its version and its dated contract / traffic divergences.",
+                      "ui.agents.tool.search_apis": "Finds an API of the catalogue by need, field or team, with its team, its version, the status of its contract and its dated contract / traffic divergences.",
                       "ui.agents.tool.use": "Use",
                       "ui.agents.tools": "Tools exposed to the agent",
                       "ui.agents.tools.count.many": "{0} tools · read only unless stated",
@@ -390,6 +391,7 @@ paths:
                       "ui.audit.level.error": "Error",
                       "ui.audit.level.warning": "Warning",
                       "ui.audit.none": "No contract audited yet: run the audit.",
+                      "ui.audit.notAudited": "{0} {1} is not in this audit: it may belong to another of your team spaces, or wait for the next audit.",
                       "ui.audit.open": "Open",
                       "ui.audit.openContract": "Open the findings of {0} ({1})",
                       "ui.audit.role.no-microcks-copy": "no Microcks copy",
@@ -580,7 +582,10 @@ paths:
                       "ui.catalogue.scope.common": "No owner",
                       "ui.catalogue.scope.counted": "{0} · {1}",
                       "ui.catalogue.scope.mine": "My APIs",
+                      "ui.catalogue.scores.of": "Contract points of {0}",
                       "ui.catalogue.sort": "Sort",
+                      "ui.catalogue.sort.agents": "points for the agents",
+                      "ui.catalogue.sort.humans": "points for the humans",
                       "ui.catalogue.sort.name": "name",
                       "ui.catalogue.sort.verified": "last verification",
                       "ui.catalogue.stale": "stale · {0}",
@@ -2204,23 +2209,162 @@ paths:
                       "ui.rights.withdrawFrom": "Withdraw the role of {0}",
                       "ui.rights.withoutRole": "Counts if one of their groups has a role",
                       "ui.rights.yes": "Yes",
+                      "ui.score.absent": "A criterion with nothing to judge in this contract is not listed and does not count. A bonus adds its points up to the total; its absence costs nothing.",
                       "ui.score.agents": "Agents: {0} / {1}",
-                      "ui.score.building": "The grid is under construction: for now it only measures how easy the contract is to understand. No status is given until it is complete.",
+                      "ui.score.bonus": "+{0}",
                       "ui.score.criteria": "Points of each criterion",
                       "ui.score.criterion": "Criterion",
+                      "ui.score.criterion.acting-for-a-person": "Acting for a person",
                       "ui.score.criterion.agents": "Agents",
+                      "ui.score.criterion.announced-end": "End of life announced",
+                      "ui.score.criterion.call-limit": "Call limit announced",
+                      "ui.score.criterion.call-pace": "Pace of the calls",
+                      "ui.score.criterion.complete-address": "Complete server address",
                       "ui.score.criterion.conforming-examples": "Examples that match the contract",
+                      "ui.score.criterion.consistent-names": "Consistent names",
+                      "ui.score.criterion.contact": "Contact",
+                      "ui.score.criterion.declared-access": "Authentication declared",
+                      "ui.score.criterion.declared-errors": "Expected errors declared",
                       "ui.score.criterion.described-fields": "Fields and parameters described",
                       "ui.score.criterion.described-operations": "Operations described",
+                      "ui.score.criterion.described-servers": "Servers described",
+                      "ui.score.criterion.described-success": "Success response described",
+                      "ui.score.criterion.dry-run": "Dry run of a change",
+                      "ui.score.criterion.encrypted-calls": "Encrypted connection",
+                      "ui.score.criterion.events": "Events sent",
+                      "ui.score.criterion.explained-access": "Authentication explained",
+                      "ui.score.criterion.followed-work": "Long work that can be followed",
+                      "ui.score.criterion.grouped-operations": "Operations in groups",
+                      "ui.score.criterion.guide": "Link to a guide",
                       "ui.score.criterion.humans": "Humans",
+                      "ui.score.criterion.idempotent-creations": "Idempotency",
+                      "ui.score.criterion.linked-operations": "Links between operations",
+                      "ui.score.criterion.methods-as-defined": "HTTP methods used as defined",
+                      "ui.score.criterion.paged-lists": "Lists given in pages",
+                      "ui.score.criterion.paths-without-verb": "Paths without a verb",
                       "ui.score.criterion.permitted-values": "Permitted values stated",
+                      "ui.score.criterion.precise-rights": "A precise right for each operation",
                       "ui.score.criterion.presentation": "API presented",
+                      "ui.score.criterion.protected-changes": "Protection against overwriting",
+                      "ui.score.criterion.retry-delay": "Delay before trying again",
+                      "ui.score.criterion.safe-access": "Safe authentication",
+                      "ui.score.criterion.stable-errors": "Stable errors",
+                      "ui.score.criterion.terms-of-use": "Licence or terms of use",
                       "ui.score.criterion.unique-identifiers": "Operations with a unique identifier",
+                      "ui.score.family.bonus": "Bonuses",
+                      "ui.score.family.call": "Call without surprise",
+                      "ui.score.family.follow": "Follow the changes",
+                      "ui.score.family.recover": "Recover after an error",
+                      "ui.score.family.secure": "Act safely",
+                      "ui.score.family.understand": "Understand",
+                      "ui.score.grace.limits": "The grid changed: “{0}” is kept until {1}. To keep it after that, correct what limits the status:",
+                      "ui.score.grace.many": "The grid changed: “{0}” is kept until {1}. {2} points are missing to keep it after that.",
+                      "ui.score.grace.one": "The grid changed: “{0}” is kept until {1}. 1 point is missing to keep it after that.",
                       "ui.score.humans": "Humans: {0} / {1}",
+                      "ui.score.improve": "How to earn points",
+                      "ui.score.improve.acting-for-a-person.one": "Let an agent act for a person (authorization code)",
+                      "ui.score.improve.agents": "Agents +{0}",
+                      "ui.score.improve.announced-end.many": "Announce the end of {0} deprecated operations",
+                      "ui.score.improve.announced-end.one": "Announce the end of 1 deprecated operation",
+                      "ui.score.improve.audit": "See the audit finding",
+                      "ui.score.improve.call-limit.many": "Declare the 429 response of {0} writes",
+                      "ui.score.improve.call-limit.one": "Declare the 429 response of 1 write",
+                      "ui.score.improve.call-pace.one": "Tell how many calls are left (RateLimit)",
+                      "ui.score.improve.complete-address.many": "Give {0} servers a complete address",
+                      "ui.score.improve.complete-address.one": "Declare a complete server address",
+                      "ui.score.improve.conforming-examples.many": "Add {0} examples that match the contract",
+                      "ui.score.improve.conforming-examples.one": "Add 1 example that matches the contract",
+                      "ui.score.improve.consistent-names.many": "Write {0} names the way the others are",
+                      "ui.score.improve.consistent-names.one": "Write 1 name the way the others are",
+                      "ui.score.improve.contact.one": "Add a contact",
+                      "ui.score.improve.declared-access.many": "Declare the authentication of {0} operations",
+                      "ui.score.improve.declared-access.one": "Declare the authentication of 1 operation",
+                      "ui.score.improve.declared-errors.many": "Declare the expected errors of {0} operations",
+                      "ui.score.improve.declared-errors.one": "Declare the expected errors of 1 operation",
+                      "ui.score.improve.described-fields.many": "Describe {0} fields or parameters",
+                      "ui.score.improve.described-fields.one": "Describe 1 field or parameter",
+                      "ui.score.improve.described-operations.many": "Describe {0} operations",
+                      "ui.score.improve.described-operations.one": "Describe 1 operation",
+                      "ui.score.improve.described-servers.many": "Say what {0} servers are for",
+                      "ui.score.improve.described-servers.one": "Say what 1 server is for",
+                      "ui.score.improve.described-success.many": "Describe the success response of {0} operations",
+                      "ui.score.improve.described-success.one": "Describe the success response of 1 operation",
+                      "ui.score.improve.dry-run.one": "Let a change be tried without making it (dryRun)",
+                      "ui.score.improve.encrypted-calls.many": "Move {0} servers to https",
+                      "ui.score.improve.encrypted-calls.one": "Move 1 server to https",
+                      "ui.score.improve.events.one": "Send events (webhooks or callbacks)",
+                      "ui.score.improve.explained-access.many": "Explain {0} ways to authenticate",
+                      "ui.score.improve.explained-access.one": "Explain 1 way to authenticate",
+                      "ui.score.improve.followed-work.many": "Tell where to follow the work of {0} operations",
+                      "ui.score.improve.followed-work.one": "Tell where to follow the work of 1 operation",
+                      "ui.score.improve.generate": "Generate the examples",
+                      "ui.score.improve.generate.note": "Examples generated here count in what Foundry brings, not in these points.",
+                      "ui.score.improve.grouped-operations.many": "Put {0} operations in a group (tags)",
+                      "ui.score.improve.grouped-operations.one": "Put 1 operation in a group (tags)",
+                      "ui.score.improve.guide.one": "Add a link to a guide",
+                      "ui.score.improve.humans": "Humans +{0}",
+                      "ui.score.improve.idempotent-creations.many": "Accept an idempotency key on {0} creations",
+                      "ui.score.improve.idempotent-creations.one": "Accept an idempotency key on 1 creation",
+                      "ui.score.improve.linked-operations.one": "Link the operations to one another (links)",
+                      "ui.score.improve.methods-as-defined.many": "Remove the body of {0} GET, HEAD or DELETE operations",
+                      "ui.score.improve.methods-as-defined.one": "Remove the body of 1 GET, HEAD or DELETE operation",
+                      "ui.score.improve.more": "and {0} more",
+                      "ui.score.improve.others.many": "See the {0} others",
+                      "ui.score.improve.others.one": "See the other one",
+                      "ui.score.improve.paged-lists.many": "Give {0} lists in pages",
+                      "ui.score.improve.paged-lists.one": "Give 1 list in pages",
+                      "ui.score.improve.paths-without-verb.many": "Remove the verb from the path of {0} operations",
+                      "ui.score.improve.paths-without-verb.one": "Remove the verb from the path of 1 operation",
+                      "ui.score.improve.permitted-values.many": "Tell the permitted values of {0} fields",
+                      "ui.score.improve.permitted-values.one": "Tell the permitted values of 1 field",
+                      "ui.score.improve.precise-rights.many": "Name the right {0} operations need",
+                      "ui.score.improve.precise-rights.one": "Name the right 1 operation needs",
+                      "ui.score.improve.presentation.one": "Say in a few words what the API is for",
+                      "ui.score.improve.protected-changes.one": "Protect the changes from overwriting (ETag and If-Match)",
+                      "ui.score.improve.retry-delay.one": "Tell when to try again (Retry-After)",
+                      "ui.score.improve.safe-access.many": "Replace {0} ways to authenticate that expose a secret",
+                      "ui.score.improve.safe-access.one": "Replace 1 way to authenticate that exposes a secret",
+                      "ui.score.improve.stable-errors.many": "Give the errors of {0} operations the standard format (application/problem+json)",
+                      "ui.score.improve.stable-errors.one": "Give the errors of 1 operation the standard format (application/problem+json)",
+                      "ui.score.improve.status": "Lifts the status",
+                      "ui.score.improve.terms-of-use.one": "Add a licence or terms of use",
+                      "ui.score.improve.unique-identifiers.many": "Give {0} operations a unique identifier",
+                      "ui.score.improve.unique-identifiers.one": "Give 1 operation a unique identifier",
+                      "ui.score.limit.broken-reference": "A reference of the contract leads to nothing: “Not ready”, whatever the points.",
+                      "ui.score.limit.conforming-examples": "Less than half of the examples are there: “Exemplary” asks for half.",
+                      "ui.score.limit.described-operations": "An operation is not described: “Exemplary” asks for all of them.",
+                      "ui.score.limit.encrypted-calls": "A server is in clear http: “Basic” at best.",
+                      "ui.score.limit.idempotent-creations": "A creation cannot be tried again without risk: “Agentic native” asks for an idempotency key.",
+                      "ui.score.limit.stable-errors": "The errors do not follow one format: “Agentic native” asks for stable errors.",
+                      "ui.score.moves": "Why the points moved",
+                      "ui.score.moves.agents": "Agents: {0} → {1}",
+                      "ui.score.moves.cause.contract": "Contract changed",
+                      "ui.score.moves.cause.grid": "Grid changed",
+                      "ui.score.moves.counted": "now counted, {0} / {1}",
+                      "ui.score.moves.criterion": "{0}: {1}",
+                      "ui.score.moves.criterion.agents": "agents {0}",
+                      "ui.score.moves.criterion.humans": "humans {0}",
+                      "ui.score.moves.humans": "Humans: {0} → {1}",
+                      "ui.score.moves.others.many": "See the {0} other changes",
+                      "ui.score.moves.others.one": "See the other change",
+                      "ui.score.moves.points": "{0} / {1} → {2} / {3}",
+                      "ui.score.moves.same": "The totals stayed the same.",
+                      "ui.score.moves.standing": "{0} / {1} ({2})",
+                      "ui.score.moves.uncounted": "no longer counted",
+                      "ui.score.moves.version": "version {0}",
+                      "ui.score.moves.when": "{0} at {1}",
                       "ui.score.notCounted": "not counted",
                       "ui.score.points": "{0} / {1}",
                       "ui.score.private": "The points of each criterion stay with the owner team.",
                       "ui.score.scored": "Version {0}, scored on {1} at {2}",
+                      "ui.score.status": "{0} · {1}%",
+                      "ui.score.status.agentic-native": "Agentic native",
+                      "ui.score.status.almost-ready": "Almost ready",
+                      "ui.score.status.basic": "Basic",
+                      "ui.score.status.exemplary": "Exemplary",
+                      "ui.score.status.not-ready": "Not ready",
+                      "ui.score.status.ready": "Ready",
+                      "ui.score.status.toConfirm": "{0}, to confirm",
                       "ui.score.title": "Contract points",
                       "ui.screens": "Screens",
                       "ui.sdk.card": "Generated by {0} {1} in your repository",
@@ -2804,7 +2948,7 @@ paths:
                       "ui.tutorial.step.api.qualityTab.title": "The Quality tab",
                       "ui.tutorial.step.api.recette.text": "This is the address of the test environment of the API, declared by its owner team. With --target recette, foundry call sends its calls there instead of the mock, with the access secret of the person who calls.\n\nIn the owner team, an administrator of the space declares, changes or withdraws the address here, and each decision is kept in a journal. No other address can be called.",
                       "ui.tutorial.step.api.recette.title": "Recette",
-                      "ui.tutorial.step.api.score.text": "How easy the contract is to use, for an agent and for a person, counted by the same grid for every API. Each point comes from a check of the contract, without AI, so the same contract always gets the same points.\n\nThe owner team also reads the points of each criterion, to know what to improve.",
+                      "ui.tutorial.step.api.score.text": "How easy the contract is to use, for an agent and for a person, counted by the same grid for every API. Each point comes from a check of the contract, without AI, so the same contract always gets the same points. The status says how ready the contract is, from “Not ready” to “Agentic native” or “Exemplary”.\n\nThe owner team also reads the points of each criterion, to know what to improve.",
                       "ui.tutorial.step.api.score.title": "Contract points",
                       "ui.tutorial.step.api.sdk.text": "Choose a language, then copy the command that generates the client in your repository, and the packages to add. The snippet shows a first call, aimed at the mock by default.\n\nThe client is generated on demand in your repository, never shipped by hand.",
                       "ui.tutorial.step.api.sdk.title": "SDK",
@@ -8817,7 +8961,7 @@ paths:
   /api/portal/apis/{name}/score:
     get:
       operationId: contractScore
-      summary: 'The points of the contract of an API for the agents and for the humans. Three examples: acme-payments, read by its owner team with the points of each criterion; acme-orders, read by another team, the totals only; orders-events, an API of events, without points.'
+      summary: 'The points of the contract of an API for the agents and for the humans. Four examples: acme-payments, read by its owner team with the points of each criterion; acme-orders, read by another team, the totals only; acme-legacy, whose status for the agents is kept for a while since the grid changed; orders-events, an API of events, without points.'
       parameters:
         - name: name
           in: path
@@ -8826,6 +8970,7 @@ paths:
           examples:
             payments: {value: acme-payments}
             orders: {value: acme-orders}
+            legacy: {value: acme-legacy}
             events: {value: orders-events}
       responses:
         '200':
@@ -8836,12 +8981,28 @@ paths:
                 $ref: '#/components/schemas/ContractScore'
               examples:
                 payments:
-                  value: {"version": "2.3.0", "scoredAt": "2026-12-09T10:20:00Z", "agents": {"earned": 26, "possible": 55, "criteria": [{"criterion": "permitted-values", "earned": 11, "possible": 15}, {"criterion": "described-fields", "earned": 0, "possible": 15}, {"criterion": "described-operations", "earned": 10, "possible": 10}, {"criterion": "conforming-examples", "earned": 0, "possible": 10}, {"criterion": "unique-identifiers", "earned": 5, "possible": 5}]}, "humans": {"earned": 25, "possible": 60, "criteria": [{"criterion": "described-fields", "earned": 0, "possible": 15}, {"criterion": "described-operations", "earned": 15, "possible": 15}, {"criterion": "conforming-examples", "earned": 0, "possible": 20}, {"criterion": "presentation", "earned": 10, "possible": 10}]}}
+                  value: {"version": "2.3.0", "scoredAt": "2026-12-09T10:20:00Z", "agents": {"earned": 62, "possible": 120, "percent": 51, "status": "basic", "limits": [], "criteria": [{"criterion": "permitted-values", "family": "understand", "earned": 11, "possible": 15}, {"criterion": "described-fields", "family": "understand", "earned": 0, "possible": 15}, {"criterion": "described-operations", "family": "understand", "earned": 10, "possible": 10}, {"criterion": "conforming-examples", "family": "understand", "earned": 0, "possible": 10}, {"criterion": "unique-identifiers", "family": "understand", "earned": 5, "possible": 5}, {"criterion": "described-success", "family": "call", "earned": 10, "possible": 10}, {"criterion": "complete-address", "family": "call", "earned": 5, "possible": 5}, {"criterion": "methods-as-defined", "family": "call", "earned": 5, "possible": 5}, {"criterion": "declared-errors", "family": "recover", "earned": 6, "possible": 10}, {"criterion": "stable-errors", "family": "recover", "earned": 5, "possible": 10}, {"criterion": "idempotent-creations", "family": "recover", "earned": 0, "possible": 5}, {"criterion": "call-limit", "family": "recover", "earned": 0, "possible": 5}, {"criterion": "declared-access", "family": "secure", "earned": 0, "possible": 10}, {"criterion": "encrypted-calls", "family": "secure", "earned": 5, "possible": 5}]}, "humans": {"earned": 60, "possible": 105, "percent": 57, "status": "basic", "limits": [], "criteria": [{"criterion": "conforming-examples", "family": "understand", "earned": 0, "possible": 20}, {"criterion": "described-operations", "family": "understand", "earned": 15, "possible": 15}, {"criterion": "described-fields", "family": "understand", "earned": 0, "possible": 15}, {"criterion": "presentation", "family": "understand", "earned": 10, "possible": 10}, {"criterion": "described-success", "family": "call", "earned": 10, "possible": 10}, {"criterion": "paths-without-verb", "family": "call", "earned": 10, "possible": 10}, {"criterion": "methods-as-defined", "family": "call", "earned": 5, "possible": 5}, {"criterion": "declared-errors", "family": "recover", "earned": 6, "possible": 10}, {"criterion": "declared-access", "family": "secure", "earned": 0, "possible": 10}, {"criterion": "contact", "family": "bonus", "earned": 2, "possible": 0}, {"criterion": "consistent-names", "family": "bonus", "earned": 2, "possible": 0}]}, "improvements": [{"criterion": "conforming-examples", "agents": 10, "humans": 20, "count": 8, "places": ["POST /payments › requestBody", "POST /payments › 201", "POST /payments › 400", "GET /payments/{paymentId} › 200", "GET /payments/{paymentId} › 404"]}, {"criterion": "described-fields", "agents": 15, "humans": 15, "count": 22, "places": ["paymentId", "Payment › id", "Payment › amount", "Payment › currency", "Payment › status"]}, {"criterion": "declared-access", "agents": 10, "humans": 10, "count": 3, "places": ["POST /payments", "GET /payments/{paymentId}", "POST /payments/{paymentId}/capture"]}, {"criterion": "declared-errors", "agents": 4, "humans": 4, "count": 1, "places": ["POST /payments/{paymentId}/capture"]}, {"criterion": "stable-errors", "agents": 5, "humans": 0, "count": 3, "places": ["POST /payments", "GET /payments/{paymentId}", "POST /payments/{paymentId}/capture"]}, {"criterion": "guide", "agents": 0, "humans": 2, "count": 1, "places": []}], "moves": [{"at": "2026-12-09T10:20:00Z", "version": "2.3.0", "cause": "contract", "agents": {"from": {"earned": 56, "possible": 120, "percent": 46, "status": "basic"}, "to": {"earned": 62, "possible": 120, "percent": 51, "status": "basic"}, "criteria": [{"criterion": "declared-errors", "from": {"earned": 0, "possible": 10}, "to": {"earned": 6, "possible": 10}}]}, "humans": {"from": {"earned": 69, "possible": 105, "percent": 65, "status": "almost-ready"}, "to": {"earned": 60, "possible": 105, "percent": 57, "status": "basic"}, "criteria": [{"criterion": "described-fields", "from": {"earned": 15, "possible": 15}, "to": {"earned": 0, "possible": 15}}, {"criterion": "declared-errors", "from": {"earned": 0, "possible": 10}, "to": {"earned": 6, "possible": 10}}]}}]}
                 orders:
-                  value: {"version": "1.4.0", "scoredAt": "2026-12-09T10:20:00Z", "agents": {"earned": 36, "possible": 55, "criteria": null}, "humans": {"earned": 45, "possible": 60, "criteria": null}}
+                  value: {"version": "1.4.0", "scoredAt": "2026-12-09T10:20:00Z", "agents": {"earned": 72, "possible": 120, "percent": 60, "status": "basic", "limits": ["encrypted-calls"], "criteria": null}, "humans": {"earned": 76, "possible": 105, "percent": 72, "status": "basic", "limits": ["encrypted-calls"], "criteria": null}, "improvements": null, "moves": [{"at": "2026-12-09T10:20:00Z", "version": "1.4.0", "cause": "contract", "agents": {"from": {"earned": 62, "possible": 120, "percent": 51, "status": "basic"}, "to": {"earned": 72, "possible": 120, "percent": 60, "status": "basic"}, "criteria": null}, "humans": {"from": {"earned": 76, "possible": 105, "percent": 72, "status": "basic"}, "to": {"earned": 76, "possible": 105, "percent": 72, "status": "basic"}, "criteria": null}}]}
+                legacy:
+                  value: {"version": "1.0.0", "scoredAt": "2026-12-09T10:20:00Z", "agents": {"earned": 113, "possible": 130, "percent": 86, "status": "agentic-native", "limits": [], "criteria": null, "grace": {"until": "2027-01-08T10:20:00Z", "missingPoints": 4}}, "humans": {"earned": 89, "possible": 105, "percent": 84, "status": "ready", "limits": [], "criteria": null, "grace": null}, "improvements": null, "moves": [{"at": "2026-12-09T10:20:00Z", "version": "1.0.0", "cause": "grid", "agents": {"from": {"earned": 52, "possible": 55, "percent": 94, "status": "agentic-native"}, "to": {"earned": 113, "possible": 130, "percent": 86, "status": "agentic-native"}, "criteria": null}, "humans": {"from": {"earned": 52, "possible": 60, "percent": 86, "status": "ready"}, "to": {"earned": 89, "possible": 105, "percent": 84, "status": "ready"}, "criteria": null}}]}
         '204':
           description: No points to read
           x-microcks-refs: [events]
+  /api/portal/scores:
+    get:
+      operationId: contractScores
+      summary: 'The status of the contract of every API whose points the person may read, for the cards of the catalogue: acme-geo has no owner, and the APIs of events and of GraphQL have no points.'
+      responses:
+        '200':
+          description: The status of each API, by name
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractScores'
+              examples:
+                scores:
+                  value: {"scores": [{"api": "acme-legacy", "agents": {"percent": 86, "status": "agentic-native", "keptUntil": "2027-01-08T10:20:00Z"}, "humans": {"percent": 84, "status": "ready"}}, {"api": "acme-orders", "agents": {"percent": 60, "status": "basic"}, "humans": {"percent": 72, "status": "basic"}}, {"api": "acme-payments", "agents": {"percent": 51, "status": "basic"}, "humans": {"percent": 57, "status": "basic"}}]}
   /api/portal/apis/{name}/visibility:
     get:
       operationId: apiVisibility
@@ -9092,6 +9253,8 @@ paths:
               value: acme-orders
             events:
               value: orders-events
+            legacy:
+              value: acme-legacy
             unowned:
               value: acme-geo
       responses:
@@ -9171,6 +9334,15 @@ paths:
                         {"operation": "orders.create", "key": "POST /orders", "group": "commandes"}
                       ],
                       "operation": null
+                    }
+                legacy:
+                  value:
+                    {
+                      "name": "acme-legacy", "version": "1.0.0", "owner": {"kind": "team", "teams": ["legacy-team"]},
+                      "mockUrl": null, "verifiedAt": "2026-12-09T10:40:00Z", "stale": false,
+                      "traffic": null, "operations": [], "operation": null, "protocol": "REST",
+                      "audit": {"errors": 0, "warnings": 0, "auditedAt": "2026-12-09T10:20:00Z", "failedAt": null},
+                      "divergences": null, "examples": []
                     }
                 unowned:
                   value:
@@ -9685,7 +9857,7 @@ paths:
                 $ref: '#/components/schemas/AgentConnection'
               examples:
                 karim:
-                  value: {"address": "https://foundry.acme.local/mcp/api-foundry/catalogue", "teamContext": "checkout-team", "permissions": ["catalogue.read"], "tools": [{"name": "search_apis", "use": "read"}, {"name": "get_operation", "use": "read"}, {"name": "get_changes", "use": "read"}, {"name": "get_team_context", "use": "read"}], "alsoAvailable": ["llms.txt", "context.md"]}
+                  value: {"address": "https://foundry.acme.local/mcp/api-foundry/catalogue", "teamContext": "checkout-team", "permissions": ["catalogue.read"], "tools": [{"name": "search_apis", "use": "read"}, {"name": "get_operation", "use": "read"}, {"name": "get_changes", "use": "read"}, {"name": "get_contract_score", "use": "read"}, {"name": "get_team_context", "use": "read"}], "alsoAvailable": ["llms.txt", "context.md"]}
   /api/portal/search:
     get:
       operationId: searchCatalogue
@@ -11516,27 +11688,68 @@ components:
               reviewedAt: {type: [string, "null"], format: date-time}
     ContractScore:
       type: object
-      required: [version, scoredAt, agents, humans]
+      required: [version, scoredAt, agents, humans, improvements, moves]
       properties:
         version: {type: string}
         scoredAt: {type: string, format: date-time}
         agents: {$ref: '#/components/schemas/AudienceScore'}
         humans: {$ref: '#/components/schemas/AudienceScore'}
+        improvements:
+          type: [array, 'null']
+          items:
+            type: object
+            required: [criterion, agents, humans, count, places]
+            properties:
+              criterion: {type: string}
+              agents: {type: integer}
+              humans: {type: integer}
+              count: {type: integer}
+              places: {type: array, items: {type: string}}
+    ContractScores:
+      type: object
+      required: [scores]
+      properties:
+        scores:
+          type: array
+          items:
+            type: object
+            required: [api, agents, humans]
+            properties:
+              api: {type: string}
+              agents: {$ref: '#/components/schemas/AudienceStatus'}
+              humans: {$ref: '#/components/schemas/AudienceStatus'}
+    AudienceStatus:
+      type: object
+      required: [percent, status]
+      properties:
+        percent: {type: integer}
+        status: {type: string}
+        keptUntil: {type: [string, 'null'], format: date-time}
     AudienceScore:
       type: object
-      required: [earned, possible, criteria]
+      required: [earned, possible, percent, status, limits, criteria]
       properties:
         earned: {type: integer}
         possible: {type: integer}
+        percent: {type: integer}
+        status: {type: string, enum: [not-ready, basic, almost-ready, ready, agentic-native, exemplary]}
+        limits: {type: array, items: {type: string}}
         criteria:
           type: [array, 'null']
           items:
             type: object
-            required: [criterion, earned, possible]
+            required: [criterion, family, earned, possible]
             properties:
               criterion: {type: string}
+              family: {type: string, enum: [understand, call, recover, secure, follow, bonus]}
               earned: {type: integer}
               possible: {type: integer}
+        grace:
+          type: [object, 'null']
+          required: [until, missingPoints]
+          properties:
+            until: {type: string, format: date-time}
+            missingPoints: {type: integer}
     ApiVisibility:
       type: object
       required: [visibility, team, missingRightIn, decisions]

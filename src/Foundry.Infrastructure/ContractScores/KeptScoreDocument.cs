@@ -8,38 +8,109 @@ namespace Foundry.Infrastructure.ContractScores;
 
 /// <summary>
 /// The JSON document of the last score of an API, the same in a file and in a row of a database: the API and the version scored,
-/// the print of its contract, the version of the grid, the date in ISO-8601, UTC, and the points of each criterion; never a text of the contract.
+/// the print of its contract, the version of the grid, the date in ISO-8601, UTC, and, for each audience, its status and its points on each criterion, then what to
+/// improve, and why the points moved (absent from a document written before they were kept); of the contract, only the names of the first places to improve, never a description nor an example.
 /// </summary>
-internal sealed record KeptScoreDocument(string Api, string Version, string Print, int Grid, string ScoredAt, List<StoredCriterion> Agents, List<StoredCriterion> Humans)
+internal sealed record KeptScoreDocument(string Api, string Version, string Print, int Grid, string ScoredAt, StoredAudience Agents, StoredAudience Humans, List<StoredImprovement> Improvements, List<StoredMove>? Moves = null)
 {
-    internal static string TextOf(KeptScore kept) => JsonSerializer.Serialize(Of(kept), KeptScoreJson.Default.KeptScoreDocument);
+    internal static string TextOf(ScoreHistory history) => JsonSerializer.Serialize(Of(history), KeptScoreJson.Default.KeptScoreDocument);
 
     /// <summary>The score a document holds; none, told to <paramref name="skipped"/>, when it cannot be read: the next pass writes it again.</summary>
-    internal static KeptScore? Read(string document, Action<string> skipped) => StoredRows.ReadOrSkip(
-        document, text => JsonSerializer.Deserialize(text, KeptScoreJson.Default.KeptScoreDocument)?.Score(), skipped, "Ignored the unreadable score of a contract: ");
+    internal static ScoreHistory? Read(string document, Action<string> skipped) => StoredRows.ReadOrSkip(
+        document, text => JsonSerializer.Deserialize(text, KeptScoreJson.Default.KeptScoreDocument)?.History(), skipped, "Ignored the unreadable score of a contract: ");
 
-    private static KeptScoreDocument Of(KeptScore kept)
+    private static KeptScoreDocument Of(ScoreHistory history)
     {
+        var kept = history.Last;
         var (text, scoring) = (kept.Origin.Text, kept.Origin.Scoring);
         return new(text.Api.Name.Value, text.Api.Version.Value, text.Print, scoring.GridVersion, StoreFiles.InstantText(scoring.At),
-            StoredCriterion.AllOf(kept.Score.Agents), StoredCriterion.AllOf(kept.Score.Humans));
+            StoredAudience.Of(kept.Appraisal.Score.Agents), StoredAudience.Of(kept.Appraisal.Score.Humans), [.. kept.Appraisal.Improvements.Select(StoredImprovement.Of)],
+            [.. history.Moves.Select(StoredMove.Of)]);
     }
+
+    private ScoreHistory History() => new(Score(), [.. (Moves ?? []).Select(move => move.Move(new ApiName(Api)))]);
 
     private KeptScore Score() => new(
         new ScoreOrigin(new ScoredText(ApiIdentity.Of(Api, Version), Print), new Scoring(Grid, StoreFiles.Instant(ScoredAt))),
-        new ContractScore(StoredCriterion.Audience(Agents), StoredCriterion.Audience(Humans)));
+        new ContractAppraisal(new ContractScore(Agents.Score(), Humans.Score()), [.. Improvements.Select(improvement => improvement.Improvement())]));
 }
+
+/// <summary>The score for an audience: the level its points give, the limits it meets, and its points on each criterion.</summary>
+internal sealed record StoredAudience(ReadinessLevel Level, List<StoredLimit> Limits, List<StoredCriterion> Criteria, StoredGrace? Grace = null)
+{
+    internal static StoredAudience Of(AudienceScore score) => new(
+        score.Readiness.Reached.Given,
+        [.. score.Readiness.Reached.Met.Select(limit => new StoredLimit(limit.Reason, limit.Highest))],
+        [.. score.Criteria.Select(points => new StoredCriterion(points.Criterion, points.Points.Earned, points.Points.Possible))],
+        score.Readiness.Grace is { } grace ? new StoredGrace(grace.Level, StoreFiles.InstantText(grace.Until)) : null);
+
+    internal AudienceScore Score() => new(
+        [.. Criteria.Select(criterion => new CriterionPoints(criterion.Criterion, new Points(criterion.Earned, criterion.Possible)))],
+        new Readiness(new ReachedLevel(Level, [.. Limits.Select(limit => new ReadinessLimit(limit.Reason, limit.Highest))]), Grace is null ? null : new Grace(Grace.Level, StoreFiles.Instant(Grace.Until))));
+}
+
+/// <summary>A limit the contract meets: its reason, a code, and the best level it allows.</summary>
+internal sealed record StoredLimit(string Reason, ReadinessLevel Highest);
+
+/// <summary>The level kept since the grid changed, and until when.</summary>
+internal sealed record StoredGrace(ReadinessLevel Level, string Until);
 
 /// <summary>The points of a criterion, named by its code.</summary>
-internal sealed record StoredCriterion(string Criterion, int Earned, int Possible)
-{
-    internal static List<StoredCriterion> AllOf(AudienceScore score) =>
-        [.. score.Criteria.Select(points => new StoredCriterion(points.Criterion, points.Points.Earned, points.Points.Possible))];
+internal sealed record StoredCriterion(string Criterion, int Earned, int Possible);
 
-    internal static AudienceScore Audience(List<StoredCriterion> stored) =>
-        new([.. stored.Select(criterion => new CriterionPoints(criterion.Criterion, new Points(criterion.Earned, criterion.Possible)))]);
+/// <summary>What to improve on a criterion: the points it brings, at how many places, and the first of them.</summary>
+internal sealed record StoredImprovement(string Criterion, int Agents, int Humans, int Count, List<string> Places)
+{
+    internal static StoredImprovement Of(Improvement improvement) => new(
+        improvement.Lack.Criterion, improvement.Gain.Agents, improvement.Gain.Humans, improvement.Lack.Where.Count, [.. improvement.Lack.Where.First]);
+
+    internal Improvement Improvement() => new(new Lack(Criterion, new LackingPlaces(Count, Places)), new PointsToGain(Agents, Humans));
 }
 
-[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]
+/// <summary>
+/// A move of the score: the version and the print of the contract it led to, the version of the grid, the date, the cause, and
+/// what moved for each audience.
+/// </summary>
+internal sealed record StoredMove(string Version, string Print, int Grid, string At, MoveCause Cause, StoredAudienceMove Agents, StoredAudienceMove Humans)
+{
+    internal static StoredMove Of(ScoreMove move)
+    {
+        var (text, scoring) = (move.Trace.Origin.Text, move.Trace.Origin.Scoring);
+        return new(text.Api.Version.Value, text.Print, scoring.GridVersion, StoreFiles.InstantText(scoring.At), move.Trace.Cause,
+            StoredAudienceMove.Of(move.Moved.Agents), StoredAudienceMove.Of(move.Moved.Humans));
+    }
+
+    internal ScoreMove Move(ApiName api) => new(
+        new MoveTrace(new ScoreOrigin(new ScoredText(new ApiIdentity(api, new ApiVersion(Version)), Print), new Scoring(Grid, StoreFiles.Instant(At))), Cause),
+        new MovedScore(Agents.Move(), Humans.Move()));
+}
+
+/// <summary>What moved for an audience: its total and its level before and after, and each criterion whose points changed.</summary>
+internal sealed record StoredAudienceMove(StoredStanding From, StoredStanding To, List<StoredCriterionMove> Criteria)
+{
+    internal static StoredAudienceMove Of(AudienceMove move) => new(
+        StoredStanding.Of(move.Overall.From), StoredStanding.Of(move.Overall.To), [.. move.Criteria.Select(StoredCriterionMove.Of)]);
+
+    internal AudienceMove Move() => new(new StandingChange(From.Standing(), To.Standing()), [.. Criteria.Select(criterion => criterion.Move())]);
+}
+
+/// <summary>A total and its level.</summary>
+internal sealed record StoredStanding(int Earned, int Possible, ReadinessLevel Level)
+{
+    internal static StoredStanding Of(Standing standing) => new(standing.Total.Earned, standing.Total.Possible, standing.Level);
+
+    internal Standing Standing() => new(new Points(Earned, Possible), Level);
+}
+
+/// <summary>The points of a criterion, before and after.</summary>
+internal sealed record StoredCriterionMove(string Criterion, int FromEarned, int FromPossible, int ToEarned, int ToPossible)
+{
+    internal static StoredCriterionMove Of(CriterionMove move) =>
+        new(move.Criterion, move.Points.From.Earned, move.Points.From.Possible, move.Points.To.Earned, move.Points.To.Possible);
+
+    internal CriterionMove Move() => new(Criterion, new PointsChange(new Points(FromEarned, FromPossible), new Points(ToEarned, ToPossible)));
+}
+
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]
 [JsonSerializable(typeof(KeptScoreDocument))]
 internal sealed partial class KeptScoreJson : JsonSerializerContext;

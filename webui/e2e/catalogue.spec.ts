@@ -219,7 +219,7 @@ test.describe('the counts of the catalogue and its order', () => {
     await page.goto('/#catalogue');
     await askedByLastVerification;
     await expect(sorting(page)).toHaveValue('verified');
-    await expect(sorting(page).locator('option')).toHaveText(['last verification', 'name']);
+    await expect(sorting(page).locator('option')).toHaveText(['last verification', 'name', 'points for the agents', 'points for the humans']);
 
     const askedByName = page.waitForRequest(request => request.url().includes('/api/portal/catalogue?scope=all&sort=name'));
     await sorting(page).selectOption('name');
@@ -227,6 +227,33 @@ test.describe('the counts of the catalogue and its order', () => {
     await askedByName;
     await expect(sorting(page)).toHaveValue('name');
     await expect(listed(page)).toHaveText(EVERY_API);
+  });
+});
+
+// The status of the contracts on the cards and the order by points. The scenarios S27 to S30 and S41 are
+// tests/Foundry.UnitTest/ContractScores/contract-score.feature; Foundry gives the statuses, the page sorts by them: acme-legacy
+// has the best points for the agents, then acme-orders, then acme-payments; acme-geo has no owner, the others no points.
+const statuses = (page: Page, name: string) => catalogue(page).getByRole('list', { name: `Contract points of ${name}`, exact: true });
+
+test.describe('the status of the contracts on the cards', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  });
+
+  test("Karim compare les deux statuts et trie par note pour les agents, les API sans note à la fin (AC-01, AC-02, AC-03)", async ({ page }) => {
+    await page.goto('/#catalogue');
+
+    await expect(statuses(page, 'acme-legacy').getByRole('listitem')).toHaveText(['Agents Agentic native, to confirm · 86%', 'Humans Ready · 84%']);
+    await expect(row(page, 'acme-geo')).toBeVisible();
+    await expect(statuses(page, 'acme-geo')).toHaveCount(0);
+
+    await sorting(page).selectOption('agents');
+
+    await expect(listed(page)).toHaveText(['acme-legacy', 'acme-orders', 'acme-payments', 'acme-geo', 'catalog-graph', 'orders-events', 'stock-events']);
+    await page.screenshot({ path: 'e2e-captures/catalogue-scores-light.png', fullPage: true });
+    await page.locator('#theme').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
+    await page.screenshot({ path: 'e2e-captures/catalogue-scores-dark.png', fullPage: true });
   });
 });
 

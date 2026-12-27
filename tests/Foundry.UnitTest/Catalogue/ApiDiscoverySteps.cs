@@ -24,6 +24,7 @@ public sealed class ApiDiscoverySteps
 {
     private readonly List<CatalogueEntry> entries = [];
     private readonly HashSet<ApiName> privates = [];
+    private readonly Dictionary<ApiName, DiscoveredScoreViewModel> scores = [];
     private DateTimeOffset readAt;
     private SignedInUser karim = SignedInUser.MemberOf();
     private DiscoveredApisViewModel? discovered;
@@ -48,9 +49,13 @@ public sealed class ApiDiscoverySteps
         privates.Add(new ApiName(name));
     }
 
+    [Given(@"^le contrat de (\S+) est « (\S+) » à (\d+) % pour les agents et « (\S+) » à (\d+) % pour les humains$")]
+    public void TheContractHasStatuses(string api, string agents, int agentsPercent, string humans, int humansPercent) =>
+        scores[new ApiName(api)] = new(new(agentsPercent, agents, null), new(humansPercent, humans, null));
+
     [When(@"^Karim demande « ([^»]+) »$")]
     public async Task KarimAsksFor(string scope) =>
-        discovered = await new DiscoverApisUseCase(new Instance(this)).HandleAsync(new DiscoverApisQuery(scope switch
+        discovered = await new DiscoverApisUseCase(new Instance(this), new Instance(this)).HandleAsync(new DiscoverApisQuery(scope switch
         {
             "Mes API" => CatalogueScopeChoice.Mine,
             "Sans propriétaire" => CatalogueScopeChoice.Common,
@@ -84,6 +89,13 @@ public sealed class ApiDiscoverySteps
         Assert.Null(api.Divergences);
     }
 
+    [Then(@"^(\S+) porte « (\S+) » à (\d+) % pour les agents et « (\S+) » à (\d+) % pour les humains$")]
+    public void TheApiCarries(string api, string agents, int agentsPercent, string humans, int humansPercent) => Assert.Equal(
+        new DiscoveredScoreViewModel(new(agentsPercent, agents, null), new(humansPercent, humans, null)), Found(api).Score);
+
+    [Then(@"^(\S+) ne porte aucun statut$")]
+    public void TheApiCarriesNone(string api) => Assert.Null(Found(api).Score);
+
     [Then(@"^il reçoit ((?:[^\s,]+, )+[^\s,]+)$")]
     public void HeReceives(string names) => Assert.Equal((readAt, names), (discovered!.ReadAt, string.Join(", ", discovered.Apis.Select(api => api.Api.Name.Value))));
 
@@ -106,6 +118,8 @@ public sealed class ApiDiscoverySteps
     [Then(@"^sa demande est refusée : « (\S+) » n'a pas de propriétaire$")]
     public void TheApiHasNoOwner(string api) => Assert.Equal((new ApiName(api), null), (Assert.IsType<ApiWithoutOwnerException>(refusal).Api, listed));
 
+    private DiscoveredApiViewModel Found(string api) => Assert.Single(discovered!.Apis, found => found.Api.Name.Value == api);
+
     private static string Written(DiscoveredDivergencesViewModel divergences) =>
         (divergences.Breaking + divergences.NonBreaking) + (divergences.Breaking > 0 ? " dont " + divergences.Breaking + " cassant" : string.Empty);
 
@@ -118,7 +132,7 @@ public sealed class ApiDiscoverySteps
     private static DateTimeOffset At(string text) => DateTimeOffset.ParseExact(text, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
 
     /// <summary>The Foundry instance, as Karim is served by it: what the last pass kept, read by the use cases of the portal.</summary>
-    private sealed class Instance(ApiDiscoverySteps scenario) : IDiscoverableApisGateway, IOperationSignaturesGateway, IKeptCatalogueGateway, IKeptApiOperationsGateway
+    private sealed class Instance(ApiDiscoverySteps scenario) : IDiscoverableApisGateway, IDiscoverableScoresGateway, IOperationSignaturesGateway, IKeptCatalogueGateway, IKeptApiOperationsGateway
     {
         private static readonly StalenessThreshold Threshold = new(TimeSpan.FromDays(7));
 
@@ -129,6 +143,9 @@ public sealed class ApiDiscoverySteps
                 api.Api, new CataloguedApi(api.Owner, new ApiProtocol(api.Protocol)), api.ImportedAt,
                 api.Divergences.CheckedAt is { } checkedAt ? new(api.Divergences.Breaking!.Value, api.Divergences.NonBreaking!.Value, api.Divergences.Accepted!.Value, checkedAt) : null))]);
         }
+
+        public Task<IReadOnlyDictionary<ApiName, DiscoveredScoreViewModel>> ServedAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<ApiName, DiscoveredScoreViewModel>>(scenario.scores);
 
         public async Task<ServedSignatures> ServedAsync(ApiName api, CancellationToken cancellationToken)
         {

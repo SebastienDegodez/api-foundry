@@ -57,7 +57,7 @@ for file in files:
 print("; ".join(wrong) or " ".join(sorted(names)))
 sys.exit(bool(wrong))' 2>&1)"; then pass "each tool is a reading the contract holds: $tools"
 else fail "the tools of the configuration: $tools"; fi
-for tool in get_operation get_changes; do
+for tool in get_operation get_changes get_contract_score; do
   [[ " $tools " == *" $tool "* ]] && pass "$tool is configured" || fail "$tool is not configured"
 done
 

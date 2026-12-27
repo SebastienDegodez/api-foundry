@@ -12,7 +12,7 @@ export const AuditView = ({ viewModel: vm }: AuditViewProps) => {
   return (
     <section id="audit" className="audit" aria-label={label('ui.tab.audit')} aria-busy={vm.status === 'loading' ? 'true' : undefined}>
       <AuditHeading label={label} ruleset={vm.ruleset} disabled={vm.disabled} run={vm.run} />
-      <AuditedContracts label={label} unreached={vm.unreached} unreadable={vm.unreadable} contracts={vm.contracts} />
+      <AuditedContracts label={label} unreached={vm.unreached} unreadable={vm.unreadable} missing={vm.missing} contracts={vm.contracts} />
       {findings ? (
         <div className={`columns${findings.alone ? ' alone' : ''}`}>
           <AuditFindings label={label} findings={findings} />

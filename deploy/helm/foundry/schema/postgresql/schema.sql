@@ -496,7 +496,7 @@ CREATE TABLE personal_token_policy_decisions (
 );
 
 -- The last score of the contract of each API, for the agents and for the humans: one row per API, the JSON document the file mode writes
--- (the version scored, the print of its contract, the version of the grid, the date and the points of each criterion), replaced by each
+-- (the version scored, the print of its contract, the version of the grid, the date and the points of each criterion, and why they moved), replaced by each
 -- new score. Never a text of the contract.
 CREATE TABLE contract_scores (
   api text NOT NULL PRIMARY KEY,

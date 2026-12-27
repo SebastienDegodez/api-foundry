@@ -17,29 +17,36 @@ namespace Foundry.Infrastructure.ContractScores;
 /// </summary>
 internal static class DeclaredExamples
 {
-    internal static IReadOnlyList<ContractContent> Of(OpenApiDocument api, IReadOnlyList<OpenApiOperation> operations, CancellationToken cancellationToken)
+    internal static IReadOnlyList<ContractContent> Of(OpenApiDocument api, IReadOnlyList<PathOperation> operations, CancellationToken cancellationToken)
     {
         var document = new Lazy<JsonObject>(() => ContractSchema.Document(api));
         return
         [
-            .. operations.SelectMany(operation => MediaTypes.Of(operation.RequestBody)).GroupBy(Judge).SelectMany(contents => Judged(contents, document, "readOnly", cancellationToken)),
-            .. operations.SelectMany(operation => MediaTypes.OfResponses(operation, _ => true)).GroupBy(Judge).SelectMany(contents => Judged(contents, document, "writeOnly", cancellationToken)),
+            .. operations.SelectMany(found => Placed(found, MediaTypes.RequestBody, MediaTypes.Of(found.Operation.RequestBody))).GroupBy(Judge).SelectMany(contents => Judged(contents, document, "readOnly", cancellationToken)),
+            .. operations.SelectMany(found => MediaTypes.ResponsesOf(found.Operation).SelectMany(response => Placed(found, response.Key, MediaTypes.Of(response.Value)))).GroupBy(Judge).SelectMany(contents => Judged(contents, document, "writeOnly", cancellationToken)),
         ];
     }
 
+    /// <summary>The contents of a part of an operation, all at one place: a shared response may hold thousands of them.</summary>
+    private static IEnumerable<PlacedContent> Placed(PathOperation found, string part, IEnumerable<KeyValuePair<string, IOpenApiMediaType>> contents)
+    {
+        var place = new ContractPlace(found.Name, part);
+        return contents.Select(content => new PlacedContent(place, content.Key, content.Value));
+    }
+
     /// <summary>What judges the examples of a content: the schema it declares, or the one it refers to; nothing for a content that is not JSON or declares none.</summary>
-    private static object? Judge(KeyValuePair<string, IOpenApiMediaType> content) =>
-        MediaTypes.IsJson(content.Key) ? (content.Value.Schema as OpenApiSchemaReference)?.Target ?? content.Value.Schema : null;
+    private static object? Judge(PlacedContent content) =>
+        new MediaType(content.Type).IsJson() ? (content.Media.Schema as OpenApiSchemaReference)?.Target ?? content.Media.Schema : null;
 
     private static IEnumerable<ContractContent> Judged(
-        IGrouping<object?, KeyValuePair<string, IOpenApiMediaType>> contents, Lazy<JsonObject> document, string withheld, CancellationToken cancellationToken)
+        IGrouping<object?, PlacedContent> contents, Lazy<JsonObject> document, string withheld, CancellationToken cancellationToken)
     {
         ContractSchema? built = null;
-        foreach (var (_, content) in contents)
+        foreach (var (place, _, content) in contents)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var examples = Examples(content);
-            yield return new ContractContent(examples.Count > 0 && (contents.Key is null || Conform(examples, () => built ??= ContractSchema.Of(document.Value, content.Schema!, withheld))));
+            yield return new ContractContent(place, examples.Count > 0 && (contents.Key is null || Conform(examples, () => built ??= ContractSchema.Of(document.Value, content.Schema!, withheld))));
         }
     }
 
@@ -74,4 +81,7 @@ internal static class DeclaredExamples
         JsonArray items => new JsonArray([.. items.Select(AsWritten)]),
         _ => example.DeepClone(),
     };
+
+    /// <summary>A content of an operation, where it is, by its media type.</summary>
+    private sealed record PlacedContent(ContractPlace Place, string Type, IOpenApiMediaType Media);
 }

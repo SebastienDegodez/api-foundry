@@ -2,25 +2,83 @@ using Foundry.Domain.ContractScores;
 
 namespace Foundry.Application.ContractScores;
 
-/// <summary>The last score of the contract of an API: the version scored, when, and its points for the agents and for the humans.</summary>
-public sealed record ContractScoreViewModel(string Version, DateTimeOffset ScoredAt, AudienceScoreViewModel Agents, AudienceScoreViewModel Humans)
+/// <summary>The last score of the contract of an API: the version scored, when, and its points for the agents and for the humans, and, for its
+/// owner team alone, how to earn more, what brings the most first; none for anyone else; and why it moved, the most recent first.</summary>
+public sealed record ContractScoreViewModel(string Version, DateTimeOffset ScoredAt, AudienceScoreViewModel Agents, AudienceScoreViewModel Humans, IReadOnlyList<ImprovementViewModel>? Improvements, IReadOnlyList<ScoreMoveViewModel> Moves)
 {
-    internal static ContractScoreViewModel Of(KeptScore kept, bool detailed) => new(
+    internal static ContractScoreViewModel Of(ScoreHistory history, bool detailed) => Of(history.Last, detailed, [.. history.Moves.Select(move => ScoreMoveViewModel.Of(move, detailed))]);
+
+    internal static ContractScoreViewModel Of(KeptScore kept, bool detailed, IReadOnlyList<ScoreMoveViewModel> moves) => new(
         kept.Origin.Text.Api.Version.Value,
         kept.Origin.Scoring.At,
-        AudienceScoreViewModel.Of(kept.Score.Agents, detailed),
-        AudienceScoreViewModel.Of(kept.Score.Humans, detailed));
+        AudienceScoreViewModel.Of(kept.Appraisal.Score.Agents, "agentic-native", detailed),
+        AudienceScoreViewModel.Of(kept.Appraisal.Score.Humans, "exemplary", detailed),
+        detailed ? [.. kept.Appraisal.Improvements.Select(ImprovementViewModel.Of)] : null,
+        moves);
 }
 
-/// <summary>The points of a contract for one audience: the total, and those of each criterion for its owner team alone, none for anyone else.</summary>
-public sealed record AudienceScoreViewModel(int Earned, int Possible, IReadOnlyList<CriterionPointsViewModel>? Criteria)
+/// <summary>
+/// What to do on a criterion, named by its code (<c>conforming-examples</c>), to earn points: those it brings for each audience,
+/// at how many places something lacks, and the first of them (<c>Claim › policyId</c>), none when it is the contract itself.
+/// </summary>
+public sealed record ImprovementViewModel(string Criterion, int Agents, int Humans, int Count, IReadOnlyList<string> Places)
 {
-    internal static AudienceScoreViewModel Of(AudienceScore score, bool detailed) =>
-        new(score.Total().Earned, score.Total().Possible, detailed ? [.. score.Criteria.Select(CriterionPointsViewModel.Of)] : null);
+    internal static ImprovementViewModel Of(Improvement improvement) => new(
+        improvement.Lack.Criterion, improvement.Gain.Agents, improvement.Gain.Humans, improvement.Lack.Where.Count, improvement.Lack.Where.First);
 }
 
-/// <summary>The points of a contract on a criterion, named by its code (<c>described-fields</c>).</summary>
-public sealed record CriterionPointsViewModel(string Criterion, int Earned, int Possible)
+/// <summary>
+/// The score of a contract for one audience: its points, the share they make out of 100, its status (<c>basic</c>) and the
+/// reasons that keep it under the one its points give (<c>encrypted-calls</c>); the points of each criterion for its owner team
+/// alone, none for anyone else.
+/// </summary>
+public sealed record AudienceScoreViewModel(int Earned, int Possible, int Percent, string Status, IReadOnlyList<string> Limits, IReadOnlyList<CriterionPointsViewModel>? Criteria)
 {
-    internal static CriterionPointsViewModel Of(CriterionPoints points) => new(points.Criterion, points.Points.Earned, points.Points.Possible);
+    /// <summary>What keeps this status since the grid changed; none when the contract reaches it.</summary>
+    public GraceViewModel? Grace { get; init; }
+
+    internal static AudienceScoreViewModel Of(AudienceScore score, string best, bool detailed)
+    {
+        var total = score.Total();
+        return new(total.Earned, total.Possible, total.Percent(), Name(score.Readiness.Level, best), score.Readiness.Limits,
+            detailed ? [.. score.Criteria.SelectMany(CriterionPointsViewModel.Of)] : null)
+        {
+            Grace = score.Readiness.Grace is { } grace ? new GraceViewModel(grace.Until, score.Missing()) : null,
+        };
+    }
+
+    internal static string Name(ReadinessLevel level, string best) => level switch
+    {
+        ReadinessLevel.NotReady => "not-ready",
+        ReadinessLevel.Basic => "basic",
+        ReadinessLevel.AlmostReady => "almost-ready",
+        ReadinessLevel.Ready => "ready",
+        ReadinessLevel.Best => best,
+        _ => throw new ArgumentOutOfRangeException(nameof(level), level, null),
+    };
+}
+
+/// <summary>Until when a status is kept since the grid changed, and the points that lack to keep it after; none when only a limit is in the way.</summary>
+public sealed record GraceViewModel(DateTimeOffset Until, int MissingPoints);
+
+/// <summary>
+/// The points of a contract on a criterion, named by its code (<c>described-fields</c>), with the family it belongs to
+/// (<c>understand</c>, <c>call</c>, <c>recover</c>, <c>secure</c>, <c>follow</c>, <c>bonus</c>); a bonus has points earned and none possible.
+/// </summary>
+public sealed record CriterionPointsViewModel(string Criterion, string Family, int Earned, int Possible)
+{
+    /// <summary>The points of a criterion; none for one the grid in force does not hold, until the next pass scores the contract again.</summary>
+    internal static IEnumerable<CriterionPointsViewModel> Of(CriterionPoints points) =>
+        ScoringGrid.FamilyOf(points.Criterion) is { } family ? [new(points.Criterion, Name(family), points.Points.Earned, points.Points.Possible)] : [];
+
+    private static string Name(CriterionFamily family) => family switch
+    {
+        CriterionFamily.Understand => "understand",
+        CriterionFamily.Call => "call",
+        CriterionFamily.Recover => "recover",
+        CriterionFamily.Secure => "secure",
+        CriterionFamily.Follow => "follow",
+        CriterionFamily.Bonus => "bonus",
+        _ => throw new ArgumentOutOfRangeException(nameof(family), family, null),
+    };
 }
