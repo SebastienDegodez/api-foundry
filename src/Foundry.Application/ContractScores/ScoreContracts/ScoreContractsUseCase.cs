@@ -9,26 +9,11 @@ namespace Foundry.Application.ContractScores;
 /// </summary>
 public sealed class ScoreContractsUseCase(IScorableContracts contracts, IContractReadingsGateway readings, IScoreStoreGateway scores, TimeProvider clock)
 {
-    public async Task HandleAsync(ScoreContractsCommand command, CancellationToken cancellationToken)
-    {
-        var failures = new List<Exception>();
-        foreach (var api in await contracts.ApisAsync(cancellationToken))
-        {
-            try
-            {
-                await ScoreAsync(api, cancellationToken);
-            }
-            catch (Exception unscored) when (unscored is not (OperationCanceledException or OutOfMemoryException))
-            {
-                failures.Add(new ContractNotScoredException(api.Name, unscored));
-            }
-        }
-
-        if (failures.Count > 0)
-        {
-            throw new AggregateException(failures);
-        }
-    }
+    public async Task HandleAsync(ScoreContractsCommand command, CancellationToken cancellationToken) =>
+        await EachApi.DoAsync(
+            await contracts.ApisAsync(cancellationToken),
+            api => ScoreAsync(api, cancellationToken),
+            (api, reason) => new ContractNotScoredException(api, reason));
 
     private async Task ScoreAsync(ApiIdentity api, CancellationToken cancellationToken)
     {

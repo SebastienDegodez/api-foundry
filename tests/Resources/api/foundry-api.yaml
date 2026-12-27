@@ -5520,7 +5520,7 @@ paths:
   /api/portal/agents/contract-score:
     get:
       operationId: "CatalogueResource_agentContractScore"
-      description: "The points of the contract of an API as an agent reads them through API Foundry MCP (get_contract_score), with the rights of the person who connected it: the document of /api/portal/apis/{name}/score under score, and its codes in words under explained: what keeps the status lower and, for the owner team alone, the name of each criterion, why it counts and what to do. Both null for an API without points, one the person does not see, an unknown one, or without api."
+      description: "The points of the contract of an API as an agent reads them through API Foundry MCP (get_contract_score), with the rights of the person who connected it: the document of /api/portal/apis/{name}/score under score, and its codes in words under explained: what keeps the status lower and, for the owner team alone, the name of each criterion, why it counts and what to do; and, under contribution, the document of /api/portal/apis/{name}/contribution: what Foundry and Microcks add beside the contract, and how it moved. All null for an API without points, one the person does not see, an unknown one, or without api."
       parameters:
         - name: "api"
           in: "query"
@@ -5534,8 +5534,12 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["score", "explained"]
+                required: ["score", "explained", "contribution"]
                 properties:
+                  contribution:
+                    nullable: true
+                    allOf:
+                      - $ref: "#/components/schemas/Contribution"
                   score:
                     nullable: true
                     allOf:
@@ -5724,9 +5728,13 @@ paths:
                         score:
                           type: "object"
                           nullable: true
-                          description: "The status of the contract of the API of the result, for the agents and for the humans; null for an API without points"
-                          required: ["agents", "humans"]
+                          description: "The status of the contract of the API of the result, for the agents and for the humans, and what Foundry and Microcks add beside it (null while no pass counted it); null for an API without points"
+                          required: ["agents", "humans", "contribution"]
                           properties:
+                            contribution:
+                              nullable: true
+                              allOf:
+                                - $ref: "#/components/schemas/ScorePoints"
                             agents:
                               $ref: "#/components/schemas/AudienceStatus"
                             humans:
@@ -6517,7 +6525,7 @@ paths:
   /api/portal/scores:
     get:
       operationId: "CatalogueResource_scores"
-      description: "The status of the contract of every API whose points the caller may read, for the agents and for the humans, with the share of the points out of 100, by name. An API without an OpenAPI contract, without owner, not scored yet, or that the caller does not see is not among them."
+      description: "The status of the contract of every API whose points the caller may read, for the agents and for the humans, with the share of the points out of 100, and what Foundry and Microcks add beside it, by name. An API without an OpenAPI contract, without owner, not scored yet, or that the caller does not see is not among them."
       responses:
         "200":
           description: "OK"
@@ -10276,9 +10284,36 @@ components:
                 nullable: true
     Contribution:
       type: "object"
-      description: "What Foundry and Microcks add to an API, and the points of each need for the owner team alone (null for anyone else), and when its traffic was last compared with its contract (null when it never was)."
-      required: ["earned", "possible", "needs", "trafficComparedAt"]
+      description: "What Foundry and Microcks add to an API, and the points of each need for the owner team alone (null for anyone else), and when its traffic was last compared with its contract (null when it never was). Its moves, those the passes of the catalogue found, the most recent first."
+      required: ["earned", "possible", "needs", "moves", "trafficComparedAt"]
       properties:
+        moves:
+          type: "array"
+          items:
+            type: "object"
+            description: "When a pass counted it, the total before and after, and the needs whose points changed, for the owner team alone (null for anyone else)."
+            required: ["at", "from", "to", "needs"]
+            properties:
+              at:
+                type: "string"
+                format: "date-time"
+              from:
+                $ref: "#/components/schemas/ScorePoints"
+              to:
+                $ref: "#/components/schemas/ScorePoints"
+              needs:
+                type: "array"
+                nullable: true
+                items:
+                  type: "object"
+                  required: ["need", "from", "to"]
+                  properties:
+                    need:
+                      type: "string"
+                    from:
+                      $ref: "#/components/schemas/ScorePoints"
+                    to:
+                      $ref: "#/components/schemas/ScorePoints"
         trafficComparedAt:
           type: "string"
           format: "date-time"
@@ -10424,8 +10459,13 @@ components:
           type: "array"
           items:
             type: "object"
-            required: ["api", "agents", "humans"]
+            required: ["api", "agents", "humans", "contribution"]
             properties:
+              contribution:
+                description: "What Foundry and Microcks add beside the contract, as the last pass counted it; null while no pass did."
+                nullable: true
+                allOf:
+                  - $ref: "#/components/schemas/ScorePoints"
               api:
                 type: "string"
               agents:

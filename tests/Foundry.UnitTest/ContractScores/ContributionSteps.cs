@@ -49,7 +49,7 @@ public sealed partial class ContributionSteps : IDisposable
     private readonly Owners owners = new();
     private readonly Imported microcks = new();
     private readonly FileApiOperationsStore operations;
-    private readonly FileScoreStore scores;
+    private readonly ScoreStore scores;
     private readonly FileDeliveredExamplesJournal journal;
     private readonly FileSdkRepositories sdks;
     private readonly PipelineTrustJournal pipelines;
@@ -62,7 +62,7 @@ public sealed partial class ContributionSteps : IDisposable
     public ContributionSteps()
     {
         operations = new FileApiOperationsStore(shared.FullName);
-        scores = new FileScoreStore(shared.FullName);
+        scores = new ScoreStore(new ApiDocumentFiles(shared.FullName, ScoreStore.Folder));
         sdks = new FileSdkRepositories(shared.FullName, _ => { });
         pipelines = new PipelineTrustJournal(new FilePipelineTrustLines(shared.FullName), _ => { });
         journal = new FileDeliveredExamplesJournal(shared.FullName, _ => { });
@@ -218,7 +218,7 @@ public sealed partial class ContributionSteps : IDisposable
     private Task<ContributionViewModel?> ReadAsync(string api, IUserAuthorization person)
     {
         var seen = new VisibleKeptCatalogue(new CatalogueOwnedNow(sources, owners), new FileVisibilityJournal(shared.FullName));
-        return new ReadContributionUseCase(new CatalogueApisInUse(new ApiCoverages(seen, operations), new SdkLinks(sdks, new AccessSdkPipelineRevocations(new RevokedSdkPipelines(pipelines)))), new CatalogueScoreReaders(new ApiReaders(seen)), person)
+        return new ReadContributionUseCase(new CatalogueApisInUse(new ApiCoverages(seen, operations), new SdkLinks(sdks, new AccessSdkPipelineRevocations(new RevokedSdkPipelines(pipelines)))), new ContributionStore(new ApiDocumentFiles(shared.FullName, ContributionStore.Folder)), new CatalogueScoreReaders(new ApiReaders(seen)), person)
             .HandleAsync(new ReadContributionQuery(new ApiName(api)), Stop);
     }
 

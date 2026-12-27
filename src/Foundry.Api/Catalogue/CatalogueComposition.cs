@@ -33,7 +33,7 @@ internal static class CatalogueComposition
             var interval = ProposalPurgeComposition.IntervalOf(configuration, Setting);
             // Resolved once, here, when the projection is on: a missing service stops the start, not the first pass.
             Func<PassId, CancellationToken, Task> pass = interval > TimeSpan.Zero
-                ? CatalogueModule.ProjectionPassOf(provider, ContractScoresModule.FollowingPassOf(provider), ClientGenerationModule.FollowingPassOf(provider))
+                ? CatalogueModule.ProjectionPassOf(provider, ContractScoresModule.FollowingPassOf(provider), ContractScoresModule.ContributionPassOf(provider), ClientGenerationModule.FollowingPassOf(provider))
                 : (_, _) => Task.CompletedTask;
             return new CatalogueProjection(pass, interval, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<CatalogueProjection>>());
         });

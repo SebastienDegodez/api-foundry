@@ -31,7 +31,7 @@ public sealed class ContractScoreSteps : IDisposable
     private readonly Dictionary<ApiIdentity, string> held = [];
     private readonly List<CatalogueEntry> entries = [];
     private readonly FileApiOperationsStore texts;
-    private readonly FileScoreStore scores;
+    private readonly ScoreStore scores;
     private readonly FailingReadings readings = new();
     private ContractScoreViewModel? read;
     private ContractScoresViewModel? list;
@@ -40,7 +40,7 @@ public sealed class ContractScoreSteps : IDisposable
     public ContractScoreSteps()
     {
         texts = new FileApiOperationsStore(shared.FullName);
-        scores = new FileScoreStore(shared.FullName);
+        scores = new ScoreStore(new ApiDocumentFiles(shared.FullName, ScoreStore.Folder));
     }
 
     public void Dispose() => shared.Delete(recursive: true);
@@ -346,7 +346,9 @@ public sealed class ContractScoreSteps : IDisposable
         new ReadContractScoreUseCase(scores, Readers(), Published(), person).HandleAsync(new ReadContractScoreQuery(new ApiName(api)), Stop);
 
     private Task<ContractScoresViewModel> ListAsync(IUserAuthorization person) =>
-        new ReadContractScoresUseCase(scores, Readers(), Published(), person).HandleAsync(new ReadContractScoresQuery(), Stop);
+        new ReadContractScoresUseCase(scores, Contributions(), Readers(), Published(), person).HandleAsync(new ReadContractScoresQuery(), Stop);
+
+    private ContributionStore Contributions() => new(new ApiDocumentFiles(shared.FullName, ContributionStore.Folder));
 
     private CatalogueScoreReaders Readers() => new(new ApiReaders(new VisibleKeptCatalogue(sources, new FileVisibilityJournal(shared.FullName))));
 

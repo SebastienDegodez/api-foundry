@@ -10,6 +10,7 @@ timeline
   title Points of a contract
   section Command
     ScoreContracts : each pass of the catalogue scores the contracts whose text or whose grid changed
+    KeepContributions : each pass then keeps what Foundry and Microcks add, and what moved
     ScoreContract : its owner team opens the points, the contract imported last is scored
   section Query
     ReadContractScore : the « Qualité » tab of the page of an API
@@ -17,8 +18,8 @@ timeline
     ReadContribution : what Foundry and Microcks add, under these points
   section Read Model
     ContractScoreViewModel : both totals, the points of each family and why they moved for the company, the criteria and how to earn more for the owner team
-    ContractScoresViewModel : both statuses of each API, for the company
-    ContributionViewModel : the total for the company, the points of each need for the owner team
+    ContractScoresViewModel : both statuses of each API and what is added to it, for the company
+    ContributionViewModel : the total and how it moved for the company, the points of each need for the owner team
 ```
 
 ## Three rules
@@ -151,8 +152,9 @@ Trigger: `GET /api/portal/scores`, read by the page « Catalogue » beside the c
 | Reads | Port | `IScoreReaders` | the APIs whose points the person reads, from the published `IApiReaders` of the catalogue |
 | Reads | Port | `IScorableContracts` | the APIs that have an OpenAPI contract now |
 | Reads | Gateway | `IKeptScoresGateway` | the last `KeptScore` of every API |
+| Reads | Gateway | `IKeptContributionsGateway` | what the last pass kept of each, for what Foundry and Microcks add |
 | Refusal | Exception | `NotAnInternalUser` (403) | a partner |
-| Outcome | Read Model | `ContractScoresViewModel` | per API: `Agents` and `Humans`, each its `Status`, its `Percent` and `KeptUntil`; never the points |
+| Outcome | Read Model | `ContractScoresViewModel` | per API: `Agents` and `Humans`, each its `Status`, its `Percent` and `KeptUntil`; never the points; `Contribution` (`Earned`, `Possible`), what Foundry and Microcks add |
 
 - **A card shows « Agentic native · 93 % » for the agents and « Prête · 84 % » for the humans**, and nothing for an API without points.
 - **The order by points follows the share**, as the points possible differ from a contract to another: the best first, by name for the same
@@ -161,17 +163,36 @@ Trigger: `GET /api/portal/scores`, read by the page « Catalogue » beside the c
 
 ## Read the points from an agent or a terminal
 
-No query of its own: the two above, at other addresses, with the rights of the person each time.
+No query of its own: those of the page and of the cards, at other addresses, with the rights of the person each time.
 
 | Who asks | What it calls | What it receives |
 | --- | --- | --- |
-| Agent, tool `search_apis` | `GET /api/portal/search`: the entry point asks `SearchCatalogue`, then `ReadContractScores` | `score` on each result: `agents` and `humans`, each its `percent`, its `status` and `keptUntil`; `null` for an API without points |
-| Agent, tool `get_contract_score` | `GET /api/portal/agents/contract-score?api=…` (`ReadContractScore`) | `score`: what the tab « Qualité » reads, how to earn points for the agent of a person of the owner team alone; `explained`: its limits and its criteria in the words of the page, in English unless the call accepts French first, what keeps the status lower and, for the owner team alone, each criterion with its name, why it counts and what to do; both `null` without points |
+| Agent, tool `search_apis` | `GET /api/portal/search`: the entry point asks `SearchCatalogue`, then `ReadContractScores` | `score` on each result: `agents` and `humans`, each its `percent`, its `status` and `keptUntil`, and `contribution`, what Foundry and Microcks add (`null` while no pass counted it); `null` for an API without points |
+| Agent, tool `get_contract_score` | `GET /api/portal/agents/contract-score?api=…` (`ReadContractScore`, then `ReadContribution`) | `score`: what the tab « Qualité » reads, how to earn points for the agent of a person of the owner team alone; `explained`: its limits and its criteria in the words of the page, in English unless the call accepts French first, what keeps the status lower and, for the owner team alone, each criterion with its name, why it counts and what to do; `contribution`: what Foundry and Microcks add, with its moves, as [on the page](#read-what-foundry-and-microcks-add); each `null` when there is none to read |
 | Terminal, [`foundry apis`](../api-discovery/README.md) | `GET /api/portal/scores` (`ReadContractScores`), beside the catalogue | the status for the agents on the line, for both in the JSON document |
 
-- **An agent always receives a document**: `{"score":null,"explained":null}` for an API without points, unknown or that the person does not see, alike.
+- **An agent always receives a document**: `{"score":null,"explained":null,"contribution":null}` for an API without points, unknown or that the person does not see, alike.
 - **A family may hold one criterion alone** for an audience: its points are then those of that criterion, for any reader. What to correct stays with the owner team.
 - **The points never stop a list**: `foundry apis` lists the APIs of an instance that does not give them.
+
+## Keep what Foundry and Microcks add
+
+Trigger: the end of each pass of the catalogue, after the scores, whatever became of them.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `KeepContributions` | `PassId` |
+| Reads | Port | `IScorableContracts` | the APIs with an OpenAPI contract the last pass kept |
+| Reads | Port | `IApisInUse` | `ApiInUse`, as [the page](#read-what-foundry-and-microcks-add); none while a part of it was not read |
+| Decides | Domain service, Domain object | `ContributionGrid.Count`, `ContributionHistory.Then` | the `Contribution`, and its `ContributionMove`: the date, the total before and after, and the needs whose points changed; none when no need moved |
+| State change | Gateway | `IContributionStoreGateway.Write` | `ContributionHistory`: the last `Contribution` and its thirty last moves |
+
+- **One cause**: what Foundry or Microcks hold for the API changed. The contract and its grid never move this total by themselves; they have
+  [their own moves](#read-the-points).
+- **Two needs that make up for each other are told**, though the total stays the same.
+- **What was not read whole moves nothing**: the last contribution stays.
+- **The first pass starts the history**: nothing moved yet.
+- **One API never stops the others** (`ContributionNotCounted` in the log), as for the scores.
 
 ## Read what Foundry and Microcks add
 
@@ -182,9 +203,10 @@ Trigger: `GET /api/portal/apis/{name}/contribution`, « Avec Foundry et Microcks
 | Trigger | Query | `ReadContribution` | `Api: ApiName` |
 | Reads | Port | `IScoreReaders` | what the person reads, the same as for the points of the contract |
 | Reads | Port | `IApisInUse` | `ApiInUse`: the operations the mock answers, those with a reviewed example, its last traffic compared, whether its last change was told, whether a team owns the API now, from the published `IApiCoverages` of the catalogue; whether it has an SDK, from the published `ISdkLinks` of the client generation |
+| Reads | Gateway | `IKeptContributionsGateway` | the moves the passes kept |
 | Decides | Domain service | `ContributionGrid.Count` | `Contribution`: the `Points` of each [need](grid.md#what-foundry-and-microcks-add) that applies |
 | Refusal | Exception | `NotAnInternalUser` (403) | a partner |
-| Outcome | Read Model | `ContributionViewModel` | `Earned`, `Possible`, `TrafficComparedAt`, `Needs` for the owner team alone |
+| Outcome | Read Model | `ContributionViewModel` | `Earned`, `Possible`, `TrafficComparedAt`, `Moves` (`At`, `From`, `To`, `Needs`), and `Needs` for the owner team alone, those of the moves too |
 
 Rules:
 
@@ -199,14 +221,15 @@ Rules:
   cannot be read. The operations are kept by version: an API that leaves the catalogue and comes back in the same version finds them again.
 - **The owner and the SDK repositories are read when asked**: an assignment, a repository given or revoked counts at once. While nobody can tell one of
   them, there is no total, even after a good pass; a store out of reach answers an error, never 0.
+- **The moves are those of the passes**: an assignment counts at once in the total, and is told as a move at the next pass.
 - **No total on a doubt** (204): before the first pass that could read everything, or while an operation added since was never read.
 
 ## Storage
 
 | Storage | Points |
 | --- | --- |
-| Files | `.catalogue/scores/<digest of the name>.json`, one per API, rewritten |
-| SQLite, PostgreSQL | table `contract_scores`, one row per API |
+| Files | `.catalogue/scores/<digest of the name>.json` for the contract, `.catalogue/contributions/<digest of the name>.json` for what is added, one per API, rewritten |
+| SQLite, PostgreSQL | tables `contract_scores` and `api_contributions`, one row per API |
 
 The points are computed again from the contract: losing them, or finding them damaged, costs one pass and no decision, but the moves before
 are lost, and start again from there. A document holds the codes of the
@@ -229,8 +252,10 @@ criteria, numbers, and the names of the first places to improve; never a descrip
   version of Foundry dropped are not found again: their change has 0 out of 5, or leaves the total while the next version is compared.
 - During a rolling upgrade, or after going back to a former version, a replica of that version forgets the last comparison with the traffic and the
   changes told: the traffic of the window is compared again at the next pass; an older result is lost.
-- What Foundry and Microcks add is read in the tab « Qualité » alone: the history of the moves, the card of the catalogue, an agent and a terminal
-  tell the contract, without this total yet. It follows a contract just imported at the next pass, not when the points are opened.
+- The tab « Qualité » does not show the moves of what Foundry and Microcks add yet, nor does the card of the catalogue show its total: an agent and
+  the HTTP API read both. A terminal does not. It follows a contract just imported at the next pass, not when the points are opened.
+- The card gives what the last pass counted; the page counts when it is read, and may be ahead of it.
+- A need added to its grid later would move the total as if Foundry or Microcks had: it will have to tell its own cause.
 
 ## Traceability
 
@@ -290,6 +315,7 @@ never the conformity of an implementation (principle 7).
 | The tool says where to read the grid and its proofs | none | #999 AC-05 |
 | The company reads what Foundry and Microcks add, apart from the points of the contract | none | #980 AC-01 |
 | Reviewed, delivered and imported examples raise it, not the points of the contract | FR-104 | #980 AC-02 |
+| Its rises and falls are kept with their date, and an agent reads them | none | #980 AC-02 |
 | An example the rule of a team accepted is not a reviewed one | FR-104 | #980 AC-03 |
 | Observed traffic whose every gap is accepted or corrected gives ten points at the end of the pass | FR-102 | #981 AC-01 |
 | An API with one version only is counted out of 40 | FR-301 | #981 AC-02 |
