@@ -5520,7 +5520,7 @@ paths:
   /api/portal/agents/contract-score:
     get:
       operationId: "CatalogueResource_agentContractScore"
-      description: "The points of the contract of an API as an agent reads them through API Foundry MCP (get_contract_score), with the rights of the person who connected it: the document of /api/portal/apis/{name}/score under score, null for an API without points, one the person does not see, an unknown one, or without api."
+      description: "The points of the contract of an API as an agent reads them through API Foundry MCP (get_contract_score), with the rights of the person who connected it: the document of /api/portal/apis/{name}/score under score, and its codes in words under explained: what keeps the status lower and, for the owner team alone, the name of each criterion, why it counts and what to do. Both null for an API without points, one the person does not see, an unknown one, or without api."
       parameters:
         - name: "api"
           in: "query"
@@ -5534,12 +5534,16 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["score"]
+                required: ["score", "explained"]
                 properties:
                   score:
                     nullable: true
                     allOf:
                       - $ref: "#/components/schemas/ContractScore"
+                  explained:
+                    nullable: true
+                    allOf:
+                      - $ref: "#/components/schemas/ExplainedScore"
         default:
           description: "Error answered by the host"
       tags:
@@ -10319,10 +10323,42 @@ components:
           type: "array"
           items:
             $ref: "#/components/schemas/ScoreMove"
+    ExplainedScore:
+      type: "object"
+      description: "The codes of a score in words: what keeps its status lower and, for the owner team alone (null for anyone else), its criteria, those to correct first."
+      required: ["limits", "criteria"]
+      properties:
+        limits:
+          type: "array"
+          items:
+            type: "object"
+            required: ["limit", "text"]
+            properties:
+              limit:
+                type: "string"
+              text:
+                type: "string"
+        criteria:
+          type: "array"
+          nullable: true
+          items:
+            type: "object"
+            required: ["criterion", "name", "why", "toDo"]
+            properties:
+              criterion:
+                type: "string"
+              name:
+                type: "string"
+              why:
+                type: "string"
+              toDo:
+                type: "string"
+                nullable: true
+                description: "What to correct, null when nothing is left to gain there."
     AudienceScore:
       type: "object"
-      description: "The points for one audience, their share out of 100, the status that share gives, the limits that keep it lower, and the points of each criterion for the owner team alone (null for anyone else); and, while the status is only kept since the grid changed, its grace (null otherwise)."
-      required: ["earned", "possible", "percent", "status", "limits", "criteria", "grace"]
+      description: "The points for one audience, their share out of 100, the status that share gives, the limits that keep it lower, what each family of criteria adds up to, and the points of each criterion for the owner team alone (null for anyone else); and, while the status is only kept since the grid changed, its grace (null otherwise)."
+      required: ["earned", "possible", "percent", "status", "limits", "families", "criteria", "grace"]
       properties:
         earned:
           type: "integer"
@@ -10336,6 +10372,20 @@ components:
           type: "array"
           items:
             type: "string"
+        families:
+          type: "array"
+          description: "A bonus has points earned and none possible."
+          items:
+            type: "object"
+            required: ["family", "earned", "possible"]
+            properties:
+              family:
+                type: "string"
+                enum: ["understand", "call", "recover", "secure", "follow", "bonus"]
+              earned:
+                type: "integer"
+              possible:
+                type: "integer"
         criteria:
           type: "array"
           nullable: true

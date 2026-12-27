@@ -1443,6 +1443,7 @@ paths:
                       "ui.note.ObservedTemplate": "observed value with double braces, kept as received: not an expression Foundry wrote, though Microcks reads it as a template",
                       "ui.note.OutsideContract": "outside the contract: the contract does not allow the observed value",
                       "ui.note.RequiredValueToComplete": "required, and neither the contract nor a dictionary gives a value: to complete",
+                      "ui.note.SharedIdentifier": "identifier the team gives, already taken by another example of the operation that nothing else tells apart: kept, the mock serves only one of them",
                       "ui.notice": "{0}: {1}",
                       "ui.notices": "Notices",
                       "ui.operations.agent.text": "This operation, its rules, its verified examples and the address of the mock, in a format your agent reads directly",

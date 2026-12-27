@@ -101,7 +101,7 @@ public sealed partial class ApiFoundryMcpTest(ApiFoundryMcp mcp) : IClassFixture
         var (text, isError) = await agent.CallAsync(GetContractScore, new JsonObject { ["api"] = "acme-fantome" });
 
         Assert.False(isError, text);
-        Assert.True(JsonNode.DeepEquals(JsonNode.Parse("""{"score":null}"""), JsonNode.Parse(text)), text);
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse("""{"score":null,"explained":null}"""), JsonNode.Parse(text)), text);
     }
 
     // AC-04: un jeton d'agent de Karim expiré depuis 10 minutes, ou émis pour un autre service qu'API Foundry MCP, est refusé

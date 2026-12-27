@@ -1,0 +1,43 @@
+using Foundry.Application.ContractScores;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Messages;
+
+namespace Foundry.Api.Catalogue;
+
+/// <summary>
+/// The score of an API for an agent, the one the person who connected it reads, and its codes put in words, the same words as
+/// on the page; neither for an API without points, or that the person does not see.
+/// </summary>
+internal sealed record AgentContractScoreView(ContractScoreViewModel? Score, ExplainedScoreView? Explained)
+{
+    public static AgentContractScoreView Of(ContractScoreViewModel? score, Language language) =>
+        new(score, score is null ? null : ExplainedScoreView.Of(score, MessageBundle.For(language)));
+}
+
+/// <summary>What keeps the status lower and, for the owner team alone, each criterion.</summary>
+internal sealed record ExplainedScoreView(IReadOnlyList<ExplainedLimitView> Limits, IReadOnlyList<ExplainedCriterionView>? Criteria)
+{
+    internal static ExplainedScoreView Of(ContractScoreViewModel score, MessageBundle words) => new(
+        [.. score.Agents.Limits.Union(score.Humans.Limits).Select(limit => new ExplainedLimitView(limit, words.Text("ui.score.limit." + limit)))],
+        score.Improvements is { } improvements ? CriteriaOf(score, improvements, words) : null);
+
+    /// <summary>
+    /// The criteria to correct first, what brings the most at the top, then the others counted, then those that only moved. One the
+    /// words do not know, kept by a more recent Foundry, is left out.
+    /// </summary>
+    private static IReadOnlyList<ExplainedCriterionView> CriteriaOf(ContractScoreViewModel score, IReadOnlyList<ImprovementViewModel> improvements, MessageBundle words)
+    {
+        var toDo = improvements.ToDictionary(improvement => improvement.Criterion, improvement => improvement.Count, StringComparer.Ordinal);
+        var counted = (score.Agents.Criteria ?? []).Concat(score.Humans.Criteria ?? []).Select(points => points.Criterion);
+        var moved = score.Moves.SelectMany(move => (move.Agents.Criteria ?? []).Concat(move.Humans.Criteria ?? [])).Select(move => move.Criterion);
+        return [.. toDo.Keys.Union(counted, StringComparer.Ordinal).Union(moved, StringComparer.Ordinal).Where(criterion => words.Has("ui.score.criterion." + criterion)).Select(criterion => new ExplainedCriterionView(
+            criterion, words.Text("ui.score.criterion." + criterion), words.Text("ui.score.why." + criterion),
+            toDo.TryGetValue(criterion, out var count) ? words.Text($"ui.score.improve.{criterion}.{(count == 1 ? "one" : "many")}", count) : null))];
+    }
+}
+
+/// <summary>What keeps the status under the one its points give, in a sentence.</summary>
+internal sealed record ExplainedLimitView(string Limit, string Text);
+
+/// <summary>The name of a criterion, why it counts, and what to do to earn its points; none when nothing is left to gain there.</summary>
+internal sealed record ExplainedCriterionView(string Criterion, string Name, string Why, string? ToDo);

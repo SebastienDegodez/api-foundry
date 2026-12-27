@@ -29,10 +29,10 @@ public sealed record ImprovementViewModel(string Criterion, int Agents, int Huma
 
 /// <summary>
 /// The score of a contract for one audience: its points, the share they make out of 100, its status (<c>basic</c>) and the
-/// reasons that keep it under the one its points give (<c>encrypted-calls</c>); the points of each criterion for its owner team
-/// alone, none for anyone else.
+/// reasons that keep it under the one its points give (<c>encrypted-calls</c>), and what each family of criteria adds up to; the points
+/// of each criterion for its owner team alone, none for anyone else.
 /// </summary>
-public sealed record AudienceScoreViewModel(int Earned, int Possible, int Percent, string Status, IReadOnlyList<string> Limits, IReadOnlyList<CriterionPointsViewModel>? Criteria)
+public sealed record AudienceScoreViewModel(int Earned, int Possible, int Percent, string Status, IReadOnlyList<string> Limits, IReadOnlyList<FamilyPointsViewModel> Families, IReadOnlyList<CriterionPointsViewModel>? Criteria)
 {
     /// <summary>What keeps this status since the grid changed; none when the contract reaches it.</summary>
     public GraceViewModel? Grace { get; init; }
@@ -40,8 +40,9 @@ public sealed record AudienceScoreViewModel(int Earned, int Possible, int Percen
     internal static AudienceScoreViewModel Of(AudienceScore score, string best, bool detailed)
     {
         var total = score.Total();
+        CriterionPointsViewModel[] criteria = [.. score.Criteria.SelectMany(CriterionPointsViewModel.Of)];
         return new(total.Earned, total.Possible, total.Percent(), Name(score.Readiness.Level, best), score.Readiness.Limits,
-            detailed ? [.. score.Criteria.SelectMany(CriterionPointsViewModel.Of)] : null)
+            FamilyPointsViewModel.Of(criteria), detailed ? criteria : null)
         {
             Grace = score.Readiness.Grace is { } grace ? new GraceViewModel(grace.Until, score.Missing()) : null,
         };
@@ -60,6 +61,13 @@ public sealed record AudienceScoreViewModel(int Earned, int Possible, int Percen
 
 /// <summary>Until when a status is kept since the grid changed, and the points that lack to keep it after; none when only a limit is in the way.</summary>
 public sealed record GraceViewModel(DateTimeOffset Until, int MissingPoints);
+
+/// <summary>What the criteria of a family (<c>understand</c>) add up to, a family with nothing to judge in the contract left out; the bonuses have none possible.</summary>
+public sealed record FamilyPointsViewModel(string Family, int Earned, int Possible)
+{
+    internal static IReadOnlyList<FamilyPointsViewModel> Of(IEnumerable<CriterionPointsViewModel> criteria) =>
+        [.. criteria.GroupBy(line => line.Family).Select(family => new FamilyPointsViewModel(family.Key, family.Sum(line => line.Earned), family.Sum(line => line.Possible)))];
+}
 
 /// <summary>
 /// The points of a contract on a criterion, named by its code (<c>described-fields</c>), with the family it belongs to
