@@ -1,0 +1,15 @@
+<linker>
+  <!--
+    The one exception to « never suppress a Native AOT warning » (docs/architecture/aot-dependencies.md), for these two methods
+    alone. They read API manifests, which Kiota's library brings and Foundry never asks for: their body is removed from the
+    binary, and throws if ever called. A method the package no longer has fails the publication.
+  -->
+  <assembly fullname="Microsoft.OpenApi.ApiManifest">
+    <type fullname="Microsoft.OpenApi.ApiManifest.AccessRequest/&lt;&gt;c">
+      <method signature="System.Void &lt;.cctor&gt;b__14_1(Microsoft.OpenApi.ApiManifest.AccessRequest,System.Text.Json.JsonElement)" body="remove" />
+    </type>
+    <type fullname="Microsoft.OpenApi.ApiManifest.Extensions">
+      <method signature="Microsoft.OpenApi.ApiManifest.Extensions Load(System.Text.Json.JsonElement)" body="remove" />
+    </type>
+  </assembly>
+</linker>

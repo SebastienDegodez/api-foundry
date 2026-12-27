@@ -7,10 +7,30 @@ namespace Foundry.Infrastructure.Stores;
 /// A journal of JSON lines in the folder the replicas share: read under a shared lock, appended under the exclusive lock of
 /// the file after reading it under the same lock, so that two replicas never append what the journal already keeps; never
 /// rewritten, never through a link. An append a crash cut short was never acknowledged: its torn end is not read, and the next
-/// append takes its place.
+/// append takes its place, unless the journal is one whose lost end must be noticed (<see cref="RefusingATornEnd"/>).
 /// </summary>
-internal sealed class JsonLinesFile(string file)
+internal sealed class JsonLinesFile
 {
+    private readonly string file;
+    private readonly bool refusesATornEnd;
+
+    internal JsonLinesFile(string file)
+        : this(file, false)
+    {
+    }
+
+    private JsonLinesFile(string file, bool refusesATornEnd)
+    {
+        this.file = file;
+        this.refusesATornEnd = refusesATornEnd;
+    }
+
+    /// <summary>
+    /// The same journal, but a torn end is neither read nor replaced: both fail with <see cref="InvalidDataException"/>, since nothing tells an
+    /// append cut short from a decision cut afterwards.
+    /// </summary>
+    internal static JsonLinesFile RefusingATornEnd(string file) => new(file, true);
+
     /// <summary>The lines that are not blank, in their order; none before the first one.</summary>
     internal async Task<IReadOnlyList<string>> ReadAsync(CancellationToken cancellationToken)
     {
@@ -61,13 +81,18 @@ internal sealed class JsonLinesFile(string file)
     }
 
     /// <summary>What the file holds from its start, without the end of an append cut short: text after the last end of line that is no JSON.</summary>
-    private static async Task<ReadOnlyMemory<byte>> WholeLinesAsync(Stream stream, CancellationToken cancellationToken)
+    private async Task<ReadOnlyMemory<byte>> WholeLinesAsync(Stream stream, CancellationToken cancellationToken)
     {
         using var read = new MemoryStream();
         await stream.CopyToAsync(read, cancellationToken);
         ReadOnlyMemory<byte> all = read.ToArray();
         var ended = all.Span.LastIndexOf((byte)'\n') + 1;
-        return IsJson(all[ended..]) ? all : all[..ended];
+        if (IsJson(all[ended..]))
+        {
+            return all;
+        }
+
+        return refusesATornEnd && ended < all.Length ? throw new InvalidDataException("the last line is cut short") : all[..ended];
     }
 
     private static List<string> LinesOf(ReadOnlyMemory<byte> whole) =>

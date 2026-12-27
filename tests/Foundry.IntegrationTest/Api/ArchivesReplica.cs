@@ -12,6 +12,7 @@ internal static class ArchivesReplica
     internal const string Route = "/api/admin/archived-team-spaces";
     internal const string Archived = "paiements";
 
+    private const string Closing = "livraison";
     private const string Repository = "acme/partage-api";
     private const string Joining = "/api/my-join-requests";
 
@@ -82,6 +83,42 @@ internal static class ArchivesReplica
         Assert.Equal($$"""[{"forge":"github","repository":"{{Repository}}","spaces":["checkout"]}]""", left.GetProperty("shared").GetRawText());
         Assert.Equal(before, await replica.SpacesOfAsync("claire"));
         await replica.ReadsClosedAsync(0, null);
+    }
+
+    /// <summary>
+    /// A4.6 and A2.2: Yann, of livraison, validates the claim of paiements for another team only while his space is open; the claim livraison
+    /// makes closes with it, for good, and no longer stands beside that of paiements, which Paul then validates.
+    /// </summary>
+    internal static async Task CountNoArchivedSpaceAsAnotherTeamAsync(this AssignmentsReplica replica)
+    {
+        await replica.SeedClaimsAsync();
+        await replica.SendAsync(HttpMethod.Post, "/api/admin/team-spaces", AssignmentsReplica.Administrator, new { space = Closing, name = "Équipe Livraison" });
+        await replica.GiveAsync("yann", Closing, "contributor");
+        var id = await replica.ClaimedAsync("claire");
+
+        var open = await replica.ToValidateAsync("yann");
+        await replica.ArchiveAsync(space: Closing);
+        var closed = await replica.ToValidateAsync("yann");
+        var (forbidden, refusal) = await replica.ValidateAsOtherAsync("yann", id);
+        await replica.ReopenAsync(space: Closing);
+
+        Assert.Equal(["api-paiement · paiements · "], open);
+        Assert.Empty(closed);
+        Assert.Equal((HttpStatusCode.Forbidden, "OtherTeamNeeded", null), (forbidden, Proposals.Refusal(refusal), await replica.AssignedToAsync()));
+        Assert.Equal(open, await replica.ToValidateAsync("yann"));
+
+        var theirs = await replica.ClaimedAsync("yann");
+        var several = await replica.ToValidateAsync("paul");
+        await replica.ArchiveAsync(space: Closing);
+        var alone = await replica.ToValidateAsync("paul");
+        await replica.ReopenAsync(space: Closing);
+        var (gone, late) = await replica.ValidateAsOtherAsync("paul", theirs);
+        var (validated, _) = await replica.ValidateAsOtherAsync("paul", id);
+
+        Assert.Equal(["api-paiement · paiements · SeveralTeamsClaim", "api-paiement · livraison · SeveralTeamsClaim"], several);
+        Assert.Equal(open, alone);
+        Assert.Equal((HttpStatusCode.NotFound, "ApiClaimNotWaiting"), (gone, Proposals.Refusal(late)));
+        Assert.Equal((HttpStatusCode.OK, "paiements"), (validated, await replica.AssignedToAsync()));
     }
 
     private static Task<(HttpStatusCode Status, JsonElement Body)> AttachAsync(this AssignmentsReplica replica, string space, params string[] confirmed) =>

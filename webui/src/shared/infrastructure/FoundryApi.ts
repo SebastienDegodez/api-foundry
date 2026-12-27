@@ -126,7 +126,9 @@ import type {
   ApiRights,
   ExplainedApiRights,
   SpaceRoles,
-  TeamSpaces
+  TeamSpaces,
+  OtherTeamClaims,
+  OtherTeamValidation
 } from '../kernel/foundry';
 
 // What the web UI asks of Foundry's HTTP resources: httpFoundryApi implements it, and app/ hands it to each feature as the
@@ -339,6 +341,12 @@ export interface FoundryApi {
   apiClaims(): Promise<ApiClaims>;
   validateApiClaim(id: string, confirmed: string[]): Promise<ApiClaims>;
   refuseApiClaim(id: string): Promise<ApiClaims>;
+  // The claims of the other teams a person who may change a space validates (A4.6), and one validated, answered with those left; then
+  // whether another team validates at all (A4.7), read and decided by an administrator of the instance.
+  otherTeamClaims(): Promise<OtherTeamClaims>;
+  validateOtherTeamClaim(id: string): Promise<OtherTeamClaims>;
+  otherTeamValidation(): Promise<OtherTeamValidation>;
+  decideOtherTeamValidation(active: boolean): Promise<OtherTeamValidation>;
   // The APIs deleted from the catalogue (A2.9), one deleted and one restored, by an administrator of the instance: each answers them as they
   // now are. An API partner companies read, or will read again, is refused with their names until « confirmed » gives the slug of each.
   apiDeletions(): Promise<ApiDeletions>;

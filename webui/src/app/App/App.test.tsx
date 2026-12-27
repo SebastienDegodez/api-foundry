@@ -67,7 +67,8 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   if (url.endsWith('/api/admin/archived-team-spaces')) return { status: 200, body: { spaces: [], decisions: [] } };
   if (url.includes('/api/my-api-claims/closed?api=')) return { status: 200, body: { claims: [] } };
   if (url.endsWith('/api/admin/deleted-apis')) return { status: 200, body: { apis: [], deleted: [], decisions: [] } };
-  if (url.endsWith('/api/admin/api-claims')) return { status: 200, body: { claims: [] } };
+  if (url.endsWith('/api/admin/api-claim-validation')) return { status: 200, body: { active: true, decisions: [] } };
+  if (url.endsWith('/api/admin/api-claims') || url.endsWith('/api/api-claims')) return { status: 200, body: { claims: [] } };
   if (url.endsWith('/api/admin/trusted-forges')) return { status: 200, body: { forges: [], decisions: [] } };
   if (url.endsWith('/api/partner/apis/acme-payments')) {
     return { status: 200, body: { name: 'acme-payments', version: '2.3.0', verifiedAt: '2026-12-10T09:00:00Z', description: null, operations: [{ operation: 'refunds.create', key: 'POST /refunds', group: null }] } };

@@ -13,4 +13,11 @@
   <PropertyGroup Condition="'$(IsTestProject)' != 'true'">
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
+  <!-- Kiota's library brings the analyzers of Visual Studio to every project that references it, whatever the assets it asks for.
+       This repository chooses its own rules: they are not run. -->
+  <Target Name="ChosenAnalyzersOnly" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <Analyzer Remove="@(Analyzer)" Condition="'%(Analyzer.NuGetPackageId)' == 'Microsoft.VisualStudio.Threading.Analyzers'" />
+    </ItemGroup>
+  </Target>
 </Project>

@@ -168,7 +168,7 @@ public sealed partial class LocalClientGenerateTests : IDisposable
         new(Directory.EnumerateFiles(Path.Combine(repository.FullName, "src"), "*", SearchOption.AllDirectories).ToDictionary(file => file, File.ReadAllText), StringComparer.Ordinal);
 
     private Task<CliRun> RunAsync(params string[] arguments) =>
-        CliRun.In(repository.FullName, new Dictionary<string, string> { ["LANG"] = "en_US.UTF-8", ["PATH"] = ClientGenerateTests.MachinePath() }, arguments);
+        CliRun.In(repository.FullName, new Dictionary<string, string> { ["LANG"] = "en_US.UTF-8", ["PATH"] = "/nowhere" }, arguments);
 
     /// <summary>The contract of acme-payments at this version, in the file of the repository.</summary>
     private void Hold(string version)

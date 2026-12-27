@@ -42,6 +42,16 @@ public sealed class ArchivedSpacesApiTest : IDisposable
     [Theory]
     [InlineData("file")]
     [InlineData("sqlite")]
+    public async Task An_archived_space_validates_no_claim_and_makes_none_until_it_is_restored(string storage)
+    {
+        await using var replica = Replica(storage);
+
+        await replica.CountNoArchivedSpaceAsAnotherTeamAsync();
+    }
+
+    [Theory]
+    [InlineData("file")]
+    [InlineData("sqlite")]
     public async Task An_archiving_made_on_a_replica_holds_on_the_other_and_after_a_restart(string storage)
     {
         await using (var first = Replica(storage))

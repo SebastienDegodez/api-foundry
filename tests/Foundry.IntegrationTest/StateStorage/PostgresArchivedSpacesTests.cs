@@ -52,6 +52,14 @@ public sealed class PostgresArchivedSpacesTests(PostgresServer postgres) : IClas
         await replica.ArchiveThenRestoreAsync();
     }
 
+    [Fact]
+    public async Task An_archived_space_validates_no_claim_and_makes_none_until_it_is_restored()
+    {
+        await using var replica = Replica(postgres.SecretOf(await postgres.AppliedDatabaseAsync()));
+
+        await replica.CountNoArchivedSpaceAsAnotherTeamAsync();
+    }
+
     private static CancellationToken Stop => TestContext.Current.CancellationToken;
 
     private static RoleTrace By => new("Nadia", new DateTimeOffset(2027, 1, 20, 9, 0, 0, TimeSpan.Zero));

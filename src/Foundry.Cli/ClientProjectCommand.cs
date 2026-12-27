@@ -34,13 +34,13 @@ internal sealed class ClientProjectCommand(TextWriter output, CliEnvironment env
         }
 
         var query = new PlanSdkRegenerationQuery(new ApiName(scan.Argument!), Reference());
-        var path = environment.Value(null, "PATH");
         var copy = (workingDirectory, scan.Value(model.ClientProposed) is { } proposed ? Path.GetFullPath(proposed, workingDirectory) : null);
+        var (kiota, path) = (new KiotaLibrary(), environment.Value(null, "PATH"));
         using var foundry = FoundryConnection.Of(environment, model, scan, environment.Language(null), files);
         try
         {
-            var plan = await ClientGenerationModule.PlanningProject(foundry, path, copy).HandleAsync(query, cancellation);
-            await ClientGenerationModule.RegenerateAsync(plan, foundry, path, copy, cancellation);
+            var plan = await ClientGenerationModule.PlanningProject(foundry, kiota, path, copy).HandleAsync(query, cancellation);
+            await ClientGenerationModule.RegenerateAsync(plan, foundry, kiota, path, copy, cancellation);
             await output.WriteAsync(scan.Flag(model.ClientJson) ? Document(ReportOf(plan)) : Sentence(plan) + "\n");
         }
         catch (SdkContractNotImportedException none)

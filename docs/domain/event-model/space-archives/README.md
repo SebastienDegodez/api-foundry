@@ -27,13 +27,13 @@ about it is an archiving. The rule is applied where the spaces, or what they hol
 
 | Read | What it holds of an archived space |
 | --- | --- |
-| The rights of the person (`IUserAuthorization`): my spaces, every screen, the MCP server, the command line, the personal tokens | no role; the instance keeps its administrators |
+| The rights of the person (`IUserAuthorization`): my spaces, every screen, the MCP server, the command line, the personal tokens | no role, even when they are read again while the claim of another team is validated: its contributors are no longer « another team »; the instance keeps its administrators |
 | The journal of the [roles](../space-roles/README.md) | kept; none is decided, no more than a right on a single API |
 | The [spaces Foundry knows](../space-creation/README.md), with their names | not listed, not renamed; the identifier stays taken |
 | The [requests to join](../join-requests/README.md) | those that waited are closed; none is made nor answered |
 | The [repositories](../space-repositories/README.md), attached here or bound by the settings | kept, without effect: they give the space no API; none is attached nor detached |
 | The [assignments](../api-assignments/README.md) | an API assigned to the space has no owner; none is assigned to it nor withdrawn from it |
-| The [claims](../api-claims/README.md) | those that waited are closed; none is made nor validated |
+| The [claims](../api-claims/README.md) | those that waited are closed: none is made, listed nor validated, by an administrator or by another team, nor counted among several teams |
 | The owner of each API, and so its partners, its private APIs and its [trusted pipelines](../trusted-pipelines/README.md) | never an archived space |
 | The tokens of the [traffic](../traffic-reception/README.md) | refused; nothing of the export is kept |
 | The pull requests Foundry follows | neither followed nor merged; none is opened, since nobody has a role there |
@@ -119,4 +119,5 @@ archivings alone, under its own name: a restoration does not read it.
 | Who administers the space alone does not archive it | A2.2 | #921 AC-04 |
 | An archived space receives no traffic and opens no pull request | A2.2 | #921 |
 | The requests and the claims that wait close with the space, for good | A2.2 | #921 |
+| The members of an archived space validate no claim of another team, and do again once it is restored | A2.2, A4.6 | #921 |
 | An API deleted then restored after the archiving has no owner | A2.9 | #921 |

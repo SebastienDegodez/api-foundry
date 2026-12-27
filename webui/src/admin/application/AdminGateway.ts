@@ -1,4 +1,4 @@
-import type { AiProviders, AiUsage, ApiAssignments, ApiClaims, ApiDeletions, BuiltFile, Catalogue, CatalogueFilter, IssuedTokens, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SandboxRepository, SdkRepositories, SpaceArchives, SpaceRestored, SpaceRepositories, TeamSpaces, TokenPolicyChange, TokenPolicyJournal, TrustedForges, TrustedPipelines } from '../../shared/kernel/foundry';
+import type { AiProviders, AiUsage, ApiAssignments, ApiClaims, ApiDeletions, BuiltFile, Catalogue, CatalogueFilter, IssuedTokens, OtherTeamValidation, PartnerCompanies, PartnerCompanyDeclaration, PartnerCompanyForm, PartnerCompanyImported, SandboxRepository, SdkRepositories, SpaceArchives, SpaceRestored, SpaceRepositories, TeamSpaces, TokenPolicyChange, TokenPolicyJournal, TrustedForges, TrustedPipelines } from '../../shared/kernel/foundry';
 
 // What the Administration screen asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface AdminGateway {
@@ -47,6 +47,9 @@ export interface AdminGateway {
   apiClaims(): Promise<ApiClaims>;
   validateApiClaim(id: string, confirmed: string[]): Promise<ApiClaims>;
   refuseApiClaim(id: string): Promise<ApiClaims>;
+  // Whether a person of another team may validate a claim (A4.7), and the decision about it: each answers it with its journal.
+  otherTeamValidation(): Promise<OtherTeamValidation>;
+  decideOtherTeamValidation(active: boolean): Promise<OtherTeamValidation>;
   // The APIs deleted from the catalogue (A2.9), one deleted and one restored, by an administrator of the instance: each answers them as they
   // now are. An API partner companies read, or will read again, is refused with their names until « confirmed » gives the slug of each.
   apiDeletions(): Promise<ApiDeletions>;

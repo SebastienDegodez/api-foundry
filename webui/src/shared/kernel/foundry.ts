@@ -1393,6 +1393,13 @@ export type ApiClaimStanding = { claimable: boolean; withdrawable: boolean; clai
 // The claims that wait for an administrator of the instance (A4.5), the oldest first, each with the partners its API is open to.
 export type WaitingApiClaim = { id: string; api: string; space: string; person: string; at: string; partners: { company: string; name: string }[] };
 export type ApiClaims = { claims: WaitingApiClaim[] };
+// The claims of the other teams on APIs without owner (A4.6), the oldest first, for a person who may change a space: what each asks, and
+// what keeps the person from validating it, null when nothing does. Neither who asked nor the partners is told.
+export type ClaimObstacle = 'MemberOfClaimingTeam' | 'ClaimMadeByThemselves' | 'SeveralTeamsClaim' | 'ClaimKeptForAdministrator';
+export type OtherTeamClaim = { id: string; api: string; space: string; at: string; obstacle: ClaimObstacle | null };
+export type OtherTeamClaims = { claims: OtherTeamClaim[] };
+// Whether a person of another team may validate a claim (A4.7), and who decided it, the most recent first.
+export type OtherTeamValidation = { active: boolean; decisions: { person: string; at: string; active: boolean }[] };
 // The APIs an administrator of the instance may delete from the catalogue (A2.9), those deleted, the most recent first, and the journal, the
 // most recent first. « version » is the one Microcks holds now, null once it holds the API no more; « partners » read the API, or will read
 // it again once it is restored.

@@ -28,6 +28,8 @@ export type CatalogueViewModelInput = {
   onOperations: (api: string) => void;
   // Opens the proposed contract of an API without contract, by its name.
   onProposed: (api: string) => void;
+  // Another value reads the catalogue again: an API received an owner.
+  round?: number;
 };
 
 export type ScopeChoice = { value: CatalogueScope; label: string; chosen: boolean };
@@ -84,7 +86,7 @@ const SCOPES: CatalogueScope[] = ['all', 'mine', 'common'];
 const STATES: CatalogueState[] = ['without-contract', 'proposed', 'divergences'];
 const SORTS: CatalogueSort[] = ['verified', 'name'];
 
-export function useCatalogueViewModel({ api, labels, onRefusal, onChanges, onOperations, onProposed }: CatalogueViewModelInput): CatalogueViewModel {
+export function useCatalogueViewModel({ api, labels, onRefusal, onChanges, onOperations, onProposed, round = 0 }: CatalogueViewModelInput): CatalogueViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const reportRefusal = useEffectEvent((refusal: Refusal | null) => onRefusal(refusal));
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
@@ -111,7 +113,7 @@ export function useCatalogueViewModel({ api, labels, onRefusal, onChanges, onOpe
     return () => {
       reading.current++;
     };
-  }, [api, scope, protocol, state, sort]);
+  }, [api, scope, protocol, state, sort, round]);
 
   const filtered = scope !== 'all' || protocol !== '' || state !== '';
   return {

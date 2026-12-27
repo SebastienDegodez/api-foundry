@@ -127,6 +127,7 @@ public static class AccessModule
         services.AddGivenSpaceNames(configuration);
         services.TryAddSingleton<IKnownTeamSpaces>(provider => new KnownTeamSpaces(
             provider.GetRequiredService<IKeptSpacesGateway>(), provider.GetRequiredService<IExistingSpaces>(), provider.GetRequiredService<IUserAuthorization>()));
+        services.TryAddSingleton<IRecognisedSpaces>(provider => new RecognisedSpaces(provider.GetRequiredService<IKeptSpacesGateway>(), provider.GetRequiredService<IKeptRolesGateway>()));
         services.TryAddSingleton<CreateTeamSpaceUseCase>();
         services.TryAddSingleton<RenameTeamSpaceUseCase>();
         services.TryAddSingleton<ListMyTeamSpacesUseCase>();

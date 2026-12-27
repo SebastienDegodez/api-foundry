@@ -49,10 +49,12 @@ public sealed class SpaceArchivesSteps : IDisposable
 
     private readonly CatalogueOfTheModules host;
     private readonly ScriptedForge forge = new();
+    private readonly Dictionary<string, ApiClaimId> claimed = [];
     private ClaimsPrincipal caller = IdentityOf("Nadia");
     private InstanceRights whole = InstanceRights.Undecided;
     private InstanceRights inForce = InstanceRights.Undecided;
     private Func<Task> meanwhile = () => Task.CompletedTask;
+    private Func<Task> whileValidating = () => Task.CompletedTask;
     private Exception? refusal;
 
     public SpaceArchivesSteps()
@@ -159,9 +161,32 @@ public sealed class SpaceArchivesSteps : IDisposable
         Assert.Null(refusal);
     }
 
-    [Given(@"^(?:que )?Karim a revendiqué (\S+) pour livraison$")]
-    public Task Claimed(string api) => AsAsync("Karim", () => new ClaimApiUseCase(Port<IApiClaimJournalGateway>(), Sources, host.Clock, Port<IUserAuthorization>())
-        .HandleAsync(new ClaimApiCommand(new ApiClaimId(Guid.NewGuid()), new TeamSpaceId(Delivery), new ApiName(api)), Token));
+    [Given(@"^(?:que )?(Karim|Claire) a revendiqué (\S+) pour (\S+)$")]
+    public Task Claimed(string person, string api, string space) => AsAsync(person, () => new ClaimApiUseCase(Port<IApiClaimJournalGateway>(), Sources, host.Clock, Port<IUserAuthorization>())
+        .HandleAsync(new ClaimApiCommand(claimed[space] = new ApiClaimId(Guid.NewGuid()), new TeamSpaceId(space), new ApiName(api)), Token));
+
+    [Given(@"^l'espace checkout, dont Léa est Contributrice$")]
+    public Task AnotherTeam() => AsAsync("Nadia", async () =>
+    {
+        await CreateAsync("checkout", "Équipe Checkout");
+        await GiveAsync("Léa", "checkout", SpaceRole.Contributor);
+    });
+
+    [Given(@"^(?:que )?Karim est aussi Contributeur de paiements$")]
+    public Task InBoth() => AsAsync("Nadia", () => GiveAsync("Karim", Payments, SpaceRole.Contributor));
+
+    [Given(@"^(?:que )?pendant la validation, Nadia archive livraison$")]
+    public void ArchivedMeanwhile() => whileValidating = async () =>
+    {
+        var request = (caller, whole, inForce);
+        await Decided(Delivery, "archivé");
+        (caller, whole, inForce) = request;
+    };
+
+    [When(@"^(\S+) tente de valider la revendication de (\S+)$")]
+    public Task TriesToValidate(string person, string space) => TryAsync(person, () => new ValidateOtherTeamClaimUseCase(
+        new InterruptedClaims(Port<IApiClaimJournalGateway>(), whileValidating), OtherTeams, host.Clock, Port<IUserAuthorization>(), new Published(host.Provider))
+        .HandleAsync(new ValidateOtherTeamClaimCommand(new ApiAssignmentDecisionId(Guid.NewGuid()), claimed[space]), Token));
 
     [Given(@"^(?:que )?Nadia valide la revendication de (\S+)$")]
     public Task Validated(string api) => AsAsync("Nadia", async () =>
@@ -387,6 +412,20 @@ public sealed class SpaceArchivesSteps : IDisposable
     [Then(@"^Nadia n'a aucune revendication à valider$")]
     public async Task NoClaim() => Assert.Empty((await AsAsync("Nadia", WaitingClaimsAsync)).Claims);
 
+    [Then(@"^(\S+) lit à valider « (.+) »$")]
+    public async Task ReadsToValidate(string person, string expected) => Assert.Equal(expected, string.Join(", ", (await ToValidateAsync(person)).Select(one =>
+        $"{one.Api} pour {one.Space}{(one.Obstacle is null ? string.Empty : " : " + French.Text("ui.refusal." + one.Obstacle))}")));
+
+    [Then(@"^(\S+) ne lit rien à valider$")]
+    public async Task NothingToValidate(string person) => Assert.Empty(await ToValidateAsync(person));
+
+    [Then(@"^livraison (est|n'est plus) un espace de Karim, même relu pendant une validation$")]
+    public async Task ReadAgain(string what)
+    {
+        var now = await AsAsync("Karim", () => OtherTeams.RightsNowAsync(Token));
+        Assert.Equal((what == "est", what == "est"), (now.TeamSpaces().Contains(new TeamSpaceId(Delivery)), now.ChangeableTeamSpaces().Contains(new TeamSpaceId(Delivery))));
+    }
+
     [Then(@"^Karim peut revendiquer (\S+) pour livraison$")]
     public async Task MayClaim(string api) => Assert.Equal(new ApiClaimViewModel(true, false, null), await AsAsync("Karim", () =>
         new RetrieveApiClaimUseCase(Port<IKeptApiClaimsGateway>(), Sources, Port<IUserAuthorization>()).HandleAsync(new RetrieveApiClaimQuery(new TeamSpaceId(Delivery), new ApiName(api)), Token)));
@@ -465,7 +504,7 @@ public sealed class SpaceArchivesSteps : IDisposable
 
     private static DateTimeOffset At(string day) => DateTimeOffset.Parse(day + "T09:00:00Z", CultureInfo.InvariantCulture);
 
-    private static string AddressOf(string person) => person.ToLowerInvariant().Replace('è', 'e') + "@acme.example";
+    private static string AddressOf(string person) => person.ToLowerInvariant().Replace('è', 'e').Replace('é', 'e') + "@acme.example";
 
     private static RepositoryName GitHub(string repository) => new(Forge.GitHub, repository);
 
@@ -496,6 +535,19 @@ public sealed class SpaceArchivesSteps : IDisposable
     private PersonSignedIn SignedIn => new(() => caller, () => host.Clock.Now, Port<IUserAuthorization>(), host.Clock);
 
     private ApiClaimSources Sources => new(new PersonAtTheWebPage(SignedIn), Port<IKnownTeamSpaces>(), Port<IApiProvenances>(), Port<IAssignableApis>());
+
+    /// <summary>What a person of another team reads (A4.6), for whoever asks now, whatever happens before the rights are read again.</summary>
+    private OtherTeamClaimSources OtherTeams
+    {
+        get
+        {
+            var person = caller;
+            return new OtherTeamClaimSources(Sources, Port<IKeptOtherTeamValidationGateway>(), Port<IRecognisedSpaces>(), Port<IInstanceBindings>(),
+                new RightsReadAgain(Port<IKeptRolesGateway>(), Port<IKeptApiRightsGateway>(), Port<IArchivedSpaces>(),
+                    now => new ClaimsUserAuthorization(() => person, Administrators, () => PartnerCompanies.None, () => now)),
+                Port<IReadersOnceOwned>());
+        }
+    }
 
     private T Port<T>() where T : notnull => host.Port<T>();
 
@@ -551,6 +603,9 @@ public sealed class SpaceArchivesSteps : IDisposable
     private Task<ApiClaimsViewModel> WaitingClaimsAsync() =>
         new ListApiClaimsUseCase(Port<IKeptApiClaimsGateway>(), Sources, Port<IUserAuthorization>()).HandleAsync(new ListApiClaimsQuery(), Token);
 
+    private async Task<IReadOnlyList<OtherTeamClaimViewModel>> ToValidateAsync(string person) => (await AsAsync(person, () =>
+        new ListOtherTeamClaimsUseCase(Port<IKeptApiClaimsGateway>(), OtherTeams, Port<IUserAuthorization>()).HandleAsync(new ListOtherTeamClaimsQuery(), Token))).Claims;
+
     private Task<SharedRepositoriesViewModel> SharedAsync() =>
         AsAsync("Nadia", () => Port<ListSharedRepositoriesUseCase>().HandleAsync(new ListSharedRepositoriesQuery(new TeamSpaceId(Delivery)), Token));
 
@@ -598,6 +653,21 @@ public sealed class SpaceArchivesSteps : IDisposable
             var read = await apis.ReadAsync(teams, cancellationToken);
             await meanwhile();
             return read;
+        }
+    }
+
+    /// <summary>The claims, read; something else happens before a validation is recorded.</summary>
+    private sealed class InterruptedClaims(IApiClaimJournalGateway claims, Func<Task> meanwhile) : IApiClaimJournalGateway
+    {
+        public Task<Foundry.Domain.TeamContext.ApiClaims> ReadAsync(CancellationToken cancellationToken) => claims.ReadAsync(cancellationToken);
+
+        public Task RecordAsync(Func<Foundry.Domain.TeamContext.ApiClaims, CancellationToken, Task<ApiClaimEntry>> decide, CancellationToken cancellationToken) =>
+            claims.RecordAsync(decide, cancellationToken);
+
+        public async Task ValidateAsync(ApiAssignmentDecisionId id, Func<Foundry.Domain.TeamContext.ApiClaims, CancellationToken, Task<ApiClaimAnswer>> decide, CancellationToken cancellationToken)
+        {
+            await meanwhile();
+            await claims.ValidateAsync(id, decide, cancellationToken);
         }
     }
 

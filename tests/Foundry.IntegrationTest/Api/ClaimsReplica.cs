@@ -33,8 +33,7 @@ internal static class ClaimsReplica
         await replica.SendAsync(HttpMethod.Post, "/api/admin/team-spaces", AssignmentsReplica.Administrator, new { space = "checkout", name = "Équipe Checkout" });
         foreach (var (person, space, role) in new[] { ("claire", "paiements", "contributor"), ("marc", "paiements", "reader"), ("paul", "checkout", "contributor") })
         {
-            var (given, _) = await replica.SendAsync(HttpMethod.Put, $"/api/admin/team-spaces/{space}/roles", AssignmentsReplica.Administrator, new { kind = "person", name = person + "@acme.example", role });
-            Assert.Equal(HttpStatusCode.OK, given);
+            await replica.GiveAsync(person, space, role);
         }
     }
 
@@ -76,8 +75,10 @@ internal static class ClaimsReplica
         return [.. held.GetProperty("claims").EnumerateArray().Select(claim => $"{claim.GetProperty("api")} · {claim.GetProperty("space")} · {claim.GetProperty("person")}")];
     }
 
-    internal static Task HideAsync(this AssignmentsReplica replica) => replica.Services.GetRequiredService<IApiVisibilityJournalGateway>().RecordAsync(new ApiName(Stock), new VisibilityDecisionId(Guid.NewGuid()),
-        new VisibilityDecision(new VisibilityChange(ApiVisibility.Internal, ApiVisibility.Private), new VisibilityTrace(new VisibilityDecider("Inès", new TeamSpaceId("paiements")), DateTimeOffset.UnixEpoch)),
+    internal static Task HideAsync(this AssignmentsReplica replica) => replica.ShowAsync(ApiVisibility.Private);
+
+    internal static Task ShowAsync(this AssignmentsReplica replica, ApiVisibility visibility) => replica.Services.GetRequiredService<IApiVisibilityJournalGateway>().RecordAsync(new ApiName(Stock), new VisibilityDecisionId(Guid.NewGuid()),
+        new VisibilityDecision(new VisibilityChange(ApiVisibility.Internal, visibility), new VisibilityTrace(new VisibilityDecider("Inès", new TeamSpaceId("paiements")), DateTimeOffset.UnixEpoch)),
         TestContext.Current.CancellationToken);
 
     /// <summary>AC-01, AC-02 and AC-04: two spaces claim; the one validated owns the API, the other reads that it closed.</summary>
@@ -117,12 +118,7 @@ internal static class ClaimsReplica
     /// <summary>An API whose partners lost it with its owner is opened to them again by a validation, once their slugs are confirmed.</summary>
     internal static async Task AskAboutThePartnersOfAClaimAsync(this AssignmentsReplica replica)
     {
-        await replica.AssignAsync(Stock);
-        await replica.SendAsync(HttpMethod.Post, "/api/admin/partner-companies", AssignmentsReplica.Administrator,
-            new { name = "Lumen Bank", issuer = "https://id.lumenbank.example", administrator = "ana.silva@lumenbank.example" });
-        await replica.GiveInesAsync();
-        await replica.SendAsync(HttpMethod.Put, $"/api/portal/apis/{Stock}/partners/lumen-bank", "GRP-INES");
-        await replica.SendAsync(HttpMethod.Delete, $"{AssignmentsReplica.Route}?api={Stock}", AssignmentsReplica.Administrator, new { confirmed = Lost });
+        await replica.OpenThenWithdrawAsync();
         var route = $"{Answers}/{await replica.ClaimedAsync("claire")}/validation";
 
         var (_, held) = await replica.AsAsync("nadia", HttpMethod.Get, Answers);
@@ -133,6 +129,27 @@ internal static class ClaimsReplica
         Assert.Equal("""[{"company":"lumen-bank","name":"Lumen Bank"}]""", held.GetProperty("claims")[0].GetProperty("partners").GetRawText());
         Assert.Equal((HttpStatusCode.Conflict, "ApiOpenToPartners", """["Lumen Bank"]"""), (asked, Proposals.Refusal(refusal), refusal.GetProperty("parameters").GetRawText()));
         Assert.Equal((false, HttpStatusCode.OK, true), (before, confirmed, await replica.ShownOutsideAsync()));
+    }
+
+    /// <summary>api-paiement, opened to Lumen Bank by its team, then left without owner.</summary>
+    internal static async Task OpenThenWithdrawAsync(this AssignmentsReplica replica)
+    {
+        await replica.AssignAsync(Stock);
+        await replica.SendAsync(HttpMethod.Post, "/api/admin/partner-companies", AssignmentsReplica.Administrator,
+            new { name = "Lumen Bank", issuer = "https://id.lumenbank.example", administrator = "ana.silva@lumenbank.example" });
+        await replica.GiveInesAsync();
+        await replica.SendAsync(HttpMethod.Put, $"/api/portal/apis/{Stock}/partners/lumen-bank", "GRP-INES");
+        await replica.SendAsync(HttpMethod.Delete, $"{AssignmentsReplica.Route}?api={Stock}", AssignmentsReplica.Administrator, new { confirmed = Lost });
+    }
+
+    /// <summary>The role of this person in this space; none takes the one they have.</summary>
+    internal static async Task GiveAsync(this AssignmentsReplica replica, string person, string space, string? role)
+    {
+        var route = $"/api/admin/team-spaces/{space}/roles";
+        var (given, _) = role is null
+            ? await replica.SendAsync(HttpMethod.Delete, $"{route}?kind=person&name={person}@acme.example", AssignmentsReplica.Administrator)
+            : await replica.SendAsync(HttpMethod.Put, route, AssignmentsReplica.Administrator, new { kind = "person", name = person + "@acme.example", role });
+        Assert.Equal(HttpStatusCode.OK, given);
     }
 
     /// <summary>The space the journal of the assignments gives api-paiement to; none while it has no owner.</summary>

@@ -104,5 +104,5 @@
 - Give each contract added to `contracts/` a team space in `delivered-examples/api-assignments.jsonl` (`samples/kind`
   assigns the same ones through the API): an API without owner shows no detail and nobody changes it. `OpenAI-compatible
   API` has none on purpose, to show that card.
-- Run `foundry client generate` from `foundry-client` (profile `client`): the command line's image has no Kiota, and the
+- Run `foundry client generate` from `foundry-client` (profile `client`): the
   command line refuses to send a token over http to anything but localhost, hence the network of `foundry-api`.

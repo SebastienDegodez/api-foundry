@@ -123,9 +123,12 @@ public sealed class ApiClaims
             return new ApiClaimStanding(ApiClaimOutcome.ClosedByArchiving, claimed.Moment.Trace);
         }
 
-        return apis.Of(api) is { Owner.Teams: { Count: > 0 } teams }
-            ? new ApiClaimStanding(teams.Contains(space) ? ApiClaimOutcome.ClosedAsYours : ApiClaimOutcome.ClosedElsewhere, claimed.Moment.Trace)
-            : null;
+        if (apis.Of(api) is not { Owner.Teams: { Count: > 0 } teams })
+        {
+            return null;
+        }
+
+        return new ApiClaimStanding(teams.Contains(space) ? ApiClaimOutcome.ClosedAsYours : ApiClaimOutcome.ClosedElsewhere, claimed.Moment.Trace);
     }
 
     /// <summary>Whether the space was archived since this entry, or the API has an owner, or had one since this entry: what was decided of it since, or of a repository it was imported from then or is now.</summary>

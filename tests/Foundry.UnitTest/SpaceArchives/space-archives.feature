@@ -223,6 +223,69 @@ Fonctionnalité: Archiver un espace dont les API sont transférées, puis le ré
     Et Nadia n'a aucune revendication à valider
     Et Karim peut revendiquer api-stock pour livraison
 
+  Scénario: un espace archivé ne compte plus comme une autre équipe, et recompte une fois rétabli
+    Étant donné api-stock, importée de acme/stock-api
+    Et que Claire a revendiqué api-stock pour paiements
+    Alors Karim lit à valider « api-stock pour paiements »
+    Étant donné livraison archivé par Nadia
+    Alors Karim ne lit rien à valider
+    Quand Karim tente de valider la revendication de paiements
+    Alors elle lit « Il faut être Contributeur ou Administrateur d'une autre équipe »
+    Et api-stock est sans propriétaire
+    Quand Nadia rétablit livraison le 2027-02-03
+    Alors Karim lit à valider « api-stock pour paiements »
+    Quand Karim tente de valider la revendication de paiements
+    Alors api-stock appartient à paiements
+
+  Scénario: un espace archivé pendant que la validation s'enregistre ne compte déjà plus
+    Étant donné api-stock, importée de acme/stock-api
+    Et que Claire a revendiqué api-stock pour paiements
+    Et que pendant la validation, Nadia archive livraison
+    Quand Karim tente de valider la revendication de paiements
+    Alors elle lit « Il faut être Contributeur ou Administrateur d'une autre équipe »
+    Et api-stock est sans propriétaire
+
+  Scénario: une revendication d'un espace archivé n'est plus à valider, ni comptée parmi plusieurs équipes, même une fois l'espace rétabli
+    Étant donné api-stock, importée de acme/stock-api
+    Et l'espace checkout, dont Léa est Contributrice
+    Et que Karim a revendiqué api-stock pour livraison
+    Alors Léa lit à valider « api-stock pour livraison »
+    Étant donné que Claire a revendiqué api-stock pour paiements
+    Alors Léa lit à valider « api-stock pour livraison : Plusieurs équipes la revendiquent, un administrateur tranche, api-stock pour paiements : Plusieurs équipes la revendiquent, un administrateur tranche »
+    Étant donné livraison archivé par Nadia
+    Alors Léa lit à valider « api-stock pour paiements »
+    Quand Léa tente de valider la revendication de livraison
+    Alors elle lit « Cette revendication n'attend plus de réponse : quelqu'un l'a tranchée ou retirée, ou l'API a reçu un propriétaire »
+    Quand Nadia rétablit livraison le 2027-02-03
+    Alors Léa lit à valider « api-stock pour paiements »
+    Quand Léa tente de valider la revendication de livraison
+    Alors elle lit « Cette revendication n'attend plus de réponse : quelqu'un l'a tranchée ou retirée, ou l'API a reçu un propriétaire »
+    Quand Léa tente de valider la revendication de paiements
+    Alors api-stock appartient à paiements
+
+  Scénario: une revendication dont l'espace est archivé pendant la validation n'est pas validée
+    Étant donné api-stock, importée de acme/stock-api
+    Et que Karim a revendiqué api-stock pour livraison
+    Et que pendant la validation, Nadia archive livraison
+    Quand Claire tente de valider la revendication de livraison
+    Alors elle lit « Cette revendication n'attend plus de réponse : quelqu'un l'a tranchée ou retirée, ou l'API a reçu un propriétaire »
+    Et api-stock est sans propriétaire
+
+  Scénario: un espace archivé n'est plus celui de qui a revendiqué, et le redevient une fois rétabli
+    Étant donné api-stock, importée de acme/stock-api
+    Et que Karim est aussi Contributeur de paiements
+    Et que Karim a revendiqué api-stock pour livraison
+    Alors Karim lit à valider « api-stock pour livraison : Vous êtes membre de l'équipe qui revendique »
+    Étant donné livraison archivé par Nadia
+    Alors Karim ne lit rien à valider
+    Et livraison n'est plus un espace de Karim, même relu pendant une validation
+    Quand Nadia rétablit livraison le 2027-02-03
+    Alors livraison est un espace de Karim, même relu pendant une validation
+    Étant donné que Karim a revendiqué api-stock pour livraison
+    Alors Karim lit à valider « api-stock pour livraison : Vous êtes membre de l'équipe qui revendique »
+    Quand Karim tente de valider la revendication de livraison
+    Alors elle lit « Vous êtes membre de l'équipe qui revendique »
+
   Scénario: une revendication validée avant l'archivage n'est pas dite close par lui
     Étant donné api-stock, importée de acme/stock-api
     Et que Karim a revendiqué api-stock pour livraison

@@ -8,6 +8,7 @@ import { AdminView } from './AdminView';
 import { ApiAssignments } from './ApiAssignments/ApiAssignments';
 import { ApiClaims } from './ApiClaims/ApiClaims';
 import { ApiDeletions } from './ApiDeletions/ApiDeletions';
+import { OtherTeamValidation } from './OtherTeamValidation/OtherTeamValidation';
 import { PartnerCompanies } from './PartnerCompanies/PartnerCompanies';
 import { SandboxRepository } from './SandboxRepository/SandboxRepository';
 import { TeamSpaces } from './TeamSpaces/TeamSpaces';
@@ -17,6 +18,7 @@ import { useAdminViewModel, type AdminViewModelInput } from './useAdminViewModel
 import { useApiAssignmentsViewModel } from './useApiAssignmentsViewModel/useApiAssignmentsViewModel';
 import { useApiClaimsViewModel } from './useApiClaimsViewModel/useApiClaimsViewModel';
 import { useApiDeletionsViewModel } from './useApiDeletionsViewModel/useApiDeletionsViewModel';
+import { useOtherTeamValidationViewModel } from './useOtherTeamValidationViewModel/useOtherTeamValidationViewModel';
 import { usePartnerCompaniesViewModel, type PartnerCompaniesViewModelInput } from './usePartnerCompaniesViewModel/usePartnerCompaniesViewModel';
 import { useSandboxRepositoryViewModel } from './useSandboxRepositoryViewModel/useSandboxRepositoryViewModel';
 import { useSpaceArchivesViewModel } from './useSpaceArchivesViewModel/useSpaceArchivesViewModel';
@@ -40,6 +42,7 @@ export const AdminScreen = ({ saveFile, onNamed, onMembers, ...input }: AdminScr
     zones.forEach(zone => zone.reload());
   };
   const claims = useApiClaimsViewModel({ api: input.api, labels: input.labels, spaces: known, onValidated: () => tell(assignments, deletions) });
+  const others = useOtherTeamValidationViewModel({ api: input.api, labels: input.labels, administers: known !== null });
   const assignments = useApiAssignmentsViewModel({ api: input.api, labels: input.labels, spaces: known, onDecided: () => tell(claims, deletions) });
   const deletions = useApiDeletionsViewModel({ api: input.api, labels: input.labels, spaces: known, onDecided: () => tell(claims, assignments) });
   const repositories = useSpaceRepositoriesViewModel({ api: input.api, labels: input.labels, onChanged: () => tell(claims, assignments, deletions) });
@@ -66,7 +69,7 @@ export const AdminScreen = ({ saveFile, onNamed, onMembers, ...input }: AdminScr
   return (
     <AdminView viewModel={admin}>
       {spaces ? <TeamSpaces spaces={spaces} repositories={repositories} archives={archives} /> : null}
-      {claims.panel ? <ApiClaims panel={claims.panel} /> : null}
+      {claims.panel ? <ApiClaims panel={claims.panel}>{others ? <OtherTeamValidation others={others} /> : null}</ApiClaims> : null}
       {assignments.panel ? <ApiAssignments panel={assignments.panel} /> : null}
       {deletions.panel ? <ApiDeletions panel={deletions.panel} /> : null}
       {forges ? <TrustedForges forges={forges} /> : null}

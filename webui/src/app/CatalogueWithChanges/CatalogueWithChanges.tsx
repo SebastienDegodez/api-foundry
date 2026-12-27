@@ -7,8 +7,10 @@ import { CatalogueScreen } from '../../catalogue/ui/CatalogueScreen/CatalogueScr
 import { RecentChangesPageScreen } from '../../catalogue/ui/RecentChangesPageScreen/RecentChangesPageScreen';
 import type { CatalogueViewModelInput } from '../../catalogue/ui/useCatalogueViewModel/useCatalogueViewModel';
 import { ApiClaimScreen } from '../../claims/ui/ApiClaimScreen/ApiClaimScreen';
+import { ClaimsToValidateScreen } from '../../claims/ui/ClaimsToValidateScreen/ClaimsToValidateScreen';
 import { ClosedApiClaimsScreen } from '../../claims/ui/ClosedApiClaimsScreen/ClosedApiClaimsScreen';
 import type { ApiClaimViewModelInput } from '../../claims/ui/useApiClaimViewModel/useApiClaimViewModel';
+import type { ClaimsToValidateViewModelInput } from '../../claims/ui/useClaimsToValidateViewModel/useClaimsToValidateViewModel';
 import type { ClosedApiClaimsViewModelInput } from '../../claims/ui/useClosedApiClaimsViewModel/useClosedApiClaimsViewModel';
 import { MigrationGuidesScreen } from '../../migrationGuides/ui/MigrationGuidesScreen/MigrationGuidesScreen';
 import type { MigrationGuidesViewModelInput } from '../../migrationGuides/ui/useMigrationGuidesViewModel/useMigrationGuidesViewModel';
@@ -27,12 +29,14 @@ import type { SdkViewModelInput } from '../../sdk/ui/useSdkViewModel/useSdkViewM
 import { ApiVisibilityScreen } from '../../visibility/ui/ApiVisibilityScreen/ApiVisibilityScreen';
 import type { ApiVisibilityViewModelInput } from '../../visibility/ui/useApiVisibilityViewModel/useApiVisibilityViewModel';
 
-export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onChanges' | 'onOperations' | 'onProposed' | 'api'> & {
+export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onChanges' | 'onOperations' | 'onProposed' | 'round' | 'api'> & {
   api: CatalogueViewModelInput['api'] & ApiChangesViewModelInput['api'] & MigrationGuidesViewModelInput['api'] & OperationPageViewModelInput['api']
     & ProposedContractViewModelInput['api'] & ApiCalendarViewModelInput['api'] & SdkViewModelInput['api'] & PartnerOpeningsViewModelInput['api']
-    & ApiVisibilityViewModelInput['api'] & ApiRecetteViewModelInput['api'] & ApiClaimViewModelInput['api'] & ClosedApiClaimsViewModelInput['api'] & PipelinesGateway;
-  // The team space the person works in, as it is written; none for who has a role in no space: only a space claims an API (A4.4).
-  teamSpace?: string | undefined;
+    & ApiVisibilityViewModelInput['api'] & ApiRecetteViewModelInput['api'] & ApiClaimViewModelInput['api'] & ClaimsToValidateViewModelInput['api']
+    & ClosedApiClaimsViewModelInput['api'] & PipelinesGateway;
+  // The team space the person works in, as it is written; none for who has a role in no space: only a space claims an API (A4.4),
+  // and only who changes one validates the claim of another (A4.6).
+  teamSpace?: string;
   // The page of an API, or of one of its operations, the search of the top bar found (EP-001-S05): the catalogue opens on it;
   // or the « Changements » page of an API a notice to the consumers points to (FR-303).
   opening?: { page?: 'operations' | 'changes'; name: string; operation: string | null } | null;
@@ -54,6 +58,8 @@ type Opened = { page: 'changes' | 'operations' | 'proposed'; name: string; opera
 // screen for each API.
 export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, home = 'catalogue', teamSpace, onApiPage }: CatalogueWithChangesProps) => {
   const [opened, setOpened] = useState<Opened | null>(() => opening && { ...opening, page: opening.page ?? 'operations' });
+  // The APIs that received an owner from here: the catalogue is read again after each.
+  const [validated, setValidated] = useState(0);
   const apiPage = opened !== null && opened.page !== 'proposed';
   useEffect(() => {
     onApiPage?.(apiPage);
@@ -65,7 +71,8 @@ export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null, h
   }
   if (opened === null) {
     return (
-      <CatalogueScreen api={api} labels={labels} onRefusal={onRefusal}
+      <CatalogueScreen api={api} labels={labels} onRefusal={onRefusal} round={validated}
+        aside={teamSpace ? <ClaimsToValidateScreen api={api} labels={labels} onValidated={() => setValidated(count => count + 1)} /> : null}
         onChanges={name => setOpened({ page: 'changes', name })} onOperations={name => setOpened({ page: 'operations', name })}
         onProposed={name => setOpened({ page: 'proposed', name })} />
     );

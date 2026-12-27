@@ -9,6 +9,8 @@ test.use({ timezoneId: 'UTC', locale: 'en-US', viewport: { width: 1280, height: 
 const claim = (page: Page) => page.getByRole('region', { name: 'Claim', exact: true });
 const claims = (page: Page) => page.getByRole('region', { name: 'API claims', exact: true });
 const waiting = (page: Page) => claims(page).getByRole('listitem');
+// What the last answer to a claim did, above what the last decision on who validates did.
+const said = (page: Page) => claims(page).getByRole('status').first();
 const openApi = async (page: Page, name: string) => {
   await page.goto('/#catalogue');
   await page.getByRole('button', { name, exact: true }).click();
@@ -43,7 +45,7 @@ for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const)
     const read = page.waitForRequest(request => request.method() === 'GET' && request.url().endsWith('/api/admin/api-assignments'));
     await claims(page).getByRole('button', { name: 'Validate the claim on api-stock by payments-team' }).click();
     await read;
-    await expect(claims(page).getByRole('status')).toHaveText('api-stock belongs to payments-team.');
+    await expect(said(page)).toHaveText('api-stock belongs to payments-team.');
     await expect(waiting(page)).toHaveText([/^api-paiement/]);
 
     await claims(page).getByRole('button', { name: 'Validate the claim on api-paiement by checkout-team' }).click();
@@ -53,7 +55,7 @@ for (const [theme, name] of [['paper', 'light'], ['deep-ink', 'dark']] as const)
     const sent = page.waitForRequest(request => request.method() === 'POST');
     await asked.getByRole('button', { name: 'Validate anyway' }).click();
     expect((await sent).postDataJSON()).toEqual({ confirmed: ['lumen-bank'] });
-    await expect(claims(page).getByRole('status')).toHaveText('api-paiement belongs to checkout-team.');
+    await expect(said(page)).toHaveText('api-paiement belongs to checkout-team.');
   });
 }
 
@@ -68,8 +70,8 @@ test('AC-02: Claire reads on the page of her API that Nadia validated the claim'
 test('AC-03: Nadia refuses a claim, and Claire reads it, with the button that claims again', async ({ page }) => {
   await page.goto('/#admin');
   await claims(page).getByRole('button', { name: 'Refuse the claim on api-stock by payments-team' }).click();
-  await expect(claims(page).getByRole('status')).toHaveText('Claim on api-stock by payments-team refused.');
-  await expect(claims(page).getByRole('heading')).toBeFocused();
+  await expect(said(page)).toHaveText('Claim on api-stock by payments-team refused.');
+  await expect(claims(page).getByRole('heading', { name: 'API claims' })).toBeFocused();
   await standing(page, 'refused', true);
   await page.goto('about:blank');
   await openApi(page, 'acme-geo');

@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.TeamContext;
 /// </summary>
 internal sealed class FileApiClaimLines(string directory, IAssignmentLines assignments) : IApiClaimLines
 {
-    private readonly JsonLinesFile file = new(Path.Combine(Path.GetFullPath(directory), ".access", "api-claims.jsonl"));
+    private readonly JsonLinesFile file = FileIn(directory);
 
     public async Task<KeptClaimLines> ReadAsync(CancellationToken cancellationToken) =>
         new(await file.ReadAsync(cancellationToken).ConfigureAwait(false), await assignments.ReadAsync(cancellationToken).ConfigureAwait(false));
@@ -23,4 +23,7 @@ internal sealed class FileApiClaimLines(string directory, IAssignmentLines assig
         await assignments.AppendAsync(id, async (assigned, stop) => await next(new KeptClaimLines(lines, assigned), stop).ConfigureAwait(false), token).ConfigureAwait(false);
         return null;
     }, cancellationToken);
+
+    /// <summary>The file of the claims in this folder, whose lock is held while anything is decided on one.</summary>
+    internal static JsonLinesFile FileIn(string directory) => new(Path.Combine(Path.GetFullPath(directory), ".access", "api-claims.jsonl"));
 }

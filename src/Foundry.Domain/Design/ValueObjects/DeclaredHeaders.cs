@@ -6,14 +6,10 @@ namespace Foundry.Domain.Design;
 /// The response headers an operation declares, by status as the contract writes it (<c>201</c>, <c>4XX</c>,
 /// <c>default</c>), each name in lower case, as HTTP compares them (E2.9).
 /// </summary>
-public sealed class DeclaredHeaders
+public sealed class DeclaredHeaders(IReadOnlyDictionary<string, IReadOnlyList<string>> byStatus)
 {
-    private readonly Dictionary<string, HashSet<string>> byStatus;
-
-    public DeclaredHeaders(IReadOnlyDictionary<string, IReadOnlyList<string>> byStatus)
-    {
-        this.byStatus = byStatus.ToDictionary(status => status.Key, status => status.Value.Select(Lowered).ToHashSet());
-    }
+    private readonly Dictionary<string, HashSet<string>> byStatus =
+        byStatus.ToDictionary(status => status.Key, status => status.Value.Select(Lowered).ToHashSet());
 
     public static DeclaredHeaders None() => new(new Dictionary<string, IReadOnlyList<string>>());
 

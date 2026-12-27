@@ -276,6 +276,10 @@ internal static class Refusals
         ApiClaimAlreadyWaitingException => (409, ApiClaimAlreadyWaitingException.Reason, []),
         ApiClaimNotWaitingException => (404, ApiClaimNotWaitingException.Reason, []),
         ApiClaimsUnreadableException => (503, ApiClaimsUnreadableException.Reason, []),
+        // The validation by another team (A4.6, A4.7, A4.8): what only an administrator decides conflicts with the claim, the rest is about the person.
+        ClaimNotTheirsToValidateException { Obstacle: ClaimObstacle.SeveralTeamsClaim or ClaimObstacle.ClaimKeptForAdministrator } refusal => (409, refusal.Message, []),
+        ClaimNotTheirsToValidateException refusal => (403, refusal.Message, []),
+        OtherTeamValidationUnreadableException => (503, OtherTeamValidationUnreadableException.Reason, []),
         ApiNotOwnedBySpaceException refusal => (404, ApiNotOwnedBySpaceException.Reason, [refusal.Api.Value, refusal.Space.Value]),
         PartnersManagementMissingException refusal => (403, PartnersManagementMissingException.Reason, [refusal.TeamSpace]),
         ApiManagementMissingException refusal => (403, ApiManagementMissingException.Reason, [refusal.TeamSpace]),
