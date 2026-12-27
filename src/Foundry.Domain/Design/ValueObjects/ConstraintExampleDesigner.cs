@@ -11,12 +11,12 @@ namespace Foundry.Domain.Design;
 public sealed record ConstraintExampleDesigner(ExampleLabel Label, IDesignAlgorithm Algorithm) : IExampleTechnique
 {
     public ExampleDesign Design(ContractOperation operation, ValueResolution resolution) =>
-        operation.Fields().Select(field => Design(operation, field, resolution))
+        operation.NamedFields(Algorithm).Select(field => Design(operation, field, resolution))
             .Aggregate(ExampleDesign.None(), (designed, other) => designed.Plus(other));
 
-    private ExampleDesign Design(ContractOperation operation, RequestField field, ValueResolution resolution)
+    private ExampleDesign Design(ContractOperation operation, NamedField field, ValueResolution resolution)
     {
-        IReadOnlyList<DesignedValue> values = Algorithm.Values(field.Schema);
+        IReadOnlyList<DesignedValue> values = Algorithm.Values(field.Field.Schema);
         if (values.Count == 0)
         {
             return Gap(operation, field, GapReason.NoConstraint);
@@ -29,6 +29,6 @@ public sealed record ConstraintExampleDesigner(ExampleLabel Label, IDesignAlgori
         return uncovered ? Gap(operation, field, GapReason.NoErrorResponse) : examples;
     }
 
-    private ExampleDesign Gap(ContractOperation operation, RequestField field, GapReason reason) =>
-        new(new ExampleSet([]), [operation.Gap(Label, field, reason)], []);
+    private ExampleDesign Gap(ContractOperation operation, NamedField field, GapReason reason) =>
+        new(new ExampleSet([]), [operation.Gap(Label, field.Field, reason)], []);
 }

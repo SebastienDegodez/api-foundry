@@ -12,6 +12,6 @@ public sealed record ExampleName(string Value)
     /// <summary>The label's prefix and a suffix: <c>declared-error-404</c>.</summary>
     internal static ExampleName Of(ExampleLabel label, string suffix) => new(label.Prefix() + "-" + suffix);
 
-    internal static ExampleName Of(ExampleLabel label, FieldPath field, string caseName) =>
-        new(label.Prefix() + " " + field.Text() + " " + caseName);
+    internal static ExampleName Of(ExampleLabel label, string field, string caseName) =>
+        new(label.Prefix() + " " + field + " " + caseName);
 }
